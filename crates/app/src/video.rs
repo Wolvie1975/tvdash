@@ -6,7 +6,16 @@
 //! If the render context can't be created (no usable GL), the controller is
 //! told (`Command::VideoFailed`) and plays the item in mpv's own window instead.
 
-use std::sync::Arc;
+use std::sync::{
+    Arc,
+    atomic::{AtomicBool, Ordering},
+};
+
+static IS_DUAL: AtomicBool = AtomicBool::new(false);
+
+pub fn set_dual(dual: bool) {
+    IS_DUAL.store(dual, Ordering::Relaxed);
+}
 
 use glow::HasContext;
 use slint::{BorrowedOpenGLTextureBuilder, BorrowedOpenGLTextureOrigin, ComponentHandle, GraphicsAPI, RenderingState};
@@ -42,12 +51,16 @@ pub fn install(
     slot: Arc<VideoSlot>,
     commands: UnboundedSender<Command>,
 ) {
+    set_dual(laptop.global::<Nav>().get_layout() == "dual");
     let laptop_wake = laptop.as_weak();
     let tv_wake = tv.map(|t| t.as_weak());
     let wake = move || {
-        let _ = laptop_wake.upgrade_in_event_loop(|l| l.window().request_redraw());
-        if let Some(tw) = &tv_wake {
-            let _ = tw.upgrade_in_event_loop(|t| t.window().request_redraw());
+        if IS_DUAL.load(Ordering::Relaxed) {
+            if let Some(tw) = &tv_wake {
+                let _ = tw.upgrade_in_event_loop(|t| t.window().request_redraw());
+            }
+        } else {
+            let _ = laptop_wake.upgrade_in_event_loop(|l| l.window().request_redraw());
         }
     };
     slot.set_notify(wake.clone());

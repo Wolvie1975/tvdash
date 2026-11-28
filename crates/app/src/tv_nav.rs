@@ -133,6 +133,7 @@ pub fn current(laptop: &LaptopWindow) -> Layout {
 }
 
 pub fn set_layout(laptop: &LaptopWindow, layout: Layout) {
+    crate::video::set_dual(layout == Layout::Dual);
     let nav = laptop.global::<Nav>();
     nav.set_layout(if layout == Layout::Tv { "tv".into() } else { "dual".into() });
     let tv = laptop.global::<TvUi>();

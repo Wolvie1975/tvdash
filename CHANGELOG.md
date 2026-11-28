@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## v1.1.1 — 2026-11-28
+- **Dual-screen playback stutter fix (`video.rs`, `tv_nav.rs`):**
+  - Scoped `video::install`'s per-frame `request_redraw()` to `TvWindow` only in `dual` mode (and `LaptopWindow` only in `tv` mode), stopping `LaptopWindow` from VSync-blocking the UI thread on every video frame.
+
 ## v1.1.0 — 2026-11-27
 - **2-screen (`dual`) mode (`main.rs`, `displays.rs`, `tv_nav.rs`, `ui/tv/settings.slint`, `ui/v3/settings.slint`, `ui/orbit/settings.slint`):**
   - Re-enabled `Automatic`, `Dual screen`, and `TV only` layout switching at startup, on display hotplug, and in Settings › Display across **Classic**, **Blades**, and **Orbit**.
