@@ -1,0 +1,29 @@
+// SmartClock "Instrument" look, dark only. 1u = 1px at 1920×1080, scaled by TvUi.u.
+// Paths: this file is five levels below the repo root (ui/theme.slint uses ../../../).
+import "../../../../../assets/fonts/JetBrainsMono-Light.ttf";
+import "../../../../../assets/fonts/JetBrainsMono-Regular.ttf";
+import "../../../../../assets/fonts/JetBrainsMono-Medium.ttf";
+import "../../../../../assets/fonts/JetBrainsMono-Bold.ttf";
+import { TvUi } from "../../state.slint";
+
+export global ClockTheme {
+    out property <length> u: 1px * TvUi.u;
+
+    out property <color> bg:          #0E0E0C;
+    out property <color> panel:       #151512;
+    out property <color> line:        #2E2E29;
+    out property <color> text:        #EDEBE3;
+    out property <color> muted:       #9C9A8F;
+    out property <color> accent-fill: #C6F36B;
+    out property <color> accent-text: #C6F36B;
+    out property <color> on-accent:   #0E0E0C;
+
+    out property <string> mono: "JetBrains Mono";
+    out property <length> clock-idle: 480 * u;
+    out property <length> clock-dashboard: 320 * u;
+    out property <length> label: 13 * u;
+    out property <length> label-spacing: 1.5 * u;
+    out property <length> radius: 4 * u;
+    out property <length> hairline: 1px;
+    out property <length> page-pad: 48 * u;
+}

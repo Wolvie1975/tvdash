@@ -1,0 +1,87 @@
+import { ClockTheme } from "theme.slint";
+import { ClockLabel } from "label.slint";
+
+// 24-hour day bar, 12 AM → 12 AM. Night-mode hours are shaded; the sleep timer's end is an accent stripe.
+export component DayTimeline inherits Rectangle {
+    in property <float> progress;        // 0..1 of the day elapsed
+    in property <bool> night-band;       // night mode enabled
+    in property <float> night-start;     // 0..1
+    in property <float> night-end;       // 0..1 (may be < night-start: wraps midnight)
+    in property <bool> has-marker;
+    in property <float> marker-pos;      // 0..1
+    in property <string> marker-label;   // "11:42 PM"
+    in property <[string]> ticks: ["12A", "3A", "6A", "9A", "12P", "3P", "6P", "9P", "12A"];
+    height: 76 * ClockTheme.u;
+
+    property <length> caption-h: 20 * ClockTheme.u;
+
+    if root.has-marker: Text {
+        y: 0;
+        height: root.caption-h - 4 * ClockTheme.u;
+        x: max(0px, min(root.width - self.width, root.width * root.marker-pos - self.width / 2));
+        text: root.marker-label;
+        font-family: ClockTheme.mono;
+        font-size: ClockTheme.label;
+        font-weight: 500;
+        color: ClockTheme.accent-text;
+        vertical-alignment: center;
+    }
+
+    bar := Rectangle {
+        y: root.caption-h;
+        height: 20 * ClockTheme.u;
+        border-width: ClockTheme.hairline;
+        border-color: ClockTheme.line;
+        border-radius: ClockTheme.radius;
+        clip: true;
+
+        // Night band: one rectangle, or two when it wraps past midnight.
+        if root.night-band && root.night-start < root.night-end: Rectangle {
+            x: parent.width * root.night-start;
+            width: parent.width * (root.night-end - root.night-start);
+            background: ClockTheme.panel;
+            opacity: 0.5;
+        }
+        if root.night-band && root.night-start >= root.night-end: Rectangle {
+            x: parent.width * root.night-start;
+            width: parent.width * (1 - root.night-start);
+            background: ClockTheme.panel;
+            opacity: 0.5;
+        }
+        if root.night-band && root.night-start >= root.night-end: Rectangle {
+            x: 0;
+            width: parent.width * root.night-end;
+            background: ClockTheme.panel;
+            opacity: 0.5;
+        }
+
+        // Elapsed part of the day.
+        Rectangle {
+            x: 0;
+            width: parent.width * root.progress;
+            background: ClockTheme.panel;
+        }
+        for t[i] in root.ticks: Rectangle {
+            x: parent.width * i / 8;
+            width: ClockTheme.hairline;
+            background: ClockTheme.line;
+        }
+        if root.has-marker: Rectangle {
+            x: parent.width * root.marker-pos - self.width / 2;
+            width: 4 * ClockTheme.u;
+            background: ClockTheme.accent-fill;
+        }
+        // Now line
+        Rectangle {
+            x: parent.width * root.progress - 1px;
+            width: 2 * ClockTheme.u;
+            background: ClockTheme.text;
+        }
+    }
+
+    for t[i] in root.ticks: ClockLabel {
+        y: bar.y + bar.height + 10 * ClockTheme.u;
+        x: i == 0 ? 0 : i == 8 ? root.width - self.width : root.width * i / 8 - self.width / 2;
+        text: t;
+    }
+}
