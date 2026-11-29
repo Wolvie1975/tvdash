@@ -74,7 +74,7 @@ export component ClockFacePicker inherits Rectangle {
             text: f.name;
             color: parent.is-foc ? ClockTheme.text : ClockTheme.muted;
         }
-        if parent.current: ClockLabel {
+        if ClockFace.face == f.id: ClockLabel {
             x: parent.width - self.width - 20px * TvUi.u;
             y: parent.height - 44px * TvUi.u;
             text: "✓ CURRENT";
