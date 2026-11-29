@@ -1,4 +1,4 @@
-import { Accounts, Dash, Diagnostics, Display, Server, SiteEditor, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, ClockFace, Dash, Diagnostics, Display, Server, SiteEditor, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
@@ -102,6 +102,54 @@ export component PsSettings inherits Rectangle {
                     y: 15px * TvUi.u;
                     label: Display.dashboard-ui-label + " ›";
                     clicked => { Display.open-dashboard-picker(); }
+                }
+            }
+
+            // Screensaver clock picker row
+            Rectangle {
+                height: 76px * TvUi.u;
+                border-radius: 18px * TvUi.u;
+                background: PsTheme.card;
+                border-width: 1px;
+                border-color: PsTheme.card-border;
+
+                Text {
+                    x: 24px * TvUi.u;
+                    text: "Screensaver clock";
+                    font-family: PsTheme.font;
+                    font-size: 21px * TvUi.u;
+                    font-weight: 600;
+                    color: PsTheme.text;
+                    vertical-alignment: center;
+                }
+                PsPillButton {
+                    x: parent.width - self.width - 18px * TvUi.u;
+                    y: 15px * TvUi.u;
+                    label: ClockFace.face-label + " ›";
+                    clicked => { ClockFace.open-picker(); }
+                }
+            }
+
+            // Preview screensaver row
+            Rectangle {
+                height: 76px * TvUi.u;
+                border-radius: 18px * TvUi.u;
+                background: PsTheme.card;
+                border-width: 1px;
+                border-color: PsTheme.card-border;
+
+                Text {
+                    x: 24px * TvUi.u;
+                    text: "Preview screensaver";
+                    font-family: PsTheme.font;
+                    font-size: 21px * TvUi.u;
+                    font-weight: 600;
+                    color: PsTheme.text;
+                    vertical-alignment: center;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { ClockFace.preview(); }
                 }
             }
 

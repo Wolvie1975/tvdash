@@ -14,6 +14,7 @@ import { PsSearch } from "search.slint";
 import { PsSettings } from "settings.slint";
 import { PsIntro } from "intro.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 
@@ -157,6 +158,7 @@ export component Ps5Shell inherits Rectangle {
             }
         }
     }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
 
     // Bottom fade on scrolling pages
     if TvUi.screen != "home": Rectangle {
