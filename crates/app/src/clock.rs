@@ -118,6 +118,7 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
         if let Some(t) = tv.upgrade() {
             t.set_clock_hh(text.hh.as_str().into());
             t.set_clock_mm(text.mm.as_str().into());
+            t.set_clock_ampm(text.ampm.as_str().into());
             t.set_date_text(text.date.as_str().into());
             t.set_clock_ss(text.ss.as_str().into());
             t.set_show_seconds(seconds);

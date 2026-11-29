@@ -834,6 +834,52 @@ impl PlexClient {
         }
         Ok(out)
     }
+
+    /// Newest episodes added since `since_epoch` from shows the user has already started (`viewedLeafCount > 0`).
+    pub async fn recently_added_watched_episodes(
+        &self,
+        section_key: &str,
+        since_epoch: i64,
+        limit: u32,
+    ) -> Result<Vec<MediaItem>> {
+        let q = [
+            ("type", "4".into()),
+            ("addedAt>=", since_epoch.to_string()),
+            ("sort", "addedAt:desc".into()),
+            ("X-Plex-Container-Start", "0".into()),
+            ("X-Plex-Container-Size", "25".into()),
+        ];
+        let meta = self
+            .metadata(&format!("/library/sections/{section_key}/all"), &q, "recently added episodes")
+            .await?;
+        let mut show_keys = Vec::new();
+        let mut seen = std::collections::HashSet::new();
+        for m in &meta {
+            if let Some(k) = &m.grandparent_rating_key
+                && seen.insert(k.clone())
+            {
+                show_keys.push(k.clone());
+            }
+        }
+        let shows = self.items_by_keys(&show_keys).await.unwrap_or_default();
+        let watched: std::collections::HashSet<String> = shows
+            .into_iter()
+            .filter(|s| s.extra.viewed_leaf_count.unwrap_or(0) > 0)
+            .map(|s| s.id)
+            .collect();
+        let mut out = Vec::new();
+        for m in meta {
+            if m.grandparent_rating_key.as_ref().is_some_and(|k| watched.contains(k))
+                && let Some(item) = m.into_media_item()
+            {
+                out.push(item);
+                if out.len() >= limit as usize {
+                    break;
+                }
+            }
+        }
+        Ok(out)
+    }
 }
 
 pub struct PlexAdmin {

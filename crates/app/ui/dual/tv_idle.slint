@@ -1,0 +1,311 @@
+// Two-screen TV idle screen: clock header, 6-slot content suggestions, 8-app row.
+// Display-only (no TouchArea or FocusScope; everything is driven from the laptop).
+
+import { Theme } from "../theme.slint";
+
+export struct IdlePosterData {
+    art: image,
+    has-art: bool,
+    reason: string,
+    title: string,
+    sub: string,
+    up-next: bool,
+    accent: color,
+}
+
+export struct IdleAppData {
+    logo: image,
+    has-logo: bool,
+    logo-wide: bool,
+    color: color,
+    text-color: color,
+    name: string,
+    recent: bool,
+}
+
+component IdlePoster inherits VerticalLayout {
+    in property <IdlePosterData> data;
+    width: 280px;
+    spacing: 0px;
+
+    Rectangle {
+        width: 280px;
+        height: 420px;
+        border-radius: 16px;
+        background: #101419;
+        drop-shadow-blur: 50px;
+        drop-shadow-offset-y: 20px;
+        drop-shadow-color: #00000073;
+
+        // Poster image clipped to card radius
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+            clip: true;
+
+            if data.has-art: Image {
+                source: data.art;
+                width: 100%;
+                height: 100%;
+                image-fit: cover;
+            }
+            if !data.has-art: Text {
+                x: 20px;
+                width: parent.width - 40px;
+                text: data.title;
+                font-size: 26px;
+                font-weight: 500;
+                color: #8A9099;
+                wrap: word-wrap;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // 6 px accent ring for the Up next slot
+        if data.up-next: Rectangle {
+            width: 100%;
+            height: 100%;
+            border-radius: 16px;
+            border-width: 6px;
+            border-color: data.accent;
+            background: transparent;
+        }
+
+        // Reason chip (top-left, 14 px inset)
+        if data.reason != "": Rectangle {
+            x: 14px;
+            y: 14px;
+            width: chip-lbl.preferred-width + 24px;
+            height: 40px;
+            border-radius: 20px;
+            background: #07090BD1;
+
+            chip-lbl := Text {
+                text: data.reason;
+                font-size: 24px;
+                font-weight: 500;
+                color: data.up-next ? data.accent : #C4C8CE;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    Rectangle { height: 14px; }
+
+    Text {
+        width: 280px;
+        text: data.title;
+        font-size: 36px;
+        font-weight: 500;
+        color: #E8EAED;
+        overflow: elide;
+    }
+
+    Rectangle { height: 6px; }
+
+    Text {
+        width: 280px;
+        text: data.sub;
+        font-size: 30px;
+        font-weight: 400;
+        color: #8A9099;
+        overflow: elide;
+    }
+}
+
+component IdleAppTile inherits VerticalLayout {
+    in property <IdleAppData> data;
+    in property <color> accent;
+    width: 184px;
+    spacing: 10px;
+
+    Rectangle {
+        width: 184px;
+        height: 104px;
+        border-radius: 14px;
+        background: data.color;
+        border-width: 2px;
+        border-color: data.recent ? root.accent : #E8EAED14;
+        clip: true;
+
+        if data.has-logo: Image {
+            source: data.logo;
+            width: data.logo-wide ? 148px : 112px;
+            height: 68px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            image-fit: contain;
+        }
+        if !data.has-logo: Text {
+            x: 12px;
+            width: parent.width - 24px;
+            text: data.name;
+            font-size: 22px;
+            font-weight: 600;
+            color: data.text-color;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    Text {
+        width: 184px;
+        text: data.name;
+        font-size: 28px;
+        font-weight: 400;
+        color: data.recent ? #E8EAED : #8A9099;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+}
+
+export component TvIdle inherits Rectangle {
+    in property <string> time;
+    in property <string> ampm;
+    in property <string> date;
+    in property <string> weather;
+    in property <string> message;
+    in property <[IdlePosterData]> posters;
+    in property <[IdleAppData]> apps;
+    in property <color> accent: #8FC1FF;
+    in property <length> drift-x: 0px;
+    in property <length> drift-y: 0px;
+
+    width: 100%;
+    height: 100%;
+    background: #07090B;
+    clip: true;
+
+    // Faint radial glow top-right
+    Rectangle {
+        x: parent.width * 0.30;
+        y: -parent.height * 0.10;
+        width: parent.width * 0.80;
+        height: parent.height * 0.70;
+        background: @radial-gradient(circle, #141B23 0%, #07090B00 65%);
+    }
+
+    Rectangle {
+        x: root.drift-x;
+        y: root.drift-y;
+        width: root.width;
+        height: root.height;
+        animate x, y { duration: 2s; easing: ease-in-out; }
+
+        VerticalLayout {
+            padding-left: 128px;
+            padding-right: 128px;
+            padding-top: 80px;
+            padding-bottom: 72px;
+
+            // ── Header (top) ─────────────────────────────────────────────────
+            HorizontalLayout {
+                alignment: space-between;
+
+                HorizontalLayout {
+                    spacing: 48px;
+                    alignment: start;
+
+                    HorizontalLayout {
+                        spacing: 16px;
+                        alignment: start;
+                        Text {
+                            text: root.time;
+                            font-family: Theme.font;
+                            font-size: 170px;
+                            font-weight: 200;
+                            letter-spacing: -5px;
+                            color: #E8EAED;
+                            vertical-alignment: bottom;
+                        }
+                        if root.ampm != "": Text {
+                            text: root.ampm;
+                            font-family: Theme.font;
+                            font-size: 38px;
+                            font-weight: 300;
+                            color: #8A9099;
+                            vertical-alignment: bottom;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: end;
+                        spacing: 6px;
+                        padding-bottom: 24px;
+                        Text {
+                            text: root.date;
+                            font-family: Theme.font;
+                            font-size: 44px;
+                            font-weight: 300;
+                            color: #C4C8CE;
+                        }
+                        if root.weather != "": Text {
+                            text: root.weather;
+                            font-family: Theme.font;
+                            font-size: 40px;
+                            font-weight: 300;
+                            color: #8A9099;
+                        }
+                    }
+                }
+
+                Text {
+                    text: root.message != "" ? root.message : "Ready — pick something on the laptop";
+                    font-family: Theme.font;
+                    font-size: 36px;
+                    font-weight: 400;
+                    color: #8A9099;
+                    vertical-alignment: top;
+                    animate color { duration: 400ms; }
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; }
+
+            // ── Suggestions + Apps (bottom-aligned) ──────────────────────────
+            VerticalLayout {
+                spacing: 0px;
+
+                if root.posters.length > 0: VerticalLayout {
+                    spacing: 28px;
+                    Text {
+                        text: "SOMETHING TO WATCH";
+                        font-family: Theme.font;
+                        font-size: 34px;
+                        font-weight: 600;
+                        letter-spacing: 4px;
+                        color: #8A9099;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 40px;
+                        for p in root.posters: IdlePoster { data: p; }
+                    }
+                }
+
+                if root.posters.length > 0 && root.apps.length > 0: Rectangle { height: 72px; }
+
+                if root.apps.length > 0: VerticalLayout {
+                    spacing: 28px;
+                    Text {
+                        text: "OR OPEN AN APP";
+                        font-family: Theme.font;
+                        font-size: 34px;
+                        font-weight: 600;
+                        letter-spacing: 4px;
+                        color: #8A9099;
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        spacing: 24px;
+                        for a in root.apps: IdleAppTile { data: a; accent: root.accent; }
+                    }
+                }
+            }
+        }
+    }
+}
