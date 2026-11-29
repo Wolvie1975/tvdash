@@ -266,20 +266,6 @@ export component TvSettings inherits Rectangle {
             hovered => { TvUi.tile-hovered(14); }
         }
 
-        // 21: Quick switch
-        SettingRow {
-            x: 96px * TvUi.u;
-            y: 812px * TvUi.u;
-            base-width: 840px * TvUi.u;
-            base-height: 66px * TvUi.u;
-            fill: Theme.surface;
-            label: "Quick switch";
-            value: QuickSwitch.summary;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 21;
-            activated => { QuickSwitch.open-picker(); }
-            hovered => { TvUi.tile-hovered(21); }
-        }
-
         // ── Right column: Weather location & Actions ─────────────────────────
         Text {
             x: 984px * TvUi.u;

@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## v1.1.2 — 2026-11-29
+- **Hide Quick Switch (`ui/*/apps.slint`, `ui/*/settings.slint`, `tv_nav.rs`):**
+  - Hid Quick Switch from Apps and Settings › Display across **Classic**, **Blades**, and **Orbit** (and updated `tv_nav.rs` focus rects/activation) while keeping **Last played**.
+
 ## v1.1.1 — 2026-11-28
 - **Dual-screen playback stutter fix (`video.rs`, `tv_nav.rs`):**
   - Scoped `video::install`'s per-frame `request_redraw()` to `TvWindow` only in `dual` mode (and `LaptopWindow` only in `tv` mode), stopping `LaptopWindow` from VSync-blocking the UI thread on every video frame.

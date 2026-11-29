@@ -745,7 +745,6 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     Rect { x: cx - 62.0, y: cy - 62.0, w: 124.0, h: 124.0 }
                 })
                 .collect();
-            rects.push(Rect { x: 110.0, y: 690.0, w: 260.0, h: 46.0 }); // Adjust in Settings ›
             if laptop.global::<crate::AppsPage>().get_has_last_app() {
                 rects.push(Rect { x: 1510.0, y: 440.0, w: 300.0, h: 220.0 }); // Last played app
             }
@@ -1072,7 +1071,6 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     h: 166.0,
                 })
                 .collect();
-            rects.push(Rect { x: ox + 1272.0, y: oy + 111.0, w: 196.0, h: 48.0 });
             if apps_page.get_has_last_app() {
                 rects.push(Rect { x: ox + 40.0, y: oy + 94.0, w: 440.0, h: 82.0 });
             }
@@ -1384,7 +1382,7 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     }
                     rects.push(Rect { x: ox + 1168.0, y: oy + 622.0, w: 392.0, h: 56.0 }); // 19: Startup animation
                     rects.push(Rect { x: ox + 1168.0, y: oy + 690.0, w: 392.0, h: 56.0 }); // 20: Preview startup animation
-                    rects.push(Rect { x: ox + 1168.0, y: oy + 418.0, w: 392.0, h: 152.0 }); // 21: Quick switch
+                    rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
                 }
             }
             rects
@@ -1519,15 +1517,6 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     }
                 })
                 .collect();
-            let qs_y = if apps_page.get_has_last_app() { 432.0 } else { 176.0 };
-            let slots = laptop
-                .global::<crate::QuickSwitch>()
-                .get_choices()
-                .iter()
-                .filter(|c| c.slot > 0)
-                .count() as f32;
-            let btn_y = qs_y + 28.0 + slots * 56.0 + if slots > 0.0 { 2.0 } else { 0.0 };
-            rects.push(Rect { x: 1436.0, y: btn_y, w: 388.0, h: 52.0 });
             if apps_page.get_has_last_app() {
                 rects.push(Rect { x: 1436.0, y: 176.0, w: 388.0, h: 224.0 });
             }
@@ -1829,7 +1818,7 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     }
                     rects.push(Rect { x: 96.0, y: 452.0, w: 644.0, h: 66.0 });  // 19: Startup animation
                     rects.push(Rect { x: 752.0, y: 452.0, w: 184.0, h: 66.0 }); // 20: Preview startup animation
-                    rects.push(Rect { x: 96.0, y: 812.0, w: 840.0, h: 66.0 });  // 21: Quick switch
+                    rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
                 }
             }
             rects
@@ -2243,9 +2232,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         Page::Apps => {
             let apps_page = laptop.global::<crate::AppsPage>();
             let apps = apps_page.get_apps();
-            if idx == apps.row_count() {
-                laptop.global::<crate::QuickSwitch>().invoke_open_picker();
-            } else if apps_page.get_has_last_app() && idx == apps.row_count() + 1 {
+            if apps_page.get_has_last_app() && idx == apps.row_count() {
                 laptop.global::<crate::HomeState>().invoke_launch_app(apps_page.get_last_app_id());
             } else if let Some(app) = apps.row_data(idx) {
                 laptop.global::<crate::HomeState>().invoke_launch_app(app.id);
