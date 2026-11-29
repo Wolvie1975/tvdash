@@ -151,4 +151,10 @@ export component ClockScreensaver inherits Rectangle {
         opacity: ClockFace.night ? ClockFace.night-dim : 0.0;
         animate opacity { duration: 2s; }
     }
+
+    // Wake on click or pointer move (swallows the waking press).
+    TouchArea {
+        clicked => { TvUi.key("Escape"); }
+        moved => { TvUi.key("Escape"); }
+    }
 }
