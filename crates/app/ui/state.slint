@@ -924,9 +924,6 @@ export global TvUi {
 }
 
 export global AmbientState {
-    in property <image> wall;
-    in property <bool> has-wall: false;
-    in property <length> repeat-height: 1280px;
     in property <string> up-next-label;
     in property <string> up-next-title;
     in property <string> up-next-line;
@@ -935,7 +932,6 @@ export global AmbientState {
     in property <image> up-next-poster;
     in property <bool> up-next-has-poster: false;
     in property <color> up-next-accent: #8FC1FF;
-    in property <string> footer-line;
 }
 
 // Screensaver clock (SmartClock faces). Filled by clock_face.rs while the screensaver or picker is up.
