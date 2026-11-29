@@ -12,6 +12,7 @@ mod displays;
 mod focus;
 mod format;
 mod home_cmd;
+mod idle_suggestions;
 mod image_cache;
 mod instance;
 mod intro;

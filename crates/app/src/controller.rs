@@ -946,6 +946,9 @@ impl Controller {
                 self.refresh();
                 self.load_library_shelves(is_tv, sort, popular_days);
             }
+            Command::LoadIdleSuggestions => {
+                self.load_idle_suggestions();
+            }
             Command::BrowseLetter { request_id, is_tv, letter, sort, genre } => {
                 self.browse_letter(request_id, is_tv, letter, sort, genre);
             }
@@ -1593,6 +1596,94 @@ impl Controller {
                 c.put(&shelves_key, &shelves);
             }
             let _ = events.send(AppEvent::LibraryShelves(shelves));
+        });
+    }
+
+    fn load_idle_suggestions(&self) {
+        let Some(plex) = self.plex.clone() else { return };
+        let tautulli = self.tautulli.clone();
+        let cache = self.tautulli_cache.clone();
+        let events = self.events.clone();
+        let requested = self.posters_requested.clone();
+
+        tokio::spawn(async move {
+            let mut data = tvdash_core::events::IdleSuggestionsData::default();
+            let source: Arc<dyn MediaSource> = plex.clone();
+            data.continue_watching = source.continue_watching().await.unwrap_or_default();
+
+            let sections = plex.sections().await.unwrap_or_default();
+            let today = chrono::Local::now().date_naive();
+            let days_from_mon = today.weekday().num_days_from_monday() as i64;
+            let monday = today - chrono::TimeDelta::days(days_from_mon);
+            let monday_epoch = monday
+                .and_hms_opt(0, 0, 0)
+                .and_then(|dt| dt.and_local_timezone(chrono::Local).single())
+                .map(|dt| dt.timestamp())
+                .unwrap_or(0);
+            let seven_days_ago = chrono::Utc::now().timestamp() - 7 * 86_400;
+
+            let mut added = Vec::new();
+            if let Some(tv_sec) = sections.iter().find(|s| s.kind == "show") {
+                data.finish_season = plex.finish_a_season(&tv_sec.key, 6).await.unwrap_or_default();
+                data.new_episodes =
+                    plex.recently_added_watched_episodes(&tv_sec.key, seven_days_ago, 6).await.unwrap_or_default();
+                added.extend(
+                    plex.added_since(&tv_sec.key, monday_epoch, tvdash_core::models::LibrarySort::RecentlyAdded, 6)
+                        .await
+                        .unwrap_or_default(),
+                );
+            }
+            for m_sec in sections.iter().filter(|s| s.kind == "movie") {
+                added.extend(
+                    plex.added_since(&m_sec.key, monday_epoch, tvdash_core::models::LibrarySort::RecentlyAdded, 6)
+                        .await
+                        .unwrap_or_default(),
+                );
+            }
+            added.sort_by(|a, b| b.extra.added_at.unwrap_or(0).cmp(&a.extra.added_at.unwrap_or(0)));
+            added.truncate(6);
+            data.added_this_week = added;
+
+            let cache_key = "tautulli:top_tv:7";
+            let cached = cache
+                .as_ref()
+                .and_then(|c| c.get::<Vec<tvdash_core::models::PopularItem>>(cache_key, Duration::from_secs(3600)));
+            if let Some(items) = cached {
+                data.popular_tv = items;
+            } else if let Some(t) = tautulli
+                && let Ok(items) = t.home_stats("top_tv", 7, 12).await
+            {
+                if let Some(c) = &cache {
+                    c.put(cache_key, &items);
+                }
+                data.popular_tv = items;
+            }
+
+            let mut poster_items: Vec<MediaItem> = data
+                .continue_watching
+                .iter()
+                .cloned()
+                .chain(data.finish_season.iter().map(|f| f.item.clone()))
+                .chain(data.added_this_week.iter().cloned())
+                .chain(data.new_episodes.iter().cloned())
+                .collect();
+            for p in &data.popular_tv {
+                poster_items.push(MediaItem {
+                    source: SourceKind::Plex,
+                    id: p.rating_key.clone(),
+                    kind: tvdash_core::models::MediaKind::Series,
+                    title: p.title.clone(),
+                    subtitle: None,
+                    episode_label: None,
+                    duration_ms: None,
+                    resume_ms: None,
+                    poster: p.thumb.clone(),
+                    summary: None,
+                    extra: Default::default(),
+                });
+            }
+            fetch_posters(source, poster_items, requested, events.clone());
+            let _ = events.send(AppEvent::IdleSuggestions(data));
         });
     }
 
