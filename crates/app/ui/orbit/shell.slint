@@ -16,7 +16,8 @@ import { OrbitSettings } from "settings.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
 import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
-import { TvAmbient } from "../tv/ambient.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 
 // Orbit Dashboard shell (§1.3).
 // Owns full-screen backdrop + scrims, centred pill nav, top-right clock badge,
@@ -99,6 +100,7 @@ export component OrbitShell inherits Rectangle {
     if TvUi.screen == "settings": OrbitSettings { width: parent.width; height: parent.height; }
     if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
     if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
 
     // 3. Centred pill nav (y 40, padding 6, gap 6, glass capsule)
     IntroRise {
@@ -315,7 +317,7 @@ export component OrbitShell inherits Rectangle {
     }
 
     // 6b. Ambient screensaver overlay
-    if TvUi.ambient: TvAmbient { }
+    if TvUi.ambient: ClockScreensaver { }
 
     // 7. Startup intro overlay
     if Intro.stage != IntroStage.done: OrbitIntroLayer { }

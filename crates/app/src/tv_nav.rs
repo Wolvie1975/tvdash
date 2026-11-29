@@ -57,6 +57,7 @@ fn page_name(page: &Page) -> &'static str {
         Page::Settings => "settings",
         Page::DashboardPicker => "dashboard_picker",
         Page::QuickSwitchPicker => "quick_switch_picker",
+        Page::ClockFacePicker => "clock_face_picker",
     }
 }
 
@@ -68,6 +69,7 @@ fn hint_for(page: &Page) -> &'static str {
         Page::Movie => "OK Play · ↓ Cast & crew · Back",
         Page::DashboardPicker => "OK Switch · ‹ › Pick · Back Cancel",
         Page::QuickSwitchPicker => "OK Add/remove · Back Done",
+        Page::ClockFacePicker => "OK Use this face · ‹ › Pick · Back Cancel",
         _ => "OK Select · Back Return",
     }
 }
@@ -231,8 +233,8 @@ pub fn tick(laptop: &LaptopWindow) {
     }
     let idle = STATE.with_borrow(|s| s.shell.current() == &Page::Home && s.last_key.elapsed() >= AMBIENT_AFTER);
     if idle {
-        crate::bridge::start_ambient(laptop);
         tv.set_ambient(true);
+        crate::bridge::start_ambient(laptop);
     }
 }
 
@@ -575,6 +577,40 @@ pub fn open_quick_switch_picker(laptop: &LaptopWindow) {
     sync(laptop);
 }
 
+fn clock_face_rects() -> Vec<Rect> {
+    (0..4).map(|i| Rect { x: 296.0 + i as f32 * 336.0, y: 420.0, w: 320.0, h: 220.0 }).collect()
+}
+
+pub fn open_clock_face_picker(laptop: &LaptopWindow) {
+    let cur = laptop.global::<crate::ClockFace>().get_face();
+    let idx = tvdash_core::config::ScreensaverConfig::FACES
+        .iter()
+        .position(|(id, _)| *id == cur.as_str())
+        .unwrap_or(0);
+    STATE.with_borrow_mut(|s| {
+        if !matches!(s.shell.current(), Page::ClockFacePicker) {
+            s.shell.push(Page::ClockFacePicker);
+        }
+        s.shell.focused_tile = idx;
+    });
+    sync(laptop);
+    crate::clock_face::refresh(laptop);
+}
+
+/// After a face is chosen: back to Settings › Display, focus on the row (Classic/Blades).
+pub fn close_clock_face_picker(laptop: &LaptopWindow) {
+    let ui = laptop.global::<Display>().get_dashboard_ui();
+    STATE.with_borrow_mut(|s| {
+        if matches!(s.shell.current(), Page::ClockFacePicker) {
+            s.shell.back();
+        }
+        if ui == "classic" || ui == "blades" {
+            s.shell.focused_tile = 22;
+        }
+    });
+    sync(laptop);
+}
+
 pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
     laptop.global::<TvUi>().set_settings_tab("display".into());
     let picker_tile = match tvdash_core::config::DashboardUi::parse(&laptop.global::<Display>().get_dashboard_ui()) {
@@ -858,6 +894,7 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 .collect()
         }
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
+        Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => (0..7)
             .map(|i| Rect { x: 110.0, y: 196.0 + i as f32 * 88.0, w: 380.0, h: 80.0 })
             .collect(),
@@ -965,6 +1002,7 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 .collect()
         }
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
+        Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => (0..6)
             .map(|i| Rect {
                 x: 540.0,
@@ -1301,6 +1339,7 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 .collect()
         }
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
+        Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => {
             let ox = 364.0;
             let oy = 24.0;
@@ -1383,6 +1422,8 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     rects.push(Rect { x: ox + 1168.0, y: oy + 622.0, w: 392.0, h: 56.0 }); // 19: Startup animation
                     rects.push(Rect { x: ox + 1168.0, y: oy + 690.0, w: 392.0, h: 56.0 }); // 20: Preview startup animation
                     rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
+                    rects.push(Rect { x: ox + 1168.0, y: oy + 758.0, w: 392.0, h: 56.0 }); // 22: Screensaver clock
+                    rects.push(Rect { x: ox + 1168.0, y: oy + 826.0, w: 392.0, h: 56.0 }); // 23: Preview screensaver
                 }
             }
             rects
@@ -1753,6 +1794,7 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 .collect()
         }
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
+        Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => {
             // 0..=6: SubTabs (Display, Accounts, Sites, Sports, Server, Diagnostics, What's new)
             let mut rects = vec![
@@ -1819,6 +1861,8 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     rects.push(Rect { x: 96.0, y: 452.0, w: 644.0, h: 66.0 });  // 19: Startup animation
                     rects.push(Rect { x: 752.0, y: 452.0, w: 184.0, h: 66.0 }); // 20: Preview startup animation
                     rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
+                    rects.push(Rect { x: 96.0, y: 812.0, w: 644.0, h: 66.0 });  // 22: Screensaver clock
+                    rects.push(Rect { x: 752.0, y: 812.0, w: 184.0, h: 66.0 }); // 23: Preview screensaver
                 }
             }
             rects
@@ -2206,8 +2250,8 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     sync(laptop);
                 }
                 7 => {
-                    crate::bridge::start_ambient(laptop);
                     tv.set_ambient(true);
+                    crate::bridge::start_ambient(laptop);
                 }
                 8 => laptop.global::<SleepState>().invoke_open_picker(),
                 9 => {
@@ -2459,6 +2503,11 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 }
             }
         }
+        Page::ClockFacePicker => {
+            if let Some((id, _)) = tvdash_core::config::ScreensaverConfig::FACES.get(idx) {
+                laptop.global::<crate::ClockFace>().invoke_choose_face((*id).into());
+            }
+        }
         Page::Settings => {
             if idx < 7 {
                 let next_tab = match idx {
@@ -2605,6 +2654,8 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         }
                         13 => laptop.global::<crate::Intro>().invoke_preview(),
                         14 => laptop.global::<crate::QuickSwitch>().invoke_open_picker(),
+                        15 => laptop.global::<crate::ClockFace>().invoke_open_picker(),
+                        16 => laptop.global::<crate::ClockFace>().invoke_preview(),
                         _ => {}
                     }
                 }

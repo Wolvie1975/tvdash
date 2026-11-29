@@ -675,6 +675,8 @@ pub enum Command {
     RefreshSportsFollows,
     /// Enable or disable the startup intro animation (`[startup] intro = "on" | "off"`).
     SetStartupIntro(bool),
+    /// Settings › Display › Screensaver clock: save the face id (`ScreensaverConfig::FACES`).
+    SetClockFace(String),
     /// Open a streaming app by service id (Quick switch overlay).
     OpenService(String),
     /// Settings › Quick switch: empty = Automatic.

@@ -1141,6 +1141,9 @@ impl Controller {
             Command::SetStartupIntro(on) => {
                 self.update_config(|c| c.startup.intro = if on { "on".into() } else { "off".into() });
             }
+            Command::SetClockFace(face) => {
+                self.update_config(|c| c.screensaver.clock_face = face);
+            }
             Command::OpenService(id) => {
                 match self
                     .config

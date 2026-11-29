@@ -44,7 +44,6 @@ zbus.workspace = true
 futures-util.workspace = true
 rand.workspace = true
 rand_chacha.workspace = true
-tiny-skia.workspace = true
 
 [build-dependencies]
 slint-build.workspace = true

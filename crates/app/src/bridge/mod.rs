@@ -244,12 +244,19 @@ pub fn set_tv_layout(laptop: &LaptopWindow, is_tv: bool) {
     });
 }
 
+/// True during night-mode hours (screensaver dimming).
+pub fn night_active() -> bool {
+    STATE.with_borrow(|s| s.night_active)
+}
+
 pub fn set_night_config(laptop: &LaptopWindow, display: tvdash_core::config::DisplayConfig) {
+    let display_copy = display.clone();
     STATE.with_borrow_mut(|s| {
         s.night_display = display;
         s.night_active = s.night_display.is_night_now(now_time(s.tz));
         apply_theme(s, laptop, s.theme);
     });
+    crate::clock_face::set_night_band(laptop, &display_copy);
 }
 
 /// Set the initial list of last-3 recent streaming services for TV-only v2.

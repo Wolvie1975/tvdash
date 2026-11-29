@@ -1,4 +1,4 @@
-import { Accounts, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, TvUi } from "../state.slint";
+import { Accounts, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
 import { OrbitPill, OrbitRow, OrbitToggle } from "controls.slint";
@@ -148,7 +148,7 @@ export component OrbitSettings inherits Rectangle {
         y: 170px * TvUi.u;
         width: 1274px * TvUi.u;
         height: parent.height - 190px * TvUi.u;
-        content-height: 710px * TvUi.u;
+        content-height: 890px * TvUi.u;
 
         // ── Display (§10.1) ──────────────────────────────────────────────────
         if TvUi.settings-tab == "display" || TvUi.settings-tab == "": VerticalLayout {
@@ -172,6 +172,21 @@ export component OrbitSettings inherits Rectangle {
                 activated => { Display.open-dashboard-picker(); }
                 Text { x: 28px * TvUi.u; text: "Dashboard UI"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
                 OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: Display.dashboard-ui-label + " ›"; activated => { Display.open-dashboard-picker(); } }
+            }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                activated => { ClockFace.open-picker(); }
+                Text { x: 28px * TvUi.u; text: "Screensaver clock"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: ClockFace.face-label + " ›"; activated => { ClockFace.open-picker(); } }
+            }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                activated => { ClockFace.preview(); }
+                Text { x: 28px * TvUi.u; text: "Preview screensaver"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
             }
 
             OrbitRow {

@@ -1,0 +1,9 @@
+import { ClockTheme } from "theme.slint";
+
+// Uppercase mono label. Pass text already in uppercase.
+export component ClockLabel inherits Text {
+    font-family: ClockTheme.mono;
+    font-size: ClockTheme.label;
+    letter-spacing: ClockTheme.label-spacing;
+    color: ClockTheme.muted;
+}

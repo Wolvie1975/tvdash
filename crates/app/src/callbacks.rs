@@ -287,8 +287,8 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
             let d = l.global::<Dash>();
             d.set_search_open(false);
             d.set_screensaver_open(true);
-            crate::bridge::start_ambient(&l);
             l.global::<crate::TvUi>().set_ambient(true);
+            crate::bridge::start_ambient(&l);
         }
     });
 
@@ -1546,7 +1546,7 @@ fn wire_sports_alert(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'st
 
 fn wire_intro(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     let intro = laptop.global::<crate::Intro>();
-    let (weak, s) = (laptop.as_weak(), send);
+    let (weak, s) = (laptop.as_weak(), send.clone());
     intro.on_set_enabled(move |on| {
         if let Some(l) = weak.upgrade() {
             l.global::<crate::Intro>().set_enabled(on);
@@ -1566,6 +1566,32 @@ fn wire_intro(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     intro.on_skip(move || {
         if let Some(l) = weak.upgrade() {
             crate::intro::skip(&l);
+        }
+    });
+
+    let cf = laptop.global::<crate::ClockFace>();
+    let weak = laptop.as_weak();
+    cf.on_open_picker(move || {
+        if let Some(l) = weak.upgrade() {
+            crate::tv_nav::open_clock_face_picker(&l);
+        }
+    });
+    let weak = laptop.as_weak();
+    let s = send.clone();
+    cf.on_choose_face(move |face| {
+        if let Some(l) = weak.upgrade() {
+            let cfg = tvdash_core::config::ScreensaverConfig { clock_face: face.to_string(), ..Default::default() };
+            crate::clock_face::apply_face(&l, &cfg);
+            crate::bridge::toast(&l, &format!("Clock face · {}", cfg.face_label()));
+            crate::tv_nav::close_clock_face_picker(&l);
+        }
+        s(Command::SetClockFace(face.to_string()));
+    });
+    let weak = laptop.as_weak();
+    cf.on_preview(move || {
+        if let Some(l) = weak.upgrade() {
+            l.global::<crate::TvUi>().set_ambient(true);
+            crate::bridge::start_ambient(&l);
         }
     });
 }
