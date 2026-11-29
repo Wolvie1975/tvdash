@@ -15,7 +15,7 @@ import { PsSettings } from "settings.slint";
 import { PsIntro } from "intro.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
-import { TvAmbient } from "../tv/ambient.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 
 // PS5 Dashboard shell (§2.3).
 // Owns full-screen backdrop + scrims, y44 header (tabs + quick actions + weather + clock),
@@ -311,7 +311,7 @@ export component Ps5Shell inherits Rectangle {
     }
 
     // 4b. Ambient screensaver overlay (Classic's, as in Orbit)
-    if TvUi.ambient: TvAmbient { }
+    if TvUi.ambient: ClockScreensaver { }
 
     // 5. Startup animation
     PsIntro {

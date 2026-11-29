@@ -209,4 +209,5 @@ pub fn start_ambient(laptop: &LaptopWindow) {
             amb.set_footer_line(format!("Connected to {server_name}").into());
         }
     });
+    crate::clock_face::refresh(laptop);
 }

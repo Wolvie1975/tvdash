@@ -287,8 +287,8 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
             let d = l.global::<Dash>();
             d.set_search_open(false);
             d.set_screensaver_open(true);
-            crate::bridge::start_ambient(&l);
             l.global::<crate::TvUi>().set_ambient(true);
+            crate::bridge::start_ambient(&l);
         }
     });
 

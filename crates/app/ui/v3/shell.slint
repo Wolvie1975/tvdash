@@ -19,7 +19,7 @@ import { V3PlayerHud } from "player_hud.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
 import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { Theme } from "../theme.slint";
-import { V3Ambient } from "ambient.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { BladesIntro } from "intro_blades.slint";
 
@@ -288,10 +288,7 @@ export component V3Shell inherits Rectangle {
     }
 
     // Ambient screensaver overlay
-    if TvUi.ambient || Dash.screensaver-open: V3Ambient {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-    }
+    if TvUi.ambient || Dash.screensaver-open: ClockScreensaver { }
 
     if Intro.stage != IntroStage.done: BladesIntro {
         width: 100%;

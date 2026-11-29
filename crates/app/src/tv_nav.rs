@@ -231,8 +231,8 @@ pub fn tick(laptop: &LaptopWindow) {
     }
     let idle = STATE.with_borrow(|s| s.shell.current() == &Page::Home && s.last_key.elapsed() >= AMBIENT_AFTER);
     if idle {
-        crate::bridge::start_ambient(laptop);
         tv.set_ambient(true);
+        crate::bridge::start_ambient(laptop);
     }
 }
 
@@ -2206,8 +2206,8 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     sync(laptop);
                 }
                 7 => {
-                    crate::bridge::start_ambient(laptop);
                     tv.set_ambient(true);
+                    crate::bridge::start_ambient(laptop);
                 }
                 8 => laptop.global::<SleepState>().invoke_open_picker(),
                 9 => {

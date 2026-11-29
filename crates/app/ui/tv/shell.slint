@@ -17,7 +17,7 @@ import { TvDashboardPicker } from "dashboard_picker.slint";
 import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { TvSports } from "events.slint";
 import { TvPlayerHud } from "player_hud.slint";
-import { TvAmbient } from "ambient.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { TilesIntro } from "intro_tiles.slint";
 
@@ -193,7 +193,7 @@ export component TvShell inherits Rectangle {
     }
 
     // ── Ambient idle overlay ─────────────────────────────────────────────────
-    if TvUi.ambient: TvAmbient { }
+    if TvUi.ambient: ClockScreensaver { }
 
     if Intro.stage != IntroStage.done: TilesIntro {
         width: 100%;
