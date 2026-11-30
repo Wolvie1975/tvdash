@@ -55,6 +55,7 @@ Usage: tvdash [OPTIONS]
 Options:
   --windowed        Don't go full screen (development on a single display)
   --layout tv|dual  Override [display] layout for this run
+  --setup           Show first-run setup (again) for this run
   --home            Tell the running tvdash to go Home (stops what's on the TV);
                     bind it to a GNOME keyboard shortcut
   --sleep [ARG]     Control the sleep timer: MINUTES (1-480), end, now, off, or status (default)
@@ -73,6 +74,7 @@ Logging: set RUST_LOG (default: info), e.g. RUST_LOG=tvdash=debug";
 #[derive(Debug, Default)]
 struct Args {
     windowed: bool,
+    setup: bool,
     home: bool,
     sleep: Option<String>,
     alert_test: Option<String>,
@@ -95,6 +97,7 @@ fn parse_args() -> anyhow::Result<Args> {
     while let Some(arg) = argv.next() {
         match arg.as_str() {
             "--windowed" => args.windowed = true,
+            "--setup" => args.setup = true,
             "--home" => args.home = true,
             "--sleep" => {
                 let next = match argv.peek() {
