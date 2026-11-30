@@ -47,6 +47,19 @@ powershell -ExecutionPolicy Bypass -File .\packaging\windows\install.ps1
 Skip `cargo build` if the release build is already current. Config, sign-ins and the browser
 profile are kept. There's no auto-update.
 
+## Copy to a USB drive or another PC
+
+```powershell
+cargo build --release -j 2
+powershell -ExecutionPolicy Bypass -File .\packaging\windows\bundle.ps1        # add -Zip for a .zip too
+```
+
+This writes `dist\tvdash-<version>-windows-x64\` (about 300 MB) with `tvdash.exe`, the mpv
+runtime, `back-pill\`, `Install.cmd`/`Uninstall.cmd` and a `README.txt`. Copy the folder over.
+On the other PC, double-click `tvdash.exe` to run it in place (straight off the USB drive
+works), or `Install.cmd` to install it like `install.ps1` does. Config, the browser profile
+and sign-ins are stored on that PC, not in the folder.
+
 ## Development
 
 For development, `.\packaging\windows\dev-setup.ps1` copies the mpv runtime next to
@@ -87,5 +100,4 @@ A config copied from Fedora works, but set these again:
 ## Not done yet
 
 - A global hotkey for `tvdash --home` (GNOME's custom shortcut has no built-in equivalent).
-- A zip bundle for other machines (`packaging/bundle.sh` equivalent).
 - Testing two screens (laptop + TV) and streaming sites on Windows.
