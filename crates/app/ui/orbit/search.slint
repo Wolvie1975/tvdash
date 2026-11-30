@@ -1,5 +1,6 @@
 import { TvUi, Watch } from "../state.slint";
 import { OrbitTheme } from "theme.slint";
+import { Icon } from "../icons.slint";
 import { OrbitPill, OrbitRow, OrbitToggle } from "controls.slint";
 
 // Orbit Search (§9):
@@ -34,11 +35,15 @@ export component OrbitSearch inherits Rectangle {
             height: parent.height;
             spacing: 14px * TvUi.u;
 
-            Text {
-                text: "⌕";
-                font-size: 26px * TvUi.u;
-                color: OrbitTheme.search-accent;
-                vertical-alignment: center;
+            // In a layout, so wrap the icon to centre it vertically.
+            Rectangle {
+                width: 28px * TvUi.u;
+                Icon {
+                    name: "search";
+                    size: 28px * TvUi.u;
+                    line: 2.2px * TvUi.u;
+                    tint: OrbitTheme.search-accent;
+                }
             }
             Text {
                 text: Watch.query != "" ? Watch.query : "Search movies, shows…";

@@ -31,7 +31,23 @@ this page covers what's different.
    ```
 
    It installs to `%LOCALAPPDATA%\Programs\tvdash` (`tvdash.exe`, `libmpv-2.dll`, `mpv.exe`,
-   `back-pill\`) and adds a Start menu entry. Quit tvdash before re-running it to update.
+   `back-pill\`) and adds a Start menu entry.
+
+## Update
+
+The Start menu runs the installed copy, not `target\release`, so a new build does nothing
+until you install it. Quit tvdash (Settings › Quit tvdash), then from the project folder:
+
+```powershell
+git pull                  # if the changes came from elsewhere
+cargo build --release -j 2
+powershell -ExecutionPolicy Bypass -File .\packaging\windows\install.ps1
+```
+
+Skip `cargo build` if the release build is already current. Config, sign-ins and the browser
+profile are kept. There's no auto-update.
+
+## Development
 
 For development, `.\packaging\windows\dev-setup.ps1` copies the mpv runtime next to
 `target\debug` and `target\release`, then `cargo run -j 2 -- --windowed` works as on Fedora.

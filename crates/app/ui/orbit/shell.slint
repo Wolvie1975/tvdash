@@ -1,6 +1,7 @@
 import { CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, TvUi } from "../state.slint";
 import { Intro, IntroRise, IntroStage } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
+import { Icon } from "../icons.slint";
 import { ClockBadgeContent, OrbitPill } from "controls.slint";
 import { OrbitIntroLayer } from "intro.slint";
 import { OrbitHome } from "home.slint";
@@ -217,8 +218,8 @@ export component OrbitShell inherits Rectangle {
             spacing: 12px * TvUi.u;
 
             for qc[qi] in [
-                { icon: "✦", label: "Screensaver" },
-                { icon: "☾", label: "Sleep timer" },
+                { icon: "sparkle", label: "Screensaver" },
+                { icon: "moon", label: "Sleep timer" },
             ]: qc-node := Rectangle {
                 property <bool> is-foc: qc-ta.has-hover;
                 width: 58px * TvUi.u;
@@ -242,15 +243,11 @@ export component OrbitShell inherits Rectangle {
                     border-width: 1px;
                     border-color: OrbitTheme.glass-border;
 
-                    // Fill the circle so the glyph is centred both ways.
-                    Text {
-                        width: parent.width;
-                        height: parent.height;
-                        text: qc.icon;
-                        font-size: 22px * TvUi.u;
-                        color: OrbitTheme.text;
-                        horizontal-alignment: center;
-                        vertical-alignment: center;
+                    Icon {
+                        name: qc.icon;
+                        size: 24px * TvUi.u;
+                        line: 1.8px * TvUi.u;
+                        tint: OrbitTheme.text;
                     }
                 }
 
