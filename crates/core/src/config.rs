@@ -800,7 +800,7 @@ impl Default for BrowserConfig {
     fn default() -> Self {
         Self {
             // Any Chromium-based browser with Widevine works (Chrome, Edge, Vivaldi).
-            // Windows: `auto` picks Brave, then Edge, then Chrome.
+            // Windows: `auto` picks Edge, then Brave, then Chrome (a Brave profile stays on Brave).
             binary: if cfg!(windows) { "auto" } else { "brave-browser" }.into(),
             profile_dir: if cfg!(windows) { "~/AppData/Local/tvdash/browser" } else { "~/.local/share/tvdash/browser" }
                 .into(),

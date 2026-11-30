@@ -2835,7 +2835,10 @@ impl Controller {
 
     fn browser_options(&self) -> BrowserOptions {
         BrowserOptions {
-            binary: tvdash_player::browser::resolve_binary(&self.config.browser.binary),
+            binary: tvdash_player::browser::resolve_binary(
+                &self.config.browser.binary,
+                &expand_home(&self.config.browser.profile_dir),
+            ),
             profile_dir: expand_home(&self.config.browser.profile_dir),
             use_xwayland: self.config.browser.use_xwayland,
             geometry: self.browser_geometry(),

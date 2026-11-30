@@ -87,36 +87,86 @@ impl BrowserKind {
     }
 }
 
-/// The browser to run for `[browser] binary`. `auto` (or empty) picks the first
-/// installed of Brave, Edge and Chrome on Windows, and `brave-browser` elsewhere.
+/// The browser to run for `[browser] binary`. `auto` (or empty) on Windows picks
+/// Edge (always installed; PlayReady allows 4K), then Brave, then Chrome, except
+/// that a profile Brave already uses stays on Brave so its sign-ins aren't lost.
 /// On Windows the Linux default `brave-browser` also means `auto`.
-pub fn resolve_binary(configured: &str) -> String {
+/// Elsewhere `auto` is `brave-browser`.
+pub fn resolve_binary(configured: &str, profile: &Path) -> String {
     let configured = configured.trim();
     let auto = configured.is_empty() || configured.eq_ignore_ascii_case("auto");
     #[cfg(windows)]
     if auto || configured == "brave-browser" {
-        if let Some(found) = find_windows_browser() {
+        if let Some(found) = find_windows_browser(is_brave_profile(profile)) {
             return found.to_string_lossy().into_owned();
         }
-        warn!("no Brave, Edge or Chrome found; set [browser] binary in config.toml");
+        warn!("no Edge, Brave or Chrome found; set [browser] binary in config.toml");
         return "msedge.exe".into();
     }
+    let _ = profile;
     if auto { "brave-browser".into() } else { configured.to_owned() }
 }
 
-/// Brave first (it still loads the Back pill with `--load-extension`), then Edge, then Chrome.
+/// Whether Brave created this profile (its `Local State` has a top-level `brave` key).
+pub fn is_brave_profile(profile: &Path) -> bool {
+    std::fs::read_to_string(profile.join("Local State")).is_ok_and(|s| local_state_is_brave(&s))
+}
+
+fn local_state_is_brave(local_state: &str) -> bool {
+    serde_json::from_str::<serde_json::Value>(local_state).is_ok_and(|v| v.get("brave").is_some())
+}
+
+/// Edge first, then Brave, then Chrome; Brave first when `prefer_brave` (an
+/// existing Brave profile). Edge is looked up in App Paths, then Program Files.
 #[cfg(windows)]
-fn find_windows_browser() -> Option<PathBuf> {
+fn find_windows_browser(prefer_brave: bool) -> Option<PathBuf> {
     let roots: Vec<PathBuf> = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]
         .iter()
         .filter_map(|v| std::env::var_os(v).map(PathBuf::from))
         .collect();
-    let apps = [
-        r"BraveSoftware\Brave-Browser\Application\brave.exe",
-        r"Microsoft\Edge\Application\msedge.exe",
-        r"Google\Chrome\Application\chrome.exe",
-    ];
-    apps.iter().flat_map(|app| roots.iter().map(move |root| root.join(app))).find(|p| p.is_file())
+    let find = |app: &str| roots.iter().map(|root| root.join(app)).find(|p| p.is_file());
+    let edge = || app_path("msedge.exe").or_else(|| find(r"Microsoft\Edge\Application\msedge.exe"));
+    let brave = || find(r"BraveSoftware\Brave-Browser\Application\brave.exe");
+    let chrome = || find(r"Google\Chrome\Application\chrome.exe");
+    if prefer_brave {
+        brave().or_else(edge).or_else(chrome)
+    } else {
+        edge().or_else(brave).or_else(chrome)
+    }
+}
+
+/// `HKLM` / `HKCU` `…\CurrentVersion\App Paths\<exe>` (default value).
+#[cfg(windows)]
+fn app_path(exe: &str) -> Option<PathBuf> {
+    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW};
+    let key: Vec<u16> = format!(r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\{exe}")
+        .encode_utf16()
+        .chain(Some(0))
+        .collect();
+    for root in [HKEY_LOCAL_MACHINE, HKEY_CURRENT_USER] {
+        let mut buf = [0u16; 1024];
+        let mut size = (buf.len() * 2) as u32;
+        // SAFETY: key is NUL-terminated; buf/size describe a valid writable buffer.
+        let rc = unsafe {
+            RegGetValueW(
+                root,
+                key.as_ptr(),
+                std::ptr::null(),
+                RRF_RT_REG_SZ,
+                std::ptr::null_mut(),
+                buf.as_mut_ptr().cast(),
+                &mut size,
+            )
+        };
+        if rc == 0 {
+            let len = (size as usize / 2).saturating_sub(1).min(buf.len());
+            let path = PathBuf::from(String::from_utf16_lossy(&buf[..len]).trim_matches('"'));
+            if path.is_file() {
+                return Some(path);
+            }
+        }
+    }
+    None
 }
 
 #[derive(Debug, Clone)]
@@ -431,9 +481,35 @@ mod tests {
 
     #[test]
     fn resolves_explicit_binary_unchanged() {
-        assert_eq!(resolve_binary("/opt/vivaldi/vivaldi"), "/opt/vivaldi/vivaldi");
+        let p = Path::new("/nonexistent-profile");
+        assert_eq!(resolve_binary("/opt/vivaldi/vivaldi", p), "/opt/vivaldi/vivaldi");
         #[cfg(not(windows))]
-        assert_eq!(resolve_binary("auto"), "brave-browser");
+        assert_eq!(resolve_binary("auto", p), "brave-browser");
+    }
+
+    #[test]
+    fn edge_never_kiosk() {
+        // Edge kiosk mode is always InPrivate: it would sign you out of every app on close.
+        let a = build_args(&opts(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"), "https://www.netflix.com");
+        assert!(!a.iter().any(|x| x == "--kiosk"), "{a:?}");
+        assert!(a.contains(&"--start-fullscreen".to_string()), "{a:?}");
+        assert!(a.contains(&"--app=https://www.netflix.com".to_string()), "{a:?}");
+        assert!(a.iter().any(|x| x.starts_with("--user-data-dir=")), "{a:?}");
+    }
+
+    #[test]
+    fn brave_profile_detected_from_local_state() {
+        assert!(local_state_is_brave(r#"{"brave":{"stats":{}},"browser":{}}"#));
+        assert!(!local_state_is_brave(r#"{"browser":{},"edge":{}}"#));
+        assert!(!local_state_is_brave("not json"));
+        assert!(!is_brave_profile(Path::new("/nonexistent-profile")));
+    }
+
+    #[test]
+    fn browser_display_names() {
+        assert_eq!(display_name(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"), "Edge");
+        assert_eq!(display_name("brave-browser"), "Brave");
+        assert_eq!(display_name("google-chrome"), "Chrome");
     }
 
     #[test]

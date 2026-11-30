@@ -302,7 +302,10 @@ async fn check_players(cfg: Arc<Config>, report: Report) {
 
 /// Look for mpv and the streaming browser now (cheap: file checks only).
 pub fn players_now(cfg: &Config) -> (Finding, StepStatus) {
-    let browser = tvdash_player::browser::resolve_binary(&cfg.browser.binary);
+    let browser = tvdash_player::browser::resolve_binary(
+        &cfg.browser.binary,
+        &tvdash_core::config::expand_home(&cfg.browser.profile_dir),
+    );
     let mpv_ok = find_program(&cfg.player.mpv).is_some();
     let browser_ok = find_program(&browser).is_some();
     let name = browser_name(&browser);
