@@ -1,9 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-11-29 (`v1.3.0` committed & packaged on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-11-30 (`v1.4.0` committed on `release/v1.4.0`, RPM not built yet). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.4.0` (Windows build, Sports tab toggle, Movies-first Library, Orbit clock ring) — committed, not packaged:**
+  - Windows 10/11 build and install (`docs/windows.md`) plus a USB bundle (`packaging/windows/bundle.ps1`); `[sports] show_tab` toggle (off by default) in every skin; Movies before TV Series on the Blades and Classic Library landing; accent ring on the Orbit clock badge.
+  - Build the RPM on Fedora (`packaging/rpm.sh`), copy it to `releases/`, then update `docs/fedora-install.txt` and `releases/README.md` to `1.4.0`.
+  - Open issue: on Fedora, sign-ins are lost after a restart (a keyring setup problem, not a code change). See `docs/fedora-signin-lost-on-restart.md` on `feature/fedora-fix`.
 
 - **`v1.3.0` (`development`, Dual-screen TV idle suggestions) — committed & packaged (`releases/tvdash-1.3.0-1.x86_64.rpm`):**
   - Replaced the two-screen TV idle screen with `TvIdle` (1440p, display-only): 12 h clock + date/weather + hint header, 6-slot deduplicated content suggestions (`Up next`, `Finish the season`, `Added this week`, `Popular here`, `Continue`, `New episode`), and an 8-app A–Z row with 24 h recent accent borders (`ui/dual/tv_idle.slint`, `ui/tv.slint`, `idle_suggestions.rs`, `plex.rs`).

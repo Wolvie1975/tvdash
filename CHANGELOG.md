@@ -1,5 +1,16 @@
 # tvdash Changelog
 
+## v1.4.0 — 2026-11-30
+- **Windows build (`docs/windows.md`, `packaging/windows/`):**
+  - tvdash compiles, runs and installs on Windows 10/11: per-user `install.ps1` with Start menu entry, and `bundle.ps1`, which packs a USB-ready folder (`dist\tvdash-<version>-windows-x64\`) that runs in place or installs with `Install.cmd`.
+  - Orbit symbol icons are drawn as SVG so they show on Windows.
+- **Settings: show or hide the Sports tab (`[sports] show_tab`, off by default):**
+  - When off, the Sports tab leaves the nav bar in **Classic**, **Blades**, **Orbit** and **PS5**, ‹ › skip it, and Home's Next game card is hidden. The toggle is under Settings › Sports (Classic, Blades, PS5) and Settings › Display (Orbit). Sports alerts keep their own settings.
+- **Library: Movies first in Blades and Classic:**
+  - The Library landing lists **Movies** before **TV Series**, as in Orbit, so Movies is the first, selected tab. PS5 is unchanged.
+- **Orbit clock badge:**
+  - A blue accent ring around the top-right clock keeps it visible on dark backdrops.
+
 ## v1.3.0 — 2026-11-29
 - **Dual-screen TV idle suggestions (`ui/dual/tv_idle.slint`, `ui/tv.slint`, `idle_suggestions.rs`, `plex.rs`):**
   - Replaced the plain two-screen TV idle screen with `TvIdle` (1440p, display-only): 12 h clock + date/weather + hint header, a 6-slot deduplicated content suggestions row (`Up next` with accent ring, `Finish the season`, `Added this week`, `Popular here`, `Continue`, `New episode`), and an 8-app A–Z row with 24 h recent accent borders.
