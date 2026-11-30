@@ -83,6 +83,8 @@ pub struct ShellState {
     pub bar_focused: bool,
     pub focused_tile: usize,
     pub last_focus: HashMap<Page, usize>,
+    /// Sports tab turned off in Settings: skipped by ‹ › and ignored when clicked.
+    pub sports_hidden: bool,
 }
 
 impl Default for ShellState {
@@ -93,6 +95,7 @@ impl Default for ShellState {
             bar_focused: false,
             focused_tile: 0, // Hero tile on Home
             last_focus: HashMap::new(),
+            sports_hidden: true,
         }
     }
 }
@@ -105,6 +108,23 @@ impl ShellState {
     pub fn save_focus(&mut self) {
         let page = self.current().clone();
         self.last_focus.insert(page, self.focused_tile);
+    }
+
+    /// Whether `tab` is in the nav bar.
+    pub fn tab_shown(&self, tab: Tab) -> bool {
+        !(self.sports_hidden && tab == Tab::Sports)
+    }
+
+    /// The shown tab right of the current one (stays put at the end).
+    pub fn next_tab(&self) -> Tab {
+        let next = self.tab.next();
+        if self.tab_shown(next) { next } else { next.next() }
+    }
+
+    /// The shown tab left of the current one (stays put at the start).
+    pub fn prev_tab(&self) -> Tab {
+        let prev = self.tab.prev();
+        if self.tab_shown(prev) { prev } else { prev.prev() }
     }
 
     /// Switch top-level tab immediately, restoring the last focused tile on that page.
@@ -172,5 +192,19 @@ mod tests {
 
         // On Home with bar unfocused, Back is a no-op
         assert!(!s.back());
+    }
+
+    #[test]
+    fn hidden_sports_tab_is_skipped() {
+        let mut s = ShellState::default();
+        s.tab = Tab::Collections;
+        s.sports_hidden = false;
+        assert_eq!(s.next_tab(), Tab::Sports);
+        s.sports_hidden = true;
+        assert_eq!(s.next_tab(), Tab::Settings);
+        s.tab = Tab::Settings;
+        assert_eq!(s.prev_tab(), Tab::Collections);
+        assert!(!s.tab_shown(Tab::Sports));
+        assert!(s.tab_shown(Tab::Settings));
     }
 }

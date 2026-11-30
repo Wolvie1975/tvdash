@@ -525,10 +525,21 @@ pub struct EventsConfig {
     pub trust_cert: bool,
 }
 
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SportsConfig {
+    /// Show the Sports tab in the TV nav bar (Settings › Sports).
+    pub show_tab: bool,
     pub alerts: SportsAlertsConfig,
+}
+
+impl Default for SportsConfig {
+    fn default() -> Self {
+        Self {
+            show_tab: false,
+            alerts: SportsAlertsConfig::default(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]

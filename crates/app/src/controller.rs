@@ -1126,6 +1126,9 @@ impl Controller {
                     let _ = tx.send(crate::sports_watch::WatcherMsg::UpdateAlertsConfig(cfg));
                 }
             }
+            Command::SetSportsTabVisible(on) => {
+                self.update_config(|c| c.sports.show_tab = on);
+            }
             Command::ToggleStarGame(event_id) => {
                 if let Some(tx) = &self.sports_tx {
                     let _ = tx.send(crate::sports_watch::WatcherMsg::ToggleStar(event_id));

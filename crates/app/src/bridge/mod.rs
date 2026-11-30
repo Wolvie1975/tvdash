@@ -303,6 +303,11 @@ pub enum LastPlayed {
     Site(usize),
 }
 
+/// Re-render Home's Next game card (after the Sports tab is shown or hidden).
+pub fn refresh_next_game(laptop: &LaptopWindow) {
+    STATE.with_borrow(|s| home::refresh_next_game(s, laptop));
+}
+
 pub fn set_last_played_site(laptop: &LaptopWindow, site_index: usize) {
     STATE.with_borrow_mut(|s| {
         s.last_played = Some(LastPlayed::Site(site_index));

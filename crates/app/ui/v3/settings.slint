@@ -1265,6 +1265,38 @@ export component V3Settings inherits Rectangle {
                             clicked => { SportsAlertsSettings.set-during-video("hold"); }
                         }
                     }
+
+                    // Sports tab in the nav bar: Show | Hide
+                    HorizontalLayout {
+                        spacing: 12px * TvUi.u;
+                        Text {
+                            text: "Sports tab";
+                            font-family: V3Theme.font;
+                            font-size: 16px * TvUi.u;
+                            font-weight: 600;
+                            color: V3Theme.text-primary;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        V3Pill {
+                            label: "Show";
+                            active: SportsAlertsSettings.tab-visible;
+                            focused: !TvUi.bar-focused && TvUi.focused-tile == 16;
+                            font-px: 15px;
+                            h-pad: 16px;
+                            pill-height: 36px;
+                            clicked => { SportsAlertsSettings.set-tab-visible(true); }
+                        }
+                        V3Pill {
+                            label: "Hide";
+                            active: !SportsAlertsSettings.tab-visible;
+                            focused: !TvUi.bar-focused && TvUi.focused-tile == 17;
+                            font-px: 15px;
+                            h-pad: 16px;
+                            pill-height: 36px;
+                            clicked => { SportsAlertsSettings.set-tab-visible(false); }
+                        }
+                    }
                 }
             }
 
@@ -1331,7 +1363,7 @@ export component V3Settings inherits Rectangle {
                                 V3Pill {
                                     y: (parent.height - self.height) / 2;
                                     label: "Unstar";
-                                    focused: !TvUi.bar-focused && TvUi.focused-tile == 16 + i;
+                                    focused: !TvUi.bar-focused && TvUi.focused-tile == 18 + i;
                                     font-px: 14px;
                                     h-pad: 14px;
                                     pill-height: 34px;

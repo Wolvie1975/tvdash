@@ -2,7 +2,7 @@
 
 import { Theme } from "../theme.slint";
 import { Icon } from "../icons.slint";
-import { Dash, TvUi } from "../state.slint";
+import { Dash, SportsAlertsSettings, TvUi } from "../state.slint";
 import { TabBar } from "tabs.slint";
 import { TvHome } from "home.slint";
 import { TvApps } from "apps.slint";
@@ -138,6 +138,7 @@ export component TvShell inherits Rectangle {
             y: 44px * TvUi.u;
             active: TvUi.active-tab;
             bar-focused: TvUi.bar-focused;
+            show-sports: SportsAlertsSettings.tab-visible;
             tab-clicked(i) => { TvUi.tab-clicked(i); }
         }
 

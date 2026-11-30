@@ -1,4 +1,4 @@
-import { CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, TvUi } from "../state.slint";
+import { CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro, IntroRise, IntroStage } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
 import { Icon } from "../icons.slint";
@@ -126,16 +126,23 @@ export component OrbitShell inherits Rectangle {
                 height: 52px * TvUi.u;
                 spacing: 6px * TvUi.u;
 
-                for tab[ti] in [
-                    { id: "home", label: "Home" },
-                    { id: "apps", label: "Apps" },
-                    { id: "library", label: "Library" },
-                    { id: "collections", label: "Collections" },
-                    { id: "sports", label: "Sports" },
-                    { id: "settings", label: "Settings" },
+                // `idx` is the tab's fixed index (Sports = 4) even when Sports is hidden.
+                for tab in SportsAlertsSettings.tab-visible ? [
+                    { idx: 0, label: "Home" },
+                    { idx: 1, label: "Apps" },
+                    { idx: 2, label: "Library" },
+                    { idx: 3, label: "Collections" },
+                    { idx: 4, label: "Sports" },
+                    { idx: 5, label: "Settings" },
+                ] : [
+                    { idx: 0, label: "Home" },
+                    { idx: 1, label: "Apps" },
+                    { idx: 2, label: "Library" },
+                    { idx: 3, label: "Collections" },
+                    { idx: 5, label: "Settings" },
                 ]: Rectangle {
-                    property <bool> is-act: eff-tab == ti;
-                    property <bool> is-foc: (TvUi.bar-focused && TvUi.focused-tile == ti) || tab-ta.has-hover;
+                    property <bool> is-act: eff-tab == tab.idx;
+                    property <bool> is-foc: (TvUi.bar-focused && TvUi.focused-tile == tab.idx) || tab-ta.has-hover;
                     width: tab-lbl.preferred-width + 52px * TvUi.u;
                     height: 52px * TvUi.u;
 
@@ -168,11 +175,11 @@ export component OrbitShell inherits Rectangle {
 
                     tab-ta := TouchArea {
                         mouse-cursor: pointer;
-                        clicked => { TvUi.tab-clicked(ti); }
+                        clicked => { TvUi.tab-clicked(tab.idx); }
                         pointer-event(ev) => {
                             if ev.kind == PointerEventKind.move {
                                 TvUi.bar-focused = true;
-                                TvUi.focused-tile = ti;
+                                TvUi.focused-tile = tab.idx;
                             }
                         }
                     }

@@ -1538,6 +1538,13 @@ fn wire_sports_alert(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'st
             }));
         }
     });
+    let (weak, s) = (laptop.as_weak(), send.clone());
+    cfg_ui.on_set_tab_visible(move |on| {
+        if let Some(l) = weak.upgrade() {
+            crate::tv_nav::set_sports_visible(&l, on);
+            s(Command::SetSportsTabVisible(on));
+        }
+    });
     let s = send.clone();
     cfg_ui.on_unstar_game(move |eid| s(Command::UnstarGame(eid.to_string())));
     let s = send;
