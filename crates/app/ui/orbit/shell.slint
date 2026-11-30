@@ -196,8 +196,9 @@ export component OrbitShell inherits Rectangle {
         height: clock-sz;
         border-radius: self.width / 2;
         background: OrbitTheme.glass;
-        border-width: 1px;
-        border-color: OrbitTheme.glass-border;
+        // Accent ring so the badge stays visible on dark backdrops.
+        border-width: 3px * TvUi.u;
+        border-color: OrbitTheme.accent;
         opacity: Intro.stage == IntroStage.done ? 1 : 0;
 
         ClockBadgeContent { }

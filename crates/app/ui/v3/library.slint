@@ -123,7 +123,7 @@ export component V3Library inherits Rectangle {
         color: V3Theme.text-primary;
     }
 
-    // 0..2: TV Series | Movies | Browse all segmented pill group
+    // 0..2: Movies | TV Series | Browse all segmented pill group
     Rectangle {
         x: 204px * TvUi.u;
         y: 34px * TvUi.u;
@@ -135,8 +135,8 @@ export component V3Library inherits Rectangle {
         border-color: V3Theme.border;
 
         for tab[i] in [
-            { id: 0, label: "TV Series", active: !Library.browse-all && Library.media-tab == "tv", x: 4px, w: 126px },
-            { id: 1, label: "Movies", active: !Library.browse-all && Library.media-tab == "movies", x: 132px, w: 112px },
+            { id: 0, label: "Movies", active: !Library.browse-all && Library.media-tab == "movies", x: 4px, w: 112px },
+            { id: 1, label: "TV Series", active: !Library.browse-all && Library.media-tab == "tv", x: 118px, w: 126px },
             { id: 2, label: "Browse all", active: Library.browse-all, x: 246px, w: 132px },
         ]: Rectangle {
             property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == tab.id;

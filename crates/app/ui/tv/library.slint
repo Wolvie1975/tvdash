@@ -122,8 +122,8 @@ export component TvLibrary inherits Rectangle {
     SubTabs {
         x: 96px * TvUi.u;
         y: 138px * TvUi.u;
-        labels: ["TV Series", "Movies"];
-        active: Library.media-tab == "movies" ? 1 : 0;
+        labels: ["Movies", "TV Series"];
+        active: Library.media-tab == "movies" ? 0 : 1;
         focused: !TvUi.bar-focused && (TvUi.focused-tile == 0 || TvUi.focused-tile == 1);
         focused-index: (!TvUi.bar-focused && (TvUi.focused-tile == 0 || TvUi.focused-tile == 1))
             ? TvUi.focused-tile : -1;

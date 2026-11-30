@@ -1147,8 +1147,8 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             let oy = 24.0;
             let lib = laptop.global::<Library>();
             let mut rects = vec![
-                Rect { x: ox + 208.0, y: oy + 38.0, w: 126.0, h: 36.0 },
-                Rect { x: ox + 336.0, y: oy + 38.0, w: 112.0, h: 36.0 },
+                Rect { x: ox + 208.0, y: oy + 38.0, w: 112.0, h: 36.0 }, // 0: Movies
+                Rect { x: ox + 322.0, y: oy + 38.0, w: 126.0, h: 36.0 }, // 1: TV Series
                 Rect { x: ox + 450.0, y: oy + 38.0, w: 132.0, h: 36.0 },
                 Rect { x: ox + 610.0, y: oy + 34.0, w: 200.0, h: 44.0 },
             ];
@@ -1655,10 +1655,10 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         }
         Page::Library => {
             let lib = laptop.global::<Library>();
-            // 0..=3: TV Series, Movies, Browse all, Watching now pill
+            // 0..=3: Movies, TV Series, Browse all, Watching now pill
             let mut rects = vec![
-                Rect { x: 96.0, y: 138.0, w: 140.0, h: 44.0 },
-                Rect { x: 268.0, y: 138.0, w: 112.0, h: 44.0 },
+                Rect { x: 96.0, y: 138.0, w: 112.0, h: 44.0 },
+                Rect { x: 244.0, y: 138.0, w: 140.0, h: 44.0 },
                 Rect { x: 416.0, y: 138.0, w: 160.0, h: 44.0 },
                 Rect { x: 600.0, y: 138.0, w: 220.0, h: 44.0 },
             ];
@@ -2328,17 +2328,18 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             if idx < 4 {
                 STATE.with_borrow_mut(|s| s.lib_scroll = 0.0);
                 tv.set_lib_scroll(0.0);
-                let is_orbit = laptop.global::<Display>().get_dashboard_ui() == "orbit";
+                // Movies · TV Series in Orbit, Blades and Classic; PS5 keeps TV Series · Movies.
+                let movies_first = laptop.global::<Display>().get_dashboard_ui() != "ps5";
                 match idx {
                     0 => {
                         lib.invoke_set_browse_all(false);
-                        lib.invoke_set_media_tab(if is_orbit { "movies" } else { "tv" }.into());
+                        lib.invoke_set_media_tab(if movies_first { "movies" } else { "tv" }.into());
                         STATE.with_borrow_mut(|s| s.shell.focused_tile = 4);
                         sync(laptop);
                     }
                     1 => {
                         lib.invoke_set_browse_all(false);
-                        lib.invoke_set_media_tab(if is_orbit { "tv" } else { "movies" }.into());
+                        lib.invoke_set_media_tab(if movies_first { "tv" } else { "movies" }.into());
                         STATE.with_borrow_mut(|s| s.shell.focused_tile = 4);
                         sync(laptop);
                     }
