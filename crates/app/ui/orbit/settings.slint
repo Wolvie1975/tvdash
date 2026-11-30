@@ -1,6 +1,7 @@
 import { Accounts, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
+import { Icon } from "../icons.slint";
 import { OrbitPill, OrbitRow, OrbitToggle } from "controls.slint";
 import { OrbitQuitDialog } from "quit_dialog.slint";
 
@@ -30,12 +31,12 @@ export component OrbitSettings inherits Rectangle {
         spacing: 8px * TvUi.u;
 
         for item in [
-            { id: "display", icon: "◫", name: "Display" },
-            { id: "accounts", icon: "☺", name: "Accounts" },
-            { id: "sites", icon: "◈", name: "Sites" },
-            { id: "server", icon: "⛁", name: "Server" },
-            { id: "diagnostics", icon: "⌖", name: "Diagnostics" },
-            { id: "changelog", icon: "✦", name: "What's new" },
+            { id: "display", icon: "tv", name: "Display" },
+            { id: "accounts", icon: "user", name: "Accounts" },
+            { id: "sites", icon: "grid", name: "Sites" },
+            { id: "server", icon: "server", name: "Server" },
+            { id: "diagnostics", icon: "target", name: "Diagnostics" },
+            { id: "changelog", icon: "sparkle", name: "What's new" },
         ]: sec-row := Rectangle {
             property <bool> is-sel: TvUi.settings-tab == item.id || (item.id == "display" && TvUi.settings-tab == "");
             property <bool> is-foc: self.is-sel || sec-ta.has-hover;
@@ -53,12 +54,11 @@ export component OrbitSettings inherits Rectangle {
                 border-width: 1px;
                 border-color: OrbitTheme.glass-border;
 
-                Text {
-                    text: item.icon;
-                    font-size: 24px * TvUi.u;
-                    color: sec-row.is-sel ? OrbitTheme.bg : OrbitTheme.text;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                Icon {
+                    name: item.icon;
+                    size: 28px * TvUi.u;
+                    line: 1.8px * TvUi.u;
+                    tint: sec-row.is-sel ? OrbitTheme.bg : OrbitTheme.text;
                 }
             }
 
@@ -103,12 +103,11 @@ export component OrbitSettings inherits Rectangle {
                 border-width: 2px * TvUi.u;
                 border-color: #FF6B6B66;
 
-                Text {
-                    text: "⏻";
-                    font-size: 28px * TvUi.u;
-                    color: #FF8A8A;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                Icon {
+                    name: "power";
+                    size: 32px * TvUi.u;
+                    line: 2.2px * TvUi.u;
+                    tint: #FF8A8A;
                 }
             }
 

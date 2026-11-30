@@ -1,5 +1,6 @@
 import { Dash, HomeState, TvUi } from "../state.slint";
 import { OrbitTheme } from "theme.slint";
+import { Icon } from "../icons.slint";
 import { OrbitPill } from "controls.slint";
 
 // Orbit Quit Confirmation Dialog (§10.2):
@@ -45,12 +46,11 @@ export component OrbitQuitDialog inherits Rectangle {
                 border-width: 2px * TvUi.u;
                 border-color: #FF6B6B66;
 
-                Text {
-                    text: "⏻";
-                    font-size: 48px * TvUi.u;
-                    color: #FF8A8A;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                Icon {
+                    name: "power";
+                    size: 52px * TvUi.u;
+                    line: 3px * TvUi.u;
+                    tint: #FF8A8A;
                 }
             }
 
