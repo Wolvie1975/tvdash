@@ -5853,6 +5853,7 @@ dependencies = [
  "futures-util",
  "glow",
  "i-slint-backend-testing",
+ "iana-time-zone",
  "image",
  "rand 0.8.8",
  "rand_chacha",

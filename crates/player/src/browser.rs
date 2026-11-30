@@ -59,6 +59,22 @@ pub enum BrowserKind {
     Firefox,
 }
 
+/// The streaming browser's name for on-screen text ("Edge", "Brave", …).
+pub fn display_name(binary: &str) -> &'static str {
+    let name = Path::new(binary).file_name().and_then(|n| n.to_str()).unwrap_or(binary).to_ascii_lowercase();
+    if name.contains("msedge") || name.contains("microsoft-edge") {
+        "Edge"
+    } else if name.contains("brave") {
+        "Brave"
+    } else if name.contains("chrome") {
+        "Chrome"
+    } else if name.contains("firefox") {
+        "Firefox"
+    } else {
+        "the browser"
+    }
+}
+
 /// Brave ships Widevine switched off and asks before enabling it.
 pub fn is_brave(binary: &str) -> bool {
     Path::new(binary).file_name().and_then(|n| n.to_str()).unwrap_or(binary).contains("brave")

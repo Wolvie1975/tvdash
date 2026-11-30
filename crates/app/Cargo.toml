@@ -43,6 +43,7 @@ glow = "0.18"
 futures-util.workspace = true
 rand.workspace = true
 rand_chacha.workspace = true
+iana-time-zone = "0.1"
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus.workspace = true

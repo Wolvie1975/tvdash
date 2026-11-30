@@ -26,6 +26,7 @@ mod portal;
 mod ps5;
 mod recent;
 mod scoreboard_view;
+mod setup;
 mod shell_tv;
 mod sleep;
 mod sports_alerts;
