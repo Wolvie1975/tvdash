@@ -1,0 +1,186 @@
+// First-run setup, last step: Pick your dashboard (board C3).
+// Previews are the same shapes as Settings › Display › Dashboard UI.
+
+import { FirstRun, TvUi } from "../state.slint";
+import { SetupTheme } from "theme.slint";
+import { SetupButton, SetupFooter } from "controls.slint";
+
+component DashPreview inherits Rectangle {
+    in property <string> ui-id;
+    clip: true;
+    background: root.ui-id == "orbit" ? #2B313D : root.ui-id == "ps5" ? #111622 : root.ui-id == "blades" ? #12161E : #10141B;
+    // Drawn at 420 × 300 and scaled to fit.
+    property <float> k: self.width / 420px / TvUi.u;
+    property <length> s: 1px * TvUi.u * self.k;
+
+    if root.ui-id == "classic": Rectangle {
+        Rectangle { x: 24 * root.s; y: 20 * root.s; width: 220 * root.s; height: 18 * root.s; border-radius: 4 * root.s; background: #FFFFFF22; }
+        Rectangle { x: 24 * root.s; y: 54 * root.s; width: 170 * root.s; height: 140 * root.s; border-radius: 6 * root.s; background: SetupTheme.accent; opacity: 0.75; }
+        Rectangle { x: 208 * root.s; y: 54 * root.s; width: 90 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF1C; }
+        Rectangle { x: 308 * root.s; y: 54 * root.s; width: 90 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF1C; }
+        Rectangle { x: 208 * root.s; y: 130 * root.s; width: 90 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF1C; }
+        Rectangle { x: 308 * root.s; y: 130 * root.s; width: 90 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF1C; }
+        Rectangle { x: 24 * root.s; y: 210 * root.s; width: 120 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF16; }
+        Rectangle { x: 154 * root.s; y: 210 * root.s; width: 120 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF16; }
+        Rectangle { x: 284 * root.s; y: 210 * root.s; width: 114 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF16; }
+    }
+    if root.ui-id == "blades": Rectangle {
+        Rectangle { x: 0; y: 0; width: 42 * root.s; height: parent.height; background: SetupTheme.accent; opacity: 0.7; }
+        Rectangle { x: 48 * root.s; y: 0; width: 22 * root.s; height: parent.height; background: #FFFFFF18; }
+        Rectangle { x: 86 * root.s; y: 28 * root.s; width: 248 * root.s; height: 150 * root.s; border-radius: 6 * root.s; background: #FFFFFF1A; }
+        Rectangle { x: 86 * root.s; y: 194 * root.s; width: 76 * root.s; height: 80 * root.s; border-radius: 4 * root.s; background: #FFFFFF14; }
+        Rectangle { x: 172 * root.s; y: 194 * root.s; width: 76 * root.s; height: 80 * root.s; border-radius: 4 * root.s; background: #FFFFFF14; }
+        Rectangle { x: 258 * root.s; y: 194 * root.s; width: 76 * root.s; height: 80 * root.s; border-radius: 4 * root.s; background: #FFFFFF14; }
+        Rectangle { x: 350 * root.s; y: 0; width: 22 * root.s; height: parent.height; background: #FFFFFF18; }
+        Rectangle { x: 378 * root.s; y: 0; width: 42 * root.s; height: parent.height; background: #FFFFFF12; }
+    }
+    if root.ui-id == "ps5": Rectangle {
+        Rectangle { x: 24 * root.s; y: 24 * root.s; width: 42 * root.s; height: 42 * root.s; border-radius: 10 * root.s; background: SetupTheme.accent; }
+        Rectangle { x: 76 * root.s; y: 24 * root.s; width: 42 * root.s; height: 42 * root.s; border-radius: 10 * root.s; background: #FFFFFF22; }
+        Rectangle { x: 128 * root.s; y: 24 * root.s; width: 42 * root.s; height: 42 * root.s; border-radius: 10 * root.s; background: #FFFFFF22; }
+        Rectangle { x: 24 * root.s; y: 112 * root.s; width: 180 * root.s; height: 28 * root.s; border-radius: 4 * root.s; background: #FFFFFFCC; }
+        Rectangle { x: 24 * root.s; y: 204 * root.s; width: 112 * root.s; height: 68 * root.s; border-radius: 6 * root.s; background: #FFFFFF24; }
+        Rectangle { x: 148 * root.s; y: 204 * root.s; width: 112 * root.s; height: 68 * root.s; border-radius: 6 * root.s; background: #FFFFFF18; }
+        Rectangle { x: 272 * root.s; y: 204 * root.s; width: 112 * root.s; height: 68 * root.s; border-radius: 6 * root.s; background: #FFFFFF18; }
+    }
+    if root.ui-id == "orbit": Rectangle {
+        Rectangle { x: 110 * root.s; y: 18 * root.s; width: 200 * root.s; height: 24 * root.s; border-radius: 12 * root.s; background: #0B0A12B3; }
+        Rectangle { x: 114 * root.s; y: 21 * root.s; width: 46 * root.s; height: 18 * root.s; border-radius: 9 * root.s; background: #EEF1F4; }
+        Rectangle { x: 28 * root.s; y: 92 * root.s; width: 130 * root.s; height: 22 * root.s; border-radius: 4 * root.s; background: #EEF1F4; }
+        Rectangle { x: 28 * root.s; y: 126 * root.s; width: 42 * root.s; height: 42 * root.s; border-radius: 21 * root.s; border-width: 4 * root.s; border-color: #8FC1FF; background: #EEF1F4; }
+        Rectangle { x: 266 * root.s; y: 80 * root.s; width: 128 * root.s; height: 34 * root.s; border-radius: 17 * root.s; background: #0B0A12B3; }
+        Rectangle { x: 248 * root.s; y: 124 * root.s; width: 146 * root.s; height: 34 * root.s; border-radius: 17 * root.s; background: #0B0A12B3; }
+        Rectangle { x: 185 * root.s; y: 224 * root.s; width: 50 * root.s; height: 50 * root.s; border-radius: 25 * root.s; background: #8FC1FF; }
+        Rectangle { x: 128 * root.s; y: 238 * root.s; width: 38 * root.s; height: 38 * root.s; border-radius: 19 * root.s; background: #FFFFFF30; }
+        Rectangle { x: 254 * root.s; y: 238 * root.s; width: 38 * root.s; height: 38 * root.s; border-radius: 19 * root.s; background: #FFFFFF30; }
+    }
+}
+
+export component SetupLookPage inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    property <int> count: max(1, FirstRun.dashboards.length);
+    property <length> gap: 24px * TvUi.u;
+    property <length> tile-w: min(340px * TvUi.u, (root.width - (root.count - 1) * root.gap) / root.count);
+
+    Text {
+        x: 0;
+        y: 0;
+        text: "TVDASH SETUP · LAST STEP";
+        font-family: SetupTheme.font;
+        font-size: 22px * TvUi.u;
+        font-weight: 600;
+        letter-spacing: 2.6px * TvUi.u;
+        color: SetupTheme.accent;
+    }
+    Text {
+        x: 0;
+        y: 36px * TvUi.u;
+        text: "Pick your dashboard";
+        font-family: SetupTheme.font;
+        font-size: 72px * TvUi.u;
+        font-weight: 600;
+        color: SetupTheme.text;
+    }
+    Text {
+        x: parent.width - self.width;
+        y: 76px * TvUi.u;
+        text: "Change it any time in Settings › Display";
+        font-family: SetupTheme.font;
+        font-size: 22px * TvUi.u;
+        color: SetupTheme.text-3;
+    }
+
+    for d[i] in FirstRun.dashboards: tile := Rectangle {
+        property <bool> is-foc: !FirstRun.rail-focused && FirstRun.focus-id == "dash:" + d.id;
+        property <bool> picked: FirstRun.dash-pick == d.id;
+        x: i * (root.tile-w + root.gap);
+        y: 170px * TvUi.u;
+        width: root.tile-w;
+        height: 470px * TvUi.u;
+        border-radius: 18px * TvUi.u;
+        background: self.is-foc ? SetupTheme.current-row : SetupTheme.card;
+        border-width: self.is-foc ? 2px * TvUi.u : self.picked ? 2px * TvUi.u : 1px;
+        border-color: self.is-foc || self.picked ? SetupTheme.accent : SetupTheme.card-border;
+        drop-shadow-blur: self.is-foc ? 6px * TvUi.u : 0;
+        drop-shadow-color: SetupTheme.accent.with-alpha(0.6);
+        clip: true;
+
+        DashPreview {
+            x: 16px * TvUi.u;
+            y: 16px * TvUi.u;
+            width: parent.width - 32px * TvUi.u;
+            height: self.width * 300 / 420;
+            border-radius: 10px * TvUi.u;
+            ui-id: d.id;
+        }
+        Text {
+            x: 24px * TvUi.u;
+            y: 16px * TvUi.u + (parent.width - 32px * TvUi.u) * 300 / 420 + 22px * TvUi.u;
+            text: d.name;
+            font-family: SetupTheme.font;
+            font-size: 36px * TvUi.u;
+            font-weight: 600;
+            color: SetupTheme.text;
+        }
+        Text {
+            x: 24px * TvUi.u;
+            y: 16px * TvUi.u + (parent.width - 32px * TvUi.u) * 300 / 420 + 74px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            text: d.description;
+            font-family: SetupTheme.font;
+            font-size: 22px * TvUi.u;
+            color: SetupTheme.text-2;
+            wrap: word-wrap;
+        }
+        if tile.picked: Rectangle {
+            x: parent.width - self.width - 28px * TvUi.u;
+            y: 28px * TvUi.u;
+            width: 44px * TvUi.u;
+            height: 44px * TvUi.u;
+            border-radius: self.width / 2;
+            background: SetupTheme.accent;
+            Text { text: "✓"; font-size: 24px * TvUi.u; font-weight: 700; color: SetupTheme.on-accent; }
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.move { FirstRun.hover("dash:" + d.id); }
+            }
+            clicked => { FirstRun.activate("dash:" + d.id); }
+        }
+    }
+
+    Text {
+        x: 0;
+        y: 676px * TvUi.u;
+        text: "Screensaver clock";
+        font-family: SetupTheme.font;
+        font-size: 24px * TvUi.u;
+        color: SetupTheme.text-2;
+    }
+    HorizontalLayout {
+        x: 0;
+        y: 716px * TvUi.u;
+        height: 64px * TvUi.u;
+        spacing: 14px * TvUi.u;
+        alignment: start;
+        for f in FirstRun.faces: SetupButton {
+            height: 64px * TvUi.u;
+            pad: 28px * TvUi.u;
+            font-size: 22px * TvUi.u;
+            cid: "face:" + f.id;
+            label: f.name;
+            selected: FirstRun.face-pick == f.id;
+        }
+    }
+
+    SetupFooter {
+        y: parent.height - self.height;
+        width: parent.width;
+        show-later: false;
+        continue-id: "finish";
+        continue-label: "Open tvdash";
+        hint: "Opens with the startup animation";
+    }
+}

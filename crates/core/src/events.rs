@@ -580,6 +580,10 @@ pub enum Command {
     /// Close the browser, delete its profile (all streaming sign-ins) and history.
     ClearBrowserProfile,
     SetupFinished,
+    /// First-run setup progress (`[setup] done`, `skipped`).
+    SetSetup(crate::config::SetupConfig),
+    /// First-run setup › Screens: which output is the TV (`[display] tv_output`).
+    SetTvOutput(String),
     /// Look up places by name for the weather location.
     FindPlace(String),
     /// Use this place for the weather (and its time zone for the clocks).

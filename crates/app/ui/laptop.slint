@@ -1,6 +1,8 @@
 import { Theme } from "theme.slint";
 import { ArtworkPicker } from "artwork_picker.slint";
-import { Artwork, Dash, Display, SiteEditor, SleepState, SportsAlertState, TvUi } from "state.slint";
+import { Artwork, Dash, Display, FirstRun, SiteEditor, SleepState, SportsAlertState, TvUi } from "state.slint";
+import { SetupShell } from "setup/shell.slint";
+import { SetupTheme } from "setup/theme.slint";
 import { SiteEditorDialog } from "site_editor.slint";
 import { SleepPicker, SleepWarning } from "shared/sleep.slint";
 import { SportsAlertCard } from "shared/sports_alert.slint";
@@ -23,10 +25,12 @@ import { OrbitShell } from "@shell-orbit";
 // based on Display.dashboard-ui ("classic" | "blades" | "ps5" | "orbit").
 export component LaptopWindow inherits Window {
     title: "tvdash";
-    background: Display.dashboard-ui == "orbit" ? OrbitTheme.bg
+    background: FirstRun.active ? SetupTheme.bg
+        : Display.dashboard-ui == "orbit" ? OrbitTheme.bg
         : Display.dashboard-ui == "ps5" ? PsTheme.bg
         : Display.dashboard-ui == "blades" ? V3Theme.bg : Theme.bg;
-    default-font-family: Display.dashboard-ui == "orbit" ? OrbitTheme.font
+    default-font-family: FirstRun.active ? SetupTheme.font
+        : Display.dashboard-ui == "orbit" ? OrbitTheme.font
         : Display.dashboard-ui == "ps5" ? PsTheme.font
         : Display.dashboard-ui == "blades" ? V3Theme.font : Theme.font;
     preferred-width: 1600px;
@@ -35,10 +39,11 @@ export component LaptopWindow inherits Window {
     min-width: 800px;
     min-height: 480px;
 
-    if Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit": TvShell { width: root.width; height: root.height; }
-    if Display.dashboard-ui == "blades": V3Shell { width: root.width; height: root.height; }
-    if Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
-    if Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit": TvShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "blades": V3Shell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
+    if FirstRun.active: SetupShell { width: root.width; height: root.height; }
 
     if (Dash.tv.mode == "playing" || Dash.tv.mode == "paused") && !(TvUi.video-on && TvUi.video-full): DualPlayerBar {
         x: (parent.width - self.width) / 2;

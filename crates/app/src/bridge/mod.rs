@@ -43,7 +43,6 @@ use tvdash_core::{
 
 use crate::image_cache::{BACKDROP_CAP, FixedImageCache, POSTER_CAP, SPORTS_LOGO_CAP};
 
-pub use accounts::sync_setup;
 pub use home::{
     HeroAction, hero_action, just_added_item, player_duration_secs, row, set_cw_filter, site_index_by_id, up_next,
     up_next_item_by_key,
@@ -692,7 +691,10 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         AppEvent::MovieExtras { movie_key, extras } => movie::on_movie_extras(s, laptop, movie_key, extras),
         AppEvent::MovieCollection { movie_key, link } => movie::on_movie_collection(s, laptop, movie_key, link),
         AppEvent::Places { query, result } => status::on_places(s, laptop, &query, result),
-        AppEvent::Location { name, timezone } => status::on_location(s, laptop, name, &timezone),
+        AppEvent::Location { name, timezone } => {
+            crate::setup::step_done(laptop, crate::setup::scan::StepId::Location);
+            status::on_location(s, laptop, name, &timezone)
+        }
         AppEvent::Tmdb(status) => accounts::on_tmdb(s, laptop, status),
         AppEvent::WatchResults { query, hits, error } => crate::watch_ui::on_results(laptop, query, hits, error),
         AppEvent::WatchPoster { tmdb_id, is_tv, image } => crate::watch_ui::on_poster(laptop, tmdb_id, is_tv, image),

@@ -1,0 +1,146 @@
+// First-run setup: buttons, spinner and the shared page frame.
+// Every control has an id; focus comes from FirstRun.focus-id (remote) or hover (air mouse).
+
+import { FirstRun, TvUi } from "../state.slint";
+import { SetupTheme } from "theme.slint";
+
+export component SetupSpinner inherits Rectangle {
+    in property <length> size: 32px * TvUi.u;
+    in property <color> dot-color: SetupTheme.accent;
+    width: self.size;
+    height: self.size;
+    property <float> t: mod(animation-tick() / 1ms, 960) / 960;
+    for i in 8: Rectangle {
+        property <angle> a: i * 45deg;
+        x: (root.size - root.size * 0.22) / 2 + cos(self.a) * root.size * 0.39;
+        y: (root.size - root.size * 0.22) / 2 + sin(self.a) * root.size * 0.39;
+        width: root.size * 0.22;
+        height: root.size * 0.22;
+        border-radius: self.width / 2;
+        background: root.dot-color;
+        opacity: 0.15 + 0.85 * mod(i / 8 - root.t + 1, 1);
+    }
+}
+
+// A pill button. `cid` is the control id sent to FirstRun.activate / hover.
+export component SetupButton inherits Rectangle {
+    in property <string> cid;
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> enabled: true;
+    // A selected option in a segmented row (accent outline, not filled).
+    in property <bool> selected: false;
+    in property <length> font-size: 26px * TvUi.u;
+    in property <length> pad: 40px * TvUi.u;
+    property <bool> is-foc: !FirstRun.rail-focused && FirstRun.focus-id == root.cid;
+
+    height: 78px * TvUi.u;
+    width: max(label-text.preferred-width + 2 * root.pad, 160px * TvUi.u);
+    border-radius: self.height / 2;
+    background: !root.enabled ? #FFFFFF0A
+        : root.primary ? (root.is-foc ? #7FB3FF : SetupTheme.accent)
+        : root.is-foc ? #FFFFFF26
+        : root.selected ? #5B9DFF1F : #FFFFFF10;
+    border-width: root.is-foc ? 3px * TvUi.u : root.selected ? 2px * TvUi.u : 1px;
+    border-color: root.is-foc ? SetupTheme.text : root.selected ? SetupTheme.accent : SetupTheme.card-border;
+    drop-shadow-blur: root.is-foc ? 18px * TvUi.u : 0;
+    drop-shadow-color: #5B9DFF55;
+    animate background, border-color { duration: 120ms; }
+
+    label-text := Text {
+        text: root.label;
+        font-family: SetupTheme.font;
+        font-size: root.font-size;
+        font-weight: 600;
+        color: !root.enabled ? SetupTheme.text-3 : root.primary ? SetupTheme.on-accent : SetupTheme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FirstRun.hover(root.cid); }
+        }
+        clicked => {
+            if root.enabled { FirstRun.activate(root.cid); }
+        }
+    }
+}
+
+// Eyebrow + title + one explanatory line, at the top of every step page.
+export component SetupHeading inherits VerticalLayout {
+    in property <string> eyebrow: FirstRun.eyebrow;
+    in property <string> title;
+    in property <string> line;
+    alignment: start;
+    spacing: 18px * TvUi.u;
+    Text {
+        text: root.eyebrow;
+        font-family: SetupTheme.font;
+        font-size: 22px * TvUi.u;
+        font-weight: 600;
+        letter-spacing: 2.6px * TvUi.u;
+        color: SetupTheme.accent;
+    }
+    Text {
+        text: root.title;
+        font-family: SetupTheme.font;
+        font-size: 72px * TvUi.u;
+        font-weight: 600;
+        color: SetupTheme.text;
+        wrap: word-wrap;
+    }
+    if root.line != "": Text {
+        text: root.line;
+        font-family: SetupTheme.font;
+        font-size: 30px * TvUi.u;
+        font-weight: 300;
+        color: SetupTheme.text-2;
+        wrap: word-wrap;
+    }
+}
+
+// A rounded card.
+export component SetupCard inherits Rectangle {
+    background: SetupTheme.card;
+    border-radius: 20px * TvUi.u;
+    border-width: 1px;
+    border-color: SetupTheme.card-border;
+}
+
+// The footer: Back (left), Do this later + Continue (right).
+export component SetupFooter inherits Rectangle {
+    in property <bool> show-back: true;
+    in property <bool> show-later: true;
+    in property <string> continue-label: "Continue";
+    in property <string> continue-id: "continue";
+    in property <bool> continue-enabled: true;
+    in property <string> hint;
+    height: 78px * TvUi.u;
+
+    if root.show-back: SetupButton { x: 0; cid: "back"; label: "Back"; }
+    if root.hint != "": Text {
+        x: root.show-back ? 220px * TvUi.u : 0;
+        width: parent.width - (root.show-later ? 700px : 420px) * TvUi.u;
+        height: parent.height;
+        text: root.hint;
+        font-family: SetupTheme.font;
+        font-size: 22px * TvUi.u;
+        color: SetupTheme.text-3;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    cont := SetupButton {
+        x: parent.width - self.width;
+        cid: root.continue-id;
+        label: root.continue-label;
+        primary: true;
+        enabled: root.continue-enabled;
+    }
+    if root.show-later: SetupButton {
+        x: cont.x - self.width - 20px * TvUi.u;
+        cid: "later";
+        label: "Do this later";
+    }
+}

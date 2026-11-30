@@ -109,6 +109,10 @@ pub enum Finding {
     PlexServer(String),
     /// Active outputs and the one that looks like the TV.
     Outputs { all: Vec<String>, tv: Option<String>, height: Option<i32> },
+    /// Players detail for the Players page.
+    Players { mpv_ok: bool, browser_ok: bool, browser: String },
+    /// Extras detail for the Extras page: (name, set up).
+    ExtrasDetail(Vec<(&'static str, bool)>),
     /// Every check has reported.
     Done,
 }
@@ -133,6 +137,11 @@ pub fn tz_city(zone: &str) -> Option<String> {
         return None;
     }
     Some(city.replace('_', " "))
+}
+
+/// Output name for on-screen text (Windows names look like `\\.\DISPLAY1`).
+pub fn pretty_output(name: &str) -> &str {
+    name.trim_start_matches(r"\\.\")
 }
 
 /// "Chicago, Illinois, United States" → "Chicago, Illinois".
@@ -277,7 +286,7 @@ async fn check_screens(cfg: Arc<Config>, report: Report) {
         (Some(name), _) => {
             let only = if outputs.len() == 1 { "TV only" } else { "TV" };
             let res = height.map(|h| format!(" · {h}p")).unwrap_or_default();
-            StepStatus::Found(format!("{only} · {name}{res}"))
+            StepStatus::Found(format!("{only} · {}{res}", pretty_output(name)))
         }
         (None, 0) => StepStatus::NeedsYou("No TV found · laptop screen only".into()),
         (None, n) => StepStatus::NeedsYou(format!("{n} screens · which one is the TV?")),
@@ -286,6 +295,13 @@ async fn check_screens(cfg: Arc<Config>, report: Report) {
 }
 
 async fn check_players(cfg: Arc<Config>, report: Report) {
+    let (finding, status) = players_now(&cfg);
+    report(finding);
+    report(Finding::Status(StepId::Players, status));
+}
+
+/// Look for mpv and the streaming browser now (cheap: file checks only).
+pub fn players_now(cfg: &Config) -> (Finding, StepStatus) {
     let browser = tvdash_player::browser::resolve_binary(&cfg.browser.binary);
     let mpv_ok = find_program(&cfg.player.mpv).is_some();
     let browser_ok = find_program(&browser).is_some();
@@ -296,7 +312,7 @@ async fn check_players(cfg: Arc<Config>, report: Report) {
         (true, false) => StepStatus::NeedsYou(format!("{name} isn't installed")),
         (false, false) => StepStatus::NeedsYou(format!("mpv and {name} aren't installed")),
     };
-    report(Finding::Status(StepId::Players, status));
+    (Finding::Players { mpv_ok, browser_ok, browser: name.to_owned() }, status)
 }
 
 /// User-facing name of the streaming browser ("Edge", "Brave", …).
@@ -418,6 +434,11 @@ async fn check_extras(cfg: Arc<Config>, report: Report) {
     if keys.0 {
         have.push("Where to watch");
     }
+    report(Finding::ExtrasDetail(vec![
+        ("Sports database", !cfg.events.host.is_empty()),
+        ("Tautulli", !cfg.tautulli.url.is_empty() && keys.1),
+        ("Where to watch", keys.0),
+    ]));
     let status = if have.is_empty() {
         StepStatus::Optional("Sports, Tautulli, search · in Settings".into())
     } else {
@@ -465,6 +486,8 @@ mod tests {
         assert_eq!(tz_city("UTC"), None);
         assert_eq!(tz_city("Etc/UTC"), None);
         assert_eq!(short_place("Chicago, Illinois, United States"), "Chicago, Illinois");
+        assert_eq!(pretty_output(r"\\.\DISPLAY1"), "DISPLAY1");
+        assert_eq!(pretty_output("HDMI-A-1"), "HDMI-A-1");
     }
 
     #[test]

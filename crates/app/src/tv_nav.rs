@@ -252,7 +252,7 @@ pub fn go_sports_game(laptop: &LaptopWindow, event_id: &str, date: &str) {
 }
 
 pub fn tick(laptop: &LaptopWindow) {
-    if current(laptop) != Layout::Tv {
+    if current(laptop) != Layout::Tv || crate::setup::is_active(laptop) {
         return;
     }
     let tv = laptop.global::<TvUi>();
@@ -1456,6 +1456,7 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
                     rects.push(Rect { x: ox + 1168.0, y: oy + 758.0, w: 392.0, h: 56.0 }); // 22: Screensaver clock
                     rects.push(Rect { x: ox + 1168.0, y: oy + 826.0, w: 392.0, h: 56.0 }); // 23: Preview screensaver
+                    rects.push(Rect { x: ox + 1168.0, y: oy + 894.0, w: 392.0, h: 56.0 }); // 24: Run setup again
                 }
             }
             rects
@@ -1895,6 +1896,7 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
                     rects.push(Rect { x: 96.0, y: 812.0, w: 644.0, h: 66.0 });  // 22: Screensaver clock
                     rects.push(Rect { x: 752.0, y: 812.0, w: 184.0, h: 66.0 }); // 23: Preview screensaver
+                    rects.push(Rect { x: 984.0, y: 830.0, w: 840.0, h: 66.0 }); // 24: Run setup again
                 }
             }
             rects
@@ -2691,6 +2693,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         14 => laptop.global::<crate::QuickSwitch>().invoke_open_picker(),
                         15 => laptop.global::<crate::ClockFace>().invoke_open_picker(),
                         16 => laptop.global::<crate::ClockFace>().invoke_preview(),
+                        17 => laptop.global::<Accounts>().invoke_run_setup(),
                         _ => {}
                     }
                 }
@@ -2832,6 +2835,9 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             return true;
         }
         return true;
+    }
+    if crate::setup::is_active(laptop) {
+        return crate::setup::key(laptop, text);
     }
 
     let wc = laptop.global::<crate::WeatherCardState>();

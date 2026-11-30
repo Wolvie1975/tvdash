@@ -160,6 +160,9 @@ fn is_held(s: &UiState) -> bool {
 }
 
 fn blocked_by_priority(laptop: &LaptopWindow) -> bool {
+    if crate::setup::is_active(laptop) {
+        return true;
+    }
     let sl = laptop.global::<SleepState>();
     if sl.get_picker_open() || (sl.get_phase() == "warn" && !sl.get_held()) {
         return true;

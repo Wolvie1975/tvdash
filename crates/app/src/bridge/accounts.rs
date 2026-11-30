@@ -5,7 +5,7 @@ use chrono::{DateTime, Utc};
 use slint::ComponentHandle;
 use tvdash_core::models::{AccountStatus, SignInState, SourceKind};
 
-use super::{STATE, TOAST_FOR, UiState, home, on_setup, show_toast};
+use super::{TOAST_FOR, UiState, home, on_setup, show_toast};
 use crate::{AccountRow, Accounts, LaptopWindow, Setup, SiteEditor, SiteRow};
 
 pub(super) fn source_id(kind: SourceKind) -> &'static str {
@@ -25,6 +25,7 @@ pub(super) fn code_instructions(kind: SourceKind) -> &'static str {
 // ── Events ──────────────────────────────────────────────────────────
 
 pub(super) fn on_sign_in(s: &mut UiState, laptop: &LaptopWindow, kind: SourceKind, state: SignInState) {
+    crate::setup::on_sign_in(laptop, kind, &state, s.servers.get(&kind).map(String::as_str));
     match &state {
         SignInState::Done | SignInState::Cancelled => {
             s.sign_in.remove(&kind);
@@ -320,9 +321,4 @@ pub(super) fn refresh_setup(s: &UiState, laptop: &LaptopWindow) {
     setup.set_jellyfin_state(st.into());
     setup.set_jellyfin_code(code.into());
     setup.set_jellyfin_message(msg.into());
-}
-
-/// Run the setup page's derived state now (e.g. right after navigating to it).
-pub fn sync_setup(laptop: &LaptopWindow) {
-    STATE.with_borrow(|s| refresh_setup(s, laptop));
 }

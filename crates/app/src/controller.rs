@@ -430,6 +430,7 @@ impl Controller {
                 }
                 Step::Internal(Internal::PlexSignedIn { account_token, server }) => {
                     self.on_plex_signed_in(account_token, server).await;
+                    self.update_config(|c| c.setup.skipped.retain(|s| s != "plex"));
                     self.watch.refresh_library(self.sources(), true);
                 }
                 Step::Internal(Internal::FillProviders(fills)) => self.fill_providers(fills),
@@ -881,6 +882,7 @@ impl Controller {
                 let tz = place.timezone.clone();
                 self.update_config(|c| {
                     c.general.location = place.label.clone();
+                    c.setup.skipped.retain(|s| s != "location");
                     c.general.latitude = place.latitude;
                     c.general.longitude = place.longitude;
                     if !tz.is_empty() {
@@ -927,6 +929,8 @@ impl Controller {
                 self.state.setup_complete = true;
                 self.save_state();
             }
+            Command::SetSetup(setup) => self.update_config(|c| c.setup = setup),
+            Command::SetTvOutput(name) => self.update_config(|c| c.display.tv_output = name),
             Command::SetTautulli { url, api_key } => {
                 self.set_tautulli(url, api_key).await;
             }

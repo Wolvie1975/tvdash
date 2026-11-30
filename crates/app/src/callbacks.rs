@@ -1120,9 +1120,7 @@ fn wire_accounts(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static
     let weak = laptop.as_weak();
     acc.on_run_setup(move || {
         if let Some(l) = weak.upgrade() {
-            l.global::<Setup>().set_step(0);
-            l.global::<Nav>().set_page("setup".into());
-            bridge::sync_setup(&l);
+            crate::setup::start(&l);
         }
     });
 }
