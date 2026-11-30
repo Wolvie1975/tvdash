@@ -1024,6 +1024,26 @@ export component V3Settings inherits Rectangle {
                             overflow: elide;
                         }
                         Rectangle {
+                            width: 34px * TvUi.u;
+                            height: 32px * TvUi.u;
+                            y: 12px * TvUi.u;
+                            border-radius: 8px * TvUi.u;
+                            background: V3Theme.surface-raised;
+                            opacity: site.index > 0 ? 1.0 : 0.35;
+                            Text { text: "↑"; font-family: V3Theme.font; font-size: 14px * TvUi.u; font-weight: 700; color: V3Theme.text-primary; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { mouse-cursor: pointer; enabled: site.index > 0; clicked => { SiteEditor.move(site.index, -1); } }
+                        }
+                        Rectangle {
+                            width: 34px * TvUi.u;
+                            height: 32px * TvUi.u;
+                            y: 12px * TvUi.u;
+                            border-radius: 8px * TvUi.u;
+                            background: V3Theme.surface-raised;
+                            opacity: site.index + 1 < Accounts.sites.length ? 1.0 : 0.35;
+                            Text { text: "↓"; font-family: V3Theme.font; font-size: 14px * TvUi.u; font-weight: 700; color: V3Theme.text-primary; horizontal-alignment: center; vertical-alignment: center; }
+                            TouchArea { mouse-cursor: pointer; enabled: site.index + 1 < Accounts.sites.length; clicked => { SiteEditor.move(site.index, 1); } }
+                        }
+                        Rectangle {
                             width: 66px * TvUi.u;
                             height: 32px * TvUi.u;
                             y: 12px * TvUi.u;

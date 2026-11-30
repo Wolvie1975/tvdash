@@ -1,4 +1,5 @@
-import { Accounts, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Theme, UiTheme } from "../theme.slint";
 import { Intro } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
 import { Icon } from "../icons.slint";
@@ -34,8 +35,9 @@ export component OrbitSettings inherits Rectangle {
             { id: "display", icon: "tv", name: "Display" },
             { id: "accounts", icon: "user", name: "Accounts" },
             { id: "sites", icon: "grid", name: "Sites" },
+            { id: "sports", icon: "target", name: "Sports" },
             { id: "server", icon: "server", name: "Server" },
-            { id: "diagnostics", icon: "target", name: "Diagnostics" },
+            { id: "diagnostics", icon: "gear", name: "Diagnostics" },
             { id: "changelog", icon: "sparkle", name: "What's new" },
         ]: sec-row := Rectangle {
             property <bool> is-sel: TvUi.settings-tab == item.id || (item.id == "display" && TvUi.settings-tab == "");
@@ -77,6 +79,7 @@ export component OrbitSettings inherits Rectangle {
                 clicked => {
                     TvUi.settings-tab = item.id;
                     if item.id == "server" { Server.open(); }
+                    if item.id == "sports" { SportsAlertsSettings.refresh-follows(); }
                 }
             }
         }
@@ -147,13 +150,17 @@ export component OrbitSettings inherits Rectangle {
         y: 170px * TvUi.u;
         width: 1274px * TvUi.u;
         height: parent.height - 190px * TvUi.u;
-        content-height: 890px * TvUi.u;
+        content-height: content-wrap.preferred-height + 40px * TvUi.u;
 
-        // ── Display (§10.1) ──────────────────────────────────────────────────
-        if TvUi.settings-tab == "display" || TvUi.settings-tab == "": VerticalLayout {
+        content-wrap := VerticalLayout {
             x: 12px * TvUi.u;
             y: 10px * TvUi.u;
             width: 1250px * TvUi.u;
+            alignment: start;
+
+        // ── Display (§10.1) ──────────────────────────────────────────────────
+        if TvUi.settings-tab == "display" || TvUi.settings-tab == "": VerticalLayout {
+            width: parent.width;
             alignment: start;
             spacing: 14px * TvUi.u;
 
@@ -171,6 +178,35 @@ export component OrbitSettings inherits Rectangle {
                 activated => { Display.open-dashboard-picker(); }
                 Text { x: 28px * TvUi.u; text: "Dashboard UI"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
                 OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: Display.dashboard-ui-label + " ›"; activated => { Display.open-dashboard-picker(); } }
+            }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                activated => {
+                    Dash.set-theme(
+                        Theme.mode == UiTheme.dark ? UiTheme.aubergine
+                        : Theme.mode == UiTheme.aubergine ? UiTheme.ku
+                        : Theme.mode == UiTheme.ku ? UiTheme.stone
+                        : Theme.mode == UiTheme.stone ? UiTheme.mist
+                        : UiTheme.dark
+                    );
+                }
+                Text { x: 28px * TvUi.u; text: "Theme"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitPill {
+                    x: parent.width - self.width - 20px * TvUi.u;
+                    y: 14px * TvUi.u;
+                    label: (Theme.mode == UiTheme.dark ? "Espresso" : Theme.mode == UiTheme.aubergine ? "Aubergine" : Theme.mode == UiTheme.ku ? "Kansas Dark" : Theme.mode == UiTheme.stone ? "Stone" : "Mist") + " ›";
+                    activated => {
+                        Dash.set-theme(
+                            Theme.mode == UiTheme.dark ? UiTheme.aubergine
+                            : Theme.mode == UiTheme.aubergine ? UiTheme.ku
+                            : Theme.mode == UiTheme.ku ? UiTheme.stone
+                            : Theme.mode == UiTheme.stone ? UiTheme.mist
+                            : UiTheme.dark
+                        );
+                    }
+                }
             }
 
             OrbitRow {
@@ -247,17 +283,126 @@ export component OrbitSettings inherits Rectangle {
             OrbitRow {
                 width: parent.width;
                 row-height: 74px * TvUi.u;
+                activated => {
+                    SleepState.set-warn-before(
+                        SleepState.warn-before == "30s" ? "60s"
+                        : SleepState.warn-before == "60s" ? "2m"
+                        : "30s"
+                    );
+                }
+                Text { x: 28px * TvUi.u; text: "Sleep warning"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitPill {
+                    x: parent.width - self.width - 20px * TvUi.u;
+                    y: 14px * TvUi.u;
+                    label: (SleepState.warn-before == "30s" ? "30 s" : SleepState.warn-before == "2m" ? "2 min" : "60 s") + " ›";
+                    activated => {
+                        SleepState.set-warn-before(
+                            SleepState.warn-before == "30s" ? "60s"
+                            : SleepState.warn-before == "60s" ? "2m"
+                            : "30s"
+                        );
+                    }
+                }
+            }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
                 activated => { TvUi.clear-recent(); }
                 Text { x: 28px * TvUi.u; text: "Clear recent apps"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
                 OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: "Clear"; activated => { TvUi.clear-recent(); } }
             }
+
+            // Weather location lookup
+            Rectangle {
+                width: parent.width;
+                height: wl-col.preferred-height;
+                border-radius: 22px * TvUi.u;
+                background: OrbitTheme.glass;
+                border-width: 1px;
+                border-color: OrbitTheme.glass-border;
+
+                wl-col := VerticalLayout {
+                    width: parent.width;
+                    padding-left: 28px * TvUi.u;
+                    padding-right: 20px * TvUi.u;
+                    padding-top: 20px * TvUi.u;
+                    padding-bottom: 20px * TvUi.u;
+                    alignment: start;
+                    spacing: 14px * TvUi.u;
+
+                    Text {
+                        text: Display.location-name != "" ? "Weather location · " + Display.location-name : "Weather location · Not set";
+                        font-family: OrbitTheme.font;
+                        font-size: 21px * TvUi.u;
+                        font-weight: 600;
+                        color: OrbitTheme.text;
+                        overflow: elide;
+                    }
+
+                    HorizontalLayout {
+                        height: 46px * TvUi.u;
+                        spacing: 12px * TvUi.u;
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            height: 46px * TvUi.u;
+                            border-radius: 23px * TvUi.u;
+                            background: #00000033;
+                            border-width: 1px;
+                            border-color: wl-input.has-focus ? OrbitTheme.accent : OrbitTheme.glass-border;
+                            if wl-input.text == "": Text {
+                                x: 18px * TvUi.u;
+                                y: 0;
+                                width: parent.width - 36px * TvUi.u;
+                                height: parent.height;
+                                text: "Search for a city…";
+                                font-family: OrbitTheme.font;
+                                font-size: 18px * TvUi.u;
+                                color: OrbitTheme.muted;
+                                vertical-alignment: center;
+                            }
+                            wl-input := TextInput {
+                                x: 18px * TvUi.u;
+                                y: 0;
+                                width: parent.width - 36px * TvUi.u;
+                                height: parent.height;
+                                text <=> Display.place-query;
+                                font-family: OrbitTheme.font;
+                                font-size: 18px * TvUi.u;
+                                color: OrbitTheme.text;
+                                vertical-alignment: center;
+                                accepted => { Display.find-place(self.text); }
+                            }
+                        }
+                        OrbitPill { label: "Search"; primary: true; activated => { Display.find-place(wl-input.text); } }
+                    }
+
+                    if Display.place-searching: Text {
+                        text: "Looking it up…";
+                        font-family: OrbitTheme.font;
+                        font-size: 16px * TvUi.u;
+                        color: OrbitTheme.accent;
+                    }
+                    if !Display.place-searching && Display.place-message != "": Text {
+                        text: Display.place-message;
+                        font-family: OrbitTheme.font;
+                        font-size: 16px * TvUi.u;
+                        color: #FFB86B;
+                        overflow: elide;
+                    }
+                    for p[i] in Display.places: OrbitRow {
+                        width: parent.width;
+                        row-height: 54px * TvUi.u;
+                        activated => { Display.pick-place(i); }
+                        Text { x: 20px * TvUi.u; text: p; font-family: OrbitTheme.font; font-size: 18px * TvUi.u; color: OrbitTheme.text; vertical-alignment: center; overflow: elide; }
+                    }
+                }
+            }
         }
 
-        // ── Accounts / Sites / Server / Diagnostics / What's new ────────────
+        // ── Accounts / Sites / Sports / Server / Diagnostics / What's new ───
         if TvUi.settings-tab == "accounts": VerticalLayout {
-            x: 12px * TvUi.u;
-            y: 10px * TvUi.u;
-            width: 1250px * TvUi.u;
+            width: parent.width;
             alignment: start;
             spacing: 14px * TvUi.u;
             Text { text: "Accounts"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
@@ -380,61 +525,298 @@ export component OrbitSettings inherits Rectangle {
         }
 
         if TvUi.settings-tab == "sites": VerticalLayout {
-            x: 12px * TvUi.u;
-            y: 10px * TvUi.u;
-            width: 1250px * TvUi.u;
+            width: parent.width;
             alignment: start;
             spacing: 14px * TvUi.u;
             Text { text: "Streaming sites"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
             OrbitRow {
                 width: parent.width;
                 row-height: 74px * TvUi.u;
-                activated => { SiteEditor.index = -1; SiteEditor.open = true; }
+                activated => { SiteEditor.add(); }
                 Text { x: 28px * TvUi.u; text: "Add streaming site"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
-                OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: "+ Add"; primary: true; activated => { SiteEditor.index = -1; SiteEditor.open = true; } }
+                OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: "+ Add"; primary: true; activated => { SiteEditor.add(); } }
+            }
+            for site[i] in Accounts.sites: OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                opacity: site.hidden ? 0.55 : 1.0;
+                activated => { SiteEditor.edit(site.index); }
+                Text { x: 28px * TvUi.u; text: (i + 1) + ". " + site.name; font-family: OrbitTheme.font; font-size: 20px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                Text { x: 300px * TvUi.u; width: 470px * TvUi.u; text: site.url; font-family: OrbitTheme.font; font-size: 16px * TvUi.u; color: OrbitTheme.muted; vertical-alignment: center; overflow: elide; }
+                if site.index > 0: OrbitPill { x: parent.width - 360px * TvUi.u; y: 14px * TvUi.u; label: "↑"; activated => { SiteEditor.move(site.index, -1); } }
+                if site.index + 1 < Accounts.sites.length: OrbitPill { x: parent.width - 296px * TvUi.u; y: 14px * TvUi.u; label: "↓"; activated => { SiteEditor.move(site.index, 1); } }
+                OrbitPill { x: parent.width - 224px * TvUi.u; y: 14px * TvUi.u; label: site.hidden ? "Show" : "Hide"; activated => { SiteEditor.set-hidden(site.index, !site.hidden); } }
+                OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: "Edit"; activated => { SiteEditor.edit(site.index); } }
+            }
+        }
+
+        if TvUi.settings-tab == "sports": VerticalLayout {
+            width: parent.width;
+            alignment: start;
+            spacing: 14px * TvUi.u;
+            Text { text: "Sports & Alerts"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                activated => {
+                    SportsAlertsSettings.set-soon-minutes(
+                        SportsAlertsSettings.soon-minutes == 0 ? 5
+                        : SportsAlertsSettings.soon-minutes == 5 ? 10
+                        : SportsAlertsSettings.soon-minutes == 10 ? 15
+                        : SportsAlertsSettings.soon-minutes == 15 ? 30
+                        : 0
+                    );
+                }
+                Text { x: 28px * TvUi.u; text: "Starting soon alert"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitPill {
+                    x: parent.width - self.width - 20px * TvUi.u;
+                    y: 14px * TvUi.u;
+                    label: (SportsAlertsSettings.soon-minutes == 0 ? "Off" : SportsAlertsSettings.soon-minutes + " min") + " ›";
+                    activated => {
+                        SportsAlertsSettings.set-soon-minutes(
+                            SportsAlertsSettings.soon-minutes == 0 ? 5
+                            : SportsAlertsSettings.soon-minutes == 5 ? 10
+                            : SportsAlertsSettings.soon-minutes == 10 ? 15
+                            : SportsAlertsSettings.soon-minutes == 15 ? 30
+                            : 0
+                        );
+                    }
+                }
+            }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                activated => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); }
+                Text { x: 28px * TvUi.u; text: "Final score alert"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitToggle { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; checked: SportsAlertsSettings.final-on; toggled => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); } }
+            }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                activated => {
+                    SportsAlertsSettings.set-during-video(SportsAlertsSettings.during-video == "hold" ? "show" : "hold");
+                }
+                Text { x: 28px * TvUi.u; text: "Alerts during video"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitPill {
+                    x: parent.width - self.width - 20px * TvUi.u;
+                    y: 14px * TvUi.u;
+                    label: (SportsAlertsSettings.during-video == "hold" ? "Hold" : "Show") + " ›";
+                    activated => {
+                        SportsAlertsSettings.set-during-video(SportsAlertsSettings.during-video == "hold" ? "show" : "hold");
+                    }
+                }
+            }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                activated => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); }
+                Text { x: 28px * TvUi.u; text: "Show Sports tab"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitToggle { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; checked: SportsAlertsSettings.tab-visible; toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); } }
+            }
+
+            Text { text: "Starred games"; font-family: OrbitTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            if SportsAlertsSettings.starred-games.length == 0: OrbitRow {
+                width: parent.width;
+                row-height: 64px * TvUi.u;
+                Text { x: 28px * TvUi.u; text: "No starred games. Star a game on Scoreboard to get alerts."; font-family: OrbitTheme.font; font-size: 18px * TvUi.u; color: OrbitTheme.muted; vertical-alignment: center; }
+            }
+            for g in SportsAlertsSettings.starred-games: OrbitRow {
+                width: parent.width;
+                row-height: 70px * TvUi.u;
+                Text { x: 28px * TvUi.u; text: "★ " + g.matchup + (g.meta != "" ? " · " + g.meta : ""); font-family: OrbitTheme.font; font-size: 19px * TvUi.u; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; label: "Unstar"; activated => { SportsAlertsSettings.unstar-game(g.event-id); } }
+            }
+
+            Text { text: "Followed teams"; font-family: OrbitTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            if SportsAlertsSettings.follows-note != "": Text {
+                text: SportsAlertsSettings.follows-note;
+                font-family: OrbitTheme.font;
+                font-size: 16px * TvUi.u;
+                color: SportsAlertsSettings.follows-error ? #FFB86B : OrbitTheme.muted;
+                wrap: word-wrap;
+            }
+            if SportsAlertsSettings.followed-teams.length == 0: OrbitRow {
+                width: parent.width;
+                row-height: 64px * TvUi.u;
+                Text { x: 28px * TvUi.u; text: "No followed teams. Follow teams in MyNewsFeed."; font-family: OrbitTheme.font; font-size: 18px * TvUi.u; color: OrbitTheme.muted; vertical-alignment: center; }
+            }
+            for t in SportsAlertsSettings.followed-teams: OrbitRow {
+                width: parent.width;
+                row-height: 70px * TvUi.u;
+                Rectangle {
+                    x: 24px * TvUi.u;
+                    y: 14px * TvUi.u;
+                    width: 42px * TvUi.u;
+                    height: 42px * TvUi.u;
+                    border-radius: 10px * TvUi.u;
+                    background: t.color;
+                    Text { text: t.initials; color: #FFFFFF; font-family: OrbitTheme.font; font-size: 14px * TvUi.u; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                }
+                Text { x: 82px * TvUi.u; text: t.name + " · " + t.league-label; font-family: OrbitTheme.font; font-size: 19px * TvUi.u; color: OrbitTheme.text; vertical-alignment: center; }
             }
         }
 
         if TvUi.settings-tab == "server": VerticalLayout {
-            x: 12px * TvUi.u;
-            y: 10px * TvUi.u;
-            width: 1250px * TvUi.u;
+            width: parent.width;
             alignment: start;
             spacing: 14px * TvUi.u;
-            Text { text: "Server"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+
+            HorizontalLayout {
+                width: parent.width;
+                Text {
+                    horizontal-stretch: 1;
+                    text: Server.name + " · " + Server.status;
+                    font-family: OrbitTheme.font;
+                    font-size: 40px * TvUi.u;
+                    font-weight: 700;
+                    color: OrbitTheme.text;
+                    overflow: elide;
+                }
+                OrbitPill { label: "Scan all"; primary: true; activated => { Server.scan-all(); } }
+            }
+
             OrbitRow {
                 width: parent.width;
                 row-height: 74px * TvUi.u;
-                Text { x: 28px * TvUi.u; text: "Streams: " + Server.streams + " · CPU: " + Server.cpu + "% · RAM: " + Server.ram + "%"; font-family: OrbitTheme.font; font-size: 20px * TvUi.u; color: OrbitTheme.text; vertical-alignment: center; }
+                Text {
+                    x: 28px * TvUi.u;
+                    text: "Streams: " + Server.streams + "  ·  Transcodes: " + Server.transcodes + "  ·  Bandwidth: " + Server.bandwidth + " Mb/s  ·  CPU: " + Server.cpu + "%  ·  RAM: " + Server.ram + "%";
+                    font-family: OrbitTheme.font;
+                    font-size: 19px * TvUi.u;
+                    color: OrbitTheme.text;
+                    vertical-alignment: center;
+                }
+            }
+
+            if Server.libraries.length > 0: Text { text: "Libraries"; font-family: OrbitTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            for lib in Server.libraries: OrbitRow {
+                width: parent.width;
+                row-height: 66px * TvUi.u;
+                Text { x: 28px * TvUi.u; text: lib.title + " (" + lib.count + ")"; font-family: OrbitTheme.font; font-size: 19px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                Text { x: parent.width - self.preferred-width - 28px * TvUi.u; text: lib.loading ? "Scanning…" : lib.scanned; font-family: OrbitTheme.font; font-size: 17px * TvUi.u; color: OrbitTheme.muted; vertical-alignment: center; }
+            }
+
+            Text { text: "Activity"; font-family: OrbitTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            if Server.streams-detail.length == 0: OrbitRow {
+                width: parent.width;
+                row-height: 66px * TvUi.u;
+                Text { x: 28px * TvUi.u; text: "Nothing running on the server."; font-family: OrbitTheme.font; font-size: 18px * TvUi.u; color: OrbitTheme.muted; vertical-alignment: center; }
+            }
+            for st in Server.streams-detail: OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                Text { x: 28px * TvUi.u; width: 460px * TvUi.u; text: st.title; font-family: OrbitTheme.font; font-size: 19px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; overflow: elide; }
+                Text { x: 500px * TvUi.u; width: 520px * TvUi.u; text: st.device + " · " + st.detail; font-family: OrbitTheme.font; font-size: 16px * TvUi.u; color: OrbitTheme.muted; vertical-alignment: center; overflow: elide; }
+                if !st.local && st.session-id != "": OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: "Stop"; activated => { Server.terminate(st.session-id, Server.stop-reason); } }
             }
         }
 
         if TvUi.settings-tab == "diagnostics": VerticalLayout {
-            x: 12px * TvUi.u;
-            y: 10px * TvUi.u;
-            width: 1250px * TvUi.u;
+            width: parent.width;
             alignment: start;
             spacing: 14px * TvUi.u;
             Text { text: "Diagnostics"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
-            OrbitRow {
+
+            Text { text: "Services"; font-family: OrbitTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            for row in Diagnostics.rows: Rectangle {
                 width: parent.width;
-                row-height: 74px * TvUi.u;
-                Text { x: 28px * TvUi.u; text: "Version " + Dash.version; font-family: OrbitTheme.font; font-size: 20px * TvUi.u; color: OrbitTheme.text; vertical-alignment: center; }
+                height: diag-row-col.preferred-height + 28px * TvUi.u;
+                border-radius: 18px * TvUi.u;
+                background: OrbitTheme.glass;
+                border-width: 1px;
+                border-color: OrbitTheme.glass-border;
+
+                diag-row-col := VerticalLayout {
+                    x: 24px * TvUi.u;
+                    y: 14px * TvUi.u;
+                    width: parent.width - 48px * TvUi.u;
+                    spacing: 4px * TvUi.u;
+
+                    HorizontalLayout {
+                        spacing: 12px * TvUi.u;
+                        Rectangle {
+                            width: 12px * TvUi.u;
+                            height: 12px * TvUi.u;
+                            y: 6px * TvUi.u;
+                            border-radius: 6px * TvUi.u;
+                            background: row.state == "ok" ? #6EE7B7 : row.state == "warn" ? #FFB86B : OrbitTheme.muted;
+                        }
+                        Text { text: row.name; font-family: OrbitTheme.font; font-size: 19px * TvUi.u; font-weight: 600; color: OrbitTheme.text; }
+                        if row.last-ok != "": Text { horizontal-stretch: 1; text: row.last-ok; font-family: OrbitTheme.font; font-size: 17px * TvUi.u; color: OrbitTheme.muted; overflow: elide; }
+                    }
+                    if row.last-error != "": Text {
+                        text: row.last-error;
+                        font-family: OrbitTheme.font;
+                        font-size: 15px * TvUi.u;
+                        color: #FFB86B;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            Text { text: "Files"; font-family: OrbitTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            Rectangle {
+                width: parent.width;
+                height: files-col.preferred-height + 28px * TvUi.u;
+                border-radius: 18px * TvUi.u;
+                background: OrbitTheme.glass;
+                border-width: 1px;
+                border-color: OrbitTheme.glass-border;
+
+                files-col := VerticalLayout {
+                    x: 24px * TvUi.u;
+                    y: 14px * TvUi.u;
+                    width: parent.width - 48px * TvUi.u;
+                    spacing: 8px * TvUi.u;
+                    for line in Diagnostics.paths: Text {
+                        text: line;
+                        font-family: OrbitTheme.font;
+                        font-size: 16px * TvUi.u;
+                        color: OrbitTheme.muted;
+                        wrap: word-wrap;
+                    }
+                }
             }
         }
 
         if TvUi.settings-tab == "changelog": VerticalLayout {
-            x: 12px * TvUi.u;
-            y: 10px * TvUi.u;
-            width: 1250px * TvUi.u;
+            width: parent.width;
             alignment: start;
             spacing: 14px * TvUi.u;
             Text { text: "What's new"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
-            OrbitRow {
+            for entry in Dash.changelog: Rectangle {
                 width: parent.width;
-                row-height: 74px * TvUi.u;
-                Text { x: 28px * TvUi.u; text: "tvdash " + Dash.version + " · Orbit Dashboard UI"; font-family: OrbitTheme.font; font-size: 20px * TvUi.u; color: OrbitTheme.text; vertical-alignment: center; }
+                height: cl-entry-col.preferred-height + 32px * TvUi.u;
+                border-radius: 18px * TvUi.u;
+                background: OrbitTheme.glass;
+                border-width: 1px;
+                border-color: OrbitTheme.glass-border;
+
+                cl-entry-col := VerticalLayout {
+                    x: 24px * TvUi.u;
+                    y: 16px * TvUi.u;
+                    width: parent.width - 48px * TvUi.u;
+                    spacing: 8px * TvUi.u;
+
+                    HorizontalLayout {
+                        spacing: 14px * TvUi.u;
+                        Text { text: entry.version; font-family: OrbitTheme.font; font-size: 22px * TvUi.u; font-weight: 700; color: OrbitTheme.accent; }
+                        Text { text: entry.date; font-family: OrbitTheme.font; font-size: 18px * TvUi.u; color: OrbitTheme.muted; vertical-alignment: center; }
+                    }
+                    Text {
+                        text: entry.notes;
+                        font-family: OrbitTheme.font;
+                        font-size: 17px * TvUi.u;
+                        color: OrbitTheme.text;
+                        wrap: word-wrap;
+                    }
+                }
             }
+        }
         }
     }
 
