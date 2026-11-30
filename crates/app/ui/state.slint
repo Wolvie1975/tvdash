@@ -1306,6 +1306,8 @@ export global SportsAlertsSettings {
     in-out property <int> soon-minutes: 15; // 0 | 5 | 10 | 15 | 30
     in-out property <bool> final-on: true;
     in-out property <string> during-video: "show"; // "show" | "hold"
+    // Sports tab shown in the TV nav bar ([sports] show_tab).
+    in-out property <bool> tab-visible: false;
     in property <string> follows-note: "Managed in MyNewsFeed";
     in property <bool> follows-error: false;
     in property <[FollowedTeamRow]> followed-teams;
@@ -1314,6 +1316,7 @@ export global SportsAlertsSettings {
     callback set-soon-minutes(int);
     callback set-final-on(bool);
     callback set-during-video(string);
+    callback set-tab-visible(bool);
     callback unstar-game(string);
     callback refresh-follows();
 }

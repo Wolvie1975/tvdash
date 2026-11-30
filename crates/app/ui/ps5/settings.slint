@@ -263,6 +263,11 @@ export component PsSettings inherits Rectangle {
                 Text { x: 24px * TvUi.u; text: "Final score alerts"; font-family: PsTheme.font; font-size: 22px * TvUi.u; font-weight: 600; color: PsTheme.text; vertical-alignment: center; }
                 PsToggle { x: parent.width - 84px * TvUi.u; y: 19px * TvUi.u; checked: SportsAlertsSettings.final-on; toggled => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); } }
             }
+            Rectangle {
+                height: 72px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;
+                Text { x: 24px * TvUi.u; text: "Show Sports tab"; font-family: PsTheme.font; font-size: 22px * TvUi.u; font-weight: 600; color: PsTheme.text; vertical-alignment: center; }
+                PsToggle { x: parent.width - 84px * TvUi.u; y: 19px * TvUi.u; checked: SportsAlertsSettings.tab-visible; toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); } }
+            }
             Text { text: "Followed teams (" + SportsAlertsSettings.followed-teams.length + ")"; font-family: PsTheme.font; font-size: 20px * TvUi.u; font-weight: 600; color: PsTheme.sub; }
             for t in SportsAlertsSettings.followed-teams: Rectangle {
                 height: 60px * TvUi.u; border-radius: 14px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;

@@ -678,6 +678,8 @@ pub enum Command {
     },
     /// Update Sports Alerts settings (`[sports.alerts]`).
     SetSportsAlertsConfig(crate::config::SportsAlertsConfig),
+    /// Show or hide the Sports tab in the TV nav bar (`[sports] show_tab`).
+    SetSportsTabVisible(bool),
     /// Toggle star on a Scoreboard game (`EventId`).
     ToggleStarGame(String),
     /// Remove a starred game (`EventId`).

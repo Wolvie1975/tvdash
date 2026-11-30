@@ -1,7 +1,7 @@
 // Blades UI (v3) shell. Design units: 1920 x 1080, scaled via TvUi.u.
 
 import { Icon } from "../icons.slint";
-import { Dash, Library, Nav, TvUi } from "../state.slint";
+import { Dash, Library, Nav, SportsAlertsSettings, TvUi } from "../state.slint";
 import { SleepChip } from "../shared/sleep.slint";
 import { V3Theme } from "theme.slint";
 import { BladeStrip } from "blades.slint";
@@ -39,9 +39,12 @@ export component V3Shell inherits Rectangle {
     property <bool> is-subpage: TvUi.screen == "show" || TvUi.screen == "movie" || TvUi.screen == "collection" || TvUi.screen == "search";
     property <int> parent-tab: (TvUi.screen == "show" || TvUi.screen == "movie") ? TvUi.active-tab : TvUi.screen == "collection" ? 3 : 0;
     property <int> eff-active: root.is-subpage ? root.parent-tab : TvUi.active-tab;
-    property <int> left-count: root.is-subpage ? (root.eff-active + 1) : root.eff-active;
+    // Sports tab turned off: blades after it move left one slot and the panel takes its width.
+    property <bool> sports-hidden: !SportsAlertsSettings.tab-visible;
+    property <int> active-pos: root.eff-active - ((root.sports-hidden && root.eff-active > 4) ? 1 : 0);
+    property <int> left-count: root.is-subpage ? (root.active-pos + 1) : root.active-pos;
     property <length> panel-x: (24px + root.left-count * 68px) * TvUi.u;
-    property <length> panel-w: (root.is-subpage ? 1464px : 1532px) * TvUi.u;
+    property <length> panel-w: ((root.is-subpage ? 1464px : 1532px) + (root.sports-hidden ? 68px : 0px)) * TvUi.u;
     property <float> widen: Intro.revealing ? 1.0 : 0.0;
     animate widen {
         duration: Intro.instant ? 0ms : 550ms;
@@ -144,8 +147,14 @@ export component V3Shell inherits Rectangle {
         height: 1080px * TvUi.u;
         background: V3Theme.bg;
 
-        // Left Blades
-        for tab[i] in [
+        // Left Blades (`i` = slot on screen, `tab.idx` = fixed tab index, Sports = 4)
+        for tab[i] in root.sports-hidden ? [
+            { idx: 0, label: "home" },
+            { idx: 1, label: "apps" },
+            { idx: 2, label: "library" },
+            { idx: 3, label: "collections" },
+            { idx: 5, label: "settings" },
+        ] : [
             { idx: 0, label: "home" },
             { idx: 1, label: "apps" },
             { idx: 2, label: "library" },
@@ -153,15 +162,15 @@ export component V3Shell inherits Rectangle {
             { idx: 4, label: "sports" },
             { idx: 5, label: "settings" },
         ]: BladeStrip {
-            visible: root.is-subpage ? (i <= root.eff-active) : (i < root.eff-active);
+            visible: root.is-subpage ? (tab.idx <= root.eff-active) : (tab.idx < root.eff-active);
             x: (24px + i * 68px) * TvUi.u;
             y: 24px * TvUi.u;
             label: tab.label;
             is-left: true;
             near-active: i == root.left-count - 1;
-            parent-tinted: root.is-subpage && i == root.eff-active;
-            focused: TvUi.bar-focused && TvUi.active-tab == i;
-            clicked => { TvUi.tab-clicked(i); }
+            parent-tinted: root.is-subpage && tab.idx == root.eff-active;
+            focused: TvUi.bar-focused && TvUi.active-tab == tab.idx;
+            clicked => { TvUi.tab-clicked(tab.idx); }
         }
 
         // Active Rounded Panel
@@ -269,7 +278,13 @@ export component V3Shell inherits Rectangle {
         }
 
         // Right Blades
-        for tab[i] in [
+        for tab[i] in root.sports-hidden ? [
+            { idx: 0, label: "home" },
+            { idx: 1, label: "apps" },
+            { idx: 2, label: "library" },
+            { idx: 3, label: "collections" },
+            { idx: 5, label: "settings" },
+        ] : [
             { idx: 0, label: "home" },
             { idx: 1, label: "apps" },
             { idx: 2, label: "library" },
@@ -277,15 +292,15 @@ export component V3Shell inherits Rectangle {
             { idx: 4, label: "sports" },
             { idx: 5, label: "settings" },
         ]: BladeStrip {
-            visible: i > root.eff-active;
-            x: active-panel.x + active-panel.width + 10px * TvUi.u + (i - root.eff-active - 1) * 68px * TvUi.u + self.intro-dx;
+            visible: tab.idx > root.eff-active;
+            x: active-panel.x + active-panel.width + 10px * TvUi.u + (i - root.active-pos - 1) * 68px * TvUi.u + self.intro-dx;
             y: 24px * TvUi.u;
             label: tab.label;
             is-left: false;
-            near-active: i == root.eff-active + 1;
-            focused: TvUi.bar-focused && TvUi.active-tab == i;
+            near-active: i == root.active-pos + 1;
+            focused: TvUi.bar-focused && TvUi.active-tab == tab.idx;
             intro-delay: 300ms + (i - 1) * 90ms;
-            clicked => { TvUi.tab-clicked(i); }
+            clicked => { TvUi.tab-clicked(tab.idx); }
         }
     }
 

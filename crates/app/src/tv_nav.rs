@@ -98,7 +98,9 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
     let weak = laptop.as_weak();
     laptop.global::<TvUi>().on_tab_clicked(move |idx| {
         if let Some(l) = weak.upgrade() {
-            if let Some(tab) = Tab::from_index(idx.max(0) as usize) {
+            if let Some(tab) = Tab::from_index(idx.max(0) as usize)
+                && STATE.with_borrow(|s| s.shell.tab_shown(tab))
+            {
                 STATE.with_borrow_mut(|s| {
                     s.shell.bar_focused = false;
                     s.shell.switch_tab(tab);
@@ -189,7 +191,30 @@ pub fn go_search(laptop: &LaptopWindow) {
     tv.set_focus_ticket(tv.get_focus_ticket() + 1);
 }
 
+/// Settings › Sports: show or hide the Sports tab. Leaves Sports for Home if it's open.
+pub fn set_sports_visible(laptop: &LaptopWindow, on: bool) {
+    laptop.global::<SportsAlertsSettings>().set_tab_visible(on);
+    crate::bridge::refresh_next_game(laptop);
+    let left_sports = STATE.with_borrow_mut(|s| {
+        s.shell.sports_hidden = !on;
+        if !on && s.shell.tab == Tab::Sports {
+            s.shell.bar_focused = false;
+            s.shell.switch_tab(Tab::Home);
+            true
+        } else {
+            false
+        }
+    });
+    if left_sports {
+        sync(laptop);
+    }
+}
+
 pub fn go_sports_game(laptop: &LaptopWindow, event_id: &str, date: &str) {
+    // The Sports tab is turned off: there's no scoreboard to jump to.
+    if STATE.with_borrow(|s| s.shell.sports_hidden) {
+        return;
+    }
     let tv = laptop.global::<TvUi>();
     tv.set_ambient(false);
     tv.set_video_full(false);
@@ -1122,8 +1147,8 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             let oy = 24.0;
             let lib = laptop.global::<Library>();
             let mut rects = vec![
-                Rect { x: ox + 208.0, y: oy + 38.0, w: 126.0, h: 36.0 },
-                Rect { x: ox + 336.0, y: oy + 38.0, w: 112.0, h: 36.0 },
+                Rect { x: ox + 208.0, y: oy + 38.0, w: 112.0, h: 36.0 }, // 0: Movies
+                Rect { x: ox + 322.0, y: oy + 38.0, w: 126.0, h: 36.0 }, // 1: TV Series
                 Rect { x: ox + 450.0, y: oy + 38.0, w: 132.0, h: 36.0 },
                 Rect { x: ox + 610.0, y: oy + 34.0, w: 200.0, h: 44.0 },
             ];
@@ -1344,7 +1369,8 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => {
-            let ox = 364.0;
+            // One blade fewer on the left while the Sports tab is hidden.
+            let ox = if laptop.global::<SportsAlertsSettings>().get_tab_visible() { 364.0 } else { 296.0 };
             let oy = 24.0;
             let mut rects = (0..7)
                 .map(|i| Rect {
@@ -1392,10 +1418,13 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     // 14..=15: During video (Show, Hold)
                     rects.push(Rect { x: ox + 1380.0, y: oy + 270.0, w: 68.0, h: 36.0 });
                     rects.push(Rect { x: ox + 1460.0, y: oy + 270.0, w: 68.0, h: 36.0 });
-                    // 16+: Starred games Unstar
+                    // 16..=17: Sports tab (Show, Hide)
+                    rects.push(Rect { x: ox + 1380.0, y: oy + 320.0, w: 68.0, h: 36.0 });
+                    rects.push(Rect { x: ox + 1460.0, y: oy + 320.0, w: 68.0, h: 36.0 });
+                    // 18+: Starred games Unstar
                     let n = laptop.global::<SportsAlertsSettings>().get_starred_games().row_count();
                     for i in 0..n {
-                        rects.push(Rect { x: ox + 1420.0, y: oy + 390.0 + i as f32 * 62.0, w: 96.0, h: 34.0 });
+                        rects.push(Rect { x: ox + 1420.0, y: oy + 440.0 + i as f32 * 62.0, w: 96.0, h: 34.0 });
                     }
                 }
                 "diagnostics" | "changelog" => {}
@@ -1626,10 +1655,10 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         }
         Page::Library => {
             let lib = laptop.global::<Library>();
-            // 0..=3: TV Series, Movies, Browse all, Watching now pill
+            // 0..=3: Movies, TV Series, Browse all, Watching now pill
             let mut rects = vec![
-                Rect { x: 96.0, y: 138.0, w: 140.0, h: 44.0 },
-                Rect { x: 268.0, y: 138.0, w: 112.0, h: 44.0 },
+                Rect { x: 96.0, y: 138.0, w: 112.0, h: 44.0 },
+                Rect { x: 244.0, y: 138.0, w: 140.0, h: 44.0 },
                 Rect { x: 416.0, y: 138.0, w: 160.0, h: 44.0 },
                 Rect { x: 600.0, y: 138.0, w: 220.0, h: 44.0 },
             ];
@@ -2299,17 +2328,18 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             if idx < 4 {
                 STATE.with_borrow_mut(|s| s.lib_scroll = 0.0);
                 tv.set_lib_scroll(0.0);
-                let is_orbit = laptop.global::<Display>().get_dashboard_ui() == "orbit";
+                // Movies · TV Series in Orbit, Blades and Classic; PS5 keeps TV Series · Movies.
+                let movies_first = laptop.global::<Display>().get_dashboard_ui() != "ps5";
                 match idx {
                     0 => {
                         lib.invoke_set_browse_all(false);
-                        lib.invoke_set_media_tab(if is_orbit { "movies" } else { "tv" }.into());
+                        lib.invoke_set_media_tab(if movies_first { "movies" } else { "tv" }.into());
                         STATE.with_borrow_mut(|s| s.shell.focused_tile = 4);
                         sync(laptop);
                     }
                     1 => {
                         lib.invoke_set_browse_all(false);
-                        lib.invoke_set_media_tab(if is_orbit { "tv" } else { "movies" }.into());
+                        lib.invoke_set_media_tab(if movies_first { "tv" } else { "movies" }.into());
                         STATE.with_borrow_mut(|s| s.shell.focused_tile = 4);
                         sync(laptop);
                     }
@@ -2573,8 +2603,10 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         13 => sp.invoke_set_final_on(false),
                         14 => sp.invoke_set_during_video("show".into()),
                         15 => sp.invoke_set_during_video("hold".into()),
-                        other if other >= 16 => {
-                            if let Some(g) = sp.get_starred_games().row_data(other - 16) {
+                        16 => sp.invoke_set_tab_visible(true),
+                        17 => sp.invoke_set_tab_visible(false),
+                        other if other >= 18 => {
+                            if let Some(g) = sp.get_starred_games().row_data(other - 18) {
                                 sp.invoke_unstar_game(g.event_id);
                             }
                         }
@@ -3106,12 +3138,12 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if bar_focused {
         match decode_dir(text) {
             Some(Dir::Left) => {
-                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.tab.prev()));
+                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.prev_tab()));
                 sync(laptop);
                 return true;
             }
             Some(Dir::Right) => {
-                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.tab.next()));
+                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.next_tab()));
                 sync(laptop);
                 return true;
             }

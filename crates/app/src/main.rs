@@ -445,6 +445,7 @@ fn main() -> anyhow::Result<()> {
     laptop.global::<SleepState>().set_warn_before(config.sleep.warn_before.clone().into());
 
     tv_nav::init(&laptop, layout);
+    tv_nav::set_sports_visible(&laptop, config.sports.show_tab);
 
     // `tvdash --home` / `tvdash --sleep` (and refusing a second copy).
     {

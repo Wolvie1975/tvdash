@@ -629,7 +629,9 @@ pub(super) fn on_next_game(
 
 pub(super) fn refresh_next_game(s: &UiState, laptop: &LaptopWindow) {
     let hs = laptop.global::<crate::HomeState>();
-    let Some(g) = &s.next_game else {
+    // No Next game card while the Sports tab is turned off (it opens the scoreboard).
+    let shown = laptop.global::<crate::SportsAlertsSettings>().get_tab_visible();
+    let Some(g) = s.next_game.as_ref().filter(|_| shown) else {
         hs.set_next_game(crate::NextGame {
             visible: false,
             ..Default::default()

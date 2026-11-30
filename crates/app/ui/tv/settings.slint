@@ -1070,7 +1070,7 @@ export component TvSettings inherits Rectangle {
             spacing: 20px * TvUi.u;
 
             Rectangle {
-                height: 230px * TvUi.u;
+                height: 300px * TvUi.u;
                 border-radius: 8px;
                 background: Theme.surface;
 
@@ -1177,6 +1177,37 @@ export component TvSettings inherits Rectangle {
                             TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => { SportsAlertsSettings.set-during-video(opt.val); }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px * TvUi.u;
+                        Text {
+                            text: "Sports tab";
+                            font-size: 18px * TvUi.u;
+                            color: Theme.text-primary;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        for opt in [
+                            { on: true, lbl: "Show" },
+                            { on: false, lbl: "Hide" },
+                        ]: Rectangle {
+                            height: 40px * TvUi.u;
+                            width: tv-tab-t.preferred-width + 32px * TvUi.u;
+                            border-radius: 20px * TvUi.u;
+                            background: SportsAlertsSettings.tab-visible == opt.on ? Theme.accent : Theme.surface-raised;
+                            tv-tab-t := Text {
+                                text: opt.lbl;
+                                font-size: 16px * TvUi.u;
+                                font-weight: 700;
+                                color: SportsAlertsSettings.tab-visible == opt.on ? #0B0D10 : Theme.text-primary;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { SportsAlertsSettings.set-tab-visible(opt.on); }
                             }
                         }
                     }

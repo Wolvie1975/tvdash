@@ -1,4 +1,4 @@
-import { Accounts, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, TvUi } from "../state.slint";
+import { Accounts, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
 import { Icon } from "../icons.slint";
@@ -234,6 +234,14 @@ export component OrbitSettings inherits Rectangle {
                 Text { x: 28px * TvUi.u; text: "Startup animation"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
                 OrbitToggle { x: parent.width - self.width - 170px * TvUi.u; y: 12px * TvUi.u; checked: Intro.enabled; toggled => { Intro.set-enabled(!Intro.enabled); } }
                 OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: "Preview"; activated => { Intro.preview(); } }
+            }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                activated => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); }
+                Text { x: 28px * TvUi.u; text: "Show Sports tab"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitToggle { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; checked: SportsAlertsSettings.tab-visible; toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); } }
             }
 
             OrbitRow {

@@ -2,15 +2,29 @@ import { Theme, UiTheme } from "../theme.slint";
 import { TvUi } from "../state.slint";
 
 export component TabBar inherits HorizontalLayout {
-    in property <[string]> tabs: ["Home", "Apps", "Library", "Collections", "Sports", "Settings"];
     in property <int> active: 0;
     in property <bool> bar-focused: false;
+    in property <bool> show-sports: true;
     callback tab-clicked(int);
 
     spacing: 56px * TvUi.u;
     alignment: start;
 
-    for t[i] in tabs: Rectangle {
+    // `i` is the tab's fixed index (Sports = 4) even when Sports is hidden.
+    for tab in root.show-sports ? [
+        { i: 0, t: "Home" },
+        { i: 1, t: "Apps" },
+        { i: 2, t: "Library" },
+        { i: 3, t: "Collections" },
+        { i: 4, t: "Sports" },
+        { i: 5, t: "Settings" },
+    ] : [
+        { i: 0, t: "Home" },
+        { i: 1, t: "Apps" },
+        { i: 2, t: "Library" },
+        { i: 3, t: "Collections" },
+        { i: 5, t: "Settings" },
+    ]: Rectangle {
         width: label.preferred-width;
         height: label.preferred-height + 10px * TvUi.u;
         background: transparent;
@@ -18,10 +32,10 @@ export component TabBar inherits HorizontalLayout {
         label := Text {
             x: 0;
             y: 0;
-            text: t;
+            text: tab.t;
             font-size: 54px * TvUi.u;
-            font-weight: i == root.active ? 400 : 300;
-            color: i == root.active ? Theme.text-primary : #5E646D;
+            font-weight: tab.i == root.active ? 400 : 300;
+            color: tab.i == root.active ? Theme.text-primary : #5E646D;
         }
 
         // Underline only while the bar itself has focus.
@@ -30,13 +44,13 @@ export component TabBar inherits HorizontalLayout {
             y: label.height + 6px * TvUi.u;
             width: parent.width;
             height: 4px * TvUi.u;
-            visible: root.bar-focused && i == root.active;
+            visible: root.bar-focused && tab.i == root.active;
             background: Theme.mode == UiTheme.ku ? Theme.accent : Theme.text-primary;
         }
 
         TouchArea {
             mouse-cursor: pointer;
-            clicked => { root.tab-clicked(i); }
+            clicked => { root.tab-clicked(tab.i); }
         }
     }
 }

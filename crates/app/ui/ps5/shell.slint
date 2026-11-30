@@ -1,4 +1,4 @@
-import { CollectionPageState, Dash, HomeState, LibraryLanding, ShowPageState, SleepState, TvUi } from "../state.slint";
+import { CollectionPageState, Dash, HomeState, LibraryLanding, ShowPageState, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
@@ -191,12 +191,18 @@ export component Ps5Shell inherits Rectangle {
                 clicked => { TvUi.back-clicked(); }
             }
 
-            for tab in [
+            for tab in SportsAlertsSettings.tab-visible ? [
                 { idx: 0, name: "Home" },
                 { idx: 1, name: "Apps" },
                 { idx: 2, name: "Library" },
                 { idx: 3, name: "Collections" },
                 { idx: 4, name: "Sports" },
+                { idx: 5, name: "Settings" },
+            ] : [
+                { idx: 0, name: "Home" },
+                { idx: 1, name: "Apps" },
+                { idx: 2, name: "Library" },
+                { idx: 3, name: "Collections" },
                 { idx: 5, name: "Settings" },
             ]: Rectangle {
                 property <bool> is-act: root.eff-tab == tab.idx;
