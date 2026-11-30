@@ -89,6 +89,26 @@ update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
 gtk-update-icon-cache -q -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
 """
 
+# Debian/Ubuntu .deb (packaging/deb.sh, via cargo-deb). Same files as the RPM.
+# `$auto` adds the shared libraries the binary links (glibc, fontconfig…);
+# libmpv, Wayland, xkbcommon and EGL are loaded at runtime, so they're listed by hand.
+[package.metadata.deb]
+name = "tvdash"
+maintainer = "tvdash"
+section = "video"
+priority = "optional"
+extended-description = "Laptop control dashboard and TV playback for Plex, Jellyfin and streaming sites."
+depends = "$auto, mpv, libmpv2, libwayland-client0, libwayland-egl1, libxkbcommon0, libegl1"
+recommends = "gnome-keyring"
+assets = [
+    ["target/release/tvdash", "usr/bin/", "755"],
+    ["../../packaging/tvdash.desktop", "usr/share/applications/", "644"],
+    ["../../packaging/tvdash.svg", "usr/share/icons/hicolor/scalable/apps/", "644"],
+    ["../../extras/back-pill/manifest.json", "usr/share/tvdash/back-pill/", "644"],
+    ["../../extras/back-pill/pill.js", "usr/share/tvdash/back-pill/", "644"],
+    ["../../extras/back-pill/worker.js", "usr/share/tvdash/back-pill/", "644"],
+]
+
 [package.metadata.generate-rpm.requires]
 mpv = "*"
 mpv-libs = "*"
