@@ -1,10 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-11-30 (`v1.4.0` committed and packaged on `release/v1.4.0`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-11-30 (`v1.4.1` committed & packaged on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
 
+- **`v1.4.1` (`development`, Orbit Settings parity & Blades site reorder) — committed & packaged (`releases/tvdash-1.4.1-1.x86_64.rpm`):**
+  - Brought Orbit Settings to parity with Classic/Blades (`Theme`, `Sleep warning`, `Weather location`, full `Sites` list with reorder/hide/edit, `Sports` tab, `Server` libraries/activity/`Scan all`, `Diagnostics` services/files, and `What's new` changelog) and added `↑`/`↓` reorder buttons to Blades Sites (`ui/orbit/settings.slint`, `ui/v3/settings.slint`).
+  - Run `git push` when ready.
 - **`v1.4.0` (Windows build, Sports tab toggle, Movies-first Library, Orbit clock ring) — committed & packaged (`releases/tvdash-1.4.0-1.x86_64.rpm`):**
   - Windows 10/11 build and install (`docs/windows.md`) plus a USB bundle (`packaging/windows/bundle.ps1`); `[sports] show_tab` toggle (off by default) in every skin; Movies before TV Series on the Blades and Classic Library landing; accent ring on the Orbit clock badge.
   - RPM built and installed on Fedora; `docs/fedora-install.txt` and `releases/README.md` point to `1.4.0`. Waiting on you: `git push`.

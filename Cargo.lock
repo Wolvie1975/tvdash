@@ -5844,7 +5844,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "tvdash"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "anyhow",
  "chrono",
@@ -5877,7 +5877,7 @@ dependencies = [
 
 [[package]]
 name = "tvdash-core"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -5893,7 +5893,7 @@ dependencies = [
 
 [[package]]
 name = "tvdash-discover"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "reqwest",
  "rusqlite",
@@ -5907,7 +5907,7 @@ dependencies = [
 
 [[package]]
 name = "tvdash-events"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -5922,7 +5922,7 @@ dependencies = [
 
 [[package]]
 name = "tvdash-media"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "async-trait",
  "reqwest",
@@ -5936,7 +5936,7 @@ dependencies = [
 
 [[package]]
 name = "tvdash-player"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "libc",
  "libloading",
@@ -5951,7 +5951,7 @@ dependencies = [
 
 [[package]]
 name = "tvdash-widgets"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "chrono",
  "reqwest",

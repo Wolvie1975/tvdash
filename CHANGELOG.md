@@ -1,5 +1,14 @@
 # tvdash Changelog
 
+## v1.4.1 — 2026-11-30
+- **Orbit Settings parity (`ui/orbit/settings.slint`):**
+  - **Display:** Added **Theme**, **Sleep warning**, and **Weather location** (search + result picker), plus dynamic scroll height per tab.
+  - **Sites:** Added the full `Accounts.sites` list with `↑` / `↓` reorder, `Hide`/`Show`, and `Edit`.
+  - **Sports:** Added the **Sports** left-rail tab (matching `tv_nav`'s 7-item rail) with **Starting soon**, **Final score**, **Alerts during video**, **Show Sports tab**, **Starred games** (`Unstar`), and **Followed teams**.
+  - **Server, Diagnostics & What's new:** Added `Scan all`, full metrics summary, **Libraries**, **Activity** (`Stop`), **Services** health + **Files** paths, and `Dash.changelog` entries.
+- **Blades Sites (`ui/v3/settings.slint`):**
+  - Added `↑` / `↓` reorder buttons to each site row.
+
 ## v1.4.0 — 2026-11-30
 - **Windows build (`docs/windows.md`, `packaging/windows/`):**
   - tvdash compiles, runs and installs on Windows 10/11: per-user `install.ps1` with Start menu entry, and `bundle.ps1`, which packs a USB-ready folder (`dist\tvdash-<version>-windows-x64\`) that runs in place or installs with `Install.cmd`.
