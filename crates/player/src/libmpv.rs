@@ -133,12 +133,26 @@ struct Lib {
 
 impl Lib {
     fn open() -> std::result::Result<Self, String> {
+        #[cfg(windows)]
+        let names = ["libmpv-2.dll", "mpv-2.dll", "mpv-1.dll"];
+        #[cfg(target_os = "macos")]
+        let names = ["libmpv.2.dylib", "libmpv.dylib", "/opt/homebrew/lib/libmpv.2.dylib", "/usr/local/lib/libmpv.2.dylib"];
+        #[cfg(not(any(windows, target_os = "macos")))]
         let names = ["libmpv.so.2", "libmpv.so"];
+
+        // Windows bundles the DLL next to tvdash.exe; try there first by full path.
+        let exe_dir = std::env::current_exe().ok().and_then(|p| p.parent().map(std::path::Path::to_path_buf));
+        let candidates = exe_dir
+            .iter()
+            .filter(|_| cfg!(windows))
+            .flat_map(|dir| names.iter().map(move |n| dir.join(n)))
+            .chain(names.iter().map(std::path::PathBuf::from));
+
         let mut last = String::new();
-        for name in names {
+        for path in candidates {
             // SAFETY: loading libmpv runs its (well-behaved) initialisers only.
-            match unsafe { libloading::Library::new(name) } {
-                Ok(lib) => return Self::bind(lib).map_err(|e| format!("{name}: {e}")),
+            match unsafe { libloading::Library::new(&path) } {
+                Ok(lib) => return Self::bind(lib).map_err(|e| format!("{}: {e}", path.display())),
                 Err(e) => last = e.to_string(),
             }
         }

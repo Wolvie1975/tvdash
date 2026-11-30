@@ -44,9 +44,7 @@ pub fn default_starred_path() -> Option<PathBuf> {
 }
 
 pub fn default_fired_path() -> Option<PathBuf> {
-    let base = std::env::var_os("XDG_STATE_HOME")
-        .map(PathBuf::from)
-        .or_else(|| directories::BaseDirs::new().map(|b| b.home_dir().join(".local/state")))?;
+    let base = crate::state_base_dir()?;
     Some(base.join(crate::APP_NAME).join("sports-alerts.json"))
 }
 

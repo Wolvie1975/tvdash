@@ -1,5 +1,8 @@
 //! tvdash: laptop control dashboard + TV playback window, one process.
 
+// Windows release builds are GUI apps (no console window); see `attach_console`.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod apps;
 mod brand;
 mod bridge;
@@ -147,31 +150,70 @@ fn parse_args() -> anyhow::Result<Args> {
 
 /// `~/.local/state/tvdash/tvdash.log` (the previous run's is kept as `tvdash.log.1`).
 pub fn log_path() -> Option<std::path::PathBuf> {
-    let base = std::env::var_os("XDG_STATE_HOME")
-        .map(std::path::PathBuf::from)
-        .or_else(|| directories::BaseDirs::new().map(|b| b.home_dir().join(".local/state")))?;
+    let base = tvdash_core::state_base_dir()?;
     Some(base.join("tvdash").join("tvdash.log"))
 }
 
-/// Log to stderr and to the log file (shown in Settings › Diagnostics).
+/// The log file, once [`open_log_file`] has run. Until then file output is dropped.
+static LOG_FILE: std::sync::OnceLock<std::sync::Mutex<std::fs::File>> = std::sync::OnceLock::new();
+
+/// Writes to [`LOG_FILE`] if it's open; otherwise discards.
+struct LogFile;
+
+impl std::io::Write for LogFile {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        match LOG_FILE.get() {
+            Some(file) => file.lock().map_err(|_| std::io::Error::other("log file lock poisoned"))?.write(buf),
+            None => Ok(buf.len()),
+        }
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        match LOG_FILE.get() {
+            Some(file) => file.lock().map_err(|_| std::io::Error::other("log file lock poisoned"))?.flush(),
+            None => Ok(()),
+        }
+    }
+}
+
+/// Log to stderr, and to the log file (shown in Settings › Diagnostics) once
+/// [`open_log_file`] runs.
 fn init_logging() {
     use tracing_subscriber::{EnvFilter, Layer, layer::SubscriberExt, util::SubscriberInitExt};
     let filter = || EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
+    tracing_subscriber::registry()
+        .with(tracing_subscriber::fmt::layer().with_writer(std::io::stderr).with_filter(filter()))
+        .with(tracing_subscriber::fmt::layer().with_ansi(false).with_writer(|| LogFile).with_filter(filter()))
+        .init();
+}
+
+/// Rotate the log (`tvdash.log` → `tvdash.log.1`) and start writing to a fresh one.
+/// Only the instance that holds the lock calls this, so `tvdash --home` and a
+/// second `tvdash` can't move the running app's log out from under it.
+fn open_log_file() {
     let file = log_path().and_then(|path| {
         std::fs::create_dir_all(path.parent()?).ok()?;
         let _ = std::fs::rename(&path, path.with_extension("log.1"));
         std::fs::File::create(&path).ok()
     });
-    let file_layer = file.map(|f| {
-        tracing_subscriber::fmt::layer().with_ansi(false).with_writer(std::sync::Mutex::new(f)).with_filter(filter())
-    });
-    tracing_subscriber::registry()
-        .with(tracing_subscriber::fmt::layer().with_writer(std::io::stderr).with_filter(filter()))
-        .with(file_layer)
-        .init();
+    if let Some(file) = file {
+        let _ = LOG_FILE.set(std::sync::Mutex::new(file));
+    }
+}
+
+/// Windows release builds have no console of their own; borrow the terminal's,
+/// if started from one, so `tvdash --sleep status` and errors still print.
+fn attach_console() {
+    #[cfg(all(windows, not(debug_assertions)))]
+    // SAFETY: plain Win32 call; fails harmlessly when there's no parent console.
+    unsafe {
+        use windows_sys::Win32::System::Console::{ATTACH_PARENT_PROCESS, AttachConsole};
+        AttachConsole(ATTACH_PARENT_PROCESS);
+    }
 }
 
 fn main() -> anyhow::Result<()> {
+    attach_console();
     init_logging();
 
     let args = parse_args()?;
@@ -242,6 +284,7 @@ fn main() -> anyhow::Result<()> {
         println!("tvdash is already running.");
         return Ok(());
     };
+    open_log_file();
 
     let loaded = Config::load_or_create().context("loading config")?;
     if loaded.created {
@@ -266,7 +309,7 @@ fn main() -> anyhow::Result<()> {
         .select()
         .context("selecting the Slint winit backend")?;
 
-    let startup_state = runtime.block_on(displays::startup_display_state_dbus());
+    let startup_state = runtime.block_on(displays::startup_display_state());
     let decision = match &startup_state {
         Some((outputs, _)) => {
             info!(?outputs, "active outputs at startup");

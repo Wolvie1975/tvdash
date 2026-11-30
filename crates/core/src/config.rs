@@ -757,9 +757,11 @@ impl Default for BrowserConfig {
     fn default() -> Self {
         Self {
             // Any Chromium-based browser with Widevine works (Chrome, Edge, Vivaldi).
-            binary: "brave-browser".into(),
-            profile_dir: "~/.local/share/tvdash/browser".into(),
-            use_xwayland: true,
+            // Windows: `auto` picks Brave, then Edge, then Chrome.
+            binary: if cfg!(windows) { "auto" } else { "brave-browser" }.into(),
+            profile_dir: if cfg!(windows) { "~/AppData/Local/tvdash/browser" } else { "~/.local/share/tvdash/browser" }
+                .into(),
+            use_xwayland: cfg!(target_os = "linux"),
             window_position: String::new(),
         }
     }
@@ -888,7 +890,11 @@ pub fn expand_home(path: &str) -> PathBuf {
     let home = || directories::BaseDirs::new().map(|b| b.home_dir().to_owned());
     let expanded =
         if path == "~" { home() } else { path.strip_prefix("~/").and_then(|rest| home().map(|h| h.join(rest))) };
-    expanded.unwrap_or_else(|| PathBuf::from(path))
+    let expanded = expanded.unwrap_or_else(|| PathBuf::from(path));
+    // Config paths are written with `/`; give Windows programs native separators.
+    #[cfg(windows)]
+    let expanded = PathBuf::from(expanded.to_string_lossy().replace('/', "\\"));
+    expanded
 }
 
 #[cfg(test)]

@@ -14,14 +14,27 @@ use serde_json::{Value, json};
 use thiserror::Error;
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    net::{
-        UnixStream,
-        unix::{OwnedReadHalf, OwnedWriteHalf},
-    },
     process::{Child, Command},
     sync::mpsc,
 };
 use tracing::{debug, warn};
+
+#[cfg(unix)]
+type IpcStream = tokio::net::UnixStream;
+#[cfg(windows)]
+type IpcStream = tokio::net::windows::named_pipe::NamedPipeClient;
+type OwnedReadHalf = tokio::io::ReadHalf<IpcStream>;
+type OwnedWriteHalf = tokio::io::WriteHalf<IpcStream>;
+
+#[cfg(unix)]
+async fn ipc_connect(path: &std::path::Path) -> std::io::Result<IpcStream> {
+    tokio::net::UnixStream::connect(path).await
+}
+
+#[cfg(windows)]
+async fn ipc_connect(path: &std::path::Path) -> std::io::Result<IpcStream> {
+    tokio::net::windows::named_pipe::ClientOptions::new().open(path)
+}
 
 #[derive(Debug, Error)]
 pub enum MpvError {
@@ -44,8 +57,17 @@ pub enum MpvError {
 pub type Result<T> = std::result::Result<T, MpvError>;
 
 /// Path of the IPC socket: `$XDG_RUNTIME_DIR/tvdash-mpv.sock`.
+#[cfg(unix)]
 pub fn socket_path() -> PathBuf {
     std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from).unwrap_or_else(std::env::temp_dir).join("tvdash-mpv.sock")
+}
+
+/// Windows: mpv serves its JSON IPC on a named pipe, `\\.\pipe\tvdash-mpv-<user>`.
+#[cfg(windows)]
+pub fn socket_path() -> PathBuf {
+    let user = std::env::var("USERNAME").unwrap_or_else(|_| "user".into());
+    let user: String = user.chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '_' }).collect();
+    PathBuf::from(format!(r"\\.\pipe\tvdash-mpv-{user}"))
 }
 
 #[derive(Debug, Clone)]
@@ -182,6 +204,7 @@ impl Mpv {
     /// Start mpv on `url` and connect to its IPC socket.
     pub async fn spawn(opts: &MpvOptions, url: &str) -> Result<Self> {
         let socket = socket_path();
+        #[cfg(unix)]
         let _ = std::fs::remove_file(&socket); // stale socket from a crash
 
         let mut child = Command::new(&opts.binary)
@@ -197,7 +220,7 @@ impl Mpv {
             })?;
 
         let stream = connect(&mut child, &socket).await?;
-        let (read, writer) = stream.into_split();
+        let (read, writer) = tokio::io::split(stream);
 
         let (tx, events) = mpsc::unbounded_channel();
         spawn_ipc_reader(read, tx);
@@ -209,8 +232,8 @@ impl Mpv {
 
     /// Reconnect to an already-running mpv instance via its IPC socket.
     pub async fn reconnect(socket: &std::path::Path) -> Result<Self> {
-        let stream = UnixStream::connect(socket).await?;
-        let (read, writer) = stream.into_split();
+        let stream = ipc_connect(socket).await?;
+        let (read, writer) = tokio::io::split(stream);
         let (tx, events) = mpsc::unbounded_channel();
         spawn_ipc_reader(read, tx);
 
@@ -313,12 +336,12 @@ impl Mpv {
     }
 }
 
-async fn connect(child: &mut Child, socket: &std::path::Path) -> Result<UnixStream> {
+async fn connect(child: &mut Child, socket: &std::path::Path) -> Result<IpcStream> {
     for _ in 0..100 {
         if let Some(status) = child.try_wait()? {
             return Err(MpvError::ExitedEarly(status.to_string()));
         }
-        if let Ok(stream) = UnixStream::connect(socket).await {
+        if let Ok(stream) = ipc_connect(socket).await {
             return Ok(stream);
         }
         tokio::time::sleep(Duration::from_millis(100)).await;

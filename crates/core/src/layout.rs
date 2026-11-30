@@ -69,9 +69,22 @@ pub struct Decision {
     pub tv_connected: bool,
 }
 
-/// Built-in laptop panels: `eDP-1`, `LVDS-1`, `DSI-1`.
+/// Outputs the platform reported as built-in panels, for platforms whose output
+/// names don't say so (Windows calls every output `\\.\DISPLAYn`).
+static INTERNAL_OUTPUTS: std::sync::RwLock<Vec<String>> = std::sync::RwLock::new(Vec::new());
+
+/// Record which outputs are built-in panels (replaces the previous list).
+pub fn set_internal_outputs(names: Vec<String>) {
+    if let Ok(mut list) = INTERNAL_OUTPUTS.write() {
+        *list = names;
+    }
+}
+
+/// Built-in laptop panels: `eDP-1`, `LVDS-1`, `DSI-1`, or any output recorded
+/// with [`set_internal_outputs`].
 pub fn is_internal(name: &str) -> bool {
     ["eDP", "LVDS", "DSI"].iter().any(|p| name.starts_with(p))
+        || INTERNAL_OUTPUTS.read().is_ok_and(|list| list.iter().any(|n| n == name))
 }
 
 /// Choose the layout from `setting` and the connector names of active screens.

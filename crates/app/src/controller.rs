@@ -2115,7 +2115,7 @@ impl Controller {
     async fn clear_browser_profile(&mut self) {
         self.close_browser().await;
         let dir = expand_home(&self.config.browser.profile_dir);
-        let home = std::env::var_os("HOME").map(PathBuf::from);
+        let home = directories::BaseDirs::new().map(|b| b.home_dir().to_path_buf());
         if !safe_to_delete(&dir, home.as_deref()) {
             error!(dir = %dir.display(), "refusing to delete suspicious browser profile path");
             self.toast(format!("Not deleting {}: check [browser] profile_dir", dir.display()));
@@ -2828,7 +2828,7 @@ impl Controller {
 
     fn browser_options(&self) -> BrowserOptions {
         BrowserOptions {
-            binary: self.config.browser.binary.clone(),
+            binary: tvdash_player::browser::resolve_binary(&self.config.browser.binary),
             profile_dir: expand_home(&self.config.browser.profile_dir),
             use_xwayland: self.config.browser.use_xwayland,
             geometry: self.browser_geometry(),
@@ -3562,11 +3562,22 @@ mod tests {
     use std::path::Path;
 
     #[test]
+    #[cfg(unix)]
     fn profile_delete_guard() {
         let home = Some(Path::new("/home/me"));
         assert!(safe_to_delete(Path::new("/home/me/.local/share/tvdash/browser"), home));
         assert!(safe_to_delete(Path::new("/tmp/tvdash-e2e/x/profile"), home));
         for bad in ["/", "/tmp", "/home", "/home/me", "relative/path/that/is/deep"] {
+            assert!(!safe_to_delete(Path::new(bad), home), "{bad}");
+        }
+    }
+
+    #[test]
+    #[cfg(windows)]
+    fn profile_delete_guard() {
+        let home = Some(Path::new(r"C:\Users\me"));
+        assert!(safe_to_delete(Path::new(r"C:\Users\me\AppData\Local\tvdash\browser"), home));
+        for bad in [r"C:\", r"C:\Users", r"C:\Users\me", r"relative\path\that\is\deep", "/home/me/x/y"] {
             assert!(!safe_to_delete(Path::new(bad), home), "{bad}");
         }
     }
