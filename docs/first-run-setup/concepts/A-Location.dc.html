@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup A — Location</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A0A6AF}a:hover{color:#E8EAED}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; display: flex; background: #0B0D10; font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+
+<nav aria-label="Setup steps" style="width: 620px; flex-shrink: 0; box-sizing: border-box; padding: 96px 64px 80px 96px; background: #101317; border-right: 2px solid #1E232A; display: flex; flex-direction: column; gap: 56px">
+<div style="font-size: 44px; font-weight: 700; letter-spacing: -0.01em">tvdash <span style="font-weight: 400; color: #8A9099">setup</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="9">
+<div style="display: flex; align-items: center; gap: 24px; padding: 18px 24px; border-radius: 16px; background: {{s.bg}}">
+<span style="width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600; background: {{s.dotBg}}; color: {{s.dotFg}}">{{s.n}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 34px; font-weight: {{s.weight}}; color: {{s.fg}}">{{s.label}}</span>
+<span style="font-size: 24px; color: #8A9099">{{s.sub}}</span>
+</span>
+</div>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 1; box-sizing: border-box; padding: 128px 160px 88px; display: flex; flex-direction: column">
+<div style="font-size: 30px; font-weight: 600; letter-spacing: 0.12em; color: {{accent}}">STEP 5 OF 9 · RECOMMENDED</div>
+<h1 style="margin: 20px 0 0; font-size: 96px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05">Where's home?</h1>
+<p style="margin: 24px 0 0; max-width: 1500px; font-size: 40px; font-weight: 300; line-height: 1.35; color: #A0A6AF">Your ZIP code sets the weather and severe-weather alerts.</p>
+
+<div style="margin-top: 48px; display: flex; gap: 72px; align-items: flex-start">
+<section aria-label="ZIP code" style="display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; gap: 20px">
+<sc-for list="{{zip}}" as="z" hint-placeholder-count="5">
+<span style="width: 112px; height: 128px; border-radius: 20px; background: #14171C; border: {{z.border}}; display: flex; align-items: center; justify-content: center; font-size: 76px; font-weight: 600">{{z.d}}</span>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 600px">
+<sc-for list="{{keys}}" as="k" hint-placeholder-count="12">
+<button type="button" aria-label="{{k.label}}" style="height: 100px; border-radius: 50px; border: none; background: {{k.bg}}; color: {{k.fg}}; font-size: 46px; font-weight: 500; box-shadow: {{k.ring}}">{{k.t}}</button>
+</sc-for>
+</div>
+</section>
+
+<section aria-label="Preview and options" style="flex: 1; display: flex; flex-direction: column; gap: 32px">
+<div style="background: #14171C; border: 2px solid #22272F; border-radius: 28px; padding: 40px 48px; display: flex; align-items: center; gap: 40px">
+<span style="font-size: 120px; font-weight: 300; line-height: 1">[38°]</span>
+<span style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 40px; font-weight: 500">[Town, ST]</span>
+<span style="font-size: 32px; color: #A0A6AF">[Cloudy] · H [44°] L [31°]</span>
+<span style="font-size: 28px; color: #4CC38A">Found · NWS alerts available here</span>
+</span>
+</div>
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 0">
+<span style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 36px">{{o.name}}</span>
+<span style="font-size: 26px; color: #8A9099">{{o.note}}</span>
+</span>
+<span style="display: flex; padding: 8px; gap: 8px; border-radius: 48px; background: #14171C; border: 2px solid #22272F">
+<span style="padding: 18px 36px; border-radius: 40px; font-size: 30px; font-weight: 600; background: {{accent}}; color: #0B0D10">{{o.on}}</span>
+<span style="padding: 18px 36px; border-radius: 40px; font-size: 30px; color: #A0A6AF">{{o.off}}</span>
+</span>
+</div>
+</sc-for>
+</section>
+</div>
+
+<div style="flex: 1"></div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button type="button" style="height: 104px; padding: 0 56px; border-radius: 52px; border: 2px solid #2A2F37; background: #14171C; color: #C4C8CE; font-size: 36px; font-weight: 500">Back</button>
+<div style="display: flex; align-items: center; gap: 32px">
+<button type="button" style="height: 104px; padding: 0 56px; border-radius: 52px; border: 2px solid #2A2F37; background: transparent; color: #A0A6AF; font-size: 34px; font-weight: 500">Skip for now</button>
+<button type="button" style="height: 104px; padding: 0 72px; border-radius: 52px; border: none; background: #1B2230; color: #E8EAED; font-size: 38px; font-weight: 600; border: 2px solid {{accent}}">Continue</button>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const names = [
+['Welcome','System check'],['Screens','TV only'],['Remote','F12 key set'],['Plex','Linked · Republic City'],['Location','Weather and alerts'],['Streaming apps','Sign in once in Brave'],['Extras','Sports, Tautulli, search · optional'],['Look','Dashboard and clock face'],['Done','Summary']];
+const cur = 4;
+const steps = names.map((n, i) => {
+const done = i < cur, isCur = i === cur;
+return { n: done ? '✓' : i + 1, label: n[0], sub: n[1], bg: isCur ? '#1B2230' : 'transparent', dotBg: isCur ? accent : done ? 'rgba(76,195,138,0.16)' : '#1B1F26', dotFg: isCur ? '#0B0D10' : done ? '#4CC38A' : '#8A9099', fg: isCur ? '#E8EAED' : '#A0A6AF', weight: isCur ? 600 : 400 };
+});
+const typed = ['5', '0', '3', '', ''];
+const zip = typed.map((d, i) => ({ d, border: i === 3 ? '3px solid ' + accent : '2px solid #2A2F37' }));
+const keys = ['1','2','3','4','5','6','7','8','9','⌫','0','OK'].map((t) => ({
+t, label: t === '⌫' ? 'Delete' : t === 'OK' ? 'Done' : t,
+bg: t === '7' ? '#1B2230' : t === 'OK' ? 'rgba(91,157,255,0.14)' : '#14171C',
+fg: t === 'OK' ? accent : '#E8EAED',
+ring: t === '7' ? '0 0 0 5px ' + accent : 'none'
+}));
+const opts = [
+{ name: 'Temperature', note: 'Home, idle screen and weather tile', on: '°F', off: '°C' },
+{ name: 'Clock', note: 'Every dashboard and the screensaver', on: '12-hour', off: '24-hour' },
+{ name: 'Severe-weather takeover', note: 'Warnings pause playback (US only)', on: 'On', off: 'Off' }
+];
+return { accent, steps, zip, keys, opts };
+}
+}
+</script>
+</body>
+</html>

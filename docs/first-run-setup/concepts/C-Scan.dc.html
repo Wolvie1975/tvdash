@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup C — Scanning</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; box-sizing: border-box; padding: 96px 0 72px; display: flex; flex-direction: column; align-items: center; background: radial-gradient(ellipse 55% 50% at 50% 30%, #141B26 0%, #0B0D10 70%); font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+
+<div role="img" aria-label="Scan 5 of 8 checks done" style="width: 180px; height: 180px; border-radius: 50%; background: conic-gradient({{accent}} 62%, #1B1F26 0); display: flex; align-items: center; justify-content: center">
+<div style="width: 148px; height: 148px; border-radius: 50%; background: #0B0D10; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 600">5/8</div>
+</div>
+<h1 style="margin: 40px 0 0; font-size: 96px; font-weight: 600; letter-spacing: -0.02em">Getting tvdash ready</h1>
+<p style="margin: 20px 0 0; font-size: 40px; font-weight: 300; color: #A0A6AF">Checking this laptop and your network. You'll only be asked about what tvdash can't find.</p>
+
+<ul aria-label="Checks" style="margin: 48px 0 0; padding: 0; list-style: none; width: 1520px; display: flex; flex-direction: column; gap: 0">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="8">
+<li style="display: flex; align-items: center; gap: 32px; padding: 12px 32px; border-radius: 20px; background: {{c.bg}}; opacity: {{c.op}}">
+<span aria-hidden="true" style="width: 48px; height: 48px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; background: {{c.iconBg}}; color: {{c.iconFg}}; border: {{c.iconBorder}}; border-top-color: {{c.topc}}; animation: {{c.anim}}">{{c.icon}}</span>
+<span style="width: 560px; flex-shrink: 0; font-size: 36px">{{c.name}}</span>
+<span style="flex: 1; font-size: 32px; color: {{c.resFg}}">{{c.result}}</span>
+</li>
+</sc-for>
+</ul>
+
+<div style="flex: 1"></div>
+<div style="font-size: 30px; color: #8A9099">Takes about 10 seconds · press Back to skip and set everything by hand</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const rows = [
+['done', 'Screens', 'TV on HDMI-A-1 · 2560 × 1440 · laptop panel on'],
+['done', 'Players', 'mpv and Brave installed'],
+['done', 'Plex on your network', 'Republic City found (local, 4 ms)'],
+['warn', 'Earlier tvdash settings', 'None found · starting fresh'],
+['done', 'Time zone', 'America/Chicago · used to suggest a location'],
+['run', 'Remote and keyboard', 'Listening for input devices…'],
+['wait', 'Streaming apps in Brave', 'Waiting'],
+['wait', 'Sports database', 'Waiting']
+];
+const checks = rows.map((r) => {
+const s = r[0];
+return {
+name: r[1], result: r[2],
+icon: s === 'done' ? '✓' : s === 'warn' ? '–' : '',
+iconBg: s === 'done' ? 'rgba(76,195,138,0.16)' : s === 'warn' ? '#1B1F26' : 'transparent',
+iconFg: s === 'done' ? '#4CC38A' : '#A0A6AF',
+iconBorder: s === 'run' ? '5px solid #2A2F37' : s === 'wait' ? '3px solid #2A2F37' : 'none',
+anim: s === 'run' ? 'spin 1s linear infinite' : 'none',
+bg: s === 'run' ? '#14171C' : 'transparent',
+op: s === 'wait' ? 0.5 : 1,
+resFg: s === 'run' ? '#E8EAED' : '#A0A6AF',
+topc: s === 'run' ? accent : s === 'wait' ? '#2A2F37' : 'transparent'
+};
+});
+return { accent, checks };
+}
+}
+</script>
+</body>
+</html>

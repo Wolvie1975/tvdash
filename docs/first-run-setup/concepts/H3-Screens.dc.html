@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hybrid 3 — Confirm the TV</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; display: flex; background: #0B0D10; font-family: Inter, system-ui, sans-serif; color: #E8EAED; box-sizing: border-box; border: 10px solid {{accent}}">
+
+<nav aria-label="Setup steps" style="width: 640px; flex-shrink: 0; box-sizing: border-box; padding: 86px 56px 70px 86px; background: #101317; border-right: 2px solid #1E232A; display: flex; flex-direction: column; gap: 48px">
+<div style="font-size: 44px; font-weight: 700; letter-spacing: -0.01em">tvdash <span style="font-weight: 400; color: #8A9099">setup</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="8">
+<div style="display: flex; align-items: center; gap: 24px; padding: 16px 24px; border-radius: 16px; background: {{s.bg}}">
+<span style="width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; background: {{s.dotBg}}; color: {{s.dotFg}}">{{s.mark}}</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-size: 34px; font-weight: {{s.weight}}; color: {{s.fg}}">{{s.label}}</span>
+<span style="font-size: 24px; color: {{s.subFg}}">{{s.sub}}</span>
+</span>
+</div>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 1; box-sizing: border-box; padding: 118px 150px 78px; display: flex; flex-direction: column">
+<div style="font-size: 30px; font-weight: 600; letter-spacing: 0.12em; color: {{accent}}">STEP 2 OF 8 · FILLED IN BY TVDASH</div>
+<h1 style="margin: 20px 0 0; font-size: 104px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05">Is this your TV?</h1>
+<p style="margin: 24px 0 0; font-size: 40px; font-weight: 300; color: #A0A6AF">The screen you're looking at now has a blue edge.</p>
+
+<section aria-label="Detected screen" style="margin-top: 56px; max-width: 1500px; display: flex; gap: 56px; align-items: center; background: #14171C; border: 2px solid #22272F; border-radius: 28px; padding: 44px 52px">
+<div aria-hidden="true" style="width: 360px; height: 216px; flex-shrink: 0; border-radius: 16px; border: 8px solid {{accent}}; box-sizing: border-box; background: #0E1116; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 600; color: {{accent}}">TV</div>
+<div style="display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 52px; font-weight: 600">[Vizio TV] on HDMI-A-1</span>
+<span style="font-size: 34px; color: #A0A6AF">2560 × 1440 · 60 Hz</span>
+<span style="font-size: 34px; color: #A0A6AF">Layout: <span style="color: #E8EAED">TV only</span> · the laptop screen stays free</span>
+</div>
+</section>
+
+<div style="margin-top: 56px; display: flex; gap: 28px">
+<button type="button" style="height: 112px; padding: 0 80px; border-radius: 56px; border: none; background: {{accent}}; color: #0B0D10; font-size: 40px; font-weight: 600; box-shadow: 0 0 0 6px #0B0D10, 0 0 0 12px {{accent}}">Yes, that's it</button>
+<button type="button" style="height: 112px; padding: 0 56px; border-radius: 56px; border: 2px solid #2A2F37; background: #14171C; color: #C4C8CE; font-size: 36px">Use two screens</button>
+<button type="button" style="height: 112px; padding: 0 56px; border-radius: 56px; border: 2px solid #2A2F37; background: transparent; color: #A0A6AF; font-size: 36px">Wrong screen</button>
+</div>
+
+<div style="flex: 1"></div>
+<div style="font-size: 30px; color: #8A9099">Each step is already answered · one OK per step if it's right · Back for the previous step</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const rows = [
+['ok', 'Welcome', 'Scan finished'],
+['cur', 'Screens', 'Found · confirm'],
+['found', 'Remote', 'Found · press Back to confirm'],
+['need', 'Plex', 'Server found · needs a code'],
+['guess', 'Location', 'Guessed · [Town, ST]'],
+['found', 'Units and clock', 'Found · °F, 12-hour'],
+['skip', 'Extras', 'Optional · skipped unless found'],
+['need', 'Pick your dashboard', 'Always asked · last step']
+];
+const steps = rows.map((r) => {
+const s = r[0];
+const isCur = s === 'cur';
+return {
+label: r[1], sub: r[2],
+mark: s === 'ok' ? '✓' : isCur ? '▶' : s === 'found' ? '✓' : s === 'guess' ? '?' : s === 'need' ? '!' : '–',
+dotBg: s === 'ok' ? 'rgba(76,195,138,0.16)' : isCur ? accent : s === 'found' ? '#16221C' : s === 'guess' || s === 'need' ? 'rgba(229,168,75,0.14)' : '#1B1F26',
+dotFg: s === 'ok' ? '#4CC38A' : isCur ? '#0B0D10' : s === 'found' ? '#3C8A64' : s === 'skip' ? '#8A9099' : '#E5A84B',
+bg: isCur ? '#1B2230' : 'transparent',
+fg: s === 'skip' ? '#8A9099' : '#E8EAED', weight: isCur ? 600 : 400,
+subFg: isCur ? '#C4C8CE' : s === 'found' ? '#4CC38A' : s === 'guess' || s === 'need' ? '#E5A84B' : '#8A9099'
+};
+});
+return { accent, steps };
+}
+}
+</script>
+</body>
+</html>
