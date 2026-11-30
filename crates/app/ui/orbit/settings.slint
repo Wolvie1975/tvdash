@@ -1,4 +1,4 @@
-import { Accounts, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { Intro } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
@@ -311,6 +311,15 @@ export component OrbitSettings inherits Rectangle {
                 activated => { TvUi.clear-recent(); }
                 Text { x: 28px * TvUi.u; text: "Clear recent apps"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
                 OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: "Clear"; activated => { TvUi.clear-recent(); } }
+            }
+
+            OrbitRow {
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                activated => { Accounts.run-setup(); }
+                Text { x: 28px * TvUi.u; text: "Run setup again"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                if FirstRun.skipped-summary != "": Text { x: 240px * TvUi.u; text: FirstRun.skipped-summary; font-family: OrbitTheme.font; font-size: 18px * TvUi.u; color: #E5A84B; vertical-alignment: center; }
+                OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: "Start ›"; activated => { Accounts.run-setup(); } }
             }
 
             // Weather location lookup

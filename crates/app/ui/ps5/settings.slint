@@ -1,4 +1,4 @@
-import { Accounts, ClockFace, Dash, Diagnostics, Display, Server, SiteEditor, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Server, SiteEditor, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
@@ -150,6 +150,23 @@ export component PsSettings inherits Rectangle {
                 TouchArea {
                     mouse-cursor: pointer;
                     clicked => { ClockFace.preview(); }
+                }
+            }
+
+            // Run setup again row
+            Rectangle {
+                height: 76px * TvUi.u;
+                border-radius: 18px * TvUi.u;
+                background: PsTheme.card;
+                border-width: 1px;
+                border-color: PsTheme.card-border;
+                Text { x: 24px * TvUi.u; text: "Run setup again"; font-family: PsTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: PsTheme.text; vertical-alignment: center; }
+                if FirstRun.skipped-summary != "": Text { x: 240px * TvUi.u; text: FirstRun.skipped-summary; font-family: PsTheme.font; font-size: 17px * TvUi.u; color: #E5A84B; vertical-alignment: center; }
+                PsPillButton {
+                    x: parent.width - self.width - 18px * TvUi.u;
+                    y: 15px * TvUi.u;
+                    label: "Start ›";
+                    clicked => { Accounts.run-setup(); }
                 }
             }
 

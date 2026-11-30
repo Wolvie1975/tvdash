@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, UiTheme } from "../theme.slint";
-import { Accounts, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { SubTabs } from "tabs.slint";
 import { Tile, ValueTile } from "tile.slint";
@@ -470,6 +470,21 @@ export component TvSettings inherits Rectangle {
             focused: !TvUi.bar-focused && TvUi.focused-tile == 12;
             activated => { TvUi.tile-activated(12); }
             hovered => { TvUi.tile-hovered(12); }
+        }
+
+        // 24: Run setup again
+        SettingRow {
+            x: 984px * TvUi.u;
+            y: 830px * TvUi.u;
+            base-width: 840px * TvUi.u;
+            base-height: 66px * TvUi.u;
+            fill: Theme.surface;
+            label: "First-run setup";
+            value: FirstRun.skipped-summary != "" ? FirstRun.skipped-summary : "Run setup again";
+            value-color: FirstRun.skipped-summary != "" ? #E5A84B : Theme.text-primary;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 24;
+            activated => { TvUi.tile-activated(24); }
+            hovered => { TvUi.tile-hovered(24); }
         }
 
         Text {
