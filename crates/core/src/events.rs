@@ -23,6 +23,16 @@ pub struct PlayerStatus {
     pub duration_ms: Option<u64>,
 }
 
+/// Data for the two-screen TV idle suggestions screen (`ui/dual/tv_idle.slint`).
+#[derive(Debug, Clone, Default)]
+pub struct IdleSuggestionsData {
+    pub continue_watching: Vec<MediaItem>,
+    pub finish_season: Vec<crate::models::FinishSeasonItem>,
+    pub added_this_week: Vec<MediaItem>,
+    pub popular_tv: Vec<crate::models::PopularItem>,
+    pub new_episodes: Vec<MediaItem>,
+}
+
 /// Things Settings › Diagnostics reports on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Service {
@@ -178,6 +188,7 @@ pub enum AppEvent {
     },
     /// Library C smart shelves payload.
     LibraryShelves(crate::models::LibraryShelves),
+    IdleSuggestions(IdleSuggestionsData),
     /// Browse all items loaded for one letter (or the rotating 10 for All).
     BrowseItems {
         request_id: u64,
@@ -675,6 +686,8 @@ pub enum Command {
     RefreshSportsFollows,
     /// Enable or disable the startup intro animation (`[startup] intro = "on" | "off"`).
     SetStartupIntro(bool),
+    /// Settings › Display › Screensaver clock: save the face id (`ScreensaverConfig::FACES`).
+    SetClockFace(String),
     /// Open a streaming app by service id (Quick switch overlay).
     OpenService(String),
     /// Settings › Quick switch: empty = Automatic.
@@ -694,4 +707,6 @@ pub enum Command {
         rating_key: String,
         watched: bool,
     },
+    /// Fetch data for the two-screen TV idle suggestions screen.
+    LoadIdleSuggestions,
 }

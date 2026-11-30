@@ -1,5 +1,18 @@
 # tvdash Changelog
 
+## v1.3.0 — 2026-11-29
+- **Dual-screen TV idle suggestions (`ui/dual/tv_idle.slint`, `ui/tv.slint`, `idle_suggestions.rs`, `plex.rs`):**
+  - Replaced the plain two-screen TV idle screen with `TvIdle` (1440p, display-only): 12 h clock + date/weather + hint header, a 6-slot deduplicated content suggestions row (`Up next` with accent ring, `Finish the season`, `Added this week`, `Popular here`, `Continue`, `New episode`), and an 8-app A–Z row with 24 h recent accent borders.
+  - Added `PlexClient::recently_added_watched_episodes`, `Command::LoadIdleSuggestions`, and automatic refresh on dual-mode activation, playback/browser end, 15 min idle, poster/logo/weather/recent updates, plus per-minute burn-in drift.
+
+## v1.2.0 — 2026-11-29
+- **Clock screensaver (`ui/shared/clock/`, `clock_screensaver.slint`, `clock_face.rs`):**
+  - Replaced the poster-wall screensaver (`TvAmbient` and `V3Ambient`) across **Classic**, **Blades**, **Orbit**, and **PS5** with SmartClock's Instrument-styled idle screen: selected clock face (`Digital`, `Chronograph`, `Split-flap`, `Tape`), date/week/zone header, weather + sleep timer info strip, 24 h day timeline with night-mode band and sleep-timer marker, per-minute burn-in drift, 2 s night-mode dimming, and restyled **Up Next** card.
+- **Settings › Display › Screensaver clock (`clock_face_picker.slint`, `ui/*/settings.slint`, `tv_nav.rs`):**
+  - Added **Screensaver clock** (shared 4-face live preview picker) and **Preview screensaver** rows in **Classic**, **Blades**, **Orbit**, and **PS5**, persisted under `[screensaver] clock_face` / `night_dim`.
+- **Clean-up (`bridge/ambient.rs`, `Cargo.toml`):**
+  - Removed the poster-wall renderer, library footer, old `ambient.slint` components, and the `tiny-skia` dependency.
+
 ## v1.1.2 — 2026-11-29
 - **Hide Quick Switch (`ui/*/apps.slint`, `ui/*/settings.slint`, `tv_nav.rs`):**
   - Hid Quick Switch from Apps and Settings › Display across **Classic**, **Blades**, and **Orbit** (and updated `tv_nav.rs` focus rects/activation) while keeping **Last played**.

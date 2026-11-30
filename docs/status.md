@@ -1,10 +1,16 @@
 # tvdash: where things stand
 
-Last updated 2026-11-29 (`v1.1.2` committed & packaged on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-11-29 (`v1.3.0` committed & packaged on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
 
+- **`v1.3.0` (`development`, Dual-screen TV idle suggestions) — committed & packaged (`releases/tvdash-1.3.0-1.x86_64.rpm`):**
+  - Replaced the two-screen TV idle screen with `TvIdle` (1440p, display-only): 12 h clock + date/weather + hint header, 6-slot deduplicated content suggestions (`Up next`, `Finish the season`, `Added this week`, `Popular here`, `Continue`, `New episode`), and an 8-app A–Z row with 24 h recent accent borders (`ui/dual/tv_idle.slint`, `ui/tv.slint`, `idle_suggestions.rs`, `plex.rs`).
+  - Run `git push` when ready.
+- **`v1.2.0` (`development`, Clock screensaver & face picker) — committed & packaged (`releases/tvdash-1.2.0-1.x86_64.rpm`):**
+  - Replaced `TvAmbient` and `V3Ambient` with SmartClock's Instrument-styled `ClockScreensaver` (`Digital`, `Chronograph`, `Split-flap`, `Tape`), info strip, 24 h `DayTimeline`, night-mode dimming, and restyled **Up Next** card; added **Settings › Display › Screensaver clock** (`ClockFacePicker`) & **Preview screensaver** across **Classic**, **Blades**, **Orbit**, and **PS5**; removed the poster wall and `tiny-skia`.
+  - Run `git push` when ready.
 - **`v1.1.2` (`development`, hide Quick Switch) — committed (`4710cd6`) & packaged (`releases/tvdash-1.1.2-1.x86_64.rpm`):**
   - Hid Quick Switch from Apps and Settings › Display across **Classic**, **Blades**, and **Orbit**, and updated `tv_nav.rs` focus rects/activation.
   - Run `git push` when ready.

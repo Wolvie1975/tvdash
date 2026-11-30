@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, UiTheme } from "../theme.slint";
-import { Accounts, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { SubTabs } from "tabs.slint";
 import { Tile, ValueTile } from "tile.slint";
@@ -264,6 +264,41 @@ export component TvSettings inherits Rectangle {
             focused: !TvUi.bar-focused && TvUi.focused-tile == 14;
             activated => { TvUi.tile-activated(14); }
             hovered => { TvUi.tile-hovered(14); }
+        }
+
+        // 22: Screensaver clock
+        SettingRow {
+            x: 96px * TvUi.u;
+            y: 812px * TvUi.u;
+            base-width: 644px * TvUi.u;
+            base-height: 66px * TvUi.u;
+            fill: Theme.surface;
+            label: "Screensaver clock";
+            value: ClockFace.face-label;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 22;
+            activated => { TvUi.tile-activated(22); }
+            hovered => { TvUi.tile-hovered(22); }
+        }
+
+        // 23: Preview screensaver
+        Tile {
+            x: 752px * TvUi.u;
+            y: 812px * TvUi.u;
+            base-width: 184px * TvUi.u;
+            base-height: 66px * TvUi.u;
+            fill: Theme.surface;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 23;
+            activated => { TvUi.tile-activated(23); }
+            hovered => { TvUi.tile-hovered(23); }
+
+            Text {
+                text: "Preview";
+                font-size: 22px * TvUi.u;
+                font-weight: 500;
+                color: Theme.text-primary;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
         }
 
         // ── Right column: Weather location & Actions ─────────────────────────

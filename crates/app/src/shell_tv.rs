@@ -73,6 +73,7 @@ pub enum Page {
     Settings,
     DashboardPicker,
     QuickSwitchPicker,
+    ClockFacePicker,
 }
 
 #[derive(Debug, Clone)]

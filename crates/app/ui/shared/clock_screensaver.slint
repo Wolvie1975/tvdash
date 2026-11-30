@@ -1,0 +1,160 @@
+// TV screensaver: SmartClock's idle screen + the Up Next card. Same in every Dashboard UI.
+
+import { AmbientState, ClockFace, Dash, TvUi } from "../state.slint";
+import { ClockTheme } from "clock/theme.slint";
+import { ClockLabel } from "clock/label.slint";
+import { ClockDisplay } from "clock/faces.slint";
+import { DayTimeline } from "clock/timeline.slint";
+
+export component ClockScreensaver inherits Rectangle {
+    width: 1920px * TvUi.u;
+    height: 1080px * TvUi.u;
+    background: ClockTheme.bg;
+    clip: true;
+
+    property <length> clock-size: min(ClockTheme.clock-idle, (root.width - 2 * ClockTheme.page-pad) / 3.5);
+
+    // Burn-in drift: tvdash's existing per-minute offset (bridge::on_minute).
+    Rectangle {
+        x: Dash.screensaver-dx * 1px * TvUi.u;
+        y: Dash.screensaver-dy * 1px * TvUi.u;
+        width: root.width;
+        height: root.height;
+
+        VerticalLayout {
+            padding: ClockTheme.page-pad;
+            spacing: 0;
+
+            HorizontalLayout {
+                height: 24 * ClockTheme.u;
+                ClockLabel { text: ClockFace.date-label; color: ClockTheme.text; }
+                Rectangle { horizontal-stretch: 1; }
+                if ClockFace.tz-label != "": ClockLabel { text: ClockFace.tz-label; }
+                Rectangle { width: 32 * ClockTheme.u; }
+                ClockLabel { text: ClockFace.week-label; }
+            }
+
+            Rectangle { vertical-stretch: 1; }
+
+            HorizontalLayout {
+                alignment: center;
+                ClockDisplay {
+                    face: ClockFace.face;
+                    time-hm: ClockFace.time-hm;
+                    time-ss: ClockFace.time-ss;
+                    ampm: ClockFace.ampm;
+                    hour-label: ClockFace.hour-label;
+                    minute-label: ClockFace.minute-label;
+                    previous-minute: ClockFace.previous-minute;
+                    next-minute: ClockFace.next-minute;
+                    hour: ClockFace.hour;
+                    minute: ClockFace.minute;
+                    second: ClockFace.second;
+                    show-seconds: ClockFace.show-seconds;
+                    size: root.clock-size;
+                }
+            }
+
+            Rectangle { vertical-stretch: 1; }
+
+            Rectangle { height: ClockTheme.hairline; background: ClockTheme.line; }
+            Rectangle { height: 20 * ClockTheme.u; }
+
+            HorizontalLayout {
+                spacing: 24 * ClockTheme.u;
+                height: 112 * ClockTheme.u;
+                ClockLabel {
+                    horizontal-stretch: 1;
+                    text: ClockFace.info-strip;
+                    color: ClockTheme.text;
+                    vertical-alignment: top;
+                }
+
+                // Up Next card (data: bridge::start_ambient → AmbientState.up-next-*)
+                if AmbientState.up-next-title != "": Rectangle {
+                    width: 480 * ClockTheme.u;
+                    background: ClockTheme.panel;
+                    border-width: ClockTheme.hairline;
+                    border-color: ClockTheme.line;
+                    border-radius: ClockTheme.radius;
+
+                    HorizontalLayout {
+                        padding: 16 * ClockTheme.u;
+                        spacing: 14 * ClockTheme.u;
+
+                        if AmbientState.up-next-has-poster: Rectangle {
+                            width: 54 * ClockTheme.u;
+                            height: 80 * ClockTheme.u;
+                            border-radius: ClockTheme.radius;
+                            clip: true;
+                            Image {
+                                source: AmbientState.up-next-poster;
+                                width: 100%;
+                                height: 100%;
+                                image-fit: cover;
+                            }
+                        }
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 4 * ClockTheme.u;
+                            ClockLabel { text: AmbientState.up-next-label; color: ClockTheme.accent-text; }
+                            Text {
+                                text: AmbientState.up-next-title;
+                                font-family: ClockTheme.mono;
+                                font-size: 20 * ClockTheme.u;
+                                font-weight: 500;
+                                color: ClockTheme.text;
+                                overflow: elide;
+                            }
+                            if AmbientState.up-next-line != "": Text {
+                                text: AmbientState.up-next-line;
+                                font-family: ClockTheme.mono;
+                                font-size: 14 * ClockTheme.u;
+                                color: ClockTheme.muted;
+                                overflow: elide;
+                            }
+                            if AmbientState.up-next-has-bar: Rectangle {
+                                height: 3 * ClockTheme.u;
+                                background: ClockTheme.line;
+                                Rectangle {
+                                    x: 0;
+                                    width: parent.width * AmbientState.up-next-progress;
+                                    background: ClockTheme.accent-fill;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle { height: 28 * ClockTheme.u; }
+
+            DayTimeline {
+                progress: ClockFace.day-progress;
+                night-band: ClockFace.night-band;
+                night-start: ClockFace.night-start;
+                night-end: ClockFace.night-end;
+                has-marker: ClockFace.has-sleep-marker;
+                marker-pos: ClockFace.sleep-pos;
+                marker-label: ClockFace.sleep-label;
+            }
+        }
+    }
+
+    // Night mode: dim the whole screen.
+    Rectangle {
+        width: root.width;
+        height: root.height;
+        background: #000000;
+        opacity: ClockFace.night ? ClockFace.night-dim : 0.0;
+        animate opacity { duration: 2s; }
+    }
+
+    // Wake on click or pointer move (swallows the waking press).
+    TouchArea {
+        clicked => { TvUi.key("Escape"); }
+        moved => { TvUi.key("Escape"); }
+    }
+}

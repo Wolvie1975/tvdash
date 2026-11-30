@@ -120,6 +120,8 @@ pub struct UiState {
     show_detail: Option<tvdash_core::models::ShowDetail>,
     show_extras: Vec<tvdash_core::events::ExtraItem>,
     ambient_starts: usize,
+    idle_suggestions: tvdash_core::events::IdleSuggestionsData,
+    idle_suggestions_loaded_at: Option<std::time::Instant>,
     next_ep: Option<MediaItem>,
     last_played: Option<LastPlayed>,
     hero_item: Option<MediaItem>,
@@ -244,12 +246,19 @@ pub fn set_tv_layout(laptop: &LaptopWindow, is_tv: bool) {
     });
 }
 
+/// True during night-mode hours (screensaver dimming).
+pub fn night_active() -> bool {
+    STATE.with_borrow(|s| s.night_active)
+}
+
 pub fn set_night_config(laptop: &LaptopWindow, display: tvdash_core::config::DisplayConfig) {
+    let display_copy = display.clone();
     STATE.with_borrow_mut(|s| {
         s.night_display = display;
         s.night_active = s.night_display.is_night_now(now_time(s.tz));
         apply_theme(s, laptop, s.theme);
     });
+    crate::clock_face::set_night_band(laptop, &display_copy);
 }
 
 /// Set the initial list of last-3 recent streaming services for TV-only v2.
@@ -432,8 +441,57 @@ pub fn set_display(laptop: &LaptopWindow, units: Units, clock: ClockFormat, seco
     });
 }
 
+/// Trigger a background refresh of the two-screen TV idle suggestions.
+pub fn trigger_idle_suggestions() {
+    STATE.with_borrow_mut(|s| {
+        if let Some(tx) = &s.cmd_tx {
+            s.idle_suggestions_loaded_at = Some(std::time::Instant::now());
+            let _ = tx.send(Command::LoadIdleSuggestions);
+        }
+    });
+}
+
+pub(super) fn refresh_tv_idle(s: &UiState, laptop: &LaptopWindow, tv: &TvWindow) {
+    let dash = laptop.global::<Dash>();
+    let weather = if dash.get_weather_on() {
+        let temp = dash.get_weather_temp();
+        let cond = dash.get_weather_condition();
+        let mut chars = cond.chars();
+        let cap_cond = match chars.next() {
+            Some(c) => format!("{}{}", c.to_uppercase(), chars.as_str()),
+            None => String::new(),
+        };
+        if cap_cond.is_empty() {
+            temp.to_string()
+        } else {
+            format!("{temp} · {cap_cond}")
+        }
+    } else {
+        String::new()
+    };
+    let server_name = s
+        .server_summary
+        .as_ref()
+        .map(|x| x.name.as_str())
+        .filter(|n| !n.is_empty())
+        .or_else(|| s.servers.get(&SourceKind::Plex).map(|n| n.as_str()))
+        .unwrap_or("Plex");
+    crate::idle_suggestions::apply_to_tv(
+        tv,
+        &s.idle_suggestions,
+        server_name,
+        &s.sites,
+        &s.recent,
+        &s.logos,
+        &s.posters,
+        &s.hues,
+        &weather,
+    );
+}
+
 /// Once a minute: ages ("updated 25 min ago"), end times, screensaver burn-in drift.
-pub fn on_minute(laptop: &LaptopWindow, _tv: &TvWindow) {
+pub fn on_minute(laptop: &LaptopWindow, tv: &TvWindow) {
+    let mut need_idle_refresh = false;
     STATE.with_borrow_mut(|s| {
         let night = s.night_display.is_night_now(now_time(s.tz));
         if night != s.night_active {
@@ -443,7 +501,17 @@ pub fn on_minute(laptop: &LaptopWindow, _tv: &TvWindow) {
         status::refresh_weather(s, laptop);
         status::refresh_diagnostics(s, laptop);
         home::refresh_tv_card(s, laptop);
+        if !s.tv_layout
+            && s.player.is_none()
+            && s.browser.is_none()
+            && s.idle_suggestions_loaded_at.is_none_or(|t| t.elapsed() >= Duration::from_secs(900))
+        {
+            need_idle_refresh = true;
+        }
     });
+    if need_idle_refresh {
+        trigger_idle_suggestions();
+    }
     let min = chrono::Local::now().format("%M").to_string().parse::<i32>().unwrap_or(0);
     // Gentle deterministic drift (±8 px x, ±6 px y) to prevent burn-in on the screensaver.
     let dx = ((min * 7) % 17) - 8;
@@ -451,6 +519,8 @@ pub fn on_minute(laptop: &LaptopWindow, _tv: &TvWindow) {
     let dash = laptop.global::<Dash>();
     dash.set_screensaver_dx(dx);
     dash.set_screensaver_dy(dy);
+    tv.set_drift_x(dx as f32);
+    tv.set_drift_y(dy as f32);
     crate::tv_nav::tick(laptop);
 }
 
@@ -568,6 +638,9 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             home::on_poster(s, laptop, source, item_id.clone(), &image);
             library::on_poster(s, laptop, source, &item_id);
             movie::on_poster(s, laptop, source, &item_id, &image);
+            if !s.tv_layout {
+                refresh_tv_idle(s, laptop, tv);
+            }
         }
         AppEvent::Backdrop { source, item_id, image } => {
             library::on_backdrop(s, laptop, source, item_id.clone(), &image);
@@ -606,6 +679,7 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         AppEvent::Weather(weather) => {
             status::on_weather(s, laptop, weather);
             crate::intro::mark_data_ready(laptop);
+            refresh_tv_idle(s, laptop, tv);
         }
         AppEvent::WeatherAlerts(alerts) => weather_alerts::on_alerts(s, laptop, alerts),
         AppEvent::ShowExtras { show_key, extras } => library::on_show_extras(s, laptop, show_key, extras),
@@ -620,6 +694,7 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         AppEvent::SiteLogos(logos) => {
             s.logos = logos.into_iter().map(|(name, img)| (name, to_image(&img))).collect();
             home::refresh_tiles(s, laptop);
+            refresh_tv_idle(s, laptop, tv);
         }
         AppEvent::ProviderMatches { name, ids, names } => accounts::on_provider_matches(laptop, &name, &ids, &names),
         AppEvent::ServerSummary(summary) => {
@@ -720,6 +795,11 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         }
         AppEvent::LibraryShelves(shelves) => {
             library::on_shelves(s, laptop, shelves);
+        }
+        AppEvent::IdleSuggestions(data) => {
+            s.idle_suggestions = data;
+            s.idle_suggestions_loaded_at = Some(std::time::Instant::now());
+            refresh_tv_idle(s, laptop, tv);
         }
         AppEvent::BrowseItems {
             request_id,
@@ -863,6 +943,7 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             s.recent = recent;
             home::refresh_tiles(s, laptop);
             display::refresh_quick_switch(s, laptop);
+            refresh_tv_idle(s, laptop, tv);
         }
         AppEvent::QuickSwitch(custom) => {
             s.quick_switch_custom = custom;

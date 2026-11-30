@@ -1,0 +1,96 @@
+// Settings › Display › Screensaver clock: pick one of four SmartClock faces.
+
+import { ClockFace, TvUi } from "../state.slint";
+import { ClockTheme } from "clock/theme.slint";
+import { ClockLabel } from "clock/label.slint";
+import { ClockDisplay } from "clock/faces.slint";
+
+export component ClockFacePicker inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: ClockTheme.bg;
+
+    property <[{ id: string, name: string }]> faces: [
+        { id: "digital", name: "DIGITAL" },
+        { id: "chronograph", name: "CHRONOGRAPH" },
+        { id: "split-flap", name: "SPLIT-FLAP" },
+        { id: "tape", name: "TAPE" },
+    ];
+
+    ClockLabel {
+        x: 296px * TvUi.u;
+        y: 200px * TvUi.u;
+        text: "SETTINGS › DISPLAY › SCREENSAVER CLOCK";
+    }
+    Text {
+        x: 296px * TvUi.u;
+        y: 232px * TvUi.u;
+        text: "Choose a clock face";
+        font-family: ClockTheme.mono;
+        font-size: 48px * TvUi.u;
+        font-weight: 300;
+        color: ClockTheme.text;
+    }
+
+    for f[i] in root.faces: Rectangle {
+        property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == i;
+        property <bool> current: ClockFace.face == f.id;
+        x: (296px + i * 336px) * TvUi.u;
+        y: 420px * TvUi.u;
+        width: 320px * TvUi.u;
+        height: 220px * TvUi.u;
+        border-radius: ClockTheme.radius;
+        background: self.is-foc ? ClockTheme.panel : transparent;
+        border-width: self.is-foc ? 2 * ClockTheme.u : ClockTheme.hairline;
+        border-color: self.is-foc ? ClockTheme.accent-fill : ClockTheme.line;
+
+        // Live preview (ClockFace is filled while this screen is open).
+        Rectangle {
+            y: 24px * TvUi.u;
+            height: 120px * TvUi.u;
+            HorizontalLayout {
+                alignment: center;
+                ClockDisplay {
+                    face: f.id;
+                    time-hm: ClockFace.time-hm;
+                    time-ss: ClockFace.time-ss;
+                    ampm: ClockFace.ampm;
+                    hour-label: ClockFace.hour-label;
+                    minute-label: ClockFace.minute-label;
+                    previous-minute: ClockFace.previous-minute;
+                    next-minute: ClockFace.next-minute;
+                    hour: ClockFace.hour;
+                    minute: ClockFace.minute;
+                    second: ClockFace.second;
+                    show-seconds: ClockFace.show-seconds;
+                    size: 56 * ClockTheme.u;
+                }
+            }
+        }
+
+        ClockLabel {
+            x: 20px * TvUi.u;
+            y: parent.height - 44px * TvUi.u;
+            text: f.name;
+            color: parent.is-foc ? ClockTheme.text : ClockTheme.muted;
+        }
+        if ClockFace.face == f.id: ClockLabel {
+            x: parent.width - self.width - 20px * TvUi.u;
+            y: parent.height - 44px * TvUi.u;
+            text: "✓ CURRENT";
+            color: ClockTheme.accent-text;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(i); }
+            moved => { TvUi.tile-hovered(i); }
+        }
+    }
+
+    ClockLabel {
+        x: 296px * TvUi.u;
+        y: 690px * TvUi.u;
+        text: "← → CHOOSE  ·  OK USE THIS FACE  ·  BACK CANCEL";
+    }
+}

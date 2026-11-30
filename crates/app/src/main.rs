@@ -9,11 +9,13 @@ mod bridge;
 mod browse_rotation;
 mod callbacks;
 mod clock;
+mod clock_face;
 mod controller;
 mod displays;
 mod focus;
 mod format;
 mod home_cmd;
+mod idle_suggestions;
 mod image_cache;
 mod instance;
 mod intro;
@@ -546,6 +548,7 @@ fn main() -> anyhow::Result<()> {
     }
 
     let _clock = clock::start(&laptop, &tv, &config.general);
+    clock_face::init(&laptop, &config);
 
     // Closing either window quits the app.
     for window in [laptop.window(), tv.window()] {

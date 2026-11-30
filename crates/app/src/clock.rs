@@ -60,6 +60,28 @@ pub fn set_format(format: ClockFormat, seconds: bool) {
     FORMAT.set((format, seconds));
 }
 
+/// Now, in the clock's zone (the weather location's, or system local).
+pub fn now_local() -> NaiveDateTime {
+    match TZ.get() {
+        Some(tz) => Utc::now().with_timezone(&tz).naive_local(),
+        None => Local::now().naive_local(),
+    }
+}
+
+/// "CST", or "" when the zone has no abbreviation (system local often prints an offset).
+pub fn zone_abbrev() -> String {
+    let s = match TZ.get() {
+        Some(tz) => Utc::now().with_timezone(&tz).format("%Z").to_string(),
+        None => Local::now().format("%Z").to_string(),
+    };
+    if s.starts_with('+') || s.starts_with('-') { String::new() } else { s }
+}
+
+/// Current (12/24 h, seconds) setting.
+pub fn format() -> (ClockFormat, bool) {
+    FORMAT.get()
+}
+
 /// Start the clock. Keep the returned timer alive for as long as it should tick.
 pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> Timer {
     set_tz(general.tz());
@@ -96,6 +118,7 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
         if let Some(t) = tv.upgrade() {
             t.set_clock_hh(text.hh.as_str().into());
             t.set_clock_mm(text.mm.as_str().into());
+            t.set_clock_ampm(text.ampm.as_str().into());
             t.set_date_text(text.date.as_str().into());
             t.set_clock_ss(text.ss.as_str().into());
             t.set_show_seconds(seconds);
@@ -104,6 +127,9 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
             crate::bridge::on_minute(&l, &t);
         }
         last = Some(text);
+        if let Some(l) = laptop.upgrade() {
+            crate::clock_face::refresh(&l);
+        }
     };
 
     tick();

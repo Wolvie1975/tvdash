@@ -43,6 +43,7 @@ pub struct Config {
     pub sports: SportsConfig,
     pub startup: StartupConfig,
     pub weather_alerts: WeatherAlertsConfig,
+    pub screensaver: ScreensaverConfig,
     /// Kept last: TOML arrays of tables must follow plain tables.
     pub streaming: Vec<StreamingSite>,
 }
@@ -474,6 +475,45 @@ impl Default for StartupConfig {
     }
 }
 
+/// The TV screensaver: SmartClock's clock screen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ScreensaverConfig {
+    /// `digital` | `chronograph` | `split-flap` | `tape`
+    pub clock_face: String,
+    /// Opacity of the black overlay during night-mode hours, 0.0–0.9.
+    pub night_dim: f32,
+}
+
+impl ScreensaverConfig {
+    /// Face ids and display names, in picker order.
+    pub const FACES: [(&'static str, &'static str); 4] = [
+        ("digital", "Digital"),
+        ("chronograph", "Chronograph"),
+        ("split-flap", "Split-flap"),
+        ("tape", "Tape"),
+    ];
+
+    /// The saved face, or `digital` if it isn't one we know.
+    pub fn face(&self) -> &str {
+        Self::FACES.iter().map(|(id, _)| *id).find(|id| *id == self.clock_face).unwrap_or("digital")
+    }
+
+    pub fn face_label(&self) -> &'static str {
+        Self::FACES.iter().find(|(id, _)| *id == self.face()).map(|(_, name)| *name).unwrap_or("Digital")
+    }
+
+    pub fn dim(&self) -> f32 {
+        if self.night_dim.is_finite() { self.night_dim.clamp(0.0, 0.9) } else { 0.65 }
+    }
+}
+
+impl Default for ScreensaverConfig {
+    fn default() -> Self {
+        Self { clock_face: "digital".into(), night_dim: 0.65 }
+    }
+}
+
 /// SQL Server connection for the Sports / Competitions tab. Password lives in the keyring.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -636,6 +676,7 @@ impl Default for Config {
             sports: SportsConfig::default(),
             startup: StartupConfig::default(),
             weather_alerts: WeatherAlertsConfig::default(),
+            screensaver: ScreensaverConfig::default(),
             streaming: default_streaming_sites(),
         }
     }
@@ -1011,5 +1052,21 @@ mod tests {
             }
         }
         assert_eq!(DashboardUi::parse("unknown-ui"), DashboardUi::Classic);
+    }
+
+    #[test]
+    fn screensaver_face_falls_back_to_digital() {
+        let mut s = ScreensaverConfig::default();
+        assert_eq!((s.face(), s.face_label()), ("digital", "Digital"));
+        s.clock_face = "split-flap".into();
+        assert_eq!((s.face(), s.face_label()), ("split-flap", "Split-flap"));
+        s.clock_face = "sundial".into();
+        assert_eq!(s.face(), "digital");
+        s.clock_face = "dot-matrix".into(); // SmartClock's face, not ported
+        assert_eq!(s.face(), "digital");
+        s.night_dim = 3.0;
+        assert_eq!(s.dim(), 0.9);
+        let toml = toml::to_string(&Config::default()).unwrap();
+        assert!(toml.contains("[screensaver]"), "{toml}");
     }
 }

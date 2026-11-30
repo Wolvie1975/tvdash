@@ -341,12 +341,24 @@ pub(super) fn on_player(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, s
     s.player = status;
     refresh_tv_card(s, laptop);
     refresh_last_played(s, laptop);
+    if s.player.is_none() && s.browser.is_none() && !s.tv_layout
+        && let Some(tx) = &s.cmd_tx
+    {
+        s.idle_suggestions_loaded_at = Some(std::time::Instant::now());
+        let _ = tx.send(tvdash_core::events::Command::LoadIdleSuggestions);
+    }
 }
 
 pub(super) fn on_browser(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, site: Option<String>) {
     tv.set_message(site.as_ref().map(|n| format!("Opening {n}…")).unwrap_or_default().into());
     s.browser = site;
     refresh_tv_card(s, laptop);
+    if s.browser.is_none() && s.player.is_none() && !s.tv_layout
+        && let Some(tx) = &s.cmd_tx
+    {
+        s.idle_suggestions_loaded_at = Some(std::time::Instant::now());
+        let _ = tx.send(tvdash_core::events::Command::LoadIdleSuggestions);
+    }
 }
 
 /// Build the On the TV card: mpv playback, else the browser, else the top
