@@ -6,6 +6,7 @@
 
 use std::{cell::RefCell, time::{Duration, Instant}};
 
+#[cfg(target_os = "linux")]
 use futures_util::StreamExt;
 use slint::{ComponentHandle, Timer};
 use slint::winit_030::{
@@ -23,6 +24,7 @@ use tvdash_core::{
 
 use crate::{Accounts, LaptopWindow, SiteEditor, TvWindow, Watch};
 
+#[cfg(target_os = "linux")]
 const DEBOUNCE: Duration = Duration::from_secs(3);
 const POLL_FALLBACK: Duration = Duration::from_secs(5);
 const DEFER_MAX: Duration = Duration::from_secs(30);
@@ -68,10 +70,22 @@ pub fn remember(
     }));
 }
 
+/// Active output names and each one's current pixel height.
+/// Returns `None` if the platform can't say (e.g. a non-GNOME Linux session).
+pub async fn startup_display_state() -> Option<(Vec<String>, std::collections::HashMap<String, i32>)> {
+    #[cfg(target_os = "linux")]
+    return startup_display_state_dbus().await;
+    #[cfg(windows)]
+    return win::display_state();
+    #[cfg(not(any(target_os = "linux", windows)))]
+    return None;
+}
+
 /// Query GNOME Mutter for currently active logical monitor connector names
 /// and each active monitor's current pixel height.
 /// Returns `None` if Mutter D-Bus isn't available (e.g. non-GNOME session).
-pub async fn startup_display_state_dbus() -> Option<(Vec<String>, std::collections::HashMap<String, i32>)> {
+#[cfg(target_os = "linux")]
+async fn startup_display_state_dbus() -> Option<(Vec<String>, std::collections::HashMap<String, i32>)> {
     let conn = zbus::Connection::session().await.ok()?;
     let reply = conn
         .call_method(
@@ -120,11 +134,7 @@ pub async fn startup_display_state_dbus() -> Option<(Vec<String>, std::collectio
     Some((connectors, heights))
 }
 
-/// Query GNOME Mutter for currently active logical monitor connector names.
-pub async fn active_outputs_dbus() -> Option<Vec<String>> {
-    startup_display_state_dbus().await.map(|(connectors, _)| connectors)
-}
-
+#[cfg(target_os = "linux")]
 #[zbus::proxy(
     interface = "org.gnome.Mutter.DisplayConfig",
     default_service = "org.gnome.Mutter.DisplayConfig",
@@ -138,8 +148,14 @@ trait DisplayConfigProxy {
 /// Watch for display changes and notify the UI thread after a 3 s debounce.
 /// Falls back to 5 s polling if Mutter's D-Bus signal isn't available.
 pub async fn watch(events: UnboundedSender<AppEvent>) {
-    if let Err(e) = watch_dbus(&events).await {
+    #[cfg(target_os = "linux")]
+    let polling = watch_dbus(&events).await.map_err(|e| {
         warn!(error = %e, "Mutter DisplayConfig watcher unavailable; polling displays every 5 s");
+    });
+    // Windows: no change signal without a window procedure; polling is cheap.
+    #[cfg(not(target_os = "linux"))]
+    let polling: Result<(), ()> = Err(());
+    if polling.is_err() {
         let mut tick = tokio::time::interval(POLL_FALLBACK);
         tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
         tick.tick().await;
@@ -152,6 +168,7 @@ pub async fn watch(events: UnboundedSender<AppEvent>) {
     }
 }
 
+#[cfg(target_os = "linux")]
 async fn watch_dbus(events: &UnboundedSender<AppEvent>) -> zbus::Result<()> {
     let conn = zbus::Connection::session().await?;
     let proxy = DisplayConfigProxyProxy::new(&conn).await?;
@@ -199,6 +216,9 @@ fn recheck_displays(laptop: &LaptopWindow, force_eval: bool) {
             Ok(w) => w,
             Err(_) => return,
         };
+        // Refresh which outputs are built-in panels before deciding.
+        #[cfg(windows)]
+        let _ = win::display_state();
         let names: Vec<String> = window
             .available_monitors()
             .filter_map(|m| m.name())
@@ -447,6 +467,105 @@ fn pick_output(names: &[String], configured: &str, is_tv: bool) -> Option<(usize
         return Some((i, true));
     }
     names.iter().position(|n| is_internal(n) != is_tv).map(|i| (i, false))
+}
+
+/// Windows: active outputs from `QueryDisplayConfig`, named like winit names them
+/// (`\\.\DISPLAY1`), with built-in panels recorded via `layout::set_internal_outputs`.
+#[cfg(windows)]
+mod win {
+    use std::collections::HashMap;
+
+    use tracing::debug;
+    use windows_sys::Win32::{
+        Devices::Display::{
+            DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME, DISPLAYCONFIG_MODE_INFO, DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE,
+            DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED, DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL,
+            DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED, DISPLAYCONFIG_PATH_INFO, DISPLAYCONFIG_SOURCE_DEVICE_NAME,
+            DisplayConfigGetDeviceInfo, GetDisplayConfigBufferSizes, QDC_ONLY_ACTIVE_PATHS, QueryDisplayConfig,
+        },
+        Foundation::ERROR_SUCCESS,
+    };
+
+    pub fn display_state() -> Option<(Vec<String>, HashMap<String, i32>)> {
+        let (paths, modes) = query()?;
+        let mut names = Vec::new();
+        let mut heights = HashMap::new();
+        let mut internal = Vec::new();
+        for path in &paths {
+            let Some(name) = source_name(path) else { continue };
+            let tech = path.targetInfo.outputTechnology;
+            if tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INTERNAL
+                || tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_EMBEDDED
+                || tech == DISPLAYCONFIG_OUTPUT_TECHNOLOGY_UDI_EMBEDDED
+            {
+                internal.push(name.clone());
+            }
+            // SAFETY: reading the plain index variant of the source-info union.
+            let mode_idx = unsafe { path.sourceInfo.Anonymous.modeInfoIdx } as usize;
+            if let Some(mode) = modes.get(mode_idx)
+                && mode.infoType == DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE
+            {
+                // SAFETY: infoType says this mode holds a source mode.
+                let height = unsafe { mode.Anonymous.sourceMode.height };
+                heights.insert(name.clone(), height as i32);
+            }
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+        debug!(?names, ?internal, "Windows display paths");
+        tvdash_core::layout::set_internal_outputs(internal);
+        Some((names, heights))
+    }
+
+    fn query() -> Option<(Vec<DISPLAYCONFIG_PATH_INFO>, Vec<DISPLAYCONFIG_MODE_INFO>)> {
+        // The display set can change between the two calls; retry a few times.
+        for _ in 0..3 {
+            let (mut n_paths, mut n_modes) = (0u32, 0u32);
+            // SAFETY: out-pointers to two u32 counts.
+            if unsafe { GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &mut n_paths, &mut n_modes) } != ERROR_SUCCESS
+            {
+                return None;
+            }
+            // SAFETY: both structs are plain C data; all-zero is a valid value.
+            let mut paths: Vec<DISPLAYCONFIG_PATH_INFO> = vec![unsafe { std::mem::zeroed() }; n_paths as usize];
+            let mut modes: Vec<DISPLAYCONFIG_MODE_INFO> = vec![unsafe { std::mem::zeroed() }; n_modes as usize];
+            // SAFETY: the buffers hold the counts passed in; Windows writes back how many it used.
+            let status = unsafe {
+                QueryDisplayConfig(
+                    QDC_ONLY_ACTIVE_PATHS,
+                    &mut n_paths,
+                    paths.as_mut_ptr(),
+                    &mut n_modes,
+                    modes.as_mut_ptr(),
+                    std::ptr::null_mut(),
+                )
+            };
+            if status == ERROR_SUCCESS {
+                paths.truncate(n_paths as usize);
+                modes.truncate(n_modes as usize);
+                return Some((paths, modes));
+            }
+        }
+        None
+    }
+
+    /// GDI name of the path's source (`\\.\DISPLAY1`), which is what winit reports.
+    fn source_name(path: &DISPLAYCONFIG_PATH_INFO) -> Option<String> {
+        // SAFETY: plain C struct; all-zero is valid before the header is filled in.
+        let mut req: DISPLAYCONFIG_SOURCE_DEVICE_NAME = unsafe { std::mem::zeroed() };
+        req.header.r#type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
+        req.header.size = std::mem::size_of::<DISPLAYCONFIG_SOURCE_DEVICE_NAME>() as u32;
+        req.header.adapterId = path.sourceInfo.adapterId;
+        req.header.id = path.sourceInfo.id;
+        // SAFETY: `req` is a correctly sized and typed request.
+        if unsafe { DisplayConfigGetDeviceInfo(&mut req.header) } != ERROR_SUCCESS as i32 {
+            return None;
+        }
+        let raw = &req.viewGdiDeviceName;
+        let len = raw.iter().position(|&c| c == 0).unwrap_or(raw.len());
+        Some(String::from_utf16_lossy(&raw[..len]))
+    }
 }
 
 #[cfg(test)]

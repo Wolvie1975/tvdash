@@ -26,4 +26,14 @@ fn main() {
 
     let config = slint_build::CompilerConfiguration::new().with_library_paths(library_paths);
     slint_build::compile_with_config("ui/app.slint", config).expect("failed to compile Slint UI");
+
+    // Windows: app icon (Explorer, taskbar, shortcuts) and version info in tvdash.exe.
+    #[cfg(windows)]
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
+        let icon = "../../packaging/windows/tvdash.ico";
+        println!("cargo:rerun-if-changed={icon}");
+        let mut res = winresource::WindowsResource::new();
+        res.set_icon(icon).set("FileDescription", "tvdash").set("ProductName", "tvdash");
+        res.compile().expect("failed to embed the Windows icon");
+    }
 }

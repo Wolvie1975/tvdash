@@ -40,14 +40,33 @@ reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 glow = "0.18"
-zbus.workspace = true
 futures-util.workspace = true
 rand.workspace = true
 rand_chacha.workspace = true
 tiny-skia.workspace = true
 
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Devices_Display",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Console",
+    "Win32_System_Power",
+    "Win32_System_Registry",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
 [build-dependencies]
 slint-build.workspace = true
+
+# Embeds the app icon and version info in tvdash.exe.
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
 
 
 [dev-dependencies]
