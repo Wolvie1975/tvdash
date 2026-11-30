@@ -1456,6 +1456,11 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
                     rects.push(Rect { x: ox + 1168.0, y: oy + 758.0, w: 392.0, h: 56.0 }); // 22: Screensaver clock
                     rects.push(Rect { x: ox + 1168.0, y: oy + 826.0, w: 392.0, h: 56.0 }); // 23: Preview screensaver
+                    if laptop.global::<Display>().get_can_swap_screens() {
+                        rects.push(Rect { x: ox + 1168.0, y: oy + 894.0, w: 392.0, h: 56.0 }); // 24: Swap screens
+                    } else {
+                        rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 });
+                    }
                 }
             }
             rects
@@ -1868,8 +1873,9 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 }
                 "diagnostics" | "changelog" => {}
                 _ => {
+                    let can_swap = laptop.global::<Display>().get_can_swap_screens();
                     rects.extend([
-                        Rect { x: 96.0, y: 374.0, w: 840.0, h: 66.0 },   // 7: Display layout
+                        Rect { x: 96.0, y: 374.0, w: if can_swap { 644.0 } else { 840.0 }, h: 66.0 }, // 7: Display layout
                         Rect { x: 96.0, y: 296.0, w: 840.0, h: 66.0 },   // 8: Theme
                         Rect { x: 96.0, y: 578.0, w: 840.0, h: 66.0 },   // 9: Temperature
                         Rect { x: 96.0, y: 656.0, w: 840.0, h: 66.0 },   // 10: Clock
@@ -1895,6 +1901,11 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
                     rects.push(Rect { x: 96.0, y: 812.0, w: 644.0, h: 66.0 });  // 22: Screensaver clock
                     rects.push(Rect { x: 752.0, y: 812.0, w: 184.0, h: 66.0 }); // 23: Preview screensaver
+                    if can_swap {
+                        rects.push(Rect { x: 752.0, y: 374.0, w: 184.0, h: 66.0 }); // 24: Swap screens
+                    } else {
+                        rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 });
+                    }
                 }
             }
             rects
@@ -2691,6 +2702,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         14 => laptop.global::<crate::QuickSwitch>().invoke_open_picker(),
                         15 => laptop.global::<crate::ClockFace>().invoke_open_picker(),
                         16 => laptop.global::<crate::ClockFace>().invoke_preview(),
+                        17 => laptop.global::<Display>().invoke_swap_screens(),
                         _ => {}
                     }
                 }

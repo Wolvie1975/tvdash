@@ -153,6 +153,31 @@ export component PsSettings inherits Rectangle {
                 }
             }
 
+            // Swap screens row (when 2+ monitors are active)
+            if Display.can-swap-screens: Rectangle {
+                height: 76px * TvUi.u;
+                border-radius: 18px * TvUi.u;
+                background: PsTheme.card;
+                border-width: 1px;
+                border-color: PsTheme.card-border;
+
+                Text {
+                    x: 24px * TvUi.u;
+                    text: "Swap screens";
+                    font-family: PsTheme.font;
+                    font-size: 21px * TvUi.u;
+                    font-weight: 600;
+                    color: PsTheme.text;
+                    vertical-alignment: center;
+                }
+                PsPillButton {
+                    x: parent.width - self.width - 18px * TvUi.u;
+                    y: 15px * TvUi.u;
+                    label: Display.tv-output + " ↔ " + Display.laptop-output;
+                    clicked => { Display.swap-screens(); }
+                }
+            }
+
             // Theme row
             Rectangle {
                 height: 76px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;

@@ -169,7 +169,7 @@ export component TvSettings inherits Rectangle {
         SettingRow {
             x: 96px * TvUi.u;
             y: 374px * TvUi.u;
-            base-width: 840px * TvUi.u;
+            base-width: Display.can-swap-screens ? 644px * TvUi.u : 840px * TvUi.u;
             base-height: 66px * TvUi.u;
             fill: Theme.surface;
             label: "Display layout";
@@ -177,6 +177,27 @@ export component TvSettings inherits Rectangle {
             focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
             activated => { TvUi.tile-activated(7); }
             hovered => { TvUi.tile-hovered(7); }
+        }
+
+        // 24: Swap screens (when 2+ monitors are active)
+        if Display.can-swap-screens: Tile {
+            x: 752px * TvUi.u;
+            y: 374px * TvUi.u;
+            base-width: 184px * TvUi.u;
+            base-height: 66px * TvUi.u;
+            fill: Theme.surface;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 24;
+            activated => { TvUi.tile-activated(24); }
+            hovered => { TvUi.tile-hovered(24); }
+
+            Text {
+                text: "Swap";
+                font-size: 22px * TvUi.u;
+                font-weight: 500;
+                color: Theme.text-primary;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
         }
 
         // 19: Startup animation

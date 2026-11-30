@@ -949,6 +949,13 @@ impl Controller {
             Command::LoadIdleSuggestions => {
                 self.load_idle_suggestions();
             }
+            Command::SetDisplayOutputs { tv_output, laptop_output } => {
+                self.update_config(|c| {
+                    c.display.tv_output = tv_output;
+                    c.display.laptop_output = laptop_output;
+                });
+                self.toast("Swapped TV & dashboard screens");
+            }
             Command::BrowseLetter { request_id, is_tv, letter, sort, genre } => {
                 self.browse_letter(request_id, is_tv, letter, sort, genre);
             }

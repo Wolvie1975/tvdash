@@ -727,6 +727,10 @@ export global Display {
     in property <string> place-message;     // "No place called …" / errors
     in property <[string]> places;          // matches to pick from
     in-out property <string> layout-setting: "auto"; // "auto" | "dual" | "tv"
+    in property <string> tv-output;
+    in property <string> laptop-output;
+    in property <bool> can-swap-screens: false;
+    callback swap-screens();
     in-out property <string> dashboard-ui: "classic"; // "classic" | "blades" | "ps5" | "orbit"
     in property <string> dashboard-ui-label: "Classic · Top tabs · tile hub";
     in property <[DashboardChoice]> dashboard-choices;

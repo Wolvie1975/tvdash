@@ -711,4 +711,9 @@ pub enum Command {
     },
     /// Fetch data for the two-screen TV idle suggestions screen.
     LoadIdleSuggestions,
+    /// Save `[display] tv_output` and `laptop_output` after swapping screens.
+    SetDisplayOutputs {
+        tv_output: String,
+        laptop_output: String,
+    },
 }

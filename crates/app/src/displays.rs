@@ -197,6 +197,61 @@ pub fn apply_layout_setting(laptop: &LaptopWindow, setting: LayoutSetting) {
     recheck_displays(laptop, true);
 }
 
+fn sync_display_ui(laptop: &LaptopWindow, names: &[String], display: &DisplayConfig) {
+    let (tv_pick, laptop_pick) = resolve_outputs(names, &display.tv_output, &display.laptop_output);
+    let tv_name = tv_pick
+        .and_then(|(i, _)| names.get(i))
+        .cloned()
+        .unwrap_or_else(|| display.tv_output.clone());
+    let laptop_name = laptop_pick
+        .and_then(|(i, _)| names.get(i))
+        .cloned()
+        .unwrap_or_else(|| display.laptop_output.clone());
+    let disp = laptop.global::<crate::Display>();
+    disp.set_tv_output(tv_name.into());
+    disp.set_laptop_output(laptop_name.into());
+    disp.set_can_swap_screens(names.len() >= 2);
+}
+
+/// Swap the TV and dashboard monitors, persist to config, and re-place windows immediately.
+pub fn swap_screens(laptop: &LaptopWindow) {
+    let laptop_weak = laptop.as_weak();
+    let _ = slint::spawn_local(async move {
+        let Some(laptop) = laptop_weak.upgrade() else { return };
+        let names: Vec<String> = match laptop.window().winit_window().await {
+            Ok(w) => w.available_monitors().filter_map(|m| m.name()).collect(),
+            Err(_) => SHELL.with_borrow(|s| s.as_ref().map(|x| x.last_outputs.clone()).unwrap_or_default()),
+        };
+        if names.len() < 2 {
+            return;
+        }
+        let updated = SHELL.with_borrow_mut(|shell| {
+            let Some(s) = shell else { return None };
+            s.last_outputs = names.clone();
+            let (tv_pick, laptop_pick) = resolve_outputs(&names, &s.display.tv_output, &s.display.laptop_output);
+            let cur_tv = tv_pick.and_then(|(i, _)| names.get(i)).cloned()?;
+            let cur_laptop = laptop_pick.and_then(|(i, _)| names.get(i)).cloned()?;
+            if cur_tv == cur_laptop {
+                return None;
+            }
+            s.display.tv_output = cur_laptop;
+            s.display.laptop_output = cur_tv;
+            let _ = s.commands.send(Command::SetDisplayOutputs {
+                tv_output: s.display.tv_output.clone(),
+                laptop_output: s.display.laptop_output.clone(),
+            });
+            sync_display_ui(&laptop, &names, &s.display);
+            Some((s.tv.clone_strong(), s.display.clone(), s.fullscreen, s.commands.clone()))
+        });
+        if let Some((tv, display, fullscreen, commands)) = updated {
+            match crate::tv_nav::current(&laptop) {
+                Layout::Dual => place(&tv, &laptop, &display, fullscreen, commands),
+                Layout::Tv => place_tv_only(&laptop, &display, fullscreen, commands),
+            }
+        }
+    });
+}
+
 /// Called on the UI thread when `AppEvent::DisplaysChanged` arrives.
 pub fn on_displays_changed(laptop: &LaptopWindow) {
     recheck_displays(laptop, false);
@@ -236,6 +291,7 @@ fn recheck_displays(laptop: &LaptopWindow, force_eval: bool) {
                 return Action::None;
             }
             s.last_outputs = names.clone();
+            sync_display_ui(&laptop, &names, &s.display);
 
             let decision = decide(
                 s.setting,
@@ -323,7 +379,15 @@ pub fn switch_layout(laptop: &LaptopWindow, layout: Layout) {
                 if !s.fullscreen {
                     laptop.window().set_size(slint::LogicalSize::new(1920.0, 1080.0));
                 }
-                spawn_placement(laptop, "tv", s.display.tv_output.clone(), s.fullscreen, Some(s.commands.clone()));
+                spawn_placement(
+                    laptop,
+                    "tv",
+                    s.display.tv_output.clone(),
+                    s.display.laptop_output.clone(),
+                    s.fullscreen,
+                    Some(s.commands.clone()),
+                    Some(laptop.as_weak()),
+                );
             }
             Layout::Dual => {
                 if let Err(e) = s.tv.show() {
@@ -349,8 +413,16 @@ pub fn place(
     fullscreen: bool,
     commands: UnboundedSender<Command>,
 ) {
-    spawn_placement(tv, "tv", display.tv_output.clone(), fullscreen, Some(commands));
-    spawn_placement(laptop, "laptop", display.laptop_output.clone(), fullscreen, None);
+    spawn_placement(tv, "tv", display.tv_output.clone(), display.laptop_output.clone(), fullscreen, Some(commands), None);
+    spawn_placement(
+        laptop,
+        "laptop",
+        display.laptop_output.clone(),
+        display.tv_output.clone(),
+        fullscreen,
+        None,
+        Some(laptop.as_weak()),
+    );
 }
 
 /// TV-only layout: the main window goes full screen on the TV output.
@@ -360,7 +432,15 @@ pub fn place_tv_only(
     fullscreen: bool,
     commands: UnboundedSender<Command>,
 ) {
-    spawn_placement(laptop, "tv", display.tv_output.clone(), fullscreen, Some(commands));
+    spawn_placement(
+        laptop,
+        "tv",
+        display.tv_output.clone(),
+        display.laptop_output.clone(),
+        fullscreen,
+        Some(commands),
+        Some(laptop.as_weak()),
+    );
 }
 
 /// Desktop (logical) geometry. winit reports Wayland outputs as logical × scale.
@@ -375,9 +455,11 @@ fn spawn_placement<C: ComponentHandle + 'static>(
     component: &C,
     role: &'static str,
     output: String,
+    other_output: String,
     fullscreen: bool,
     // Set for the TV window only.
     tv_commands: Option<UnboundedSender<Command>>,
+    laptop_for_ui: Option<slint::Weak<LaptopWindow>>,
 ) {
     let is_tv = tv_commands.is_some();
     let component = component.clone_strong();
@@ -409,7 +491,21 @@ fn spawn_placement<C: ComponentHandle + 'static>(
         }
 
         let names: Vec<String> = monitors.iter().map(|m| m.name().unwrap_or_default()).collect();
-        let target = match pick_output(&names, &output, is_tv) {
+        if let Some(l) = laptop_for_ui.as_ref().and_then(|w| w.upgrade()) {
+            let (tv_cfg, laptop_cfg) = if is_tv { (&output, &other_output) } else { (&other_output, &output) };
+            let disp = DisplayConfig {
+                tv_output: tv_cfg.clone(),
+                laptop_output: laptop_cfg.clone(),
+                ..Default::default()
+            };
+            sync_display_ui(&l, &names, &disp);
+        }
+        let picked = if is_tv {
+            resolve_outputs(&names, &output, &other_output).0
+        } else {
+            resolve_outputs(&names, &other_output, &output).1
+        };
+        let target = match picked {
             Some((i, exact)) => {
                 if !exact {
                     warn!(
@@ -467,6 +563,28 @@ fn pick_output(names: &[String], configured: &str, is_tv: bool) -> Option<(usize
         return Some((i, true));
     }
     names.iter().position(|n| is_internal(n) != is_tv).map(|i| (i, false))
+}
+
+/// Resolve `(tv_pick, laptop_pick)` together so two external monitors never collide on fallback.
+fn resolve_outputs(
+    names: &[String],
+    tv_cfg: &str,
+    laptop_cfg: &str,
+) -> (Option<(usize, bool)>, Option<(usize, bool)>) {
+    let tv = pick_output(names, tv_cfg, true).or_else(|| {
+        if names.len() >= 2 { Some((1, false)) } else { None }
+    });
+    let tv_idx = tv.map(|(i, _)| i);
+    let laptop = if let Some(i) = names.iter().position(|n| n == laptop_cfg) {
+        Some((i, true))
+    } else if let Some(i) = names.iter().position(|n| is_internal(n))
+        && Some(i) != tv_idx
+    {
+        Some((i, false))
+    } else {
+        (0..names.len()).find(|&i| Some(i) != tv_idx).map(|i| (i, false))
+    };
+    (tv, laptop)
 }
 
 /// Windows: active outputs from `QueryDisplayConfig`, named like winit names them
@@ -591,5 +709,13 @@ mod tests {
         assert_eq!(pick_output(&n, "eDP-2", false), Some((0, false)));
         // Only one screen: the TV gets nothing to pick; it stays where it opened.
         assert_eq!(pick_output(&names(&["eDP-1"]), "HDMI-A-1", true), None);
+    }
+
+    #[test]
+    fn two_external_monitors_never_collide() {
+        let n = names(&["DP-1", "HDMI-1"]);
+        let (tv, laptop) = super::resolve_outputs(&n, "HDMI-A-1", "eDP-1");
+        assert_eq!(tv, Some((0, false)));
+        assert_eq!(laptop, Some((1, false)));
     }
 }

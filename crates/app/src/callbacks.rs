@@ -463,6 +463,13 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
         s(Command::SetLayoutSetting(setting));
     });
 
+    let weak = laptop.as_weak();
+    laptop.global::<crate::Display>().on_swap_screens(move || {
+        if let Some(l) = weak.upgrade() {
+            crate::displays::swap_screens(&l);
+        }
+    });
+
     let s = send.clone();
     laptop.global::<crate::Display>().on_pick_place(move |i| {
         if let Some(place) = bridge::place(i as usize) {
