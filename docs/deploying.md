@@ -72,6 +72,32 @@ sudo dnf install ./tvdash-0.1.0-1.x86_64.rpm
 You still need RPM Fusion's full `ffmpeg` and Brave (step 3 below) for H.264/HEVC video and
 Widevine DRM.
 
+#### Ubuntu / Debian `.deb` package
+
+For Ubuntu 24.04+ and the distros built on it (Linux Mint 22+, Pop!_OS 24.04+, Zorin 18), or
+Debian 12+. Build it on Fedora with podman (`sudo dnf install podman`, once):
+
+```bash
+packaging/deb.sh
+```
+
+It builds inside a Debian 12 container, because a binary built on Fedora itself needs a newer
+glibc than Ubuntu has. The first run downloads the image and every crate (several minutes);
+later runs reuse them. The build goes to `target/deb/`, so it doesn't touch `target/release/`.
+On a Debian or Ubuntu machine you can skip the container: `packaging/deb.sh --host`.
+
+That writes `dist/tvdash_0.1.0-1_amd64.deb`, which pulls in `mpv` and `libmpv2`. Install it
+on the destination machine with:
+
+```bash
+sudo apt install ./tvdash_0.1.0-1_amd64.deb
+```
+
+Ubuntu's `ffmpeg` already decodes H.264 and HEVC, so there's no RPM Fusion step. You still need
+Brave from [its apt repo](https://brave.com/linux/) for streaming sites and Widevine DRM. On a
+desktop other than GNOME (KDE, Cinnamon…), check that a Secret Service provider such as
+`gnome-keyring` is running, or sign-ins won't be saved.
+
 ### B. Build on the new machine
 
 ```bash
