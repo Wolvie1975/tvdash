@@ -15,6 +15,7 @@ mod displays;
 mod focus;
 mod format;
 mod home_cmd;
+mod hotkey;
 mod idle_suggestions;
 mod image_cache;
 mod instance;
@@ -485,19 +486,7 @@ fn main() -> anyhow::Result<()> {
         let listening = instance::listen(socket.clone(), move |m| match m {
             instance::Message::Ping => None,
             instance::Message::Home => {
-                let _ = tx.send(Command::Home);
-                let weak = weak.clone();
-                let _ = slint::invoke_from_event_loop(move || {
-                    if let Some(l) = weak.upgrade() {
-                        if setup::is_active(&l) {
-                            setup::on_home(&l);
-                            return;
-                        }
-                        l.global::<Nav>().set_page("home".into());
-                        tv_nav::go_home(&l);
-                        let _ = l.window().show();
-                    }
-                });
+                go_home_from_key(&tx, weak.clone());
                 None
             }
             instance::Message::Sleep(arg) => match arg.as_str() {
@@ -553,6 +542,9 @@ fn main() -> anyhow::Result<()> {
         if let Err(e) = listening {
             warn!(error = %e, "no instance socket; tvdash --home won't work");
         }
+        // Windows: F12 does the same as `tvdash --home` (Linux uses a GNOME shortcut).
+        let (tx, weak) = (cmd_tx.clone(), laptop.as_weak());
+        hotkey::start(move || go_home_from_key(&tx, weak.clone()));
         home_cmd::serve_pill(
             home_cmd::PILL_PORT,
             cmd_tx.clone(),
@@ -631,6 +623,23 @@ fn main() -> anyhow::Result<()> {
     drop(event_tx);
     runtime.shutdown_timeout(Duration::from_secs(1));
     Ok(())
+}
+
+/// `tvdash --home` or the F12 hotkey: stop what's on the TV and show Home
+/// (during first-run setup it's the Remote step's key test instead).
+fn go_home_from_key(tx: &mpsc::UnboundedSender<Command>, weak: slint::Weak<LaptopWindow>) {
+    let _ = tx.send(Command::Home);
+    let _ = slint::invoke_from_event_loop(move || {
+        if let Some(l) = weak.upgrade() {
+            if setup::is_active(&l) {
+                setup::on_home(&l);
+                return;
+            }
+            l.global::<Nav>().set_page("home".into());
+            tv_nav::go_home(&l);
+            let _ = l.window().show();
+        }
+    });
 }
 
 fn set_secret(key: SecretKey) -> anyhow::Result<()> {
