@@ -850,6 +850,8 @@ fn set_place(laptop: &LaptopWindow, place: Place) {
     RUN.with_borrow_mut(|r| {
         r.loc_confirmed = true;
         r.zip_mode = false;
+        // The place you picked replaces the time-zone guess ("Yes, that's home" keeps it).
+        r.guessed = Some(place.clone());
         r.statuses.insert(StepId::Location, StepStatus::Found(label));
         r.skipped.retain(|s| s != StepId::Location.id());
     });
