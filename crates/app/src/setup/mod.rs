@@ -3,6 +3,13 @@
 //! The scan ([`scan`]) fills the step rail; Continue walks only the steps that need
 //! you; Pick your dashboard is always last. Each step saves where Settings saves
 //! it today. While setup is up, the idle screensaver and alert cards wait.
+//!
+//! Turned off for now ([`ENABLED`]): the design is being revisited in
+//! `docs/new concepts/first-run-setup/`. `tvdash --setup` still opens it for a look.
+
+/// Whether first-run setup shows on a fresh install and in Settings › Display
+/// (Run setup again). Off while the concept is reworked; `--setup` ignores it.
+pub const ENABLED: bool = false;
 
 pub mod f12;
 pub mod scan;
@@ -96,6 +103,7 @@ pub fn is_active(laptop: &LaptopWindow) -> bool {
 pub fn init(laptop: &LaptopWindow, cmd: UnboundedSender<Command>, rt: tokio::runtime::Handle, cfg: &Config) {
     CTX.with_borrow_mut(|c| *c = Some(Ctx { cmd, rt, cfg: cfg.clone() }));
     let fr = laptop.global::<FirstRun>();
+    fr.set_enabled(ENABLED);
     fr.set_windows(cfg!(windows));
     fr.set_skipped_summary(skipped_summary(&cfg.setup.skipped).into());
     fr.set_remote_linux(cfg!(target_os = "linux"));

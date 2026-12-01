@@ -57,7 +57,7 @@ Usage: tvdash [OPTIONS]
 Options:
   --windowed        Don't go full screen (development on a single display)
   --layout tv|dual  Override [display] layout for this run
-  --setup           Show first-run setup (again) for this run
+  --setup           Show first-run setup for this run (it's off otherwise)
   --home            Tell the running tvdash to go Home (stops what's on the TV);
                     bind it to a GNOME keyboard shortcut
   --sleep [ARG]     Control the sleep timer: MINUTES (1-480), end, now, off, or status (default)
@@ -456,6 +456,8 @@ fn main() -> anyhow::Result<()> {
     setup::init(&laptop, cmd_tx.clone(), runtime.handle().clone(), &config);
     let setup_decision = if args.setup {
         tvdash_core::config::SetupDecision::Show
+    } else if !setup::ENABLED {
+        tvdash_core::config::SetupDecision::Skip
     } else {
         match secrets::get(SecretKey::PlexToken) {
             Ok(token) => {

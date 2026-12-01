@@ -118,7 +118,7 @@ pub fn refresh(laptop: &LaptopWindow) {
         return;
     }
     let now = crate::clock::now_local();
-    let (format, seconds) = crate::clock::format();
+    let (format, _) = crate::clock::format();
     let t = face_text(now, format);
     let cf = laptop.global::<ClockFace>();
     cf.set_time_hm(t.time_hm.into());
@@ -131,7 +131,7 @@ pub fn refresh(laptop: &LaptopWindow) {
     cf.set_hour(t.hour);
     cf.set_minute(t.minute);
     cf.set_second(t.second);
-    cf.set_show_seconds(seconds);
+    cf.set_show_seconds(true); // the screensaver always shows seconds
     cf.set_date_label(t.date_label.into());
     cf.set_week_label(t.week_label.into());
     cf.set_tz_label(crate::clock::zone_abbrev().into());

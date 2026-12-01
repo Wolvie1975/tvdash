@@ -1,12 +1,18 @@
 # tvdash: where things stand
 
-Last updated 2026-11-30 (`v1.5.0` committed & packaged on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-01 (`v1.5.1` on `feature/disable-first-run-setup`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
 
+- **`v1.5.1` (`feature/disable-first-run-setup`, setup off & screensaver seconds) — committed, not packaged:**
+  - First-run setup turned off (`ENABLED = false` in `src/setup/mod.rs`): no setup on fresh installs, Run setup again hidden in every UI, `tvdash --setup` still opens it. Brief moved to `docs/new concepts/first-run-setup/` for a rethink; the Edge note moved to `docs/windows-edge.md`.
+  - Screensaver clock always shows seconds and updates every second (`clock.rs`, `clock_face.rs`).
+  - Waiting on you: build the RPM on Fedora (`packaging/rpm.sh`; `docs/fedora-install.txt` and `releases/README.md` already point to `1.5.1`), merge to `development`.
+  - Open: Brave not found on Ubuntu. On Linux `[browser] binary` is the literal `brave-browser`; a Snap (`brave`) or Flatpak (`com.brave.Browser`) install isn't found. Workaround: set the full path in `config.toml`, or install Brave from its apt repo.
+
 - **`v1.5.0` (`development`, first-run setup, Edge first and F12 on Windows) — committed & packaged (`releases/tvdash-1.5.0-1.x86_64.rpm`):**
-  - First-run setup ("scan, then walk") for fresh installs, `tvdash --setup` and Settings › Display › Run setup again (`src/setup/`, `ui/setup/`); Edge first on Windows with existing Brave profiles kept; F12 global hotkey on Windows (`src/hotkey.rs`). Brief: `docs/first-run-setup/`.
+  - First-run setup ("scan, then walk") for fresh installs, `tvdash --setup` and Settings › Display › Run setup again (`src/setup/`, `ui/setup/`); Edge first on Windows with existing Brave profiles kept; F12 global hotkey on Windows (`src/hotkey.rs`). Brief (now in concepts): `docs/new concepts/first-run-setup/`.
   - RPM built and packaged (`docs/fedora-install.txt` and `releases/README.md` point to `1.5.0`). Run `git push` when ready.
 - **`v1.4.1` (`development`, Orbit Settings parity & Blades site reorder) — committed & packaged (`releases/tvdash-1.4.1-1.x86_64.rpm`):**
   - Brought Orbit Settings to parity with Classic/Blades (`Theme`, `Sleep warning`, `Weather location`, full `Sites` list with reorder/hide/edit, `Sports` tab, `Server` libraries/activity/`Scan all`, `Diagnostics` services/files, and `What's new` changelog) and added `↑`/`↓` reorder buttons to Blades Sites (`ui/orbit/settings.slint`, `ui/v3/settings.slint`).

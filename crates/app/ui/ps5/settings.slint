@@ -153,8 +153,8 @@ export component PsSettings inherits Rectangle {
                 }
             }
 
-            // Run setup again row
-            Rectangle {
+            // Run setup again row (hidden while setup is off)
+            if FirstRun.enabled: Rectangle {
                 height: 76px * TvUi.u;
                 border-radius: 18px * TvUi.u;
                 background: PsTheme.card;

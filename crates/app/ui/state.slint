@@ -716,6 +716,8 @@ export struct SetupStep {
 
 export global FirstRun {
     in property <bool> active: false;
+    // Off while setup is reworked (src/setup/mod.rs `ENABLED`): hides Run setup again.
+    in property <bool> enabled: false;
     in property <[SetupStep]> steps;
     // "scan" | a step id
     in property <string> page: "scan";

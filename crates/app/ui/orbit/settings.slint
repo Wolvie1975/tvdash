@@ -313,7 +313,7 @@ export component OrbitSettings inherits Rectangle {
                 OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: "Clear"; activated => { TvUi.clear-recent(); } }
             }
 
-            OrbitRow {
+            if FirstRun.enabled: OrbitRow {
                 width: parent.width;
                 row-height: 74px * TvUi.u;
                 activated => { Accounts.run-setup(); }

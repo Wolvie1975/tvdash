@@ -472,8 +472,8 @@ export component TvSettings inherits Rectangle {
             hovered => { TvUi.tile-hovered(12); }
         }
 
-        // 24: Run setup again
-        SettingRow {
+        // 24: Run setup again (hidden while setup is off)
+        if FirstRun.enabled: SettingRow {
             x: 984px * TvUi.u;
             y: 830px * TvUi.u;
             base-width: 840px * TvUi.u;

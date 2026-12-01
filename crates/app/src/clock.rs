@@ -2,7 +2,7 @@
 
 use std::{cell::Cell, time::Duration};
 
-use chrono::{Local, NaiveDateTime, Utc};
+use chrono::{Local, NaiveDateTime, Timelike, Utc};
 use slint::{ComponentHandle, Timer, TimerMode};
 use tvdash_core::config::{ClockFormat, GeneralConfig};
 
@@ -89,18 +89,29 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
     let laptop = laptop.as_weak();
     let tv = tv.as_weak();
     let mut last: Option<ClockText> = None;
+    let mut last_second: Option<u32> = None;
 
     let mut tick = move || {
         let now = match TZ.get() {
             Some(tz) => Utc::now().with_timezone(&tz).naive_local(),
             None => Local::now().naive_local(),
         };
+        // The screensaver clock always shows seconds, so it's refreshed every
+        // second (it does nothing unless the screensaver or its picker is up).
+        let second_changed = last_second != Some(now.second());
+        last_second = Some(now.second());
+        let refresh_face = |laptop: &slint::Weak<LaptopWindow>| {
+            if second_changed && let Some(l) = laptop.upgrade() {
+                crate::clock_face::refresh(&l);
+            }
+        };
         let (format, seconds) = FORMAT.get();
         let mut text = clock_text(now, format);
         if !seconds {
-            text.ss.clear(); // only redraw once a minute
+            text.ss.clear(); // dashboard clocks only redraw once a minute
         }
         if last.as_ref() == Some(&text) {
+            refresh_face(&laptop);
             return;
         }
         let minute_changed = last.as_ref().is_none_or(|l| l.mm != text.mm);
@@ -127,9 +138,7 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
             crate::bridge::on_minute(&l, &t);
         }
         last = Some(text);
-        if let Some(l) = laptop.upgrade() {
-            crate::clock_face::refresh(&l);
-        }
+        refresh_face(&laptop);
     };
 
     tick();

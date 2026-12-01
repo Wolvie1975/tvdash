@@ -1,5 +1,11 @@
 # tvdash Changelog
 
+## v1.5.1 — 2026-12-01
+- **First-run setup is off for now (`src/setup/mod.rs` `ENABLED`):**
+  - Fresh installs go straight to the dashboard, and **Run setup again** is gone from Settings › Display in **Classic**, **Blades**, **Orbit** and **PS5**. The design is being reworked in `docs/new concepts/first-run-setup/`; `tvdash --setup` still opens it for a look.
+- **Screensaver clock shows seconds (`clock.rs`, `clock_face.rs`):**
+  - All four faces (**Digital**, **Chronograph**, **Split-flap**, **Tape**) show seconds and update every second, whatever `[general] seconds` is set to. The dashboard clocks still follow that setting.
+
 ## v1.5.0 — 2026-11-30
 - **First-run setup: scan, then walk (`src/setup/`, `ui/setup/`):**
   - A fresh install opens setup instead of the dashboard. tvdash first checks screens, mpv and the browser, Plex (signed in, or a server found on the network), the F12 remote key, your location (guessed from the time zone) and the extras, then walks you only through the steps that need you. **Pick your dashboard** (Classic, Blades or Orbit, plus the screensaver clock face) is always the last step, and finishing plays that dashboard's startup animation.

@@ -689,8 +689,8 @@ export component V3Settings inherits Rectangle {
             }
         }
 
-        // 24: Run setup again
-        Rectangle {
+        // 24: Run setup again (hidden while setup is off)
+        if FirstRun.enabled: Rectangle {
             property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 24;
             x: 852px * TvUi.u;
             y: 788px * TvUi.u;
