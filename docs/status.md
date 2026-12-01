@@ -1,10 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-11-30 (`v1.4.1` committed & packaged on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-11-30 (`v1.5.0` on `feature/first-time-setup`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
 
+- **`v1.5.0` (`feature/first-time-setup`, first-run setup, Edge first and F12 on Windows) — committed, not packaged:**
+  - First-run setup ("scan, then walk") for fresh installs, `tvdash --setup` and Settings › Display › Run setup again (`src/setup/`, `ui/setup/`); Edge first on Windows with existing Brave profiles kept; F12 global hotkey on Windows (`src/hotkey.rs`). Brief: `docs/first-run-setup/`.
+  - Waiting on you: test on the TV (Windows and Fedora), build the RPM on Fedora (`packaging/rpm.sh`; `docs/fedora-install.txt` and `releases/README.md` already point to `1.5.0`), merge to `development`.
 - **`v1.4.1` (`development`, Orbit Settings parity & Blades site reorder) — committed & packaged (`releases/tvdash-1.4.1-1.x86_64.rpm`):**
   - Brought Orbit Settings to parity with Classic/Blades (`Theme`, `Sleep warning`, `Weather location`, full `Sites` list with reorder/hide/edit, `Sports` tab, `Server` libraries/activity/`Scan all`, `Diagnostics` services/files, and `What's new` changelog) and added `↑`/`↓` reorder buttons to Blades Sites (`ui/orbit/settings.slint`, `ui/v3/settings.slint`).
   - Run `git push` when ready.

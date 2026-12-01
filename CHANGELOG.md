@@ -1,5 +1,16 @@
 # tvdash Changelog
 
+## v1.5.0 — 2026-11-30
+- **First-run setup: scan, then walk (`src/setup/`, `ui/setup/`):**
+  - A fresh install opens setup instead of the dashboard. tvdash first checks screens, mpv and the browser, Plex (signed in, or a server found on the network), the F12 remote key, your location (guessed from the time zone) and the extras, then walks you only through the steps that need you. **Pick your dashboard** (Classic, Blades or Orbit, plus the screensaver clock face) is always the last step, and finishing plays that dashboard's startup animation.
+  - Steps: **Screens** (layout and which output is the TV), **Players**, **Plex** (code for plex.tv/link with a QR code), **Remote** (adds the GNOME F12 shortcut on Linux, then a key test), **Location** (confirm the guess with live weather, or type a ZIP code), **Units and clock**, plus info-only **Streaming apps** and **Extras** pages. Streaming sign-ins still happen the first time you open each app.
+  - Every step except the last has **Do this later**; skipped steps show in amber on Settings › Display › **Run setup again**, which reopens setup in every UI. `tvdash --setup` shows it for one run.
+  - Installs that were already signed in to Plex never see it (`[setup] done` is set quietly). The screensaver, sports alert cards and weather cards wait until setup finishes.
+- **Windows: Edge first (`crates/player/src/browser.rs`):**
+  - `[browser] binary = "auto"` now picks **Edge** (always installed; PlayReady allows 4K where the service does), then Brave, then Chrome. A tvdash profile Brave already uses stays on Brave, so existing sign-ins carry over. Edge is never started in kiosk mode, which would sign you out of every app.
+- **Windows: F12 brings you back (`src/hotkey.rs`):**
+  - tvdash registers F12 as a global hotkey that does what `tvdash --home` does, so a remote's Back key mapped to F12 works without extra setup.
+
 ## v1.4.1 — 2026-11-30
 - **Orbit Settings parity (`ui/orbit/settings.slint`):**
   - **Display:** Added **Theme**, **Sleep warning**, and **Weather location** (search + result picker), plus dynamic scroll height per tab.
