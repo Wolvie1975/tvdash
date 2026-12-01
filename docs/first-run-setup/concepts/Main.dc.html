@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup A — Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A0A6AF}a:hover{color:#E8EAED}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; display: flex; background: #0B0D10; font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+
+<nav aria-label="Setup steps" style="width: 620px; flex-shrink: 0; box-sizing: border-box; padding: 96px 64px 80px 96px; background: #101317; border-right: 2px solid #1E232A; display: flex; flex-direction: column; gap: 56px">
+<div style="font-size: 44px; font-weight: 700; letter-spacing: -0.01em">tvdash <span style="font-weight: 400; color: #8A9099">setup</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="9">
+<div style="display: flex; align-items: center; gap: 24px; padding: 18px 24px; border-radius: 16px; background: {{s.bg}}">
+<span style="width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600; background: {{s.dotBg}}; color: {{s.dotFg}}">{{s.n}}</span>
+<span style="display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 34px; font-weight: {{s.weight}}; color: {{s.fg}}">{{s.label}}</span>
+<span style="font-size: 24px; color: #8A9099">{{s.sub}}</span>
+</span>
+</div>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 1; box-sizing: border-box; padding: 128px 160px 88px; display: flex; flex-direction: column">
+<div style="font-size: 30px; font-weight: 600; letter-spacing: 0.12em; color: {{accent}}">STEP 1 OF 9</div>
+<h1 style="margin: 20px 0 0; font-size: 104px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05">Welcome to tvdash</h1>
+<p style="margin: 28px 0 0; max-width: 1400px; font-size: 42px; font-weight: 300; line-height: 1.35; color: #A0A6AF">About five minutes and your TV is ready. Anything you skip can be finished later in Settings.</p>
+
+<section aria-label="System check" style="margin-top: 72px; max-width: 1480px; background: #14171C; border: 2px solid #22272F; border-radius: 28px; padding: 40px 48px; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 28px; font-weight: 600; letter-spacing: 0.1em; color: #8A9099; margin-bottom: 16px">THIS LAPTOP</div>
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="5">
+<div style="display: flex; align-items: center; gap: 32px; padding: 18px 0; border-top: {{c.border}}">
+<span style="width: 48px; height: 48px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: {{c.iconBg}}; color: {{c.iconFg}}; font-size: 30px; font-weight: 700" aria-hidden="true">{{c.icon}}</span>
+<span style="flex: 1; font-size: 36px">{{c.name}}</span>
+<span style="font-size: 32px; color: {{c.statusFg}}">{{c.status}}</span>
+</div>
+</sc-for>
+</section>
+
+<div style="flex: 1"></div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<button type="button" style="height: 104px; padding: 0 56px; border-radius: 52px; border: 2px solid #2A2F37; background: #14171C; color: #C4C8CE; font-size: 36px; font-weight: 500">Restore from a backup</button>
+<div style="display: flex; align-items: center; gap: 40px">
+<span style="font-size: 30px; color: #8A9099">OK to select · Back for the previous step</span>
+<button type="button" style="height: 104px; padding: 0 72px; border-radius: 52px; border: none; background: {{accent}}; color: #0B0D10; font-size: 38px; font-weight: 600; box-shadow: 0 0 0 6px #0B0D10, 0 0 0 12px {{accent}}">Start setup</button>
+</div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const names = [
+['Welcome','System check'],['Screens','TV and layout'],['Remote','Back key and air mouse'],['Plex','Link your account'],['Location','Weather and alerts'],['Streaming apps','Sign in once in Brave'],['Extras','Sports, Tautulli, search · optional'],['Look','Dashboard and clock face'],['Done','Summary']];
+const steps = names.map((n, i) => {
+const cur = i === 0;
+return { n: i + 1, label: n[0], sub: n[1], bg: cur ? '#1B2230' : 'transparent', dotBg: cur ? accent : '#1B1F26', dotFg: cur ? '#0B0D10' : '#8A9099', fg: cur ? '#E8EAED' : '#A0A6AF', weight: cur ? 600 : 400 };
+});
+const ok = { icon: '✓', iconBg: 'rgba(76,195,138,0.16)', iconFg: '#4CC38A', statusFg: '#A0A6AF' };
+const warn = { icon: '!', iconBg: 'rgba(229,168,75,0.16)', iconFg: '#E5A84B', statusFg: '#E5A84B' };
+const checks = [
+{ ...ok, name: 'TV screen', status: 'HDMI-A-1 · 2560 × 1440' },
+{ ...ok, name: 'Network', status: 'Connected' },
+{ ...ok, name: 'mpv (Plex playback)', status: 'Installed' },
+{ ...ok, name: 'Brave (streaming apps)', status: 'Installed' },
+{ ...warn, name: 'Back-to-tvdash pill and F12 key', status: 'Set up in steps 3 and 6' }
+].map((c, i) => ({ ...c, border: i === 0 ? 'none' : '2px solid #1E232A' }));
+return { accent, steps, checks };
+}
+}
+</script>
+</body>
+</html>

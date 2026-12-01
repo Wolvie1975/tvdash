@@ -428,6 +428,7 @@ fn laptop(mode: &str, theme_mode: ThemeMode) -> LaptopWindow {
             ]));
             acc.set_confirm_clear(true);
         }
+        m if m.starts_with("firstrun-") => first_run(&l, &m[9..]),
         m if m.starts_with("setup-") => {
             l.global::<Nav>().set_page("setup".into());
             let setup = l.global::<Setup>();
@@ -450,6 +451,89 @@ fn laptop(mode: &str, theme_mode: ThemeMode) -> LaptopWindow {
         }
     }
     l
+}
+
+fn first_run(l: &LaptopWindow, page: &str) {
+    let fr = l.global::<FirstRun>();
+    let st = |id: &str, title: &str, sub: &str, state: &str| SetupStep {
+        id: id.into(),
+        title: title.into(),
+        sub: sub.into(),
+        state: state.into(),
+        current: id == page,
+    };
+    fr.set_steps(model(vec![
+        st("screens", "Screens", "TV only · HDMI-A-1 · 1440p", "found"),
+        st("players", "Players", "mpv and Edge", "found"),
+        st("plex", "Plex", "Republic City found · sign in needed", "need"),
+        st("remote", "Remote", "Checking…", if page == "scan" { "checking" } else { "need" }),
+        st("location", "Location", "Guessed · Chicago, Illinois", "need"),
+        st("units", "Units and clock", "°F · 12-hour", "found"),
+        st("streaming", "Streaming apps", "Sign in when you open each", "optional"),
+        st("extras", "Extras", "Sports, Tautulli, search · in Settings", "optional"),
+        st("look", "Pick your dashboard", "Always asked · last step", "need"),
+    ]));
+    fr.set_active(true);
+    fr.set_page(page.into());
+    fr.set_scanning(page == "scan");
+    fr.set_scan_line("Checking your remote…".into());
+    fr.set_done_count(5);
+    fr.set_need_count(3);
+    fr.set_optional_count(2);
+    fr.set_eyebrow("1 OF 3 THINGS THAT NEED YOU".into());
+    fr.set_focus_id(std::env::var("FOCUS").unwrap_or_else(|_| "continue".into()).into());
+    fr.set_screen_title("HDMI-A-1".into());
+    fr.set_screen_detail("1440p · TV only".into());
+    fr.set_outputs(model(vec!["eDP-1".into(), "HDMI-A-1".into()]));
+    fr.set_tv_output("HDMI-A-1".into());
+    fr.set_mpv_ok(true);
+    fr.set_browser_name("Edge".into());
+    fr.set_browser_hint("install Microsoft Edge".into());
+    fr.set_plex_server("Republic City".into());
+    fr.set_plex_state(if page == "plex-done" { "done" } else { "code" }.into());
+    if page == "plex-done" {
+        fr.set_page("plex".into());
+        fr.set_plex_message("Signed in · connected to https://192-168-1-20.plex.direct:32400".into());
+    }
+    fr.set_plex_chars(model(vec!["K".into(), "7".into(), "Q".into(), "X".into()]));
+    if let Ok(code) = qrcode::QrCode::new(b"https://plex.tv/link") {
+        let w = code.width();
+        let mut buf = SharedPixelBuffer::<Rgba8Pixel>::new(w as u32, w as u32);
+        for (px, c) in buf.make_mut_slice().iter_mut().zip(code.to_colors()) {
+            let v = if c == qrcode::Color::Dark { 0x0B } else { 0xE8 };
+            *px = Rgba8Pixel { r: v, g: v, b: v, a: 255 };
+        }
+        fr.set_plex_qr(Image::from_rgba8(buf));
+        fr.set_plex_has_qr(true);
+    }
+    fr.set_remote_linux(true);
+    fr.set_remote_message("Your remote's Back key will bring you back from streaming apps.".into());
+    fr.set_loc_label("Chicago, Illinois".into());
+    fr.set_loc_detail("Cloudy · H 44° L 31° · America/Chicago".into());
+    fr.set_loc_weather("38°".into());
+    if page == "zip" {
+        fr.set_page("location".into());
+        fr.set_loc_mode("zip".into());
+        fr.set_zip_chars(model(vec!["6".into(), "0".into(), "6".into(), "".into(), "".into()]));
+    }
+    fr.set_windows(true);
+    fr.set_extras(model(vec![
+        st("a", "Sports database", "Not set · set up in Settings › Accounts", "optional"),
+        st("b", "Tautulli", "Set up", "found"),
+        st("c", "Where to watch", "Set up", "found"),
+    ]));
+    fr.set_dashboards(model(vec![
+        DashboardChoice { id: "classic".into(), name: "Classic".into(), sub: "".into(), description: "Top tabs and a tile hub.".into(), current: true },
+        DashboardChoice { id: "blades".into(), name: "Blades".into(), sub: "".into(), description: "Side blades with a wide centre panel.".into(), current: false },
+        DashboardChoice { id: "orbit".into(), name: "Orbit".into(), sub: "".into(), description: "Full-bleed art with a pill nav and dial.".into(), current: false },
+    ]));
+    fr.set_dash_pick("classic".into());
+    fr.set_faces(model(vec![
+        ("digital".into(), "Digital".into()),
+        ("chronograph".into(), "Chronograph".into()),
+        ("split-flap".into(), "Split-flap".into()),
+        ("tape".into(), "Tape".into()),
+    ]));
 }
 
 fn main() {

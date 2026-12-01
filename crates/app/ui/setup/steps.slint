@@ -1,0 +1,529 @@
+// First-run setup: the step pages (Screens, Players, Plex, Remote, Location,
+// Units and clock, Streaming apps, Extras). Boards H1b, B2 and A3.
+
+import { FirstRun, TvUi } from "../state.slint";
+import { SetupTheme } from "theme.slint";
+import { SetupButton, SetupCard, SetupFooter, SetupHeading, SetupSpinner } from "controls.slint";
+
+component Label inherits Text {
+    font-family: SetupTheme.font;
+    font-size: 24px * TvUi.u;
+    color: SetupTheme.text-2;
+}
+
+component StatusRow inherits Rectangle {
+    in property <string> name;
+    in property <bool> ok;
+    in property <string> detail;
+    height: 96px * TvUi.u;
+    Rectangle {
+        x: 28px * TvUi.u;
+        y: (parent.height - self.height) / 2;
+        width: 39px * TvUi.u;
+        height: 39px * TvUi.u;
+        border-radius: self.width / 2;
+        background: root.ok ? #4CC38A29 : #E5A84B24;
+        Text {
+            text: root.ok ? "✓" : "!";
+            font-size: 22px * TvUi.u;
+            font-weight: 700;
+            color: root.ok ? SetupTheme.found : SetupTheme.need;
+        }
+    }
+    Text {
+        x: 92px * TvUi.u;
+        y: 16px * TvUi.u;
+        text: root.name;
+        font-family: SetupTheme.font;
+        font-size: 28px * TvUi.u;
+        font-weight: 600;
+        color: SetupTheme.text;
+    }
+    Text {
+        x: 92px * TvUi.u;
+        y: 54px * TvUi.u;
+        width: parent.width - 120px * TvUi.u;
+        text: root.detail;
+        font-family: SetupTheme.font;
+        font-size: 21px * TvUi.u;
+        color: root.ok ? SetupTheme.found : SetupTheme.need;
+        overflow: elide;
+    }
+}
+
+component Box inherits Rectangle {
+    in property <string> ch;
+    in property <length> w: 126px * TvUi.u;
+    in property <length> h: 156px * TvUi.u;
+    in property <length> size: 99px * TvUi.u;
+    width: root.w;
+    height: root.h;
+    border-radius: 16px * TvUi.u;
+    background: SetupTheme.card;
+    border-width: 2px * TvUi.u;
+    border-color: root.ch == "" ? SetupTheme.card-border : SetupTheme.accent;
+    Text {
+        text: root.ch;
+        font-family: SetupTheme.font;
+        font-size: root.size;
+        font-weight: 600;
+        color: SetupTheme.text;
+    }
+}
+
+export component SetupStepPage inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    property <length> top: 310px * TvUi.u;
+
+    // ── Screens ─────────────────────────────────────────────────────
+    if FirstRun.page == "screens": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            title: FirstRun.tv-output != "" ? "Is this your TV?" : "Which screen is the TV?";
+            line: "tvdash shows on your TV. Pick how you use your screens.";
+        }
+        SetupCard {
+            y: root.top;
+            width: parent.width;
+            height: 176px * TvUi.u;
+            Rectangle {
+                x: 36px * TvUi.u;
+                y: 34px * TvUi.u;
+                width: 176px * TvUi.u;
+                height: 108px * TvUi.u;
+                border-radius: 10px * TvUi.u;
+                border-width: 4px * TvUi.u;
+                border-color: SetupTheme.accent;
+                Rectangle {
+                    y: parent.height + 4px * TvUi.u;
+                    width: 60px * TvUi.u;
+                    height: 6px * TvUi.u;
+                    border-radius: 3px * TvUi.u;
+                    background: SetupTheme.accent;
+                }
+            }
+            Text {
+                x: 252px * TvUi.u;
+                y: 42px * TvUi.u;
+                text: FirstRun.screen-title;
+                font-family: SetupTheme.font;
+                font-size: 38px * TvUi.u;
+                font-weight: 600;
+                color: SetupTheme.text;
+            }
+            Text {
+                x: 252px * TvUi.u;
+                y: 98px * TvUi.u;
+                text: FirstRun.screen-detail;
+                font-family: SetupTheme.font;
+                font-size: 24px * TvUi.u;
+                color: SetupTheme.text-2;
+            }
+        }
+        Label { x: 0; y: root.top + 210px * TvUi.u; text: "Layout"; }
+        HorizontalLayout {
+            x: 0;
+            y: root.top + 250px * TvUi.u;
+            height: 78px * TvUi.u;
+            spacing: 16px * TvUi.u;
+            alignment: start;
+            SetupButton { cid: "layout:auto"; label: "Automatic"; selected: FirstRun.layout-setting == "auto"; }
+            SetupButton { cid: "layout:tv"; label: "TV only"; selected: FirstRun.layout-setting == "tv"; }
+            SetupButton { cid: "layout:dual"; label: "Computer + TV"; selected: FirstRun.layout-setting == "dual"; }
+        }
+        if FirstRun.outputs.length > 1: Label { x: 0; y: root.top + 364px * TvUi.u; text: "Which screen is the TV?"; }
+        if FirstRun.outputs.length > 1: HorizontalLayout {
+            y: root.top + 404px * TvUi.u;
+            height: 78px * TvUi.u;
+            spacing: 16px * TvUi.u;
+            alignment: start;
+            for o in FirstRun.outputs: SetupButton { cid: "out:" + o; label: o; selected: FirstRun.tv-output == o; }
+        }
+    }
+
+    // ── Players ─────────────────────────────────────────────────────
+    if FirstRun.page == "players": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            title: "Players";
+            line: "tvdash plays your Plex videos in mpv and streaming apps in " + FirstRun.browser-name + ".";
+        }
+        SetupCard {
+            y: root.top;
+            width: parent.width;
+            height: 212px * TvUi.u;
+            StatusRow {
+                y: 10px * TvUi.u;
+                width: parent.width;
+                name: "mpv";
+                ok: FirstRun.mpv-ok;
+                detail: FirstRun.mpv-ok ? "Installed" : "Not installed · " + FirstRun.mpv-hint;
+            }
+            StatusRow {
+                y: 106px * TvUi.u;
+                width: parent.width;
+                name: FirstRun.browser-name;
+                ok: FirstRun.browser-ok;
+                detail: FirstRun.browser-ok ? "Installed" : "Not installed · " + FirstRun.browser-hint;
+            }
+        }
+        SetupButton { x: 0; y: root.top + 244px * TvUi.u; cid: "recheck"; label: "Check again"; }
+    }
+
+    // ── Plex ────────────────────────────────────────────────────────
+    if FirstRun.page == "plex" && FirstRun.plex-state == "done": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            title: "Plex is linked";
+            line: "Your Continue Watching, Library and Collections come from this server.";
+        }
+        SetupCard {
+            y: root.top;
+            width: parent.width;
+            height: 116px * TvUi.u;
+            StatusRow {
+                y: 10px * TvUi.u;
+                width: parent.width;
+                name: FirstRun.plex-server != "" ? FirstRun.plex-server : "Plex";
+                ok: true;
+                detail: FirstRun.plex-message;
+            }
+        }
+        SetupButton { x: 0; y: root.top + 148px * TvUi.u; cid: "plex:new"; label: "Sign in again"; }
+    }
+    if FirstRun.page == "plex" && FirstRun.plex-state != "done": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width - 330px * TvUi.u;
+            title: "Link your Plex account";
+            line: FirstRun.plex-server != ""
+                ? "tvdash found " + FirstRun.plex-server + " on your network. Go to plex.tv/link on your phone and enter this code."
+                : "Go to plex.tv/link on your phone or computer and enter this code.";
+        }
+        HorizontalLayout {
+            x: 0;
+            y: root.top + 20px * TvUi.u;
+            height: 156px * TvUi.u;
+            spacing: 18px * TvUi.u;
+            alignment: start;
+            for c in (FirstRun.plex-chars.length > 0 ? FirstRun.plex-chars : ["", "", "", ""]): Box { ch: c; }
+        }
+        HorizontalLayout {
+            x: 0;
+            y: root.top + 210px * TvUi.u;
+            height: 40px * TvUi.u;
+            spacing: 16px * TvUi.u;
+            alignment: start;
+            if FirstRun.plex-state == "busy" || FirstRun.plex-state == "code": VerticalLayout {
+                alignment: center;
+                SetupSpinner { size: 30px * TvUi.u; }
+            }
+            Text {
+                text: FirstRun.plex-state == "error" ? FirstRun.plex-message
+                    : FirstRun.plex-state == "busy" ? "Getting a code…"
+                    : FirstRun.plex-state == "code" ? "Waiting for the code…"
+                    : "Getting a code…";
+                font-family: SetupTheme.font;
+                font-size: 26px * TvUi.u;
+                color: FirstRun.plex-state == "error" ? SetupTheme.need : SetupTheme.text-2;
+                vertical-alignment: center;
+            }
+        }
+        SetupButton { x: 0; y: root.top + 284px * TvUi.u; cid: "plex:new"; label: "Get a new code"; }
+        if FirstRun.plex-has-qr: SetupCard {
+            x: parent.width - self.width;
+            y: 0;
+            width: 300px * TvUi.u;
+            height: 360px * TvUi.u;
+            Rectangle {
+                x: 15px * TvUi.u;
+                y: 15px * TvUi.u;
+                width: 270px * TvUi.u;
+                height: 270px * TvUi.u;
+                border-radius: 12px * TvUi.u;
+                background: SetupTheme.text;
+                Image {
+                    width: parent.width - 24px * TvUi.u;
+                    height: parent.height - 24px * TvUi.u;
+                    source: FirstRun.plex-qr;
+                    image-rendering: pixelated;
+                }
+            }
+            Text {
+                y: 300px * TvUi.u;
+                width: parent.width;
+                text: "Scan to open plex.tv/link";
+                font-family: SetupTheme.font;
+                font-size: 20px * TvUi.u;
+                color: SetupTheme.text-2;
+                horizontal-alignment: center;
+            }
+        }
+    }
+
+    // ── Remote ──────────────────────────────────────────────────────
+    if FirstRun.page == "remote": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            title: "Press Back on your remote";
+            line: FirstRun.remote-linux
+                ? "Your remote's Back key brings you back to tvdash from a streaming app. tvdash uses F12 for this, through a GNOME keyboard shortcut."
+                : "Your remote's Back key brings you back to tvdash from a streaming app. tvdash listens for F12.";
+        }
+        SetupCard {
+            y: root.top;
+            width: parent.width;
+            height: 150px * TvUi.u;
+            Rectangle {
+                x: 40px * TvUi.u;
+                y: 36px * TvUi.u;
+                width: 30px * TvUi.u;
+                height: 30px * TvUi.u;
+                border-radius: self.width / 2;
+                property <float> pulse: (sin(animation-tick() / 1ms * 0.25deg) + 1) / 2;
+                background: FirstRun.remote-heard != "" ? SetupTheme.found : SetupTheme.accent;
+                opacity: FirstRun.remote-heard != "" ? 1 : 0.35 + 0.65 * self.pulse;
+            }
+            Text {
+                x: 96px * TvUi.u;
+                y: 30px * TvUi.u;
+                text: FirstRun.remote-heard != "" ? "Got it · " + FirstRun.remote-heard : "Listening for the key…";
+                font-family: SetupTheme.font;
+                font-size: 32px * TvUi.u;
+                font-weight: 600;
+                color: FirstRun.remote-heard != "" ? SetupTheme.found : SetupTheme.text;
+            }
+            Text {
+                x: 96px * TvUi.u;
+                y: 84px * TvUi.u;
+                width: parent.width - 130px * TvUi.u;
+                text: FirstRun.remote-message;
+                font-family: SetupTheme.font;
+                font-size: 22px * TvUi.u;
+                color: SetupTheme.text-2;
+                wrap: word-wrap;
+            }
+        }
+        HorizontalLayout {
+            x: 0;
+            y: root.top + 182px * TvUi.u;
+            height: 78px * TvUi.u;
+            spacing: 16px * TvUi.u;
+            alignment: start;
+            if FirstRun.remote-linux && !FirstRun.remote-installed: SetupButton {
+                cid: "remote:add";
+                label: FirstRun.remote-busy ? "Adding…" : "Add the F12 shortcut";
+                enabled: !FirstRun.remote-busy;
+            }
+            SetupButton { cid: "remote:nokey"; label: "My remote has no Back key"; }
+        }
+    }
+
+    // ── Location ────────────────────────────────────────────────────
+    if FirstRun.page == "location" && FirstRun.loc-mode == "guess": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            title: FirstRun.loc-confirmed ? "Home is set" : "Is this home?";
+            line: "Weather, the clock and severe-weather alerts use your location.";
+        }
+        SetupCard {
+            y: root.top;
+            width: parent.width;
+            height: 190px * TvUi.u;
+            Text {
+                x: 40px * TvUi.u;
+                y: 34px * TvUi.u;
+                text: FirstRun.loc-weather != "" ? FirstRun.loc-weather : "—";
+                font-family: SetupTheme.font;
+                font-size: 92px * TvUi.u;
+                font-weight: 300;
+                color: SetupTheme.text;
+            }
+            Text {
+                x: 290px * TvUi.u;
+                y: 46px * TvUi.u;
+                width: parent.width - 320px * TvUi.u;
+                text: FirstRun.loc-label;
+                font-family: SetupTheme.font;
+                font-size: 38px * TvUi.u;
+                font-weight: 600;
+                color: SetupTheme.text;
+                overflow: elide;
+            }
+            Text {
+                x: 290px * TvUi.u;
+                y: 104px * TvUi.u;
+                width: parent.width - 320px * TvUi.u;
+                text: FirstRun.loc-detail;
+                font-family: SetupTheme.font;
+                font-size: 24px * TvUi.u;
+                color: SetupTheme.text-2;
+                overflow: elide;
+            }
+        }
+        HorizontalLayout {
+            x: 0;
+            y: root.top + 222px * TvUi.u;
+            height: 78px * TvUi.u;
+            spacing: 16px * TvUi.u;
+            alignment: start;
+            SetupButton { cid: "loc:yes"; label: "Yes, that's home"; selected: FirstRun.loc-confirmed; }
+            SetupButton { cid: "loc:zip"; label: "Enter ZIP code"; }
+        }
+    }
+    if FirstRun.page == "location" && FirstRun.loc-mode == "zip": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            title: "Enter your ZIP code";
+            line: "Use the keypad, or the number keys on your remote or keyboard.";
+        }
+        HorizontalLayout {
+            x: 0;
+            y: root.top;
+            height: 120px * TvUi.u;
+            spacing: 14px * TvUi.u;
+            alignment: start;
+            for c in FirstRun.zip-chars: Box { ch: c; w: 96px * TvUi.u; h: 120px * TvUi.u; size: 72px * TvUi.u; }
+        }
+        HorizontalLayout {
+            x: 0;
+            y: root.top + 150px * TvUi.u;
+            height: 40px * TvUi.u;
+            spacing: 16px * TvUi.u;
+            alignment: start;
+            if FirstRun.loc-busy: VerticalLayout {
+                alignment: center;
+                SetupSpinner { size: 30px * TvUi.u; }
+            }
+            Text {
+                text: FirstRun.loc-busy ? "Looking it up…" : FirstRun.loc-message;
+                font-family: SetupTheme.font;
+                font-size: 24px * TvUi.u;
+                color: SetupTheme.text-2;
+                vertical-alignment: center;
+            }
+        }
+        // 3 × 4 round keypad, right side
+        for k[i] in ["1", "2", "3", "4", "5", "6", "7", "8", "9", "del", "0", "ok"]: SetupButton {
+            x: parent.width - 3 * 112px * TvUi.u + mod(i, 3) * 112px * TvUi.u;
+            y: root.top - 40px * TvUi.u + floor(i / 3) * 96px * TvUi.u;
+            width: 96px * TvUi.u;
+            height: 84px * TvUi.u;
+            pad: 0;
+            cid: "k" + k;
+            label: k == "del" ? "⌫" : k == "ok" ? "OK" : k;
+            primary: k == "ok";
+            font-size: 32px * TvUi.u;
+        }
+    }
+
+    // ── Units and clock ─────────────────────────────────────────────
+    if FirstRun.page == "units": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            title: "Units and clock";
+            line: "Saved straight away. Change them any time in Settings › Display.";
+        }
+        Label { x: 0; y: root.top; text: "Temperature"; }
+        HorizontalLayout {
+            x: 0;
+            y: root.top + 40px * TvUi.u;
+            height: 78px * TvUi.u;
+            spacing: 16px * TvUi.u;
+            alignment: start;
+            SetupButton { cid: "unit:f"; label: "°F"; selected: !FirstRun.celsius; }
+            SetupButton { cid: "unit:c"; label: "°C"; selected: FirstRun.celsius; }
+        }
+        Label { x: 0; y: root.top + 160px * TvUi.u; text: "Clock"; }
+        HorizontalLayout {
+            x: 0;
+            y: root.top + 200px * TvUi.u;
+            height: 78px * TvUi.u;
+            spacing: 16px * TvUi.u;
+            alignment: start;
+            SetupButton { cid: "clock:12"; label: "12-hour"; selected: FirstRun.h12; }
+            SetupButton { cid: "clock:24"; label: "24-hour"; selected: !FirstRun.h12; }
+        }
+    }
+
+    // ── Streaming apps (info only) ──────────────────────────────────
+    if FirstRun.page == "streaming": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            title: "Streaming apps";
+            line: "Sign in the first time you open each app. tvdash keeps you signed in, in its own " + FirstRun.browser-name + " profile.";
+        }
+        SetupCard {
+            y: root.top;
+            width: parent.width;
+            height: FirstRun.windows ? 220px * TvUi.u : 130px * TvUi.u;
+            Text {
+                x: 36px * TvUi.u;
+                y: 32px * TvUi.u;
+                width: parent.width - 72px * TvUi.u;
+                text: "Netflix, YouTube TV, Disney+, Max, Prime Video and the rest are on the Apps page. tvdash never sees your passwords.";
+                font-family: SetupTheme.font;
+                font-size: 24px * TvUi.u;
+                color: SetupTheme.text-2;
+                wrap: word-wrap;
+            }
+            if FirstRun.windows: Text {
+                x: 36px * TvUi.u;
+                y: 128px * TvUi.u;
+                width: parent.width - 72px * TvUi.u;
+                text: "Back pill: if it doesn't show in Edge, install it once from edge://extensions › Developer mode › Load unpacked › the back-pill folder next to tvdash.exe.";
+                font-family: SetupTheme.font;
+                font-size: 22px * TvUi.u;
+                color: SetupTheme.text-3;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    // ── Extras (info only) ──────────────────────────────────────────
+    if FirstRun.page == "extras": Rectangle {
+        SetupHeading {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            title: "Extras";
+            line: "Optional. Set these up any time in Settings › Accounts.";
+        }
+        SetupCard {
+            y: root.top;
+            width: parent.width;
+            height: FirstRun.extras.length * 96px * TvUi.u + 20px * TvUi.u;
+            for e[i] in FirstRun.extras: StatusRow {
+                y: 10px * TvUi.u + i * 96px * TvUi.u;
+                width: parent.width;
+                name: e.title;
+                ok: e.state == "found";
+                detail: e.sub;
+            }
+        }
+    }
+
+    SetupFooter {
+        y: parent.height - self.height;
+        width: parent.width;
+        show-later: FirstRun.page != "streaming" && FirstRun.page != "extras";
+    }
+}

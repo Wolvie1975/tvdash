@@ -262,6 +262,7 @@ fn show_takeover(s: &mut UiState, laptop: &LaptopWindow, a: NwsAlert, details_mo
 
 fn promote_card(s: &mut UiState, laptop: &LaptopWindow) {
     if s.weather_alerts.showing_card.is_some()
+        || crate::setup::is_active(laptop)
         || laptop.global::<WeatherAlertState>().get_visible()
     {
         return;

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hybrid 2 — Test the remote</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(91,157,255,0.55)}100%{box-shadow:0 0 0 36px rgba(91,157,255,0)}}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; box-sizing: border-box; padding: 88px 160px 80px; display: flex; flex-direction: column; background: #0B0D10; font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+
+<header style="display: flex; align-items: center; justify-content: space-between">
+<button type="button" style="height: 88px; padding: 0 44px; border-radius: 44px; border: 2px solid #2A2F37; background: transparent; color: #C4C8CE; font-size: 32px">‹ Back to the list</button>
+<div aria-label="Item 3 of 4" style="display: flex; align-items: center; gap: 20px">
+<sc-for list="{{dots}}" as="d" hint-placeholder-count="4">
+<span style="width: {{d.w}}; height: 16px; border-radius: 8px; background: {{d.c}}"></span>
+</sc-for>
+<span style="margin-left: 16px; font-size: 30px; color: #8A9099">3 of 4</span>
+</div>
+</header>
+
+<div style="flex: 1; display: flex; align-items: center; gap: 160px; padding-left: 80px">
+<div style="flex: 1; display: flex; flex-direction: column">
+<div style="font-size: 30px; font-weight: 600; letter-spacing: 0.12em; color: {{accent}}">TEST THE REMOTE</div>
+<h1 style="margin: 24px 0 0; font-size: 120px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.02">Press Back on your remote</h1>
+<p style="margin: 36px 0 0; max-width: 1150px; font-size: 42px; font-weight: 300; line-height: 1.4; color: #A0A6AF">This key closes a streaming app or the player and brings you back to tvdash. F12 on a keyboard does the same.</p>
+<div style="margin-top: 56px; display: flex; align-items: center; gap: 24px; font-size: 36px">
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 50%; background: {{accent}}; animation: pulse 1.4s ease-out infinite"></span>
+<span>Listening for the key…</span>
+</div>
+<div style="margin-top: 64px; display: flex; gap: 28px">
+<button type="button" style="height: 96px; padding: 0 52px; border-radius: 48px; border: 2px solid #2A2F37; background: #14171C; color: #C4C8CE; font-size: 32px">My remote has no Back key</button>
+<button type="button" style="height: 96px; padding: 0 52px; border-radius: 48px; border: 2px solid #2A2F37; background: transparent; color: #A0A6AF; font-size: 32px">Skip</button>
+</div>
+</div>
+
+<div aria-hidden="true" style="width: 380px; height: 860px; flex-shrink: 0; border-radius: 190px; background: linear-gradient(180deg, #1E232B, #14171C); border: 2px solid #2A2F37; display: flex; flex-direction: column; align-items: center; padding-top: 96px; box-sizing: border-box; gap: 56px">
+<span style="width: 200px; height: 200px; border-radius: 50%; background: #262C36; display: flex; align-items: center; justify-content: center">
+<span style="width: 88px; height: 88px; border-radius: 50%; background: #303845"></span>
+</span>
+<span style="display: flex; gap: 56px">
+<span style="width: 92px; height: 92px; border-radius: 50%; background: {{accent}}; display: flex; align-items: center; justify-content: center; color: #0B0D10; font-size: 44px; font-weight: 700; animation: pulse 1.4s ease-out infinite">‹</span>
+<span style="width: 92px; height: 92px; border-radius: 50%; background: #262C36"></span>
+</span>
+<span style="display: flex; gap: 56px">
+<span style="width: 92px; height: 92px; border-radius: 50%; background: #262C36"></span>
+<span style="width: 92px; height: 92px; border-radius: 50%; background: #262C36"></span>
+</span>
+<span style="width: 140px; height: 12px; border-radius: 6px; background: #262C36"></span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const dots = [0, 1, 2, 3].map((i) => ({ w: i === 2 ? '64px' : '16px', c: i < 2 ? '#4CC38A' : i === 2 ? accent : '#2A2F37' }));
+return { accent, dots };
+}
+}
+</script>
+</body>
+</html>

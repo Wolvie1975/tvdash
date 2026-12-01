@@ -1,0 +1,148 @@
+// First-run setup shell: the step rail on the left, the current page on the right.
+// Shown instead of the dashboard shell while FirstRun.active.
+
+import { FirstRun, TvUi } from "../state.slint";
+import { SetupTheme } from "theme.slint";
+import { SetupSpinner } from "controls.slint";
+import { SetupScanPage } from "scan.slint";
+import { SetupStepPage } from "steps.slint";
+import { SetupLookPage } from "look.slint";
+
+component RailRow inherits Rectangle {
+    in property <string> sid;
+    in property <string> title;
+    in property <string> sub;
+    in property <string> state;
+    in property <bool> current;
+    property <bool> is-foc: FirstRun.rail-focused && FirstRun.focus-id == "rail:" + root.sid;
+
+    height: 84px * TvUi.u;
+    border-radius: 12px * TvUi.u;
+    background: root.current ? SetupTheme.current-row : root.is-foc ? #FFFFFF0D : transparent;
+    border-width: root.is-foc ? 3px * TvUi.u : 0;
+    border-color: SetupTheme.text;
+
+    // Status dot
+    Rectangle {
+        x: 12px * TvUi.u;
+        y: (parent.height - self.height) / 2;
+        width: 39px * TvUi.u;
+        height: 39px * TvUi.u;
+        border-radius: self.width / 2;
+        background: root.current ? SetupTheme.accent
+            : root.state == "found" ? #4CC38A29
+            : root.state == "need" ? #E5A84B24
+            : transparent;
+        border-width: !root.current && (root.state == "optional" || root.state == "skipped") ? 2px * TvUi.u : 0;
+        border-color: root.state == "skipped" ? SetupTheme.need : SetupTheme.text-3;
+
+        if root.state == "checking" && !root.current: SetupSpinner { size: 30px * TvUi.u; }
+        if root.current || root.state == "found" || root.state == "need": Text {
+            text: root.current ? "▶" : root.state == "found" ? "✓" : "!";
+            font-family: SetupTheme.font;
+            font-size: (root.current ? 16px : 22px) * TvUi.u;
+            font-weight: 700;
+            color: root.current ? SetupTheme.on-accent : root.state == "found" ? SetupTheme.found : SetupTheme.need;
+        }
+    }
+
+    Text {
+        x: 66px * TvUi.u;
+        y: 14px * TvUi.u;
+        width: parent.width - 78px * TvUi.u;
+        text: root.title;
+        font-family: SetupTheme.font;
+        font-size: 26px * TvUi.u;
+        font-weight: 600;
+        color: SetupTheme.text;
+        overflow: elide;
+    }
+    Text {
+        x: 66px * TvUi.u;
+        y: 48px * TvUi.u;
+        width: parent.width - 78px * TvUi.u;
+        text: root.sub;
+        font-family: SetupTheme.font;
+        font-size: 18px * TvUi.u;
+        color: root.current ? SetupTheme.text-current
+            : root.state == "found" ? SetupTheme.found
+            : root.state == "need" ? SetupTheme.need
+            : SetupTheme.text-3;
+        overflow: elide;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FirstRun.hover("rail:" + root.sid); }
+        }
+        clicked => { FirstRun.activate("rail:" + root.sid); }
+    }
+}
+
+export component SetupShell inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: SetupTheme.bg;
+
+    property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
+    changed scale => { TvUi.u = self.scale; }
+    init => {
+        TvUi.u = self.scale;
+        keys.focus();
+    }
+    property <int> focus-ticket: TvUi.focus-ticket;
+    changed focus-ticket => { keys.focus(); }
+
+    // Rail
+    Rectangle {
+        x: 0;
+        width: 540px * TvUi.u;
+        height: parent.height;
+        background: SetupTheme.rail;
+        Rectangle {
+            x: parent.width - self.width;
+            width: 2px * TvUi.u;
+            background: SetupTheme.rail-border;
+        }
+        Text {
+            x: 36px * TvUi.u;
+            y: 56px * TvUi.u;
+            text: "tvdash setup";
+            font-family: SetupTheme.font;
+            font-size: 33px * TvUi.u;
+            font-weight: 700;
+            color: SetupTheme.text;
+        }
+        for step[i] in FirstRun.steps: RailRow {
+            x: 24px * TvUi.u;
+            y: (136px + i * 92px) * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            sid: step.id;
+            title: step.title;
+            sub: step.sub;
+            state: step.state;
+            current: step.current;
+        }
+    }
+
+    // Main area
+    Rectangle {
+        x: (540px + 120px) * TvUi.u;
+        y: 96px * TvUi.u;
+        width: parent.width - (540px + 240px) * TvUi.u;
+        height: parent.height - 168px * TvUi.u;
+        if FirstRun.page == "scan": SetupScanPage { }
+        if FirstRun.page == "look": SetupLookPage { }
+        if FirstRun.page != "scan" && FirstRun.page != "look": SetupStepPage { }
+    }
+
+    keys := FocusScope {
+        key-pressed(ev) => {
+            if TvUi.key(ev.text) {
+                return accept;
+            }
+            return reject;
+        }
+    }
+}

@@ -561,6 +561,7 @@ export global Setup {
     callback finish();
 }
 
+
 export struct ServerActivityRow {
     uuid: string,
     title: string,
@@ -700,6 +701,93 @@ export struct QuickSwitchChoice {
     name: string,
     slot: int,        // 1-4 in the custom set, 0 = not in it
     brand: Brand,
+}
+
+
+// First-run setup ("scan, then walk"), filled by src/setup/mod.rs.
+export struct SetupStep {
+    id: string,
+    title: string,
+    sub: string,
+    // "checking" | "found" | "need" | "optional" | "skipped"
+    state: string,
+    current: bool,
+}
+
+export global FirstRun {
+    in property <bool> active: false;
+    in property <[SetupStep]> steps;
+    // "scan" | a step id
+    in property <string> page: "scan";
+    in property <string> eyebrow;
+    // Focus: a control id on the page ("continue", "dash:orbit", …) or a rail row.
+    in property <bool> rail-focused: false;
+    in property <string> focus-id: "continue";
+    in property <int> done-count;
+    in property <int> need-count;
+    in property <int> optional-count;
+    in property <bool> scanning: true;
+    in property <string> scan-line: "Starting…";
+
+    // Screens
+    in property <string> screen-title;
+    in property <string> screen-detail;
+    in property <[string]> outputs;
+    in property <string> tv-output;
+    in property <string> layout-setting: "auto";
+
+    // Players
+    in property <bool> mpv-ok;
+    in property <bool> browser-ok;
+    in property <string> browser-name: "the browser";
+    in property <string> mpv-hint;
+    in property <string> browser-hint;
+
+    // Plex: "idle" | "busy" | "code" | "done" | "error"
+    in property <string> plex-state: "idle";
+    in property <string> plex-code;
+    in property <[string]> plex-chars;
+    in property <string> plex-message;
+    in property <string> plex-server;
+    in property <image> plex-qr;
+    in property <bool> plex-has-qr;
+
+    // Remote
+    in property <bool> remote-linux;
+    in property <bool> remote-installed;
+    in property <bool> remote-busy;
+    in property <string> remote-heard;
+    in property <string> remote-message;
+
+    // Location: "guess" | "zip"
+    in property <string> loc-mode: "guess";
+    in property <string> loc-label;
+    in property <string> loc-detail;
+    in property <string> loc-weather;
+    in property <bool> loc-confirmed;
+    in property <string> zip-typed;
+    in property <[string]> zip-chars;
+    in property <string> loc-message;
+    in property <bool> loc-busy;
+
+    // Units and clock
+    in property <bool> celsius;
+    in property <bool> h12: true;
+
+    // Extras (info only)
+    in property <[SetupStep]> extras;
+
+    // Look
+    in property <[DashboardChoice]> dashboards;
+    in property <string> dash-pick: "classic";
+    in property <[{ id: string, name: string }]> faces;
+    in property <string> face-pick: "digital";
+    in property <bool> windows;
+    // Settings › Display › Run setup again: "Not set up: Plex, Location" (amber) or "".
+    in property <string> skipped-summary;
+
+    callback activate(string);
+    callback hover(string);
 }
 
 export global QuickSwitch {

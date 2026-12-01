@@ -299,9 +299,10 @@ pub fn acquire_lock(wait: Duration) -> Option<LockGuard> {
             }
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
                 if Instant::now() >= deadline {
-                    // Check if the lock holder is actually still alive via the socket;
-                    // if not, replace the stale lock.
-                    if !matches!(send(&socket_path(), Message::Ping), Ok(true)) {
+                    // Stale only if the holder doesn't answer on the socket *and* its process
+                    // is gone: a first start can take longer than `wait` to open the socket.
+                    let holder = std::fs::read_to_string(&path).ok().and_then(|s| s.trim().parse::<u32>().ok());
+                    if !matches!(send(&socket_path(), Message::Ping), Ok(true)) && !holder.is_some_and(process_alive) {
                         let _ = std::fs::remove_file(&path);
                         continue;
                     }
@@ -311,6 +312,40 @@ pub fn acquire_lock(wait: Duration) -> Option<LockGuard> {
             }
             Err(_) => return None,
         }
+    }
+}
+
+/// Whether a process with this id is still running.
+fn process_alive(pid: u32) -> bool {
+    if pid == std::process::id() {
+        return false;
+    }
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::{
+            Foundation::{CloseHandle, STILL_ACTIVE},
+            System::Threading::{GetExitCodeProcess, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION},
+        };
+        // SAFETY: plain Win32 calls on a handle we open and close here.
+        unsafe {
+            let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+            if h.is_null() {
+                return false;
+            }
+            let mut code = 0u32;
+            let ok = GetExitCodeProcess(h, &mut code) != 0;
+            CloseHandle(h);
+            ok && code == STILL_ACTIVE as u32
+        }
+    }
+    #[cfg(target_os = "linux")]
+    {
+        std::path::Path::new("/proc").join(pid.to_string()).exists()
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
+    {
+        let _ = pid;
+        false
     }
 }
 

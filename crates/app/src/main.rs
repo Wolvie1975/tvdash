@@ -15,6 +15,7 @@ mod displays;
 mod focus;
 mod format;
 mod home_cmd;
+mod hotkey;
 mod idle_suggestions;
 mod image_cache;
 mod instance;
@@ -26,6 +27,7 @@ mod portal;
 mod ps5;
 mod recent;
 mod scoreboard_view;
+mod setup;
 mod shell_tv;
 mod sleep;
 mod sports_alerts;
@@ -55,6 +57,7 @@ Usage: tvdash [OPTIONS]
 Options:
   --windowed        Don't go full screen (development on a single display)
   --layout tv|dual  Override [display] layout for this run
+  --setup           Show first-run setup (again) for this run
   --home            Tell the running tvdash to go Home (stops what's on the TV);
                     bind it to a GNOME keyboard shortcut
   --sleep [ARG]     Control the sleep timer: MINUTES (1-480), end, now, off, or status (default)
@@ -73,6 +76,7 @@ Logging: set RUST_LOG (default: info), e.g. RUST_LOG=tvdash=debug";
 #[derive(Debug, Default)]
 struct Args {
     windowed: bool,
+    setup: bool,
     home: bool,
     sleep: Option<String>,
     alert_test: Option<String>,
@@ -95,6 +99,7 @@ fn parse_args() -> anyhow::Result<Args> {
     while let Some(arg) = argv.next() {
         match arg.as_str() {
             "--windowed" => args.windowed = true,
+            "--setup" => args.setup = true,
             "--home" => args.home = true,
             "--sleep" => {
                 let next = match argv.peek() {
@@ -447,6 +452,32 @@ fn main() -> anyhow::Result<()> {
     tv_nav::init(&laptop, layout);
     tv_nav::set_sports_visible(&laptop, config.sports.show_tab);
 
+    // First-run setup: fresh installs (and `--setup`) see it instead of the dashboard.
+    setup::init(&laptop, cmd_tx.clone(), runtime.handle().clone(), &config);
+    let setup_decision = if args.setup {
+        tvdash_core::config::SetupDecision::Show
+    } else {
+        match secrets::get(SecretKey::PlexToken) {
+            Ok(token) => {
+                let has_plex = token.is_some() || !config.plex.server_url.is_empty();
+                tvdash_core::config::needs_setup(!loaded.created, &config.setup, has_plex)
+            }
+            // A locked or missing keyring says nothing about whether this is a new install.
+            Err(e) => {
+                warn!(error = %e, "keyring unavailable; not showing first-run setup this time");
+                tvdash_core::config::SetupDecision::Skip
+            }
+        }
+    };
+    info!(?setup_decision, "first-run setup");
+    if setup_decision == tvdash_core::config::SetupDecision::MarkDone {
+        let _ = cmd_tx.send(Command::SetSetup(tvdash_core::config::SetupConfig {
+            done: true,
+            ..config.setup.clone()
+        }));
+    }
+    let show_setup = setup_decision == tvdash_core::config::SetupDecision::Show;
+
     // `tvdash --home` / `tvdash --sleep` (and refusing a second copy).
     {
         let _rt = runtime.enter();
@@ -455,15 +486,7 @@ fn main() -> anyhow::Result<()> {
         let listening = instance::listen(socket.clone(), move |m| match m {
             instance::Message::Ping => None,
             instance::Message::Home => {
-                let _ = tx.send(Command::Home);
-                let weak = weak.clone();
-                let _ = slint::invoke_from_event_loop(move || {
-                    if let Some(l) = weak.upgrade() {
-                        l.global::<Nav>().set_page("home".into());
-                        tv_nav::go_home(&l);
-                        let _ = l.window().show();
-                    }
-                });
+                go_home_from_key(&tx, weak.clone());
                 None
             }
             instance::Message::Sleep(arg) => match arg.as_str() {
@@ -519,6 +542,9 @@ fn main() -> anyhow::Result<()> {
         if let Err(e) = listening {
             warn!(error = %e, "no instance socket; tvdash --home won't work");
         }
+        // Windows: F12 does the same as `tvdash --home` (Linux uses a GNOME shortcut).
+        let (tx, weak) = (cmd_tx.clone(), laptop.as_weak());
+        hotkey::start(move || go_home_from_key(&tx, weak.clone()));
         home_cmd::serve_pill(
             home_cmd::PILL_PORT,
             cmd_tx.clone(),
@@ -580,7 +606,16 @@ fn main() -> anyhow::Result<()> {
         displays::on_displays_changed(&laptop);
     }
 
-    intro::start(&laptop, dashboard_ui.into(), &config.startup);
+    // During setup the startup animation waits; it plays when setup finishes.
+    let startup = if show_setup {
+        tvdash_core::config::StartupConfig { intro: "off".into(), ..config.startup.clone() }
+    } else {
+        config.startup.clone()
+    };
+    intro::start(&laptop, dashboard_ui.into(), &startup);
+    if show_setup {
+        setup::start(&laptop);
+    }
 
     slint::run_event_loop_until_quit()?;
     instance::cleanup(&socket);
@@ -588,6 +623,23 @@ fn main() -> anyhow::Result<()> {
     drop(event_tx);
     runtime.shutdown_timeout(Duration::from_secs(1));
     Ok(())
+}
+
+/// `tvdash --home` or the F12 hotkey: stop what's on the TV and show Home
+/// (during first-run setup it's the Remote step's key test instead).
+fn go_home_from_key(tx: &mpsc::UnboundedSender<Command>, weak: slint::Weak<LaptopWindow>) {
+    let _ = tx.send(Command::Home);
+    let _ = slint::invoke_from_event_loop(move || {
+        if let Some(l) = weak.upgrade() {
+            if setup::is_active(&l) {
+                setup::on_home(&l);
+                return;
+            }
+            l.global::<Nav>().set_page("home".into());
+            tv_nav::go_home(&l);
+            let _ = l.window().show();
+        }
+    });
 }
 
 fn set_secret(key: SecretKey) -> anyhow::Result<()> {

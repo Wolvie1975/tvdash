@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hybrid 1 — Scan fills the rail</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; display: flex; background: #0B0D10; font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+
+<nav aria-label="Setup steps" style="width: 720px; flex-shrink: 0; box-sizing: border-box; padding: 96px 56px 80px 96px; background: #101317; border-right: 2px solid #1E232A; display: flex; flex-direction: column; gap: 48px">
+<div style="font-size: 44px; font-weight: 700; letter-spacing: -0.01em">tvdash <span style="font-weight: 400; color: #8A9099">setup</span></div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="9">
+<div style="display: flex; align-items: center; gap: 24px; padding: 16px 24px; border-radius: 16px; background: {{s.bg}}">
+<span style="width: 52px; height: 52px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; background: {{s.dotBg}}; color: {{s.dotFg}}; border: {{s.dotBd}}; border-top-color: {{s.dotTop}}; animation: {{s.anim}}">{{s.mark}}</span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<span style="font-size: 34px; font-weight: {{s.weight}}; color: {{s.fg}}">{{s.label}}</span>
+<span style="font-size: 24px; color: {{s.subFg}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{s.sub}}</span>
+</span>
+</div>
+</sc-for>
+</div>
+</nav>
+
+<main style="flex: 1; box-sizing: border-box; padding: 160px 160px 88px; display: flex; flex-direction: column">
+<div role="img" aria-label="Scan 5 of 9 steps checked" style="width: 168px; height: 168px; border-radius: 50%; background: conic-gradient({{accent}} 55%, #1B1F26 0); display: flex; align-items: center; justify-content: center">
+<div style="width: 136px; height: 136px; border-radius: 50%; background: #0B0D10; display: flex; align-items: center; justify-content: center; font-size: 44px; font-weight: 600">5/9</div>
+</div>
+<h1 style="margin: 48px 0 0; font-size: 104px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05">Welcome to tvdash</h1>
+<p style="margin: 28px 0 0; max-width: 1400px; font-size: 42px; font-weight: 300; line-height: 1.35; color: #A0A6AF">tvdash is checking this laptop and your network first, so you only answer what it can't work out.</p>
+
+<div style="margin-top: 64px; display: flex; align-items: center; gap: 28px; padding: 32px 40px; border-radius: 24px; background: #14171C; border: 2px solid #22272F; max-width: 1300px">
+<span aria-hidden="true" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; border: 5px solid #2A2F37; border-top-color: {{accent}}; animation: spin 1s linear infinite"></span>
+<span style="font-size: 36px">Checking your remote…</span>
+<span style="font-size: 32px; color: #8A9099">press any button on it</span>
+</div>
+
+<div style="margin-top: 32px; display: flex; gap: 20px; flex-wrap: wrap; max-width: 1400px">
+<span style="padding: 16px 28px; border-radius: 999px; background: rgba(76,195,138,0.12); color: #4CC38A; font-size: 30px">4 set up automatically</span>
+<span style="padding: 16px 28px; border-radius: 999px; background: rgba(229,168,75,0.14); color: #E5A84B; font-size: 30px">2 need you so far</span>
+<span style="padding: 16px 28px; border-radius: 999px; background: #1B1F26; color: #A0A6AF; font-size: 30px">2 optional · later</span>
+</div>
+
+<div style="flex: 1"></div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 30px; color: #8A9099">Takes about 10 seconds · Back skips the scan and asks everything</span>
+<button type="button" disabled style="height: 104px; padding: 0 72px; border-radius: 52px; border: none; background: #1B1F26; color: #6B717A; font-size: 38px; font-weight: 600">Continue</button>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const rows = [
+['found', 'Screens', 'Found · TV only, HDMI-A-1'],
+['found', 'Players', 'Found · mpv and Brave'],
+['need', 'Plex', 'Republic City found · sign in needed'],
+['run', 'Remote', 'Checking…'],
+['need', 'Location', 'Guessed from time zone · confirm'],
+['found', 'Units and clock', 'Found · °F, 12-hour'],
+['later', 'Streaming apps', 'Optional · sign in when you open each'],
+['later', 'Extras', 'Optional · Sports, Tautulli, search'],
+['need', 'Pick your dashboard', 'Always asked · last step']
+];
+const steps = rows.map((r) => {
+const s = r[0];
+return {
+label: r[1], sub: r[2],
+mark: s === 'found' ? '✓' : s === 'need' ? '!' : '',
+dotBg: s === 'found' ? 'rgba(76,195,138,0.16)' : s === 'need' ? 'rgba(229,168,75,0.16)' : 'transparent',
+dotFg: s === 'found' ? '#4CC38A' : '#E5A84B',
+dotBd: s === 'run' ? '5px solid #2A2F37' : s === 'later' ? '3px solid #2A2F37' : 'none',
+dotTop: s === 'run' ? accent : s === 'later' ? '#2A2F37' : 'transparent',
+anim: s === 'run' ? 'spin 1s linear infinite' : 'none',
+bg: s === 'run' ? '#1B2230' : 'transparent',
+fg: s === 'later' ? '#8A9099' : '#E8EAED', weight: s === 'run' ? 600 : 400,
+subFg: s === 'found' ? '#4CC38A' : s === 'need' ? '#E5A84B' : '#8A9099'
+};
+});
+return { accent, steps };
+}
+}
+</script>
+</body>
+</html>

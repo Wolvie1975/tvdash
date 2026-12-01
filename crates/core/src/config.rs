@@ -44,6 +44,7 @@ pub struct Config {
     pub startup: StartupConfig,
     pub weather_alerts: WeatherAlertsConfig,
     pub screensaver: ScreensaverConfig,
+    pub setup: SetupConfig,
     /// Kept last: TOML arrays of tables must follow plain tables.
     pub streaming: Vec<StreamingSite>,
 }
@@ -451,6 +452,36 @@ impl SleepConfig {
     }
 }
 
+/// First-run setup (`[setup]`). `done` is set when setup finishes, or silently for an
+/// install that was already signed in to Plex before setup existed.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SetupConfig {
+    pub done: bool,
+    /// Steps you chose "Do this later" on, by id (`plex`, `location`, …).
+    pub skipped: Vec<String>,
+}
+
+/// What to do about first-run setup at startup.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SetupDecision {
+    Show,
+    Skip,
+    /// Installed before setup existed: don't show it, just record it as done.
+    MarkDone,
+}
+
+/// Whether to show first-run setup. `config_existed`: config.toml was on disk before
+/// this run. `has_plex_token`: the keyring holds `plex_token`.
+pub fn needs_setup(config_existed: bool, setup: &SetupConfig, has_plex_token: bool) -> SetupDecision {
+    match (config_existed, setup.done, has_plex_token) {
+        (false, _, _) => SetupDecision::Show,
+        (true, true, _) => SetupDecision::Skip,
+        (true, false, true) => SetupDecision::MarkDone,
+        (true, false, false) => SetupDecision::Show,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct StartupConfig {
@@ -688,6 +719,7 @@ impl Default for Config {
             startup: StartupConfig::default(),
             weather_alerts: WeatherAlertsConfig::default(),
             screensaver: ScreensaverConfig::default(),
+            setup: SetupConfig::default(),
             streaming: default_streaming_sites(),
         }
     }
@@ -768,7 +800,7 @@ impl Default for BrowserConfig {
     fn default() -> Self {
         Self {
             // Any Chromium-based browser with Widevine works (Chrome, Edge, Vivaldi).
-            // Windows: `auto` picks Brave, then Edge, then Chrome.
+            // Windows: `auto` picks Edge, then Brave, then Chrome (a Brave profile stays on Brave).
             binary: if cfg!(windows) { "auto" } else { "brave-browser" }.into(),
             profile_dir: if cfg!(windows) { "~/AppData/Local/tvdash/browser" } else { "~/.local/share/tvdash/browser" }
                 .into(),
@@ -911,6 +943,20 @@ pub fn expand_home(path: &str) -> PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn setup_decision() {
+        let d = SetupConfig::default();
+        let done = SetupConfig { done: true, ..Default::default() };
+        assert_eq!(needs_setup(false, &d, false), SetupDecision::Show);
+        assert_eq!(needs_setup(false, &done, true), SetupDecision::Show);
+        assert_eq!(needs_setup(true, &done, false), SetupDecision::Skip);
+        assert_eq!(needs_setup(true, &d, true), SetupDecision::MarkDone);
+        assert_eq!(needs_setup(true, &d, false), SetupDecision::Show);
+        let toml = toml::to_string(&Config::default()).unwrap();
+        assert!(toml.contains("[setup]"), "{toml}");
+        assert!(toml.find("[setup]") < toml.find("[[streaming]]"), "{toml}");
+    }
 
     fn temp_path(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("tvdash-test-{}-{name}", uuid::Uuid::new_v4()));

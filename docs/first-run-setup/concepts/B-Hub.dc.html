@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup B — Checklist hub</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A0A6AF}a:hover{color:#E8EAED}
+button{font-family:inherit;text-align:left}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; box-sizing: border-box; padding: 80px 128px 64px; display: flex; flex-direction: column; gap: 40px; background: #0B0D10; font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+
+<header style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 30px; font-weight: 600; letter-spacing: 0.12em; color: #8A9099">TVDASH · FIRST-TIME SETUP</div>
+<h1 style="margin: 0; font-size: 80px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1">Let's get your TV ready</h1>
+<div style="font-size: 34px; font-weight: 300; color: #A0A6AF">Any order. The two required items unlock tvdash; everything else can wait for Settings.</div>
+</div>
+<div style="display: flex; align-items: center; gap: 36px">
+<div role="img" aria-label="{{progressLabel}}" style="width: 168px; height: 168px; border-radius: 50%; background: {{ringBg}}; display: flex; align-items: center; justify-content: center">
+<div style="width: 136px; height: 136px; border-radius: 50%; background: #0B0D10; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 600">{{doneCount}}/9</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 34px">{{reqLine}}</span>
+<span style="font-size: 28px; color: #8A9099">{{allLine}}</span>
+</div>
+</div>
+</header>
+
+<div style="display: flex; gap: 64px; align-items: flex-start">
+<div style="flex: 1.45; display: flex; flex-direction: column; gap: 28px">
+<sc-for list="{{leftGroups}}" as="g" hint-placeholder-count="2">
+<section aria-label="{{g.title}}" style="display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 24px; height: 40px">
+<span style="font-size: 28px; font-weight: 600; letter-spacing: 0.12em; color: {{g.color}}">{{g.title}}</span>
+<span style="font-size: 26px; color: #8A9099">{{g.note}}</span>
+</div>
+<sc-for list="{{g.rows}}" as="c" hint-placeholder-count="3">
+<button type="button" style="height: 104px; box-sizing: border-box; padding: 0 36px 0 24px; border-radius: 24px; border: 2px solid {{c.border}}; background: {{c.bg}}; color: #E8EAED; display: flex; align-items: center; gap: 28px; box-shadow: {{c.ring}}">
+<span aria-hidden="true" style="width: 64px; height: 64px; flex-shrink: 0; border-radius: 18px; background: #1B1F26; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; color: {{c.glyphFg}}">{{c.glyph}}</span>
+<span style="width: 300px; flex-shrink: 0; font-size: 36px; font-weight: 600">{{c.name}}</span>
+<span style="flex: 1; font-size: 30px; color: #A0A6AF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.sub}}</span>
+<span style="flex-shrink: 0; padding: 10px 22px; border-radius: 999px; font-size: 24px; font-weight: 600; background: {{c.chipBg}}; color: {{c.chipFg}}">{{c.chip}}</span>
+</button>
+</sc-for>
+</section>
+</sc-for>
+</div>
+
+<section aria-label="Optional" style="flex: 1; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; gap: 24px; height: 40px">
+<span style="font-size: 28px; font-weight: 600; letter-spacing: 0.12em; color: #8A9099">OPTIONAL</span>
+<span style="font-size: 26px; color: #8A9099">Features appear once set</span>
+</div>
+<sc-for list="{{optRows}}" as="c" hint-placeholder-count="4">
+<button type="button" style="height: 104px; box-sizing: border-box; padding: 0 32px 0 24px; border-radius: 24px; border: 2px solid {{c.border}}; background: {{c.bg}}; color: #E8EAED; display: flex; align-items: center; gap: 24px">
+<span aria-hidden="true" style="width: 64px; height: 64px; flex-shrink: 0; border-radius: 18px; background: #1B1F26; display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 700; color: {{c.glyphFg}}">{{c.glyph}}</span>
+<span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 34px; font-weight: 600">{{c.name}}</span>
+<span style="font-size: 26px; color: #A0A6AF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.sub}}</span>
+</span>
+<span style="flex-shrink: 0; padding: 10px 22px; border-radius: 999px; font-size: 24px; font-weight: 600; background: {{c.chipBg}}; color: {{c.chipFg}}">{{c.chip}}</span>
+</button>
+</sc-for>
+<button type="button" style="margin-top: 12px; height: 88px; border-radius: 44px; border: 2px solid #22272F; background: transparent; color: #A0A6AF; font-size: 30px; font-weight: 500; text-align: center">Restore from a tvdash backup instead</button>
+</section>
+</div>
+
+<div style="flex: 1"></div>
+<footer style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 30px; color: #8A9099">OK opens an item in a side sheet · the checklist stays behind it</span>
+<div style="display: flex; align-items: center; gap: 32px">
+<button type="button" style="height: 96px; padding: 0 56px; border-radius: 48px; border: 2px solid #2A2F37; background: transparent; color: #A0A6AF; font-size: 34px; font-weight: 500">Quit</button>
+<button type="button" disabled="{{startDisabled}}" style="height: 96px; padding: 0 72px; border-radius: 48px; border: none; background: {{startBg}}; color: {{startFg}}; font-size: 36px; font-weight: 600; box-shadow: {{startRing}}">{{startLabel}}</button>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"phase":{"editor":"enum","default":"fresh","options":["fresh","ready"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const ready = (this.props.phase ?? 'fresh') === 'ready';
+const items = [
+['req', 'Screens', '▭', 'TV found on HDMI-A-1 · pick TV only or two screens', 'TV only · HDMI-A-1 · 2560 × 1440', 'done'],
+['req', 'Plex', '▶', 'Link with a 4-letter code at plex.tv/link', 'Linked · Republic City (local)', 'done'],
+['rec', 'Remote', '◎', 'Map the Back key to F12 and test the air mouse', 'F12 shortcut added · hover works', 'done'],
+['rec', 'Location', '☁', 'ZIP code for weather and NWS alerts', '[Town, ST] · °F · 12-hour clock', 'done'],
+['rec', 'Look', '◐', 'Classic, Blades or Orbit, plus a clock face', 'Orbit · Instrument clock face', 'done'],
+['opt', 'Streaming apps', '▣', 'Sign in to each app once in Brave', '6 of 10 opened in Brave', 'partial'],
+['opt', 'Sports', '⚑', 'MyNewsFeed DB for follows and alerts', 'Connected · 12 follows', 'done'],
+['opt', 'Tautulli', '▤', 'Popular row in Library', 'Not set', 'none'],
+['opt', 'Where to watch', '⌕', 'TMDB key for Search', 'Not set', 'none']
+];
+let done = 0;
+const rows = items.map((it, i) => {
+const st = ready ? it[5] : 'none';
+if (st === 'done') done++;
+const focus = !ready && i === 0;
+const req = it[0] === 'req';
+return {
+grp: it[0], name: it[1], glyph: it[2], sub: ready ? it[4] : it[3],
+chip: st === 'done' ? 'Done' : st === 'partial' ? 'In progress' : req ? 'Required' : 'Not set',
+chipBg: st === 'done' ? 'rgba(76,195,138,0.16)' : st === 'partial' ? 'rgba(229,168,75,0.16)' : req ? 'rgba(91,157,255,0.16)' : '#1B1F26',
+chipFg: st === 'done' ? '#4CC38A' : st === 'partial' ? '#E5A84B' : req ? accent : '#8A9099',
+glyphFg: st === 'done' ? '#4CC38A' : '#C4C8CE',
+bg: focus ? '#1B2230' : '#14171C', border: focus ? accent : '#22272F',
+ring: focus ? '0 0 0 6px rgba(91,157,255,0.25)' : 'none'
+};
+});
+const leftGroups = [
+{ title: 'REQUIRED', note: 'tvdash can’t start without these', color: accent, rows: rows.filter((r) => r.grp === 'req') },
+{ title: 'RECOMMENDED', note: 'About a minute each', color: '#C4C8CE', rows: rows.filter((r) => r.grp === 'rec') }
+];
+const pct = Math.round((done / 9) * 100);
+return {
+accent, leftGroups, optRows: rows.filter((r) => r.grp === 'opt'), doneCount: done,
+ringBg: 'conic-gradient(' + accent + ' ' + pct + '%, #1B1F26 0)',
+progressLabel: done + ' of 9 setup items done',
+reqLine: (ready ? 2 : 0) + ' of 2 required done', allLine: done + ' of 9 items overall',
+startDisabled: !ready, startBg: ready ? accent : '#1B1F26', startFg: ready ? '#0B0D10' : '#6B717A',
+startRing: ready ? '0 0 0 6px #0B0D10, 0 0 0 12px ' + accent : 'none',
+startLabel: ready ? 'Start tvdash' : 'Start tvdash · finish required first'
+};
+}
+}
+</script>
+</body>
+</html>

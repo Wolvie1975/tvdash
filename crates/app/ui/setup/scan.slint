@@ -1,0 +1,138 @@
+// First-run setup: the welcome page while the scan fills the rail (board H1a).
+
+import { FirstRun, TvUi } from "../state.slint";
+import { SetupTheme } from "theme.slint";
+import { SetupCard, SetupFooter, SetupSpinner } from "controls.slint";
+
+component Chip inherits Rectangle {
+    in property <string> text;
+    in property <color> tone;
+    height: 54px * TvUi.u;
+    width: t.preferred-width + 48px * TvUi.u;
+    border-radius: self.height / 2;
+    background: root.tone.with-alpha(0.12);
+    border-width: 1px;
+    border-color: root.tone.with-alpha(0.4);
+    t := Text {
+        text: root.text;
+        font-family: SetupTheme.font;
+        font-size: 22px * TvUi.u;
+        font-weight: 600;
+        color: root.tone;
+    }
+}
+
+export component SetupScanPage inherits Rectangle {
+    width: 100%;
+    height: 100%;
+
+    // Progress ring (done / 9) drawn as an arc.
+    ring := Rectangle {
+        x: 0;
+        y: 40px * TvUi.u;
+        width: 126px * TvUi.u;
+        height: 126px * TvUi.u;
+        property <float> frac: FirstRun.steps.length == 0 ? 0 : FirstRun.done-count / FirstRun.steps.length;
+        Rectangle {
+            border-radius: self.width / 2;
+            border-width: 8px * TvUi.u;
+            border-color: SetupTheme.card-border;
+        }
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 126;
+            viewbox-height: 126;
+            stroke: SetupTheme.found;
+            stroke-width: 8px * TvUi.u;
+            property <angle> end: 360deg * min(ring.frac, 0.999) - 90deg;
+            MoveTo { x: 63; y: 4; }
+            ArcTo {
+                x: 63 + 59 * cos(parent.end);
+                y: 63 + 59 * sin(parent.end);
+                radius-x: 59;
+                radius-y: 59;
+                large-arc: ring.frac > 0.5;
+                sweep: true;
+            }
+        }
+        Text {
+            text: FirstRun.done-count + "/" + FirstRun.steps.length;
+            font-family: SetupTheme.font;
+            font-size: 30px * TvUi.u;
+            font-weight: 600;
+            color: SetupTheme.text;
+        }
+    }
+
+    Text {
+        x: 0;
+        y: 210px * TvUi.u;
+        text: "Welcome to tvdash";
+        font-family: SetupTheme.font;
+        font-size: 78px * TvUi.u;
+        font-weight: 600;
+        color: SetupTheme.text;
+    }
+    Text {
+        x: 0;
+        y: 316px * TvUi.u;
+        width: parent.width;
+        text: "tvdash is checking this computer and your network first, so you only answer what it can't work out.";
+        font-family: SetupTheme.font;
+        font-size: 32px * TvUi.u;
+        font-weight: 300;
+        color: SetupTheme.text-2;
+        wrap: word-wrap;
+    }
+
+    // Live line
+    SetupCard {
+        y: 450px * TvUi.u;
+        width: parent.width;
+        height: 104px * TvUi.u;
+        HorizontalLayout {
+            padding-left: 32px * TvUi.u;
+            spacing: 24px * TvUi.u;
+            alignment: start;
+            if FirstRun.scanning: VerticalLayout {
+                alignment: center;
+                SetupSpinner { size: 36px * TvUi.u; }
+            }
+            if !FirstRun.scanning: Text {
+                text: "✓";
+                font-size: 34px * TvUi.u;
+                font-weight: 700;
+                color: SetupTheme.found;
+                vertical-alignment: center;
+            }
+            Text {
+                text: FirstRun.scanning ? FirstRun.scan-line : "Scan finished. Continue to the steps that need you.";
+                font-family: SetupTheme.font;
+                font-size: 28px * TvUi.u;
+                color: SetupTheme.text;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: 590px * TvUi.u;
+        height: 54px * TvUi.u;
+        spacing: 16px * TvUi.u;
+        alignment: start;
+        Chip { text: FirstRun.done-count + " set up automatically"; tone: SetupTheme.found; }
+        Chip { text: FirstRun.need-count + " need you so far"; tone: SetupTheme.need; }
+        Chip { text: FirstRun.optional-count + " optional · later"; tone: SetupTheme.text-3; }
+    }
+
+    SetupFooter {
+        y: parent.height - self.height;
+        width: parent.width;
+        show-back: false;
+        show-later: false;
+        continue-enabled: !FirstRun.scanning;
+        hint: "Takes about 10 seconds · Back skips the scan and asks everything";
+    }
+}

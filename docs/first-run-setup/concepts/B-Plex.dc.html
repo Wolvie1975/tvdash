@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup B — Plex side sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A0A6AF}a:hover{color:#E8EAED}
+button{font-family:inherit;text-align:left}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; position: relative; overflow: hidden; background: #0B0D10; font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+<div aria-hidden="true" style="position: absolute; inset: 0">
+<dc-import name="B-Hub" phase="fresh" hint-size="2560px,1440px"></dc-import>
+</div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(7,9,11,0.72)"></div>
+
+<aside aria-label="Plex setup" style="position: absolute; top: 0; right: 0; bottom: 0; width: 1080px; box-sizing: border-box; padding: 88px 88px 72px; background: #12151A; border-left: 2px solid #2A2F37; box-shadow: -40px 0 80px rgba(0,0,0,0.5); display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 28px; font-weight: 600; letter-spacing: 0.12em; color: {{accent}}">REQUIRED · PLEX</span>
+<span style="display: flex; gap: 12px; font-size: 26px; color: #8A9099">
+<span style="color: #4CC38A">1 Link ✓</span><span>·</span><span style="color: #E8EAED; font-weight: 600">2 Server</span>
+</span>
+</div>
+<h2 style="margin: 0; font-size: 72px; font-weight: 600; letter-spacing: -0.01em">Pick your server</h2>
+
+<div style="display: flex; align-items: center; gap: 20px; padding: 22px 28px; border-radius: 20px; background: rgba(76,195,138,0.1); font-size: 30px">
+<span aria-hidden="true" style="color: #4CC38A; font-weight: 700">✓</span>
+<span>Signed in as <span style="font-weight: 600">[plex username]</span></span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 26px; font-weight: 600; letter-spacing: 0.1em; color: #8A9099">REPUBLIC CITY · CONNECTION</div>
+<sc-for list="{{conns}}" as="c" hint-placeholder-count="3">
+<button type="button" style="height: 104px; box-sizing: border-box; padding: 0 32px; border-radius: 24px; border: 2px solid {{c.border}}; background: {{c.bg}}; color: #E8EAED; display: flex; align-items: center; gap: 28px; box-shadow: {{c.ring}}">
+<span aria-hidden="true" style="width: 40px; height: 40px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; border: {{c.radio}}"></span>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 34px; font-weight: 600">{{c.name}}</span>
+<span style="font-size: 26px; color: #A0A6AF">{{c.sub}}</span>
+</span>
+<span style="font-size: 26px; color: {{c.tagFg}}">{{c.tag}}</span>
+</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="font-size: 26px; font-weight: 600; letter-spacing: 0.1em; color: #8A9099">LIBRARIES TO SHOW</div>
+<sc-for list="{{libs}}" as="l" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 24px; font-size: 32px">
+<span aria-hidden="true" style="width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 700; background: {{l.boxBg}}; color: #0B0D10">{{l.mark}}</span>
+<span style="flex: 1">{{l.name}}</span>
+<span style="font-size: 28px; color: #8A9099">{{l.count}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="flex: 1"></div>
+<div style="display: flex; justify-content: flex-end; gap: 24px">
+<button type="button" style="height: 96px; padding: 0 48px; border-radius: 48px; border: 2px solid #2A2F37; background: transparent; color: #A0A6AF; font-size: 32px; font-weight: 500">Back</button>
+<button type="button" style="height: 96px; padding: 0 64px; border-radius: 48px; border: none; background: {{accent}}; color: #0B0D10; font-size: 34px; font-weight: 600">Done</button>
+</div>
+</aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const conns = [
+{ name: 'Local network', sub: '[192.168.x.x]:32400 · direct', tag: 'Fastest · 4 ms', sel: true },
+{ name: 'Remote (plex.direct)', sub: 'For when the laptop is away from home', tag: '38 ms', sel: false },
+{ name: 'Plex relay', sub: 'Last resort, capped at 2 Mbps', tag: 'Slow', sel: false }
+].map((c) => ({
+...c,
+border: c.sel ? accent : '#22272F', bg: c.sel ? '#1B2230' : '#14171C',
+ring: c.sel ? '0 0 0 6px rgba(91,157,255,0.25)' : 'none',
+radio: c.sel ? '12px solid ' + accent : '3px solid #4A515B',
+tagFg: c.sel ? '#4CC38A' : '#8A9099'
+}));
+const libs = [
+{ name: 'Movies', count: '[1,9xx] titles', on: true },
+{ name: 'TV Shows', count: '[xxx] shows', on: true },
+{ name: 'Home Videos', count: '[xx] items', on: false }
+].map((l) => ({ ...l, mark: l.on ? '✓' : '', boxBg: l.on ? accent : '#2A2F37' }));
+return { accent, conns, libs };
+}
+}
+</script>
+</body>
+</html>

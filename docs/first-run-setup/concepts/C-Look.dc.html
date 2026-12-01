@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup C — Pick your dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; box-sizing: border-box; padding: 88px 128px 72px; display: flex; flex-direction: column; gap: 40px; background: #0B0D10; font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+
+<header style="display: flex; align-items: flex-end; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 30px; font-weight: 600; letter-spacing: 0.12em; color: #8A9099">TVDASH SETUP · LAST STEP</div>
+<h1 style="margin: 0; font-size: 88px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1">Pick your dashboard</h1>
+</div>
+<span style="font-size: 30px; color: #8A9099; padding-bottom: 12px">Change it any time in Settings › Display</span>
+</header>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px">
+
+<button type="button" style="height: 600px; box-sizing: border-box; padding: 28px; border-radius: 32px; border: 2px solid #22272F; background: #14171C; color: #E8EAED; display: flex; flex-direction: column; gap: 28px; text-align: left">
+<div aria-hidden="true" style="flex: 1; border-radius: 20px; background: #0E1116; padding: 32px; box-sizing: border-box; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 14px">
+<span style="grid-column: span 2; grid-row: span 2; border-radius: 10px; background: #2B3A52"></span>
+<span style="border-radius: 10px; background: #1F2A3A"></span><span style="border-radius: 10px; background: #1F2A3A"></span>
+<span style="border-radius: 10px; background: #263246"></span><span style="border-radius: 10px; background: #263246"></span>
+<span style="border-radius: 10px; background: #1C2532"></span><span style="border-radius: 10px; background: #1C2532"></span><span style="border-radius: 10px; background: #1C2532"></span><span style="border-radius: 10px; background: #1C2532"></span>
+</div>
+<span style="font-size: 48px; font-weight: 600">Classic</span>
+<span style="font-size: 30px; color: #A0A6AF; line-height: 1.35">Tile hub. Big square tiles, panoramas, everything one press away.</span>
+</button>
+
+<button type="button" style="height: 600px; box-sizing: border-box; padding: 28px; border-radius: 32px; border: 2px solid #22272F; background: #14171C; color: #E8EAED; display: flex; flex-direction: column; gap: 28px; text-align: left">
+<div aria-hidden="true" style="flex: 1; border-radius: 20px; background: #0E1116; padding: 32px; box-sizing: border-box; display: flex; gap: 12px">
+<span style="width: 56px; border-radius: 10px; background: #2E3D2E"></span>
+<span style="width: 56px; border-radius: 10px; background: #34452F"></span>
+<span style="flex: 1; border-radius: 10px; background: #1E2A1F; display: flex; flex-direction: column; gap: 12px; padding: 24px; box-sizing: border-box">
+<span style="height: 120px; border-radius: 8px; background: #3B4F35"></span>
+<span style="height: 28px; width: 70%; border-radius: 6px; background: #2C3A29"></span>
+<span style="height: 28px; width: 50%; border-radius: 6px; background: #2C3A29"></span>
+</span>
+<span style="width: 56px; border-radius: 10px; background: #263325"></span>
+</div>
+<span style="font-size: 48px; font-weight: 600">Blades</span>
+<span style="font-size: 30px; color: #A0A6AF; line-height: 1.35">Flat Xbox 360-style blades. Detail first, side to side.</span>
+</button>
+
+<button type="button" style="height: 600px; box-sizing: border-box; padding: 28px; border-radius: 32px; border: 2px solid {{accent}}; background: #1B2230; color: #E8EAED; display: flex; flex-direction: column; gap: 28px; text-align: left; box-shadow: 0 0 0 8px rgba(91,157,255,0.25)">
+<div aria-hidden="true" style="flex: 1; border-radius: 20px; background: #2B313D; position: relative; overflow: hidden">
+<span style="position: absolute; left: -110px; top: 20px; width: 310px; height: 310px; border-radius: 50%; border: 14px solid #3A4252; box-sizing: border-box"></span>
+<span style="position: absolute; left: 140px; top: 40px; width: 56px; height: 56px; border-radius: 50%; background: #4A5468"></span>
+<span style="position: absolute; left: 178px; top: 147px; width: 56px; height: 56px; border-radius: 50%; background: {{accent}}"></span>
+<span style="position: absolute; left: 140px; top: 254px; width: 56px; height: 56px; border-radius: 50%; background: #4A5468"></span>
+<span style="position: absolute; right: 56px; top: 75px; width: 200px; height: 200px; border-radius: 50%; border: 12px solid #4A5468; border-top-color: {{accent}}; border-right-color: {{accent}}; box-sizing: border-box"></span>
+</div>
+<span style="font-size: 48px; font-weight: 600">Orbit</span>
+<span style="font-size: 30px; color: #A0A6AF; line-height: 1.35">Round and less square. Curved app dial, ring play button, Storm grey.</span>
+</button>
+</div>
+
+<section aria-label="Screensaver clock face" style="display: flex; align-items: center; gap: 40px">
+<span style="font-size: 34px; width: 420px; flex-shrink: 0">Screensaver clock face</span>
+<sc-for list="{{faces}}" as="f" hint-placeholder-count="4">
+<span style="padding: 20px 40px; border-radius: 999px; font-size: 30px; font-weight: {{f.w}}; background: {{f.bg}}; color: {{f.fg}}; border: 2px solid {{f.bd}}">{{f.name}}</span>
+</sc-for>
+</section>
+
+<div style="flex: 1"></div>
+<footer style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 30px; color: #8A9099">Opens with the Orbit startup animation</span>
+<button type="button" style="height: 104px; padding: 0 80px; border-radius: 52px; border: none; background: {{accent}}; color: #0B0D10; font-size: 38px; font-weight: 600">Open tvdash</button>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const faces = ['Instrument', '[Face 2]', '[Face 3]', '[Face 4]'].map((name, i) => ({
+name, w: i === 0 ? 600 : 400,
+bg: i === 0 ? 'rgba(91,157,255,0.14)' : '#14171C',
+fg: i === 0 ? accent : '#A0A6AF',
+bd: i === 0 ? accent : '#22272F'
+}));
+return { accent, faces };
+}
+}
+</script>
+</body>
+</html>

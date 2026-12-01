@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup C — Review</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A0A6AF}a:hover{color:#E8EAED}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 2560px; height: 1440px; box-sizing: border-box; padding: 88px 128px 72px; display: flex; flex-direction: column; gap: 48px; background: #0B0D10; font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+
+<header style="display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 30px; font-weight: 600; letter-spacing: 0.12em; color: #8A9099">TVDASH SETUP · REVIEW</div>
+<h1 style="margin: 0; font-size: 88px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1">Found most of it. <span style="color: #8A9099">Three things need you.</span></h1>
+</header>
+
+<div style="display: flex; gap: 72px; align-items: flex-start">
+<section aria-label="Found automatically" style="width: 980px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 28px; font-weight: 600; letter-spacing: 0.12em; color: #4CC38A; margin-bottom: 12px">FOUND · CHANGE ANY OF THESE</div>
+<sc-for list="{{found}}" as="f" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 24px; padding: 18px 0; border-bottom: 2px solid #1A1E24">
+<span aria-hidden="true" style="color: #4CC38A; font-size: 30px; font-weight: 700; width: 32px">✓</span>
+<span style="display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0">
+<span style="font-size: 34px">{{f.name}}</span>
+<span style="font-size: 28px; color: #A0A6AF">{{f.value}}</span>
+</span>
+<button type="button" style="height: 64px; padding: 0 28px; border-radius: 32px; border: 2px solid #2A2F37; background: transparent; color: #A0A6AF; font-size: 26px">Change</button>
+</div>
+</sc-for>
+</section>
+
+<section aria-label="Needs you" style="flex: 1; display: flex; flex-direction: column; gap: 20px">
+<div style="font-size: 28px; font-weight: 600; letter-spacing: 0.12em; color: {{accent}}">NEEDS YOU</div>
+
+<div style="border-radius: 28px; background: #1B2230; border: 2px solid {{accent}}; box-shadow: 0 0 0 6px rgba(91,157,255,0.25); padding: 36px 44px; display: flex; align-items: center; gap: 48px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 26px; font-weight: 600; letter-spacing: 0.1em; color: {{accent}}">1 · REQUIRED</span>
+<span style="font-size: 44px; font-weight: 600">Link Plex to Republic City</span>
+<span style="font-size: 30px; color: #A0A6AF">Go to <span style="color: #E8EAED">plex.tv/link</span> on your phone and enter the code. Waiting…</span>
+</span>
+<span style="display: flex; gap: 14px">
+<sc-for list="{{code}}" as="ch" hint-placeholder-count="4">
+<span style="width: 104px; height: 132px; border-radius: 18px; background: #0B0D10; border: 2px solid #2A2F37; display: flex; align-items: center; justify-content: center; font-size: 80px; font-weight: 600">{{ch}}</span>
+</sc-for>
+</span>
+</div>
+
+<sc-for list="{{todo}}" as="t" hint-placeholder-count="2">
+<div style="border-radius: 28px; background: #14171C; border: 2px solid #22272F; padding: 26px 44px; display: flex; align-items: center; gap: 40px">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 26px; font-weight: 600; letter-spacing: 0.1em; color: #8A9099">{{t.tag}}</span>
+<span style="font-size: 40px; font-weight: 600">{{t.title}}</span>
+<span style="font-size: 30px; color: #A0A6AF">{{t.sub}}</span>
+</span>
+<span style="display: flex; gap: 16px">
+<button type="button" style="height: 88px; padding: 0 44px; border-radius: 44px; border: none; background: #232935; color: #E8EAED; font-size: 32px; font-weight: 600">{{t.a}}</button>
+<button type="button" style="height: 88px; padding: 0 44px; border-radius: 44px; border: 2px solid #2A2F37; background: transparent; color: #A0A6AF; font-size: 32px">{{t.b}}</button>
+</span>
+</div>
+</sc-for>
+
+<div style="font-size: 28px; color: #8A9099; padding-left: 8px">Streaming sign-ins, Tautulli and Where to watch stay off until you set them in Settings.</div>
+</section>
+</div>
+
+<div style="flex: 1"></div>
+<footer style="display: flex; align-items: center; justify-content: space-between">
+<span style="font-size: 30px; color: #8A9099">Next: pick your dashboard</span>
+<button type="button" disabled style="height: 96px; padding: 0 64px; border-radius: 48px; border: none; background: #1B1F26; color: #6B717A; font-size: 36px; font-weight: 600">Continue · link Plex first</button>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5B9DFF","options":["#5B9DFF","#4CC38A","#D9A066","#B48CF2"]},"$preview":{"width":2560,"height":1440}}'>
+class Component extends DCLogic {
+renderVals() {
+const accent = this.props.accent ?? '#5B9DFF';
+const found = [
+{ name: 'Layout', value: 'TV only · HDMI-A-1 · 2560 × 1440' },
+{ name: 'Plex server', value: 'Republic City · local connection' },
+{ name: 'Players', value: 'mpv · Brave with the Back pill extension' },
+{ name: 'Back key', value: 'F12 · tvdash adds the GNOME shortcut' },
+{ name: 'Units', value: '°F · 12-hour clock (from your locale)' },
+{ name: 'Sports database', value: 'Not found · set it later in Settings' }
+];
+const todo = [
+{ tag: '2 · CHECK', title: 'Is home in [Town, ST]?', sub: 'Guessed from the America/Chicago time zone · sets weather and NWS alerts', a: 'Yes', b: 'Enter ZIP' },
+{ tag: '3 · TEST', title: 'Press Back on your remote', sub: 'Confirms the key closes Brave and mpv · hover is already working', a: 'Pressed', b: 'Skip' }
+];
+return { accent, found, todo, code: ['K', '7', 'Q', 'X'] };
+}
+}
+</script>
+</body>
+</html>
