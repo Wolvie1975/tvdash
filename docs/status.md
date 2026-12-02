@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-01 (`v1.5.1` on `feature/disable-first-run-setup`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-02 (`v1.6.1` on `feature/ps5_work`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.6.1` (`feature/ps5_work`, PS5 Home spacing & Settings Quit) — version bumped, ready for release/RPM build:**
+  - Added spacing after the PS5 Home What's On tile (`ui/ps5/home.slint`) and added **Quit tvdash** with two-click confirmation to the PS5 Settings left rail (`ui/ps5/settings.slint`), on top of `v1.6.0` (PS5 UI reactivation, `PsMovie`, `PsShow`, `Line-to-tile` intro, and Orbit/PS5 Home cleanup).
+  - Waiting on you: build the release/RPM on Fedora (`cargo build --release -j 2`, `./packaging/rpm.sh`, `cp dist/tvdash-1.6.1-1.x86_64.rpm releases/`, `sudo dnf upgrade ./releases/tvdash-1.6.1-1.x86_64.rpm`), then merge to `development`.
 
 - **`v1.5.1` (`feature/disable-first-run-setup`, setup off & screensaver seconds) — committed, not packaged:**
   - First-run setup turned off (`ENABLED = false` in `src/setup/mod.rs`): no setup on fresh installs, Run setup again hidden in every UI, `tvdash --setup` still opens it. Brief moved to `docs/new concepts/first-run-setup/` for a rethink; the Edge note moved to `docs/windows-edge.md`.

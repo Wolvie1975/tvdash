@@ -32,7 +32,7 @@ export component PsHome inherits Rectangle {
         // Tiles 1..7: Apps bar
         for app[i] in HomeState.apps-bar: PsRowTile {
             visible: i < 7;
-            x: (232 + i * 148 + (root.intro && i < Ps5Intro.tiles.length ? Ps5Intro.tiles[i].dx : 0.0)) * 1px * TvUi.u;
+            x: (252 + i * 148 + (root.intro && i < Ps5Intro.tiles.length ? Ps5Intro.tiles[i].dx : 0.0)) * 1px * TvUi.u;
             opacity: root.intro && i < Ps5Intro.tiles.length ? Ps5Intro.tiles[i].opacity : 1.0;
             focused: root.show-focus && root.focused-row-tile == i + 1;
             fill: app.color;
@@ -61,7 +61,7 @@ export component PsHome inherits Rectangle {
 
         // Tile 8: All apps
         PsRowTile {
-            x: (232 + root.app-count * 148 + (root.intro && root.app-count < Ps5Intro.tiles.length ? Ps5Intro.tiles[root.app-count].dx : 0.0)) * 1px * TvUi.u;
+            x: (252 + root.app-count * 148 + (root.intro && root.app-count < Ps5Intro.tiles.length ? Ps5Intro.tiles[root.app-count].dx : 0.0)) * 1px * TvUi.u;
             opacity: root.intro && root.app-count < Ps5Intro.tiles.length ? Ps5Intro.tiles[root.app-count].opacity : 1.0;
             focused: root.show-focus && root.focused-row-tile == 8;
             fill: PsTheme.glass;

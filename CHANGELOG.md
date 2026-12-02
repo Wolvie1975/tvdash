@@ -1,12 +1,19 @@
 # tvdash Changelog
 
-## Unreleased
+## v1.6.1 — 2026-12-02
+- **PS5 UI bug fixes (`ui/ps5/home.slint`, `ui/ps5/settings.slint`):**
+  - Added spacing after the PS5 Home What's On tile so it doesn't crowd the first app tile to its right.
+  - Added **Quit tvdash** (with two-click confirmation) to the PS5 Settings left rail.
+
+## v1.6.0 — 2026-12-02
 - **PS5 Movie page (`ui/ps5/movie.slint`, `shell.slint`, `tv_nav.rs`, `callbacks.rs`, `bridge/movie.rs`):**
   - Added `PsMovie` (Concept E · Poster hub): 2:3 poster with progress bar, kicker/title/chips/3-line summary on the backdrop, Play · From start · Trailer + `play-meta`, collection ring pill, and `Cast & crew` (8 across) / `Extras` (5 across) switch with vertical scrolling. Removed the four PS5 exceptions so OK on a movie in Library, Browse all, Collections, Search, and Watching now opens the Movie page.
 - **PS5 Show page (`ui/ps5/show.slint`, `tv_nav.rs`):**
   - Redrew `PsShow` in the Library look: **Hub** (translucent glass hero, Seasons/Extras switch, 6-across season squares with `All N seasons` picker, cue pill) and **Episodes** (glass hero following `focused-episode`, season switch, 6-across landscape episode cards with `UP NEXT`, watched ticks, progress, and Continue to Season N card).
-- **PS5 UI polish (`ui/ps5/`):**
-  - Reactivated `ui-ps5` in default builds, added yellow (`PsTheme.highlight`) focus/hover highlights across Home, Apps, Collections, Collection detail, Library, Sports, Movie, and Show, fixed progress bar left-alignment, and put `Movies` before `TV Series` in Library.
+- **PS5 Startup Animation (`src/ps5/intro_frame.rs`, `src/intro.rs`, `ui/ps5/intro.slint`):**
+  - Implemented the **Line-to-tile** startup animation with radial glow strip, wordmark, and line-to-square art morph.
+- **PS5 & Orbit UI polish (`ui/ps5/`, `ui/orbit/home.slint`, `tv_nav.rs`):**
+  - Reactivated `ui-ps5` in default builds, added yellow (`PsTheme.highlight`) focus/hover highlights across Home, Apps, Collections, Collection detail, Library, Sports, Movie, and Show, fixed progress bar left-alignment, put `Movies` before `TV Series` in Library, and removed the unused `···` / `⋯` Home hero button in Orbit and PS5.
 
 ## v1.5.1 — 2026-12-01
 - **First-run setup is off for now (`src/setup/mod.rs` `ENABLED`):**

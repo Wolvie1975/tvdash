@@ -60,8 +60,43 @@ export component PsSettings inherits Rectangle {
             ta-tab := TouchArea {
                 mouse-cursor: pointer;
                 clicked => {
+                    TvUi.confirm-quit = false;
                     TvUi.settings-tab = item.id;
                     if item.id == "server" { Server.open(); }
+                }
+            }
+        }
+
+        // Divider + Quit tvdash
+        Rectangle {
+            height: 1px;
+            background: PsTheme.card-border;
+        }
+
+        Rectangle {
+            height: 74px * TvUi.u;
+            border-radius: 37px * TvUi.u;
+            background: TvUi.confirm-quit ? #5C1E1E : (ta-quit.has-hover ? #3A1418 : PsTheme.card);
+            border-width: ta-quit.has-hover ? 2.5px * TvUi.u : 1px;
+            border-color: ta-quit.has-hover ? PsTheme.highlight : #FF6B6B55;
+
+            Text {
+                x: 28px * TvUi.u;
+                text: TvUi.confirm-quit ? "Confirm quit?" : "Quit tvdash";
+                font-family: PsTheme.font;
+                font-size: 22px * TvUi.u;
+                font-weight: 600;
+                color: TvUi.confirm-quit ? #FFFFFF : #FF9A9A;
+                vertical-alignment: center;
+            }
+            ta-quit := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    if TvUi.confirm-quit {
+                        Dash.quit();
+                    } else {
+                        TvUi.confirm-quit = true;
+                    }
                 }
             }
         }
