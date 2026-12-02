@@ -4,14 +4,13 @@ import { OrbitTheme } from "theme.slint";
 import { OrbitPill, OrbitPlay } from "controls.slint";
 
 // Orbit Home page (§3):
-// 1. What's On hero at x 110, y 230 (OrbitPlay + From start + ···)
+// 1. What's On hero at x 110, y 230 (OrbitPlay + From start)
 // 2. Up next curved column on the right (4 round posters 108px) + Next Game / Just Added capsule
 // 3. Bottom Apps dial (cx 960, cy 1770, r 950, 9.5° steps)
 export component OrbitHome inherits Rectangle {
     in-out property <int> dial-idx: 0;       // 0..apps-bar.length (last = All apps)
-    in-out property <int> focused-area: 0;   // 0=hero play, 1=from-start, 2=more, 3..6=up-next, 7=next-game/just-added, 8=dial
+    in-out property <int> focused-area: 0;   // 0=hero play, 1=from-start, 3..6=up-next, 7=next-game/just-added, 8=dial
     in-out property <int> focused-up-next: 0;
-    callback open-more();
 
     property <int> dial-count: Math.min(HomeState.apps-bar.length, 7) + 1;
     property <bool> has-game: HomeState.next-game.visible;
@@ -116,17 +115,6 @@ export component OrbitHome inherits Rectangle {
                     focused: root.focused-area == 1;
                     activated => { Dash.transport("restart"); }
                     hovered => { root.focused-area = 1; }
-                }
-            }
-
-            if HomeState.whats-on.has-item: VerticalLayout {
-                height: 104px * TvUi.u;
-                alignment: center;
-                OrbitPill {
-                    label: "···";
-                    focused: root.focused-area == 2;
-                    activated => { root.open-more(); }
-                    hovered => { root.focused-area = 2; }
                 }
             }
         }

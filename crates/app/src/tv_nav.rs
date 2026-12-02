@@ -832,7 +832,6 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             let mut rects = vec![
                 Rect { x: 110.0, y: 420.0, w: 104.0, h: 104.0 }, // 0: Hero Play
                 Rect { x: 340.0, y: 448.0, w: 140.0, h: 46.0 },  // 1: From start
-                Rect { x: 496.0, y: 448.0, w: 72.0, h: 46.0 },   // 2: More
             ];
             let hs = laptop.global::<crate::HomeState>();
             let up_n = hs.get_up_next().row_count().min(4);
@@ -981,7 +980,6 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Home => vec![
             Rect { x: 96.0, y: 620.0, w: 220.0, h: 72.0 }, // 0: Primary button
             Rect { x: 332.0, y: 620.0, w: 200.0, h: 72.0 }, // 1: From start
-            Rect { x: 548.0, y: 620.0, w: 72.0, h: 72.0 },  // 2: More
         ],
         Page::Apps => {
             let apps_page = laptop.global::<crate::AppsPage>();

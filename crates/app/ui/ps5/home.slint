@@ -12,7 +12,7 @@ import { PsCard } from "controls.slint";
 // 3. Up next + Next Game / Just Added cards at x96, y790, h190
 export component PsHome inherits Rectangle {
     in-out property <int> focused-row-tile: 0; // 0=What's On, 1..7=apps, 8=All apps
-    in property <int> focused-hero-btn: -1;   // 0=primary, 1=from start, 2=more
+    in property <int> focused-hero-btn: -1;   // 0=primary, 1=from start
     in property <int> focused-card: -1;       // 0..3=up-next, 4=next-game/just-added
     property <bool> fifth-hovered: false;
     callback open-search();
@@ -212,12 +212,6 @@ export component PsHome inherits Rectangle {
                     label: "From start";
                     focused: root.focused-hero-btn == 1;
                     clicked => { Dash.play-item-from-start(0); }
-                }
-                PsPillButton {
-                    label: "⋯";
-                    round: true;
-                    focused: root.focused-hero-btn == 2;
-                    clicked => { TvUi.hud-open = true; }
                 }
             }
         }
