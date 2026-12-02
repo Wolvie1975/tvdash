@@ -1,0 +1,522 @@
+import { MoviePageState, TvUi } from "../state.slint";
+import { PsTheme } from "theme.slint";
+import { PsPillButton } from "buttons.slint";
+import { PsSegmented } from "controls.slint";
+
+component PsChip inherits Rectangle {
+    in property <string> label: "";
+    width: txt.preferred-width + 32px * TvUi.u;
+    height: 36px * TvUi.u;
+    border-radius: 18px * TvUi.u;
+    background: PsTheme.glass;
+
+    txt := Text {
+        text: root.label;
+        font-family: PsTheme.font;
+        font-size: 18px * TvUi.u;
+        font-weight: 500;
+        color: PsTheme.sub;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// PS5 Movie page (§2, Concept E · Poster hub).
+export component PsMovie inherits Rectangle {
+    in property <int> focused-idx: -1;
+
+    property <bool> has-extras: MoviePageState.extras.length > 0;
+    property <bool> is-extras: MoviePageState.tab == "extras" && root.has-extras;
+    property <int> col-idx: 1
+        + (MoviePageState.show-from-start ? 1 : 0)
+        + (MoviePageState.has-trailer ? 1 : 0);
+    property <int> sw-idx: root.col-idx + (MoviePageState.in-collection ? 1 : 0);
+    property <int> grid-base: root.sw-idx + (root.has-extras ? 2 : 1);
+
+    property <int> grid-rows: root.is-extras
+        ? Math.ceil(MoviePageState.extras.length / 5)
+        : Math.ceil(MoviePageState.cast.length / 8);
+    property <length> grid-row-h: root.is-extras ? 262px * TvUi.u : 300px * TvUi.u;
+
+    // Fallback tint glow when no backdrop
+    if !MoviePageState.has-backdrop: Rectangle {
+        x: -200px * TvUi.u;
+        y: -200px * TvUi.u;
+        width: 1100px * TvUi.u;
+        height: 900px * TvUi.u;
+        border-radius: 550px * TvUi.u;
+        background: MoviePageState.tint.with-alpha(0.28);
+    }
+
+    Flickable {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        content-y: -TvUi.show-scroll * TvUi.u;
+        content-height: Math.max(parent.height, 846px * TvUi.u + root.grid-rows * root.grid-row-h + 140px * TvUi.u);
+        animate content-y { duration: 200ms; easing: ease-out; }
+
+        // ── Poster (x96, y150, 380x570, r22) ─────────────────────────────────
+        Rectangle {
+            x: 96px * TvUi.u;
+            y: 150px * TvUi.u;
+            width: 380px * TvUi.u;
+            height: 570px * TvUi.u;
+            border-radius: 22px * TvUi.u;
+            background: PsTheme.card;
+            border-width: 1px;
+            border-color: PsTheme.card-border;
+            clip: true;
+
+            if MoviePageState.has-poster || MoviePageState.has-backdrop: Image {
+                source: MoviePageState.has-poster ? MoviePageState.poster : MoviePageState.backdrop;
+                width: parent.width;
+                height: parent.height;
+                image-fit: cover;
+            }
+            if !MoviePageState.has-poster && !MoviePageState.has-backdrop: Text {
+                text: MoviePageState.title;
+                font-family: PsTheme.font;
+                font-size: 28px * TvUi.u;
+                font-weight: 700;
+                color: PsTheme.muted;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+            if MoviePageState.progress > 0.0: Rectangle {
+                x: 0;
+                y: parent.height - 8px * TvUi.u;
+                width: parent.width;
+                height: 8px * TvUi.u;
+                background: #FFFFFF24;
+                Rectangle {
+                    x: 0;
+                    width: parent.width * Math.clamp(MoviePageState.progress, 0.0, 1.0);
+                    height: parent.height;
+                    background: PsTheme.accent;
+                }
+            }
+        }
+
+        // ── Text column (x532, y150, w1292) ──────────────────────────────────
+        VerticalLayout {
+            x: 532px * TvUi.u;
+            y: 150px * TvUi.u;
+            width: 1292px * TvUi.u;
+            height: self.preferred-height;
+            alignment: start;
+            spacing: 0;
+
+            Text {
+                text: MoviePageState.kicker;
+                font-family: PsTheme.font;
+                font-size: 20px * TvUi.u;
+                font-weight: 600;
+                color: PsTheme.accent;
+                letter-spacing: 1.4px;
+            }
+
+            Rectangle { height: 8px * TvUi.u; }
+
+            Text {
+                text: MoviePageState.title;
+                font-family: PsTheme.font;
+                font-size: 80px * TvUi.u;
+                font-weight: 600;
+                color: PsTheme.text;
+                letter-spacing: -2px;
+                overflow: elide;
+            }
+
+            if MoviePageState.tech-chips.length > 0: Rectangle { height: 18px * TvUi.u; }
+            if MoviePageState.tech-chips.length > 0: HorizontalLayout {
+                alignment: start;
+                spacing: 10px * TvUi.u;
+                for chip in MoviePageState.tech-chips: PsChip { label: chip; }
+            }
+
+            if MoviePageState.summary != "": Rectangle { height: 20px * TvUi.u; }
+            if MoviePageState.summary != "": Text {
+                width: 900px * TvUi.u;
+                height: 96px * TvUi.u;
+                text: MoviePageState.summary;
+                font-family: PsTheme.font;
+                font-size: 22px * TvUi.u;
+                color: PsTheme.sub;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+
+            Rectangle { height: 26px * TvUi.u; }
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 16px * TvUi.u;
+                PsPillButton {
+                    label: "▶  " + (MoviePageState.play-label != "" ? MoviePageState.play-label : "Play");
+                    primary: true;
+                    focused: root.focused-idx == 0;
+                    clicked => { MoviePageState.play(); }
+                }
+                if MoviePageState.show-from-start: PsPillButton {
+                    label: "From start";
+                    focused: root.focused-idx == 1;
+                    clicked => { MoviePageState.play-from-start(); }
+                }
+                if MoviePageState.has-trailer: PsPillButton {
+                    label: "▶  Trailer";
+                    focused: root.focused-idx == (MoviePageState.show-from-start ? 2 : 1);
+                    clicked => { MoviePageState.play-trailer(); }
+                }
+                if MoviePageState.play-meta != "": Text {
+                    text: MoviePageState.play-meta;
+                    font-family: PsTheme.font;
+                    font-size: 20px * TvUi.u;
+                    color: PsTheme.sub;
+                    vertical-alignment: center;
+                }
+            }
+
+            if MoviePageState.in-collection: Rectangle { height: 26px * TvUi.u; }
+            if MoviePageState.in-collection: Rectangle {
+                property <bool> is-foc: root.focused-idx == root.col-idx;
+                width: col-row.preferred-width + 44px * TvUi.u;
+                height: 64px * TvUi.u;
+                border-radius: 32px * TvUi.u;
+                background: ta-col.has-hover ? #050608E0 : #050608B8;
+                border-width: self.is-foc ? 4px * TvUi.u : (ta-col.has-hover ? 2.5px * TvUi.u : 1px);
+                border-color: (self.is-foc || ta-col.has-hover) ? PsTheme.highlight : PsTheme.card-border;
+
+                col-row := HorizontalLayout {
+                    x: 16px * TvUi.u;
+                    y: 0;
+                    width: self.preferred-width;
+                    height: parent.height;
+                    alignment: center;
+                    spacing: 14px * TvUi.u;
+
+                    Rectangle {
+                        width: 40px * TvUi.u;
+                        height: 40px * TvUi.u;
+                        if MoviePageState.col-ring-unlit != "": Path {
+                            width: parent.width;
+                            height: parent.height;
+                            viewbox-width: 72;
+                            viewbox-height: 72;
+                            fill: transparent;
+                            stroke: #FFFFFF38;
+                            stroke-width: 5px * TvUi.u;
+                            commands: MoviePageState.col-ring-unlit;
+                        }
+                        if MoviePageState.col-ring-lit != "": Path {
+                            width: parent.width;
+                            height: parent.height;
+                            viewbox-width: 72;
+                            viewbox-height: 72;
+                            fill: transparent;
+                            stroke: PsTheme.accent;
+                            stroke-width: 5px * TvUi.u;
+                            commands: MoviePageState.col-ring-lit;
+                        }
+                    }
+
+                    Text {
+                        text: MoviePageState.collection-title + (MoviePageState.collection-position != "" ? (" · " + MoviePageState.collection-position) : "");
+                        font-family: PsTheme.font;
+                        font-size: 20px * TvUi.u;
+                        font-weight: 600;
+                        color: PsTheme.text;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: MoviePageState.collection-watched + " of " + MoviePageState.collection-total + " watched";
+                        font-family: PsTheme.font;
+                        font-size: 18px * TvUi.u;
+                        color: PsTheme.muted;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "›";
+                        font-family: PsTheme.font;
+                        font-size: 24px * TvUi.u;
+                        color: PsTheme.sub;
+                        vertical-alignment: center;
+                    }
+                }
+
+                ta-col := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { MoviePageState.open-collection(); }
+                }
+            }
+        }
+
+        // ── Switch row (x96, y770) ───────────────────────────────────────────
+        HorizontalLayout {
+            x: 96px * TvUi.u;
+            y: 770px * TvUi.u;
+            width: parent.width - 192px * TvUi.u;
+            height: 54px * TvUi.u;
+            alignment: start;
+            spacing: 24px * TvUi.u;
+
+            PsSegmented {
+                options: root.has-extras
+                    ? ["Cast & crew · " + MoviePageState.cast-count, "Extras · " + MoviePageState.extras.length]
+                    : ["Cast & crew · " + MoviePageState.cast-count];
+                current: root.is-extras ? 1 : 0;
+                focused-idx: root.focused-idx == root.sw-idx ? 0 : (root.has-extras && root.focused-idx == root.sw-idx + 1 ? 1 : -1);
+                selected(idx) => {
+                    MoviePageState.set-tab(idx == 1 && root.has-extras ? "extras" : "cast");
+                }
+            }
+
+            if !root.is-extras && MoviePageState.crew.length > 0: HorizontalLayout {
+                alignment: start;
+                spacing: 0;
+                for p[i] in MoviePageState.crew: Text {
+                    text: (i > 0 ? " · " : "") + p.role + " " + p.name;
+                    font-family: PsTheme.font;
+                    font-size: 18px * TvUi.u;
+                    color: PsTheme.muted;
+                    vertical-alignment: center;
+                }
+            }
+
+            if root.is-extras: Text {
+                text: MoviePageState.extras.length + " extras · trailers first · OK plays in mpv";
+                font-family: PsTheme.font;
+                font-size: 18px * TvUi.u;
+                color: PsTheme.muted;
+                vertical-alignment: center;
+            }
+        }
+
+        // ── Cast grid (8 across, 200x200 r20, gap 22x32) ─────────────────────
+        if !root.is-extras: Rectangle {
+            x: 96px * TvUi.u;
+            y: 846px * TvUi.u;
+            width: parent.width - 192px * TvUi.u;
+            height: root.grid-rows * 300px * TvUi.u;
+
+            for p[i] in MoviePageState.cast: Rectangle {
+                property <int> gx: Math.mod(i, 8);
+                property <int> gy: Math.floor(i / 8);
+                property <bool> is-foc: root.focused-idx == root.grid-base + i;
+
+                x: self.gx * 222px * TvUi.u;
+                y: self.gy * 300px * TvUi.u;
+                width: 200px * TvUi.u;
+                height: 274px * TvUi.u;
+
+                if self.is-foc || ta-cast.has-hover: Rectangle {
+                    x: -5px * TvUi.u;
+                    y: -5px * TvUi.u;
+                    width: 210px * TvUi.u;
+                    height: 210px * TvUi.u;
+                    border-radius: 25px * TvUi.u;
+                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
+                    border-color: PsTheme.highlight;
+                }
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: 200px * TvUi.u;
+                    height: 200px * TvUi.u;
+                    border-radius: 20px * TvUi.u;
+                    background: p.has-photo ? PsTheme.card : p.tint;
+                    border-width: 1px;
+                    border-color: PsTheme.card-border;
+                    clip: true;
+
+                    if p.has-photo: Image {
+                        source: p.photo;
+                        width: parent.width;
+                        height: parent.height;
+                        image-fit: cover;
+                    }
+                    if !p.has-photo: Text {
+                        text: p.initials;
+                        font-family: PsTheme.font;
+                        font-size: 50px * TvUi.u;
+                        font-weight: 300;
+                        color: PsTheme.text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Text {
+                    x: 0;
+                    y: 210px * TvUi.u;
+                    width: 200px * TvUi.u;
+                    text: p.name;
+                    font-family: PsTheme.font;
+                    font-size: 20px * TvUi.u;
+                    font-weight: 600;
+                    color: (parent.is-foc || ta-cast.has-hover) ? PsTheme.text : PsTheme.sub;
+                    overflow: elide;
+                }
+                Text {
+                    x: 0;
+                    y: 238px * TvUi.u;
+                    width: 200px * TvUi.u;
+                    text: p.role;
+                    font-family: PsTheme.font;
+                    font-size: 16px * TvUi.u;
+                    color: PsTheme.muted;
+                    overflow: elide;
+                }
+
+                ta-cast := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { MoviePageState.search-person(p.name); }
+                }
+            }
+        }
+
+        // ── Extras grid (5 across, 328x184 r20, gap 22) ──────────────────────
+        if root.is-extras: Rectangle {
+            x: 96px * TvUi.u;
+            y: 846px * TvUi.u;
+            width: parent.width - 192px * TvUi.u;
+            height: root.grid-rows * 262px * TvUi.u;
+
+            for ex[i] in MoviePageState.extras: Rectangle {
+                property <int> gx: Math.mod(i, 5);
+                property <int> gy: Math.floor(i / 5);
+                property <bool> is-foc: root.focused-idx == root.grid-base + i;
+
+                x: self.gx * 350px * TvUi.u;
+                y: self.gy * 262px * TvUi.u;
+                width: 328px * TvUi.u;
+                height: 244px * TvUi.u;
+
+                if self.is-foc || ta-ex.has-hover: Rectangle {
+                    x: -5px * TvUi.u;
+                    y: -5px * TvUi.u;
+                    width: 338px * TvUi.u;
+                    height: 194px * TvUi.u;
+                    border-radius: 25px * TvUi.u;
+                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
+                    border-color: PsTheme.highlight;
+                }
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: 328px * TvUi.u;
+                    height: 184px * TvUi.u;
+                    border-radius: 20px * TvUi.u;
+                    background: PsTheme.card;
+                    border-width: 1px;
+                    border-color: PsTheme.card-border;
+                    clip: true;
+
+                    Image {
+                        source: ex.thumb;
+                        width: parent.width;
+                        height: parent.height;
+                        image-fit: cover;
+                    }
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        background: PsTheme.scrim-bottom;
+                    }
+                    Rectangle {
+                        x: 12px * TvUi.u;
+                        y: 12px * TvUi.u;
+                        width: k-txt.preferred-width + 20px * TvUi.u;
+                        height: 26px * TvUi.u;
+                        border-radius: 13px * TvUi.u;
+                        background: ex.is-trailer ? PsTheme.accent : #050608CC;
+                        k-txt := Text {
+                            text: ex.kind;
+                            font-family: PsTheme.font;
+                            font-size: 12px * TvUi.u;
+                            font-weight: 800;
+                            color: ex.is-trailer ? PsTheme.on-accent : PsTheme.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    if ex.duration != "": Rectangle {
+                        x: parent.width - d-txt.preferred-width - 28px * TvUi.u;
+                        y: parent.height - 36px * TvUi.u;
+                        width: d-txt.preferred-width + 16px * TvUi.u;
+                        height: 24px * TvUi.u;
+                        border-radius: 12px * TvUi.u;
+                        background: #050608CC;
+                        d-txt := Text {
+                            text: ex.duration;
+                            font-family: PsTheme.font;
+                            font-size: 12px * TvUi.u;
+                            font-weight: 600;
+                            color: PsTheme.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Rectangle {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        width: 48px * TvUi.u;
+                        height: 48px * TvUi.u;
+                        border-radius: 24px * TvUi.u;
+                        background: #050608B8;
+                        border-width: 1px;
+                        border-color: #E8EAED40;
+                        Text {
+                            text: "▶";
+                            font-family: PsTheme.font;
+                            font-size: 18px * TvUi.u;
+                            color: PsTheme.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                Text {
+                    x: 0;
+                    y: 194px * TvUi.u;
+                    width: 328px * TvUi.u;
+                    text: ex.title;
+                    font-family: PsTheme.font;
+                    font-size: 20px * TvUi.u;
+                    font-weight: 600;
+                    color: (parent.is-foc || ta-ex.has-hover) ? PsTheme.text : PsTheme.sub;
+                    overflow: elide;
+                }
+                Text {
+                    x: 0;
+                    y: 220px * TvUi.u;
+                    width: 328px * TvUi.u;
+                    text: ex.kind;
+                    font-family: PsTheme.font;
+                    font-size: 16px * TvUi.u;
+                    color: PsTheme.muted;
+                    overflow: elide;
+                }
+
+                ta-ex := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { MoviePageState.play-extra(ex.key); }
+                }
+            }
+        }
+    }
+
+    // Bottom fade
+    Rectangle {
+        x: 0;
+        y: parent.height - 140px * TvUi.u;
+        width: parent.width;
+        height: 140px * TvUi.u;
+        background: PsTheme.bottom-fade;
+    }
+}

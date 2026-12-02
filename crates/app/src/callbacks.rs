@@ -665,10 +665,6 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     let (weak, s) = (laptop.as_weak(), send.clone());
     lib.on_open_movie(move |key| {
         if let Some(l) = weak.upgrade() {
-            if l.global::<Display>().get_dashboard_ui() == "ps5" {
-                s(Command::PlayRatingKey { rating_key: key.to_string(), resume: true });
-                return;
-            }
             bridge::movie::reset_loading(&l, &key);
             crate::tv_nav::push_movie(&l);
         }
@@ -850,9 +846,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     let (weak, s) = (laptop.as_weak(), send.clone());
     cp.on_play_item(move |key, resume| {
         if let Some(l) = weak.upgrade() {
-            if l.global::<crate::TvUi>().get_layout_tv()
-                && l.global::<Display>().get_dashboard_ui() != "ps5"
-            {
+            if l.global::<crate::TvUi>().get_layout_tv() {
                 l.global::<Library>().invoke_open_movie(key);
                 return;
             }
@@ -950,6 +944,20 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     lib.on_select(move |section, i| {
         if let Some(l) = weak.upgrade() {
             bridge::select(&l, &section, i as usize);
+            if l.global::<Display>().get_dashboard_ui() == "ps5" {
+                let lib = l.global::<Library>();
+                let show_key = lib.get_detail().show_key;
+                if !show_key.is_empty() {
+                    lib.invoke_close_detail();
+                    lib.invoke_open_show(show_key);
+                } else if let Some(item) = bridge::selected()
+                    && item.kind == tvdash_core::models::MediaKind::Movie
+                    && item.source == tvdash_core::models::SourceKind::Plex
+                {
+                    lib.invoke_close_detail();
+                    lib.invoke_open_movie(item.id.into());
+                }
+            }
         }
     });
 
@@ -1187,7 +1195,6 @@ fn wire_watch(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     w.on_select(move |key| {
         if let Some(l) = weak.upgrade() {
             if l.global::<crate::TvUi>().get_layout_tv()
-                && l.global::<Display>().get_dashboard_ui() != "ps5"
                 && let Some(hit) = watch_ui::hit(&key)
                 && let Some(item) = hit.library
                 && item.kind == tvdash_core::models::MediaKind::Movie

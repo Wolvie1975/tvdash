@@ -1,78 +1,126 @@
-import { TvUi } from "../state.slint";
+import { HomeState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { PsTheme } from "theme.slint";
 
-// PS5 Startup animation overlay (§10):
-// Logo (0 -> 2.0s): black, wordmark (tv 300 + dash 800 in accent, 150px) fades 0->1 (0.5s), scales 0.96->1 (0.75s).
-// Hold: 340x5 track with 30% shimmer sliding across every 1.0s.
-// Reveal (2.125s): logo moves toward header (-760, -470) scaling to 0.35 and fading out.
+export struct Ps5TileIntro {
+    dx: float,
+    opacity: float,
+}
+
+export global Ps5Intro {
+    in property <float> line-x: 960.0;
+    in property <float> line-y: 539.0;
+    in property <float> line-w: 0.0;
+    in property <float> line-h: 2.0;
+    in property <float> line-r: 1.0;
+    in property <float> line-opacity: 1.0;
+    in property <float> center-weight: 1.0;
+    in property <float> art: 0.0;
+    in property <float> glow: 0.0;
+    in property <float> word-opacity: 0.0;
+    in property <float> word-dy: 16.0;
+    in property <float> backdrop: 0.0;
+    in property <float> tile0: 0.0;
+    in property <[Ps5TileIntro]> tiles: [
+        { dx: 0.0, opacity: 1.0 },
+        { dx: 0.0, opacity: 1.0 },
+        { dx: 0.0, opacity: 1.0 },
+        { dx: 0.0, opacity: 1.0 },
+        { dx: 0.0, opacity: 1.0 },
+        { dx: 0.0, opacity: 1.0 },
+        { dx: 0.0, opacity: 1.0 },
+        { dx: 0.0, opacity: 1.0 },
+    ];
+    in property <float> header: 0.0;
+    in property <float> hero: 0.0;
+    in property <float> hero-dy: 12.0;
+    in property <float> cards: 0.0;
+    in property <float> cards-dy: 16.0;
+    in property <float> focus: 0.0;
+}
+
+// PS5 Startup animation overlay (§10: D · Line to tile).
+// Driven frame-by-frame by `ps5/intro_frame.rs` via `Ps5Intro`.
 export component PsIntro inherits Rectangle {
-    property <bool> is-idle: Intro.stage == IntroStage.idle;
-    property <bool> is-logo: Intro.stage == IntroStage.logo;
-    property <bool> is-hold: Intro.stage == IntroStage.hold;
-    property <bool> is-reveal: Intro.stage == IntroStage.reveal || Intro.stage == IntroStage.done;
-
     visible: Intro.stage != IntroStage.done;
-    background: self.is-reveal ? transparent : #000000;
-    animate background { duration: Intro.instant ? 0ms : 750ms; easing: ease-out; }
+    background: transparent;
 
-    // Soft accent glow behind logo
+    // Black backdrop fading out as Home's backdrop reveals
     Rectangle {
-        x: (parent.width - 700px * TvUi.u) / 2;
-        y: (parent.height - 340px * TvUi.u) / 2;
-        width: 700px * TvUi.u;
-        height: 340px * TvUi.u;
-        border-radius: 170px * TvUi.u;
-        background: #5B9DFF18;
-        opacity: root.is-logo || root.is-hold ? 1.0 : 0.0;
-        animate opacity { duration: Intro.instant ? 0ms : 500ms; easing: ease-out; }
+        width: parent.width;
+        height: parent.height;
+        background: #000000;
+        opacity: 1.0 - Ps5Intro.backdrop;
     }
 
-    // Wordmark
+    // Radial glow strip (1920 x 320 at y380, no drop-shadow)
+    Rectangle {
+        x: 0;
+        y: 380px * TvUi.u;
+        width: parent.width;
+        height: 320px * TvUi.u;
+        background: @radial-gradient(circle, PsTheme.accent.with-alpha(0.18) 0%, transparent 70%);
+        opacity: Ps5Intro.glow;
+    }
+
+    // Wordmark (tv 300 + dash 800, 140px, -4 tracking, top 380)
     HorizontalLayout {
-        x: root.is-reveal ? ((parent.width - self.preferred-width) / 2 - 760px * TvUi.u) : ((parent.width - self.preferred-width) / 2);
-        y: root.is-reveal ? ((parent.height - self.preferred-height) / 2 - 470px * TvUi.u) : ((parent.height - self.preferred-height) / 2);
-        transform-scale: root.is-idle ? 0.96 : root.is-reveal ? 0.35 : 1.0;
-        opacity: root.is-idle || root.is-reveal ? 0.0 : 1.0;
-        animate x, y { duration: Intro.instant ? 0ms : 750ms; easing: ease-out; }
-        animate transform-scale { duration: Intro.instant ? 0ms : 750ms; easing: ease-out; }
-        animate opacity { duration: Intro.instant ? 0ms : 500ms; easing: ease-out; }
+        x: (parent.width - self.preferred-width) / 2;
+        y: (380 + Ps5Intro.word-dy) * 1px * TvUi.u;
+        width: self.preferred-width;
+        height: self.preferred-height;
+        opacity: Ps5Intro.word-opacity;
 
         Text {
             text: "tv";
             font-family: PsTheme.font;
-            font-size: 150px * TvUi.u;
+            font-size: 140px * TvUi.u;
             font-weight: 300;
+            letter-spacing: -4px;
             color: PsTheme.text;
         }
         Text {
             text: "dash";
             font-family: PsTheme.font;
-            font-size: 150px * TvUi.u;
+            font-size: 140px * TvUi.u;
             font-weight: 800;
+            letter-spacing: -4px;
             color: PsTheme.accent;
         }
     }
 
-    // Hold shimmer track (340 x 5)
+    // Line -> square -> What's On tile
     Rectangle {
-        x: (parent.width - 340px * TvUi.u) / 2;
-        y: (parent.height / 2) + 110px * TvUi.u;
-        width: 340px * TvUi.u;
-        height: 5px * TvUi.u;
-        border-radius: 2.5px * TvUi.u;
-        background: #E8EAED20;
-        opacity: root.is-hold ? 1.0 : 0.0;
+        x: Ps5Intro.line-x * 1px * TvUi.u + (parent.width - 1920px * TvUi.u) / 2 * Ps5Intro.center-weight;
+        y: Ps5Intro.line-y * 1px * TvUi.u + (parent.height - 1080px * TvUi.u) / 2 * Ps5Intro.center-weight;
+        width: Ps5Intro.line-w * 1px * TvUi.u;
+        height: Ps5Intro.line-h * 1px * TvUi.u;
+        border-radius: Ps5Intro.line-r * 1px * TvUi.u;
+        background: PsTheme.accent;
+        opacity: Ps5Intro.line-opacity;
         clip: true;
 
+        // Art layer matching What's On tile
         Rectangle {
-            x: root.is-hold ? 238px * TvUi.u : -102px * TvUi.u;
-            y: 0;
-            width: 102px * TvUi.u;
+            width: parent.width;
             height: parent.height;
-            border-radius: 2.5px * TvUi.u;
-            background: PsTheme.accent;
-            animate x { duration: 1000ms; easing: ease-in-out; }
+            opacity: Ps5Intro.art;
+            background: HomeState.whats-on.has-item && HomeState.whats-on.is-app
+                ? HomeState.whats-on.app-color
+                : (HomeState.whats-on.has-item ? PsTheme.card : PsTheme.glass);
+
+            if HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art: Image {
+                source: HomeState.whats-on.art;
+                width: parent.width;
+                height: parent.height;
+                image-fit: cover;
+            }
+            if HomeState.whats-on.has-item && HomeState.whats-on.is-app && HomeState.whats-on.app-has-logo: Image {
+                source: HomeState.whats-on.app-logo;
+                width: parent.width * 0.7;
+                height: parent.height * 0.6;
+                image-fit: contain;
+            }
         }
     }
 

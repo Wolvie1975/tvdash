@@ -1,5 +1,13 @@
 # tvdash Changelog
 
+## Unreleased
+- **PS5 Movie page (`ui/ps5/movie.slint`, `shell.slint`, `tv_nav.rs`, `callbacks.rs`, `bridge/movie.rs`):**
+  - Added `PsMovie` (Concept E · Poster hub): 2:3 poster with progress bar, kicker/title/chips/3-line summary on the backdrop, Play · From start · Trailer + `play-meta`, collection ring pill, and `Cast & crew` (8 across) / `Extras` (5 across) switch with vertical scrolling. Removed the four PS5 exceptions so OK on a movie in Library, Browse all, Collections, Search, and Watching now opens the Movie page.
+- **PS5 Show page (`ui/ps5/show.slint`, `tv_nav.rs`):**
+  - Redrew `PsShow` in the Library look: **Hub** (translucent glass hero, Seasons/Extras switch, 6-across season squares with `All N seasons` picker, cue pill) and **Episodes** (glass hero following `focused-episode`, season switch, 6-across landscape episode cards with `UP NEXT`, watched ticks, progress, and Continue to Season N card).
+- **PS5 UI polish (`ui/ps5/`):**
+  - Reactivated `ui-ps5` in default builds, added yellow (`PsTheme.highlight`) focus/hover highlights across Home, Apps, Collections, Collection detail, Library, Sports, Movie, and Show, fixed progress bar left-alignment, and put `Movies` before `TV Series` in Library.
+
 ## v1.5.1 — 2026-12-01
 - **First-run setup is off for now (`src/setup/mod.rs` `ENABLED`):**
   - Fresh installs go straight to the dashboard, and **Run setup again** is gone from Settings › Display in **Classic**, **Blades**, **Orbit** and **PS5**. The design is being reworked in `docs/new concepts/first-run-setup/`; `tvdash --setup` still opens it for a look.

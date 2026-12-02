@@ -37,6 +37,9 @@ export component PsSports inherits Rectangle {
         current: TvUi.sports-tab == "scoreboard" ? 1 : 0;
         selected(idx) => {
             TvUi.sports-tab = idx == 1 ? "scoreboard" : "competitions";
+            if idx == 1 && Scoreboard.groups.length == 0 && !Scoreboard.loading && Scoreboard.error == "" {
+                Scoreboard.load(Scoreboard.day, Scoreboard.show, Scoreboard.final-only);
+            }
         }
     }
 
@@ -141,12 +144,17 @@ export component PsSports inherits Rectangle {
                 x: 96px * TvUi.u;
                 y: 12px * TvUi.u;
                 width: 1728px * TvUi.u;
+                height: self.preferred-height;
+                alignment: start;
                 spacing: 32px * TvUi.u;
 
                 for grp in Scoreboard.groups: VerticalLayout {
+                    height: self.preferred-height;
+                    alignment: start;
                     spacing: 16px * TvUi.u;
 
                     HorizontalLayout {
+                        height: 34px * TvUi.u;
                         alignment: start;
                         spacing: 12px * TvUi.u;
                         if grp.is-live: Rectangle {
