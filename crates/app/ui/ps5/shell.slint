@@ -50,7 +50,7 @@ export component Ps5Shell inherits Rectangle {
         height: parent.height;
         image-fit: cover;
     }
-    if (TvUi.screen == "library" || TvUi.screen == "collections") && LibraryLanding.has-backdrop: Image {
+    if TvUi.screen == "library" && LibraryLanding.has-backdrop: Image {
         source: LibraryLanding.backdrop-show-b ? LibraryLanding.backdrop-b : LibraryLanding.backdrop-a;
         width: parent.width;
         height: parent.height;
@@ -169,11 +169,11 @@ export component Ps5Shell inherits Rectangle {
         background: PsTheme.bottom-fade;
     }
 
-    // 3. Header (y44, x96..1824, h56)
+    // 3. Header (y44, x96..right-96, h56)
     Rectangle {
         x: 96px * TvUi.u;
         y: 44px * TvUi.u;
-        width: 1728px * TvUi.u;
+        width: parent.width - 192px * TvUi.u;
         height: 56px * TvUi.u;
         opacity: root.revealed ? 1.0 : 0.0;
         animate opacity { duration: Intro.instant ? 0ms : 500ms; delay: Intro.instant ? 0ms : 250ms; easing: ease-out; }
@@ -182,7 +182,9 @@ export component Ps5Shell inherits Rectangle {
         HorizontalLayout {
             x: 0;
             y: 0;
+            width: self.preferred-width;
             height: parent.height;
+            alignment: center;
             spacing: 44px * TvUi.u;
 
             if root.is-subpage: PsPillButton {
@@ -237,28 +239,30 @@ export component Ps5Shell inherits Rectangle {
         HorizontalLayout {
             x: parent.width - self.preferred-width;
             y: 2px * TvUi.u;
+            width: self.preferred-width;
             height: 52px * TvUi.u;
+            alignment: center;
             spacing: 18px * TvUi.u;
 
             PsIconButton {
-                glyph: "⌕";
+                glyph: "search";
                 tooltip: "Search";
                 active: TvUi.screen == "search";
                 clicked => { TvUi.tab-clicked(6); }
             }
             PsIconButton {
-                glyph: "✦";
+                glyph: "screensaver";
                 tooltip: "Screensaver";
                 clicked => { Dash.open-screensaver(); }
             }
             PsIconButton {
-                glyph: "☾";
+                glyph: "sleep";
                 tooltip: SleepState.active ? ("Sleep · " + SleepState.label) : "Sleep · Off";
                 active: SleepState.active;
                 clicked => { SleepState.open-picker(); }
             }
             PsIconButton {
-                glyph: "◐";
+                glyph: "theme";
                 tooltip: "Theme";
                 clicked => {
                     Dash.set-theme(

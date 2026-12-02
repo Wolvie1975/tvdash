@@ -262,6 +262,7 @@ export component PsShow inherits Rectangle {
                     height: 5px * TvUi.u;
                     background: #FFFFFF28;
                     Rectangle {
+                        x: 0;
                         width: parent.width * Math.clamp(ep.progress, 0.0, 1.0);
                         height: parent.height;
                         background: PsTheme.accent;

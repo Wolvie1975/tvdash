@@ -937,19 +937,32 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             Rect { x: 548.0, y: 620.0, w: 72.0, h: 72.0 },  // 2: More
         ],
         Page::Apps => {
-            let n = laptop.global::<crate::AppsPage>().get_apps().row_count();
-            (0..n)
+            let apps_page = laptop.global::<crate::AppsPage>();
+            let n = apps_page.get_apps().row_count();
+            let has_last = apps_page.get_has_last_app();
+            let cols = if has_last { 5 } else { 6 };
+            let pitch = if has_last { 264.0 } else { 272.0 };
+            let mut rects: Vec<Rect> = (0..n)
                 .map(|i| {
-                    let col = (i % 6) as f32;
-                    let row = (i / 6) as f32;
+                    let col = (i % cols) as f32;
+                    let row = (i / cols) as f32;
                     Rect {
-                        x: 96.0 + col * 272.0,
+                        x: 96.0 + col * pitch,
                         y: 196.0 + row * 214.0,
                         w: 248.0,
                         h: 186.0,
                     }
                 })
-                .collect()
+                .collect();
+            if has_last {
+                rects.push(Rect {
+                    x: 1436.0,
+                    y: 196.0,
+                    w: 388.0,
+                    h: 240.0,
+                });
+            }
+            rects
         }
         Page::Library => {
             let mut rects = vec![
@@ -981,7 +994,7 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     let row = (i / 6) as f32;
                     Rect {
                         x: 96.0 + col * 292.0,
-                        y: 478.0 + row * 440.0,
+                        y: 196.0 + row * 440.0,
                         w: 248.0,
                         h: 416.0,
                     }
@@ -2338,8 +2351,8 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             if idx < 4 {
                 STATE.with_borrow_mut(|s| s.lib_scroll = 0.0);
                 tv.set_lib_scroll(0.0);
-                // Movies · TV Series in Orbit, Blades and Classic; PS5 keeps TV Series · Movies.
-                let movies_first = laptop.global::<Display>().get_dashboard_ui() != "ps5";
+                // Movies · TV Series in every UI.
+                let movies_first = true;
                 match idx {
                     0 => {
                         lib.invoke_set_browse_all(false);

@@ -12,15 +12,15 @@ export component PsRowTile inherits Rectangle {
     height: self.width;
     y: focused ? 0px : 42px * TvUi.u;
 
-    // Sibling focus ring behind the clipped tile
-    if root.focused: Rectangle {
+    // Sibling focus/hover ring behind the clipped tile
+    if root.focused || ta.has-hover: Rectangle {
         x: -9px * TvUi.u;
         y: -9px * TvUi.u;
         width: parent.width + 18px * TvUi.u;
         height: parent.height + 18px * TvUi.u;
-        border-radius: 31px * TvUi.u;
-        border-width: 4px * TvUi.u;
-        border-color: PsTheme.text;
+        border-radius: (root.focused ? 31px : 27px) * TvUi.u;
+        border-width: (root.focused ? 4px : 2.5px) * TvUi.u;
+        border-color: PsTheme.highlight;
         drop-shadow-blur: 60px;
         drop-shadow-offset-y: 24px;
         drop-shadow-color: #000000A6;
@@ -39,7 +39,7 @@ export component PsRowTile inherits Rectangle {
 
     animate width, y { duration: 160ms; easing: ease-out; }
 
-    TouchArea {
+    ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.activated(); }
     }

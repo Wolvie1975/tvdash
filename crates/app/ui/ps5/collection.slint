@@ -12,6 +12,8 @@ export component PsCollection inherits Rectangle {
         x: 96px * TvUi.u;
         y: 160px * TvUi.u;
         width: 760px * TvUi.u;
+        height: self.preferred-height;
+        alignment: start;
         spacing: 14px * TvUi.u;
 
         Text {
@@ -25,7 +27,7 @@ export component PsCollection inherits Rectangle {
         Text {
             text: CollectionPageState.title;
             font-family: PsTheme.font;
-            font-size: 80px * TvUi.u;
+            font-size: 76px * TvUi.u;
             font-weight: 600;
             color: PsTheme.text;
             wrap: word-wrap;
@@ -43,7 +45,7 @@ export component PsCollection inherits Rectangle {
             font-weight: 600;
             color: PsTheme.text;
         }
-        Text {
+        if CollectionPageState.summary != "": Text {
             height: 102px * TvUi.u;
             text: CollectionPageState.summary;
             font-family: PsTheme.font;
@@ -53,6 +55,7 @@ export component PsCollection inherits Rectangle {
             overflow: elide;
         }
         HorizontalLayout {
+            alignment: start;
             spacing: 16px * TvUi.u;
             if CollectionPageState.up-next-key != "": PsPillButton {
                 label: "▶  " + CollectionPageState.up-next-label;
@@ -88,6 +91,9 @@ export component PsCollection inherits Rectangle {
         HorizontalLayout {
             x: parent.width - self.preferred-width;
             y: 10px * TvUi.u;
+            width: self.preferred-width;
+            height: 34px * TvUi.u;
+            alignment: center;
             spacing: 12px * TvUi.u;
             Text {
                 text: "Hide watched";
@@ -121,13 +127,25 @@ export component PsCollection inherits Rectangle {
                 height: 360px * TvUi.u;
                 opacity: item.watched ? 0.7 : 1.0;
 
+                if self.is-foc || ta.has-hover: Rectangle {
+                    x: -5px * TvUi.u;
+                    y: -5px * TvUi.u;
+                    width: 220px * TvUi.u;
+                    height: 310px * TvUi.u;
+                    border-radius: 22px * TvUi.u;
+                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
+                    border-color: PsTheme.highlight;
+                }
+
                 Rectangle {
+                    x: 0;
+                    y: 0;
                     width: 210px * TvUi.u;
                     height: 300px * TvUi.u;
                     border-radius: 18px * TvUi.u;
                     background: PsTheme.card;
-                    border-width: parent.is-foc ? 4px * TvUi.u : 1px;
-                    border-color: parent.is-foc ? PsTheme.text : PsTheme.card-border;
+                    border-width: 1px;
+                    border-color: PsTheme.card-border;
                     clip: true;
 
                     if item.has-poster: Image {
@@ -136,18 +154,18 @@ export component PsCollection inherits Rectangle {
                         height: parent.height;
                         image-fit: cover;
                     }
-                    Rectangle {
+                    if item.year != "": Rectangle {
                         x: 10px * TvUi.u;
                         y: 10px * TvUi.u;
-                        width: 30px * TvUi.u;
-                        height: 30px * TvUi.u;
+                        width: yr-txt.preferred-width + 16px * TvUi.u;
+                        height: 26px * TvUi.u;
                         border-radius: 8px * TvUi.u;
                         background: #050608C0;
-                        Text {
-                            text: item.num;
+                        yr-txt := Text {
+                            text: item.year;
                             font-family: PsTheme.font;
                             font-size: 14px * TvUi.u;
-                            font-weight: 800;
+                            font-weight: 700;
                             color: PsTheme.text;
                             horizontal-alignment: center;
                             vertical-alignment: center;
@@ -172,7 +190,7 @@ export component PsCollection inherits Rectangle {
                     font-family: PsTheme.font;
                     font-size: 20px * TvUi.u;
                     font-weight: 600;
-                    color: PsTheme.text;
+                    color: (parent.is-foc || ta.has-hover) ? PsTheme.text : PsTheme.sub;
                     overflow: elide;
                 }
                 Text {
@@ -186,7 +204,7 @@ export component PsCollection inherits Rectangle {
                     overflow: elide;
                 }
 
-                TouchArea {
+                ta := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { CollectionPageState.play-item(item.rating-key, false); }
                 }
