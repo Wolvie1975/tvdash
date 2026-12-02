@@ -1,11 +1,15 @@
 # tvdash: where things stand
 
-Last updated 2026-12-02 (`v1.6.1` on `feature/ps5_work`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-02 (`v1.6.2` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
 
-- **`v1.6.1` (`feature/ps5_work`, PS5 Home spacing & Settings Quit) — version bumped, ready for release/RPM build:**
+- **`v1.6.2` (`development`, PS5 Library landing hero buttons) — committed, ready for Windows/RPM/DEB builds:**
+  - Fixed **Play**, **From start** (Movies), and **Show page** (TV Series) in the PS5 Library landing hero (`ui/ps5/library.slint`) to use `LibraryLanding.focus.rating-key`.
+  - Waiting on you: build/install on Windows, and build the `.rpm` / `.deb` on Fedora/Ubuntu (`docs/rpm-and-deb-packaging.md`).
+
+- **`v1.6.1` (`development`, PS5 Home spacing & Settings Quit) — committed:**
   - Added spacing after the PS5 Home What's On tile (`ui/ps5/home.slint`) and added **Quit tvdash** with two-click confirmation to the PS5 Settings left rail (`ui/ps5/settings.slint`), on top of `v1.6.0` (PS5 UI reactivation, `PsMovie`, `PsShow`, `Line-to-tile` intro, and Orbit/PS5 Home cleanup).
   - Waiting on you: build the release/RPM on Fedora (`cargo build --release -j 2`, `./packaging/rpm.sh`, `cp dist/tvdash-1.6.1-1.x86_64.rpm releases/`, `sudo dnf upgrade ./releases/tvdash-1.6.1-1.x86_64.rpm`), then merge to `development`.
 

@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## v1.6.2 — 2026-12-02
+- **PS5 Library landing hero buttons (`ui/ps5/library.slint`):**
+  - Fixed **Play**, **From start** (Movies), and **Show page** (TV Series) in the Library landing hero box by wiring them to `LibraryLanding.focus.rating-key` (`Library.play-key` / `Library.open-show`) instead of the empty `Library.detail`.
+
 ## v1.6.1 — 2026-12-02
 - **PS5 UI bug fixes (`ui/ps5/home.slint`, `ui/ps5/settings.slint`):**
   - Added spacing after the PS5 Home What's On tile so it doesn't crowd the first app tile to its right.

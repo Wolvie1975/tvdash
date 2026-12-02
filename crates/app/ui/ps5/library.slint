@@ -250,16 +250,22 @@ export component PsLibrary inherits Rectangle {
                         label: "▶  Play";
                         primary: true;
                         focused: root.focused-idx == 0;
-                        clicked => { Library.play-detail(false); }
+                        clicked => {
+                            if LibraryLanding.focus.rating-key != "" {
+                                Library.play-key(LibraryLanding.focus.rating-key, true);
+                            }
+                        }
                     }
                     PsPillButton {
                         label: Library.media-tab == "tv" ? "Show page" : "From start";
                         focused: root.focused-idx == 1;
                         clicked => {
-                            if Library.media-tab == "tv" {
-                                Library.open-show(Library.detail.show-key);
-                            } else {
-                                Library.play-detail(true);
+                            if LibraryLanding.focus.rating-key != "" {
+                                if Library.media-tab == "tv" {
+                                    Library.open-show(LibraryLanding.focus.rating-key);
+                                } else {
+                                    Library.play-key(LibraryLanding.focus.rating-key, false);
+                                }
                             }
                         }
                     }
