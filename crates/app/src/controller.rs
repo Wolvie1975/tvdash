@@ -137,6 +137,20 @@ impl Player {
         }
     }
 
+    async fn set_audio(&mut self, id: i64) -> Result<(), String> {
+        match self {
+            Self::Window(m) => m.set_audio(id).await.map_err(|e| e.to_string()),
+            Self::InWindow(e) => e.set_audio(id).map_err(|e| e.to_string()),
+        }
+    }
+
+    async fn set_sub(&mut self, id: i64) -> Result<(), String> {
+        match self {
+            Self::Window(m) => m.set_sub(id).await.map_err(|e| e.to_string()),
+            Self::InWindow(e) => e.set_sub(id).map_err(|e| e.to_string()),
+        }
+    }
+
     async fn add_volume(&mut self, delta: i64) -> Result<(), String> {
         match self {
             Self::Window(m) => m.add_volume(delta).await.map_err(|e| e.to_string()),
@@ -709,6 +723,20 @@ impl Controller {
                     && let Err(e) = p.player.cycle_sub().await
                 {
                     warn!(error = %e, "mpv cycle sub failed");
+                }
+            }
+            Command::SetAudioTrack(id) => {
+                if let Some(p) = self.playback.as_mut()
+                    && let Err(e) = p.player.set_audio(id).await
+                {
+                    warn!(error = %e, "mpv set audio failed");
+                }
+            }
+            Command::SetSubTrack(id) => {
+                if let Some(p) = self.playback.as_mut()
+                    && let Err(e) = p.player.set_sub(id).await
+                {
+                    warn!(error = %e, "mpv set sub failed");
                 }
             }
             Command::VolumeDelta(delta) => {
@@ -3172,6 +3200,21 @@ impl Controller {
                 let _ = p.reporter.send((p.status.position_ms, state));
                 // Paused: keep the overlay up. Resumed: hide it after 5 s.
                 overlay = Some(if paused { None } else { Some(5000) });
+            }
+            Some(MpvEvent::Tracks { audio, sub }) => {
+                let map = |xs: Vec<tvdash_player::mpv::TrackInfo>| -> Vec<tvdash_core::events::TrackInfo> {
+                    xs.into_iter()
+                        .map(|t| tvdash_core::events::TrackInfo {
+                            id: t.id,
+                            label: t.label,
+                            selected: t.selected,
+                        })
+                        .collect()
+                };
+                let _ = self.events.send(AppEvent::Tracks {
+                    audio: map(audio),
+                    sub: map(sub),
+                });
             }
             Some(MpvEvent::Ended { reason }) => {
                 info!(reason, "mpv playback ended");

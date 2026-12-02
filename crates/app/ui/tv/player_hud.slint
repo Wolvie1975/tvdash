@@ -1,5 +1,5 @@
 import { Theme } from "../theme.slint";
-import { Dash, SleepState, TvUi } from "../state.slint";
+import { Dash, SleepState, TrackOption, TvUi } from "../state.slint";
 import { IconTile } from "tile.slint";
 
 export component TvPlayerHud inherits Rectangle {
@@ -9,11 +9,12 @@ export component TvPlayerHud inherits Rectangle {
 
     property <bool> scrubbing: false;
     property <float> scrub-frac: 0.0;
+    property <string> track-menu: ""; // "" | "sub" | "audio"
 
-    // Auto-hide after 3.5 s (paused while scrubbing)
+    // Auto-hide after 3.5 s (paused while scrubbing or picking a track)
     Timer {
         interval: 3.5s;
-        running: TvUi.hud-open && !root.scrubbing;
+        running: TvUi.hud-open && !root.scrubbing && root.track-menu == "";
         triggered => { TvUi.hud-open = false; }
     }
 
@@ -24,7 +25,7 @@ export component TvPlayerHud inherits Rectangle {
         width: 1728px * TvUi.u;
         height: 266px * TvUi.u;
         border-radius: 6px;
-        background: #0B0D10E0;
+        background: #0B0D10F5;
         border-width: 1px;
         border-color: Theme.border;
 
@@ -185,9 +186,9 @@ export component TvPlayerHud inherits Rectangle {
             base-height: 108px * TvUi.u;
             fill: Theme.surface-raised;
             icon: "sub";
-            label: "Subtitles";
-            focused: TvUi.focused-tile == 5;
-            activated => { Dash.transport("sub"); }
+            label: Dash.current-sub != "" ? ("Sub: " + Dash.current-sub) : "Subtitles";
+            focused: TvUi.focused-tile == 5 || root.track-menu == "sub";
+            activated => { root.track-menu = root.track-menu == "sub" ? "" : "sub"; }
             hovered => { TvUi.focused-tile = 5; }
         }
 
@@ -198,9 +199,9 @@ export component TvPlayerHud inherits Rectangle {
             base-height: 108px * TvUi.u;
             fill: Theme.surface-raised;
             icon: "audio";
-            label: "Audio";
-            focused: TvUi.focused-tile == 6;
-            activated => { Dash.transport("audio"); }
+            label: Dash.current-audio != "" ? ("Audio: " + Dash.current-audio) : "Audio";
+            focused: TvUi.focused-tile == 6 || root.track-menu == "audio";
+            activated => { root.track-menu = root.track-menu == "audio" ? "" : "audio"; }
             hovered => { TvUi.focused-tile = 6; }
         }
 
@@ -241,6 +242,93 @@ export component TvPlayerHud inherits Rectangle {
             focused: TvUi.focused-tile == 9;
             activated => { Dash.transport("restart"); }
             hovered => { TvUi.focused-tile = 9; }
+        }
+    }
+
+    // Track picker popover (Subtitles / Audio)
+    if root.track-menu != "": Rectangle {
+        property <[TrackOption]> tracks: root.track-menu == "sub" ? Dash.sub-tracks : Dash.audio-tracks;
+        property <length> anchor-x: (parent.width - 1728px * TvUi.u) / 2 + (root.track-menu == "sub" ? 680px : 852px) * TvUi.u;
+        x: clamp(self.anchor-x, 32px * TvUi.u, parent.width - self.width - 32px * TvUi.u);
+        y: parent.height - 332px * TvUi.u - self.height;
+        width: 340px * TvUi.u;
+        height: Math.min(pop-col.preferred-height + 24px * TvUi.u, 420px * TvUi.u);
+        border-radius: 12px * TvUi.u;
+        background: #0B0D10F5;
+        border-width: 1px;
+        border-color: Theme.border;
+        clip: true;
+
+        Flickable {
+            width: parent.width;
+            height: parent.height;
+            content-height: pop-col.preferred-height + 24px * TvUi.u;
+
+            pop-col := VerticalLayout {
+                x: 12px * TvUi.u;
+                y: 12px * TvUi.u;
+                width: parent.width - 24px * TvUi.u;
+                height: self.preferred-height;
+                spacing: 4px * TvUi.u;
+
+                Text {
+                    text: root.track-menu == "sub" ? "SUBTITLES" : "AUDIO";
+                    font-size: 13px * TvUi.u;
+                    font-weight: 700;
+                    letter-spacing: 1.2px;
+                    color: Theme.accent;
+                }
+
+                if tracks.length == 0: Text {
+                    height: 36px * TvUi.u;
+                    text: "No tracks available";
+                    font-size: 16px * TvUi.u;
+                    color: #A0A6AF;
+                    vertical-alignment: center;
+                }
+
+                for t in tracks: Rectangle {
+                    height: 44px * TvUi.u;
+                    border-radius: 8px * TvUi.u;
+                    background: ta-t.has-hover ? #FFFFFF1F : (t.selected ? #FFFFFF14 : transparent);
+                    border-width: ta-t.has-hover ? 1.5px * TvUi.u : 0px;
+                    border-color: Theme.accent;
+
+                    HorizontalLayout {
+                        padding-left: 12px * TvUi.u;
+                        padding-right: 12px * TvUi.u;
+                        spacing: 8px * TvUi.u;
+                        Text {
+                            horizontal-stretch: 1;
+                            text: t.label;
+                            font-size: 17px * TvUi.u;
+                            font-weight: t.selected ? 600 : 400;
+                            color: t.selected ? #FFFFFF : #C9CDD3;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        if t.selected: Text {
+                            text: "✓";
+                            font-size: 17px * TvUi.u;
+                            font-weight: 700;
+                            color: Theme.accent;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    ta-t := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if root.track-menu == "sub" {
+                                Dash.select-sub(t.id);
+                            } else {
+                                Dash.select-audio(t.id);
+                            }
+                            root.track-menu = "";
+                        }
+                    }
+                }
+            }
         }
     }
 }

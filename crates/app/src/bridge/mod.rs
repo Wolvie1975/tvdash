@@ -650,7 +650,34 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             library::on_backdrop(s, laptop, source, item_id.clone(), &image);
             movie::on_backdrop(s, laptop, source, &item_id, &image);
         }
+        AppEvent::Tracks { audio, sub } => {
+            let to_model = |xs: &[tvdash_core::events::TrackInfo]| {
+                ModelRc::new(VecModel::from(
+                    xs.iter()
+                        .map(|t| crate::TrackOption {
+                            id: t.id as i32,
+                            label: t.label.as_str().into(),
+                            selected: t.selected,
+                        })
+                        .collect::<Vec<_>>(),
+                ))
+            };
+            let cur_a = audio.iter().find(|t| t.selected).map(|t| t.label.as_str()).unwrap_or("");
+            let cur_s = sub.iter().find(|t| t.selected).map(|t| t.label.as_str()).unwrap_or("Off");
+            let dash = laptop.global::<Dash>();
+            dash.set_audio_tracks(to_model(&audio));
+            dash.set_sub_tracks(to_model(&sub));
+            dash.set_current_audio(cur_a.into());
+            dash.set_current_sub(cur_s.into());
+        }
         AppEvent::Player(status) => {
+            if status.is_none() {
+                let dash = laptop.global::<Dash>();
+                dash.set_audio_tracks(ModelRc::default());
+                dash.set_sub_tracks(ModelRc::default());
+                dash.set_current_audio("".into());
+                dash.set_current_sub("".into());
+            }
             let is_plex = status.as_ref().is_some_and(|p| p.item.source == SourceKind::Plex);
             let is_movie = status.as_ref().is_some_and(|p| p.item.kind == tvdash_core::models::MediaKind::Movie);
             let caption = status.as_ref().map(|p| {
