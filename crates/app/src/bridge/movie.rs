@@ -71,6 +71,8 @@ pub fn reset_loading(laptop: &LaptopWindow, rating_key: &str) {
     mp.set_chips(ModelRc::default());
     mp.set_tech_chips(ModelRc::default());
     mp.set_summary("".into());
+    mp.set_poster(Image::default());
+    mp.set_has_poster(false);
     mp.set_backdrop(Image::default());
     mp.set_has_backdrop(false);
     mp.set_play_label("Play".into());
@@ -181,6 +183,13 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
     }
 
     let key = (SourceKind::Plex, detail.item.id.clone());
+    if let Some(p) = s.posters.get(&key) {
+        mp.set_poster(p);
+        mp.set_has_poster(true);
+    } else {
+        mp.set_poster(Image::default());
+        mp.set_has_poster(false);
+    }
     if let Some(art) = s.backdrops.get(&key).or_else(|| s.posters.get(&key)) {
         mp.set_backdrop(art);
         mp.set_has_backdrop(true);
@@ -343,9 +352,12 @@ pub(super) fn on_poster(
         laptop.global::<MoviePageState>().set_collection_poster(to_image(image));
     }
     if s.movie.detail.as_ref().is_some_and(|d| d.item.id == item_id) {
+        let img = to_image(image);
         let mp = laptop.global::<MoviePageState>();
+        mp.set_poster(img.clone());
+        mp.set_has_poster(true);
         if !mp.get_has_backdrop() {
-            mp.set_backdrop(to_image(image));
+            mp.set_backdrop(img);
             mp.set_has_backdrop(true);
         }
     }

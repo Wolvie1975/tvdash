@@ -44,9 +44,9 @@ export component PsSettings inherits Rectangle {
             property <bool> is-sel: TvUi.settings-tab == item.id;
             height: 74px * TvUi.u;
             border-radius: 37px * TvUi.u;
-            background: self.is-sel ? PsTheme.text : PsTheme.card;
-            border-width: 1px;
-            border-color: PsTheme.card-border;
+            background: self.is-sel ? PsTheme.text : (ta-tab.has-hover ? #1C2026F0 : PsTheme.card);
+            border-width: ta-tab.has-hover ? 2.5px * TvUi.u : 1px;
+            border-color: ta-tab.has-hover ? PsTheme.highlight : PsTheme.card-border;
 
             Text {
                 x: 28px * TvUi.u;
@@ -57,7 +57,7 @@ export component PsSettings inherits Rectangle {
                 color: parent.is-sel ? PsTheme.on-light : PsTheme.text;
                 vertical-alignment: center;
             }
-            TouchArea {
+            ta-tab := TouchArea {
                 mouse-cursor: pointer;
                 clicked => {
                     TvUi.settings-tab = item.id;
@@ -71,7 +71,7 @@ export component PsSettings inherits Rectangle {
     Flickable {
         x: 540px * TvUi.u;
         y: 150px * TvUi.u;
-        width: 1284px * TvUi.u;
+        width: parent.width - 636px * TvUi.u;
         height: parent.height - 150px * TvUi.u;
         content-height: 920px * TvUi.u;
 
@@ -99,7 +99,8 @@ export component PsSettings inherits Rectangle {
                 }
                 PsPillButton {
                     x: parent.width - self.width - 18px * TvUi.u;
-                    y: 15px * TvUi.u;
+                    y: 10px * TvUi.u;
+                    compact: true;
                     label: Display.dashboard-ui-label + " ›";
                     clicked => { Display.open-dashboard-picker(); }
                 }
@@ -124,7 +125,8 @@ export component PsSettings inherits Rectangle {
                 }
                 PsPillButton {
                     x: parent.width - self.width - 18px * TvUi.u;
-                    y: 15px * TvUi.u;
+                    y: 10px * TvUi.u;
+                    compact: true;
                     label: ClockFace.face-label + " ›";
                     clicked => { ClockFace.open-picker(); }
                 }
@@ -135,8 +137,8 @@ export component PsSettings inherits Rectangle {
                 height: 76px * TvUi.u;
                 border-radius: 18px * TvUi.u;
                 background: PsTheme.card;
-                border-width: 1px;
-                border-color: PsTheme.card-border;
+                border-width: ta-prev.has-hover ? 2.5px * TvUi.u : 1px;
+                border-color: ta-prev.has-hover ? PsTheme.highlight : PsTheme.card-border;
 
                 Text {
                     x: 24px * TvUi.u;
@@ -147,7 +149,15 @@ export component PsSettings inherits Rectangle {
                     color: PsTheme.text;
                     vertical-alignment: center;
                 }
-                TouchArea {
+                Text {
+                    x: parent.width - self.preferred-width - 24px * TvUi.u;
+                    text: "Preview ›";
+                    font-family: PsTheme.font;
+                    font-size: 20px * TvUi.u;
+                    color: PsTheme.sub;
+                    vertical-alignment: center;
+                }
+                ta-prev := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { ClockFace.preview(); }
                 }
@@ -164,7 +174,8 @@ export component PsSettings inherits Rectangle {
                 if FirstRun.skipped-summary != "": Text { x: 240px * TvUi.u; text: FirstRun.skipped-summary; font-family: PsTheme.font; font-size: 17px * TvUi.u; color: #E5A84B; vertical-alignment: center; }
                 PsPillButton {
                     x: parent.width - self.width - 18px * TvUi.u;
-                    y: 15px * TvUi.u;
+                    y: 10px * TvUi.u;
+                    compact: true;
                     label: "Start ›";
                     clicked => { Accounts.run-setup(); }
                 }
@@ -172,11 +183,13 @@ export component PsSettings inherits Rectangle {
 
             // Theme row
             Rectangle {
-                height: 76px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;
+                height: 76px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card;
+                border-width: ta-thm.has-hover ? 2.5px * TvUi.u : 1px;
+                border-color: ta-thm.has-hover ? PsTheme.highlight : PsTheme.card-border;
                 Text { x: 24px * TvUi.u; y: 14px * TvUi.u; text: "Theme"; font-family: PsTheme.font; font-size: 22px * TvUi.u; font-weight: 600; color: PsTheme.text; }
                 Text { x: 24px * TvUi.u; y: 44px * TvUi.u; text: "Accent colour in PS5"; font-family: PsTheme.font; font-size: 15px * TvUi.u; color: PsTheme.muted; }
                 Text { x: parent.width - self.preferred-width - 24px * TvUi.u; text: root.theme-label + " ›"; font-family: PsTheme.font; font-size: 20px * TvUi.u; color: PsTheme.sub; vertical-alignment: center; }
-                TouchArea {
+                ta-thm := TouchArea {
                     mouse-cursor: pointer;
                     clicked => {
                         Dash.set-theme(
@@ -192,18 +205,22 @@ export component PsSettings inherits Rectangle {
 
             // Time format row
             Rectangle {
-                height: 72px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;
+                height: 72px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card;
+                border-width: ta-tf.has-hover ? 2.5px * TvUi.u : 1px;
+                border-color: ta-tf.has-hover ? PsTheme.highlight : PsTheme.card-border;
                 Text { x: 24px * TvUi.u; text: "Time format"; font-family: PsTheme.font; font-size: 22px * TvUi.u; font-weight: 600; color: PsTheme.text; vertical-alignment: center; }
                 Text { x: parent.width - self.preferred-width - 24px * TvUi.u; text: Display.h12 ? "12h ›" : "24h ›"; font-family: PsTheme.font; font-size: 20px * TvUi.u; color: PsTheme.sub; vertical-alignment: center; }
-                TouchArea { mouse-cursor: pointer; clicked => { Display.h12 = !Display.h12; Display.changed(); } }
+                ta-tf := TouchArea { mouse-cursor: pointer; clicked => { Display.h12 = !Display.h12; Display.changed(); } }
             }
 
             // Weather units row
             Rectangle {
-                height: 72px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;
+                height: 72px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card;
+                border-width: ta-wu.has-hover ? 2.5px * TvUi.u : 1px;
+                border-color: ta-wu.has-hover ? PsTheme.highlight : PsTheme.card-border;
                 Text { x: 24px * TvUi.u; text: "Weather units"; font-family: PsTheme.font; font-size: 22px * TvUi.u; font-weight: 600; color: PsTheme.text; vertical-alignment: center; }
                 Text { x: parent.width - self.preferred-width - 24px * TvUi.u; text: Display.celsius ? "°C ›" : "°F ›"; font-family: PsTheme.font; font-size: 20px * TvUi.u; color: PsTheme.sub; vertical-alignment: center; }
-                TouchArea { mouse-cursor: pointer; clicked => { Display.celsius = !Display.celsius; Display.changed(); } }
+                ta-wu := TouchArea { mouse-cursor: pointer; clicked => { Display.celsius = !Display.celsius; Display.changed(); } }
             }
 
             // Startup animation row

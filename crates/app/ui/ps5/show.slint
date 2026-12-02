@@ -1,339 +1,732 @@
-import { ShowPageState, TvUi } from "../state.slint";
+import { EpisodeRowData, ShowPageState, TvUi } from "../state.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
+import { PsSegmented } from "controls.slint";
 import { PsSeasonPicker } from "season_picker.slint";
 
-// PS5 Show page (§5): Hub state and Scrolled Episodes state.
+// PS5 Show page (§3): Hub state (!scrolled) and Episodes state (scrolled).
 export component PsShow inherits Rectangle {
     in property <int> focused-idx: -1;
     in-out property <bool> picker-open: false;
 
-    // ── Hub state ────────────────────────────────────────────────────────────
+    property <int> season-count: Math.max(0, ShowPageState.seasons.length - (ShowPageState.extras-count > 0 ? 1 : 0));
+    property <bool> has-extras: ShowPageState.extras-count > 0;
+    property <int> sw-base: 1
+        + (ShowPageState.scrolled ? 1 : (1 + (ShowPageState.has-trailer ? 1 : 0)));
+    property <int> hub-grid-base: root.sw-base + (root.has-extras ? 2 : 1);
+    property <int> ep-grid-base: root.sw-base + ShowPageState.seasons.length;
+
+    property <EpisodeRowData> active-ep: ShowPageState.focused-episode.rating-key != ""
+        ? ShowPageState.focused-episode
+        : (ShowPageState.episodes.length > 0 ? ShowPageState.episodes[0] : {
+            rating-key: "", num: "", title: ShowPageState.title, meta: ShowPageState.meta,
+            summary: ShowPageState.summary, progress: 0.0, watched: false, can-resume: false,
+            has-thumb: false, thumb: ShowPageState.backdrop,
+        });
+
+    // ── Hub state (!scrolled) ────────────────────────────────────────────────
     if !ShowPageState.scrolled: Rectangle {
         width: parent.width;
         height: parent.height;
 
-        VerticalLayout {
+        // Glass hero (x96, y150, w1000)
+        Rectangle {
             x: 96px * TvUi.u;
-            y: 170px * TvUi.u;
-            width: 1100px * TvUi.u;
-            spacing: 14px * TvUi.u;
-
-            Text {
-                text: ShowPageState.up-next != "" ? ("UP NEXT · " + ShowPageState.up-next) : "TV SERIES";
-                font-family: PsTheme.font;
-                font-size: 22px * TvUi.u;
-                font-weight: 600;
-                color: PsTheme.accent;
-                letter-spacing: 1.4px;
-            }
-            Text {
-                text: ShowPageState.title;
-                font-family: PsTheme.font;
-                font-size: 96px * TvUi.u;
-                font-weight: 600;
-                color: PsTheme.text;
-                letter-spacing: -2px;
-                overflow: elide;
-            }
-            Text {
-                text: ShowPageState.meta;
-                font-family: PsTheme.font;
-                font-size: 26px * TvUi.u;
-                color: PsTheme.sub;
-                overflow: elide;
-            }
-            Text {
-                height: 102px * TvUi.u;
-                text: ShowPageState.summary;
-                font-family: PsTheme.font;
-                font-size: 24px * TvUi.u;
-                color: PsTheme.sub;
-                wrap: word-wrap;
-                overflow: elide;
-            }
-            HorizontalLayout {
-                spacing: 16px * TvUi.u;
-                PsPillButton {
-                    label: ShowPageState.can-resume ? ("▶  Resume " + ShowPageState.up-next) : ("▶  Play " + ShowPageState.up-next);
-                    primary: true;
-                    focused: root.focused-idx == 0;
-                    clicked => { ShowPageState.play-episode(ShowPageState.up-next-key, false); }
-                }
-                PsPillButton {
-                    label: "From S1 · E1";
-                    focused: root.focused-idx == 1;
-                    clicked => { ShowPageState.play-from-start(); }
-                }
-            }
-        }
-
-        // Seasons row (cards 400 x 180, max 4; 5+ -> 3 + "+N more ↓")
-        Text {
-            x: 96px * TvUi.u;
-            y: 660px * TvUi.u;
-            text: "SEASONS";
-            font-family: PsTheme.font;
-            font-size: 22px * TvUi.u;
-            font-weight: 600;
-            color: PsTheme.sub;
-            letter-spacing: 1.2px;
-        }
-        for s[i] in ShowPageState.seasons: Rectangle {
-            property <bool> show-more: ShowPageState.seasons.length > 4 && i == 3;
-            visible: i < 4;
-            x: (96px + i * 424px) * TvUi.u;
-            y: 706px * TvUi.u;
-            width: 400px * TvUi.u;
-            height: 180px * TvUi.u;
-            border-radius: 18px * TvUi.u;
-            background: s.rating-key == ShowPageState.selected-season && !self.show-more ? PsTheme.text : PsTheme.card;
+            y: 150px * TvUi.u;
+            width: 1000px * TvUi.u;
+            height: hub-hero.preferred-height + 56px * TvUi.u;
+            border-radius: 20px * TvUi.u;
+            background: #050608B8;
             border-width: 1px;
             border-color: PsTheme.card-border;
 
-            Text {
-                x: 24px * TvUi.u;
+            hub-hero := VerticalLayout {
+                x: 32px * TvUi.u;
                 y: 28px * TvUi.u;
-                width: parent.width - 48px * TvUi.u;
-                text: parent.show-more ? ("+" + (ShowPageState.seasons.length - 3) + " more ↓") : s.title;
-                font-family: PsTheme.font;
-                font-size: 26px * TvUi.u;
-                font-weight: 600;
-                color: s.rating-key == ShowPageState.selected-season && !parent.show-more ? PsTheme.on-light : PsTheme.text;
-            }
-            if !self.show-more: Text {
-                x: 24px * TvUi.u;
-                y: 74px * TvUi.u;
-                text: s.progress;
-                font-family: PsTheme.font;
-                font-size: 18px * TvUi.u;
-                color: s.rating-key == ShowPageState.selected-season ? #48484A : PsTheme.sub;
-            }
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    if !parent.show-more {
-                        ShowPageState.select-season(s.rating-key);
+                width: parent.width - 64px * TvUi.u;
+                height: self.preferred-height;
+                alignment: start;
+                spacing: 0;
+
+                Text {
+                    text: ShowPageState.up-next != "" ? ("UP NEXT · " + ShowPageState.up-next) : "TV SERIES";
+                    font-family: PsTheme.font;
+                    font-size: 20px * TvUi.u;
+                    font-weight: 600;
+                    color: PsTheme.accent;
+                    letter-spacing: 1.4px;
+                }
+                Rectangle { height: 6px * TvUi.u; }
+                Text {
+                    text: ShowPageState.title;
+                    font-family: PsTheme.font;
+                    font-size: 64px * TvUi.u;
+                    font-weight: 600;
+                    color: PsTheme.text;
+                    letter-spacing: -1.5px;
+                    overflow: elide;
+                }
+                Rectangle { height: 8px * TvUi.u; }
+                Text {
+                    text: ShowPageState.meta;
+                    font-family: PsTheme.font;
+                    font-size: 22px * TvUi.u;
+                    color: PsTheme.sub;
+                    overflow: elide;
+                }
+                if ShowPageState.summary != "": Rectangle { height: 10px * TvUi.u; }
+                if ShowPageState.summary != "": Text {
+                    height: 54px * TvUi.u;
+                    text: ShowPageState.summary;
+                    font-family: PsTheme.font;
+                    font-size: 21px * TvUi.u;
+                    color: PsTheme.sub;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+                if ShowPageState.can-resume: Rectangle { height: 14px * TvUi.u; }
+                if ShowPageState.can-resume: HorizontalLayout {
+                    alignment: start;
+                    spacing: 16px * TvUi.u;
+                    Rectangle {
+                        y: 9px * TvUi.u;
+                        width: 440px * TvUi.u;
+                        height: 6px * TvUi.u;
+                        border-radius: 3px * TvUi.u;
+                        background: #FFFFFF28;
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * Math.clamp(ShowPageState.up-next-progress, 0.0, 1.0);
+                            height: parent.height;
+                            border-radius: 3px * TvUi.u;
+                            background: PsTheme.accent;
+                        }
                     }
-                    ShowPageState.scrolled = true;
+                    Text {
+                        text: ShowPageState.up-next + (ShowPageState.trailer-meta != "" ? (" · " + ShowPageState.trailer-meta) : "");
+                        font-family: PsTheme.font;
+                        font-size: 20px * TvUi.u;
+                        color: PsTheme.sub;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle { height: 22px * TvUi.u; }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 16px * TvUi.u;
+                    PsPillButton {
+                        label: ShowPageState.can-resume ? ("▶  Resume " + ShowPageState.up-next) : ("▶  Play " + ShowPageState.up-next);
+                        primary: true;
+                        focused: root.focused-idx == 0;
+                        clicked => {
+                            if ShowPageState.up-next-key != "" {
+                                ShowPageState.play-episode(ShowPageState.up-next-key, true);
+                            }
+                        }
+                    }
+                    PsPillButton {
+                        label: "From S1 · E1";
+                        focused: root.focused-idx == 1;
+                        clicked => { ShowPageState.play-from-start(); }
+                    }
+                    if ShowPageState.has-trailer: PsPillButton {
+                        label: "▶  Trailer";
+                        focused: root.focused-idx == 2;
+                        clicked => { ShowPageState.play-trailer(); }
+                    }
                 }
             }
         }
 
+        // Switch row (y588)
+        HorizontalLayout {
+            x: 96px * TvUi.u;
+            y: 588px * TvUi.u;
+            width: parent.width - 192px * TvUi.u;
+            height: 54px * TvUi.u;
+            alignment: start;
+            spacing: 24px * TvUi.u;
+
+            PsSegmented {
+                options: root.has-extras
+                    ? ["Seasons · " + root.season-count, "Extras · " + ShowPageState.extras-count]
+                    : ["Seasons · " + root.season-count];
+                current: 0;
+                focused-idx: root.focused-idx == root.sw-base ? 0 : (root.has-extras && root.focused-idx == root.sw-base + 1 ? 1 : -1);
+                selected(idx) => {
+                    if idx == 1 && root.has-extras {
+                        ShowPageState.select-season("extras");
+                        ShowPageState.scrolled = true;
+                    }
+                }
+            }
+
+            Text {
+                text: "OK on a season opens its episodes";
+                font-family: PsTheme.font;
+                font-size: 18px * TvUi.u;
+                color: PsTheme.muted;
+                vertical-alignment: center;
+            }
+        }
+
+        // Season squares (y676, 6 across 268x268 r20, gap 24)
+        Rectangle {
+            x: 96px * TvUi.u;
+            y: 676px * TvUi.u;
+            width: parent.width - 192px * TvUi.u;
+            height: 320px * TvUi.u;
+
+            for s[i] in ShowPageState.seasons: Rectangle {
+                property <bool> is-season: s.rating-key != "extras";
+                property <bool> show-slot: self.is-season && (root.season-count <= 6 ? i < 6 : i < 5);
+                property <bool> is-foc: root.focused-idx == root.hub-grid-base + i;
+                visible: self.show-slot;
+
+                x: i * 292px * TvUi.u;
+                y: 0;
+                width: 268px * TvUi.u;
+                height: 320px * TvUi.u;
+
+                if self.is-foc || ta-hub-s.has-hover: Rectangle {
+                    x: -5px * TvUi.u;
+                    y: -5px * TvUi.u;
+                    width: 278px * TvUi.u;
+                    height: 278px * TvUi.u;
+                    border-radius: 25px * TvUi.u;
+                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
+                    border-color: PsTheme.highlight;
+                }
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: 268px * TvUi.u;
+                    height: 268px * TvUi.u;
+                    border-radius: 20px * TvUi.u;
+                    background: @linear-gradient(135deg, ShowPageState.tint.card 0%, ShowPageState.tint.poster 100%);
+                    border-width: 1px;
+                    border-color: PsTheme.card-border;
+                    clip: true;
+
+                    if s.rating-key == ShowPageState.selected-season && ShowPageState.season.has-poster: Image {
+                        source: ShowPageState.season.poster;
+                        width: parent.width;
+                        height: parent.height;
+                        image-fit: cover;
+                    }
+                    if !(s.rating-key == ShowPageState.selected-season && ShowPageState.season.has-poster): Text {
+                        text: s.title;
+                        font-family: PsTheme.font;
+                        font-size: 28px * TvUi.u;
+                        font-weight: 700;
+                        color: PsTheme.text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    if s.rating-key == ShowPageState.selected-season && ShowPageState.up-next-key != "": Rectangle {
+                        x: 12px * TvUi.u;
+                        y: 12px * TvUi.u;
+                        width: 82px * TvUi.u;
+                        height: 26px * TvUi.u;
+                        border-radius: 13px * TvUi.u;
+                        background: PsTheme.accent;
+                        Text {
+                            text: "UP NEXT";
+                            font-family: PsTheme.font;
+                            font-size: 12px * TvUi.u;
+                            font-weight: 800;
+                            color: PsTheme.on-accent;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    if s.fraction > 0.0: Rectangle {
+                        x: 0;
+                        y: parent.height - 5px * TvUi.u;
+                        width: parent.width;
+                        height: 5px * TvUi.u;
+                        background: #FFFFFF28;
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * Math.clamp(s.fraction, 0.0, 1.0);
+                            height: parent.height;
+                            background: PsTheme.accent;
+                        }
+                    }
+                }
+
+                Text {
+                    x: 0;
+                    y: 276px * TvUi.u;
+                    width: 268px * TvUi.u;
+                    text: s.title;
+                    font-family: PsTheme.font;
+                    font-size: 22px * TvUi.u;
+                    font-weight: 600;
+                    color: (parent.is-foc || ta-hub-s.has-hover) ? PsTheme.text : PsTheme.sub;
+                    overflow: elide;
+                }
+                Text {
+                    x: 0;
+                    y: 302px * TvUi.u;
+                    width: 268px * TvUi.u;
+                    text: s.progress;
+                    font-family: PsTheme.font;
+                    font-size: 18px * TvUi.u;
+                    color: PsTheme.muted;
+                    overflow: elide;
+                }
+
+                ta-hub-s := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        ShowPageState.select-season(s.rating-key);
+                        ShowPageState.scrolled = true;
+                    }
+                }
+            }
+
+            // 7+ seasons: 6th slot = All N seasons -> PsSeasonPicker
+            if root.season-count > 6: Rectangle {
+                property <bool> is-foc: root.focused-idx == root.hub-grid-base + 5;
+                x: 5 * 292px * TvUi.u;
+                y: 0;
+                width: 268px * TvUi.u;
+                height: 268px * TvUi.u;
+
+                if self.is-foc || ta-all-s.has-hover: Rectangle {
+                    x: -5px * TvUi.u;
+                    y: -5px * TvUi.u;
+                    width: 278px * TvUi.u;
+                    height: 278px * TvUi.u;
+                    border-radius: 25px * TvUi.u;
+                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
+                    border-color: PsTheme.highlight;
+                }
+
+                Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    border-radius: 20px * TvUi.u;
+                    background: PsTheme.glass;
+                    border-width: 1px;
+                    border-color: PsTheme.card-border;
+                    VerticalLayout {
+                        alignment: center;
+                        spacing: 6px * TvUi.u;
+                        Text {
+                            text: "All " + root.season-count + " seasons";
+                            font-family: PsTheme.font;
+                            font-size: 24px * TvUi.u;
+                            font-weight: 600;
+                            color: PsTheme.text;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: "Pick a season ›";
+                            font-family: PsTheme.font;
+                            font-size: 18px * TvUi.u;
+                            color: PsTheme.sub;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+
+                ta-all-s := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.picker-open = true; }
+                }
+            }
+        }
+
+        // Bottom cue pill (x96, y1010)
         PsPillButton {
             x: 96px * TvUi.u;
-            y: 930px * TvUi.u;
-            label: "↓ Episodes";
+            y: 1010px * TvUi.u;
+            label: "↓  " + (ShowPageState.season.name != "" ? (ShowPageState.season.name + " episodes") : "Episodes");
             compact: true;
+            focused: root.focused-idx == root.hub-grid-base + Math.min(root.season-count, 6);
             clicked => { ShowPageState.scrolled = true; }
         }
     }
 
-    // ── Episodes state ───────────────────────────────────────────────────────
+    // ── Episodes state (scrolled) ────────────────────────────────────────────
     if ShowPageState.scrolled: Rectangle {
         width: parent.width;
         height: parent.height;
-        background: #050608C8;
 
-        // Sticky bar (y124)
-        HorizontalLayout {
-            x: 96px * TvUi.u;
-            y: 124px * TvUi.u;
-            width: 1728px * TvUi.u;
-            height: 64px * TvUi.u;
-            spacing: 16px * TvUi.u;
-
-            Text {
-                text: ShowPageState.title;
-                font-family: PsTheme.font;
-                font-size: 44px * TvUi.u;
-                font-weight: 600;
-                color: PsTheme.text;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-                overflow: elide;
-            }
-            PsPillButton {
-                label: "↑ Overview";
-                compact: true;
-                clicked => { ShowPageState.scrolled = false; }
-            }
-            PsPillButton {
-                label: "▶  Resume";
-                primary: true;
-                compact: true;
-                clicked => { ShowPageState.play-episode(ShowPageState.up-next-key, false); }
-            }
+        // Extra dim over backdrop
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: #05060859;
         }
 
-        Flickable {
-            x: 0;
-            y: 210px * TvUi.u;
-            width: parent.width;
-            height: parent.height - 210px * TvUi.u;
-            content-height: (Math.ceil((ShowPageState.episodes.length + (ShowPageState.next-season-key != "" ? 1 : 0)) / 3) * 344px + 360px) * TvUi.u;
+        // Glass hero following focused-episode (x96, y150, w1000)
+        Rectangle {
+            x: 96px * TvUi.u;
+            y: 150px * TvUi.u;
+            width: 1000px * TvUi.u;
+            height: ep-hero.preferred-height + 56px * TvUi.u;
+            border-radius: 20px * TvUi.u;
+            background: #050608B8;
+            border-width: 1px;
+            border-color: PsTheme.card-border;
 
-            // Season strip (4-col 360 x 116, max 2 rows, 9+ -> 7 + All N seasons)
-            for s[i] in ShowPageState.seasons: Rectangle {
-                property <bool> is-all: ShowPageState.seasons.length > 8 && i == 7;
-                visible: i < 8;
-                property <int> gx: Math.mod(i, 4);
-                property <int> gy: Math.floor(i / 4);
-                property <bool> is-sel: !self.is-all && s.rating-key == ShowPageState.selected-season;
-
-                x: (96px + self.gx * 384px) * TvUi.u;
-                y: (12px + self.gy * 134px) * TvUi.u;
-                width: 360px * TvUi.u;
-                height: 116px * TvUi.u;
-                border-radius: 16px * TvUi.u;
-                background: self.is-sel ? PsTheme.text : PsTheme.card;
-                border-width: 1px;
-                border-color: PsTheme.card-border;
+            ep-hero := VerticalLayout {
+                x: 32px * TvUi.u;
+                y: 28px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+                height: self.preferred-height;
+                alignment: start;
+                spacing: 0;
 
                 Text {
-                    x: 20px * TvUi.u;
-                    y: 22px * TvUi.u;
-                    width: parent.width - 40px * TvUi.u;
-                    text: parent.is-all ? ("All " + ShowPageState.seasons.length + " seasons") : s.title;
+                    text: ShowPageState.title
+                        + (root.active-ep.num != "" ? (" · " + root.active-ep.num) : "")
+                        + (root.active-ep.rating-key != "" && root.active-ep.rating-key == ShowPageState.up-next-key ? " · UP NEXT" : "");
                     font-family: PsTheme.font;
                     font-size: 20px * TvUi.u;
                     font-weight: 600;
-                    color: parent.is-sel ? PsTheme.on-light : PsTheme.text;
+                    color: PsTheme.accent;
+                    letter-spacing: 1.4px;
                     overflow: elide;
                 }
-                if !self.is-all: Text {
-                    x: 20px * TvUi.u;
-                    y: 58px * TvUi.u;
-                    text: s.progress;
+                Rectangle { height: 6px * TvUi.u; }
+                Text {
+                    text: root.active-ep.title;
                     font-family: PsTheme.font;
-                    font-size: 15px * TvUi.u;
-                    color: parent.is-sel ? #48484A : PsTheme.sub;
+                    font-size: 64px * TvUi.u;
+                    font-weight: 600;
+                    color: PsTheme.text;
+                    letter-spacing: -1.5px;
+                    overflow: elide;
                 }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        if parent.is-all {
-                            root.picker-open = true;
-                        } else {
-                            ShowPageState.select-season(s.rating-key);
+                Rectangle { height: 8px * TvUi.u; }
+                Text {
+                    text: root.active-ep.meta;
+                    font-family: PsTheme.font;
+                    font-size: 22px * TvUi.u;
+                    color: PsTheme.sub;
+                    overflow: elide;
+                }
+                if root.active-ep.summary != "": Rectangle { height: 10px * TvUi.u; }
+                if root.active-ep.summary != "": Text {
+                    height: 54px * TvUi.u;
+                    text: root.active-ep.summary;
+                    font-family: PsTheme.font;
+                    font-size: 21px * TvUi.u;
+                    color: PsTheme.sub;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+                Rectangle { height: 22px * TvUi.u; }
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 16px * TvUi.u;
+                    PsPillButton {
+                        label: root.active-ep.can-resume ? "▶  Resume" : "▶  Play";
+                        primary: true;
+                        focused: root.focused-idx == 0;
+                        clicked => {
+                            if root.active-ep.rating-key != "" {
+                                ShowPageState.play-episode(root.active-ep.rating-key, root.active-ep.can-resume);
+                            }
+                        }
+                    }
+                    PsPillButton {
+                        label: "From start";
+                        focused: root.focused-idx == 1;
+                        clicked => {
+                            if root.active-ep.rating-key != "" {
+                                ShowPageState.play-episode(root.active-ep.rating-key, false);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Season switch row (y540)
+        HorizontalLayout {
+            x: 96px * TvUi.u;
+            y: 540px * TvUi.u;
+            width: parent.width - 192px * TvUi.u;
+            height: 54px * TvUi.u;
+            alignment: start;
+            spacing: 24px * TvUi.u;
+
+            Rectangle {
+                width: season-row.preferred-width;
+                height: 54px * TvUi.u;
+                border-radius: 27px * TvUi.u;
+                background: PsTheme.glass;
+
+                season-row := HorizontalLayout {
+                    padding: 4px * TvUi.u;
+                    spacing: 4px * TvUi.u;
+
+                    for s[i] in ShowPageState.seasons: Rectangle {
+                        property <bool> show-tab: s.rating-key == "extras" || root.season-count <= 6 || i < 5 || s.rating-key == ShowPageState.selected-season;
+                        property <bool> is-sel: s.rating-key == ShowPageState.selected-season;
+                        property <bool> is-foc: root.focused-idx == root.sw-base + i;
+                        visible: self.show-tab;
+                        width: self.show-tab ? (s-txt.preferred-width + 36px * TvUi.u) : 0px;
+                        height: 46px * TvUi.u;
+                        border-radius: 23px * TvUi.u;
+                        background: self.is-sel ? PsTheme.text : (ta-stab.has-hover ? #E8EAED30 : transparent);
+                        border-width: (self.is-foc || ta-stab.has-hover) ? 2.5px * TvUi.u : 0px;
+                        border-color: PsTheme.highlight;
+
+                        s-txt := Text {
+                            text: s.title;
+                            font-family: PsTheme.font;
+                            font-size: 20px * TvUi.u;
+                            font-weight: parent.is-sel ? 600 : 400;
+                            color: parent.is-sel ? PsTheme.on-light : PsTheme.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        ta-stab := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { ShowPageState.select-season(s.rating-key); }
+                        }
+                    }
+
+                    if root.season-count > 6: Rectangle {
+                        min-width: all-s-txt.preferred-width + 36px * TvUi.u;
+                        height: 46px * TvUi.u;
+                        border-radius: 23px * TvUi.u;
+                        background: ta-all-tab.has-hover ? #E8EAED30 : transparent;
+                        border-width: ta-all-tab.has-hover ? 2.5px * TvUi.u : 0px;
+                        border-color: PsTheme.highlight;
+                        all-s-txt := Text {
+                            text: "All " + root.season-count + " seasons";
+                            font-family: PsTheme.font;
+                            font-size: 20px * TvUi.u;
+                            color: PsTheme.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        ta-all-tab := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => { root.picker-open = true; }
                         }
                     }
                 }
             }
 
-            // 3-col episode grid (h320)
+            if ShowPageState.season-summary-line != "": Text {
+                text: ShowPageState.season-summary-line;
+                font-family: PsTheme.font;
+                font-size: 18px * TvUi.u;
+                color: PsTheme.muted;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        // Episodes 6-across grid (y624 -> 1080)
+        Flickable {
+            x: 0;
+            y: 624px * TvUi.u;
+            width: parent.width;
+            height: parent.height - 624px * TvUi.u;
+            content-y: -TvUi.show-scroll * TvUi.u;
+            content-height: Math.max(
+                parent.height - 624px * TvUi.u,
+                Math.ceil((ShowPageState.episodes.length + (ShowPageState.next-season-key != "" ? 1 : 0)) / 6) * 240px * TvUi.u + 140px * TvUi.u
+            );
+            animate content-y { duration: 200ms; easing: ease-out; }
+
             for ep[i] in ShowPageState.episodes: Rectangle {
-                property <int> gx: Math.mod(i, 3);
-                property <int> gy: Math.floor(i / 3);
-                property <bool> is-foc: root.focused-idx == 100 + i;
-                property <length> base-y: ShowPageState.seasons.length > 4 ? 304px : 170px;
+                property <int> gx: Math.mod(i, 6);
+                property <int> gy: Math.floor(i / 6);
+                property <bool> is-foc: root.focused-idx == root.ep-grid-base + i;
 
-                x: (96px + self.gx * 584px) * TvUi.u;
-                y: self.base-y * TvUi.u + (self.gy * 344px) * TvUi.u;
-                width: 560px * TvUi.u;
-                height: 320px * TvUi.u;
-                border-radius: 18px * TvUi.u;
-                background: PsTheme.card;
-                border-width: self.is-foc ? 4px * TvUi.u : 1px;
-                border-color: self.is-foc ? PsTheme.text : PsTheme.card-border;
-                clip: true;
+                x: (96px + self.gx * 292px) * TvUi.u;
+                y: (6px + self.gy * 240px) * TvUi.u;
+                width: 268px * TvUi.u;
+                height: 216px * TvUi.u;
 
-                if ep.has-thumb: Image {
-                    source: ep.thumb;
-                    x: 0;
-                    y: 0;
-                    width: parent.width;
-                    height: 196px * TvUi.u;
-                    image-fit: cover;
+                if self.is-foc || ta-ep.has-hover: Rectangle {
+                    x: -5px * TvUi.u;
+                    y: -5px * TvUi.u;
+                    width: 278px * TvUi.u;
+                    height: 226px * TvUi.u;
+                    border-radius: 25px * TvUi.u;
+                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
+                    border-color: PsTheme.highlight;
                 }
-                if ep.watched: Rectangle {
-                    x: parent.width - 42px * TvUi.u;
-                    y: 12px * TvUi.u;
-                    width: 28px * TvUi.u;
-                    height: 28px * TvUi.u;
-                    border-radius: 14px * TvUi.u;
-                    background: PsTheme.green;
-                    Text { text: "✓"; font-size: 16px * TvUi.u; font-weight: 800; color: #FFFFFF; horizontal-alignment: center; vertical-alignment: center; }
-                }
-                if ep.progress > 0.0: Rectangle {
-                    x: 0;
-                    y: 191px * TvUi.u;
+
+                Rectangle {
                     width: parent.width;
-                    height: 5px * TvUi.u;
-                    background: #FFFFFF28;
-                    Rectangle {
-                        width: parent.width * Math.clamp(ep.progress, 0.0, 1.0);
+                    height: parent.height;
+                    border-radius: 20px * TvUi.u;
+                    background: ShowPageState.tint.card;
+                    border-width: 1px;
+                    border-color: PsTheme.card-border;
+                    clip: true;
+
+                    if ep.has-thumb: Image {
+                        source: ep.thumb;
+                        width: parent.width;
                         height: parent.height;
+                        image-fit: cover;
+                    }
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        background: PsTheme.scrim-bottom;
+                    }
+                    if ShowPageState.selected-season != "extras" && ep.rating-key == ShowPageState.up-next-key: Rectangle {
+                        x: 12px * TvUi.u;
+                        y: 12px * TvUi.u;
+                        width: 82px * TvUi.u;
+                        height: 26px * TvUi.u;
+                        border-radius: 13px * TvUi.u;
                         background: PsTheme.accent;
+                        Text {
+                            text: "UP NEXT";
+                            font-family: PsTheme.font;
+                            font-size: 12px * TvUi.u;
+                            font-weight: 800;
+                            color: PsTheme.on-accent;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    if ShowPageState.selected-season != "extras" && ep.watched: Rectangle {
+                        x: parent.width - 44px * TvUi.u;
+                        y: 12px * TvUi.u;
+                        width: 32px * TvUi.u;
+                        height: 32px * TvUi.u;
+                        border-radius: 16px * TvUi.u;
+                        background: #050608B3;
+                        Text {
+                            text: "✓";
+                            font-family: PsTheme.font;
+                            font-size: 16px * TvUi.u;
+                            font-weight: 800;
+                            color: PsTheme.green;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Text {
+                        x: 16px * TvUi.u;
+                        y: parent.height - 58px * TvUi.u;
+                        width: parent.width - 32px * TvUi.u;
+                        text: ep.num != "" ? (ep.num + " · " + ep.title) : ep.title;
+                        font-family: PsTheme.font;
+                        font-size: 20px * TvUi.u;
+                        font-weight: 600;
+                        color: PsTheme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: 16px * TvUi.u;
+                        y: parent.height - 32px * TvUi.u;
+                        width: parent.width - 32px * TvUi.u;
+                        text: ep.meta;
+                        font-family: PsTheme.font;
+                        font-size: 16px * TvUi.u;
+                        color: PsTheme.sub;
+                        overflow: elide;
+                    }
+                    if ep.progress > 0.0 && ep.progress < 1.0: Rectangle {
+                        x: 0;
+                        y: parent.height - 5px * TvUi.u;
+                        width: parent.width;
+                        height: 5px * TvUi.u;
+                        background: #FFFFFF28;
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * Math.clamp(ep.progress, 0.0, 1.0);
+                            height: parent.height;
+                            background: PsTheme.accent;
+                        }
                     }
                 }
-                Text {
-                    x: 18px * TvUi.u;
-                    y: 208px * TvUi.u;
-                    width: parent.width - 36px * TvUi.u;
-                    text: ep.num + " · " + ep.title;
-                    font-family: PsTheme.font;
-                    font-size: 20px * TvUi.u;
-                    font-weight: 600;
-                    color: PsTheme.text;
-                    overflow: elide;
-                }
-                Text {
-                    x: 18px * TvUi.u;
-                    y: 238px * TvUi.u;
-                    width: parent.width - 36px * TvUi.u;
-                    height: 62px * TvUi.u;
-                    text: ep.summary;
-                    font-family: PsTheme.font;
-                    font-size: 16px * TvUi.u;
-                    color: PsTheme.sub;
-                    wrap: word-wrap;
-                    overflow: elide;
-                }
-                TouchArea {
+
+                ta-ep := TouchArea {
                     mouse-cursor: pointer;
-                    clicked => { ShowPageState.play-episode(ep.rating-key, false); }
+                    changed has-hover => {
+                        if self.has-hover {
+                            ShowPageState.focused-episode = ep;
+                        }
+                    }
+                    clicked => { ShowPageState.play-episode(ep.rating-key, ep.can-resume); }
                 }
             }
 
-            // Continue to Season N ›
+            // Continue to next season card
             if ShowPageState.next-season-key != "": Rectangle {
-                property <int> idx: ShowPageState.episodes.length;
-                property <int> gx: Math.mod(self.idx, 3);
-                property <int> gy: Math.floor(self.idx / 3);
-                property <length> base-y: ShowPageState.seasons.length > 4 ? 304px : 170px;
+                property <int> ni: ShowPageState.episodes.length;
+                property <int> gx: Math.mod(self.ni, 6);
+                property <int> gy: Math.floor(self.ni / 6);
+                property <bool> is-foc: root.focused-idx == root.ep-grid-base + self.ni;
 
-                x: (96px + self.gx * 584px) * TvUi.u;
-                y: self.base-y * TvUi.u + (self.gy * 344px) * TvUi.u;
-                width: 560px * TvUi.u;
-                height: 320px * TvUi.u;
-                border-radius: 18px * TvUi.u;
-                background: PsTheme.glass;
-                border-width: 1.5px;
-                border-color: #E8EAED40;
+                x: (96px + self.gx * 292px) * TvUi.u;
+                y: (6px + self.gy * 240px) * TvUi.u;
+                width: 268px * TvUi.u;
+                height: 216px * TvUi.u;
 
-                Text {
-                    text: ShowPageState.next-season-label + " ›";
-                    font-family: PsTheme.font;
-                    font-size: 26px * TvUi.u;
-                    font-weight: 600;
-                    color: PsTheme.text;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
+                if self.is-foc || ta-next-s.has-hover: Rectangle {
+                    x: -5px * TvUi.u;
+                    y: -5px * TvUi.u;
+                    width: 278px * TvUi.u;
+                    height: 226px * TvUi.u;
+                    border-radius: 25px * TvUi.u;
+                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
+                    border-color: PsTheme.highlight;
                 }
-                TouchArea {
+
+                Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    border-radius: 20px * TvUi.u;
+                    background: PsTheme.glass;
+                    border-width: 1px;
+                    border-color: PsTheme.card-border;
+                    VerticalLayout {
+                        padding: 20px * TvUi.u;
+                        alignment: center;
+                        spacing: 6px * TvUi.u;
+                        Text {
+                            text: ShowPageState.next-season-label;
+                            font-family: PsTheme.font;
+                            font-size: 22px * TvUi.u;
+                            font-weight: 600;
+                            color: PsTheme.text;
+                            horizontal-alignment: center;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+
+                ta-next-s := TouchArea {
                     mouse-cursor: pointer;
                     clicked => { ShowPageState.select-season(ShowPageState.next-season-key); }
                 }
             }
         }
+
+        // Bottom fade
+        Rectangle {
+            x: 0;
+            y: parent.height - 140px * TvUi.u;
+            width: parent.width;
+            height: 140px * TvUi.u;
+            background: PsTheme.bottom-fade;
+        }
     }
 
-    PsSeasonPicker {
+    if root.picker-open: PsSeasonPicker {
         width: parent.width;
         height: parent.height;
-        open <=> root.picker-open;
-        pick(key) => { ShowPageState.select-season(key); }
         close => { root.picker-open = false; }
     }
 }

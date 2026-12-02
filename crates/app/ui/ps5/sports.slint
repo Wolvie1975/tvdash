@@ -37,6 +37,9 @@ export component PsSports inherits Rectangle {
         current: TvUi.sports-tab == "scoreboard" ? 1 : 0;
         selected(idx) => {
             TvUi.sports-tab = idx == 1 ? "scoreboard" : "competitions";
+            if idx == 1 && Scoreboard.groups.length == 0 && !Scoreboard.loading && Scoreboard.error == "" {
+                Scoreboard.load(Scoreboard.day, Scoreboard.show, Scoreboard.final-only);
+            }
         }
     }
 
@@ -57,7 +60,7 @@ export component PsSports inherits Rectangle {
         HorizontalLayout {
             x: 96px * TvUi.u;
             y: 0;
-            width: 1728px * TvUi.u;
+            width: parent.width - 192px * TvUi.u;
             height: 56px * TvUi.u;
             spacing: 14px * TvUi.u;
 
@@ -73,8 +76,12 @@ export component PsSports inherits Rectangle {
                     spacing: 12px * TvUi.u;
                     Rectangle {
                         width: 48px * TvUi.u; height: 56px * TvUi.u;
+                        border-radius: 24px * TvUi.u;
+                        background: ta-prev.has-hover ? #E8EAED38 : transparent;
+                        border-width: ta-prev.has-hover ? 2px * TvUi.u : 0px;
+                        border-color: PsTheme.highlight;
                         Text { text: "‹"; font-size: 26px * TvUi.u; font-weight: 600; color: PsTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                        TouchArea { mouse-cursor: pointer; clicked => { Scoreboard.prev-day-clicked(); } }
+                        ta-prev := TouchArea { mouse-cursor: pointer; clicked => { Scoreboard.prev-day-clicked(); } }
                     }
                     Text {
                         text: Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label;
@@ -86,8 +93,12 @@ export component PsSports inherits Rectangle {
                     }
                     Rectangle {
                         width: 48px * TvUi.u; height: 56px * TvUi.u;
+                        border-radius: 24px * TvUi.u;
+                        background: ta-next.has-hover ? #E8EAED38 : transparent;
+                        border-width: ta-next.has-hover ? 2px * TvUi.u : 0px;
+                        border-color: PsTheme.highlight;
                         Text { text: "›"; font-size: 26px * TvUi.u; font-weight: 600; color: PsTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                        TouchArea { mouse-cursor: pointer; clicked => { Scoreboard.next-day-clicked(); } }
+                        ta-next := TouchArea { mouse-cursor: pointer; clicked => { Scoreboard.next-day-clicked(); } }
                     }
                 }
             }
@@ -133,12 +144,18 @@ export component PsSports inherits Rectangle {
                 x: 96px * TvUi.u;
                 y: 12px * TvUi.u;
                 width: 1728px * TvUi.u;
+                height: self.preferred-height;
+                alignment: start;
                 spacing: 32px * TvUi.u;
 
                 for grp in Scoreboard.groups: VerticalLayout {
+                    height: self.preferred-height;
+                    alignment: start;
                     spacing: 16px * TvUi.u;
 
                     HorizontalLayout {
+                        height: 34px * TvUi.u;
+                        alignment: start;
                         spacing: 12px * TvUi.u;
                         if grp.is-live: Rectangle {
                             y: 9px * TvUi.u;
@@ -178,6 +195,7 @@ export component PsSports inherits Rectangle {
                             height: 204px * TvUi.u;
                             card-radius: 18px * TvUi.u;
                             focused: self.is-foc;
+                            hovered: ta-sc.has-hover;
 
                             HorizontalLayout {
                                 x: 20px * TvUi.u;
@@ -242,20 +260,20 @@ export component PsSports inherits Rectangle {
                                     width: gbtn.preferred-width + 24px * TvUi.u;
                                     height: 36px * TvUi.u;
                                     border-radius: 18px * TvUi.u;
-                                    background: sc-card.is-foc ? PsTheme.text : PsTheme.glass;
+                                    background: (sc-card.is-foc || ta-sc.has-hover) ? PsTheme.highlight : PsTheme.glass;
                                     gbtn := Text {
                                         text: card.tone == ScoreTone.final ? "Recap ↗" : "Game ↗";
                                         font-family: PsTheme.font;
                                         font-size: 14px * TvUi.u;
                                         font-weight: 600;
-                                        color: sc-card.is-foc ? PsTheme.on-light : PsTheme.text;
+                                        color: (sc-card.is-foc || ta-sc.has-hover) ? PsTheme.on-light : PsTheme.text;
                                         horizontal-alignment: center;
                                         vertical-alignment: center;
                                     }
                                 }
                             }
 
-                            TouchArea {
+                            ta-sc := TouchArea {
                                 mouse-cursor: pointer;
                                 clicked => {
                                     if card.game-url != "" {
@@ -289,7 +307,9 @@ export component PsSports inherits Rectangle {
                     for c in Scoreboard.choices: Rectangle {
                         height: 46px * TvUi.u;
                         border-radius: 10px * TvUi.u;
-                        background: c.value == Scoreboard.show ? PsTheme.text : transparent;
+                        background: c.value == Scoreboard.show ? PsTheme.text : (ta-dd.has-hover ? #E8EAED28 : transparent);
+                        border-width: ta-dd.has-hover ? 2px * TvUi.u : 0px;
+                        border-color: PsTheme.highlight;
                         Text {
                             x: 16px * TvUi.u;
                             text: c.label;
@@ -299,7 +319,7 @@ export component PsSports inherits Rectangle {
                             color: c.value == Scoreboard.show ? PsTheme.on-light : PsTheme.text;
                             vertical-alignment: center;
                         }
-                        TouchArea {
+                        ta-dd := TouchArea {
                             mouse-cursor: pointer;
                             clicked => {
                                 Scoreboard.set-filter(c.value);

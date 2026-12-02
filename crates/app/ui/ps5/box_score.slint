@@ -57,7 +57,7 @@ component PsBoxScoreRow inherits HorizontalLayout {
     if root.show-periods: HorizontalLayout {
         spacing: 4px * TvUi.u;
         for p in root.side.periods: Text {
-            width: 24px * TvUi.u;
+            width: 28px * TvUi.u;
             text: p;
             font-family: PsTheme.font;
             font-size: 16px * TvUi.u;
@@ -69,12 +69,12 @@ component PsBoxScoreRow inherits HorizontalLayout {
     }
 
     Text {
-        width: 44px * TvUi.u;
+        width: root.show-periods ? 44px * TvUi.u : 68px * TvUi.u;
         text: root.side.total;
         font-family: PsTheme.font;
-        font-size: 26px * TvUi.u;
+        font-size: root.show-periods ? 26px * TvUi.u : 18px * TvUi.u;
         font-weight: root.side.emphasis == ScoreEmphasis.lead ? 800 : 600;
-        color: root.side.emphasis == ScoreEmphasis.lead ? PsTheme.text : PsTheme.sub;
+        color: root.side.emphasis == ScoreEmphasis.lead ? PsTheme.text : (root.show-periods ? PsTheme.sub : PsTheme.muted);
         horizontal-alignment: right;
         vertical-alignment: center;
     }
@@ -90,14 +90,17 @@ export component PsBoxScore inherits VerticalLayout {
         height: 18px * TvUi.u;
         spacing: 8px * TvUi.u;
         Rectangle { horizontal-stretch: 1; }
-        for lbl in root.card.period-labels: Text {
-            width: 24px * TvUi.u;
-            text: lbl;
-            font-family: PsTheme.font;
-            font-size: 13px * TvUi.u;
-            font-weight: 700;
-            color: PsTheme.muted;
-            horizontal-alignment: center;
+        HorizontalLayout {
+            spacing: 4px * TvUi.u;
+            for lbl in root.card.period-labels: Text {
+                width: 28px * TvUi.u;
+                text: lbl;
+                font-family: PsTheme.font;
+                font-size: 13px * TvUi.u;
+                font-weight: 700;
+                color: PsTheme.muted;
+                horizontal-alignment: center;
+            }
         }
         Text {
             width: 44px * TvUi.u;

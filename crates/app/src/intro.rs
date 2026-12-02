@@ -10,7 +10,8 @@ use slint::{ComponentHandle, Model, Timer, TimerMode, VecModel};
 use tvdash_core::config::{DashboardUi, StartupConfig};
 
 use crate::orbit::intro_frame::{self, Frame, SLOTS};
-use crate::{Intro, IntroStage, LaptopWindow, OrbitIntro, OrbitRingState, TvUi};
+use crate::ps5::intro_frame as ps5_frame;
+use crate::{Intro, IntroStage, LaptopWindow, OrbitIntro, OrbitRingState, Ps5Intro, Ps5TileIntro, TvUi};
 
 const ORBIT_BADGE: (f32, f32, f32) = (1768.0, 102.0, 144.0);
 
@@ -41,7 +42,7 @@ pub struct IntroGate {
     pub generation: u64,
     pub preview_return_focus: Option<i32>,
     pub reveal_started: Option<Instant>,
-    pub orbit_timer: Option<Timer>,
+    pub frame_timer: Option<Timer>,
 }
 
 impl IntroGate {
@@ -54,7 +55,7 @@ impl IntroGate {
             generation: 0,
             preview_return_focus: None,
             reveal_started: None,
-            orbit_timer: None,
+            frame_timer: None,
         }
     }
 
@@ -71,7 +72,7 @@ impl IntroGate {
         match self.skin {
             Skin::Tiles => Duration::from_millis(1300),
             Skin::Blades => Duration::from_millis(2000),
-            Skin::Ps5 => Duration::from_millis(2125),
+            Skin::Ps5 => Duration::from_millis(2150),
             Skin::Orbit => Duration::from_millis(1900),
         }
     }
@@ -160,12 +161,47 @@ fn push_orbit_frame(
     orbit.set_echo_opacity(f.echo_opacity);
 }
 
+fn push_ps5_frame(
+    ps5: &Ps5Intro<'_>,
+    tiles: &VecModel<Ps5TileIntro>,
+    f: &ps5_frame::Frame,
+) {
+    for i in 0..ps5_frame::TILES {
+        tiles.set_row_data(
+            i,
+            Ps5TileIntro {
+                dx: f.tile_dx[i],
+                opacity: f.tile_opacity[i],
+            },
+        );
+    }
+    ps5.set_line_x(f.line_x);
+    ps5.set_line_y(f.line_y);
+    ps5.set_line_w(f.line_w);
+    ps5.set_line_h(f.line_h);
+    ps5.set_line_r(f.line_r);
+    ps5.set_line_opacity(f.line_opacity);
+    ps5.set_center_weight(f.center_weight);
+    ps5.set_art(f.art);
+    ps5.set_glow(f.glow);
+    ps5.set_word_opacity(f.word_opacity);
+    ps5.set_word_dy(f.word_dy);
+    ps5.set_backdrop(f.backdrop);
+    ps5.set_tile0(f.tile0);
+    ps5.set_header(f.header);
+    ps5.set_hero(f.hero);
+    ps5.set_hero_dy(f.hero_dy);
+    ps5.set_cards(f.cards);
+    ps5.set_cards_dy(f.cards_dy);
+    ps5.set_focus(f.focus);
+}
+
 fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_preview: bool) {
     let (run_id, skin) = {
         let mut g = gate.borrow_mut();
         g.generation = g.generation.wrapping_add(1);
         g.reveal_started = None;
-        g.orbit_timer = None;
+        g.frame_timer = None;
         (g.generation, g.skin)
     };
 
@@ -174,6 +210,11 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
         let orbit = laptop.global::<OrbitIntro>();
         orbit.set_rings(rings.clone().into());
         push_orbit_frame(&orbit, &rings, &intro_frame::frame_to(0.0, None, ORBIT_BADGE));
+    } else if skin == Skin::Ps5 {
+        let tiles = Rc::new(VecModel::from(vec![Ps5TileIntro::default(); ps5_frame::TILES]));
+        let ps5 = laptop.global::<Ps5Intro>();
+        ps5.set_tiles(tiles.clone().into());
+        push_ps5_frame(&ps5, &tiles, &ps5_frame::frame(0.0, None, &ps5_frame::ROW));
     }
 
     let intro = laptop.global::<Intro>();
@@ -211,7 +252,28 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
                 let f = intro_frame::frame_to(t, reveal_at, ORBIT_BADGE);
                 push_orbit_frame(&app.global::<OrbitIntro>(), &rings, &f);
             });
-            g.borrow_mut().orbit_timer = Some(timer);
+            g.borrow_mut().frame_timer = Some(timer);
+        } else if skin == Skin::Ps5 {
+            let started = Instant::now();
+            let weak_t = app.as_weak();
+            let g_t = g.clone();
+            let tiles = Rc::new(VecModel::from(vec![Ps5TileIntro::default(); ps5_frame::TILES]));
+            app.global::<Ps5Intro>().set_tiles(tiles.clone().into());
+            let timer = Timer::default();
+            timer.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+                let Some(app) = weak_t.upgrade() else { return };
+                if g_t.borrow().generation != run_id {
+                    return;
+                }
+                let t = started.elapsed().as_secs_f32();
+                let reveal_at = g_t
+                    .borrow()
+                    .reveal_started
+                    .map(|i| i.saturating_duration_since(started).as_secs_f32());
+                let f = ps5_frame::frame(t, reveal_at, &ps5_frame::ROW);
+                push_ps5_frame(&app.global::<Ps5Intro>(), &tiles, &f);
+            });
+            g.borrow_mut().frame_timer = Some(timer);
         }
 
         let len = g.borrow().logo_len();
@@ -283,7 +345,7 @@ fn try_reveal(laptop: &LaptopWindow, gate: &SharedGate) {
             if let Some(app) = weak.upgrade() {
                 app.global::<Intro>().set_stage(IntroStage::Done);
                 let mut gb = g.borrow_mut();
-                gb.orbit_timer = None;
+                gb.frame_timer = None;
                 if let Some(foc) = gb.preview_return_focus.take() {
                     app.global::<TvUi>().set_focused_tile(foc);
                 }

@@ -2,6 +2,8 @@
 
 use std::f32::consts::PI;
 
+use crate::intro_math::{cl, in_out, lerp, out};
+
 pub const LOGO: f32 = 1.8;
 pub const REVEAL: f32 = 1.9;
 pub const SLOTS: usize = 4;
@@ -30,26 +32,6 @@ pub struct Frame {
     pub land: f32,
     pub echo_d: f32,
     pub echo_opacity: f32,
-}
-
-fn cl(x: f32) -> f32 {
-    x.clamp(0.0, 1.0)
-}
-
-fn out(x: f32) -> f32 {
-    1.0 - (1.0 - x).powi(3)
-}
-
-fn in_out(x: f32) -> f32 {
-    if x < 0.5 {
-        4.0 * x * x * x
-    } else {
-        1.0 - (-2.0 * x + 2.0).powi(3) / 2.0
-    }
-}
-
-fn lerp(a: f32, b: f32, p: f32) -> f32 {
-    a + (b - a) * p
 }
 
 /// `t`: seconds since `logo` began. `reveal_at`: value of `t` when `reveal` began (`None` before).

@@ -1,34 +1,91 @@
 import { Dash, GameState, HomeState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
+import { Ps5Intro } from "intro.slint";
 import { PsTheme } from "theme.slint";
-import { PsRowTile, PsRowLabel } from "row_tile.slint";
+import { PsRowTile } from "row_tile.slint";
 import { PsPillButton } from "buttons.slint";
 import { PsCard } from "controls.slint";
 
 // PS5 Home page (§3).
-// 1. Row of 9 tiles at x96, y140 (What's On + 7 apps-bar + All apps) + PsRowLabel
-// 2. Hero block at x96, y420, w980 (follows focused tile)
+// 1. Row of 9 tiles at x96, y140 (What's On + 7 apps-bar + All apps)
+// 2. Hero block at x96, y372, w980 (follows focused tile)
 // 3. Up next + Next Game / Just Added cards at x96, y790, h190
 export component PsHome inherits Rectangle {
     in-out property <int> focused-row-tile: 0; // 0=What's On, 1..7=apps, 8=All apps
-    in property <int> focused-hero-btn: -1;   // 0=primary, 1=from start, 2=more
+    in property <int> focused-hero-btn: -1;   // 0=primary, 1=from start
     in property <int> focused-card: -1;       // 0..3=up-next, 4=next-game/just-added
+    property <bool> fifth-hovered: false;
     callback open-search();
     callback open-apps();
 
-    property <bool> revealed: Intro.stage == IntroStage.reveal || Intro.stage == IntroStage.done;
+    property <bool> intro: Intro.stage != IntroStage.done;
+    property <bool> show-focus: !root.intro || Ps5Intro.focus > 0.5;
     property <int> app-count: Math.min(HomeState.apps-bar.length, 7);
 
-    // ── 1. Horizontal Row (9 tiles) ──────────────────────────────────────────
-    HorizontalLayout {
+    // ── 1. Horizontal Row (9 tiles; Tiles 2–9 drawn below Tile 1 so they deal out from behind it) ──
+    Rectangle {
         x: 96px * TvUi.u;
         y: 140px * TvUi.u;
+        width: parent.width - 192px * TvUi.u;
         height: 216px * TvUi.u;
-        spacing: 16px * TvUi.u;
 
-        // Tile 0: What's On
+        // Tiles 1..7: Apps bar
+        for app[i] in HomeState.apps-bar: PsRowTile {
+            visible: i < 7;
+            x: (232 + i * 148 + (root.intro && i < Ps5Intro.tiles.length ? Ps5Intro.tiles[i].dx : 0.0)) * 1px * TvUi.u;
+            opacity: root.intro && i < Ps5Intro.tiles.length ? Ps5Intro.tiles[i].opacity : 1.0;
+            focused: root.show-focus && root.focused-row-tile == i + 1;
+            fill: app.color;
+            activated => {
+                root.focused-row-tile = i + 1;
+                HomeState.launch-app(app.id);
+            }
+
+            if app.has-logo: Image {
+                source: app.logo;
+                width: app.logo-wide ? parent.width * 0.88 : parent.width * 0.70;
+                height: app.logo-wide ? parent.height * 0.66 : parent.height * 0.60;
+                image-fit: contain;
+            }
+            if !app.has-logo: Text {
+                text: app.name;
+                font-family: PsTheme.font;
+                font-size: 22px * TvUi.u;
+                font-weight: 800;
+                color: app.text-color;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        // Tile 8: All apps
         PsRowTile {
-            focused: root.focused-row-tile == 0;
+            x: (232 + root.app-count * 148 + (root.intro && root.app-count < Ps5Intro.tiles.length ? Ps5Intro.tiles[root.app-count].dx : 0.0)) * 1px * TvUi.u;
+            opacity: root.intro && root.app-count < Ps5Intro.tiles.length ? Ps5Intro.tiles[root.app-count].opacity : 1.0;
+            focused: root.show-focus && root.focused-row-tile == 8;
+            fill: PsTheme.glass;
+            activated => { root.open-apps(); }
+
+            Rectangle {
+                width: 48px * TvUi.u;
+                height: 48px * TvUi.u;
+                for g in 9: Rectangle {
+                    x: (Math.mod(g, 3) * 18px) * TvUi.u;
+                    y: (Math.floor(g / 3) * 18px) * TvUi.u;
+                    width: 12px * TvUi.u;
+                    height: 12px * TvUi.u;
+                    border-radius: 3px * TvUi.u;
+                    background: PsTheme.text;
+                }
+            }
+        }
+
+        // Tile 0: What's On (drawn last so tiles 2–9 slide out from behind it)
+        PsRowTile {
+            x: 0;
+            opacity: root.intro ? Ps5Intro.tile0 : 1.0;
+            focused: root.show-focus && root.focused-row-tile == 0;
             fill: HomeState.whats-on.has-item && HomeState.whats-on.is-app ? HomeState.whats-on.app-color : PsTheme.card;
             activated => {
                 root.focused-row-tile = 0;
@@ -62,85 +119,38 @@ export component PsHome inherits Rectangle {
                 height: 6px * TvUi.u;
                 background: #FFFFFF30;
                 Rectangle {
+                    x: 0;
                     width: parent.width * Math.clamp(HomeState.whats-on.progress, 0.0, 1.0);
                     height: parent.height;
                     background: PsTheme.accent;
                 }
             }
         }
-
-        // Tiles 1..7: Apps bar
-        for app[i] in HomeState.apps-bar: PsRowTile {
-            visible: i < 7;
-            focused: root.focused-row-tile == i + 1;
-            fill: app.color;
-            activated => {
-                root.focused-row-tile = i + 1;
-                HomeState.launch-app(app.id);
-            }
-
-            if app.has-logo: Image {
-                source: app.logo;
-                width: app.logo-wide ? parent.width * 0.88 : parent.width * 0.70;
-                height: app.logo-wide ? parent.height * 0.66 : parent.height * 0.60;
-                image-fit: contain;
-            }
-            if !app.has-logo: Text {
-                text: app.name;
-                font-family: PsTheme.font;
-                font-size: 22px * TvUi.u;
-                font-weight: 800;
-                color: app.text-color;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-                wrap: word-wrap;
-            }
-        }
-
-        // Tile 8: All apps
-        PsRowTile {
-            focused: root.focused-row-tile == 8;
-            fill: PsTheme.glass;
-            activated => { root.open-apps(); }
-
-            Rectangle {
-                width: 48px * TvUi.u;
-                height: 48px * TvUi.u;
-                for g in 9: Rectangle {
-                    x: (Math.mod(g, 3) * 18px) * TvUi.u;
-                    y: (Math.floor(g / 3) * 18px) * TvUi.u;
-                    width: 12px * TvUi.u;
-                    height: 12px * TvUi.u;
-                    border-radius: 3px * TvUi.u;
-                    background: PsTheme.text;
-                }
-            }
-        }
-
-        // Label next to the row
-        PsRowLabel {
-            y: 70px * TvUi.u;
-            title: root.focused-row-tile == 0
-                ? (HomeState.whats-on.has-item ? HomeState.whats-on.title : "What's On")
-                : root.focused-row-tile == 8 ? "All apps"
-                : (root.focused-row-tile - 1 < HomeState.apps-bar.length ? HomeState.apps-bar[root.focused-row-tile - 1].name : "");
-            subtitle: root.focused-row-tile == 0
-                ? (HomeState.whats-on.has-item ? HomeState.whats-on.source : "Ready to play")
-                : root.focused-row-tile == 8 ? "A–Z" : "App · recent";
-        }
     }
 
-    // ── 2. Hero Block (x96, y420, w980) ──────────────────────────────────────
-    VerticalLayout {
+    // ── 2. Hero Block (x96, y372, w980) ──────────────────────────────────────
+    Rectangle {
         x: 96px * TvUi.u;
-        y: root.revealed ? 420px * TvUi.u : 432px * TvUi.u;
+        y: (372 + (root.intro ? Ps5Intro.hero-dy : 0.0)) * 1px * TvUi.u;
         width: 980px * TvUi.u;
-        spacing: 14px * TvUi.u;
-        opacity: root.revealed ? 1.0 : 0.0;
-        animate y, opacity { duration: Intro.instant ? 0ms : 375ms; delay: Intro.instant ? 0ms : 1375ms; easing: ease-out; }
+        height: hero-col.preferred-height + 40px * TvUi.u;
+        border-radius: 20px * TvUi.u;
+        background: #050608B8;
+        border-width: 1px;
+        border-color: PsTheme.card-border;
+        opacity: root.intro ? Ps5Intro.hero : 1.0;
+
+        hero-col := VerticalLayout {
+            x: 24px * TvUi.u;
+            y: 20px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            height: self.preferred-height;
+            alignment: start;
+            spacing: 12px * TvUi.u;
 
         // What's On focused
         if root.focused-row-tile == 0 && HomeState.whats-on.has-item && !HomeState.whats-on.is-app: VerticalLayout {
+            alignment: start;
             spacing: 12px * TvUi.u;
             Text {
                 text: "WHAT'S ON · " + HomeState.whats-on.source;
@@ -153,10 +163,10 @@ export component PsHome inherits Rectangle {
             Text {
                 text: HomeState.whats-on.title;
                 font-family: PsTheme.font;
-                font-size: 92px * TvUi.u;
+                font-size: 64px * TvUi.u;
                 font-weight: 600;
                 color: PsTheme.text;
-                letter-spacing: -2px;
+                letter-spacing: -1.5px;
                 overflow: elide;
             }
             Text {
@@ -173,22 +183,24 @@ export component PsHome inherits Rectangle {
                 border-radius: 3px * TvUi.u;
                 background: #FFFFFF28;
                 Rectangle {
+                    x: 0;
                     width: parent.width * Math.clamp(HomeState.whats-on.progress, 0.0, 1.0);
                     height: parent.height;
                     border-radius: 3px * TvUi.u;
                     background: PsTheme.accent;
                 }
             }
-            Text {
-                height: 68px * TvUi.u;
+            if HomeState.whats-on.plot != "": Text {
+                height: 54px * TvUi.u;
                 text: HomeState.whats-on.plot;
                 font-family: PsTheme.font;
-                font-size: 23px * TvUi.u;
+                font-size: 22px * TvUi.u;
                 color: PsTheme.sub;
                 wrap: word-wrap;
                 overflow: elide;
             }
             HorizontalLayout {
+                alignment: start;
                 spacing: 16px * TvUi.u;
                 PsPillButton {
                     label: TvUi.video-on ? "Full screen" : "▶  Resume";
@@ -201,17 +213,12 @@ export component PsHome inherits Rectangle {
                     focused: root.focused-hero-btn == 1;
                     clicked => { Dash.play-item-from-start(0); }
                 }
-                PsPillButton {
-                    label: "⋯";
-                    round: true;
-                    focused: root.focused-hero-btn == 2;
-                    clicked => { TvUi.hud-open = true; }
-                }
             }
         }
 
         // What's On app open in Brave
         if root.focused-row-tile == 0 && HomeState.whats-on.has-item && HomeState.whats-on.is-app: VerticalLayout {
+            alignment: start;
             spacing: 14px * TvUi.u;
             Text {
                 text: "WHAT'S ON · " + HomeState.whats-on.source;
@@ -224,7 +231,7 @@ export component PsHome inherits Rectangle {
             Text {
                 text: HomeState.whats-on.title;
                 font-family: PsTheme.font;
-                font-size: 92px * TvUi.u;
+                font-size: 76px * TvUi.u;
                 font-weight: 600;
                 color: PsTheme.text;
             }
@@ -235,6 +242,7 @@ export component PsHome inherits Rectangle {
                 color: PsTheme.sub;
             }
             HorizontalLayout {
+                alignment: start;
                 PsPillButton {
                     label: "Return to app";
                     primary: true;
@@ -246,6 +254,7 @@ export component PsHome inherits Rectangle {
 
         // Empty What's On
         if root.focused-row-tile == 0 && !HomeState.whats-on.has-item: VerticalLayout {
+            alignment: start;
             spacing: 14px * TvUi.u;
             Text {
                 text: "WHAT'S ON";
@@ -258,7 +267,7 @@ export component PsHome inherits Rectangle {
             Text {
                 text: "Nothing on right now";
                 font-family: PsTheme.font;
-                font-size: 76px * TvUi.u;
+                font-size: 72px * TvUi.u;
                 font-weight: 600;
                 color: PsTheme.text;
             }
@@ -269,6 +278,7 @@ export component PsHome inherits Rectangle {
                 color: PsTheme.sub;
             }
             HorizontalLayout {
+                alignment: start;
                 PsPillButton {
                     label: "Search";
                     primary: true;
@@ -280,6 +290,7 @@ export component PsHome inherits Rectangle {
 
         // App tile focused
         if root.focused-row-tile >= 1 && root.focused-row-tile <= 7 && root.focused-row-tile - 1 < HomeState.apps-bar.length: VerticalLayout {
+            alignment: start;
             spacing: 14px * TvUi.u;
             Text {
                 text: "APP · RECENT";
@@ -292,7 +303,7 @@ export component PsHome inherits Rectangle {
             Text {
                 text: HomeState.apps-bar[root.focused-row-tile - 1].name;
                 font-family: PsTheme.font;
-                font-size: 92px * TvUi.u;
+                font-size: 76px * TvUi.u;
                 font-weight: 600;
                 color: PsTheme.text;
             }
@@ -303,6 +314,7 @@ export component PsHome inherits Rectangle {
                 color: PsTheme.sub;
             }
             HorizontalLayout {
+                alignment: start;
                 PsPillButton {
                     label: "Open on TV";
                     primary: true;
@@ -314,6 +326,7 @@ export component PsHome inherits Rectangle {
 
         // All apps tile focused
         if root.focused-row-tile == 8: VerticalLayout {
+            alignment: start;
             spacing: 14px * TvUi.u;
             Text {
                 text: "APPS";
@@ -326,7 +339,7 @@ export component PsHome inherits Rectangle {
             Text {
                 text: "All apps";
                 font-family: PsTheme.font;
-                font-size: 92px * TvUi.u;
+                font-size: 76px * TvUi.u;
                 font-weight: 600;
                 color: PsTheme.text;
             }
@@ -337,6 +350,7 @@ export component PsHome inherits Rectangle {
                 color: PsTheme.sub;
             }
             HorizontalLayout {
+                alignment: start;
                 PsPillButton {
                     label: "Open";
                     primary: true;
@@ -346,34 +360,34 @@ export component PsHome inherits Rectangle {
             }
         }
     }
+    }
 
     // ── 3. Bottom Cards Row (y790, h190) ─────────────────────────────────────
     Text {
         x: 96px * TvUi.u;
-        y: 750px * TvUi.u;
+        y: (750 + (root.intro ? Ps5Intro.cards-dy : 0.0)) * 1px * TvUi.u;
         text: "UP NEXT";
         font-family: PsTheme.font;
         font-size: 22px * TvUi.u;
         font-weight: 600;
         color: PsTheme.sub;
         letter-spacing: 1.2px;
-        opacity: root.revealed ? 1.0 : 0.0;
-        animate opacity { duration: Intro.instant ? 0ms : 375ms; delay: Intro.instant ? 0ms : 1500ms; easing: ease-out; }
+        opacity: root.intro ? Ps5Intro.cards : 1.0;
     }
 
     HorizontalLayout {
         x: 96px * TvUi.u;
-        y: 790px * TvUi.u;
+        y: (790 + (root.intro ? Ps5Intro.cards-dy : 0.0)) * 1px * TvUi.u;
         height: 190px * TvUi.u;
         spacing: 16px * TvUi.u;
-        opacity: root.revealed ? 1.0 : 0.0;
-        animate opacity { duration: Intro.instant ? 0ms : 375ms; delay: Intro.instant ? 0ms : 1500ms; easing: ease-out; }
+        opacity: root.intro ? Ps5Intro.cards : 1.0;
 
         for card[i] in HomeState.up-next: PsCard {
             visible: i < 4;
             width: i == 0 ? 420px * TvUi.u : 300px * TvUi.u;
             height: 190px * TvUi.u;
             focused: root.focused-card == i;
+            hovered: ta-un.has-hover;
 
             if card.has-thumb: Image {
                 source: card.thumb;
@@ -431,12 +445,13 @@ export component PsHome inherits Rectangle {
                 height: 5px * TvUi.u;
                 background: #FFFFFF28;
                 Rectangle {
+                    x: 0;
                     width: parent.width * Math.clamp(card.progress, 0.0, 1.0);
                     height: parent.height;
                     background: PsTheme.accent;
                 }
             }
-            TouchArea {
+            ta-un := TouchArea {
                 mouse-cursor: pointer;
                 clicked => { HomeState.activate-up-next(card.key); }
             }
@@ -447,6 +462,7 @@ export component PsHome inherits Rectangle {
             width: 340px * TvUi.u;
             height: 190px * TvUi.u;
             focused: root.focused-card == 4;
+            hovered: root.fifth-hovered;
 
             if HomeState.next-game.visible: Rectangle {
                 width: parent.width;
@@ -503,6 +519,7 @@ export component PsHome inherits Rectangle {
                 }
                 TouchArea {
                     mouse-cursor: pointer;
+                    changed has-hover => { root.fifth-hovered = self.has-hover; }
                     clicked => { HomeState.open-game(HomeState.next-game.event-id, HomeState.next-game.date); }
                 }
             }
@@ -519,16 +536,26 @@ export component PsHome inherits Rectangle {
                 Rectangle {
                     width: parent.width;
                     height: parent.height;
-                    background: PsTheme.scrim-bottom;
+                    background: @linear-gradient(180deg, #05060880 0%, #05060866 45%, #050608F2 100%);
                 }
-                Text {
-                    x: 18px * TvUi.u;
-                    y: 16px * TvUi.u;
-                    text: "JUST ADDED · " + HomeState.just-added.kind;
-                    font-family: PsTheme.font;
-                    font-size: 13px * TvUi.u;
-                    font-weight: 700;
-                    color: PsTheme.accent;
+                Rectangle {
+                    x: 16px * TvUi.u;
+                    y: 14px * TvUi.u;
+                    width: ja-txt.preferred-width + 20px * TvUi.u;
+                    height: 26px * TvUi.u;
+                    border-radius: 13px * TvUi.u;
+                    background: #050608CC;
+                    border-width: 1px;
+                    border-color: PsTheme.card-border;
+                    ja-txt := Text {
+                        text: "JUST ADDED · " + HomeState.just-added.kind;
+                        font-family: PsTheme.font;
+                        font-size: 12px * TvUi.u;
+                        font-weight: 800;
+                        color: PsTheme.accent;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
                 }
                 Text {
                     x: 18px * TvUi.u;
@@ -553,6 +580,7 @@ export component PsHome inherits Rectangle {
                 }
                 TouchArea {
                     mouse-cursor: pointer;
+                    changed has-hover => { root.fifth-hovered = self.has-hover; }
                     clicked => { HomeState.activate-just-added(); }
                 }
             }

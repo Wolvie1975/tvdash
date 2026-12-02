@@ -20,6 +20,7 @@ mod idle_suggestions;
 mod image_cache;
 mod instance;
 mod intro;
+mod intro_math;
 mod movie;
 mod next_game;
 mod orbit;

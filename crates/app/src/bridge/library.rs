@@ -232,6 +232,9 @@ pub fn select(laptop: &LaptopWindow, section: &str, index: usize) {
             "recent" => &s.lib_recent,
             "added-week" => &s.lib_added_week,
             "watch-again" => &s.lib_watch_again,
+            "shelf1" => &s.lib_shelf1_items,
+            "shelf2" => &s.lib_shelf2_items,
+            "shelf3" => &s.lib_shelf3_items,
             "browse" => &s.lib_browse,
             _ => &s.lib_results,
         };

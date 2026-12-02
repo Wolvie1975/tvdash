@@ -395,6 +395,41 @@ fn classic_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     rects
 }
 
+fn ps5_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
+    let mp = laptop.global::<MoviePageState>();
+    let mut rects = vec![Rect { x: 532.0, y: 462.0, w: 232.0, h: 72.0 }]; // 0: Play
+    let mut bx = 780.0;
+    if mp.get_show_from_start() {
+        rects.push(Rect { x: bx, y: 462.0, w: 214.0, h: 72.0 });
+        bx += 230.0;
+    }
+    if mp.get_has_trailer() {
+        rects.push(Rect { x: bx, y: 462.0, w: 204.0, h: 72.0 });
+    }
+    if mp.get_in_collection() {
+        rects.push(Rect { x: 532.0, y: 560.0, w: 540.0, h: 64.0 });
+    }
+    rects.push(Rect { x: 101.0, y: 775.0, w: 240.0, h: 46.0 }); // Cast & crew
+    let has_extras = mp.get_extras().row_count() > 0;
+    if has_extras {
+        rects.push(Rect { x: 345.0, y: 775.0, w: 180.0, h: 46.0 }); // Extras
+    }
+    if mp.get_tab() == "extras" && has_extras {
+        for i in 0..mp.get_extras().row_count() {
+            let col = (i % 5) as f32;
+            let row = (i / 5) as f32;
+            rects.push(Rect { x: 96.0 + col * 350.0, y: 846.0 + row * 262.0, w: 328.0, h: 184.0 });
+        }
+    } else {
+        for i in 0..mp.get_cast().row_count() {
+            let col = (i % 8) as f32;
+            let row = (i / 8) as f32;
+            rects.push(Rect { x: 96.0 + col * 222.0, y: 846.0 + row * 300.0, w: 200.0, h: 200.0 });
+        }
+    }
+    rects
+}
+
 fn orbit_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     let mp = laptop.global::<MoviePageState>();
     let mut rects = vec![Rect { x: 110.0, y: 500.0, w: 104.0, h: 104.0 }]; // 0: Play
@@ -421,7 +456,11 @@ fn orbit_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
             rects.push(Rect { x: 1000.0, y: 320.0 + i as f32 * 96.0, w: 810.0, h: 88.0 });
         }
     } else {
-        let crew_n = mp.get_crew().row_count();
+        let crew_n = if laptop.global::<Display>().get_dashboard_ui() == "ps5" {
+            0
+        } else {
+            mp.get_crew().row_count()
+        };
         for i in 0..crew_n {
             rects.push(Rect { x: 1000.0 + i as f32 * 274.0, y: 320.0, w: 258.0, h: 72.0 });
         }
@@ -491,7 +530,11 @@ fn movie_activate_tile(laptop: &LaptopWindow, idx: usize) {
             mp.invoke_play_extra(ex.key);
         }
     } else {
-        let crew_n = mp.get_crew().row_count();
+        let crew_n = if laptop.global::<Display>().get_dashboard_ui() == "ps5" {
+            0
+        } else {
+            mp.get_crew().row_count()
+        };
         if rel < crew_n {
             if let Some(p) = mp.get_crew().row_data(rel) {
                 mp.invoke_search_person(p.name);
@@ -693,7 +736,11 @@ pub fn sync(laptop: &LaptopWindow) {
                         + usize::from(mp.get_has_trailer())
                         + usize::from(mp.get_in_collection())
                         + usize::from(mp.get_extras().row_count() > 0);
-                    let crew_n = if mp.get_tab() == "cast" { mp.get_crew().row_count() } else { 0 };
+                    let crew_n = if mp.get_tab() == "cast" && laptop.global::<Display>().get_dashboard_ui() != "ps5" {
+                        mp.get_crew().row_count()
+                    } else {
+                        0
+                    };
                     let grid_base = content_base + crew_n;
                     if s.shell.focused_tile < grid_base {
                         s.show_scroll = 0.0;
@@ -785,7 +832,6 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             let mut rects = vec![
                 Rect { x: 110.0, y: 420.0, w: 104.0, h: 104.0 }, // 0: Hero Play
                 Rect { x: 340.0, y: 448.0, w: 140.0, h: 46.0 },  // 1: From start
-                Rect { x: 496.0, y: 448.0, w: 72.0, h: 46.0 },   // 2: More
             ];
             let hs = laptop.global::<crate::HomeState>();
             let up_n = hs.get_up_next().row_count().min(4);
@@ -934,22 +980,34 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Home => vec![
             Rect { x: 96.0, y: 620.0, w: 220.0, h: 72.0 }, // 0: Primary button
             Rect { x: 332.0, y: 620.0, w: 200.0, h: 72.0 }, // 1: From start
-            Rect { x: 548.0, y: 620.0, w: 72.0, h: 72.0 },  // 2: More
         ],
         Page::Apps => {
-            let n = laptop.global::<crate::AppsPage>().get_apps().row_count();
-            (0..n)
+            let apps_page = laptop.global::<crate::AppsPage>();
+            let n = apps_page.get_apps().row_count();
+            let has_last = apps_page.get_has_last_app();
+            let cols = if has_last { 5 } else { 6 };
+            let pitch = if has_last { 264.0 } else { 272.0 };
+            let mut rects: Vec<Rect> = (0..n)
                 .map(|i| {
-                    let col = (i % 6) as f32;
-                    let row = (i / 6) as f32;
+                    let col = (i % cols) as f32;
+                    let row = (i / cols) as f32;
                     Rect {
-                        x: 96.0 + col * 272.0,
+                        x: 96.0 + col * pitch,
                         y: 196.0 + row * 214.0,
                         w: 248.0,
                         h: 186.0,
                     }
                 })
-                .collect()
+                .collect();
+            if has_last {
+                rects.push(Rect {
+                    x: 1436.0,
+                    y: 196.0,
+                    w: 388.0,
+                    h: 240.0,
+                });
+            }
+            rects
         }
         Page::Library => {
             let mut rects = vec![
@@ -969,10 +1027,45 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
-        Page::Show(_) => vec![
-            Rect { x: 96.0, y: 500.0, w: 260.0, h: 72.0 }, // 0: Resume / Play
-            Rect { x: 372.0, y: 500.0, w: 220.0, h: 72.0 }, // 1: From S1 E1
-        ],
+        Page::Show(_) => {
+            let show = laptop.global::<ShowPageState>();
+            let mut rects = Vec::new();
+            if !show.get_scrolled() {
+                rects.push(Rect { x: 128.0, y: 444.0, w: 300.0, h: 72.0 }); // 0: Resume / Play
+                rects.push(Rect { x: 444.0, y: 444.0, w: 220.0, h: 72.0 }); // 1: From S1 · E1
+                if show.get_has_trailer() {
+                    rects.push(Rect { x: 680.0, y: 444.0, w: 204.0, h: 72.0 }); // 2: Trailer
+                }
+                rects.push(Rect { x: 101.0, y: 593.0, w: 180.0, h: 46.0 }); // Seasons
+                if show.get_extras_count() > 0 {
+                    rects.push(Rect { x: 285.0, y: 593.0, w: 160.0, h: 46.0 }); // Extras
+                }
+                let season_n = show.get_seasons().row_count().saturating_sub(usize::from(show.get_extras_count() > 0)).min(6);
+                for i in 0..season_n {
+                    rects.push(Rect { x: 96.0 + i as f32 * 292.0, y: 676.0, w: 268.0, h: 268.0 });
+                }
+                rects.push(Rect { x: 96.0, y: 1010.0, w: 260.0, h: 52.0 }); // Cue pill
+            } else {
+                rects.push(Rect { x: 128.0, y: 406.0, w: 260.0, h: 72.0 }); // 0: Resume / Play
+                rects.push(Rect { x: 404.0, y: 406.0, w: 200.0, h: 72.0 }); // 1: From start
+                let season_n = show.get_seasons().row_count();
+                for i in 0..season_n {
+                    rects.push(Rect { x: 100.0 + i as f32 * 160.0, y: 545.0, w: 152.0, h: 46.0 });
+                }
+                let ep_n = show.get_episodes().row_count() + usize::from(!show.get_next_season_key().is_empty());
+                for i in 0..ep_n {
+                    let col = (i % 6) as f32;
+                    let row = (i / 6) as f32;
+                    rects.push(Rect {
+                        x: 96.0 + col * 292.0,
+                        y: 624.0 + row * 240.0,
+                        w: 268.0,
+                        h: 216.0,
+                    });
+                }
+            }
+            rects
+        }
         Page::Collections => {
             let n = laptop.global::<Library>().get_collections().row_count();
             (0..n)
@@ -981,7 +1074,7 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     let row = (i / 6) as f32;
                     Rect {
                         x: 96.0 + col * 292.0,
-                        y: 478.0 + row * 440.0,
+                        y: 196.0 + row * 440.0,
                         w: 248.0,
                         h: 416.0,
                     }
@@ -1018,6 +1111,7 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
+        Page::Movie => ps5_movie_rects(laptop),
         Page::DashboardPicker => {
             let n = laptop.global::<Display>().get_dashboard_choices().row_count();
             (0..n)
@@ -1950,12 +2044,20 @@ fn scroll_library_to_focus(laptop: &LaptopWindow, idx: usize) {
 fn scroll_show_to_focus(laptop: &LaptopWindow) {
     let tv = laptop.global::<TvUi>();
     let rects = tile_rects(laptop, &Page::Show(String::new()));
+    let is_ps5 = laptop.global::<Display>().get_dashboard_ui() == "ps5";
     STATE.with_borrow_mut(|s| {
         let Some(&r) = rects.get(s.shell.focused_tile) else { return };
         let show = laptop.global::<ShowPageState>();
         let season_n = show.get_seasons().row_count();
         let grid_base = 2 + season_n;
-        if s.shell.focused_tile >= grid_base {
+        if is_ps5 {
+            if show.get_scrolled() && s.shell.focused_tile >= grid_base {
+                let vert = Rect { x: r.y - 624.0, y: 0.0, w: r.h, h: r.w };
+                s.show_scroll = focus::panorama_scroll(vert, s.show_scroll, 440.0, 16.0);
+            } else if !show.get_scrolled() {
+                s.show_scroll = 0.0;
+            }
+        } else if s.shell.focused_tile >= grid_base {
             show.set_scrolled(true);
             let vert = Rect { x: r.y - 244.0, y: 0.0, w: r.h, h: r.w };
             s.show_scroll = focus::panorama_scroll(vert, s.show_scroll.max(456.0), 804.0, 16.0);
@@ -2241,6 +2343,9 @@ fn go_back(laptop: &LaptopWindow) -> bool {
 
 fn activate_library_selection(laptop: &LaptopWindow, lib: &Library, section: &str, idx: usize) {
     lib.invoke_select(section.into(), idx as i32);
+    if laptop.global::<Display>().get_dashboard_ui() == "ps5" {
+        return;
+    }
     let show_key = lib.get_detail().show_key;
     if !show_key.is_empty() {
         lib.invoke_close_detail();
@@ -2250,7 +2355,6 @@ fn activate_library_selection(laptop: &LaptopWindow, lib: &Library, section: &st
     } else if let Some(item) = crate::bridge::selected()
         && item.kind == tvdash_core::models::MediaKind::Movie
         && item.source == tvdash_core::models::SourceKind::Plex
-        && laptop.global::<Display>().get_dashboard_ui() != "ps5"
     {
         lib.invoke_close_detail();
         lib.invoke_open_movie(item.id.into());
@@ -2338,8 +2442,8 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             if idx < 4 {
                 STATE.with_borrow_mut(|s| s.lib_scroll = 0.0);
                 tv.set_lib_scroll(0.0);
-                // Movies · TV Series in Orbit, Blades and Classic; PS5 keeps TV Series · Movies.
-                let movies_first = laptop.global::<Display>().get_dashboard_ui() != "ps5";
+                // Movies · TV Series in every UI.
+                let movies_first = true;
                 match idx {
                     0 => {
                         lib.invoke_set_browse_all(false);

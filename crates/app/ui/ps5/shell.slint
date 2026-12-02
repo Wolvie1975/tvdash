@@ -1,4 +1,4 @@
-import { CollectionPageState, Dash, HomeState, LibraryLanding, ShowPageState, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { CollectionPageState, Dash, HomeState, LibraryLanding, MoviePageState, ShowPageState, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
@@ -6,13 +6,14 @@ import { PsIconButton, PsPillButton } from "buttons.slint";
 import { PsHome } from "home.slint";
 import { PsApps } from "apps.slint";
 import { PsLibrary } from "library.slint";
+import { PsMovie } from "movie.slint";
 import { PsShow } from "show.slint";
 import { PsSports } from "sports.slint";
 import { PsCollections } from "collections.slint";
 import { PsCollection } from "collection.slint";
 import { PsSearch } from "search.slint";
 import { PsSettings } from "settings.slint";
-import { PsIntro } from "intro.slint";
+import { PsIntro, Ps5Intro } from "intro.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
@@ -33,15 +34,15 @@ export component Ps5Shell inherits Rectangle {
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
 
-    property <bool> is-subpage: TvUi.screen == "show" || TvUi.screen == "collection" || TvUi.screen == "search";
+    property <bool> is-subpage: TvUi.screen == "show" || TvUi.screen == "movie" || TvUi.screen == "collection" || TvUi.screen == "search";
     property <int> eff-tab: TvUi.screen == "apps" ? 1
-        : (TvUi.screen == "library" || TvUi.screen == "show") ? 2
+        : (TvUi.screen == "library" || TvUi.screen == "show" || TvUi.screen == "movie") ? 2
         : (TvUi.screen == "collections" || TvUi.screen == "collection") ? 3
         : TvUi.screen == "sports" ? 4
         : TvUi.screen == "settings" ? 5
         : TvUi.screen == "search" ? -1
         : 0;
-    property <bool> revealed: Intro.stage == IntroStage.reveal || Intro.stage == IntroStage.done;
+    property <bool> intro: Intro.stage != IntroStage.done;
 
     // 1. Full-screen backdrop (Home / Library / Show / Collections)
     if TvUi.screen == "home" && HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art: Image {
@@ -50,7 +51,7 @@ export component Ps5Shell inherits Rectangle {
         height: parent.height;
         image-fit: cover;
     }
-    if (TvUi.screen == "library" || TvUi.screen == "collections") && LibraryLanding.has-backdrop: Image {
+    if TvUi.screen == "library" && LibraryLanding.has-backdrop: Image {
         source: LibraryLanding.backdrop-show-b ? LibraryLanding.backdrop-b : LibraryLanding.backdrop-a;
         width: parent.width;
         height: parent.height;
@@ -58,6 +59,12 @@ export component Ps5Shell inherits Rectangle {
     }
     if TvUi.screen == "show" && ShowPageState.has-backdrop: Image {
         source: ShowPageState.backdrop;
+        width: parent.width;
+        height: parent.height;
+        image-fit: cover;
+    }
+    if TvUi.screen == "movie" && MoviePageState.has-backdrop: Image {
+        source: MoviePageState.backdrop;
         width: parent.width;
         height: parent.height;
         image-fit: cover;
@@ -101,6 +108,11 @@ export component Ps5Shell inherits Rectangle {
         focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
     if TvUi.screen == "show": PsShow {
+        width: parent.width;
+        height: parent.height;
+        focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
+    }
+    if TvUi.screen == "movie": PsMovie {
         width: parent.width;
         height: parent.height;
         focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
@@ -158,10 +170,37 @@ export component Ps5Shell inherits Rectangle {
             }
         }
     }
-    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: Theme.bg;
+        ClockFacePicker { width: 100%; height: 100%; }
+
+        Rectangle {
+            x: 96px * TvUi.u;
+            y: 52px * TvUi.u;
+            width: ps5-cf-back.preferred-width + 32px * TvUi.u;
+            height: 46px * TvUi.u;
+            border-radius: 23px * TvUi.u;
+            background: ps5-cf-ta.has-hover ? Theme.surface-raised : Theme.surface;
+            border-width: 1px;
+            border-color: Theme.border;
+            ps5-cf-back := Text {
+                text: "← Back";
+                font-size: 22px * TvUi.u;
+                color: Theme.text-primary;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            ps5-cf-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.back-clicked(); }
+            }
+        }
+    }
 
     // Bottom fade on scrolling pages
-    if TvUi.screen != "home": Rectangle {
+    if TvUi.screen != "home" && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "dashboard_picker" && TvUi.screen != "clock_face_picker": Rectangle {
         x: 0;
         y: parent.height - 110px * TvUi.u;
         width: parent.width;
@@ -169,20 +208,21 @@ export component Ps5Shell inherits Rectangle {
         background: PsTheme.bottom-fade;
     }
 
-    // 3. Header (y44, x96..1824, h56)
-    Rectangle {
+    // 3. Header (y44, x96..right-96, h56)
+    if TvUi.screen != "dashboard_picker" && TvUi.screen != "clock_face_picker": Rectangle {
         x: 96px * TvUi.u;
         y: 44px * TvUi.u;
-        width: 1728px * TvUi.u;
+        width: parent.width - 192px * TvUi.u;
         height: 56px * TvUi.u;
-        opacity: root.revealed ? 1.0 : 0.0;
-        animate opacity { duration: Intro.instant ? 0ms : 500ms; delay: Intro.instant ? 0ms : 250ms; easing: ease-out; }
+        opacity: root.intro ? Ps5Intro.header : 1.0;
 
         // Left: optional Back pill + 6 Tabs
         HorizontalLayout {
             x: 0;
             y: 0;
+            width: self.preferred-width;
             height: parent.height;
+            alignment: center;
             spacing: 44px * TvUi.u;
 
             if root.is-subpage: PsPillButton {
@@ -237,28 +277,30 @@ export component Ps5Shell inherits Rectangle {
         HorizontalLayout {
             x: parent.width - self.preferred-width;
             y: 2px * TvUi.u;
+            width: self.preferred-width;
             height: 52px * TvUi.u;
+            alignment: center;
             spacing: 18px * TvUi.u;
 
             PsIconButton {
-                glyph: "⌕";
+                glyph: "search";
                 tooltip: "Search";
                 active: TvUi.screen == "search";
                 clicked => { TvUi.tab-clicked(6); }
             }
             PsIconButton {
-                glyph: "✦";
+                glyph: "screensaver";
                 tooltip: "Screensaver";
                 clicked => { Dash.open-screensaver(); }
             }
             PsIconButton {
-                glyph: "☾";
+                glyph: "sleep";
                 tooltip: SleepState.active ? ("Sleep · " + SleepState.label) : "Sleep · Off";
                 active: SleepState.active;
                 clicked => { SleepState.open-picker(); }
             }
             PsIconButton {
-                glyph: "◐";
+                glyph: "theme";
                 tooltip: "Theme";
                 clicked => {
                     Dash.set-theme(

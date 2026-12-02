@@ -13,6 +13,8 @@ export component PsPillButton inherits Rectangle {
     property <length> h: root.compact ? 56px * TvUi.u : 72px * TvUi.u;
     height: root.h;
     width: root.round ? root.h : (txt.preferred-width + (root.compact ? 44px : 64px) * TvUi.u);
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
 
     if root.focused: Rectangle {
         x: -7px * TvUi.u;
@@ -21,14 +23,19 @@ export component PsPillButton inherits Rectangle {
         height: parent.height + 14px * TvUi.u;
         border-radius: self.height / 2;
         border-width: 4px * TvUi.u;
-        border-color: PsTheme.text;
+        border-color: PsTheme.highlight;
     }
 
     Rectangle {
         width: parent.width;
         height: parent.height;
         border-radius: self.height / 2;
-        background: root.primary ? PsTheme.text : PsTheme.glass;
+        background: root.primary
+            ? (ta.has-hover ? PsTheme.highlight : PsTheme.text)
+            : (ta.has-hover ? #E8EAED52 : PsTheme.glass);
+        border-width: ta.has-hover ? 2px * TvUi.u : 0px;
+        border-color: PsTheme.highlight;
+        animate background { duration: 120ms; easing: ease-out; }
 
         txt := Text {
             text: root.label;
@@ -41,7 +48,7 @@ export component PsPillButton inherits Rectangle {
         }
     }
 
-    TouchArea {
+    ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
@@ -57,6 +64,8 @@ export component PsIconButton inherits Rectangle {
 
     width: 52px * TvUi.u;
     height: 52px * TvUi.u;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
 
     if root.focused: Rectangle {
         x: -6px * TvUi.u;
@@ -65,26 +74,80 @@ export component PsIconButton inherits Rectangle {
         height: parent.height + 12px * TvUi.u;
         border-radius: self.height / 2;
         border-width: 3px * TvUi.u;
-        border-color: PsTheme.text;
+        border-color: PsTheme.highlight;
     }
 
     Rectangle {
         width: parent.width;
         height: parent.height;
         border-radius: 26px * TvUi.u;
-        background: root.active ? PsTheme.text : PsTheme.glass;
-        Text {
+        background: root.active
+            ? (ta.has-hover ? PsTheme.highlight : PsTheme.text)
+            : (ta.has-hover ? #E8EAED52 : PsTheme.glass);
+        border-width: ta.has-hover ? 2px * TvUi.u : 0px;
+        border-color: PsTheme.highlight;
+        animate background { duration: 120ms; easing: ease-out; }
+
+        property <color> icon-c: root.active ? PsTheme.on-light : PsTheme.text;
+
+        if root.glyph == "search": Path {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 22px * TvUi.u;
+            height: 22px * TvUi.u;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: transparent;
+            stroke: parent.icon-c;
+            stroke-width: 2.2px * TvUi.u;
+            commands: "M 11 4 A 7 7 0 1 0 11 18 A 7 7 0 1 0 11 4 Z M 16.2 16.2 L 20.5 20.5";
+        }
+        if root.glyph == "screensaver": Path {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 22px * TvUi.u;
+            height: 22px * TvUi.u;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: parent.icon-c;
+            commands: "M 12 2 L 14.4 9.6 L 22 12 L 14.4 14.4 L 12 22 L 9.6 14.4 L 2 12 L 9.6 9.6 Z";
+        }
+        if root.glyph == "sleep": Path {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 22px * TvUi.u;
+            height: 22px * TvUi.u;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: transparent;
+            stroke: parent.icon-c;
+            stroke-width: 2.1px * TvUi.u;
+            commands: "M 20 14.5 A 8.5 8.5 0 1 1 9.5 4 A 6.8 6.8 0 0 0 20 14.5 Z";
+        }
+        if root.glyph == "theme": Path {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 22px * TvUi.u;
+            height: 22px * TvUi.u;
+            viewbox-width: 24;
+            viewbox-height: 24;
+            fill: parent.icon-c;
+            commands: "M 12 3 A 9 9 0 1 0 12 21 A 9 9 0 1 0 12 3 Z M 12 5 A 7 7 0 0 1 12 19 Z";
+        }
+        if root.glyph != "search" && root.glyph != "screensaver" && root.glyph != "sleep" && root.glyph != "theme": Text {
+            width: parent.width;
+            height: parent.height;
             text: root.glyph;
             font-family: PsTheme.font;
             font-size: 24px * TvUi.u;
             font-weight: 600;
-            color: root.active ? PsTheme.on-light : PsTheme.text;
+            color: parent.icon-c;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
     }
 
-    if root.focused && root.tooltip != "": Rectangle {
+    if (root.focused || ta.has-hover) && root.tooltip != "": Rectangle {
         x: (parent.width - tip-txt.preferred-width - 24px * TvUi.u) / 2;
         y: parent.height + 12px * TvUi.u;
         width: tip-txt.preferred-width + 24px * TvUi.u;
@@ -104,7 +167,7 @@ export component PsIconButton inherits Rectangle {
         }
     }
 
-    TouchArea {
+    ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
