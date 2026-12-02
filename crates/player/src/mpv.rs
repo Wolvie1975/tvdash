@@ -82,6 +82,15 @@ pub struct MpvOptions {
     pub fullscreen: bool,
 }
 
+/// One audio or subtitle track reported by mpv's `track-list`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrackInfo {
+    /// mpv track ID (`>= 1`, or `0` for subtitle "Off").
+    pub id: i64,
+    pub label: String,
+    pub selected: bool,
+}
+
 /// Something mpv told us.
 #[derive(Debug, Clone, PartialEq)]
 pub enum MpvEvent {
@@ -90,6 +99,11 @@ pub enum MpvEvent {
     /// Duration in seconds (known once the file is loaded).
     Duration(f64),
     Paused(bool),
+    /// Available audio and subtitle tracks + which is active.
+    Tracks {
+        audio: Vec<TrackInfo>,
+        sub: Vec<TrackInfo>,
+    },
     /// The file finished or was stopped; `reason` is mpv's (`eof`, `stop`, `quit`, `error`).
     Ended {
         reason: String,
@@ -107,6 +121,80 @@ pub enum MpvEvent {
 const OBS_TIME_POS: u64 = 1;
 const OBS_PAUSE: u64 = 2;
 const OBS_DURATION: u64 = 3;
+const OBS_TRACK_LIST: u64 = 4;
+
+fn lang_name(code: &str) -> String {
+    match code.trim().to_ascii_lowercase().as_str() {
+        "en" | "eng" => "English".into(),
+        "ja" | "jpn" => "Japanese".into(),
+        "es" | "spa" => "Spanish".into(),
+        "fr" | "fre" | "fra" => "French".into(),
+        "de" | "ger" | "deu" => "German".into(),
+        "it" | "ita" => "Italian".into(),
+        "pt" | "por" => "Portuguese".into(),
+        "ko" | "kor" => "Korean".into(),
+        "zh" | "chi" | "zho" => "Chinese".into(),
+        "ru" | "rus" => "Russian".into(),
+        "ar" | "ara" => "Arabic".into(),
+        "hi" | "hin" => "Hindi".into(),
+        "nl" | "dut" | "nld" => "Dutch".into(),
+        "sv" | "swe" => "Swedish".into(),
+        "pl" | "pol" => "Polish".into(),
+        "und" | "" => String::new(),
+        other => other.to_ascii_uppercase(),
+    }
+}
+
+/// Parse mpv's `track-list` JSON array into `(audio, sub)` track lists.
+/// Subtitles always start with an `"Off"` entry (`id = 0`).
+pub fn parse_track_list(v: &Value) -> (Vec<TrackInfo>, Vec<TrackInfo>) {
+    let mut audio = Vec::new();
+    let mut sub_items = Vec::new();
+    let Some(arr) = v.as_array() else {
+        return (audio, vec![TrackInfo { id: 0, label: "Off".into(), selected: true }]);
+    };
+
+    for item in arr {
+        let kind = item.get("type").and_then(Value::as_str).unwrap_or("");
+        if kind != "audio" && kind != "sub" {
+            continue;
+        }
+        let Some(id) = item.get("id").and_then(Value::as_i64) else { continue };
+        let selected = item.get("selected").and_then(Value::as_bool).unwrap_or(false);
+        let lang = item.get("lang").and_then(Value::as_str).map(lang_name).unwrap_or_default();
+        let title = item.get("title").and_then(Value::as_str).map(str::trim).unwrap_or("");
+        let forced = item.get("forced").and_then(Value::as_bool).unwrap_or(false);
+
+        let mut parts = Vec::new();
+        if !lang.is_empty() {
+            parts.push(lang.clone());
+        }
+        if !title.is_empty() && !title.eq_ignore_ascii_case(&lang) {
+            parts.push(title.to_owned());
+        }
+        if forced && !title.to_ascii_lowercase().contains("forced") {
+            parts.push("Forced".into());
+        }
+        let label = if parts.is_empty() {
+            format!("Track {id}")
+        } else {
+            parts.join(" · ")
+        };
+
+        let info = TrackInfo { id, label, selected };
+        if kind == "audio" {
+            audio.push(info);
+        } else {
+            sub_items.push(info);
+        }
+    }
+
+    let any_sub_sel = sub_items.iter().any(|t| t.selected);
+    let mut sub = Vec::with_capacity(sub_items.len() + 1);
+    sub.push(TrackInfo { id: 0, label: "Off".into(), selected: !any_sub_sel });
+    sub.extend(sub_items);
+    (audio, sub)
+}
 
 pub fn build_args(opts: &MpvOptions, socket: &std::path::Path, url: &str) -> Vec<String> {
     let mut args = vec![
@@ -151,6 +239,10 @@ pub fn parse_line(line: &str) -> Option<MpvEvent> {
                 "time-pos" => data.as_f64().map(MpvEvent::Position),
                 "duration" => data.as_f64().map(MpvEvent::Duration),
                 "pause" => data.as_bool().map(MpvEvent::Paused),
+                "track-list" => {
+                    let (audio, sub) = parse_track_list(data);
+                    Some(MpvEvent::Tracks { audio, sub })
+                }
                 _ => None,
             }
         }
@@ -246,6 +338,7 @@ impl Mpv {
         self.command(json!(["observe_property", OBS_TIME_POS, "time-pos"])).await?;
         self.command(json!(["observe_property", OBS_PAUSE, "pause"])).await?;
         self.command(json!(["observe_property", OBS_DURATION, "duration"])).await?;
+        self.command(json!(["observe_property", OBS_TRACK_LIST, "track-list"])).await?;
         // Errors only (e.g. "Failed to initialize a decoder for codec 'hevc'").
         self.command(json!(["request_log_messages", "error"])).await?;
         Ok(())
@@ -295,6 +388,18 @@ impl Mpv {
 
     pub async fn cycle_sub(&mut self) -> Result<()> {
         self.command(json!(["cycle", "sub"])).await
+    }
+
+    pub async fn set_audio(&mut self, id: i64) -> Result<()> {
+        self.command(json!(["set_property", "aid", id])).await
+    }
+
+    pub async fn set_sub(&mut self, id: i64) -> Result<()> {
+        if id <= 0 {
+            self.command(json!(["set_property", "sid", "no"])).await
+        } else {
+            self.command(json!(["set_property", "sid", id])).await
+        }
     }
 
     pub async fn add_volume(&mut self, delta: i64) -> Result<()> {

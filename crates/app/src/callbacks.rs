@@ -412,6 +412,10 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
         s(cmd);
     });
     let s = send.clone();
+    dash.on_select_audio(move |id| s(Command::SetAudioTrack(id as i64)));
+    let s = send.clone();
+    dash.on_select_sub(move |id| s(Command::SetSubTrack(id as i64)));
+    let s = send.clone();
     dash.on_seek_fraction(move |frac| {
         if let Some(dur) = bridge::player_duration_secs() {
             let secs = (frac.clamp(0.0, 1.0) as f64 * dur as f64).round() as u64;

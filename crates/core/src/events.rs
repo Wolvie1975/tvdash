@@ -14,6 +14,14 @@ use crate::models::{
     AccountStatus, Geometry, MediaItem, PlayState, RgbaImage, Session, SignInState, SourceKind, WatchHit, Weather,
 };
 
+/// One audio or subtitle track reported by the player.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TrackInfo {
+    pub id: i64,
+    pub label: String,
+    pub selected: bool,
+}
+
 /// What tvdash itself is playing on the TV through mpv.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerStatus {
@@ -107,6 +115,11 @@ pub enum AppEvent {
     Weather(Option<Weather>),
     /// Local playback changed; `None` means the TV is back to idle.
     Player(Option<PlayerStatus>),
+    /// Available audio and subtitle tracks for the active playback.
+    Tracks {
+        audio: Vec<TrackInfo>,
+        sub: Vec<TrackInfo>,
+    },
     /// The streaming browser opened (`Some(site name)`) or closed (`None`).
     Browser(Option<String>),
     Toast(String),
@@ -480,6 +493,8 @@ pub enum Command {
     /// Cycle audio track, cycle subtitle track, or adjust volume (relative %).
     CycleAudio,
     CycleSub,
+    SetAudioTrack(i64),
+    SetSubTrack(i64),
     VolumeDelta(i64),
     PreviousEpisode,
     NextEpisode,

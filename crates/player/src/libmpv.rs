@@ -95,6 +95,7 @@ const EVENT_SHUTDOWN: c_int = 1;
 const EVENT_LOG_MESSAGE: c_int = 2;
 const EVENT_END_FILE: c_int = 7;
 const EVENT_PROPERTY_CHANGE: c_int = 22;
+const FORMAT_STRING: c_int = 1;
 const FORMAT_FLAG: c_int = 3;
 const FORMAT_DOUBLE: c_int = 5;
 const RENDER_PARAM_INVALID: c_int = 0;
@@ -109,6 +110,7 @@ const RENDER_UPDATE_FRAME: u64 = 1;
 const OBS_TIME_POS: u64 = 1;
 const OBS_PAUSE: u64 = 2;
 const OBS_DURATION: u64 = 3;
+const OBS_TRACK_LIST: u64 = 4;
 
 type UpdateFn = unsafe extern "C" fn(ctx: *mut c_void);
 
@@ -291,6 +293,14 @@ unsafe fn translate(ev: &Event) -> Option<MpvEvent> {
                     (OBS_TIME_POS, FORMAT_DOUBLE) => Some(MpvEvent::Position(*(p.data as *const f64))),
                     (OBS_DURATION, FORMAT_DOUBLE) => Some(MpvEvent::Duration(*(p.data as *const f64))),
                     (OBS_PAUSE, FORMAT_FLAG) => Some(MpvEvent::Paused(*(p.data as *const c_int) != 0)),
+                    (OBS_TRACK_LIST, FORMAT_STRING) => {
+                        let ptr = *(p.data as *const *const c_char);
+                        (!ptr.is_null())
+                            .then(|| CStr::from_ptr(ptr).to_string_lossy().into_owned())
+                            .and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok())
+                            .map(|v| crate::mpv::parse_track_list(&v))
+                            .map(|(audio, sub)| MpvEvent::Tracks { audio, sub })
+                    }
                     _ => None,
                 }
             }
@@ -398,6 +408,7 @@ impl Embedded {
         handle.observe(OBS_TIME_POS, "time-pos", FORMAT_DOUBLE)?;
         handle.observe(OBS_PAUSE, "pause", FORMAT_FLAG)?;
         handle.observe(OBS_DURATION, "duration", FORMAT_DOUBLE)?;
+        handle.observe(OBS_TRACK_LIST, "track-list", FORMAT_STRING)?;
         // Errors become events (e.g. "Failed to initialize a decoder for codec 'hevc'");
         // MPV_LOG=v (or info, warn, debug…) also passes mpv's own log to ours.
         let level = cstring(&std::env::var("MPV_LOG").unwrap_or_else(|_| "error".into()));
@@ -481,6 +492,15 @@ impl Embedded {
 
     pub fn cycle_sub(&self) -> Result<()> {
         self.handle.command(&["cycle", "sub"])
+    }
+
+    pub fn set_audio(&self, id: i64) -> Result<()> {
+        self.handle.command(&["set", "aid", &id.to_string()])
+    }
+
+    pub fn set_sub(&self, id: i64) -> Result<()> {
+        let val = if id <= 0 { "no".to_owned() } else { id.to_string() };
+        self.handle.command(&["set", "sid", &val])
     }
 
     pub fn add_volume(&self, delta: i64) -> Result<()> {
