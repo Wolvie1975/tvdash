@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## v1.6.3 — 2026-12-02
+- **Player HUD Audio & Subtitles picker (`ui/tv/player_hud.slint`, `crates/player/src/mpv.rs`, `libmpv.rs`, `controller.rs`):**
+  - Added an Audio and Subtitles track picker popover to the player HUD for switching audio and subtitle tracks during playback.
+
 ## v1.6.2 — 2026-12-02
 - **PS5 Library landing hero buttons (`ui/ps5/library.slint`):**
   - Fixed **Play**, **From start** (Movies), and **Show page** (TV Series) in the Library landing hero box by wiring them to `LibraryLanding.focus.rating-key` (`Library.play-key` / `Library.open-show`) instead of the empty `Library.detail`.
