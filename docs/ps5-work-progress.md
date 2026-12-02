@@ -40,7 +40,7 @@ Branch off `development` (`3f40d2c`), last updated 2026-12-02.
 
 ### Show Page (`ui/ps5/show.slint`, `src/tv_nav.rs`)
 - Rewrote `PsShow` in the Library look:
-  - **Hub (`!scrolled`):** Translucent glass hero, `Seasons` / `Extras` switch, 6-across season squares (with `All N seasons` → `PsSeasonPicker` for 7+ seasons), and bottom cue pill.
+  - **Hub (`!scrolled`):** Translucent glass hero, `Seasons` / `Extras` switch, 6-across season squares (with `All N seasons` → `PsSeasonPicker` for 7+ s easons), and bottom cue pill.
   - **Episodes (`scrolled`):** Glass hero following `focused-episode` (on remote focus and hover), season switch, 6-across landscape episode cards with `UP NEXT`, watched ticks, progress bars, and `Continue to Season N` card.
 - Updated `Page::Show(_)` rects and `scroll_show_to_focus` in `tv_nav.rs` for both states.
 

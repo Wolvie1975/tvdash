@@ -2,7 +2,7 @@
 
 import { ListView } from "std-widgets.slint";
 import { Theme, UiTheme } from "../theme.slint";
-import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Nav, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Nav, QuickSwitch, SelfUpdate, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { SleepChip } from "../shared/sleep.slint";
 import { V3Pill, V3Theme } from "theme.slint";
@@ -1549,16 +1549,53 @@ export component V3Settings inherits Rectangle {
     }
 
     // ── What's new sub-tab ───────────────────────────────────────────────────
-    if TvUi.settings-tab == "changelog": Rectangle {
+    if TvUi.settings-tab == "changelog": VerticalLayout {
         x: 316px * TvUi.u;
         y: 106px * TvUi.u;
         width: parent.width - 356px * TvUi.u;
         height: parent.height - 126px * TvUi.u;
-        background: transparent;
+        spacing: 14px * TvUi.u;
+
+        if SelfUpdate.available: Rectangle {
+            width: parent.width;
+            height: v3-su-col.preferred-height + 24px * TvUi.u;
+            border-radius: 10px * TvUi.u;
+            background: V3Theme.surface;
+            border-width: 1px;
+            border-color: V3Theme.border;
+
+            v3-su-col := VerticalLayout {
+                x: 20px * TvUi.u;
+                y: 12px * TvUi.u;
+                width: parent.width - 40px * TvUi.u;
+                spacing: 8px * TvUi.u;
+
+                HorizontalLayout {
+                    spacing: 10px * TvUi.u;
+                    Text {
+                        text: "Software update" + (SelfUpdate.branch != "" ? " (" + SelfUpdate.branch + ")" : "");
+                        font-family: V3Theme.font; font-size: 18px * TvUi.u; font-weight: 700; color: V3Theme.text-primary;
+                        vertical-alignment: center;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    if !SelfUpdate.busy: V3Pill {
+                        label: "Check";
+                        clicked => { SelfUpdate.check(); }
+                    }
+                    if !SelfUpdate.busy: V3Pill {
+                        label: "Build & update";
+                        active: SelfUpdate.commits-behind > 0;
+                        clicked => { SelfUpdate.update-and-restart(); }
+                    }
+                }
+                Text { text: SelfUpdate.status; font-family: V3Theme.font; font-size: 14px * TvUi.u; color: V3Theme.text-secondary; wrap: word-wrap; }
+                if SelfUpdate.last-log != "": Text { text: SelfUpdate.last-log; font-family: V3Theme.font; font-size: 13px * TvUi.u; color: V3Theme.text-muted; overflow: elide; }
+            }
+        }
 
         ListView {
             width: parent.width;
-            height: parent.height;
+            vertical-stretch: 1;
 
             for entry in Dash.changelog: Rectangle {
                 height: col.preferred-height + 24px * TvUi.u;

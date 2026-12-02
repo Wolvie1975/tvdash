@@ -11,7 +11,8 @@
 
 param(
     [switch]$Autostart,
-    [switch]$Uninstall
+    [switch]$Uninstall,
+    [switch]$Relaunch
 )
 
 $ErrorActionPreference = 'Stop'
@@ -127,3 +128,7 @@ if ($ok) { Write-Host '  all good' }
 Write-Host ''
 Write-Host 'Start it from the Start menu, or:'
 Write-Host "  & '$dest\tvdash.exe'             (add --windowed to try it without full screen)"
+
+if ($Relaunch) {
+    Start-Process -FilePath (Join-Path $dest 'tvdash.exe') -WorkingDirectory $dest
+}

@@ -1,4 +1,4 @@
-import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, SelfUpdate, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { Intro } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
@@ -797,6 +797,41 @@ export component OrbitSettings inherits Rectangle {
             alignment: start;
             spacing: 14px * TvUi.u;
             Text { text: "What's new"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            if SelfUpdate.available: Rectangle {
+                width: parent.width;
+                height: orb-su-col.preferred-height + 32px * TvUi.u;
+                border-radius: 18px * TvUi.u;
+                background: OrbitTheme.glass;
+                border-width: 1px;
+                border-color: OrbitTheme.glass-border;
+
+                orb-su-col := VerticalLayout {
+                    x: 24px * TvUi.u;
+                    y: 16px * TvUi.u;
+                    width: parent.width - 48px * TvUi.u;
+                    spacing: 10px * TvUi.u;
+
+                    HorizontalLayout {
+                        spacing: 12px * TvUi.u;
+                        Text {
+                            text: "Software update" + (SelfUpdate.branch != "" ? " (" + SelfUpdate.branch + ")" : "");
+                            font-family: OrbitTheme.font; font-size: 20px * TvUi.u; font-weight: 700; color: OrbitTheme.text;
+                            vertical-alignment: center;
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        if !SelfUpdate.busy: OrbitPill {
+                            label: "Check";
+                            activated => { SelfUpdate.check(); }
+                        }
+                        if !SelfUpdate.busy: OrbitPill {
+                            label: "Build & update";
+                            activated => { SelfUpdate.update-and-restart(); }
+                        }
+                    }
+                    Text { text: SelfUpdate.status; font-family: OrbitTheme.font; font-size: 16px * TvUi.u; color: OrbitTheme.sub; wrap: word-wrap; }
+                    if SelfUpdate.last-log != "": Text { text: SelfUpdate.last-log; font-family: OrbitTheme.font; font-size: 14px * TvUi.u; color: OrbitTheme.muted; overflow: elide; }
+                }
+            }
             for entry in Dash.changelog: Rectangle {
                 width: parent.width;
                 height: cl-entry-col.preferred-height + 32px * TvUi.u;

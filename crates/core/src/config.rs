@@ -269,6 +269,9 @@ pub struct GeneralConfig {
     /// Remembered Browse all sort for Movies (`"title_asc"` | `"title_desc"` | `"recent"`).
     #[serde(default = "default_browse_sort")]
     pub browse_sort_movies: String,
+    /// Optional path to a local git checkout for in-app self-update builds.
+    #[serde(default)]
+    pub repo_dir: String,
 }
 
 fn default_browse_sort() -> String {
@@ -781,6 +784,7 @@ impl Default for GeneralConfig {
             timezone: "America/Chicago".into(),
             browse_sort_tv: default_browse_sort(),
             browse_sort_movies: default_browse_sort(),
+            repo_dir: String::new(),
         }
     }
 }

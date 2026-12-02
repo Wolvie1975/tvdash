@@ -1,4 +1,4 @@
-import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Server, SiteEditor, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, SelfUpdate, Server, SiteEditor, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
@@ -372,6 +372,38 @@ export component PsSettings inherits Rectangle {
             width: parent.width;
             spacing: 12px * TvUi.u;
             Text { text: "tvdash " + Dash.version; font-family: PsTheme.font; font-size: 28px * TvUi.u; font-weight: 600; color: PsTheme.text; }
+            if SelfUpdate.available: Rectangle {
+                height: su-col.preferred-height + 32px * TvUi.u;
+                border-radius: 16px * TvUi.u;
+                background: PsTheme.card;
+                border-width: 1px;
+                border-color: PsTheme.card-border;
+                su-col := VerticalLayout {
+                    x: 24px * TvUi.u; y: 16px * TvUi.u; width: parent.width - 48px * TvUi.u; spacing: 10px * TvUi.u;
+                    HorizontalLayout {
+                        spacing: 12px * TvUi.u;
+                        Text {
+                            text: "Software update" + (SelfUpdate.branch != "" ? " (" + SelfUpdate.branch + ")" : "");
+                            font-family: PsTheme.font; font-size: 20px * TvUi.u; font-weight: 600; color: PsTheme.text;
+                            vertical-alignment: center;
+                        }
+                        Rectangle { horizontal-stretch: 1; }
+                        if !SelfUpdate.busy: PsPillButton {
+                            compact: true;
+                            label: "Check";
+                            clicked => { SelfUpdate.check(); }
+                        }
+                        if !SelfUpdate.busy: PsPillButton {
+                            compact: true;
+                            primary: SelfUpdate.commits-behind > 0;
+                            label: "Build & update";
+                            clicked => { SelfUpdate.update-and-restart(); }
+                        }
+                    }
+                    Text { text: SelfUpdate.status; font-family: PsTheme.font; font-size: 16px * TvUi.u; color: PsTheme.sub; wrap: word-wrap; }
+                    if SelfUpdate.last-log != "": Text { text: SelfUpdate.last-log; font-family: PsTheme.font; font-size: 14px * TvUi.u; color: PsTheme.muted; overflow: elide; }
+                }
+            }
             for entry in Dash.changelog: Rectangle {
                 height: ce.preferred-height + 32px * TvUi.u;
                 border-radius: 16px * TvUi.u;

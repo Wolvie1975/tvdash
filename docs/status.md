@@ -1,11 +1,15 @@
 # tvdash: where things stand
 
-Last updated 2026-12-02 (`v1.6.3` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-02 (`v1.7.0` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
 
-- **`v1.6.3` (`development`, Player HUD Audio & Subtitles track picker) — committed, ready for Windows/RPM/DEB builds:**
+- **`v1.7.0` (`development`, In-app Self-Update & Source Build) — committed, ready for Windows/RPM/DEB builds:**
+  - Added **Software update** card (`Check` + `Build & update`) to **Settings › What's new** in Classic, Blades, Orbit, and PS5 (`updater.rs`, `config.rs` `[general] repo_dir`, `install.ps1 -Relaunch`).
+  - Waiting on you: build/install on Windows, and build the `.rpm` / `.deb` on Fedora/Ubuntu (`docs/rpm-and-deb-packaging.md`).
+
+- **`v1.6.3` (`development`, Player HUD Audio & Subtitles track picker) — committed:**
   - Added Audio and Subtitles track picker popover to the player HUD (`ui/tv/player_hud.slint`, `crates/player/src/mpv.rs`, `libmpv.rs`, `controller.rs`).
   - Waiting on you: build/install on Windows, and build the `.rpm` / `.deb` on Fedora/Ubuntu (`docs/rpm-and-deb-packaging.md`).
 

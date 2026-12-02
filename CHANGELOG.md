@@ -1,5 +1,10 @@
 # tvdash Changelog
 
+## v1.7.0 — 2026-12-02
+- **In-app Self-Update & Source Build (`updater.rs`, `config.rs`, `state.slint`, `ui/{tv,v3,orbit,ps5}/settings.slint`, `packaging/windows/install.ps1`):**
+  - Added a **Software update** card to **Settings › What's new** in **Classic**, **Blades**, **Orbit**, and **PS5** with **Check** (`git fetch` + commits behind) and **Build & update** (`git pull --ff-only` → `cargo build --release -j 2` → OS-specific install & relaunch for **Windows**, **Fedora**, and **Ubuntu/Debian**).
+  - Added `[general] repo_dir` (optional; falls back to the workspace root and common checkout paths) and `-Relaunch` to `packaging/windows/install.ps1`.
+
 ## v1.6.3 — 2026-12-02
 - **Player HUD Audio & Subtitles picker (`ui/tv/player_hud.slint`, `crates/player/src/mpv.rs`, `libmpv.rs`, `controller.rs`):**
   - Added an Audio and Subtitles track picker popover to the player HUD for switching audio and subtitle tracks during playback.

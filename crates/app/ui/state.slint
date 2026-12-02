@@ -165,6 +165,17 @@ export global Dash {
     callback quit();
 }
 
+export global SelfUpdate {
+    in property <bool> available: false;
+    in property <string> branch: "";
+    in property <int> commits-behind: 0;
+    in property <string> status: "";
+    in property <string> last-log: "";
+    in property <bool> busy: false;
+    callback check();
+    callback update-and-restart();
+}
+
 export struct DetailData {
     title: string,
     subtitle: string,

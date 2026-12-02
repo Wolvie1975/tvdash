@@ -1640,6 +1640,20 @@ fn wire_weather_alert(laptop: &LaptopWindow) {
             bridge::weather_alerts::open_details(&l);
         }
     });
+
+    let su = laptop.global::<crate::SelfUpdate>();
+    let w_chk = laptop.as_weak();
+    su.on_check(move || {
+        if let Some(l) = w_chk.upgrade() {
+            crate::updater::check(&l);
+        }
+    });
+    let w_upd = laptop.as_weak();
+    su.on_update_and_restart(move || {
+        if let Some(l) = w_upd.upgrade() {
+            crate::updater::update_and_restart(&l);
+        }
+    });
 }
 
 #[cfg(test)]
