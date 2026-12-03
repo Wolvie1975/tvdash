@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-02 (`v1.7.0` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-02 (`v1.8.0` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.8.0` (`development`, Orbit Library · Spotlight) — ready for commit/push & release builds:**
+  - Replaced the Orbit Library 2C shelf rail, 3 × 2 grid, and detail card with the **Spotlight** landing (`ui/orbit/library.slint`, `ui/orbit/controls.slint`, `orbit/library_rail.rs`, `bridge/library.rs`, `tv_nav.rs`).
+  - Waiting on you: commit & `git push`, then pull via the in-app **Software update** (or build/package `.rpm` / `.deb`).
 
 - **`v1.7.0` (`development`, In-app Self-Update & Source Build) — committed, ready for Windows/RPM/DEB builds:**
   - Added **Software update** card (`Check` + `Build & update`) to **Settings › What's new** in Classic, Blades, Orbit, and PS5 (`updater.rs`, `config.rs` `[general] repo_dir`, `install.ps1 -Relaunch`).

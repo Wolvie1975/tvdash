@@ -388,8 +388,8 @@ export component ClockBadgeContent inherits VerticalLayout {
     }
 }
 
-// Library shelf rail row (Concept 2C): 108 px count circle + 21 px label, pill when selected.
-export component OrbitRailRow inherits Rectangle {
+// Library shelf chip (Spotlight): 260 x 44 pill with label + right-aligned count bubble.
+export component OrbitShelfChip inherits Rectangle {
     in property <string> title;
     in property <int> count: 0;
     in property <bool> enabled: true;
@@ -400,67 +400,63 @@ export component OrbitRailRow inherits Rectangle {
 
     property <bool> active-focus: enabled && (focused || ta.has-hover);
 
-    width: 380px * TvUi.u;
-    height: 116px * TvUi.u;
+    width: 260px * TvUi.u;
+    height: 44px * TvUi.u;
     opacity: enabled ? 1.0 : 0.5;
     background: transparent;
 
-    if selected: Rectangle {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-        border-radius: 58px * TvUi.u;
-        background: OrbitTheme.glass;
-        border-width: 1px;
-        border-color: OrbitTheme.glass-border;
+    if active-focus: Rectangle {
+        x: -9px * TvUi.u;
+        y: -9px * TvUi.u;
+        width: parent.width + 18px * TvUi.u;
+        height: parent.height + 18px * TvUi.u;
+        border-radius: self.height / 2;
+        border-width: 4px * TvUi.u;
+        border-color: OrbitTheme.text;
+        background: transparent;
     }
 
-    // 108 px count circle
     Rectangle {
-        x: 4px * TvUi.u;
-        y: 4px * TvUi.u;
-        width: 108px * TvUi.u;
-        height: 108px * TvUi.u;
-        border-radius: 54px * TvUi.u;
-        background: selected ? OrbitTheme.text : OrbitTheme.glass;
-        border-width: selected ? 0px : 1px;
-        border-color: OrbitTheme.glass-border;
+        width: parent.width;
+        height: parent.height;
+        border-radius: self.height / 2;
+        background: selected ? #FFFFFF26 : transparent;
+        border-width: 1px;
+        border-color: selected ? #FFFFFF40 : OrbitTheme.glass-border;
+        animate background { duration: 120ms; }
+    }
 
-        if active-focus: Rectangle {
-            x: -8px * TvUi.u;
-            y: -8px * TvUi.u;
-            width: parent.width + 16px * TvUi.u;
-            height: parent.height + 16px * TvUi.u;
-            border-radius: self.width / 2;
-            border-width: 3px * TvUi.u;
-            border-color: OrbitTheme.accent;
-            background: transparent;
-        }
+    Text {
+        x: 18px * TvUi.u;
+        y: 0;
+        width: parent.width - 62px * TvUi.u;
+        height: parent.height;
+        text: root.title;
+        font-family: OrbitTheme.font;
+        font-size: 18px * TvUi.u;
+        font-weight: selected ? 600 : 400;
+        color: OrbitTheme.text;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    Rectangle {
+        x: parent.width - 36px * TvUi.u;
+        y: (parent.height - 28px * TvUi.u) / 2;
+        width: 28px * TvUi.u;
+        height: 28px * TvUi.u;
+        border-radius: 14px * TvUi.u;
+        background: selected ? OrbitTheme.accent : #FFFFFF1F;
 
         Text {
             text: root.count;
             font-family: OrbitTheme.font;
-            font-size: 38px * TvUi.u;
-            font-weight: 700;
-            color: selected ? OrbitTheme.bg : (enabled ? OrbitTheme.text : OrbitTheme.sub);
+            font-size: 14px * TvUi.u;
+            font-weight: 600;
+            color: selected ? OrbitTheme.bg : OrbitTheme.text;
             horizontal-alignment: center;
             vertical-alignment: center;
         }
-    }
-
-    Text {
-        x: 131px * TvUi.u;
-        y: 0;
-        width: parent.width - 147px * TvUi.u;
-        height: parent.height;
-        text: root.title;
-        font-family: OrbitTheme.font;
-        font-size: 21px * TvUi.u;
-        font-weight: selected ? 700 : 600;
-        color: selected ? OrbitTheme.text : OrbitTheme.sub;
-        vertical-alignment: center;
-        overflow: elide;
     }
 
     ta := TouchArea {
@@ -469,6 +465,77 @@ export component OrbitRailRow inherits Rectangle {
         clicked => { if root.enabled { root.activated(); } }
         pointer-event(ev) => {
             if root.enabled && ev.kind == PointerEventKind.move {
+                root.hovered();
+            }
+        }
+    }
+}
+
+// Fixed-width spotlight action button (64 px tall, radius 32).
+export component OrbitActionButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> focused: false;
+    callback activated();
+    callback hovered();
+
+    property <bool> active-focus: focused || ta.has-hover;
+
+    height: 64px * TvUi.u;
+    background: transparent;
+
+    if active-focus: Rectangle {
+        x: -9px * TvUi.u;
+        y: -9px * TvUi.u;
+        width: parent.width + 18px * TvUi.u;
+        height: parent.height + 18px * TvUi.u;
+        border-radius: self.height / 2;
+        border-width: 4px * TvUi.u;
+        border-color: OrbitTheme.text;
+        background: transparent;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: 32px * TvUi.u;
+        background: primary ? OrbitTheme.text : #0B0E12B3;
+        border-width: primary ? 0px : 1px;
+        border-color: #FFFFFF2E;
+        animate background { duration: 120ms; }
+    }
+
+    HorizontalLayout {
+        x: 20px * TvUi.u;
+        y: 0;
+        width: parent.width - 40px * TvUi.u;
+        height: parent.height;
+        spacing: 10px * TvUi.u;
+        alignment: center;
+
+        if primary: Text {
+            text: "▶";
+            font-size: 18px * TvUi.u;
+            color: OrbitTheme.bg;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: root.label;
+            font-family: OrbitTheme.font;
+            font-size: primary ? 21px * TvUi.u : 20px * TvUi.u;
+            font-weight: primary ? 600 : 500;
+            color: primary ? OrbitTheme.bg : OrbitTheme.text;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move {
                 root.hovered();
             }
         }

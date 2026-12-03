@@ -433,6 +433,8 @@ export global LibraryLanding {
     in-out property <int> rail-idx: 0;
     in property <[RailGridItem]> grid;
     in property <string> grid-header;
+    in property <[string]> focus-chips;
+    in property <string> focus-foot;
 
     callback focus-changed(int);
     callback rail-selected(int);

@@ -1068,13 +1068,18 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
     };
 
     let (play_label, rp) = if is_tv && is_shelf1 {
-        let fin = s.lib_finish_season.iter().find(|f| f.item.id == item.id);
-        let label = fin
-            .map(|f| {
-                let left = f.total_episodes.saturating_sub(f.watched_episodes);
-                format!("Play {left} left")
-            })
-            .unwrap_or_else(|| "Play".into());
+        let fin = s
+            .lib_finish_season
+            .iter()
+            .find(|f| f.item.id == item.id || (f.item.source == item.source && f.item.title == item.title));
+        let ep = item.episode_label.as_deref().unwrap_or("").trim();
+        let label = if item.resume_ms.unwrap_or(0) > 0 {
+            if ep.is_empty() { "Resume".into() } else { format!("Resume {ep}") }
+        } else if ep.is_empty() {
+            "Play".into()
+        } else {
+            format!("Play {ep}")
+        };
         let rp = fin
             .map(|f| {
                 crate::orbit::rings::ring_paths(
@@ -1084,14 +1089,31 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
                     crate::orbit::rings::gap_for_count(f.total_episodes as usize),
                 )
             })
-            .unwrap_or_default();
+            .unwrap_or_else(|| {
+                let prog = item.progress().unwrap_or(0.0);
+                if prog > 0.0 {
+                    let pct = (prog * 100.0).round().clamp(1.0, 100.0) as usize;
+                    crate::orbit::rings::ring_paths(100, pct, 52.0, 0.0)
+                } else {
+                    Default::default()
+                }
+            });
         (label, rp)
     } else if is_tv {
-        ("Play".to_string(), Default::default())
+        let label = if s.orbit_rail_tv == 1 {
+            "Play S1 · E1".to_string()
+        } else if item.resume_ms.unwrap_or(0) > 0 {
+            "Resume".to_string()
+        } else {
+            "Play".to_string()
+        };
+        (label, Default::default())
     } else {
-        let label = format::time_left(item)
-            .map(|t| format!("Play {t}"))
-            .unwrap_or_else(|| "Play".into());
+        let label = if item.resume_ms.unwrap_or(0) > 0 {
+            "Resume".to_string()
+        } else {
+            "Play".to_string()
+        };
         let prog = item.progress().unwrap_or(0.0);
         let rp = if prog > 0.0 {
             let pct = (prog * 100.0).round().clamp(1.0, 100.0) as usize;
@@ -1105,24 +1127,32 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
     let poster = s.posters.peek(&key).cloned();
     let sub_line = if is_tv {
         if is_shelf1 {
-            let fin = s
-                .lib_finish_season
-                .iter()
-                .find(|f| f.item.id == item.id || (f.item.source == item.source && f.item.title == item.title));
-            match (format::time_left(item), fin) {
-                (Some(left), Some(f)) => {
-                    format!("{left} · {} of {} watched this season", f.watched_episodes, f.total_episodes)
-                }
-                (None, Some(f)) => format!("{} of {} watched this season", f.watched_episodes, f.total_episodes),
-                (Some(left), None) => left,
-                (None, None) => String::new(),
+            let mut parts: Vec<String> = Vec::new();
+            if let Some(ep) = item.episode_label.as_deref().map(str::trim).filter(|e| !e.is_empty()) {
+                parts.push(ep.to_string());
             }
+            if let Some(sub) = item.subtitle.as_deref().map(str::trim).filter(|t| !t.is_empty()) {
+                parts.push(sub.to_string());
+            }
+            let dur_or_left = if item.resume_ms.unwrap_or(0) > 0 {
+                format::time_left(item)
+            } else {
+                item.duration_ms.filter(|&d| d > 0).map(format::length)
+            };
+            if let Some(d) = dur_or_left {
+                parts.push(d);
+            }
+            if parts.is_empty() {
+                String::new()
+            } else {
+                format!("Up next: {}", parts.join(" · "))
+            }
+        } else if s.orbit_rail_tv == 1 {
+            "Never started".into()
+        } else if let Some(y) = item.extra.year {
+            format!("Released {y}")
         } else {
-            let seasons = item.extra.child_count.unwrap_or(1);
-            match item.extra.leaf_count {
-                Some(eps) => format!("{seasons} {} · {eps} episodes", if seasons == 1 { "season" } else { "seasons" }),
-                None => "Never started".into(),
-            }
+            String::new()
         }
     } else if let Some(left) = format::time_left(item) {
         if let Some(pos) = item.resume_ms.filter(|&p| p > 0) {
@@ -1153,10 +1183,33 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
 }
 
 fn apply_focus_item(s: &mut UiState, laptop: &LaptopWindow, item: &MediaItem, is_shelf1: bool, is_tv: bool) {
+    apply_focus_text_and_poster(s, laptop, item, is_shelf1, is_tv);
+    apply_focus_backdrop(s, laptop, item);
+}
+
+fn apply_focus_text_and_poster(s: &mut UiState, laptop: &LaptopWindow, item: &MediaItem, is_shelf1: bool, is_tv: bool) {
     let key = (item.source, item.id.clone());
-    s.lib_focused_key = Some(key.clone());
+    s.lib_focused_key = Some(key);
     let ll = laptop.global::<LibraryLanding>();
     ll.set_focus(focus_info_for(s, item, is_shelf1, is_tv));
+    let fin = if is_tv && is_shelf1 {
+        s.lib_finish_season
+            .iter()
+            .find(|f| f.item.id == item.id || (f.item.source == item.source && f.item.title == item.title))
+    } else {
+        None
+    };
+    let chips: Vec<slint::SharedString> = library_rail::spotlight_chips(item, is_tv)
+        .into_iter()
+        .map(Into::into)
+        .collect();
+    ll.set_focus_chips(ModelRc::new(VecModel::from(chips)));
+    ll.set_focus_foot(library_rail::spotlight_foot(item, fin, is_tv).into());
+}
+
+fn apply_focus_backdrop(s: &mut UiState, laptop: &LaptopWindow, item: &MediaItem) {
+    let key = (item.source, item.id.clone());
+    let ll = laptop.global::<LibraryLanding>();
     let img = s.backdrops.get(&key).or_else(|| s.posters.get(&key));
     if let Some(img) = img {
         let show_b = !ll.get_backdrop_show_b();
@@ -1474,6 +1527,9 @@ fn rebuild_orbit_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
     .min(s.orbit_rail_items[shelf_idx].len().saturating_sub(1));
     if let Some(item) = s.orbit_rail_items[shelf_idx].get(cell_idx).cloned() {
         apply_focus_item(s, laptop, &item, shelf_idx == 0, is_tv);
+    } else {
+        ll.set_focus_chips(ModelRc::default());
+        ll.set_focus_foot("".into());
     }
 }
 
@@ -1493,18 +1549,22 @@ pub fn select_orbit_rail_shelf(laptop: &LaptopWindow, shelf_idx: usize) {
         }
         if is_tv {
             s.orbit_rail_tv = shelf_idx;
-            s.orbit_cell_tv[shelf_idx] = 0;
         } else {
             s.orbit_rail_movies = shelf_idx;
-            s.orbit_cell_movies[shelf_idx] = 0;
         }
         ll.set_rail_idx(shelf_idx as i32);
         let shelf = &rail[shelf_idx];
         ll.set_grid_header(format!("{} · {}", shelf.title.to_ascii_uppercase(), shelf.note).into());
         let grid = build_orbit_grid(s, is_tv, shelf_idx);
         ll.set_grid(ModelRc::new(VecModel::from(grid)));
-        if let Some(first) = s.orbit_rail_items[shelf_idx].first().cloned() {
-            apply_focus_item(s, laptop, &first, shelf_idx == 0, is_tv);
+        let cell_idx = if is_tv {
+            s.orbit_cell_tv[shelf_idx]
+        } else {
+            s.orbit_cell_movies[shelf_idx]
+        }
+        .min(s.orbit_rail_items[shelf_idx].len().saturating_sub(1));
+        if let Some(item) = s.orbit_rail_items[shelf_idx].get(cell_idx).cloned() {
+            apply_focus_item(s, laptop, &item, shelf_idx == 0, is_tv);
         }
     });
 }
@@ -1560,7 +1620,23 @@ pub(super) fn on_poster(s: &UiState, laptop: &LaptopWindow, source: SourceKind, 
     }
 }
 
+/// Orbit helper: compute the first bubble rect index (after sub-tabs, enabled chips, and buttons).
+fn orbit_bubble_base(ll: &LibraryLanding, is_tv: bool, grid_len: usize) -> usize {
+    let rail_n = ll.get_rail().iter().filter(|r| r.enabled).count();
+    let btn_n = if grid_len == 0 {
+        0
+    } else if is_tv {
+        2
+    } else if ll.get_focus().play_label == "Resume" {
+        3
+    } else {
+        2
+    };
+    4 + rail_n + btn_n
+}
+
 /// Debounce (300 ms) Library focus → FocusBackdrop + FocusInfo update and neighbor prefetch.
+/// In Orbit Spotlight, the spotlight text and poster update immediately; the backdrop uses the 300 ms settle.
 pub fn on_library_focus_changed(
     laptop: &LaptopWindow,
     tile_idx: i32,
@@ -1572,6 +1648,28 @@ pub fn on_library_focus_changed(
     if tile_idx < 4 {
         return;
     }
+    if laptop.global::<crate::Display>().get_dashboard_ui() == "orbit" {
+        STATE.with_borrow_mut(|s| {
+            let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
+            let ll = laptop.global::<LibraryLanding>();
+            let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
+            let grid_len = s.orbit_rail_items[shelf_idx].len();
+            let bubble_base = orbit_bubble_base(&ll, is_tv, grid_len);
+            let t = tile_idx as usize;
+            if t < bubble_base {
+                return;
+            }
+            let cell = t - bubble_base;
+            if let Some(it) = s.orbit_rail_items[shelf_idx].get(cell).cloned() {
+                if is_tv {
+                    s.orbit_cell_tv[shelf_idx] = cell;
+                } else {
+                    s.orbit_cell_movies[shelf_idx] = cell;
+                }
+                apply_focus_text_and_poster(s, laptop, &it, shelf_idx == 0, is_tv);
+            }
+        });
+    }
     let weak = laptop.as_weak();
     let timer = slint::Timer::default();
     timer.start(slint::TimerMode::SingleShot, Duration::from_millis(300), move || {
@@ -1580,15 +1678,14 @@ pub fn on_library_focus_changed(
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
             if laptop.global::<crate::Display>().get_dashboard_ui() == "orbit" {
                 let ll = laptop.global::<LibraryLanding>();
-                let rail_n = ll.get_rail().iter().filter(|r| r.enabled).count();
-                let grid_base = 4 + rail_n;
-                let t = tile_idx as usize;
-                if t < grid_base {
-                    return Vec::new();
-                }
-                let cell = t - grid_base;
                 let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
                 let items = &s.orbit_rail_items[shelf_idx];
+                let bubble_base = orbit_bubble_base(&ll, is_tv, items.len());
+                let t = tile_idx as usize;
+                if t < bubble_base {
+                    return Vec::new();
+                }
+                let cell = t - bubble_base;
                 let Some(it) = items.get(cell).cloned() else {
                     return Vec::new();
                 };
@@ -1602,7 +1699,7 @@ pub fn on_library_focus_changed(
                     neighbors.extend(items.get(cell - 1).cloned());
                 }
                 neighbors.extend(items.get(cell + 1).cloned());
-                apply_focus_item(s, &laptop, &it, shelf_idx == 0, is_tv);
+                apply_focus_backdrop(s, &laptop, &it);
                 let mut out = Vec::new();
                 if !s.backdrops.contains(&(it.source, it.id.clone())) {
                     out.push(it);

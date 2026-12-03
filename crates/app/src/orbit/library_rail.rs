@@ -172,6 +172,91 @@ pub fn movie_meta(item: &MediaItem) -> String {
     item.duration_ms.map(format::length).unwrap_or_default()
 }
 
+/// Spotlight action buttons in left-to-right display order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SpotlightButton {
+    Primary,
+    FromStart,
+    MoviePage,
+    ShowPage,
+}
+
+/// Info chips for the Orbit Library spotlight (max 5, missing parts skipped).
+pub fn spotlight_chips(item: &MediaItem, is_tv: bool) -> Vec<String> {
+    let mut chips = Vec::new();
+    if let Some(year) = item.extra.year {
+        chips.push(year.to_string());
+    }
+    if let Some(rating) = item.extra.content_rating.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        chips.push(rating.to_string());
+    }
+    if is_tv {
+        if let Some(seasons) = item.extra.child_count.filter(|&n| n > 0) {
+            chips.push(format!("{seasons} {}", if seasons == 1 { "season" } else { "seasons" }));
+        }
+    } else if let Some(dur) = item.duration_ms.filter(|&d| d > 0) {
+        chips.push(format::length(dur));
+    }
+    let genres: Vec<&str> = item
+        .extra
+        .genres
+        .iter()
+        .map(|g| g.trim())
+        .filter(|g| !g.is_empty())
+        .take(2)
+        .collect();
+    if !genres.is_empty() {
+        chips.push(genres.join(", "));
+    }
+    chips.truncate(5);
+    chips
+}
+
+/// Footer line under the spotlight buttons (TV only; empty for movies).
+pub fn spotlight_foot(item: &MediaItem, fin: Option<&FinishSeasonItem>, is_tv: bool) -> String {
+    if !is_tv {
+        return String::new();
+    }
+    if let Some(f) = fin {
+        return format!("{} of {} watched this season", f.watched_episodes, f.total_episodes);
+    }
+    if let Some(seasons) = item.extra.child_count.filter(|&n| n > 0) {
+        return format!("{seasons} {}", if seasons == 1 { "season" } else { "seasons" });
+    }
+    if let Some(eps) = item.extra.leaf_count.filter(|&n| n > 0) {
+        return format!("{eps} {}", if eps == 1 { "episode" } else { "episodes" });
+    }
+    String::new()
+}
+
+/// Visible spotlight buttons in order, hiding FromStart for unwatched movies.
+pub fn spotlight_buttons(item: &MediaItem, is_tv: bool) -> Vec<SpotlightButton> {
+    if is_tv {
+        vec![SpotlightButton::Primary, SpotlightButton::ShowPage]
+    } else if item.resume_ms.unwrap_or(0) > 0 {
+        vec![
+            SpotlightButton::Primary,
+            SpotlightButton::FromStart,
+            SpotlightButton::MoviePage,
+        ]
+    } else {
+        vec![SpotlightButton::Primary, SpotlightButton::MoviePage]
+    }
+}
+
+/// Centred bottom bubble rects (1920x1080 base) for up to 6 items.
+pub fn bubble_rects(n: usize) -> Vec<(f32, f32, f32, f32)> {
+    if n == 0 {
+        return Vec::new();
+    }
+    let n = n.min(6);
+    let total_w = 150.0 * n as f32 + 22.0 * (n - 1) as f32;
+    let x0 = (1920.0 - total_w) / 2.0;
+    (0..n)
+        .map(|i| (x0 + 172.0 * i as f32 + 16.0, 820.0, 118.0, 118.0))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -281,5 +366,103 @@ mod tests {
     fn movie_meta_formats_time_left() {
         let m = make_movie("9", "Dune", Some(1_800_000), Some(7_560_000));
         assert_eq!(movie_meta(&m), "1 h 36 min left");
+    }
+
+    #[test]
+    fn spotlight_chips_movie_and_show() {
+        let mut m = make_movie("1", "Interstellar", None, Some(10_140_000)); // 169 min -> 2 h 49 min
+        m.extra.year = Some(2014);
+        m.extra.content_rating = Some("PG-13".into());
+        m.extra.genres = vec!["Sci-Fi".into(), "Adventure".into(), "Drama".into()];
+        assert_eq!(
+            spotlight_chips(&m, false),
+            vec!["2014", "PG-13", "2 h 49 min", "Sci-Fi, Adventure"]
+        );
+
+        let m_minimal = make_movie("2", "Untitled", None, None);
+        assert!(spotlight_chips(&m_minimal, false).is_empty());
+
+        let mut show = make_ep("3", "Severance", "S2 · E1", None, Some(3_000_000));
+        show.extra.year = Some(2022);
+        show.extra.content_rating = Some("TV-MA".into());
+        show.extra.child_count = Some(1);
+        show.extra.genres = vec!["Thriller".into()];
+        assert_eq!(
+            spotlight_chips(&show, true),
+            vec!["2022", "TV-MA", "1 season", "Thriller"]
+        );
+
+        show.extra.child_count = Some(6);
+        assert_eq!(
+            spotlight_chips(&show, true),
+            vec!["2022", "TV-MA", "6 seasons", "Thriller"]
+        );
+    }
+
+    #[test]
+    fn spotlight_foot_formats_tv_and_movies() {
+        let mut show = make_ep("1", "Severance", "S2 · E13", None, None);
+        show.extra.child_count = Some(3);
+        let fin = FinishSeasonItem {
+            item: make_ep("1", "Severance", "", None, None),
+            season_title: "Season 2".into(),
+            total_episodes: 22,
+            watched_episodes: 12,
+        };
+        assert_eq!(
+            spotlight_foot(&show, Some(&fin), true),
+            "12 of 22 watched this season"
+        );
+        assert_eq!(spotlight_foot(&show, None, true), "3 seasons");
+
+        let mut eps_only = make_ep("2", "Mini", "S1 · E1", None, None);
+        eps_only.extra.leaf_count = Some(10);
+        assert_eq!(spotlight_foot(&eps_only, None, true), "10 episodes");
+
+        let m = make_movie("3", "Dune", Some(1000), Some(5000));
+        assert_eq!(spotlight_foot(&m, Some(&fin), false), "");
+    }
+
+    #[test]
+    fn spotlight_buttons_respect_resume_and_kind() {
+        let part_movie = make_movie("1", "Dune", Some(1_000), Some(5_000));
+        assert_eq!(
+            spotlight_buttons(&part_movie, false),
+            vec![
+                SpotlightButton::Primary,
+                SpotlightButton::FromStart,
+                SpotlightButton::MoviePage
+            ]
+        );
+
+        let unwatched_movie = make_movie("2", "Arrival", None, Some(5_000));
+        assert_eq!(
+            spotlight_buttons(&unwatched_movie, false),
+            vec![SpotlightButton::Primary, SpotlightButton::MoviePage]
+        );
+
+        let show = make_ep("3", "Andor", "S1 · E4", Some(500), Some(3_000));
+        assert_eq!(
+            spotlight_buttons(&show, true),
+            vec![SpotlightButton::Primary, SpotlightButton::ShowPage]
+        );
+    }
+
+    #[test]
+    fn bubble_rects_centering_and_empty() {
+        assert!(bubble_rects(0).is_empty());
+
+        let r6 = bubble_rects(6);
+        assert_eq!(r6.len(), 6);
+        assert_eq!(r6[0], (471.0, 820.0, 118.0, 118.0));
+        assert_eq!(r6[5], (1331.0, 820.0, 118.0, 118.0));
+
+        let r1 = bubble_rects(1);
+        assert_eq!(r1, vec![(901.0, 820.0, 118.0, 118.0)]);
+
+        let r4 = bubble_rects(4);
+        assert_eq!(r4.len(), 4);
+        assert_eq!(r4[0], (643.0, 820.0, 118.0, 118.0));
+        assert_eq!(r4[3], (1159.0, 820.0, 118.0, 118.0));
     }
 }

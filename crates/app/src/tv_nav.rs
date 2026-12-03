@@ -29,6 +29,8 @@ struct NavRuntime {
     col_scroll: f32,
     last_key: Instant,
     pending_collection_focus: Option<String>,
+    orbit_lib_entered: bool,
+    orbit_lib_subtab: Option<usize>,
 }
 
 thread_local! {
@@ -40,6 +42,8 @@ thread_local! {
         col_scroll: 0.0,
         last_key: Instant::now(),
         pending_collection_focus: None,
+        orbit_lib_entered: false,
+        orbit_lib_subtab: None,
     });
 }
 
@@ -901,17 +905,31 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             ];
             for (i, r) in ll.get_rail().iter().enumerate() {
                 if r.enabled {
-                    rects.push(Rect { x: 110.0, y: 220.0 + 130.0 * i as f32, w: 380.0, h: 116.0 });
+                    rects.push(Rect { x: 110.0 + 270.0 * i as f32, y: 200.0, w: 260.0, h: 44.0 });
                 }
             }
             let grid_n = ll.get_grid().row_count().min(6);
-            for i in 0..grid_n {
-                let col = (i % 3) as f32;
-                let row = (i / 3) as f32;
-                rects.push(Rect { x: 545.0 + 260.0 * col, y: 242.0 + 296.0 * row, w: 190.0, h: 190.0 });
-            }
             if grid_n > 0 {
-                rects.push(Rect { x: 1376.0, y: 844.0, w: 84.0, h: 84.0 }); // Card Play
+                let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
+                if is_tv {
+                    rects.push(Rect { x: 660.0, y: 640.0, w: 320.0, h: 64.0 }); // Primary
+                    rects.push(Rect { x: 994.0, y: 640.0, w: 210.0, h: 64.0 }); // Show page
+                } else {
+                    let has_from_start = ll.get_focus().play_label == "Resume";
+                    rects.push(Rect { x: 660.0, y: 640.0, w: 280.0, h: 64.0 }); // Primary
+                    if has_from_start {
+                        rects.push(Rect { x: 954.0, y: 640.0, w: 200.0, h: 64.0 }); // From start
+                    }
+                    rects.push(Rect {
+                        x: if has_from_start { 1168.0 } else { 954.0 },
+                        y: 640.0,
+                        w: 210.0,
+                        h: 64.0,
+                    }); // Movie page
+                }
+            }
+            for (bx, by, bw, bh) in crate::orbit::library_rail::bubble_rects(grid_n) {
+                rects.push(Rect { x: bx, y: by, w: bw, h: bh });
             }
             rects
         }
@@ -2212,89 +2230,129 @@ fn orbit_rail_shelf_for_focus(ll: &LibraryLanding, focus_idx: usize) -> Option<u
     None
 }
 
-fn orbit_library_nav(laptop: &LaptopWindow, from: usize, dir: Dir) -> Option<usize> {
+fn leave_bar_to_page(laptop: &LaptopWindow) {
+    let is_orbit_lib = STATE.with_borrow(|s| {
+        matches!(s.shell.current(), Page::Library)
+            && !s.orbit_lib_entered
+            && laptop.global::<Display>().get_dashboard_ui() == "orbit"
+            && !laptop.global::<Library>().get_browse_all()
+    });
+    if is_orbit_lib {
+        let (_, _, bubble_base, grid_n) = orbit_library_zones(laptop);
+        let target = if grid_n > 0 {
+            let cell = crate::bridge::library::orbit_remembered_cell(laptop).min(grid_n - 1);
+            bubble_base + cell
+        } else {
+            0
+        };
+        STATE.with_borrow_mut(|s| {
+            s.shell.bar_focused = false;
+            s.orbit_lib_entered = true;
+            s.shell.focused_tile = target;
+        });
+    } else {
+        STATE.with_borrow_mut(|s| s.shell.bar_focused = false);
+    }
+    sync(laptop);
+}
+
+fn orbit_library_zones(laptop: &LaptopWindow) -> (usize, usize, usize, usize) {
     let ll = laptop.global::<LibraryLanding>();
     let rail_n = ll.get_rail().iter().filter(|r| r.enabled).count();
     let grid_n = ll.get_grid().row_count().min(6);
-    let grid_base = 4 + rail_n;
-    let card_idx = grid_base + grid_n;
+    let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
+    let btn_n = if grid_n == 0 {
+        0
+    } else if is_tv {
+        2
+    } else if ll.get_focus().play_label == "Resume" {
+        3
+    } else {
+        2
+    };
+    let btn_base = 4 + rail_n;
+    let bubble_base = btn_base + btn_n;
+    (rail_n, btn_base, bubble_base, grid_n)
+}
+
+fn orbit_library_nav(laptop: &LaptopWindow, from: usize, dir: Dir) -> Option<usize> {
+    let ll = laptop.global::<LibraryLanding>();
+    let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
+    let (rail_n, btn_base, bubble_base, grid_n) = orbit_library_zones(laptop);
     let selected_rail = ll.get_rail_idx().max(0) as usize;
-    let selected_rail_focus = orbit_rail_focus_for_shelf(&ll, selected_rail).unwrap_or(4);
+    let selected_chip_focus = orbit_rail_focus_for_shelf(&ll, selected_rail).unwrap_or(4);
+    let default_sub = usize::from(is_tv);
 
     if from < 4 {
         let max_sub = if ll.get_watching_now_count() > 0 { 3 } else { 2 };
         return match dir {
             Dir::Left if from > 0 => Some(from - 1),
             Dir::Right if from < max_sub => Some(from + 1),
-            Dir::Down if rail_n > 0 => Some(selected_rail_focus),
+            Dir::Down if rail_n > 0 => {
+                STATE.with_borrow_mut(|s| s.orbit_lib_subtab = Some(from));
+                Some(selected_chip_focus)
+            }
             _ => None,
         };
     }
 
-    if from < grid_base {
+    if from < btn_base {
         return match dir {
-            Dir::Up => {
-                if from > 4 {
-                    if let Some(prev_shelf) = orbit_rail_shelf_for_focus(&ll, from - 1) {
-                        ll.invoke_rail_selected(prev_shelf as i32);
-                    }
-                    Some(from - 1)
-                } else {
-                    Some(0)
+            Dir::Left if from > 4 => {
+                if let Some(prev_shelf) = orbit_rail_shelf_for_focus(&ll, from - 1) {
+                    ll.invoke_rail_selected(prev_shelf as i32);
                 }
+                Some(from - 1)
             }
-            Dir::Down if from + 1 < grid_base => {
+            Dir::Right if from + 1 < btn_base => {
                 if let Some(next_shelf) = orbit_rail_shelf_for_focus(&ll, from + 1) {
                     ll.invoke_rail_selected(next_shelf as i32);
                 }
                 Some(from + 1)
             }
-            Dir::Right if grid_n > 0 => {
-                let cell = crate::bridge::library::orbit_remembered_cell(laptop).min(grid_n - 1);
-                Some(grid_base + cell)
-            }
-            _ => None,
-        };
-    }
-
-    if from < card_idx {
-        let cell = from - grid_base;
-        let col = cell % 3;
-        let row = cell / 3;
-        return match dir {
-            Dir::Left => {
-                if col == 0 {
-                    Some(selected_rail_focus)
-                } else {
-                    Some(from - 1)
-                }
-            }
-            Dir::Right => {
-                if col == 2 || cell + 1 == grid_n {
-                    Some(card_idx)
-                } else {
-                    Some(from + 1)
-                }
-            }
+            Dir::Down if bubble_base > btn_base => Some(btn_base),
             Dir::Up => {
-                if row == 0 {
-                    Some(0)
-                } else {
-                    Some(from - 3)
-                }
+                let sub = STATE.with_borrow(|s| s.orbit_lib_subtab).unwrap_or(default_sub);
+                Some(sub)
             }
-            Dir::Down if cell + 3 < grid_n => Some(from + 3),
             _ => None,
         };
     }
 
-    if from == card_idx && grid_n > 0 {
+    if from < bubble_base {
         return match dir {
-            Dir::Left => {
-                let cell = crate::bridge::library::orbit_remembered_cell(laptop).min(grid_n - 1);
-                Some(grid_base + cell)
+            Dir::Left if from > btn_base => Some(from - 1),
+            Dir::Right if from + 1 < bubble_base => Some(from + 1),
+            Dir::Up => {
+                if rail_n > 0 {
+                    Some(selected_chip_focus)
+                } else {
+                    let sub = STATE.with_borrow(|s| s.orbit_lib_subtab).unwrap_or(default_sub);
+                    Some(sub)
+                }
             }
-            Dir::Up => Some(0),
+            Dir::Down if grid_n > 0 => {
+                let cell = crate::bridge::library::orbit_remembered_cell(laptop).min(grid_n - 1);
+                Some(bubble_base + cell)
+            }
+            _ => None,
+        };
+    }
+
+    if from < bubble_base + grid_n {
+        return match dir {
+            Dir::Left if from > bubble_base => Some(from - 1),
+            Dir::Right if from + 1 < bubble_base + grid_n => Some(from + 1),
+            Dir::Up => {
+                if bubble_base > btn_base {
+                    Some(btn_base)
+                } else if rail_n > 0 {
+                    Some(selected_chip_focus)
+                } else {
+                    let sub = STATE.with_borrow(|s| s.orbit_lib_subtab).unwrap_or(default_sub);
+                    Some(sub)
+                }
+            }
             _ => None,
         };
     }
@@ -2311,17 +2369,18 @@ fn go_back(laptop: &LaptopWindow) -> bool {
     });
     if is_orbit_lib {
         let ll = laptop.global::<LibraryLanding>();
-        let rail_n = ll.get_rail().iter().filter(|r| r.enabled).count();
-        let grid_base = 4 + rail_n;
+        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
+        let (rail_n, btn_base, _, _) = orbit_library_zones(laptop);
         let cur = STATE.with_borrow(|s| s.shell.focused_tile);
-        if cur >= grid_base && rail_n > 0 {
-            let rail_focus = orbit_rail_focus_for_shelf(&ll, ll.get_rail_idx().max(0) as usize).unwrap_or(4);
-            STATE.with_borrow_mut(|s| s.shell.focused_tile = rail_focus);
+        if cur >= btn_base && rail_n > 0 {
+            let chip_focus = orbit_rail_focus_for_shelf(&ll, ll.get_rail_idx().max(0) as usize).unwrap_or(4);
+            STATE.with_borrow_mut(|s| s.shell.focused_tile = chip_focus);
             sync(laptop);
             return true;
         }
-        if (4..grid_base).contains(&cur) {
-            STATE.with_borrow_mut(|s| s.shell.focused_tile = 0);
+        if (4..btn_base).contains(&cur) {
+            let sub = STATE.with_borrow(|s| s.orbit_lib_subtab).unwrap_or_else(|| usize::from(is_tv));
+            STATE.with_borrow_mut(|s| s.shell.focused_tile = sub);
             sync(laptop);
             return true;
         }
@@ -2490,21 +2549,34 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
 
             if laptop.global::<Display>().get_dashboard_ui() == "orbit" {
-                let rail_n = ll.get_rail().iter().filter(|r| r.enabled).count();
-                let grid_n = ll.get_grid().row_count().min(6);
-                let grid_base = 4 + rail_n;
-                let card_idx = grid_base + grid_n;
-                if (4..grid_base).contains(&idx) {
+                let (_, btn_base, bubble_base, grid_n) = orbit_library_zones(laptop);
+                if (4..btn_base).contains(&idx) {
                     if let Some(shelf_idx) = orbit_rail_shelf_for_focus(&ll, idx) {
                         ll.invoke_rail_selected(shelf_idx as i32);
                     }
-                } else if (grid_base..card_idx).contains(&idx) {
-                    ll.invoke_grid_activated((idx - grid_base) as i32);
-                } else if idx == card_idx && grid_n > 0 {
+                } else if (btn_base..bubble_base).contains(&idx) && grid_n > 0 {
+                    let b = idx - btn_base;
                     let key = ll.get_focus().rating_key;
                     if !key.is_empty() {
-                        lib.invoke_play_key(key, !is_tv);
+                        if is_tv {
+                            if b == 0 {
+                                lib.invoke_play_key(key, false);
+                            } else {
+                                lib.invoke_open_show(key);
+                            }
+                        } else {
+                            let has_from_start = ll.get_focus().play_label == "Resume";
+                            if b == 0 {
+                                lib.invoke_play_key(key, true);
+                            } else if b == 1 && has_from_start {
+                                lib.invoke_play_key(key, false);
+                            } else {
+                                lib.invoke_open_movie(key);
+                            }
+                        }
                     }
+                } else if (bubble_base..bubble_base + grid_n).contains(&idx) {
+                    ll.invoke_grid_activated((idx - bubble_base) as i32);
                 }
                 return;
             }
@@ -3266,15 +3338,13 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
                 return true;
             }
             Some(Dir::Down) => {
-                STATE.with_borrow_mut(|s| s.shell.bar_focused = false);
-                sync(laptop);
+                leave_bar_to_page(laptop);
                 return true;
             }
             _ => {}
         }
         if is_ok(text) {
-            STATE.with_borrow_mut(|s| s.shell.bar_focused = false);
-            sync(laptop);
+            leave_bar_to_page(laptop);
             return true;
         }
         return false;

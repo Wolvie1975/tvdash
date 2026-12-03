@@ -1,5 +1,10 @@
 # tvdash Changelog
 
+## v1.8.0 — 2026-12-02
+- **Orbit Library · Spotlight (`ui/orbit/library.slint`, `ui/orbit/controls.slint`, `state.slint`, `orbit/library_rail.rs`, `bridge/library.rs`, `tv_nav.rs`):**
+  - Replaced the Orbit Library 2C shelf rail, 3 × 2 grid, and detail card with the **Spotlight** landing: top shelf chips (**Continue Watching · Recently Added/Start Watching · Recently Released**), a 440 px round spotlight poster with fixed-height details, info chips, and action buttons (**Resume/Play · From start · Movie page** / **Show page**), and a centred bottom bubble row (up to 6 items).
+  - Updated zone navigation (`sub-tabs ↔ shelf chips ↔ buttons ↔ bubble row`), `Back` order, hover/click focus, immediate spotlight text/poster updates on bubble focus, and remembered shelf/item per tab.
+
 ## v1.7.0 — 2026-12-02
 - **In-app Self-Update & Source Build (`updater.rs`, `config.rs`, `state.slint`, `ui/{tv,v3,orbit,ps5}/settings.slint`, `packaging/windows/install.ps1`):**
   - Added a **Software update** card to **Settings › What's new** in **Classic**, **Blades**, **Orbit**, and **PS5** with **Check** (`git fetch` + commits behind) and **Build & update** (`git pull --ff-only` → `cargo build --release -j 2` → OS-specific install & relaunch for **Windows**, **Fedora**, and **Ubuntu/Debian**).
