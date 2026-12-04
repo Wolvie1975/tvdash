@@ -75,9 +75,9 @@ on the system.
    ```toml
    [browser]
    binary = "/snap/bin/brave"
-   ```
+   
    Then restart tvdash, open a streaming site, and check:
-   - the site opens full screen on the TV;
+   - the site opens full screen on the TV;3mmitt22!
    - a sign-in survives closing and reopening the site;
    - the Back pill appears.
 

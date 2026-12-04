@@ -6,8 +6,14 @@ import { PsTheme } from "theme.slint";
 export component PsRowTile inherits Rectangle {
     in property <bool> focused: false;
     in property <brush> fill: PsTheme.card;
+    in property <float> slot-x: 0.0;
+    in property <float> intro-dx: 0.0;
     callback activated();
 
+    property <float> anim-x: root.slot-x;
+    animate anim-x { duration: 160ms; easing: ease-out; }
+
+    x: (root.anim-x + root.intro-dx) * 1px * TvUi.u;
     width: focused ? 216px * TvUi.u : 132px * TvUi.u;
     height: self.width;
     y: focused ? 0px : 42px * TvUi.u;

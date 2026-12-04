@@ -23,6 +23,17 @@ export component PsHome inherits Rectangle {
     property <bool> intro: Intro.stage != IntroStage.done;
     property <bool> show-focus: !root.intro || Ps5Intro.focus > 0.5;
     property <int> app-count: Math.min(HomeState.apps-bar.length, 7);
+    property <int> focused-slot: root.focused-row-tile == 0 ? 0
+        : (root.focused-row-tile == 8 ? root.app-count + 1
+        : (root.focused-row-tile >= 1 && root.focused-row-tile <= root.app-count ? root.focused-row-tile : -1));
+
+    // X position (in 1080p design units) for a row slot (0=What's On, 1..app-count=apps, app-count+1=All apps).
+    // Normal tile: 132px + 16px gap (148px pitch). Focused tile: 216px (+84px) with +20px breathing room on each side.
+    pure function tile-x(slot: int) -> float {
+        return (root.focused-slot < 0 || slot < root.focused-slot) ? (slot * 148.0)
+            : (slot == root.focused-slot) ? (slot == 0 ? 0.0 : slot * 148.0 + 20.0)
+            : (root.focused-slot == 0 ? 252.0 + (slot - 1) * 148.0 : slot * 148.0 + 124.0);
+    }
 
     // ── 1. Horizontal Row (9 tiles; Tiles 2–9 drawn below Tile 1 so they deal out from behind it) ──
     Rectangle {
@@ -34,7 +45,8 @@ export component PsHome inherits Rectangle {
         // Tiles 1..7: Apps bar
         for app[i] in HomeState.apps-bar: PsRowTile {
             visible: i < 7;
-            x: (252 + i * 148 + (root.intro && i < Ps5Intro.tiles.length ? Ps5Intro.tiles[i].dx : 0.0)) * 1px * TvUi.u;
+            slot-x: root.tile-x(i + 1);
+            intro-dx: root.intro && i < Ps5Intro.tiles.length ? Ps5Intro.tiles[i].dx : 0.0;
             opacity: root.intro && i < Ps5Intro.tiles.length ? Ps5Intro.tiles[i].opacity : 1.0;
             focused: root.show-focus && root.focused-row-tile == i + 1;
             fill: app.color;
@@ -63,7 +75,8 @@ export component PsHome inherits Rectangle {
 
         // Tile 8: All apps
         PsRowTile {
-            x: (252 + root.app-count * 148 + (root.intro && root.app-count < Ps5Intro.tiles.length ? Ps5Intro.tiles[root.app-count].dx : 0.0)) * 1px * TvUi.u;
+            slot-x: root.tile-x(root.app-count + 1);
+            intro-dx: root.intro && root.app-count < Ps5Intro.tiles.length ? Ps5Intro.tiles[root.app-count].dx : 0.0;
             opacity: root.intro && root.app-count < Ps5Intro.tiles.length ? Ps5Intro.tiles[root.app-count].opacity : 1.0;
             focused: root.show-focus && root.focused-row-tile == 8;
             fill: PsTheme.glass;
@@ -85,7 +98,7 @@ export component PsHome inherits Rectangle {
 
         // Tile 0: What's On (drawn last so tiles 2–9 slide out from behind it)
         PsRowTile {
-            x: 0;
+            slot-x: 0.0;
             opacity: root.intro ? Ps5Intro.tile0 : 1.0;
             focused: root.show-focus && root.focused-row-tile == 0;
             fill: HomeState.whats-on.has-item && HomeState.whats-on.is-app ? HomeState.whats-on.app-color : PsTheme.card;
