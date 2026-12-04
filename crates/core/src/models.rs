@@ -141,6 +141,24 @@ pub enum AccountStatus {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct HourWeather {
+    pub at: chrono::NaiveDateTime,
+    pub temp: f64,
+    pub code: u8,
+    pub is_day: bool,
+    pub precip_pct: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct DayWeather {
+    pub date: chrono::NaiveDate,
+    pub high: f64,
+    pub low: f64,
+    pub code: u8,
+    pub precip_pct: Option<u8>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Weather {
     pub temperature: f64,
     /// WMO weather code (Open-Meteo `weather_code`).
@@ -148,6 +166,59 @@ pub struct Weather {
     pub condition: String,
     pub high: Option<f64>,
     pub low: Option<f64>,
+    #[serde(default)]
+    pub feels_like: Option<f64>,
+    #[serde(default = "default_true")]
+    pub is_day: bool,
+    #[serde(default)]
+    pub wind: Option<f64>,
+    #[serde(default)]
+    pub humidity: Option<u8>,
+    #[serde(default)]
+    pub hourly: Vec<HourWeather>,
+    #[serde(default)]
+    pub daily: Vec<DayWeather>,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ChargeBand {
+    Normal,
+    Cold,
+    Deep,
+}
+
+impl ChargeBand {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Normal => "32°F and above",
+            Self::Cold => "15–31°F",
+            Self::Deep => "Below 15°F",
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChargeSession {
+    pub start_pct: u8,
+    pub band: ChargeBand,
+    pub minutes_per_pct: f64,
+    pub plugged_in_at: chrono::DateTime<chrono::Utc>,
+    pub needed_pct: u8,
+    pub minutes: i64,
+    pub stop_at: chrono::DateTime<chrono::Utc>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChargeInfo {
+    pub tz: String,
+    pub target_pct: u8,
+    pub reminders: bool,
+    pub session: Option<ChargeSession>,
 }
 
 /// A place found by name (Settings › Display › Location).

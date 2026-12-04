@@ -627,45 +627,11 @@ pub(super) fn on_next_game(
     refresh_next_game(s, laptop);
 }
 
-pub(super) fn refresh_next_game(s: &UiState, laptop: &LaptopWindow) {
-    let hs = laptop.global::<crate::HomeState>();
-    // No Next game card while the Sports tab is turned off (it opens the scoreboard).
-    let shown = laptop.global::<crate::SportsAlertsSettings>().get_tab_visible();
-    let Some(g) = s.next_game.as_ref().filter(|_| shown) else {
-        hs.set_next_game(crate::NextGame {
-            visible: false,
-            ..Default::default()
-        });
-        return;
-    };
-    let to_side = |side: &tvdash_core::events::NextGameSideDto| {
-        let logo = side.logo_url.as_ref().and_then(|u| s.sports_logos.peek(u)).cloned();
-        crate::GameSide {
-            rank: side.rank.as_str().into(),
-            init: side.init.as_str().into(),
-            has_logo: logo.is_some(),
-            logo: logo.unwrap_or_default(),
-            color: parse_hex_color(&side.color),
-            name: side.name.as_str().into(),
-            score: side.score.as_str().into(),
-            lead: side.lead,
-        }
-    };
-    let state = match g.state.as_str() {
-        "live" => crate::GameState::Live,
-        "final" => crate::GameState::Final,
-        _ => crate::GameState::Upcoming,
-    };
-    hs.set_next_game(crate::NextGame {
-        visible: true,
-        event_id: g.event_id.as_str().into(),
-        date: g.date.as_str().into(),
-        league: g.league.as_str().into(),
-        state,
-        state_text: g.state_text.as_str().into(),
-        away: to_side(&g.away),
-        home: to_side(&g.home),
-        meta: g.meta.as_str().into(),
+pub(super) fn refresh_next_game(_s: &UiState, laptop: &LaptopWindow) {
+    // Next Game is no longer shown on Home (§B6.4); Just Added fills the slot.
+    laptop.global::<crate::HomeState>().set_next_game(crate::NextGame {
+        visible: false,
+        ..Default::default()
     });
 }
 

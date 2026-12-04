@@ -228,6 +228,12 @@ mod widget_tests {
             condition: "Partly cloudy".into(),
             high: Some(55.1),
             low: Some(38.6),
+            feels_like: None,
+            is_day: true,
+            wind: None,
+            humidity: None,
+            hourly: Vec::new(),
+            daily: Vec::new(),
         };
         assert_eq!(weather_chip(&w, Units::Fahrenheit), chip("48°F", "Partly cloudy · H 55 L 39"));
         assert_eq!(weather_chip(&Weather { high: None, ..w }, Units::Celsius), chip("48°C", "Partly cloudy"));

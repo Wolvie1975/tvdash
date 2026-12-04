@@ -10,6 +10,7 @@ pub enum Tab {
     Collections = 3,
     Sports = 4,
     Settings = 5,
+    Information = 7,
 }
 
 impl Tab {
@@ -21,6 +22,7 @@ impl Tab {
             3 => Some(Self::Collections),
             4 => Some(Self::Sports),
             5 => Some(Self::Settings),
+            7 => Some(Self::Information),
             _ => None,
         }
     }
@@ -28,7 +30,8 @@ impl Tab {
     pub fn next(self) -> Self {
         match self {
             Self::Home => Self::Apps,
-            Self::Apps => Self::Library,
+            Self::Apps => Self::Information,
+            Self::Information => Self::Library,
             Self::Library => Self::Collections,
             Self::Collections => Self::Sports,
             Self::Sports => Self::Settings,
@@ -40,7 +43,8 @@ impl Tab {
         match self {
             Self::Home => Self::Home,
             Self::Apps => Self::Home,
-            Self::Library => Self::Apps,
+            Self::Information => Self::Apps,
+            Self::Library => Self::Information,
             Self::Collections => Self::Library,
             Self::Sports => Self::Collections,
             Self::Settings => Self::Sports,
@@ -51,6 +55,7 @@ impl Tab {
         match self {
             Self::Home => Page::Home,
             Self::Apps => Page::Apps,
+            Self::Information => Page::Information,
             Self::Library => Page::Library,
             Self::Collections => Page::Collections,
             Self::Sports => Page::Sports,
@@ -63,6 +68,7 @@ impl Tab {
 pub enum Page {
     Home,
     Apps,
+    Information,
     Library,
     Show(String),
     Movie,
@@ -206,5 +212,15 @@ mod tests {
         assert_eq!(s.prev_tab(), Tab::Collections);
         assert!(!s.tab_shown(Tab::Sports));
         assert!(s.tab_shown(Tab::Settings));
+    }
+
+    #[test]
+    fn information_tab_index_and_order() {
+        assert_eq!(Tab::from_index(7), Some(Tab::Information));
+        assert_eq!(Tab::Apps.next(), Tab::Information);
+        assert_eq!(Tab::Information.next(), Tab::Library);
+        assert_eq!(Tab::Library.prev(), Tab::Information);
+        assert_eq!(Tab::Information.prev(), Tab::Apps);
+        assert_eq!(Tab::Information.page(), Page::Information);
     }
 }

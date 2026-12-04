@@ -11,7 +11,8 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::models::{
-    AccountStatus, Geometry, MediaItem, PlayState, RgbaImage, Session, SignInState, SourceKind, WatchHit, Weather,
+    AccountStatus, ChargeSession, Geometry, MediaItem, PlayState, RgbaImage, Session, SignInState, SourceKind,
+    WatchHit, Weather,
 };
 
 /// One audio or subtitle track reported by the player.
@@ -52,10 +53,11 @@ pub enum Service {
     Player,
     Browser,
     Events,
+    MyDashboard,
 }
 
 impl Service {
-    pub const ALL: [Service; 8] = [
+    pub const ALL: [Service; 9] = [
         Self::Jellyfin,
         Self::Plex,
         Self::Tmdb,
@@ -64,6 +66,7 @@ impl Service {
         Self::Player,
         Self::Browser,
         Self::Events,
+        Self::MyDashboard,
     ];
 
     pub fn label(self) -> &'static str {
@@ -76,8 +79,19 @@ impl Service {
             Self::Player => "mpv",
             Self::Browser => "Streaming browser",
             Self::Events => "Sports (SQL Server)",
+            Self::MyDashboard => "My-Dashboard",
         }
     }
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum ChargeEvent {
+    Off,
+    Session {
+        target_pct: u8,
+        session: Option<ChargeSession>,
+    },
+    Error(String),
 }
 
 impl From<crate::models::SourceKind> for Service {
@@ -113,6 +127,8 @@ pub enum AppEvent {
     },
     /// `None`: no location configured.
     Weather(Option<Weather>),
+    /// Leaf charging session from My-Dashboard.
+    Charge(ChargeEvent),
     /// Local playback changed; `None` means the TV is back to idle.
     Player(Option<PlayerStatus>),
     /// Available audio and subtitle tracks for the active playback.

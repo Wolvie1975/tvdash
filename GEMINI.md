@@ -15,7 +15,7 @@
 - **Always run a live test on the host before bumping the version or building an RPM** (e.g., `cargo run -j 2 -- --windowed --layout tv` or `cargo run -j 2 -- --windowed`).
 - **Working on one dashboard UI?** Build only that one; it needs about half the RAM and compiles much faster:
   - `cargo run -j 2 -p tvdash --no-default-features --features ui-orbit -- --windowed --layout tv`
-  - Features: `ui-classic`, `ui-blades`, `ui-ps5`, `ui-orbit` (`ui-ps5` is excluded from default builds while its design is reworked). Combine them with commas.
+  - Features: `ui-classic`, `ui-blades`, `ui-ps5`, `ui-orbit` (default = classic, ps5, orbit; `ui-blades` is off for now, revisit later). Combine them with commas.
   - **Always do the final live test and the release/RPM build with default features.**
 - Verify the changed UI/feature interactively (navigation, layout, focus, playback/controls) and fix any issues before moving to the version bump and RPM build.
 - **Editing `extras/back-pill/`?** tvdash loads the extension unpacked with `--load-extension`, so changes require restarting Brave to take effect.
@@ -23,7 +23,7 @@
 ## Releases & Versioning
 - **When unit tests and live testing are finished, bump the version number** before building a release/RPM so `dnf upgrade` picks up the new package cleanly.
   - Follow SemVer from `1.0.0`: bump **patch** (`1.0.x`) for bug fixes / small polish, **minor** (`1.x.0`) for new features / feature changes, and **major** (`x.0.0`) for major overhauls.
-- Update `Cargo.toml`, `CHANGELOG.md`, `docs/fedora-install.txt`, `docs/status.md`, and `releases/README.md` (both install and upgrade commands) together.
+- Update `Cargo.toml`, `CHANGELOG.md`, `docs/fedora.md`, `docs/ubuntu.md`, `docs/fedora-install.txt`, `docs/status.md`, and `releases/README.md` (both install and upgrade commands) together.
 - **Do not run `cargo build --release` or `./packaging/rpm.sh` directly.** Instead, show the build commands to the user so they can run the release/RPM build on the host:
   - `cargo build --release -j 2`
   - `./packaging/rpm.sh`

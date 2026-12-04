@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Theme, UiTheme } from "../theme.slint";
-import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, SelfUpdate, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { SubTabs } from "tabs.slint";
 import { Tile, ValueTile } from "tile.slint";
@@ -1596,54 +1596,6 @@ export component TvSettings inherits Rectangle {
         cl-col := VerticalLayout {
             width: 1728px * TvUi.u;
             spacing: 16px * TvUi.u;
-
-            if SelfUpdate.available: Rectangle {
-                border-radius: 6px;
-                background: Theme.surface;
-                height: tv-su-col.preferred-height + 32px * TvUi.u;
-
-                tv-su-col := VerticalLayout {
-                    x: 24px * TvUi.u;
-                    y: 16px * TvUi.u;
-                    width: parent.width - 48px * TvUi.u;
-                    spacing: 10px * TvUi.u;
-
-                    HorizontalLayout {
-                        spacing: 14px * TvUi.u;
-                        Text {
-                            text: "Software update" + (SelfUpdate.branch != "" ? " (" + SelfUpdate.branch + ")" : "");
-                            font-size: 24px * TvUi.u; font-weight: 500; color: Theme.text-primary;
-                            vertical-alignment: center;
-                        }
-                        Rectangle { horizontal-stretch: 1; }
-                        if !SelfUpdate.busy: Rectangle {
-                            width: chk-txt.preferred-width + 32px * TvUi.u;
-                            height: 44px * TvUi.u;
-                            border-radius: 22px * TvUi.u;
-                            background: chk-ta.has-hover ? Theme.border : Theme.surface-raised;
-                            chk-txt := Text { text: "Check"; font-size: 18px * TvUi.u; color: Theme.text-primary; horizontal-alignment: center; vertical-alignment: center; }
-                            chk-ta := TouchArea { mouse-cursor: pointer; clicked => { SelfUpdate.check(); } }
-                        }
-                        if !SelfUpdate.busy: Rectangle {
-                            width: upd-txt.preferred-width + 32px * TvUi.u;
-                            height: 44px * TvUi.u;
-                            border-radius: 22px * TvUi.u;
-                            background: SelfUpdate.commits-behind > 0 ? Theme.accent : (upd-ta.has-hover ? Theme.border : Theme.surface-raised);
-                            upd-txt := Text {
-                                text: "Build & update";
-                                font-size: 18px * TvUi.u;
-                                font-weight: 600;
-                                color: SelfUpdate.commits-behind > 0 ? Theme.on-accent : Theme.text-primary;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                            upd-ta := TouchArea { mouse-cursor: pointer; clicked => { SelfUpdate.update-and-restart(); } }
-                        }
-                    }
-                    Text { text: SelfUpdate.status; font-size: 18px * TvUi.u; color: Theme.text-secondary; wrap: word-wrap; }
-                    if SelfUpdate.last-log != "": Text { text: SelfUpdate.last-log; font-size: 15px * TvUi.u; color: Theme.text-muted; overflow: elide; }
-                }
-            }
 
             for entry in Dash.changelog: Rectangle {
                 border-radius: 6px;

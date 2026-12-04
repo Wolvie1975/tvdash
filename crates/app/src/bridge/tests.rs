@@ -157,7 +157,19 @@ fn weather_states_and_diagnostics() {
     assert!(dash.get_weather_on() && dash.get_weather_warn());
     assert_eq!(dash.get_weather_note(), "Unavailable: HTTP 502");
 
-    let w = Weather { temperature: 51.0, code: 2, condition: "Partly cloudy".into(), high: None, low: None };
+    let w = Weather {
+        temperature: 51.0,
+        code: 2,
+        condition: "Partly cloudy".into(),
+        high: None,
+        low: None,
+        feels_like: None,
+        is_day: true,
+        wind: None,
+        humidity: None,
+        hourly: Vec::new(),
+        daily: Vec::new(),
+    };
     send(&l, &t, AppEvent::Weather(Some(w)));
     send(&l, &t, AppEvent::Health { service: Service::Weather, result: Ok("51 Partly cloudy".into()) });
     assert!(!dash.get_weather_warn() && !dash.get_weather_stale());

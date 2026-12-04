@@ -1,7 +1,8 @@
 //! Header widgets: weather (Open-Meteo) and NWS active alerts, polled on their own tokio tasks.
 
-pub mod nws;     // every 2 min (1 min while a takeover warning is active)
-pub mod weather; // every 10 min
+pub mod my_dashboard; // every 1 min
+pub mod nws;          // every 2 min (1 min while a takeover warning is active)
+pub mod weather;      // every 10 min
 
 use thiserror::Error;
 
@@ -22,13 +23,18 @@ use tokio::{
     task::JoinHandle,
 };
 use tracing::{info, warn};
-use tvdash_core::{AppEvent, Config, config::GeneralConfig, events::Service};
+use tvdash_core::{
+    AppEvent, Config,
+    config::GeneralConfig,
+    events::{ChargeEvent, Service},
+};
 
 /// Overridable service URLs (tests point these at fakes).
 #[derive(Debug, Clone)]
 pub struct Endpoints {
     pub weather: String,
     pub nws: String,
+    pub my_dashboard: String,
 }
 
 impl Default for Endpoints {
@@ -36,6 +42,7 @@ impl Default for Endpoints {
         Self {
             weather: weather::DEFAULT_BASE.into(),
             nws: nws::DEFAULT_BASE.into(),
+            my_dashboard: String::new(),
         }
     }
 }
@@ -73,6 +80,12 @@ pub fn spawn(
     let mut general_nws = general.clone();
     let events_nws = events.clone();
     let nws_base = endpoints.nws.clone();
+    let events_md = events.clone();
+    let md_url = if endpoints.my_dashboard.is_empty() {
+        config.my_dashboard.url.trim().to_string()
+    } else {
+        endpoints.my_dashboard.trim().to_string()
+    };
 
     // Weather
     tasks.push(tokio::spawn(async move {
@@ -157,6 +170,45 @@ pub fn spawn(
                         }
                     }
                 }
+            }
+        }));
+    }
+
+    // My-Dashboard (Leaf charging session)
+    if md_url.is_empty() {
+        let _ = events_md.send(AppEvent::Charge(ChargeEvent::Off));
+    } else {
+        tasks.push(tokio::spawn(async move {
+            let http = client();
+            loop {
+                match my_dashboard::fetch_charge(&http, &md_url).await {
+                    Ok(info) => {
+                        let note = match &info.session {
+                            Some(sess) => {
+                                let stop_local = sess.stop_at.with_timezone(&chrono::Local).naive_local();
+                                format!("charging · stop {}", stop_local.format("%-I:%M %p"))
+                            }
+                            None => "no charge set".into(),
+                        };
+                        let _ = events_md.send(AppEvent::Charge(ChargeEvent::Session {
+                            target_pct: info.target_pct,
+                            session: info.session,
+                        }));
+                        let _ = events_md.send(AppEvent::Health {
+                            service: Service::MyDashboard,
+                            result: Ok(note),
+                        });
+                    }
+                    Err(e) => {
+                        warn!(error = %e, "My-Dashboard fetch failed; retrying in 1 min");
+                        let _ = events_md.send(AppEvent::Charge(ChargeEvent::Error(e.to_string())));
+                        let _ = events_md.send(AppEvent::Health {
+                            service: Service::MyDashboard,
+                            result: Err(e.to_string()),
+                        });
+                    }
+                }
+                tokio::time::sleep(my_dashboard::REFRESH).await;
             }
         }));
     }

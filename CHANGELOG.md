@@ -1,5 +1,14 @@
 # tvdash Changelog
 
+## v1.9.0 — 2026-12-04
+- **Blades off in default builds (`crates/app/Cargo.toml`):**
+  - Switched `ui-blades` off in default features (`default = ["ui-classic", "ui-ps5", "ui-orbit"]`; code kept behind `--features ui-blades`).
+- **Information section & Leaf charging (`tvdash-core`, `tvdash-widgets`, `leaf.rs`, `bridge/info.rs`, `ui/{orbit,tv,ps5}/info.slint`, `ui/shared/clock_screensaver.slint`):**
+  - Added top-level **Information** tab/page after Apps (**Info** in Classic, with 48 px `TabBar`) in **Orbit**, **Classic**, and **PS5** using the Twin dials layout: current weather, 8-hour forecast with precipitation rings/bars, 5-day forecast, NWS advisory, and read-only Nissan Leaf charging progress polled from My-Dashboard (`[my_dashboard] url`, 60 s poll + 30 s tick + Diagnostics row).
+  - Added the **Information** card on Home in Orbit, Classic (replacing the Clock tile, no time/temp), and PS5, plus Leaf charging status on the screensaver info strip.
+  - Removed **Next Game** from Home in all UIs (**Just Added** fills the slot).
+  - Removed the in-app **Software update** card (`updater.rs`, `SelfUpdate`, `[general] repo_dir`).
+
 ## v1.8.0 — 2026-12-02
 - **Orbit Library · Spotlight (`ui/orbit/library.slint`, `ui/orbit/controls.slint`, `state.slint`, `orbit/library_rail.rs`, `bridge/library.rs`, `tv_nav.rs`):**
   - Replaced the Orbit Library 2C shelf rail, 3 × 2 grid, and detail card with the **Spotlight** landing: top shelf chips (**Continue Watching · Recently Added/Start Watching · Recently Released**), a 440 px round spotlight poster with fixed-height details, info chips, and action buttons (**Resume/Play · From start · Movie page** / **Show page**), and a centred bottom bubble row (up to 6 items).

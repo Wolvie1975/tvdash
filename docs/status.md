@@ -1,9 +1,15 @@
 # tvdash: where things stand
 
-Last updated 2026-12-02 (`v1.8.0` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-04 (`v1.9.0` on `feature/info-section`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.9.0` (`feature/info-section`, Blades off + Information section & Leaf charging) — ready for commit/merge/push:**
+  - Turned `ui-blades` off in default builds; added **Information** section (weather, 8h/5d, NWS advisory, My-Dashboard Leaf charging) and Home cards across Orbit, Classic, and PS5, plus Leaf status on the screensaver strip, and removed Next Game from Home.
+  - Waiting on you: commit & merge to `development`, `git push`, then pull via the in-app **Software update** (or build `.rpm` / `.deb`).
+
+- **Blades:** switched off in default builds (code kept behind `ui-blades`).
 
 - **`v1.8.0` (`development`, Orbit Library · Spotlight) — ready for commit/push & release builds:**
   - Replaced the Orbit Library 2C shelf rail, 3 × 2 grid, and detail card with the **Spotlight** landing (`ui/orbit/library.slint`, `ui/orbit/controls.slint`, `orbit/library_rail.rs`, `bridge/library.rs`, `tv_nav.rs`).

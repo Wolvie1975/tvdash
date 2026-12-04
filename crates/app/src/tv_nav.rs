@@ -51,6 +51,7 @@ fn page_name(page: &Page) -> &'static str {
     match page {
         Page::Home => "home",
         Page::Apps => "apps",
+        Page::Information => "info",
         Page::Library => "library",
         Page::Show(_) => "show",
         Page::Movie => "movie",
@@ -69,6 +70,7 @@ fn hint_for(page: &Page) -> &'static str {
     match page {
         Page::Home => "OK Select · Back Home · F12 Return from service",
         Page::Apps => "OK Launch app · Back Home",
+        Page::Information => "Back Home",
         Page::Collections => "OK Open collection · Back Home",
         Page::Movie => "OK Play · ↓ Cast & crew · Back",
         Page::DashboardPicker => "OK Switch · ‹ › Pick · Back Cancel",
@@ -847,8 +849,10 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 rects.push(Rect { x: 1270.0, y: 640.0, w: 550.0, h: 108.0 });
             }
             rects.push(Rect { x: 885.0, y: 790.0, w: 150.0, h: 150.0 }); // Apps dial top node
+            rects.push(Rect { x: 110.0, y: 560.0, w: 460.0, h: 116.0 }); // Information card
             rects
         }
+        Page::Information => Vec::new(),
         Page::Apps => {
             let n = laptop.global::<crate::AppsPage>().get_apps().row_count().max(1);
             let mut rects: Vec<Rect> = (0..n)
@@ -998,7 +1002,9 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Home => vec![
             Rect { x: 96.0, y: 620.0, w: 220.0, h: 72.0 }, // 0: Primary button
             Rect { x: 332.0, y: 620.0, w: 200.0, h: 72.0 }, // 1: From start
+            Rect { x: 1364.0, y: 590.0, w: 460.0, h: 136.0 }, // 2: Information card
         ],
+        Page::Information => Vec::new(),
         Page::Apps => {
             let apps_page = laptop.global::<crate::AppsPage>();
             let n = apps_page.get_apps().row_count();
@@ -1236,6 +1242,7 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             });
             rects
         }
+        Page::Information => Vec::new(),
         Page::Apps => {
             let ox = 92.0;
             let oy = 24.0;
@@ -1690,8 +1697,11 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 w: 235.0,
                 h: 112.0,
             });
+            // 18: Information tile (replaces Clock tile)
+            rects.push(Rect { x: 96.0, y: 742.0, w: 230.0, h: 230.0 });
             rects
         }
+        Page::Information => Vec::new(),
         Page::Apps => {
             let apps_page = laptop.global::<crate::AppsPage>();
             let n = apps_page.get_apps().row_count();
@@ -2231,6 +2241,11 @@ fn orbit_rail_shelf_for_focus(ll: &LibraryLanding, focus_idx: usize) -> Option<u
 }
 
 fn leave_bar_to_page(laptop: &LaptopWindow) {
+    let page = STATE.with_borrow(|s| s.shell.current().clone());
+    if tile_rects(laptop, &page).is_empty() {
+        sync(laptop);
+        return;
+    }
     let is_orbit_lib = STATE.with_borrow(|s| {
         matches!(s.shell.current(), Page::Library)
             && !s.orbit_lib_entered
@@ -2434,6 +2449,17 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
 
     match page {
         Page::Home => {
+            let ui = laptop.global::<Display>().get_dashboard_ui();
+            if (ui == "orbit" && idx == orbit_tile_rects(laptop, &Page::Home).len().saturating_sub(1))
+                || (ui == "ps5" && idx == 2)
+            {
+                STATE.with_borrow_mut(|s| {
+                    s.shell.bar_focused = false;
+                    s.shell.switch_tab(Tab::Information);
+                });
+                sync(laptop);
+                return;
+            }
             let hs = laptop.global::<crate::HomeState>();
             match idx {
                 0 => hs.invoke_activate_hero(),
@@ -2475,9 +2501,17 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     }
                 }
                 17 => hs.invoke_open_apps_page(),
+                18 => {
+                    STATE.with_borrow_mut(|s| {
+                        s.shell.bar_focused = false;
+                        s.shell.switch_tab(Tab::Information);
+                    });
+                    sync(laptop);
+                }
                 _ => {}
             }
         }
+        Page::Information => {}
         Page::Apps => {
             let apps_page = laptop.global::<crate::AppsPage>();
             let apps = apps_page.get_apps();
@@ -3480,11 +3514,13 @@ mod tests {
         assert_eq!(tv.get_screen(), "home");
         assert_eq!(tv.get_focused_tile(), 0); // Hero
 
-        // Up from Hero focuses TabBar; Right switches to Apps, then Library; Back returns to Home
+        // Up from Hero focuses TabBar; Right switches to Apps, Info, then Library; Back returns to Home
         assert!(key(&l, &SharedString::from(Key::UpArrow)));
         assert!(tv.get_bar_focused());
         assert!(key(&l, &SharedString::from(Key::RightArrow)));
         assert_eq!(tv.get_screen(), "apps");
+        assert!(key(&l, &SharedString::from(Key::RightArrow)));
+        assert_eq!(tv.get_screen(), "info");
         assert!(key(&l, &SharedString::from(Key::RightArrow)));
         assert_eq!(tv.get_screen(), "library");
         assert!(matches!(

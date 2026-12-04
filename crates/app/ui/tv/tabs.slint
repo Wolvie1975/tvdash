@@ -7,13 +7,14 @@ export component TabBar inherits HorizontalLayout {
     in property <bool> show-sports: true;
     callback tab-clicked(int);
 
-    spacing: 56px * TvUi.u;
+    spacing: 44px * TvUi.u;
     alignment: start;
 
-    // `i` is the tab's fixed index (Sports = 4) even when Sports is hidden.
+    // `i` is the tab's fixed index (Sports = 4, Information = 7) even when Sports is hidden.
     for tab in root.show-sports ? [
         { i: 0, t: "Home" },
         { i: 1, t: "Apps" },
+        { i: 7, t: "Info" },
         { i: 2, t: "Library" },
         { i: 3, t: "Collections" },
         { i: 4, t: "Sports" },
@@ -21,6 +22,7 @@ export component TabBar inherits HorizontalLayout {
     ] : [
         { i: 0, t: "Home" },
         { i: 1, t: "Apps" },
+        { i: 7, t: "Info" },
         { i: 2, t: "Library" },
         { i: 3, t: "Collections" },
         { i: 5, t: "Settings" },
@@ -33,7 +35,7 @@ export component TabBar inherits HorizontalLayout {
             x: 0;
             y: 0;
             text: tab.t;
-            font-size: 54px * TvUi.u;
+            font-size: 48px * TvUi.u;
             font-weight: tab.i == root.active ? 400 : 300;
             color: tab.i == root.active ? Theme.text-primary : #5E646D;
         }

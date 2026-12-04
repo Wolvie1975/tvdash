@@ -1,0 +1,512 @@
+import { InfoState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { ArcSegment } from "../shared/arc_ring.slint";
+import { OrbitTheme } from "theme.slint";
+
+// Orbit Information page (§B5.1 · Twin dials):
+// Left: 520 px weather dial + 8 hour precip bubbles on a 320 px arc + 5 days + NWS advisory.
+// Right: 520 px Leaf charging ring + start/stop chips + rate & source lines.
+// Nothing on this page is focusable; Back returns Home.
+export component OrbitInfo inherits Rectangle {
+    property <color> leaf-green: #7EE0B0;
+    property <color> leaf-amber: #F5C56B;
+    property <bool> is-active: InfoState.leaf-state == "charging" || InfoState.leaf-state == "done";
+
+    width: 100%;
+    height: 100%;
+    background: OrbitTheme.bg;
+
+    // Subtle radial glows behind the two dials
+    Rectangle {
+        x: 100px * TvUi.u;
+        y: 30px * TvUi.u;
+        width: 920px * TvUi.u;
+        height: 920px * TvUi.u;
+        background: @radial-gradient(circle, #3C4A63 0%, #2B313D00 70%);
+    }
+    Rectangle {
+        x: 900px * TvUi.u;
+        y: 30px * TvUi.u;
+        width: 920px * TvUi.u;
+        height: 920px * TvUi.u;
+        background: @radial-gradient(circle, #2F4A45 0%, #2B313D00 70%);
+    }
+
+    // ── Left: Weather Dial (centre 560, 490; 520 px) ─────────────────────────
+    Rectangle {
+        x: (560px - 260px) * TvUi.u;
+        y: (490px - 260px) * TvUi.u;
+        width: 520px * TvUi.u;
+        height: 520px * TvUi.u;
+        border-radius: 260px * TvUi.u;
+        background: #0B0E1299;
+        border-width: 2px * TvUi.u;
+        border-color: #FFFFFF1F;
+        drop-shadow-blur: 80px * TvUi.u;
+        drop-shadow-offset-y: 30px * TvUi.u;
+        drop-shadow-color: #00000099;
+
+        VerticalLayout {
+            x: 40px * TvUi.u;
+            y: 0;
+            width: parent.width - 80px * TvUi.u;
+            height: parent.height;
+            alignment: center;
+            spacing: 8px * TvUi.u;
+
+            Text {
+                text: InfoState.place != "" ? InfoState.place.to-uppercase() : "WEATHER";
+                font-family: OrbitTheme.font;
+                font-size: 16px * TvUi.u;
+                font-weight: 600;
+                letter-spacing: 3px * TvUi.u;
+                color: OrbitTheme.accent;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+
+            HorizontalLayout {
+                alignment: center;
+                spacing: 12px * TvUi.u;
+
+                Icon {
+                    name: InfoState.has-weather ? InfoState.glyph : "cloud";
+                    tint: OrbitTheme.text;
+                    size: 84px * TvUi.u;
+                    line: 1.6px * TvUi.u;
+                }
+
+                Text {
+                    text: InfoState.has-weather ? InfoState.temp : "—";
+                    font-family: OrbitTheme.font;
+                    font-size: 132px * TvUi.u;
+                    font-weight: 300;
+                    color: OrbitTheme.text;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                text: InfoState.has-weather ? InfoState.condition : "Weather unavailable";
+                font-family: OrbitTheme.font;
+                font-size: 28px * TvUi.u;
+                font-weight: 600;
+                color: OrbitTheme.text;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+
+            if InfoState.has-weather: Text {
+                text: InfoState.feels
+                    + (InfoState.wind != "" ? (InfoState.feels != "" ? " · " : "") + InfoState.wind : "")
+                    + (InfoState.humidity != "" ? " · " + InfoState.humidity : "");
+                font-family: OrbitTheme.font;
+                font-size: 18px * TvUi.u;
+                color: #B7BEC7;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+
+    // 8 hour bubbles on arc around (560, 490), radius 320, angles -112° + 32°*i (0° = up, CW)
+    if InfoState.has-weather: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+
+        for h[i] in InfoState.hours: Rectangle {
+            property <angle> ang: (-112deg + 32deg * i) - 90deg;
+            property <length> sz: (h.now ? 92px : 76px) * TvUi.u;
+            property <length> cx: 560px * TvUi.u + 320px * TvUi.u * Math.cos(self.ang);
+            property <length> cy: 490px * TvUi.u + 320px * TvUi.u * Math.sin(self.ang);
+
+            x: self.cx - self.sz / 2;
+            y: self.cy - self.sz / 2;
+            width: self.sz;
+            height: self.sz;
+
+            if h.now: Rectangle {
+                x: -7px * TvUi.u;
+                y: -7px * TvUi.u;
+                width: parent.width + 14px * TvUi.u;
+                height: parent.height + 14px * TvUi.u;
+                border-radius: self.width / 2;
+                border-width: 3px * TvUi.u;
+                border-color: OrbitTheme.text;
+                background: OrbitTheme.bg;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: self.width / 2;
+                background: #20252F;
+            }
+
+            // Track + precip arc
+            ArcSegment {
+                width: parent.width;
+                height: parent.height;
+                start-frac: 0.0;
+                end-frac: 1.0;
+                ring-color: #FFFFFF26;
+                thickness: 4px * TvUi.u;
+                round-cap: false;
+            }
+            ArcSegment {
+                width: parent.width;
+                height: parent.height;
+                start-frac: 0.0;
+                end-frac: h.precip / 100.0;
+                ring-color: OrbitTheme.accent;
+                thickness: 4px * TvUi.u;
+            }
+
+            VerticalLayout {
+                width: parent.width;
+                height: parent.height;
+                alignment: center;
+                spacing: 0px;
+
+                Text {
+                    text: h.label;
+                    font-family: OrbitTheme.font;
+                    font-size: 13px * TvUi.u;
+                    color: #B7BEC7;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: h.temp;
+                    font-family: OrbitTheme.font;
+                    font-size: (h.now ? 26px : 21px) * TvUi.u;
+                    font-weight: 600;
+                    color: OrbitTheme.text;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+
+    // 5 days under the weather dial (top 782, centred on x 560)
+    if InfoState.has-weather && InfoState.days.length > 0: HorizontalLayout {
+        property <length> row-w: 110px * InfoState.days.length * TvUi.u + 24px * Math.max(0, InfoState.days.length - 1) * TvUi.u;
+        x: 560px * TvUi.u - self.row-w / 2;
+        y: 782px * TvUi.u;
+        width: self.row-w;
+        spacing: 24px * TvUi.u;
+
+        for d in InfoState.days: VerticalLayout {
+            width: 110px * TvUi.u;
+            spacing: 8px * TvUi.u;
+            alignment: start;
+
+            Rectangle {
+                x: (parent.width - 92px * TvUi.u) / 2;
+                width: 92px * TvUi.u;
+                height: 92px * TvUi.u;
+                border-radius: 46px * TvUi.u;
+                background: d.today ? #FFFFFF26 : #0B0E1299;
+                border-width: 1px;
+                border-color: #FFFFFF24;
+
+                VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    alignment: center;
+                    spacing: 4px * TvUi.u;
+
+                    Text {
+                        text: d.label;
+                        font-family: OrbitTheme.font;
+                        font-size: 15px * TvUi.u;
+                        font-weight: 600;
+                        color: OrbitTheme.text;
+                        horizontal-alignment: center;
+                    }
+                    Icon {
+                        x: (parent.width - 30px * TvUi.u) / 2;
+                        name: d.glyph;
+                        tint: OrbitTheme.text;
+                        size: 30px * TvUi.u;
+                        line: 1.8px * TvUi.u;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                alignment: center;
+                spacing: 6px * TvUi.u;
+
+                Text {
+                    text: d.hi;
+                    font-family: OrbitTheme.font;
+                    font-size: 17px * TvUi.u;
+                    font-weight: 600;
+                    color: OrbitTheme.text;
+                }
+                Text {
+                    text: d.lo;
+                    font-family: OrbitTheme.font;
+                    font-size: 17px * TvUi.u;
+                    color: #9CA3AE;
+                }
+            }
+        }
+    }
+
+    // Advisory pill under 5 days (top 930, centred on x 560)
+    if InfoState.has-alert: Rectangle {
+        x: 560px * TvUi.u - self.width / 2;
+        y: 930px * TvUi.u;
+        width: adv-row.preferred-width + 44px * TvUi.u;
+        height: 48px * TvUi.u;
+        border-radius: 24px * TvUi.u;
+        background: root.leaf-amber;
+
+        adv-row := HorizontalLayout {
+            x: 22px * TvUi.u;
+            y: 0;
+            height: parent.height;
+            spacing: 10px * TvUi.u;
+            alignment: center;
+
+            Icon {
+                name: "warning";
+                tint: OrbitTheme.bg;
+                size: 20px * TvUi.u;
+                line: 2px * TvUi.u;
+            }
+            Text {
+                text: InfoState.alert-event;
+                font-family: OrbitTheme.font;
+                font-size: 19px * TvUi.u;
+                font-weight: 600;
+                color: OrbitTheme.bg;
+                vertical-alignment: center;
+            }
+            if InfoState.alert-until != "": Text {
+                text: InfoState.alert-until;
+                font-family: OrbitTheme.font;
+                font-size: 17px * TvUi.u;
+                color: OrbitTheme.bg;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    // ── Right: Leaf Ring (centre 1360, 490; 520 px) ──────────────────────────
+    Rectangle {
+        x: (1360px - 260px) * TvUi.u;
+        y: (490px - 260px) * TvUi.u;
+        width: 520px * TvUi.u;
+        height: 520px * TvUi.u;
+        background: transparent;
+
+        // Unlit ring track
+        ArcSegment {
+            width: parent.width;
+            height: parent.height;
+            start-frac: 0.0;
+            end-frac: 1.0;
+            ring-color: #FFFFFF1A;
+            thickness: 24px * TvUi.u;
+            round-cap: false;
+        }
+        // now -> target (30% green)
+        if root.is-active: ArcSegment {
+            width: parent.width;
+            height: parent.height;
+            start-frac: InfoState.leaf-now;
+            end-frac: InfoState.leaf-target;
+            ring-color: #7EE0B04D;
+            thickness: 24px * TvUi.u;
+            round-cap: false;
+        }
+        // start -> now (solid green)
+        if root.is-active: ArcSegment {
+            width: parent.width;
+            height: parent.height;
+            start-frac: InfoState.leaf-start;
+            end-frac: InfoState.leaf-now;
+            ring-color: root.leaf-green;
+            thickness: 24px * TvUi.u;
+        }
+
+        // Inner disc with 4 px Storm-grey gap
+        Rectangle {
+            x: 36px * TvUi.u;
+            y: 36px * TvUi.u;
+            width: parent.width - 72px * TvUi.u;
+            height: parent.height - 72px * TvUi.u;
+            border-radius: self.width / 2;
+            background: #1F2530;
+
+            VerticalLayout {
+                x: 32px * TvUi.u;
+                y: 0;
+                width: parent.width - 64px * TvUi.u;
+                height: parent.height;
+                alignment: center;
+                spacing: 8px * TvUi.u;
+
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px * TvUi.u;
+
+                    if root.is-active: Icon {
+                        name: "bolt";
+                        tint: root.leaf-green;
+                        size: 18px * TvUi.u;
+                        line: 2px * TvUi.u;
+                    }
+                    Text {
+                        text: InfoState.leaf-state == "charging" ? "LEAF · CHARGING"
+                            : InfoState.leaf-state == "done" ? "LEAF · DONE"
+                            : "LEAF";
+                        font-family: OrbitTheme.font;
+                        font-size: 16px * TvUi.u;
+                        font-weight: 600;
+                        letter-spacing: 3px * TvUi.u;
+                        color: root.is-active ? root.leaf-green : OrbitTheme.sub;
+                        vertical-alignment: center;
+                    }
+                }
+
+                Text {
+                    text: InfoState.leaf-centre;
+                    font-family: OrbitTheme.font;
+                    font-size: 132px * TvUi.u;
+                    font-weight: 300;
+                    color: OrbitTheme.text;
+                    horizontal-alignment: center;
+                }
+
+                if InfoState.leaf-centre-sub != "": Text {
+                    text: InfoState.leaf-centre-sub;
+                    font-family: OrbitTheme.font;
+                    font-size: 17px * TvUi.u;
+                    color: #B7BEC7;
+                    horizontal-alignment: center;
+                }
+
+                Text {
+                    text: InfoState.leaf-headline;
+                    font-family: OrbitTheme.font;
+                    font-size: 30px * TvUi.u;
+                    font-weight: 600;
+                    color: InfoState.leaf-state == "done" ? root.leaf-amber : OrbitTheme.text;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+
+                if InfoState.leaf-line2 != "": Text {
+                    text: InfoState.leaf-line2;
+                    font-family: OrbitTheme.font;
+                    font-size: 19px * TvUi.u;
+                    color: #B7BEC7;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+
+    // Ring outside chips (radius 310 around 1360, 490)
+    if root.is-active && InfoState.leaf-start-time != "": Rectangle {
+        property <angle> ang: 360deg * InfoState.leaf-start - 90deg;
+        property <length> cx: 1360px * TvUi.u + 310px * TvUi.u * Math.cos(self.ang);
+        property <length> cy: 490px * TvUi.u + 310px * TvUi.u * Math.sin(self.ang);
+        x: self.cx - self.width / 2;
+        y: self.cy - self.height / 2;
+        width: start-lbl.preferred-width + 28px * TvUi.u;
+        height: 38px * TvUi.u;
+        border-radius: 19px * TvUi.u;
+        background: #0B0E12CC;
+        border-width: 1px;
+        border-color: #FFFFFF2E;
+
+        start-lbl := Text {
+            text: InfoState.leaf-start-pct + " · " + InfoState.leaf-start-time;
+            font-family: OrbitTheme.font;
+            font-size: 16px * TvUi.u;
+            color: OrbitTheme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.is-active && InfoState.leaf-target > 0.0: Rectangle {
+        property <angle> ang: 360deg * InfoState.leaf-target - 90deg;
+        property <length> cx: 1360px * TvUi.u + 310px * TvUi.u * Math.cos(self.ang);
+        property <length> cy: 490px * TvUi.u + 310px * TvUi.u * Math.sin(self.ang);
+        x: self.cx - self.width / 2;
+        y: self.cy - self.height / 2;
+        width: tgt-lbl.preferred-width + 28px * TvUi.u;
+        height: 38px * TvUi.u;
+        border-radius: 19px * TvUi.u;
+        background: root.leaf-green;
+
+        tgt-lbl := Text {
+            text: "Stop · " + Math.round(InfoState.leaf-target * 100) + "%";
+            font-family: OrbitTheme.font;
+            font-size: 16px * TvUi.u;
+            font-weight: 600;
+            color: OrbitTheme.bg;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // Under the Leaf ring (top 790, centred on 1360, width 520)
+    VerticalLayout {
+        x: (1360px - 260px) * TvUi.u;
+        y: 790px * TvUi.u;
+        width: 520px * TvUi.u;
+        spacing: 6px * TvUi.u;
+        alignment: start;
+
+        if InfoState.leaf-line3 != "": Text {
+            text: InfoState.leaf-line3 + " · to " + Math.round(InfoState.leaf-target * 100) + "%";
+            font-family: OrbitTheme.font;
+            font-size: 19px * TvUi.u;
+            color: OrbitTheme.text;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        if InfoState.leaf-rate != "": Text {
+            text: InfoState.leaf-rate;
+            font-family: OrbitTheme.font;
+            font-size: 17px * TvUi.u;
+            color: #B7BEC7;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        if InfoState.leaf-source != "": Text {
+            text: InfoState.leaf-source;
+            font-family: OrbitTheme.font;
+            font-size: 15px * TvUi.u;
+            color: #9CA3AE;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        if InfoState.leaf-warning != "": Text {
+            text: InfoState.leaf-warning;
+            font-family: OrbitTheme.font;
+            font-size: 15px * TvUi.u;
+            color: root.leaf-amber;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    // Bottom-right hint
+    Text {
+        x: parent.width - 110px * TvUi.u - self.width;
+        y: parent.height - 40px * TvUi.u - self.height;
+        text: "Ring on each hour = chance of snow or rain · set or change a charge on your phone";
+        font-family: OrbitTheme.font;
+        font-size: 16px * TvUi.u;
+        color: #9CA3AE;
+    }
+}

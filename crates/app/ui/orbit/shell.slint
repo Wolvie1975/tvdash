@@ -6,6 +6,7 @@ import { ClockBadgeContent, OrbitPill } from "controls.slint";
 import { OrbitIntroLayer } from "intro.slint";
 import { OrbitHome } from "home.slint";
 import { OrbitApps } from "apps.slint";
+import { OrbitInfo } from "info.slint";
 import { OrbitLibrary } from "library.slint";
 import { OrbitShow } from "show.slint";
 import { OrbitMovie } from "movie.slint";
@@ -37,6 +38,7 @@ export component OrbitShell inherits Rectangle {
 
     property <bool> is-subpage: TvUi.screen == "show" || TvUi.screen == "movie" || TvUi.screen == "collection" || TvUi.screen == "search" || TvUi.screen == "dashboard_picker";
     property <int> eff-tab: TvUi.screen == "apps" ? 1
+        : TvUi.screen == "info" ? 7
         : (TvUi.screen == "library" || TvUi.screen == "show" || TvUi.screen == "movie") ? 2
         : (TvUi.screen == "collections" || TvUi.screen == "collection") ? 3
         : TvUi.screen == "sports" ? 4
@@ -91,6 +93,7 @@ export component OrbitShell inherits Rectangle {
     // 2. Active page
     if TvUi.screen == "home": OrbitHome { width: parent.width; height: parent.height; }
     if TvUi.screen == "apps": OrbitApps { width: parent.width; height: parent.height; }
+    if TvUi.screen == "info": OrbitInfo { width: parent.width; height: parent.height; }
     if TvUi.screen == "library": OrbitLibrary { width: parent.width; height: parent.height; }
     if TvUi.screen == "show": OrbitShow { width: parent.width; height: parent.height; }
     if TvUi.screen == "movie": OrbitMovie { width: parent.width; height: parent.height; }
@@ -130,6 +133,7 @@ export component OrbitShell inherits Rectangle {
                 for tab in SportsAlertsSettings.tab-visible ? [
                     { idx: 0, label: "Home" },
                     { idx: 1, label: "Apps" },
+                    { idx: 7, label: "Information" },
                     { idx: 2, label: "Library" },
                     { idx: 3, label: "Collections" },
                     { idx: 4, label: "Sports" },
@@ -137,6 +141,7 @@ export component OrbitShell inherits Rectangle {
                 ] : [
                     { idx: 0, label: "Home" },
                     { idx: 1, label: "Apps" },
+                    { idx: 7, label: "Information" },
                     { idx: 2, label: "Library" },
                     { idx: 3, label: "Collections" },
                     { idx: 5, label: "Settings" },

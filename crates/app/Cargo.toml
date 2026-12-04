@@ -13,7 +13,7 @@ path = "src/main.rs"
 [features]
 # Which dashboard UIs to compile.
 # For a lighter dev loop: --no-default-features --features ui-ps5 (or ui-orbit)
-default = ["ui-classic", "ui-blades", "ui-ps5", "ui-orbit"]
+default = ["ui-classic", "ui-ps5", "ui-orbit"]
 ui-classic = []
 ui-blades = []
 ui-ps5 = []

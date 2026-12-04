@@ -165,17 +165,6 @@ export global Dash {
     callback quit();
 }
 
-export global SelfUpdate {
-    in property <bool> available: false;
-    in property <string> branch: "";
-    in property <int> commits-behind: 0;
-    in property <string> status: "";
-    in property <string> last-log: "";
-    in property <bool> busy: false;
-    callback check();
-    callback update-and-restart();
-}
-
 export struct DetailData {
     title: string,
     subtitle: string,
@@ -1437,4 +1426,61 @@ export global SportsAlertsSettings {
     callback set-tab-visible(bool);
     callback unstar-game(string);
     callback refresh-follows();
+}
+
+export struct InfoHour {
+    label: string,
+    temp: string,
+    glyph: string,
+    precip: int,
+    now: bool,
+}
+
+export struct InfoDay {
+    label: string,
+    glyph: string,
+    hi: string,
+    lo: string,
+    today: bool,
+    lo-frac: float,
+    hi-frac: float,
+}
+
+export global InfoState {
+    // Weather
+    in property <bool> has-weather;
+    in property <string> place;
+    in property <string> temp;
+    in property <string> glyph;
+    in property <string> condition;
+    in property <string> feels;
+    in property <string> wind;
+    in property <string> humidity;
+    in property <string> today-range;
+    in property <[InfoHour]> hours;
+    in property <[InfoDay]> days;
+    // Advisory (most severe active NWS alert)
+    in property <bool> has-alert;
+    in property <string> alert-event;
+    in property <string> alert-until;
+    // Leaf
+    in property <string> leaf-state: "off"; // "off" | "idle" | "charging" | "done" | "offline"
+    in property <float> leaf-start;
+    in property <float> leaf-now;
+    in property <float> leaf-target;
+    in property <float> leaf-time;
+    in property <string> leaf-centre: "—";
+    in property <string> leaf-centre-sub;
+    in property <string> leaf-headline;
+    in property <string> leaf-line2;
+    in property <string> leaf-line3;
+    in property <string> leaf-start-time;
+    in property <string> leaf-start-pct;
+    in property <string> leaf-stop-time;
+    in property <string> leaf-rate;
+    in property <string> leaf-source;
+    in property <string> leaf-warning;
+    // Home card
+    in property <string> card-line;
+    in property <string> card-leaf;
 }

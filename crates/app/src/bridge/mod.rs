@@ -16,6 +16,7 @@ pub use ambient::start_ambient;
 pub mod browse;
 pub mod display;
 mod home;
+pub mod info;
 pub mod library;
 pub use library::{clear_browse_visit, ensure_collections_loaded, ensure_library_loaded, on_season_selected, request_browse};
 pub mod movie;
@@ -203,6 +204,7 @@ pub struct UiState {
     sports_alerts: alerts::SportsAlertsUi,
     weather_alerts: weather_alerts::WeatherAlertsUi,
     movie: movie::MovieUi,
+    charge: crate::leaf::ChargeState,
 }
 
 impl UiState {
@@ -442,6 +444,7 @@ pub fn set_display(laptop: &LaptopWindow, units: Units, clock: ClockFormat, seco
         s.clock = Some(clock);
         home::refresh_tv_card(s, laptop);
         status::refresh_diagnostics(s, laptop);
+        info::refresh(s, laptop);
     });
 }
 
@@ -709,10 +712,15 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         }
         AppEvent::Weather(weather) => {
             status::on_weather(s, laptop, weather);
+            info::refresh_weather_and_alerts(s, laptop);
             crate::intro::mark_data_ready(laptop);
             refresh_tv_idle(s, laptop, tv);
         }
-        AppEvent::WeatherAlerts(alerts) => weather_alerts::on_alerts(s, laptop, alerts),
+        AppEvent::Charge(ev) => info::on_charge(s, laptop, ev),
+        AppEvent::WeatherAlerts(alerts) => {
+            weather_alerts::on_alerts(s, laptop, alerts);
+            info::refresh_weather_and_alerts(s, laptop);
+        }
         AppEvent::ShowExtras { show_key, extras } => library::on_show_extras(s, laptop, show_key, extras),
         AppEvent::MovieDetail(detail) => movie::on_movie_detail(s, laptop, *detail),
         AppEvent::MovieExtras { movie_key, extras } => movie::on_movie_extras(s, laptop, movie_key, extras),

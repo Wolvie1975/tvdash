@@ -1,0 +1,558 @@
+import { InfoState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { ArcSegment } from "../shared/arc_ring.slint";
+import { PsTheme } from "theme.slint";
+
+// PS5 Information page (§B5.3 · Twin dials):
+// Weather card (left) + Leaf card (right) + 5 day cards + Advisory pill + Charge rate card.
+// Nothing on this page is focusable; Back returns Home.
+export component PsInfo inherits Rectangle {
+    property <bool> is-active: InfoState.leaf-state == "charging" || InfoState.leaf-state == "done";
+
+    width: 100%;
+    height: 100%;
+    background: PsTheme.bg;
+
+    // Subtle radial glows behind the two cards
+    Rectangle {
+        x: 40px * TvUi.u;
+        y: 60px * TvUi.u;
+        width: 960px * TvUi.u;
+        height: 960px * TvUi.u;
+        background: @radial-gradient(circle, #1C2A44 0%, #0D111700 70%);
+    }
+    Rectangle {
+        x: 920px * TvUi.u;
+        y: 60px * TvUi.u;
+        width: 960px * TvUi.u;
+        height: 960px * TvUi.u;
+        background: @radial-gradient(circle, #12302A 0%, #0D111700 70%);
+    }
+
+    // ── Left: Weather card (96, 140, 840, 610) ───────────────────────────────
+    Rectangle {
+        x: 96px * TvUi.u;
+        y: 140px * TvUi.u;
+        width: 840px * TvUi.u;
+        height: 610px * TvUi.u;
+        border-radius: 22px * TvUi.u;
+        background: PsTheme.card;
+        border-width: 1px;
+        border-color: PsTheme.card-border;
+
+        VerticalLayout {
+            x: 32px * TvUi.u;
+            y: 32px * TvUi.u;
+            width: parent.width - 64px * TvUi.u;
+            height: parent.height - 64px * TvUi.u;
+            spacing: 20px * TvUi.u;
+            alignment: start;
+
+            Text {
+                text: InfoState.place != "" ? ("WEATHER · " + InfoState.place.to-uppercase()) : "WEATHER";
+                font-family: PsTheme.font;
+                font-size: 22px * TvUi.u;
+                font-weight: 600;
+                letter-spacing: 1.4px * TvUi.u;
+                color: PsTheme.accent;
+                overflow: elide;
+            }
+
+            HorizontalLayout {
+                height: 280px * TvUi.u;
+                spacing: 28px * TvUi.u;
+                alignment: start;
+
+                // 280 px circle
+                Rectangle {
+                    width: 280px * TvUi.u;
+                    height: 280px * TvUi.u;
+                    border-radius: 140px * TvUi.u;
+                    background: #E8EAED14;
+                    border-width: 2px * TvUi.u;
+                    border-color: PsTheme.glass;
+
+                    HorizontalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        alignment: center;
+                        spacing: 8px * TvUi.u;
+
+                        Icon {
+                            y: (parent.height - 60px * TvUi.u) / 2;
+                            name: InfoState.has-weather ? InfoState.glyph : "cloud";
+                            tint: PsTheme.text;
+                            size: 60px * TvUi.u;
+                            line: 1.8px * TvUi.u;
+                        }
+                        Text {
+                            text: InfoState.has-weather ? InfoState.temp : "—";
+                            font-family: PsTheme.font;
+                            font-size: 104px * TvUi.u;
+                            font-weight: 600;
+                            color: PsTheme.text;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 10px * TvUi.u;
+
+                    Text {
+                        text: InfoState.has-weather ? InfoState.condition : "Weather unavailable";
+                        font-family: PsTheme.font;
+                        font-size: 52px * TvUi.u;
+                        font-weight: 600;
+                        color: PsTheme.text;
+                        overflow: elide;
+                    }
+                    if InfoState.has-weather: Text {
+                        text: InfoState.feels + (InfoState.wind != "" ? (InfoState.feels != "" ? " · " : "") + InfoState.wind : "");
+                        font-family: PsTheme.font;
+                        font-size: 24px * TvUi.u;
+                        color: PsTheme.sub;
+                        overflow: elide;
+                    }
+                    if InfoState.has-weather: Text {
+                        text: InfoState.humidity + (InfoState.today-range != "" ? (InfoState.humidity != "" ? " · " : "") + "Today " + InfoState.today-range : "");
+                        font-family: PsTheme.font;
+                        font-size: 24px * TvUi.u;
+                        color: PsTheme.sub;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            Text {
+                text: "NEXT 8 HOURS";
+                font-family: PsTheme.font;
+                font-size: 18px * TvUi.u;
+                font-weight: 600;
+                letter-spacing: 1.2px * TvUi.u;
+                color: PsTheme.muted;
+            }
+
+            if InfoState.has-weather && InfoState.hours.length > 0: HorizontalLayout {
+                height: 110px * TvUi.u;
+                spacing: 10px * TvUi.u;
+                alignment: start;
+
+                for h in InfoState.hours: Rectangle {
+                    width: 87px * TvUi.u;
+                    height: 110px * TvUi.u;
+                    border-radius: 16px * TvUi.u;
+                    background: h.now ? #E8EAED29 : #E8EAED0F;
+                    clip: true;
+
+                    VerticalLayout {
+                        y: 14px * TvUi.u;
+                        width: parent.width;
+                        spacing: 6px * TvUi.u;
+                        alignment: start;
+
+                        Text {
+                            text: h.label;
+                            font-family: PsTheme.font;
+                            font-size: 15px * TvUi.u;
+                            color: PsTheme.sub;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: h.temp;
+                            font-family: PsTheme.font;
+                            font-size: 26px * TvUi.u;
+                            font-weight: 600;
+                            color: PsTheme.text;
+                            horizontal-alignment: center;
+                        }
+                    }
+
+                    if h.precip > 0: Rectangle {
+                        x: 0;
+                        y: parent.height - 5px * TvUi.u;
+                        width: parent.width * (h.precip / 100.0);
+                        height: 5px * TvUi.u;
+                        background: PsTheme.accent;
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Right: Leaf card (984, 140, 840, 610) ────────────────────────────────
+    Rectangle {
+        x: 984px * TvUi.u;
+        y: 140px * TvUi.u;
+        width: 840px * TvUi.u;
+        height: 610px * TvUi.u;
+        border-radius: 22px * TvUi.u;
+        background: PsTheme.card;
+        border-width: 1px;
+        border-color: PsTheme.card-border;
+
+        VerticalLayout {
+            x: 32px * TvUi.u;
+            y: 32px * TvUi.u;
+            width: parent.width - 64px * TvUi.u;
+            height: parent.height - 64px * TvUi.u;
+            spacing: 20px * TvUi.u;
+            alignment: start;
+
+            HorizontalLayout {
+                spacing: 8px * TvUi.u;
+                alignment: start;
+
+                if root.is-active: Icon {
+                    y: (parent.height - 20px * TvUi.u) / 2;
+                    name: "bolt";
+                    tint: PsTheme.green;
+                    size: 20px * TvUi.u;
+                    line: 2px * TvUi.u;
+                }
+                Text {
+                    text: InfoState.leaf-state == "charging" ? "LEAF · CHARGING"
+                        : InfoState.leaf-state == "done" ? "LEAF · DONE"
+                        : "LEAF";
+                    font-family: PsTheme.font;
+                    font-size: 22px * TvUi.u;
+                    font-weight: 600;
+                    letter-spacing: 1.4px * TvUi.u;
+                    color: root.is-active ? PsTheme.green : PsTheme.sub;
+                }
+            }
+
+            HorizontalLayout {
+                height: 280px * TvUi.u;
+                spacing: 28px * TvUi.u;
+                alignment: start;
+
+                // 280 px ring
+                Rectangle {
+                    width: 280px * TvUi.u;
+                    height: 280px * TvUi.u;
+                    background: transparent;
+
+                    ArcSegment {
+                        width: parent.width;
+                        height: parent.height;
+                        start-frac: 0.0;
+                        end-frac: 1.0;
+                        ring-color: #E8EAED1F;
+                        thickness: 16px * TvUi.u;
+                        round-cap: false;
+                    }
+                    if root.is-active: ArcSegment {
+                        width: parent.width;
+                        height: parent.height;
+                        start-frac: InfoState.leaf-now;
+                        end-frac: InfoState.leaf-target;
+                        ring-color: #30D1584D;
+                        thickness: 16px * TvUi.u;
+                        round-cap: false;
+                    }
+                    if root.is-active: ArcSegment {
+                        width: parent.width;
+                        height: parent.height;
+                        start-frac: InfoState.leaf-start;
+                        end-frac: InfoState.leaf-now;
+                        ring-color: PsTheme.green;
+                        thickness: 16px * TvUi.u;
+                    }
+
+                    Rectangle {
+                        x: 22px * TvUi.u;
+                        y: 22px * TvUi.u;
+                        width: parent.width - 44px * TvUi.u;
+                        height: parent.height - 44px * TvUi.u;
+                        border-radius: self.width / 2;
+                        background: #0F1216;
+
+                        VerticalLayout {
+                            width: parent.width;
+                            height: parent.height;
+                            alignment: center;
+                            spacing: 2px * TvUi.u;
+
+                            Text {
+                                text: InfoState.leaf-centre;
+                                font-family: PsTheme.font;
+                                font-size: 100px * TvUi.u;
+                                font-weight: 600;
+                                color: PsTheme.text;
+                                horizontal-alignment: center;
+                            }
+                            if InfoState.leaf-centre-sub != "": Text {
+                                text: InfoState.leaf-centre-sub;
+                                font-family: PsTheme.font;
+                                font-size: 17px * TvUi.u;
+                                color: PsTheme.sub;
+                                horizontal-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 10px * TvUi.u;
+
+                    Text {
+                        text: InfoState.leaf-headline;
+                        font-family: PsTheme.font;
+                        font-size: 42px * TvUi.u;
+                        font-weight: 600;
+                        color: InfoState.leaf-state == "done" ? PsTheme.highlight : PsTheme.text;
+                        wrap: word-wrap;
+                        overflow: elide;
+                    }
+                    if InfoState.leaf-line2 != "": Text {
+                        text: InfoState.leaf-line2;
+                        font-family: PsTheme.font;
+                        font-size: 24px * TvUi.u;
+                        color: PsTheme.sub;
+                        overflow: elide;
+                    }
+                    if InfoState.leaf-line3 != "": Text {
+                        text: InfoState.leaf-line3;
+                        font-family: PsTheme.font;
+                        font-size: 24px * TvUi.u;
+                        color: PsTheme.sub;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            if root.is-active: Text {
+                text: "TONIGHT";
+                font-family: PsTheme.font;
+                font-size: 18px * TvUi.u;
+                font-weight: 600;
+                letter-spacing: 1.2px * TvUi.u;
+                color: PsTheme.muted;
+            }
+
+            if root.is-active: VerticalLayout {
+                spacing: 10px * TvUi.u;
+
+                Rectangle {
+                    height: 24px * TvUi.u;
+                    background: transparent;
+
+                    Rectangle {
+                        x: 0;
+                        y: 8px * TvUi.u;
+                        width: parent.width;
+                        height: 8px * TvUi.u;
+                        border-radius: 4px * TvUi.u;
+                        background: #E8EAED33;
+                    }
+                    Rectangle {
+                        x: 0;
+                        y: 8px * TvUi.u;
+                        width: parent.width * InfoState.leaf-time;
+                        height: 8px * TvUi.u;
+                        border-radius: 4px * TvUi.u;
+                        background: PsTheme.green;
+                    }
+                    // 24 px white knob at leaf-time
+                    Rectangle {
+                        x: Math.clamp(parent.width * InfoState.leaf-time - 12px * TvUi.u, 0px, parent.width - 24px * TvUi.u);
+                        y: 0;
+                        width: 24px * TvUi.u;
+                        height: 24px * TvUi.u;
+                        border-radius: 12px * TvUi.u;
+                        background: PsTheme.text;
+                    }
+                }
+
+                Rectangle {
+                    height: 44px * TvUi.u;
+                    background: transparent;
+
+                    VerticalLayout {
+                        x: 0;
+                        y: 0;
+                        spacing: 2px * TvUi.u;
+                        Text { text: InfoState.leaf-start-time; font-family: PsTheme.font; font-size: 16px * TvUi.u; color: PsTheme.sub; }
+                        Text { text: InfoState.leaf-start-pct; font-family: PsTheme.font; font-size: 16px * TvUi.u; color: PsTheme.text; }
+                    }
+                    VerticalLayout {
+                        x: Math.clamp(parent.width * InfoState.leaf-time - self.width / 2, 120px * TvUi.u, parent.width - self.width - 120px * TvUi.u);
+                        y: 0;
+                        spacing: 2px * TvUi.u;
+                        Text { text: "Now"; font-family: PsTheme.font; font-size: 16px * TvUi.u; color: PsTheme.sub; horizontal-alignment: center; }
+                        Text { text: "~" + InfoState.leaf-centre; font-family: PsTheme.font; font-size: 16px * TvUi.u; color: PsTheme.text; horizontal-alignment: center; }
+                    }
+                    VerticalLayout {
+                        x: parent.width - self.width;
+                        y: 0;
+                        spacing: 2px * TvUi.u;
+                        Text { text: InfoState.leaf-stop-time; font-family: PsTheme.font; font-size: 16px * TvUi.u; color: PsTheme.green; horizontal-alignment: right; }
+                        Text { text: Math.round(InfoState.leaf-target * 100) + "% · off"; font-family: PsTheme.font; font-size: 16px * TvUi.u; color: PsTheme.green; horizontal-alignment: right; }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Bottom Left: 5 day cards (153 x 120 at x 96 + 171*i, y 790) ──────────
+    if InfoState.has-weather: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+
+        for d[i] in InfoState.days: Rectangle {
+            x: (96px + 171px * i) * TvUi.u;
+            y: 790px * TvUi.u;
+            width: 153px * TvUi.u;
+            height: 120px * TvUi.u;
+            border-radius: 16px * TvUi.u;
+            background: PsTheme.card;
+            border-width: 1px;
+            border-color: PsTheme.card-border;
+
+            VerticalLayout {
+                width: parent.width;
+                height: parent.height;
+                alignment: center;
+                spacing: 12px * TvUi.u;
+
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px * TvUi.u;
+
+                    Icon {
+                        y: (parent.height - 26px * TvUi.u) / 2;
+                        name: d.glyph;
+                        tint: PsTheme.text;
+                        size: 26px * TvUi.u;
+                        line: 1.8px * TvUi.u;
+                    }
+                    Text {
+                        text: d.label;
+                        font-family: PsTheme.font;
+                        font-size: 18px * TvUi.u;
+                        font-weight: d.today ? 600 : 400;
+                        color: PsTheme.text;
+                        vertical-alignment: center;
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px * TvUi.u;
+                    Text { text: d.hi; font-family: PsTheme.font; font-size: 26px * TvUi.u; font-weight: 600; color: PsTheme.text; }
+                    Text { text: d.lo; font-family: PsTheme.font; font-size: 26px * TvUi.u; color: PsTheme.muted; }
+                }
+            }
+        }
+    }
+
+    // ── Bottom Left: Advisory pill (96, 934, 840, 60) ────────────────────────
+    if InfoState.has-alert: Rectangle {
+        x: 96px * TvUi.u;
+        y: 934px * TvUi.u;
+        width: 840px * TvUi.u;
+        height: 60px * TvUi.u;
+        border-radius: 30px * TvUi.u;
+        background: PsTheme.highlight;
+
+        HorizontalLayout {
+            x: 24px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            height: parent.height;
+            spacing: 12px * TvUi.u;
+            alignment: start;
+
+            Icon {
+                y: (parent.height - 22px * TvUi.u) / 2;
+                name: "warning";
+                tint: PsTheme.on-light;
+                size: 22px * TvUi.u;
+                line: 2px * TvUi.u;
+            }
+            Text {
+                text: InfoState.alert-event;
+                font-family: PsTheme.font;
+                font-size: 22px * TvUi.u;
+                font-weight: 600;
+                color: PsTheme.on-light;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if InfoState.alert-until != "": Text {
+                text: InfoState.alert-until;
+                font-family: PsTheme.font;
+                font-size: 20px * TvUi.u;
+                color: PsTheme.on-light;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    // ── Bottom Right: Charge rate card (984, 790, 840, 204) ──────────────────
+    Rectangle {
+        x: 984px * TvUi.u;
+        y: 790px * TvUi.u;
+        width: 840px * TvUi.u;
+        height: 204px * TvUi.u;
+        border-radius: 22px * TvUi.u;
+        background: PsTheme.card;
+        border-width: 1px;
+        border-color: PsTheme.card-border;
+
+        VerticalLayout {
+            x: 32px * TvUi.u;
+            y: 26px * TvUi.u;
+            width: parent.width - 64px * TvUi.u;
+            height: parent.height - 52px * TvUi.u;
+            spacing: 8px * TvUi.u;
+            alignment: start;
+
+            Text {
+                text: "CHARGE RATE";
+                font-family: PsTheme.font;
+                font-size: 18px * TvUi.u;
+                font-weight: 600;
+                letter-spacing: 1.2px * TvUi.u;
+                color: PsTheme.muted;
+            }
+            Text {
+                text: InfoState.leaf-rate != "" ? InfoState.leaf-rate : "—";
+                font-family: PsTheme.font;
+                font-size: 26px * TvUi.u;
+                font-weight: 500;
+                color: PsTheme.text;
+                overflow: elide;
+            }
+            if root.is-active: Text {
+                text: "Picked from the coldest hour while it charges";
+                font-family: PsTheme.font;
+                font-size: 20px * TvUi.u;
+                color: PsTheme.sub;
+                overflow: elide;
+            }
+
+            Rectangle { vertical-stretch: 1; }
+
+            if InfoState.leaf-warning != "": Text {
+                text: InfoState.leaf-warning;
+                font-family: PsTheme.font;
+                font-size: 16px * TvUi.u;
+                color: PsTheme.highlight;
+                overflow: elide;
+            }
+            if InfoState.leaf-source != "": Text {
+                text: InfoState.leaf-source;
+                font-family: PsTheme.font;
+                font-size: 16px * TvUi.u;
+                color: PsTheme.muted;
+                overflow: elide;
+            }
+        }
+    }
+}

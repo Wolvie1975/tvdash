@@ -1,6 +1,6 @@
 # tvdash on Windows
 
-Windows 10/11, x64. Branch `feature/windows-build`. The app is the same as on Fedora;
+Windows 10/11, x64. The app is the same as on Fedora;
 this page covers what's different.
 
 ## Build and install

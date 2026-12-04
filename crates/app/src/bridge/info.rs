@@ -1,0 +1,259 @@
+//! Fills `InfoState` from `Weather`, `WeatherAlerts`, and `ChargeEvent` + 30 s tick (§B4).
+
+use chrono::{DateTime, Timelike, Utc};
+use slint::{ComponentHandle, ModelRc, VecModel};
+use tvdash_core::{
+    config::{ClockFormat, Units},
+    events::ChargeEvent,
+};
+use tvdash_widgets::weather::weather_glyph;
+
+use super::{STATE, UiState};
+use crate::{Display, InfoDay, InfoHour, InfoState, LaptopWindow, leaf};
+
+pub fn on_charge(s: &mut UiState, laptop: &LaptopWindow, ev: ChargeEvent) {
+    s.charge.apply(ev, Utc::now());
+    refresh_leaf(s, laptop);
+}
+
+pub fn on_30s_tick(laptop: &LaptopWindow) {
+    STATE.with_borrow(|s| refresh_leaf(s, laptop));
+}
+
+pub fn refresh(s: &UiState, laptop: &LaptopWindow) {
+    refresh_weather_and_alerts(s, laptop);
+    refresh_leaf(s, laptop);
+}
+
+pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
+    let info = laptop.global::<InfoState>();
+    let place = short_place(&laptop.global::<Display>().get_location_name());
+    info.set_place(place.into());
+
+    let clock = s.clock.unwrap_or(ClockFormat::H12);
+    let wind_unit = match s.units.unwrap_or(Units::Fahrenheit) {
+        Units::Fahrenheit => "mph",
+        Units::Celsius => "km/h",
+    };
+
+    let active_alert = s.weather_alerts.active_alerts.first();
+    let has_alert = active_alert.is_some();
+    info.set_has_alert(has_alert);
+    if let Some(a) = active_alert {
+        info.set_alert_event(a.event.as_str().into());
+        let until = a
+            .ends
+            .or(a.expires)
+            .map(|dt| format_until(dt, s.tz, clock))
+            .unwrap_or_default();
+        info.set_alert_until(until.into());
+    } else {
+        info.set_alert_event("".into());
+        info.set_alert_until("".into());
+    }
+
+    let Some((w, _)) = &s.weather else {
+        info.set_has_weather(false);
+        info.set_temp("—".into());
+        info.set_glyph("cloud".into());
+        info.set_condition("Weather unavailable".into());
+        info.set_feels("".into());
+        info.set_wind("".into());
+        info.set_humidity("".into());
+        info.set_today_range("".into());
+        info.set_hours(ModelRc::default());
+        info.set_days(ModelRc::default());
+        info.set_card_line(if has_alert { "Advisory" } else { "Weather unavailable" }.into());
+        return;
+    };
+
+    info.set_has_weather(true);
+    info.set_temp(format!("{}°", w.temperature.round() as i64).into());
+    info.set_glyph(weather_glyph(w.code, w.is_day).into());
+    info.set_condition(w.condition.as_str().into());
+    info.set_feels(
+        w.feels_like
+            .map(|f| format!("Feels {}°", f.round() as i64))
+            .unwrap_or_default()
+            .into(),
+    );
+    info.set_wind(
+        w.wind
+            .map(|spd| format!("Wind {} {wind_unit}", spd.round() as i64))
+            .unwrap_or_default()
+            .into(),
+    );
+    info.set_humidity(
+        w.humidity
+            .map(|h| format!("Humidity {h}%"))
+            .unwrap_or_default()
+            .into(),
+    );
+    let today_range = match (w.high, w.low) {
+        (Some(hi), Some(lo)) => format!("{}° / {}°", hi.round() as i64, lo.round() as i64),
+        _ => String::new(),
+    };
+    info.set_today_range(today_range.into());
+    info.set_card_line(card_line(&w.condition, has_alert).into());
+
+    let hours: Vec<InfoHour> = w
+        .hourly
+        .iter()
+        .take(8)
+        .enumerate()
+        .map(|(i, h)| {
+            let label = if i == 0 {
+                "Now".to_string()
+            } else {
+                format_hour(h.at.hour(), clock)
+            };
+            InfoHour {
+                label: label.into(),
+                temp: format!("{}°", h.temp.round() as i64).into(),
+                glyph: weather_glyph(h.code, h.is_day).into(),
+                precip: h.precip_pct.unwrap_or(0) as i32,
+                now: i == 0,
+            }
+        })
+        .collect();
+    info.set_hours(ModelRc::new(VecModel::from(hours)));
+
+    let min_lo = w.daily.iter().map(|d| d.low).fold(f64::INFINITY, f64::min);
+    let max_hi = w.daily.iter().map(|d| d.high).fold(f64::NEG_INFINITY, f64::max);
+    let span = (max_hi - min_lo).max(1.0);
+    let days: Vec<InfoDay> = w
+        .daily
+        .iter()
+        .take(5)
+        .enumerate()
+        .map(|(i, d)| {
+            let label = if i == 0 {
+                "Today".to_string()
+            } else {
+                d.date.format("%a").to_string()
+            };
+            InfoDay {
+                label: label.into(),
+                glyph: weather_glyph(d.code, true).into(),
+                hi: format!("{}°", d.high.round() as i64).into(),
+                lo: format!("{}°", d.low.round() as i64).into(),
+                today: i == 0,
+                lo_frac: ((d.low - min_lo) / span).clamp(0.0, 1.0) as f32,
+                hi_frac: ((d.high - min_lo) / span).clamp(0.0, 1.0) as f32,
+            }
+        })
+        .collect();
+    info.set_days(ModelRc::new(VecModel::from(days)));
+}
+
+pub fn refresh_leaf(s: &UiState, laptop: &LaptopWindow) {
+    let clock = s.clock.unwrap_or(ClockFormat::H12);
+    let d = leaf::display(&s.charge, Utc::now(), s.tz, clock);
+    let info = laptop.global::<InfoState>();
+    info.set_leaf_state(d.state.into());
+    info.set_leaf_start(d.start);
+    info.set_leaf_now(d.now);
+    info.set_leaf_target(d.target);
+    info.set_leaf_time(d.time);
+    info.set_leaf_centre(d.centre.into());
+    info.set_leaf_centre_sub(d.centre_sub.into());
+    info.set_leaf_headline(d.headline.into());
+    info.set_leaf_line2(d.line2.into());
+    info.set_leaf_line3(d.line3.into());
+    info.set_leaf_start_time(d.start_time.into());
+    info.set_leaf_start_pct(d.start_pct.into());
+    info.set_leaf_stop_time(d.stop_time.into());
+    info.set_leaf_rate(d.rate.into());
+    info.set_leaf_source(d.source.into());
+    info.set_leaf_warning(d.warning.into());
+    info.set_card_leaf(d.card_leaf.into());
+}
+
+pub fn card_line(condition: &str, has_alert: bool) -> String {
+    if has_alert {
+        if condition.is_empty() {
+            "Advisory".into()
+        } else {
+            format!("{condition} · Advisory")
+        }
+    } else {
+        condition.to_string()
+    }
+}
+
+pub fn short_place(full: &str) -> String {
+    let parts: Vec<&str> = full.split(',').map(str::trim).filter(|s| !s.is_empty()).collect();
+    match parts.as_slice() {
+        [] => String::new(),
+        [city] => (*city).to_string(),
+        [city, region, ..] => format!("{city}, {}", state_abbrev(region).unwrap_or(region)),
+    }
+}
+
+fn format_hour(hour: u32, clock: ClockFormat) -> String {
+    match clock {
+        ClockFormat::H24 => format!("{hour:02}:00"),
+        ClockFormat::H12 => match hour {
+            0 => "12 AM".into(),
+            1..=11 => format!("{hour} AM"),
+            12 => "12 PM".into(),
+            h => format!("{} PM", h - 12),
+        },
+    }
+}
+
+fn format_until(dt: DateTime<Utc>, tz: Option<chrono_tz::Tz>, clock: ClockFormat) -> String {
+    let local = match tz {
+        Some(z) => dt.with_timezone(&z).naive_local(),
+        None => dt.with_timezone(&chrono::Local).naive_local(),
+    };
+    let day = local.date().format("%a");
+    let t = match clock {
+        ClockFormat::H24 => local.format("%H:%M").to_string(),
+        ClockFormat::H12 => {
+            if local.minute() == 0 {
+                local.format("%-I %p").to_string()
+            } else {
+                local.format("%-I:%M %p").to_string()
+            }
+        }
+    };
+    format!("until {t} {day}")
+}
+
+fn state_abbrev(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "Alabama" => "AL", "Alaska" => "AK", "Arizona" => "AZ", "Arkansas" => "AR",
+        "California" => "CA", "Colorado" => "CO", "Connecticut" => "CT", "Delaware" => "DE",
+        "Florida" => "FL", "Georgia" => "GA", "Hawaii" => "HI", "Idaho" => "ID",
+        "Illinois" => "IL", "Indiana" => "IN", "Iowa" => "IA", "Kansas" => "KS",
+        "Kentucky" => "KY", "Louisiana" => "LA", "Maine" => "ME", "Maryland" => "MD",
+        "Massachusetts" => "MA", "Michigan" => "MI", "Minnesota" => "MN", "Mississippi" => "MS",
+        "Missouri" => "MO", "Montana" => "MT", "Nebraska" => "NE", "Nevada" => "NV",
+        "New Hampshire" => "NH", "New Jersey" => "NJ", "New Mexico" => "NM", "New York" => "NY",
+        "North Carolina" => "NC", "North Dakota" => "ND", "Ohio" => "OH", "Oklahoma" => "OK",
+        "Oregon" => "OR", "Pennsylvania" => "PA", "Rhode Island" => "RI", "South Carolina" => "SC",
+        "South Dakota" => "SD", "Tennessee" => "TN", "Texas" => "TX", "Utah" => "UT",
+        "Vermont" => "VT", "Virginia" => "VA", "Washington" => "WA", "West Virginia" => "WV",
+        "Wisconsin" => "WI", "Wyoming" => "WY", "District of Columbia" => "DC",
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn card_line_formats_with_and_without_alert() {
+        assert_eq!(card_line("Light snow", true), "Light snow · Advisory");
+        assert_eq!(card_line("Light snow", false), "Light snow");
+    }
+
+    #[test]
+    fn short_place_abbreviates_us_states() {
+        assert_eq!(short_place("Raymore, Missouri, United States"), "Raymore, MO");
+        assert_eq!(short_place("London, England, United Kingdom"), "London, England");
+        assert_eq!(short_place(""), "");
+    }
+}

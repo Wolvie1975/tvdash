@@ -45,8 +45,17 @@ pub struct Config {
     pub weather_alerts: WeatherAlertsConfig,
     pub screensaver: ScreensaverConfig,
     pub setup: SetupConfig,
+    pub my_dashboard: MyDashboardConfig,
     /// Kept last: TOML arrays of tables must follow plain tables.
     pub streaming: Vec<StreamingSite>,
+}
+
+/// My-Dashboard (Nissan Leaf charging session) read-only poller (`[my_dashboard]`).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct MyDashboardConfig {
+    /// Base URL of My-Dashboard, e.g. `"http://127.0.0.1:8080"` or `"https://fedora.tail1234.ts.net"`. Empty = off.
+    pub url: String,
 }
 
 pub use crate::layout::{Layout, LayoutSetting};
@@ -269,9 +278,6 @@ pub struct GeneralConfig {
     /// Remembered Browse all sort for Movies (`"title_asc"` | `"title_desc"` | `"recent"`).
     #[serde(default = "default_browse_sort")]
     pub browse_sort_movies: String,
-    /// Optional path to a local git checkout for in-app self-update builds.
-    #[serde(default)]
-    pub repo_dir: String,
 }
 
 fn default_browse_sort() -> String {
@@ -723,6 +729,7 @@ impl Default for Config {
             weather_alerts: WeatherAlertsConfig::default(),
             screensaver: ScreensaverConfig::default(),
             setup: SetupConfig::default(),
+            my_dashboard: MyDashboardConfig::default(),
             streaming: default_streaming_sites(),
         }
     }
@@ -784,7 +791,6 @@ impl Default for GeneralConfig {
             timezone: "America/Chicago".into(),
             browse_sort_tv: default_browse_sort(),
             browse_sort_movies: default_browse_sort(),
-            repo_dir: String::new(),
         }
     }
 }
@@ -1129,5 +1135,14 @@ mod tests {
         assert_eq!(s.dim(), 0.9);
         let toml = toml::to_string(&Config::default()).unwrap();
         assert!(toml.contains("[screensaver]"), "{toml}");
+    }
+
+    #[test]
+    fn my_dashboard_config_round_trips() {
+        let mut c = Config::default();
+        c.my_dashboard.url = "https://fedora.tail1234.ts.net".into();
+        let text = toml::to_string_pretty(&c).unwrap();
+        let back: Config = toml::from_str(&text).unwrap();
+        assert_eq!(back.my_dashboard.url, "https://fedora.tail1234.ts.net");
     }
 }

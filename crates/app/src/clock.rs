@@ -90,6 +90,7 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
     let tv = tv.as_weak();
     let mut last: Option<ClockText> = None;
     let mut last_second: Option<u32> = None;
+    let mut last_half_min: Option<i64> = None;
 
     let mut tick = move || {
         let now = match TZ.get() {
@@ -100,9 +101,17 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
         // second (it does nothing unless the screensaver or its picker is up).
         let second_changed = last_second != Some(now.second());
         last_second = Some(now.second());
+        let half_min = Utc::now().timestamp() / 30;
+        let half_min_changed = last_half_min != Some(half_min);
+        last_half_min = Some(half_min);
         let refresh_face = |laptop: &slint::Weak<LaptopWindow>| {
-            if second_changed && let Some(l) = laptop.upgrade() {
-                crate::clock_face::refresh(&l);
+            if let Some(l) = laptop.upgrade() {
+                if half_min_changed {
+                    crate::bridge::info::on_30s_tick(&l);
+                }
+                if second_changed {
+                    crate::clock_face::refresh(&l);
+                }
             }
         };
         let (format, seconds) = FORMAT.get();

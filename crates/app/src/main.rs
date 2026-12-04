@@ -14,6 +14,7 @@ mod controller;
 mod displays;
 mod focus;
 mod format;
+mod leaf;
 mod home_cmd;
 mod hotkey;
 mod idle_suggestions;
@@ -37,7 +38,6 @@ mod sports_watch;
 mod tint;
 mod tv_nav;
 mod up_next;
-mod updater;
 mod video;
 mod watch;
 mod watch_ui;
@@ -449,7 +449,6 @@ fn main() -> anyhow::Result<()> {
     bridge::weather_alerts::start_timer(laptop.as_weak());
     runtime.spawn(controller.run(cmd_rx, internal_rx));
     callbacks::wire(&laptop, cmd_tx.clone());
-    updater::init(&laptop, &config.general.repo_dir);
     laptop.global::<SleepState>().set_warn_before(config.sleep.warn_before.clone().into());
 
     tv_nav::init(&laptop, layout);

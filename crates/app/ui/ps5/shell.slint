@@ -5,6 +5,7 @@ import { PsTheme } from "theme.slint";
 import { PsIconButton, PsPillButton } from "buttons.slint";
 import { PsHome } from "home.slint";
 import { PsApps } from "apps.slint";
+import { PsInfo } from "info.slint";
 import { PsLibrary } from "library.slint";
 import { PsMovie } from "movie.slint";
 import { PsShow } from "show.slint";
@@ -36,6 +37,7 @@ export component Ps5Shell inherits Rectangle {
 
     property <bool> is-subpage: TvUi.screen == "show" || TvUi.screen == "movie" || TvUi.screen == "collection" || TvUi.screen == "search";
     property <int> eff-tab: TvUi.screen == "apps" ? 1
+        : TvUi.screen == "info" ? 7
         : (TvUi.screen == "library" || TvUi.screen == "show" || TvUi.screen == "movie") ? 2
         : (TvUi.screen == "collections" || TvUi.screen == "collection") ? 3
         : TvUi.screen == "sports" ? 4
@@ -101,6 +103,10 @@ export component Ps5Shell inherits Rectangle {
         width: parent.width;
         height: parent.height;
         focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
+    }
+    if TvUi.screen == "info": PsInfo {
+        width: parent.width;
+        height: parent.height;
     }
     if TvUi.screen == "library": PsLibrary {
         width: parent.width;
@@ -223,7 +229,7 @@ export component Ps5Shell inherits Rectangle {
             width: self.preferred-width;
             height: parent.height;
             alignment: center;
-            spacing: 44px * TvUi.u;
+            spacing: 32px * TvUi.u;
 
             if root.is-subpage: PsPillButton {
                 label: TvUi.screen == "collection" ? "‹ Collections" : TvUi.screen == "show" ? "‹ Library" : "‹ Back";
@@ -234,6 +240,7 @@ export component Ps5Shell inherits Rectangle {
             for tab in SportsAlertsSettings.tab-visible ? [
                 { idx: 0, name: "Home" },
                 { idx: 1, name: "Apps" },
+                { idx: 7, name: "Information" },
                 { idx: 2, name: "Library" },
                 { idx: 3, name: "Collections" },
                 { idx: 4, name: "Sports" },
@@ -241,6 +248,7 @@ export component Ps5Shell inherits Rectangle {
             ] : [
                 { idx: 0, name: "Home" },
                 { idx: 1, name: "Apps" },
+                { idx: 7, name: "Information" },
                 { idx: 2, name: "Library" },
                 { idx: 3, name: "Collections" },
                 { idx: 5, name: "Settings" },
@@ -253,7 +261,7 @@ export component Ps5Shell inherits Rectangle {
                 t-txt := Text {
                     text: tab.name;
                     font-family: PsTheme.font;
-                    font-size: 30px * TvUi.u;
+                    font-size: 27px * TvUi.u;
                     font-weight: parent.is-act ? 600 : 300;
                     color: parent.is-act ? PsTheme.text : #E8EAEDB3;
                     vertical-alignment: center;

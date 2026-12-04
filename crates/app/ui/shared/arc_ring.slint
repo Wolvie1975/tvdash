@@ -1,0 +1,36 @@
+// Circular arc segment drawn in a 100x100 viewbox from `start-frac` to `end-frac`
+// (0.0 = 12 o'clock, clockwise to 1.0).
+export component ArcSegment inherits Path {
+    in property <float> start-frac: 0.0;
+    in property <float> end-frac: 1.0;
+    in property <color> ring-color: white;
+    in property <length> thickness: 6px;
+    in property <bool> round-cap: true;
+
+    property <float> f0: Math.clamp(start-frac, 0.0, 1.0);
+    property <float> f1: Math.clamp(end-frac, f0, 1.0);
+    property <float> span: Math.min(f1 - f0, 0.999);
+    property <angle> a0: 360deg * f0 - 90deg;
+    property <angle> a1: 360deg * (f0 + span) - 90deg;
+
+    visible: span > 0.001;
+    viewbox-width: 100;
+    viewbox-height: 100;
+    fill: transparent;
+    stroke: ring-color;
+    stroke-width: thickness;
+    stroke-line-cap: round-cap ? round : butt;
+
+    MoveTo {
+        x: 50 + 44 * Math.cos(parent.a0);
+        y: 50 + 44 * Math.sin(parent.a0);
+    }
+    ArcTo {
+        x: 50 + 44 * Math.cos(parent.a1);
+        y: 50 + 44 * Math.sin(parent.a1);
+        radius-x: 44;
+        radius-y: 44;
+        large-arc: span > 0.5;
+        sweep: true;
+    }
+}

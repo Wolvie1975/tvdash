@@ -1,4 +1,6 @@
-import { Dash, GameState, HomeState, TvUi } from "../state.slint";
+import { Dash, GameState, HomeState, InfoState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { ArcSegment } from "../shared/arc_ring.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { Ps5Intro } from "intro.slint";
 import { PsTheme } from "theme.slint";
@@ -360,6 +362,163 @@ export component PsHome inherits Rectangle {
             }
         }
     }
+    }
+
+    // ── 2b. Information Card (right of hero, above cards row: 1364, 590, 460) ─
+    ps5-info-card := Rectangle {
+        property <bool> leaf-active: InfoState.leaf-state == "charging" || InfoState.leaf-state == "done";
+        property <bool> is-foc: root.focused-hero-btn == 2 || ps5-info-ta.has-hover;
+
+        x: 1364px * TvUi.u;
+        y: 590px * TvUi.u;
+        width: 460px * TvUi.u;
+        height: 136px * TvUi.u;
+        background: transparent;
+
+        if ps5-info-card.is-foc: Rectangle {
+            x: -5px * TvUi.u;
+            y: -5px * TvUi.u;
+            width: parent.width + 10px * TvUi.u;
+            height: parent.height + 10px * TvUi.u;
+            border-radius: 27px * TvUi.u;
+            border-width: 3px * TvUi.u;
+            border-color: PsTheme.text;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: 22px * TvUi.u;
+            background: PsTheme.card;
+            border-width: 1px;
+            border-color: PsTheme.card-border;
+        }
+
+        HorizontalLayout {
+            x: 20px * TvUi.u;
+            y: 20px * TvUi.u;
+            width: parent.width - 40px * TvUi.u;
+            height: 96px * TvUi.u;
+            spacing: 20px * TvUi.u;
+            alignment: start;
+
+            // Weather bubble (96 px)
+            Rectangle {
+                width: 96px * TvUi.u;
+                height: 96px * TvUi.u;
+                border-radius: 48px * TvUi.u;
+                background: #E8EAED14;
+                border-width: 2px * TvUi.u;
+                border-color: PsTheme.glass;
+
+                Icon {
+                    x: (parent.width - 46px * TvUi.u) / 2;
+                    y: (parent.height - 46px * TvUi.u) / 2;
+                    name: InfoState.has-weather ? InfoState.glyph : "cloud";
+                    tint: PsTheme.text;
+                    size: 46px * TvUi.u;
+                    line: 1.8px * TvUi.u;
+                }
+
+                if InfoState.has-alert: Rectangle {
+                    x: parent.width - 26px * TvUi.u;
+                    y: 0;
+                    width: 26px * TvUi.u;
+                    height: 26px * TvUi.u;
+                    border-radius: 13px * TvUi.u;
+                    background: PsTheme.highlight;
+
+                    Text {
+                        text: "!";
+                        font-family: PsTheme.font;
+                        font-size: 16px * TvUi.u;
+                        font-weight: 700;
+                        color: PsTheme.on-light;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Leaf bubble (96 px, shown only when charging or done)
+            if ps5-info-card.leaf-active: Rectangle {
+                width: 96px * TvUi.u;
+                height: 96px * TvUi.u;
+                background: transparent;
+
+                ArcSegment {
+                    width: parent.width;
+                    height: parent.height;
+                    start-frac: 0.0;
+                    end-frac: 1.0;
+                    ring-color: #E8EAED1F;
+                    thickness: 7px * TvUi.u;
+                    round-cap: false;
+                }
+                ArcSegment {
+                    width: parent.width;
+                    height: parent.height;
+                    start-frac: InfoState.leaf-now;
+                    end-frac: InfoState.leaf-target;
+                    ring-color: #30D1584D;
+                    thickness: 7px * TvUi.u;
+                    round-cap: false;
+                }
+                ArcSegment {
+                    width: parent.width;
+                    height: parent.height;
+                    start-frac: InfoState.leaf-start;
+                    end-frac: InfoState.leaf-now;
+                    ring-color: PsTheme.green;
+                    thickness: 7px * TvUi.u;
+                }
+
+                Text {
+                    text: InfoState.leaf-centre;
+                    font-family: PsTheme.font;
+                    font-size: 26px * TvUi.u;
+                    font-weight: 600;
+                    color: PsTheme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                height: 96px * TvUi.u;
+                alignment: center;
+                spacing: 4px * TvUi.u;
+
+                Text {
+                    text: "INFORMATION";
+                    font-family: PsTheme.font;
+                    font-size: 16px * TvUi.u;
+                    font-weight: 600;
+                    color: PsTheme.muted;
+                }
+                Text {
+                    text: InfoState.card-line != "" ? InfoState.card-line : "Weather unavailable";
+                    font-family: PsTheme.font;
+                    font-size: 22px * TvUi.u;
+                    font-weight: 600;
+                    color: PsTheme.text;
+                    overflow: elide;
+                }
+                if ps5-info-card.leaf-active && InfoState.card-leaf != "": Text {
+                    text: InfoState.card-leaf;
+                    font-family: PsTheme.font;
+                    font-size: 18px * TvUi.u;
+                    color: PsTheme.green;
+                    overflow: elide;
+                }
+            }
+        }
+
+        ps5-info-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tab-clicked(7); }
+        }
     }
 
     // ── 3. Bottom Cards Row (y790, h190) ─────────────────────────────────────

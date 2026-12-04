@@ -64,8 +64,8 @@ pub fn marker_pos(now: NaiveDateTime, secs_from_now: i64) -> f32 {
     at.rem_euclid(86_400) as f32 / 86_400.0
 }
 
-/// "34° CLOUDY · H 41° L 28°  ·  SLEEP · 42 MIN". Empty parts are skipped.
-pub fn info_strip(weather: Option<(&str, &str, &str)>, sleep: Option<&str>) -> String {
+/// "34° CLOUDY · H 41° L 28°  ·  LEAF STOP 12:10 AM  ·  SLEEP · 42 MIN". Empty parts are skipped.
+pub fn info_strip(weather: Option<(&str, &str, &str)>, sleep: Option<&str>, leaf: Option<&str>) -> String {
     let mut parts = Vec::new();
     if let Some((temp, condition, detail)) = weather {
         let mut w = format!("{temp} {condition}").trim().to_string();
@@ -73,6 +73,11 @@ pub fn info_strip(weather: Option<(&str, &str, &str)>, sleep: Option<&str>) -> S
             w = format!("{w} · {detail}");
         }
         parts.push(w.to_uppercase());
+    }
+    if let Some(l) = leaf
+        && !l.is_empty()
+    {
+        parts.push(l.to_uppercase());
     }
     if let Some(s) = sleep {
         parts.push(format!("SLEEP · {}", s.to_uppercase()));
@@ -152,7 +157,9 @@ pub fn refresh(laptop: &LaptopWindow) {
     } else {
         None
     };
-    cf.set_info_strip(info_strip(weather, sleep_text.as_deref()).into());
+    let leaf = laptop.global::<crate::InfoState>().get_card_leaf().to_string();
+    let leaf_opt = (!leaf.is_empty()).then_some(leaf.as_str());
+    cf.set_info_strip(info_strip(weather, sleep_text.as_deref(), leaf_opt).into());
 
     cf.set_has_sleep_marker(counting);
     if counting {
@@ -212,12 +219,12 @@ mod tests {
 
     #[test]
     fn strip_skips_empty_parts() {
-        assert_eq!(info_strip(None, None), "");
-        assert_eq!(info_strip(Some(("34°", "Cloudy", "")), None), "34° CLOUDY");
+        assert_eq!(info_strip(None, None, None), "");
+        assert_eq!(info_strip(Some(("34°", "Cloudy", "")), None, None), "34° CLOUDY");
         assert_eq!(
-            info_strip(Some(("34°", "Cloudy", "H 41° L 28°")), Some("42 min")),
-            "34° CLOUDY · H 41° L 28°  ·  SLEEP · 42 MIN"
+            info_strip(Some(("34°", "Cloudy", "H 41° L 28°")), Some("42 min"), Some("Leaf stop 12:10 AM")),
+            "34° CLOUDY · H 41° L 28°  ·  LEAF STOP 12:10 AM  ·  SLEEP · 42 MIN"
         );
-        assert_eq!(info_strip(None, Some("42 min")), "SLEEP · 42 MIN");
+        assert_eq!(info_strip(None, Some("42 min"), None), "SLEEP · 42 MIN");
     }
 }
