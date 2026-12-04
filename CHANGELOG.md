@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## v1.9.1 — 2026-12-04
+- **PS5 Home app row layout (`ui/ps5/home.slint`, `ui/ps5/row_tile.slint`):**
+  - Fixed row tile `x` positioning so all tiles shift smoothly around whichever tile is focused (`16px` between unfocused tiles, `36px` on each side of the expanded `216px` focused tile), eliminating the gap after **What's On** and tile overlap when an app tile is focused.
+
 ## v1.9.0 — 2026-12-04
 - **Blades off in default builds (`crates/app/Cargo.toml`):**
   - Switched `ui-blades` off in default features (`default = ["ui-classic", "ui-ps5", "ui-orbit"]`; code kept behind `--features ui-blades`).
