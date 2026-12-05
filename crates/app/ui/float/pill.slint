@@ -1,0 +1,77 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+// Pill button (§1.4): primary = accent fill / dark ink 700 (with ▶ when plays);
+// secondary = #FFFFFF14 fill or 1 px #FFFFFF2E outline on frost.
+export component FloatPill inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> plays: false;
+    in property <bool> focused: false;
+    in property <bool> selected: false;
+    in property <length> pill-height: 54px * TvUi.u;
+    in property <length> h-pad: 24px * TvUi.u;
+    callback activated();
+    callback hovered();
+
+    property <bool> active-focus: focused || ta.has-hover;
+
+    width: row.preferred-width + h-pad * 2;
+    height: pill-height;
+    background: transparent;
+
+    if active-focus: Rectangle {
+        x: -9px * TvUi.u;
+        y: -9px * TvUi.u;
+        width: parent.width + 18px * TvUi.u;
+        height: parent.height + 18px * TvUi.u;
+        border-radius: self.height / 2;
+        border-width: 4px * TvUi.u;
+        border-color: FloatTheme.text;
+        background: transparent;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: self.height / 2;
+        background: primary || selected ? FloatTheme.accent
+            : active-focus ? #FFFFFF26
+            : #FFFFFF14;
+        border-width: primary || selected ? 0px : 1px;
+        border-color: #FFFFFF2E;
+        animate background { duration: 120ms; }
+    }
+
+    row := HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        spacing: 8px * TvUi.u;
+        alignment: center;
+
+        if plays: Text {
+            text: "▶";
+            font-size: 16px * TvUi.u;
+            color: primary || selected ? FloatTheme.on-accent : FloatTheme.text;
+            vertical-alignment: center;
+        }
+        Text {
+            text: label;
+            font-family: FloatTheme.font;
+            font-size: 18px * TvUi.u;
+            font-weight: primary || selected ? 700 : 600;
+            color: primary || selected ? FloatTheme.on-accent : FloatTheme.text;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { root.hovered(); }
+        }
+    }
+}

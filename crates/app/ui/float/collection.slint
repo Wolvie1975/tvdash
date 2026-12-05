@@ -1,0 +1,204 @@
+import { CollectionPageState, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatChip } from "chip.slint";
+import { FloatPill } from "pill.slint";
+import { FloatPoster } from "poster.slint";
+
+// Float Collection page (§7.2 · Open album):
+// ‹ Collections back pill, ORDER pills + Hide watched, Title row + focused-movie pill,
+// 6-across FloatPoster grid (230x345) scrolling ↑ ↓.
+export component FloatCollection inherits Rectangle {
+    property <int> item-n: CollectionPageState.items.length;
+    property <int> sel: (!TvUi.bar-focused && TvUi.focused-tile >= 5 && TvUi.focused-tile < 5 + item-n)
+        ? (TvUi.focused-tile - 5) : 0;
+
+    width: 100%;
+    height: 100%;
+    background: FloatTheme.bg;
+
+    // Header (y 48)
+    FloatPill {
+        x: 110px * TvUi.u;
+        y: 48px * TvUi.u;
+        label: "‹ Collections";
+        pill-height: 48px * TvUi.u;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+        hovered => { TvUi.tile-hovered(0); }
+        activated => { TvUi.back-clicked(); }
+    }
+
+    HorizontalLayout {
+        x: 1920px * TvUi.u - 110px * TvUi.u - self.preferred-width;
+        y: 48px * TvUi.u;
+        height: 48px * TvUi.u;
+        spacing: 10px * TvUi.u;
+        alignment: end;
+
+        Text {
+            text: "ORDER";
+            font-family: FloatTheme.font;
+            font-size: 13px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: 2px * TvUi.u;
+            color: FloatTheme.muted;
+            vertical-alignment: center;
+        }
+        FloatChip {
+            label: "Collection order";
+            selected: CollectionPageState.order == "collection";
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+            hovered => { TvUi.tile-hovered(1); }
+            activated => { CollectionPageState.set-order("collection"); }
+        }
+        FloatChip {
+            label: "Release date";
+            selected: CollectionPageState.order == "release";
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
+            hovered => { TvUi.tile-hovered(2); }
+            activated => { CollectionPageState.set-order("release"); }
+        }
+        FloatChip {
+            label: "A–Z";
+            selected: CollectionPageState.order == "alpha";
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
+            hovered => { TvUi.tile-hovered(3); }
+            activated => { CollectionPageState.set-order("alpha"); }
+        }
+        FloatChip {
+            label: "Hide watched";
+            selected: CollectionPageState.hide-watched;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 4;
+            hovered => { TvUi.tile-hovered(4); }
+            activated => { CollectionPageState.set-hide-watched(!CollectionPageState.hide-watched); }
+        }
+    }
+
+    // Title row (x 110, y 124)
+    VerticalLayout {
+        x: 110px * TvUi.u;
+        y: 124px * TvUi.u;
+        width: 1000px * TvUi.u;
+        spacing: 6px * TvUi.u;
+        alignment: start;
+
+        Text {
+            text: CollectionPageState.title;
+            font-family: FloatTheme.font;
+            font-size: 56px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: -1.5px * TvUi.u;
+            color: FloatTheme.text;
+            overflow: elide;
+        }
+        Text {
+            text: CollectionPageState.meta + (CollectionPageState.progress-text != "" ? " · " + CollectionPageState.progress-text : "");
+            font-family: FloatTheme.font;
+            font-size: 17px * TvUi.u;
+            color: FloatTheme.sub;
+            overflow: elide;
+        }
+    }
+
+    // Focused-movie pill on the right (x 1150, y 132)
+    if item-n > 0: Rectangle {
+        x: 1150px * TvUi.u;
+        y: 132px * TvUi.u;
+        width: 660px * TvUi.u;
+        height: 84px * TvUi.u;
+        border-radius: 42px * TvUi.u;
+        background: FloatTheme.frost;
+        border-width: 1px;
+        border-color: FloatTheme.frost-border;
+
+        HorizontalLayout {
+            x: 24px * TvUi.u;
+            width: parent.width - 40px * TvUi.u;
+            height: parent.height;
+            spacing: 16px * TvUi.u;
+            alignment: stretch;
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 2px * TvUi.u;
+
+                Text {
+                    text: CollectionPageState.items[root.sel].title;
+                    font-family: FloatTheme.font;
+                    font-size: 19px * TvUi.u;
+                    font-weight: 700;
+                    color: FloatTheme.text;
+                    overflow: elide;
+                }
+                Text {
+                    text: CollectionPageState.items[root.sel].year
+                        + (CollectionPageState.items[root.sel].status != "" ? " · " + CollectionPageState.items[root.sel].status : "");
+                    font-family: FloatTheme.font;
+                    font-size: 14px * TvUi.u;
+                    color: FloatTheme.sub;
+                    overflow: elide;
+                }
+            }
+
+            FloatPill {
+                y: (parent.height - 48px * TvUi.u) / 2;
+                label: CollectionPageState.items[root.sel].can-resume ? "OK · Resume" : "OK · Play";
+                primary: true;
+                plays: true;
+                pill-height: 48px * TvUi.u;
+                activated => {
+                    CollectionPageState.play-item(
+                        CollectionPageState.items[root.sel].rating-key,
+                        CollectionPageState.items[root.sel].can-resume
+                    );
+                }
+            }
+        }
+    }
+
+    // 6-across Poster Grid (x 110, y 244, 230x345)
+    Rectangle {
+        x: 100px * TvUi.u;
+        y: 240px * TvUi.u;
+        width: 1720px * TvUi.u;
+        height: 720px * TvUi.u;
+        clip: true;
+
+        for item[i] in CollectionPageState.items: Rectangle {
+            property <int> g-col: Math.mod(i, 6);
+            property <int> g-row: Math.floor(i / 6);
+            x: (10px + g-col * 284px) * TvUi.u;
+            y: (12px + g-row * 408px) * TvUi.u - TvUi.col-scroll * TvUi.u;
+            width: 230px * TvUi.u;
+            height: 392px * TvUi.u;
+            background: transparent;
+
+            FloatPoster {
+                x: 0;
+                y: 0;
+                width: 230px * TvUi.u;
+                height: 345px * TvUi.u;
+                poster: item.poster;
+                has-poster: item.has-poster;
+                title: item.title;
+                watched: item.watched;
+                progress: item.can-resume ? 0.5 : 0.0;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 5 + i;
+                hovered => { TvUi.tile-hovered(5 + i); }
+                activated => { CollectionPageState.play-item(item.rating-key, item.can-resume); }
+            }
+
+            Text {
+                x: 2px * TvUi.u;
+                y: 355px * TvUi.u;
+                width: 226px * TvUi.u;
+                text: item.title;
+                font-family: FloatTheme.font;
+                font-size: 16px * TvUi.u;
+                font-weight: 700;
+                color: FloatTheme.text;
+                overflow: elide;
+            }
+        }
+    }
+}

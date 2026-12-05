@@ -10,6 +10,7 @@ fn main() {
         ("UI_BLADES", "shell-blades", "v3/shell.slint", "stubs/blades.slint"),
         ("UI_PS5", "shell-ps5", "ps5/shell.slint", "stubs/ps5.slint"),
         ("UI_ORBIT", "shell-orbit", "orbit/shell.slint", "stubs/orbit.slint"),
+        ("UI_FLOAT", "shell-float", "float/shell.slint", "stubs/float.slint"),
     ];
 
     let mut any = false;
@@ -21,7 +22,7 @@ fn main() {
     }
     assert!(
         any,
-        "tvdash needs at least one dashboard UI feature (ui-classic, ui-blades, ui-ps5, ui-orbit)"
+        "tvdash needs at least one dashboard UI feature (ui-classic, ui-blades, ui-ps5, ui-orbit, ui-float)"
     );
 
     let config = slint_build::CompilerConfiguration::new().with_library_paths(library_paths);

@@ -283,7 +283,8 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
     let lib = laptop.global::<Library>();
     let movies = lib.get_media_tab() == "movies";
     let is_tv = !movies;
-    let is_orbit = laptop.global::<crate::Display>().get_dashboard_ui() == "orbit";
+    let ui = laptop.global::<crate::Display>().get_dashboard_ui();
+    let is_orbit = ui == "orbit" || ui == "float";
     STATE.with_borrow_mut(|s| {
         let (letter, sort_str, genre) = if is_orbit {
             let idx = if movies { s.browse_letter_movies } else { s.browse_letter_tv };
@@ -490,9 +491,11 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     sp.set_meta(meta_parts.join(" · ").into());
     sp.set_summary(detail.item.subtitle.as_deref().unwrap_or("").into());
 
-    let bd = s.backdrops.get(&(detail.item.source, detail.item.id.clone()));
+    let key = (detail.item.source, detail.item.id.clone());
+    let bd = s.backdrops.get(&key);
     sp.set_has_backdrop(bd.is_some());
     sp.set_backdrop(bd.unwrap_or_default());
+    super::set_frost(s, laptop, Some(&key));
 
     if let Some(ep) = &detail.up_next_episode {
         let dur = ep.duration_ms.unwrap_or(0);
@@ -1223,6 +1226,7 @@ fn apply_focus_backdrop(s: &mut UiState, laptop: &LaptopWindow, item: &MediaItem
     } else {
         ll.set_has_backdrop(false);
     }
+    super::set_frost(s, laptop, Some(&key));
 }
 
 fn ranked_tiles(s: &UiState, items: &[MediaItem]) -> Vec<RankedTileData> {
@@ -1407,7 +1411,8 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
         ll.set_has_backdrop(false);
     }
 
-    if laptop.global::<crate::Display>().get_dashboard_ui() == "orbit" {
+    let ui = laptop.global::<crate::Display>().get_dashboard_ui();
+    if ui == "orbit" || ui == "float" {
         rebuild_orbit_rail(s, laptop, is_tv);
     }
 }
@@ -1648,18 +1653,21 @@ pub fn on_library_focus_changed(
     if tile_idx < 4 {
         return;
     }
-    if laptop.global::<crate::Display>().get_dashboard_ui() == "orbit" {
+    let ui = laptop.global::<crate::Display>().get_dashboard_ui();
+    if ui == "orbit" || ui == "float" {
+        let is_float = ui == "float";
         STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
             let ll = laptop.global::<LibraryLanding>();
             let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
             let grid_len = s.orbit_rail_items[shelf_idx].len();
-            let bubble_base = orbit_bubble_base(&ll, is_tv, grid_len);
+            let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
+            let grid_base = if is_float { 4 + rail_cnt } else { orbit_bubble_base(&ll, is_tv, grid_len) };
             let t = tile_idx as usize;
-            if t < bubble_base {
+            if t < grid_base {
                 return;
             }
-            let cell = t - bubble_base;
+            let cell = t - grid_base;
             if let Some(it) = s.orbit_rail_items[shelf_idx].get(cell).cloned() {
                 if is_tv {
                     s.orbit_cell_tv[shelf_idx] = cell;
@@ -1676,16 +1684,18 @@ pub fn on_library_focus_changed(
         let Some(laptop) = weak.upgrade() else { return };
         let to_prefetch: Vec<MediaItem> = STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-            if laptop.global::<crate::Display>().get_dashboard_ui() == "orbit" {
+            let ui = laptop.global::<crate::Display>().get_dashboard_ui();
+            if ui == "orbit" || ui == "float" {
                 let ll = laptop.global::<LibraryLanding>();
                 let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
                 let items = &s.orbit_rail_items[shelf_idx];
-                let bubble_base = orbit_bubble_base(&ll, is_tv, items.len());
+                let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
+                let grid_base = if ui == "float" { 4 + rail_cnt } else { orbit_bubble_base(&ll, is_tv, items.len()) };
                 let t = tile_idx as usize;
-                if t < bubble_base {
+                if t < grid_base {
                     return Vec::new();
                 }
-                let cell = t - bubble_base;
+                let cell = t - grid_base;
                 let Some(it) = items.get(cell).cloned() else {
                     return Vec::new();
                 };
@@ -1772,7 +1782,9 @@ pub(super) fn on_backdrop(
     let key = (source, item_id);
     let hue = tint::poster_hue(image);
     let img = to_image(image);
+    let frost_img = to_image(&crate::float::frost::blur_backdrop(image));
     s.backdrop_hues.insert(key.clone(), hue);
+    s.frost_backdrops.insert(key.clone(), frost_img);
     let evicted = s.backdrops.insert(key.clone(), img.clone());
     for k in &evicted {
         s.backdrop_hues.remove(k);
@@ -1814,6 +1826,7 @@ pub(super) fn on_backdrop(
     if sp.get_open() && sp.get_rating_key().as_str() == key.1.as_str() {
         sp.set_has_backdrop(true);
         sp.set_backdrop(img);
+        super::set_frost(s, laptop, Some(&key));
     }
 }
 

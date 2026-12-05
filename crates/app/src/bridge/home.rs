@@ -564,6 +564,12 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     hs.set_whats_on(whats_on);
     hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards)));
     hs.set_just_added(just_added_card);
+
+    let screen = laptop.global::<crate::TvUi>().get_screen();
+    if screen == "home" || screen == "" {
+        let frost_key = s.hero_item.as_ref().map(|it| (it.source, it.id.clone()));
+        super::set_frost(s, laptop, frost_key.as_ref());
+    }
 }
 
 pub fn just_added_item() -> Option<MediaItem> {

@@ -1,0 +1,108 @@
+import { FloatFrost, SportsAlertsSettings, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+// Centred bottom frosted pill nav (§1.3): Home · Apps · Information · Library · Collections · (Sports) · Settings.
+export component FloatNav inherits Rectangle {
+    in property <int> eff-tab: 0;
+    in property <bool> has-backdrop: false;
+
+    property <length> capsule-w: nav-row.preferred-width + 16px * TvUi.u;
+    property <length> capsule-h: 70px * TvUi.u;
+
+    x: (1920px * TvUi.u - capsule-w) / 2;
+    y: 1080px * TvUi.u - 32px * TvUi.u - capsule-h;
+    width: capsule-w;
+    height: capsule-h;
+    border-radius: capsule-h / 2;
+    clip: true;
+    drop-shadow-blur: 40px * TvUi.u;
+    drop-shadow-offset-y: 16px * TvUi.u;
+    drop-shadow-color: #00000066;
+
+    // Pre-blurred backdrop clipped to the pill's screen coordinates (§1.5)
+    if has-backdrop && FloatFrost.has-frost: Image {
+        x: -root.x;
+        y: -root.y;
+        width: 1920px * TvUi.u;
+        height: 1080px * TvUi.u;
+        source: FloatFrost.show-b ? FloatFrost.frost-b : FloatFrost.frost-a;
+        image-fit: cover;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: parent.border-radius;
+        background: FloatTheme.frost;
+        border-width: 1px;
+        border-color: FloatTheme.frost-border;
+    }
+
+    nav-row := HorizontalLayout {
+        x: 6px * TvUi.u;
+        y: 6px * TvUi.u;
+        height: 54px * TvUi.u;
+        spacing: 4px * TvUi.u;
+
+        for tab in SportsAlertsSettings.tab-visible ? [
+            { idx: 0, label: "Home" },
+            { idx: 1, label: "Apps" },
+            { idx: 7, label: "Information" },
+            { idx: 2, label: "Library" },
+            { idx: 3, label: "Collections" },
+            { idx: 4, label: "Sports" },
+            { idx: 5, label: "Settings" },
+        ] : [
+            { idx: 0, label: "Home" },
+            { idx: 1, label: "Apps" },
+            { idx: 7, label: "Information" },
+            { idx: 2, label: "Library" },
+            { idx: 3, label: "Collections" },
+            { idx: 5, label: "Settings" },
+        ]: Rectangle {
+            property <bool> is-act: eff-tab == tab.idx;
+            property <bool> is-foc: (TvUi.bar-focused && TvUi.focused-tile == tab.idx) || tab-ta.has-hover;
+            width: tab-lbl.preferred-width + 42px * TvUi.u;
+            height: 54px * TvUi.u;
+
+            if is-foc: Rectangle {
+                x: -6px * TvUi.u;
+                y: -6px * TvUi.u;
+                width: parent.width + 12px * TvUi.u;
+                height: parent.height + 12px * TvUi.u;
+                border-radius: self.height / 2;
+                border-width: 4px * TvUi.u;
+                border-color: FloatTheme.text;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: self.height / 2;
+                background: is-act ? FloatTheme.text : is-foc ? #FFFFFF1F : transparent;
+                animate background { duration: 120ms; }
+
+                tab-lbl := Text {
+                    text: tab.label;
+                    font-family: FloatTheme.font;
+                    font-size: 19px * TvUi.u;
+                    font-weight: is-act ? 700 : 500;
+                    color: is-act ? #1B1E24 : FloatTheme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            tab-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tab-clicked(tab.idx); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move {
+                        TvUi.bar-focused = true;
+                        TvUi.focused-tile = tab.idx;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-04 (`v1.9.0` on `feature/info-section`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-04 (`v1.10.0` on `feature/one-ui`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.10.0` (`feature/one-ui`, Float Dashboard UI) — ready for release/RPM build & commit:**
+  - Added the **Float** Dashboard UI (`ui-float` enabled by default alongside Classic, PS5, and Orbit), bundled OFL Manrope font, `FloatFrost` pre-blurred backdrop pipeline, all Float screens (Home, Apps, Information, Library, Browse, Show, Movie, Collections, Collection, Sports, Settings, Quit dialog), and the Float startup intro.
+  - Waiting on you: run release/RPM build (`packaging/rpm.sh`), then commit & `git push`.
 
 - **`v1.9.0` (`feature/info-section`, Blades off + Information section & Leaf charging) — ready for commit/merge/push:**
   - Turned `ui-blades` off in default builds; added **Information** section (weather, 8h/5d, NWS advisory, My-Dashboard Leaf charging) and Home cards across Orbit, Classic, and PS5, plus Leaf status on the screensaver strip, and removed Next Game from Home.

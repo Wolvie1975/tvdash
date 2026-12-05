@@ -12,6 +12,7 @@ mod clock;
 mod clock_face;
 mod controller;
 mod displays;
+mod float;
 mod focus;
 mod format;
 mod leaf;

@@ -8,7 +8,7 @@ import { SetupButton, SetupFooter } from "controls.slint";
 component DashPreview inherits Rectangle {
     in property <string> ui-id;
     clip: true;
-    background: root.ui-id == "orbit" ? #2B313D : root.ui-id == "ps5" ? #111622 : root.ui-id == "blades" ? #12161E : #10141B;
+    background: root.ui-id == "orbit" ? #2B313D : root.ui-id == "float" ? #0C0E12 : root.ui-id == "ps5" ? #111622 : root.ui-id == "blades" ? #12161E : #10141B;
     // Drawn at 420 × 300 and scaled to fit.
     property <float> k: self.width / 420px / TvUi.u;
     property <length> s: 1px * TvUi.u * self.k;
@@ -53,6 +53,20 @@ component DashPreview inherits Rectangle {
         Rectangle { x: 185 * root.s; y: 224 * root.s; width: 50 * root.s; height: 50 * root.s; border-radius: 25 * root.s; background: #8FC1FF; }
         Rectangle { x: 128 * root.s; y: 238 * root.s; width: 38 * root.s; height: 38 * root.s; border-radius: 19 * root.s; background: #FFFFFF30; }
         Rectangle { x: 254 * root.s; y: 238 * root.s; width: 38 * root.s; height: 38 * root.s; border-radius: 19 * root.s; background: #FFFFFF30; }
+    }
+    if root.ui-id == "float": Rectangle {
+        // Left hero + progress + pill
+        Rectangle { x: 24 * root.s; y: 68 * root.s; width: 156 * root.s; height: 22 * root.s; border-radius: 6 * root.s; background: #F5F7FA; }
+        Rectangle { x: 24 * root.s; y: 100 * root.s; width: 120 * root.s; height: 6 * root.s; border-radius: 3 * root.s; background: #3E7BFA; }
+        Rectangle { x: 24 * root.s; y: 118 * root.s; width: 64 * root.s; height: 22 * root.s; border-radius: 11 * root.s; background: #3E7BFA; }
+        // Right Quick panel
+        Rectangle { x: 254 * root.s; y: 20 * root.s; width: 142 * root.s; height: 214 * root.s; border-radius: 20 * root.s; background: #FFFFFF14; border-width: 1px; border-color: #FFFFFF26; }
+        Rectangle { x: 268 * root.s; y: 38 * root.s; width: 114 * root.s; height: 34 * root.s; border-radius: 12 * root.s; background: #FFFFFF14; }
+        Rectangle { x: 268 * root.s; y: 84 * root.s; width: 52 * root.s; height: 42 * root.s; border-radius: 12 * root.s; background: #FFFFFF18; }
+        Rectangle { x: 330 * root.s; y: 84 * root.s; width: 52 * root.s; height: 42 * root.s; border-radius: 12 * root.s; background: #FFFFFF18; }
+        // Centred bottom pill nav
+        Rectangle { x: 100 * root.s; y: 252 * root.s; width: 220 * root.s; height: 26 * root.s; border-radius: 13 * root.s; background: #262A34CC; border-width: 1px; border-color: #FFFFFF24; }
+        Rectangle { x: 106 * root.s; y: 256 * root.s; width: 48 * root.s; height: 18 * root.s; border-radius: 9 * root.s; background: #3E7BFA; }
     }
 }
 

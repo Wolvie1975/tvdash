@@ -1,0 +1,342 @@
+import { Browse, Library, LibraryLanding, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatChip } from "chip.slint";
+import { FloatPanel } from "panel.slint";
+import { FloatPill } from "pill.slint";
+import { FloatPoster } from "poster.slint";
+import { FloatBrowse } from "browse.slint";
+
+// Float Library page (§6.1–6.2 · Grid + detail panel):
+// Sub-tabs (Movies · TV Series · Browse all + Watching now),
+// Shelf chips, 4-across FloatPoster grid, Right FloatPanel with details & buttons.
+export component FloatLibrary inherits Rectangle {
+    in property <bool> has-backdrop: false;
+
+    property <bool> is-movies: Library.media-tab == "movies";
+    property <bool> is-browse: Library.browse-all;
+
+    function chip-rect-idx(i: int) -> int {
+        return 4
+            + (i > 0 && LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
+            + (i > 1 && LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0);
+    }
+
+    property <int> enabled-rail-count:
+        (LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
+        + (LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0)
+        + (LibraryLanding.rail.length > 2 && LibraryLanding.rail[2].enabled ? 1 : 0);
+    property <int> grid-base: 4 + enabled-rail-count;
+    property <int> grid-n: LibraryLanding.grid.length;
+    property <int> panel-base: grid-base + grid-n;
+    property <bool> has-from-start: is-movies ? LibraryLanding.focus.play-label == "Resume" : grid-n > 0;
+
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    if !is-browse: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+
+        // 1. Sub-tabs (x 110, y 56)
+        HorizontalLayout {
+            x: 110px * TvUi.u;
+            y: 56px * TvUi.u;
+            height: 48px * TvUi.u;
+            spacing: 12px * TvUi.u;
+
+            FloatChip {
+                label: "Movies";
+                selected: is-movies;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+                hovered => { TvUi.tile-hovered(0); }
+                activated => { Library.set-media-tab("movies"); }
+            }
+            FloatChip {
+                label: "TV Series";
+                selected: !is-movies;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+                hovered => { TvUi.tile-hovered(1); }
+                activated => { Library.set-media-tab("tv"); }
+            }
+            FloatChip {
+                label: "Browse all";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
+                hovered => { TvUi.tile-hovered(2); }
+                activated => { Library.set-browse-all(true); }
+            }
+            if LibraryLanding.watching-now-count > 0: FloatChip {
+                label: "Watching now · " + LibraryLanding.watching-now-count;
+                live-dot: true;
+                selected: LibraryLanding.watching-now-open;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
+                hovered => { TvUi.tile-hovered(3); }
+                activated => { LibraryLanding.open-watching-now(); }
+            }
+        }
+
+        // 2. Shelf chips (x 110, y 136)
+        HorizontalLayout {
+            x: 110px * TvUi.u;
+            y: 136px * TvUi.u;
+            height: 46px * TvUi.u;
+            spacing: 12px * TvUi.u;
+
+            for shelf[i] in LibraryLanding.rail: FloatChip {
+                opacity: shelf.enabled ? 1.0 : 0.45;
+                label: shelf.title;
+                count: shelf.count;
+                selected: LibraryLanding.rail-idx == i;
+                accent-selected: true;
+                focused: !TvUi.bar-focused && shelf.enabled && TvUi.focused-tile == root.chip-rect-idx(i);
+                hovered => {
+                    if shelf.enabled {
+                        TvUi.tile-hovered(root.chip-rect-idx(i));
+                        LibraryLanding.rail-selected(i);
+                    }
+                }
+                activated => {
+                    if shelf.enabled {
+                        LibraryLanding.rail-selected(i);
+                    }
+                }
+            }
+        }
+
+        // 3. 4-across Poster Grid (x 110, y 216, w 1090, h 744)
+        Rectangle {
+            x: 100px * TvUi.u;
+            y: 206px * TvUi.u;
+            width: 1120px * TvUi.u;
+            height: 754px * TvUi.u;
+            clip: true;
+
+            if grid-n == 0: Text {
+                x: 10px * TvUi.u;
+                y: 40px * TvUi.u;
+                text: "Nothing here yet";
+                font-family: FloatTheme.font;
+                font-size: 22px * TvUi.u;
+                color: FloatTheme.sub;
+            }
+
+            for item[i] in LibraryLanding.grid: Rectangle {
+                property <int> g-col: Math.mod(i, 4);
+                property <int> g-row: Math.floor(i / 4);
+                x: (10px + g-col * 276px) * TvUi.u;
+                y: (10px + g-row * 356px) * TvUi.u - TvUi.lib-scroll * TvUi.u;
+                width: 252px * TvUi.u;
+                height: 340px * TvUi.u;
+                background: transparent;
+
+                FloatPoster {
+                    x: 0;
+                    y: 0;
+                    width: 252px * TvUi.u;
+                    height: 300px * TvUi.u;
+                    poster: item.poster;
+                    has-poster: item.has-poster;
+                    title: item.title;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == root.grid-base + i;
+                    hovered => { TvUi.tile-hovered(root.grid-base + i); }
+                    activated => { LibraryLanding.grid-activated(i); }
+                }
+
+                Text {
+                    x: 4px * TvUi.u;
+                    y: 310px * TvUi.u;
+                    width: 244px * TvUi.u;
+                    text: item.title;
+                    font-family: FloatTheme.font;
+                    font-size: 16px * TvUi.u;
+                    font-weight: 700;
+                    color: FloatTheme.text;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // 4. Right Detail Panel (x 1250, y 50, 590 x 910)
+        fp := FloatPanel {
+            has-backdrop: root.has-backdrop;
+            pad: 28px * TvUi.u;
+
+            // Top: 190x280 poster + title/kicker/meta
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 190px * TvUi.u;
+                height: 280px * TvUi.u;
+                border-radius: 22px * TvUi.u;
+                background: FloatTheme.card;
+                clip: true;
+
+                if LibraryLanding.focus.has-poster: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: LibraryLanding.focus.poster;
+                    image-fit: cover;
+                }
+            }
+
+            VerticalLayout {
+                x: 212px * TvUi.u;
+                y: 0;
+                width: fp.inner-w - 212px * TvUi.u;
+                height: 280px * TvUi.u;
+                alignment: center;
+                spacing: 8px * TvUi.u;
+
+                Text {
+                    text: LibraryLanding.focus.kicker != "" ? LibraryLanding.focus.kicker.to-uppercase() : (is-movies ? "MOVIES" : "TV SERIES");
+                    font-family: FloatTheme.font;
+                    font-size: 13px * TvUi.u;
+                    font-weight: 700;
+                    letter-spacing: 2px * TvUi.u;
+                    color: FloatTheme.accent;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: LibraryLanding.focus.title != "" ? LibraryLanding.focus.title : "Library";
+                    font-family: FloatTheme.font;
+                    font-size: 36px * TvUi.u;
+                    font-weight: 700;
+                    letter-spacing: -1px * TvUi.u;
+                    color: FloatTheme.text;
+                    wrap: word-wrap;
+                    max-height: 132px * TvUi.u;
+                    overflow: elide;
+                }
+
+                if LibraryLanding.focus-chips.length > 0: Text {
+                    text: LibraryLanding.focus-chips[0]
+                        + (LibraryLanding.focus-chips.length > 1 ? " · " + LibraryLanding.focus-chips[1] : "")
+                        + (LibraryLanding.focus-chips.length > 2 ? " · " + LibraryLanding.focus-chips[2] : "");
+                    font-family: FloatTheme.font;
+                    font-size: 15px * TvUi.u;
+                    color: FloatTheme.sub;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+            }
+
+            // Action pills (y 308)
+            if grid-n > 0: HorizontalLayout {
+                x: 0;
+                y: 308px * TvUi.u;
+                height: 52px * TvUi.u;
+                spacing: 10px * TvUi.u;
+                alignment: start;
+
+                FloatPill {
+                    label: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "Play";
+                    primary: true;
+                    plays: true;
+                    pill-height: 50px * TvUi.u;
+                    h-pad: 20px * TvUi.u;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == root.panel-base;
+                    hovered => { TvUi.tile-hovered(root.panel-base); }
+                    activated => {
+                        if LibraryLanding.focus.rating-key != "" {
+                            Library.play-key(LibraryLanding.focus.rating-key, is-movies);
+                        }
+                    }
+                }
+
+                if root.has-from-start: FloatPill {
+                    label: "From start";
+                    pill-height: 50px * TvUi.u;
+                    h-pad: 18px * TvUi.u;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == root.panel-base + 1;
+                    hovered => { TvUi.tile-hovered(root.panel-base + 1); }
+                    activated => {
+                        if LibraryLanding.focus.rating-key != "" {
+                            Library.play-key(LibraryLanding.focus.rating-key, false);
+                        }
+                    }
+                }
+
+                FloatPill {
+                    label: is-movies ? "Movie page" : "Show page";
+                    pill-height: 50px * TvUi.u;
+                    h-pad: 18px * TvUi.u;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == root.panel-base + (root.has-from-start ? 2 : 1);
+                    hovered => { TvUi.tile-hovered(root.panel-base + (root.has-from-start ? 2 : 1)); }
+                    activated => {
+                        if LibraryLanding.focus.rating-key != "" {
+                            if is-movies { Library.open-movie(LibraryLanding.focus.rating-key); }
+                            else { Library.open-show(LibraryLanding.focus.rating-key); }
+                        }
+                    }
+                }
+            }
+
+            // 3-line summary (y 382)
+            Text {
+                x: 0;
+                y: 382px * TvUi.u;
+                width: fp.inner-w;
+                height: 82px * TvUi.u;
+                text: LibraryLanding.focus.summary;
+                font-family: FloatTheme.font;
+                font-size: 17px * TvUi.u;
+                color: FloatTheme.sub;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+
+            // Detail rows at bottom (y 488)
+            VerticalLayout {
+                x: 0;
+                y: 488px * TvUi.u;
+                width: fp.inner-w;
+                spacing: 10px * TvUi.u;
+                alignment: start;
+
+                if LibraryLanding.focus.sub-line != "": Rectangle {
+                    height: 60px * TvUi.u;
+                    border-radius: 30px * TvUi.u;
+                    background: FloatTheme.row-alt;
+
+                    Text {
+                        x: 22px * TvUi.u;
+                        width: parent.width - 44px * TvUi.u;
+                        height: parent.height;
+                        text: LibraryLanding.focus.sub-line;
+                        font-family: FloatTheme.font;
+                        font-size: 16px * TvUi.u;
+                        font-weight: 600;
+                        color: FloatTheme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+
+                if LibraryLanding.focus-foot != "": Rectangle {
+                    height: 60px * TvUi.u;
+                    border-radius: 30px * TvUi.u;
+                    background: FloatTheme.row-alt;
+
+                    Text {
+                        x: 22px * TvUi.u;
+                        width: parent.width - 44px * TvUi.u;
+                        height: parent.height;
+                        text: LibraryLanding.focus-foot;
+                        font-family: FloatTheme.font;
+                        font-size: 16px * TvUi.u;
+                        color: FloatTheme.sub;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+
+    if is-browse: FloatBrowse {
+        width: parent.width;
+        height: parent.height;
+    }
+}

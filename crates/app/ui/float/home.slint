@@ -1,0 +1,656 @@
+import { Dash, HomeState, InfoState, SleepState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatPill } from "pill.slint";
+import { FloatProgress } from "progress.slint";
+import { FloatPanel } from "panel.slint";
+
+// Float Home page (§3 · Quick panel):
+// Left: What's On hero + FloatProgress + Resume/From start/··· + Up next 4 cards (250x140).
+// Right: FloatPanel with Clock + Search/Screensaver/Sleep + 2x4 App tiles + Information tile (§5.2) + Just added.
+export component FloatHome inherits Rectangle {
+    in property <bool> has-backdrop: false;
+
+    property <int> up-n: Math.min(HomeState.up-next.length, 4);
+    property <int> apps-n: Math.min(HomeState.apps-bar.length, 7) + 1; // 7 recent + All apps
+    property <int> hero-btns: HomeState.whats-on.has-item && HomeState.whats-on.progress > 0.0 ? 2 : 1;
+    property <int> up-base: hero-btns;
+    property <int> panel-hdr-base: up-base + up-n;
+    property <int> apps-base: panel-hdr-base + 3;
+    property <int> info-idx: apps-base + apps-n;
+    property <int> just-added-idx: info-idx + 1;
+    property <bool> leaf-active: InfoState.leaf-state == "charging" || InfoState.leaf-state == "done";
+
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    // ── Left: What's On Hero (x 110, y 150, w 1000) ──────────────────────────
+    VerticalLayout {
+        x: 110px * TvUi.u;
+        y: 150px * TvUi.u;
+        width: 1000px * TvUi.u;
+        spacing: 12px * TvUi.u;
+        alignment: start;
+
+        Text {
+            text: HomeState.whats-on.has-item
+                ? ("WHAT'S ON · " + (HomeState.whats-on.source != "" ? HomeState.whats-on.source.to-uppercase() : "PLAYING"))
+                : "WHAT'S ON · READY";
+            font-family: FloatTheme.font;
+            font-size: 16px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: 2.5px * TvUi.u;
+            color: FloatTheme.accent;
+            overflow: elide;
+        }
+
+        Text {
+            text: HomeState.whats-on.has-item ? HomeState.whats-on.title : "Nothing playing right now";
+            font-family: FloatTheme.font;
+            font-size: 84px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: -2.5px * TvUi.u;
+            color: FloatTheme.text;
+            wrap: word-wrap;
+            max-height: 196px * TvUi.u;
+            overflow: elide;
+        }
+
+        if HomeState.whats-on.has-item && HomeState.whats-on.subtitle != "": Text {
+            text: HomeState.whats-on.subtitle;
+            font-family: FloatTheme.font;
+            font-size: 22px * TvUi.u;
+            color: FloatTheme.sub;
+            overflow: elide;
+        }
+
+        if HomeState.whats-on.has-item && HomeState.whats-on.plot != "": Text {
+            text: HomeState.whats-on.plot;
+            font-family: FloatTheme.font;
+            font-size: 19px * TvUi.u;
+            color: FloatTheme.sub;
+            wrap: word-wrap;
+            height: 56px * TvUi.u;
+            overflow: elide;
+        }
+
+        if HomeState.whats-on.has-item && HomeState.whats-on.progress > 0.0: Rectangle {
+            width: 780px * TvUi.u;
+            height: 36px * TvUi.u;
+            background: transparent;
+
+            FloatProgress {
+                y: 12px * TvUi.u;
+                width: parent.width;
+                progress: HomeState.whats-on.progress;
+            }
+        }
+
+        HorizontalLayout {
+            height: 58px * TvUi.u;
+            spacing: 14px * TvUi.u;
+            alignment: start;
+
+            FloatPill {
+                label: HomeState.whats-on.has-item
+                    ? (HomeState.whats-on.progress > 0.0 ? "Resume" : "Play")
+                    : "Search";
+                primary: true;
+                plays: HomeState.whats-on.has-item;
+                pill-height: 56px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+                hovered => { TvUi.tile-hovered(0); }
+                activated => { HomeState.activate-hero(); }
+            }
+
+            if HomeState.whats-on.has-item && HomeState.whats-on.progress > 0.0: FloatPill {
+                label: "From start";
+                pill-height: 56px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+                hovered => { TvUi.tile-hovered(1); }
+                activated => { Dash.transport("restart"); }
+            }
+        }
+
+        if HomeState.whats-on.has-item && HomeState.whats-on.status != "": Text {
+            text: HomeState.whats-on.status;
+            font-family: FloatTheme.font;
+            font-size: 16px * TvUi.u;
+            color: FloatTheme.muted;
+            overflow: elide;
+        }
+    }
+
+    // ── Left: Up Next (x 110, top 650) ───────────────────────────────────────
+    if up-n > 0: Text {
+        x: 110px * TvUi.u;
+        y: 650px * TvUi.u;
+        text: "UP NEXT";
+        font-family: FloatTheme.font;
+        font-size: 14px * TvUi.u;
+        font-weight: 700;
+        letter-spacing: 2px * TvUi.u;
+        color: FloatTheme.muted;
+    }
+
+    for card[i] in HomeState.up-next: Rectangle {
+        visible: i < 4;
+        property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.up-base + i) || un-ta.has-hover;
+
+        x: (110px + i * 266px) * TvUi.u;
+        y: 688px * TvUi.u;
+        width: 250px * TvUi.u;
+        height: 200px * TvUi.u;
+        background: transparent;
+
+        if is-foc: Rectangle {
+            x: -9px * TvUi.u;
+            y: -9px * TvUi.u;
+            width: 268px * TvUi.u;
+            height: 158px * TvUi.u;
+            border-radius: 35px * TvUi.u;
+            border-width: 4px * TvUi.u;
+            border-color: FloatTheme.text;
+            drop-shadow-blur: 50px * TvUi.u;
+            drop-shadow-offset-y: 20px * TvUi.u;
+            drop-shadow-color: #000000AA;
+        }
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 250px * TvUi.u;
+            height: 140px * TvUi.u;
+            border-radius: 26px * TvUi.u;
+            background: FloatTheme.card;
+            border-width: 1px;
+            border-color: FloatTheme.card-border;
+            clip: true;
+
+            if card.has-thumb: Image {
+                width: parent.width;
+                height: parent.height;
+                source: card.thumb;
+                image-fit: cover;
+            }
+            if card.progress > 0.0: Rectangle {
+                x: 14px * TvUi.u;
+                y: parent.height - 15px * TvUi.u;
+                width: parent.width - 28px * TvUi.u;
+                height: 5px * TvUi.u;
+                border-radius: 2.5px * TvUi.u;
+                background: FloatTheme.track;
+
+                Rectangle {
+                    width: parent.width * Math.clamp(card.progress, 0.0, 1.0);
+                    height: parent.height;
+                    border-radius: 2.5px * TvUi.u;
+                    background: FloatTheme.accent;
+                }
+            }
+        }
+
+        Text {
+            x: 2px * TvUi.u;
+            y: 156px * TvUi.u;
+            width: 246px * TvUi.u;
+            text: card.title;
+            font-family: FloatTheme.font;
+            font-size: 18px * TvUi.u;
+            font-weight: 700;
+            color: FloatTheme.text;
+            overflow: elide;
+        }
+        Text {
+            x: 2px * TvUi.u;
+            y: 182px * TvUi.u;
+            width: 246px * TvUi.u;
+            text: card.meta;
+            font-family: FloatTheme.font;
+            font-size: 14px * TvUi.u;
+            color: FloatTheme.sub;
+            overflow: elide;
+        }
+
+        un-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { HomeState.activate-up-next(card.key); }
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.up-base + i); }
+            }
+        }
+    }
+
+    // ── Right: Quick Panel (x 1250, y 50, 590 x 910) ─────────────────────────
+    qp := FloatPanel {
+        has-backdrop: root.has-backdrop;
+        pad: 28px * TvUi.u;
+
+        // Header: Clock + quick actions (Search · Screensaver · Sleep)
+        HorizontalLayout {
+            x: 0;
+            y: 0;
+            height: 82px * TvUi.u;
+            spacing: 8px * TvUi.u;
+            alignment: start;
+
+            Text {
+                text: Dash.clock-hh + ":" + Dash.clock-mm;
+                font-family: FloatTheme.font;
+                font-size: 76px * TvUi.u;
+                font-weight: 300;
+                color: FloatTheme.text;
+            }
+            if Dash.clock-ampm != "": Text {
+                text: Dash.clock-ampm;
+                font-family: FloatTheme.font;
+                font-size: 22px * TvUi.u;
+                font-weight: 600;
+                color: FloatTheme.sub;
+                vertical-alignment: bottom;
+            }
+        }
+        Text {
+            x: 2px * TvUi.u;
+            y: 86px * TvUi.u;
+            text: Dash.date-text + (Dash.weather-on ? " · " + Dash.weather-temp : "");
+            font-family: FloatTheme.font;
+            font-size: 16px * TvUi.u;
+            color: FloatTheme.sub;
+        }
+
+        for q in [
+            { idx: 0, icon: "search" },
+            { idx: 1, icon: "screensaver" },
+            { idx: 2, icon: "moon" },
+        ]: Rectangle {
+            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.panel-hdr-base + q.idx) || q-ta.has-hover;
+            x: qp.inner-w - (3 - q.idx) * 68px * TvUi.u + 12px * TvUi.u;
+            y: 14px * TvUi.u;
+            width: 56px * TvUi.u;
+            height: 56px * TvUi.u;
+            background: transparent;
+
+            if is-foc: Rectangle {
+                x: -7px * TvUi.u;
+                y: -7px * TvUi.u;
+                width: 70px * TvUi.u;
+                height: 70px * TvUi.u;
+                border-radius: 35px * TvUi.u;
+                border-width: 4px * TvUi.u;
+                border-color: FloatTheme.text;
+            }
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 28px * TvUi.u;
+                background: is-foc ? FloatTheme.accent : FloatTheme.row-alt;
+                border-width: 1px;
+                border-color: FloatTheme.frost-border;
+
+                Icon {
+                    x: (parent.width - 24px * TvUi.u) / 2;
+                    y: (parent.height - 24px * TvUi.u) / 2;
+                    name: q.icon;
+                    tint: is-foc ? FloatTheme.on-accent : FloatTheme.text;
+                    size: 24px * TvUi.u;
+                }
+            }
+            q-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    if q.idx == 0 { TvUi.tile-activated(root.panel-hdr-base); }
+                    else if q.idx == 1 { TvUi.tile-activated(root.panel-hdr-base + 1); }
+                    else { SleepState.open-picker(); }
+                }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.panel-hdr-base + q.idx); }
+                }
+            }
+        }
+
+        // Apps grid (2 across, h92, radius 46; y 134..542)
+        for app[i] in HomeState.apps-bar: Rectangle {
+            visible: i < 7;
+            property <int> g-col: Math.mod(i, 2);
+            property <int> g-row: Math.floor(i / 2);
+            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.apps-base + i) || app-ta.has-hover;
+
+            x: g-col * 273px * TvUi.u;
+            y: (134px + g-row * 104px) * TvUi.u;
+            width: 261px * TvUi.u;
+            height: 92px * TvUi.u;
+
+            if is-foc: Rectangle {
+                x: -7px * TvUi.u;
+                y: -7px * TvUi.u;
+                width: parent.width + 14px * TvUi.u;
+                height: parent.height + 14px * TvUi.u;
+                border-radius: self.height / 2;
+                border-width: 4px * TvUi.u;
+                border-color: FloatTheme.text;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 46px * TvUi.u;
+                background: is-foc ? FloatTheme.text : (i == 0 ? FloatTheme.accent : FloatTheme.row);
+
+                // 64 px brand circle
+                Rectangle {
+                    x: 14px * TvUi.u;
+                    y: 14px * TvUi.u;
+                    width: 64px * TvUi.u;
+                    height: 64px * TvUi.u;
+                    border-radius: 32px * TvUi.u;
+                    background: app.color;
+                    clip: true;
+
+                    if app.has-logo: Image {
+                        width: parent.width * 0.68;
+                        height: parent.height * 0.60;
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        source: app.logo;
+                        image-fit: contain;
+                    }
+                    if !app.has-logo: Text {
+                        text: app.name;
+                        font-family: FloatTheme.font;
+                        font-size: 13px * TvUi.u;
+                        font-weight: 800;
+                        color: app.text-color;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+                }
+
+                VerticalLayout {
+                    x: 90px * TvUi.u;
+                    y: 0;
+                    width: parent.width - 106px * TvUi.u;
+                    height: parent.height;
+                    alignment: center;
+                    spacing: 2px * TvUi.u;
+
+                    Text {
+                        text: app.name;
+                        font-family: FloatTheme.font;
+                        font-size: 18px * TvUi.u;
+                        font-weight: 700;
+                        color: is-foc || i == 0 ? FloatTheme.on-accent : FloatTheme.text;
+                        overflow: elide;
+                    }
+                    if i == 0: Text {
+                        text: "Recent";
+                        font-family: FloatTheme.font;
+                        font-size: 13px * TvUi.u;
+                        color: is-foc || i == 0 ? FloatTheme.on-accent : FloatTheme.muted;
+                        opacity: is-foc || i == 0 ? 0.75 : 1.0;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            app-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { HomeState.launch-app(app.id); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.apps-base + i); }
+                }
+            }
+        }
+
+        // All apps slot
+        Rectangle {
+            property <int> slot: Math.min(HomeState.apps-bar.length, 7);
+            property <int> g-col: Math.mod(slot, 2);
+            property <int> g-row: Math.floor(slot / 2);
+            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.apps-base + slot) || all-ta.has-hover;
+
+            x: g-col * 273px * TvUi.u;
+            y: (134px + g-row * 104px) * TvUi.u;
+            width: 261px * TvUi.u;
+            height: 92px * TvUi.u;
+
+            if is-foc: Rectangle {
+                x: -7px * TvUi.u;
+                y: -7px * TvUi.u;
+                width: parent.width + 14px * TvUi.u;
+                height: parent.height + 14px * TvUi.u;
+                border-radius: self.height / 2;
+                border-width: 4px * TvUi.u;
+                border-color: FloatTheme.text;
+            }
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 46px * TvUi.u;
+                background: is-foc ? FloatTheme.text : FloatTheme.row;
+
+                Text {
+                    x: 24px * TvUi.u;
+                    text: "All apps ›";
+                    font-family: FloatTheme.font;
+                    font-size: 18px * TvUi.u;
+                    font-weight: 700;
+                    color: is-foc ? FloatTheme.on-accent : FloatTheme.text;
+                    vertical-alignment: center;
+                }
+            }
+            all-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { HomeState.open-apps-page(); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.apps-base + slot); }
+                }
+            }
+        }
+
+        // Information tile (§5.2, y 566, w 534, h 116; no temperature)
+        Rectangle {
+            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.info-idx) || info-ta.has-hover;
+
+            x: 0;
+            y: 566px * TvUi.u;
+            width: qp.inner-w;
+            height: 116px * TvUi.u;
+
+            if is-foc: Rectangle {
+                x: -7px * TvUi.u;
+                y: -7px * TvUi.u;
+                width: parent.width + 14px * TvUi.u;
+                height: parent.height + 14px * TvUi.u;
+                border-radius: 39px * TvUi.u;
+                border-width: 4px * TvUi.u;
+                border-color: FloatTheme.text;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 32px * TvUi.u;
+                background: is-foc ? FloatTheme.card : FloatTheme.row-alt;
+
+                VerticalLayout {
+                    x: 24px * TvUi.u;
+                    y: 16px * TvUi.u;
+                    width: parent.width - 48px * TvUi.u;
+                    height: parent.height - 32px * TvUi.u;
+                    alignment: center;
+                    spacing: 12px * TvUi.u;
+
+                    HorizontalLayout {
+                        spacing: 12px * TvUi.u;
+                        alignment: start;
+
+                        Icon {
+                            y: (parent.height - 34px * TvUi.u) / 2;
+                            name: InfoState.has-weather ? InfoState.glyph : "cloud";
+                            tint: FloatTheme.text;
+                            size: 34px * TvUi.u;
+                        }
+                        Text {
+                            text: InfoState.has-weather ? InfoState.condition : "Weather";
+                            font-family: FloatTheme.font;
+                            font-size: 20px * TvUi.u;
+                            font-weight: 700;
+                            color: FloatTheme.text;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                            overflow: elide;
+                        }
+                        if InfoState.has-alert: Rectangle {
+                            width: adv-txt.preferred-width + 20px * TvUi.u;
+                            height: 28px * TvUi.u;
+                            border-radius: 14px * TvUi.u;
+                            background: FloatTheme.warn.with-alpha(0.15);
+
+                            adv-txt := Text {
+                                text: InfoState.alert-event;
+                                font-family: FloatTheme.font;
+                                font-size: 13px * TvUi.u;
+                                font-weight: 700;
+                                color: FloatTheme.warn;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+
+                    if root.leaf-active: HorizontalLayout {
+                        spacing: 12px * TvUi.u;
+                        alignment: stretch;
+
+                        Text {
+                            text: "Leaf " + InfoState.leaf-centre;
+                            font-family: FloatTheme.font;
+                            font-size: 15px * TvUi.u;
+                            font-weight: 700;
+                            color: FloatTheme.leaf;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            y: (parent.height - 8px * TvUi.u) / 2;
+                            height: 8px * TvUi.u;
+                            border-radius: 4px * TvUi.u;
+                            background: FloatTheme.track;
+
+                            Rectangle {
+                                width: parent.width * InfoState.leaf-target;
+                                height: parent.height;
+                                border-radius: 4px * TvUi.u;
+                                background: #7EE0B033;
+                            }
+                            Rectangle {
+                                width: parent.width * InfoState.leaf-now;
+                                height: parent.height;
+                                border-radius: 4px * TvUi.u;
+                                background: FloatTheme.leaf;
+                            }
+                        }
+                        Text {
+                            text: InfoState.leaf-state == "done" ? "turn off" : ("stop " + InfoState.leaf-stop-time);
+                            font-family: FloatTheme.font;
+                            font-size: 15px * TvUi.u;
+                            font-weight: 600;
+                            color: FloatTheme.leaf;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
+
+            info-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tab-clicked(7); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.info-idx); }
+                }
+            }
+        }
+
+        // Just added (y 698, w 534, h 96)
+        if HomeState.just-added.visible: Rectangle {
+            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.just-added-idx) || ja-ta.has-hover;
+
+            x: 0;
+            y: 698px * TvUi.u;
+            width: qp.inner-w;
+            height: 96px * TvUi.u;
+
+            if is-foc: Rectangle {
+                x: -7px * TvUi.u;
+                y: -7px * TvUi.u;
+                width: parent.width + 14px * TvUi.u;
+                height: parent.height + 14px * TvUi.u;
+                border-radius: 39px * TvUi.u;
+                border-width: 4px * TvUi.u;
+                border-color: FloatTheme.text;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 32px * TvUi.u;
+                background: is-foc ? FloatTheme.card : FloatTheme.row;
+
+                Rectangle {
+                    x: 16px * TvUi.u;
+                    y: 16px * TvUi.u;
+                    width: 64px * TvUi.u;
+                    height: 64px * TvUi.u;
+                    border-radius: 32px * TvUi.u;
+                    background: FloatTheme.card;
+                    clip: true;
+
+                    if HomeState.just-added.has-art: Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: HomeState.just-added.art;
+                        image-fit: cover;
+                    }
+                }
+
+                VerticalLayout {
+                    x: 96px * TvUi.u;
+                    y: 0;
+                    width: parent.width - 116px * TvUi.u;
+                    height: parent.height;
+                    alignment: center;
+                    spacing: 2px * TvUi.u;
+
+                    Text {
+                        text: HomeState.just-added.kind != "" ? "JUST ADDED · " + HomeState.just-added.kind : "JUST ADDED";
+                        font-family: FloatTheme.font;
+                        font-size: 12px * TvUi.u;
+                        font-weight: 700;
+                        letter-spacing: 1.5px * TvUi.u;
+                        color: FloatTheme.accent;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: HomeState.just-added.title;
+                        font-family: FloatTheme.font;
+                        font-size: 19px * TvUi.u;
+                        font-weight: 700;
+                        color: FloatTheme.text;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            ja-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { HomeState.activate-just-added(); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.just-added-idx); }
+                }
+            }
+        }
+    }
+}

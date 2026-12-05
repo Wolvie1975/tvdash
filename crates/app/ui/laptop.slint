@@ -20,16 +20,20 @@ import { PsTheme } from "ps5/theme.slint";
 import { Ps5Shell } from "@shell-ps5";
 import { OrbitTheme } from "orbit/theme.slint";
 import { OrbitShell } from "@shell-orbit";
+import { FloatTheme } from "float/theme.slint";
+import { FloatShell } from "@shell-float";
 
-// The main window. Renders Classic (TvShell), Blades (V3Shell), PS5 (Ps5Shell), or Orbit (OrbitShell)
-// based on Display.dashboard-ui ("classic" | "blades" | "ps5" | "orbit").
+// The main window. Renders Classic (TvShell), Blades (V3Shell), PS5 (Ps5Shell), Orbit (OrbitShell), or Float (FloatShell)
+// based on Display.dashboard-ui ("classic" | "blades" | "ps5" | "orbit" | "float").
 export component LaptopWindow inherits Window {
     title: "tvdash";
     background: FirstRun.active ? SetupTheme.bg
+        : Display.dashboard-ui == "float" ? FloatTheme.bg
         : Display.dashboard-ui == "orbit" ? OrbitTheme.bg
         : Display.dashboard-ui == "ps5" ? PsTheme.bg
         : Display.dashboard-ui == "blades" ? V3Theme.bg : Theme.bg;
     default-font-family: FirstRun.active ? SetupTheme.font
+        : Display.dashboard-ui == "float" ? FloatTheme.font
         : Display.dashboard-ui == "orbit" ? OrbitTheme.font
         : Display.dashboard-ui == "ps5" ? PsTheme.font
         : Display.dashboard-ui == "blades" ? V3Theme.font : Theme.font;
@@ -39,10 +43,11 @@ export component LaptopWindow inherits Window {
     min-width: 800px;
     min-height: 480px;
 
-    if !FirstRun.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit": TvShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float": TvShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "blades": V3Shell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "float": FloatShell { width: root.width; height: root.height; }
     if FirstRun.active: SetupShell { width: root.width; height: root.height; }
 
     if (Dash.tv.mode == "playing" || Dash.tv.mode == "paused") && !(TvUi.video-on && TvUi.video-full): DualPlayerBar {

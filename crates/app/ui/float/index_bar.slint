@@ -1,0 +1,126 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+export struct FloatIndexItem {
+    label: string,
+    sub: string,
+    muted: bool,
+    dot: bool,
+}
+
+// One UI fast-scroll index bar (§1.4): 58 x 830 frost capsule at right 110, top 130.
+// Current item in accent 800; 104 px teardrop bubble pops out left at current item's height.
+export component FloatIndexBar inherits Rectangle {
+    in property <[FloatIndexItem]> items;
+    in property <int> current: 0;
+    in property <string> bubble-kicker;
+    in property <string> bubble-text;
+    in property <bool> focused: false;
+    callback selected(int);
+    callback hovered(int);
+
+    property <int> n: Math.max(1, items.length);
+    property <length> bar-h: 830px * TvUi.u;
+    property <length> step: (bar-h - 32px * TvUi.u) / n;
+    property <length> bubble-y: Math.clamp(16px * TvUi.u + current * step + step / 2 - 52px * TvUi.u, 0px, bar-h - 104px * TvUi.u);
+
+    x: 1920px * TvUi.u - 110px * TvUi.u - 58px * TvUi.u;
+    y: 130px * TvUi.u;
+    width: 58px * TvUi.u;
+    height: bar-h;
+    background: transparent;
+
+    if focused: Rectangle {
+        x: -9px * TvUi.u;
+        y: -9px * TvUi.u;
+        width: parent.width + 18px * TvUi.u;
+        height: parent.height + 18px * TvUi.u;
+        border-radius: self.width / 2;
+        border-width: 4px * TvUi.u;
+        border-color: FloatTheme.text;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: 29px * TvUi.u;
+        background: FloatTheme.frost;
+        border-width: 1px;
+        border-color: FloatTheme.frost-border;
+    }
+
+    // 104 px pop-out bubble to the left (not a focus ring)
+    if items.length > 0 && bubble-text != "": Rectangle {
+        x: -124px * TvUi.u;
+        y: root.bubble-y;
+        width: 104px * TvUi.u;
+        height: 104px * TvUi.u;
+        border-radius: 52px * TvUi.u;
+        background: FloatTheme.accent;
+        drop-shadow-blur: 30px * TvUi.u;
+        drop-shadow-offset-y: 10px * TvUi.u;
+        drop-shadow-color: #00000088;
+
+        VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            alignment: center;
+            spacing: 0px;
+
+            if bubble-kicker != "": Text {
+                text: bubble-kicker;
+                font-family: FloatTheme.font;
+                font-size: 11px * TvUi.u;
+                font-weight: 800;
+                letter-spacing: 1.5px * TvUi.u;
+                color: FloatTheme.on-accent;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: bubble-text;
+                font-family: FloatTheme.font;
+                font-size: bubble-kicker != "" ? 36px * TvUi.u : 32px * TvUi.u;
+                font-weight: 800;
+                color: FloatTheme.on-accent;
+                horizontal-alignment: center;
+            }
+        }
+    }
+
+    for item[i] in items: Rectangle {
+        x: 0;
+        y: 16px * TvUi.u + i * root.step;
+        width: parent.width;
+        height: root.step;
+        background: transparent;
+
+        Text {
+            text: item.label;
+            font-family: FloatTheme.font;
+            font-size: items.length > 20 ? 15px * TvUi.u : 18px * TvUi.u;
+            font-weight: i == root.current ? 800 : 600;
+            color: i == root.current ? FloatTheme.accent
+                : item.muted ? FloatTheme.hint
+                : FloatTheme.sub;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        if item.dot: Rectangle {
+            x: parent.width - 14px * TvUi.u;
+            y: (parent.height - 6px * TvUi.u) / 2;
+            width: 6px * TvUi.u;
+            height: 6px * TvUi.u;
+            border-radius: 3px * TvUi.u;
+            background: FloatTheme.live;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.selected(i); }
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.move { root.hovered(i); }
+            }
+        }
+    }
+}

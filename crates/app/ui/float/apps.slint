@@ -1,0 +1,240 @@
+import { AppsPage, Dash, HomeState, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatPill } from "pill.slint";
+import { FloatPanel } from "panel.slint";
+import { FloatRow } from "row.slint";
+
+// Float Apps page (§4 · List panel):
+// Left: radial glow in focused app's brand colour, 260 px brand circle, 104 px app name, Open + hint pill.
+// Right: FloatPanel with A–Z list of every app.
+export component FloatApps inherits Rectangle {
+    property <int> n: AppsPage.apps.length;
+    property <int> sel: (!TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < n) ? TvUi.focused-tile : 0;
+    property <bool> has-sel: n > 0;
+
+    width: 100%;
+    height: 100%;
+    background: FloatTheme.bg;
+
+    // Radial glow in focused app's brand colour
+    if has-sel: Rectangle {
+        x: 0;
+        y: 0;
+        width: 1200px * TvUi.u;
+        height: 1080px * TvUi.u;
+        background: @radial-gradient(circle, AppsPage.apps[root.sel].color.with-alpha(0.55) 0%, #24272E00 70%);
+    }
+
+    Text {
+        x: 110px * TvUi.u;
+        y: 60px * TvUi.u;
+        text: "APPS · " + n;
+        font-family: FloatTheme.font;
+        font-size: 16px * TvUi.u;
+        font-weight: 700;
+        letter-spacing: 2.5px * TvUi.u;
+        color: FloatTheme.muted;
+    }
+
+    Text {
+        x: 110px * TvUi.u;
+        y: 120px * TvUi.u;
+        width: 1040px * TvUi.u;
+        text: Dash.clock-hh + ":" + Dash.clock-mm + (Dash.clock-ampm != "" ? " " + Dash.clock-ampm : "") + (Dash.weather-on ? " · " + Dash.weather-temp : "");
+        font-family: FloatTheme.font;
+        font-size: 22px * TvUi.u;
+        color: FloatTheme.sub;
+        horizontal-alignment: center;
+    }
+
+    if has-sel: VerticalLayout {
+        x: 110px * TvUi.u;
+        y: 200px * TvUi.u;
+        width: 1040px * TvUi.u;
+        spacing: 20px * TvUi.u;
+        alignment: start;
+
+        // 260 px brand circle
+        Rectangle {
+            x: (parent.width - 260px * TvUi.u) / 2;
+            width: 260px * TvUi.u;
+            height: 260px * TvUi.u;
+            border-radius: 130px * TvUi.u;
+            background: AppsPage.apps[root.sel].color;
+            drop-shadow-blur: 60px * TvUi.u;
+            drop-shadow-offset-y: 20px * TvUi.u;
+            drop-shadow-color: #00000088;
+            clip: true;
+
+            if AppsPage.apps[root.sel].has-logo: Image {
+                width: parent.width * 0.68;
+                height: parent.height * 0.60;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                source: AppsPage.apps[root.sel].logo;
+                image-fit: contain;
+            }
+            if !AppsPage.apps[root.sel].has-logo: Text {
+                text: AppsPage.apps[root.sel].name;
+                font-family: FloatTheme.font;
+                font-size: 36px * TvUi.u;
+                font-weight: 800;
+                color: AppsPage.apps[root.sel].text-color;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+
+        Text {
+            text: AppsPage.apps[root.sel].name;
+            font-family: FloatTheme.font;
+            font-size: 104px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: -2.5px * TvUi.u;
+            color: FloatTheme.text;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+
+        Text {
+            text: (AppsPage.has-last-app && AppsPage.last-app-id == AppsPage.apps[root.sel].id ? "Last opened · " : "") + "opens full screen in Brave";
+            font-family: FloatTheme.font;
+            font-size: 20px * TvUi.u;
+            color: FloatTheme.sub;
+            horizontal-alignment: center;
+        }
+
+        HorizontalLayout {
+            alignment: center;
+            spacing: 14px * TvUi.u;
+
+            FloatPill {
+                label: "Open";
+                primary: true;
+                plays: true;
+                pill-height: 56px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.n;
+                hovered => { TvUi.tile-hovered(root.n); }
+                activated => { HomeState.launch-app(AppsPage.apps[root.sel].id); }
+            }
+
+            Rectangle {
+                width: hint-lbl.preferred-width + 36px * TvUi.u;
+                height: 56px * TvUi.u;
+                border-radius: 28px * TvUi.u;
+                background: FloatTheme.frost;
+                border-width: 1px;
+                border-color: FloatTheme.frost-border;
+
+                hint-lbl := Text {
+                    text: "Close with the Back to tvdash pill or F12";
+                    font-family: FloatTheme.font;
+                    font-size: 16px * TvUi.u;
+                    color: FloatTheme.sub;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+
+    // Right panel: A–Z list
+    fp := FloatPanel {
+        has-backdrop: false;
+        pad: 24px * TvUi.u;
+
+        HorizontalLayout {
+            x: 8px * TvUi.u;
+            y: 0;
+            width: fp.inner-w - 16px * TvUi.u;
+            height: 36px * TvUi.u;
+
+            Text {
+                text: "A–Z";
+                font-family: FloatTheme.font;
+                font-size: 15px * TvUi.u;
+                font-weight: 700;
+                letter-spacing: 2px * TvUi.u;
+                color: FloatTheme.muted;
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Text {
+                text: "↑ ↓ · OK opens";
+                font-family: FloatTheme.font;
+                font-size: 14px * TvUi.u;
+                color: FloatTheme.hint;
+                vertical-alignment: center;
+            }
+        }
+
+        for app[i] in AppsPage.apps: FloatRow {
+            visible: i < 12;
+            x: 0;
+            y: (48px + i * 66px) * TvUi.u;
+            width: fp.inner-w;
+            row-height: 60px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == i;
+            hovered => { TvUi.tile-hovered(i); }
+            activated => { HomeState.launch-app(app.id); }
+
+            Rectangle {
+                x: 8px * TvUi.u;
+                y: 7px * TvUi.u;
+                width: 46px * TvUi.u;
+                height: 46px * TvUi.u;
+                border-radius: 23px * TvUi.u;
+                background: app.color;
+                clip: true;
+
+                if app.has-logo: Image {
+                    width: parent.width * 0.68;
+                    height: parent.height * 0.60;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    source: app.logo;
+                    image-fit: contain;
+                }
+                if !app.has-logo: Text {
+                    text: app.name;
+                    font-family: FloatTheme.font;
+                    font-size: 10px * TvUi.u;
+                    font-weight: 800;
+                    color: app.text-color;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                x: 68px * TvUi.u;
+                y: 0;
+                width: parent.width - 210px * TvUi.u;
+                height: parent.height;
+                text: app.name;
+                font-family: FloatTheme.font;
+                font-size: 18px * TvUi.u;
+                font-weight: 700;
+                color: parent.active-focus ? FloatTheme.on-accent : FloatTheme.text;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            Text {
+                x: parent.width - 144px * TvUi.u;
+                y: 0;
+                width: 124px * TvUi.u;
+                height: parent.height;
+                text: (AppsPage.has-last-app && AppsPage.last-app-id == app.id) ? "Recent" : "Open ›";
+                font-family: FloatTheme.font;
+                font-size: 14px * TvUi.u;
+                color: parent.active-focus ? FloatTheme.on-accent : FloatTheme.muted;
+                opacity: parent.active-focus ? 0.8 : 1.0;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+}

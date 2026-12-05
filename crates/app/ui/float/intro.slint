@@ -1,0 +1,137 @@
+import { TvUi } from "../state.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
+import { FloatTheme } from "theme.slint";
+import { Icon } from "../icons.slint";
+
+// Float Startup Intro (§10: Startup · Now Bar -> nav):
+// 420x96 nowbar capsule at screen centre -> loading bar -> grow/move to bottom nav (930x68 frost) -> fade out.
+export component FloatIntroLayer inherits Rectangle {
+    property <bool> is-idle: Intro.stage == IntroStage.idle;
+    property <bool> is-logo: Intro.stage == IntroStage.logo;
+    property <bool> is-hold: Intro.stage == IntroStage.hold;
+    property <bool> is-reveal: Intro.stage == IntroStage.reveal;
+    property <bool> is-done: Intro.stage == IntroStage.done;
+
+    width: 100%;
+    height: 100%;
+    visible: !is-done;
+
+    // Solid bg during logo/hold; fades out during reveal
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: FloatTheme.bg;
+        opacity: (is-idle || is-logo || is-hold) ? 1.0 : 0.0;
+        animate opacity {
+            duration: Intro.instant ? 0ms : 1200ms;
+            delay: Intro.instant ? 0ms : 400ms;
+            easing: ease-out;
+        }
+    }
+
+    // Morphing capsule: 420x96 centre (nowbar) -> 930x68 bottom nav (frost)
+    capsule := Rectangle {
+        x: (is-reveal ? 495px : 750px) * TvUi.u;
+        y: (is-reveal ? 979px : 492px) * TvUi.u;
+        width: (is-reveal ? 930px : 420px) * TvUi.u;
+        height: (is-reveal ? 68px : 96px) * TvUi.u;
+        border-radius: (is-reveal ? 34px : 48px) * TvUi.u;
+        background: is-reveal ? FloatTheme.frost : FloatTheme.nowbar;
+        border-width: 1px;
+        border-color: is-reveal ? FloatTheme.frost-border : FloatTheme.nowbar-border;
+        opacity: is-idle ? 0.0
+            : is-hold ? 0.85
+            : is-reveal ? 0.0
+            : 1.0;
+
+        animate x, y, width, height, border-radius, background {
+            duration: Intro.instant ? 0ms : 1400ms;
+            easing: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        animate opacity {
+            duration: Intro.instant ? 0ms : is-reveal ? 400ms : 650ms;
+            delay: Intro.instant ? 0ms : is-reveal ? 1300ms : 0ms;
+            easing: ease-out;
+        }
+
+        // Capsule inner contents (fade out at reveal)
+        HorizontalLayout {
+            x: 10px * TvUi.u;
+            y: 10px * TvUi.u;
+            width: 400px * TvUi.u;
+            height: 76px * TvUi.u;
+            spacing: 18px * TvUi.u;
+            opacity: (is-logo || is-hold) ? 1.0 : 0.0;
+            animate opacity {
+                duration: Intro.instant ? 0ms : 300ms;
+                easing: ease-out;
+            }
+
+            // 76px accent play circle
+            Rectangle {
+                width: 76px * TvUi.u;
+                height: 76px * TvUi.u;
+                border-radius: 38px * TvUi.u;
+                background: FloatTheme.accent;
+
+                Icon {
+                    name: "play";
+                    size: 28px * TvUi.u;
+                    tint: FloatTheme.on-accent;
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 4px * TvUi.u;
+
+                HorizontalLayout {
+                    spacing: 10px * TvUi.u;
+                    Text {
+                        text: "tvdash";
+                        font-family: FloatTheme.font;
+                        font-size: 30px * TvUi.u;
+                        font-weight: 700;
+                        color: FloatTheme.text;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: "FLOAT";
+                        font-family: FloatTheme.font;
+                        font-size: 14px * TvUi.u;
+                        font-weight: 700;
+                        letter-spacing: 5px * TvUi.u;
+                        color: FloatTheme.accent;
+                        vertical-alignment: center;
+                    }
+                }
+
+                // 6px loading bar
+                Rectangle {
+                    width: 260px * TvUi.u;
+                    height: 6px * TvUi.u;
+                    border-radius: 3px * TvUi.u;
+                    background: #FFFFFF1F;
+                    clip: true;
+
+                    Rectangle {
+                        x: 0;
+                        y: 0;
+                        height: parent.height;
+                        width: is-idle ? 0px
+                            : is-hold ? parent.width * 0.9
+                            : parent.width;
+                        border-radius: 3px * TvUi.u;
+                        background: FloatTheme.accent;
+                        animate width {
+                            duration: Intro.instant ? 0ms : is-hold ? 1750ms : 400ms;
+                            delay: Intro.instant ? 0ms : is-logo ? 800ms : 0ms;
+                            easing: ease-out;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

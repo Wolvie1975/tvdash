@@ -1,0 +1,300 @@
+import { ShowPageState, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatPill } from "pill.slint";
+import { FloatProgress } from "progress.slint";
+import { FloatIndexBar, FloatIndexItem } from "index_bar.slint";
+
+// Float Show page (§6.4 · Season index):
+// ‹ Library back pill, hero (kicker, title 72, show watched bar, 2-line summary, action pills),
+// 4-across episode cards (366x206) scrolling ↑ ↓, right FloatIndexBar for seasons.
+export component FloatShow inherits Rectangle {
+    property <int> btn-n: 2 + (ShowPageState.has-trailer ? 1 : 0);
+    property <int> ep-base: 1 + btn-n; // 0 = back, 1.. = hero buttons, ep-base.. = episodes
+    property <int> ep-n: ShowPageState.episodes.length;
+    property <int> cur-season-idx: 0;
+
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    // Back pill
+    FloatPill {
+        x: 110px * TvUi.u;
+        y: 48px * TvUi.u;
+        label: "‹ Library";
+        pill-height: 48px * TvUi.u;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+        hovered => { TvUi.tile-hovered(0); }
+        activated => { TvUi.back-clicked(); }
+    }
+
+    // Hero (x 110, y 124, w 1300)
+    VerticalLayout {
+        x: 110px * TvUi.u;
+        y: 124px * TvUi.u;
+        width: 1300px * TvUi.u;
+        spacing: 12px * TvUi.u;
+        alignment: start;
+
+        Text {
+            text: "TV SERIES" + (ShowPageState.meta != "" ? " · " + ShowPageState.meta.to-uppercase() : "");
+            font-family: FloatTheme.font;
+            font-size: 15px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: 2px * TvUi.u;
+            color: FloatTheme.accent;
+            overflow: elide;
+        }
+
+        Text {
+            text: ShowPageState.title;
+            font-family: FloatTheme.font;
+            font-size: 72px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: -2px * TvUi.u;
+            color: FloatTheme.text;
+            overflow: elide;
+        }
+
+        if ShowPageState.season-summary-line != "": HorizontalLayout {
+            spacing: 16px * TvUi.u;
+            alignment: start;
+
+            Text {
+                text: ShowPageState.season-summary-line;
+                font-family: FloatTheme.font;
+                font-size: 16px * TvUi.u;
+                font-weight: 600;
+                color: FloatTheme.sub;
+                vertical-alignment: center;
+            }
+            if ShowPageState.up-next-progress > 0.0: FloatProgress {
+                width: 300px * TvUi.u;
+                progress: ShowPageState.up-next-progress;
+            }
+        }
+
+        Text {
+            text: ShowPageState.summary;
+            font-family: FloatTheme.font;
+            font-size: 18px * TvUi.u;
+            color: FloatTheme.sub;
+            wrap: word-wrap;
+            height: 54px * TvUi.u;
+            overflow: elide;
+        }
+
+        HorizontalLayout {
+            height: 56px * TvUi.u;
+            spacing: 12px * TvUi.u;
+            alignment: start;
+
+            FloatPill {
+                label: ShowPageState.up-next != "" ? ShowPageState.up-next : "Play";
+                primary: true;
+                plays: true;
+                pill-height: 54px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+                hovered => { TvUi.tile-hovered(1); }
+                activated => {
+                    if ShowPageState.up-next-key != "" {
+                        ShowPageState.play-episode(ShowPageState.up-next-key, ShowPageState.can-resume);
+                    }
+                }
+            }
+
+            FloatPill {
+                label: "From start";
+                pill-height: 54px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
+                hovered => { TvUi.tile-hovered(2); }
+                activated => { ShowPageState.play-from-start(); }
+            }
+
+            if ShowPageState.has-trailer || ShowPageState.extras-count > 0: FloatPill {
+                label: "Trailers & extras";
+                pill-height: 54px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
+                hovered => { TvUi.tile-hovered(3); }
+                activated => { ShowPageState.select-season("extras"); }
+            }
+        }
+    }
+
+    // Season header (x 110, y 448)
+    HorizontalLayout {
+        x: 110px * TvUi.u;
+        y: 448px * TvUi.u;
+        height: 40px * TvUi.u;
+        spacing: 16px * TvUi.u;
+        alignment: start;
+
+        Text {
+            text: ShowPageState.season.name != "" ? ShowPageState.season.name : "Episodes";
+            font-family: FloatTheme.font;
+            font-size: 32px * TvUi.u;
+            font-weight: 700;
+            color: FloatTheme.text;
+            vertical-alignment: center;
+        }
+        Text {
+            text: ep-n + " episodes · ↑ ↓ rows · → seasons";
+            font-family: FloatTheme.font;
+            font-size: 16px * TvUi.u;
+            color: FloatTheme.muted;
+            vertical-alignment: center;
+        }
+    }
+
+    // 4-across episode cards (366 x 206, gap 32 / 22)
+    Rectangle {
+        x: 100px * TvUi.u;
+        y: 492px * TvUi.u;
+        width: 1600px * TvUi.u;
+        height: 468px * TvUi.u;
+        clip: true;
+
+        for ep[i] in ShowPageState.episodes: Rectangle {
+            property <int> g-col: Math.mod(i, 4);
+            property <int> g-row: Math.floor(i / 4);
+            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.ep-base + i) || ep-ta.has-hover;
+
+            x: (10px + g-col * 398px) * TvUi.u;
+            y: (12px + g-row * 264px) * TvUi.u - TvUi.show-scroll * TvUi.u;
+            width: 366px * TvUi.u;
+            height: 244px * TvUi.u;
+            background: transparent;
+
+            if is-foc: Rectangle {
+                x: -9px * TvUi.u;
+                y: -9px * TvUi.u;
+                width: 384px * TvUi.u;
+                height: 224px * TvUi.u;
+                border-radius: 35px * TvUi.u;
+                border-width: 4px * TvUi.u;
+                border-color: FloatTheme.text;
+                drop-shadow-blur: 50px * TvUi.u;
+                drop-shadow-offset-y: 20px * TvUi.u;
+                drop-shadow-color: #000000AA;
+            }
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 366px * TvUi.u;
+                height: 206px * TvUi.u;
+                border-radius: 26px * TvUi.u;
+                background: FloatTheme.card;
+                border-width: 1px;
+                border-color: FloatTheme.card-border;
+                clip: true;
+
+                if ep.has-thumb: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: ep.thumb;
+                    image-fit: cover;
+                }
+
+                if ep.watched: Rectangle {
+                    x: parent.width - 44px * TvUi.u;
+                    y: 12px * TvUi.u;
+                    width: 32px * TvUi.u;
+                    height: 32px * TvUi.u;
+                    border-radius: 16px * TvUi.u;
+                    background: FloatTheme.accent;
+
+                    Text {
+                        text: "✓";
+                        font-family: FloatTheme.font;
+                        font-size: 16px * TvUi.u;
+                        font-weight: 800;
+                        color: FloatTheme.on-accent;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+
+                if !ep.watched && ep.progress > 0.0: Rectangle {
+                    x: 16px * TvUi.u;
+                    y: parent.height - 15px * TvUi.u;
+                    width: parent.width - 32px * TvUi.u;
+                    height: 5px * TvUi.u;
+                    border-radius: 2.5px * TvUi.u;
+                    background: FloatTheme.track;
+
+                    Rectangle {
+                        width: parent.width * Math.clamp(ep.progress, 0.0, 1.0);
+                        height: parent.height;
+                        border-radius: 2.5px * TvUi.u;
+                        background: FloatTheme.accent;
+                    }
+                }
+            }
+
+            Text {
+                x: 4px * TvUi.u;
+                y: 218px * TvUi.u;
+                width: 358px * TvUi.u;
+                text: ep.num + "  " + ep.title;
+                font-family: FloatTheme.font;
+                font-size: 16px * TvUi.u;
+                font-weight: 700;
+                color: FloatTheme.text;
+                overflow: elide;
+            }
+
+            ep-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { ShowPageState.play-episode(ep.rating-key, !ep.watched && ep.progress > 0.0); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.ep-base + i); }
+                }
+            }
+        }
+    }
+
+    // Right Season Index Bar (real seasons only; Trailers & extras has its own pill)
+    if ShowPageState.seasons.length > (ShowPageState.extras-count > 0 ? 1 : 0): Rectangle {
+        x: 1920px * TvUi.u - 110px * TvUi.u - 58px * TvUi.u;
+        y: 130px * TvUi.u;
+        width: 58px * TvUi.u;
+        height: 830px * TvUi.u;
+        background: transparent;
+
+        property <int> real-count: Math.max(1, ShowPageState.seasons.length - (ShowPageState.extras-count > 0 ? 1 : 0));
+        property <length> step: (830px * TvUi.u - 32px * TvUi.u) / real-count;
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: 29px * TvUi.u;
+            background: FloatTheme.frost;
+            border-width: 1px;
+            border-color: FloatTheme.frost-border;
+        }
+
+        for s[i] in ShowPageState.seasons: Rectangle {
+            visible: s.index >= 0;
+            property <bool> is-cur: s.rating-key == ShowPageState.selected-season || s.title == ShowPageState.selected-season;
+            x: 0;
+            y: 16px * TvUi.u + i * parent.step;
+            width: parent.width;
+            height: s.index >= 0 ? parent.step : 0px;
+
+            if s.index >= 0: Text {
+                text: s.index == 0 ? "SP" : "" + s.index;
+                font-family: FloatTheme.font;
+                font-size: 18px * TvUi.u;
+                font-weight: is-cur ? 800 : 600;
+                color: is-cur ? FloatTheme.accent : FloatTheme.sub;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            if s.index >= 0: TouchArea {
+                mouse-cursor: pointer;
+                clicked => { ShowPageState.select-season(s.rating-key); }
+            }
+        }
+    }
+}

@@ -1,0 +1,1065 @@
+import { Accounts, ClockFace, Dash, Diagnostics, Display, FirstRun, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Theme, UiTheme } from "../theme.slint";
+import { Intro } from "../shared/intro.slint";
+import { FloatTheme } from "theme.slint";
+import { Icon } from "../icons.slint";
+import { FloatPanel } from "panel.slint";
+import { FloatPill } from "pill.slint";
+import { FloatRow } from "row.slint";
+import { FloatQuitDialog } from "quit_dialog.slint";
+
+// Toggle switch (76 x 42, accent on) for Float Settings (§9)
+component FloatToggle inherits Rectangle {
+    in property <bool> checked: false;
+    in property <bool> focused: false;
+    callback toggled();
+
+    width: 76px * TvUi.u;
+    height: 42px * TvUi.u;
+    border-radius: 21px * TvUi.u;
+    background: checked ? FloatTheme.accent : #FFFFFF1F;
+    border-width: 1px;
+    border-color: focused ? FloatTheme.text : #FFFFFF2E;
+    animate background { duration: 140ms; }
+
+    Rectangle {
+        x: checked ? 38px * TvUi.u : 4px * TvUi.u;
+        y: 4px * TvUi.u;
+        width: 34px * TvUi.u;
+        height: 34px * TvUi.u;
+        border-radius: 17px * TvUi.u;
+        background: checked ? FloatTheme.on-accent : FloatTheme.text;
+        animate x { duration: 140ms; easing: ease-out; }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+// Float Settings (§9):
+// Left FloatPanel (x 110, y 50, 500 x 880, radius 48): 7 coloured 54px icons + Quit tvdash
+// Right content (x 660, y 60, w 1150): section title 48/700 + grouped frost cards (radius 40)
+export component FloatSettings inherits Rectangle {
+    in property <bool> has-backdrop: false;
+    in-out property <bool> quit-dialog-open: false;
+
+    // ── Left Section Pane ──────────────────────────────────────────────
+    sp := FloatPanel {
+        x: 110px * TvUi.u;
+        y: 50px * TvUi.u;
+        width: 500px * TvUi.u;
+        height: 880px * TvUi.u;
+        has-backdrop: root.has-backdrop;
+        pad: 24px * TvUi.u;
+
+        VerticalLayout {
+            width: sp.inner-w;
+            height: sp.inner-h;
+            alignment: start;
+            spacing: 8px * TvUi.u;
+
+            Text {
+                text: "Settings";
+                font-family: FloatTheme.font;
+                font-size: 40px * TvUi.u;
+                font-weight: 700;
+                color: FloatTheme.text;
+            }
+
+            Rectangle { height: 6px * TvUi.u; background: transparent; }
+
+            for item in [
+                { id: "display", icon: "tv", name: "Display", col: #3E7BFA },
+                { id: "accounts", icon: "user", name: "Accounts", col: #2FA36B },
+                { id: "sites", icon: "grid", name: "Sites", col: #E0822F },
+                { id: "sports", icon: "target", name: "Sports", col: #D9483B },
+                { id: "server", icon: "server", name: "Server", col: #7A5AD9 },
+                { id: "diagnostics", icon: "gear", name: "Diagnostics", col: #22999B },
+                { id: "changelog", icon: "sparkle", name: "What's new", col: #6B7280 },
+            ]: sec-row := Rectangle {
+                property <bool> is-sel: TvUi.settings-tab == item.id || (item.id == "display" && TvUi.settings-tab == "");
+                property <bool> is-foc: self.is-sel || sec-ta.has-hover;
+                height: 76px * TvUi.u;
+                border-radius: 38px * TvUi.u;
+                background: self.is-sel ? FloatTheme.accent
+                    : sec-ta.has-hover ? #FFFFFF18
+                    : transparent;
+                border-width: self.is-sel ? 3px * TvUi.u : 0px;
+                border-color: FloatTheme.text;
+
+                Rectangle {
+                    x: 11px * TvUi.u;
+                    y: 11px * TvUi.u;
+                    width: 54px * TvUi.u;
+                    height: 54px * TvUi.u;
+                    border-radius: 27px * TvUi.u;
+                    background: sec-row.is-sel ? FloatTheme.on-accent : item.col;
+
+                    Icon {
+                        name: item.icon;
+                        size: 24px * TvUi.u;
+                        line: 1.8px * TvUi.u;
+                        tint: FloatTheme.text;
+                    }
+                }
+
+                Text {
+                    x: 80px * TvUi.u;
+                    height: parent.height;
+                    text: item.name;
+                    font-family: FloatTheme.font;
+                    font-size: 20px * TvUi.u;
+                    font-weight: sec-row.is-sel ? 700 : 600;
+                    color: sec-row.is-sel ? FloatTheme.on-accent : FloatTheme.text;
+                    vertical-alignment: center;
+                }
+
+                sec-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        TvUi.settings-tab = item.id;
+                        if item.id == "server" { Server.open(); }
+                        if item.id == "sports" { SportsAlertsSettings.refresh-follows(); }
+                    }
+                }
+            }
+
+            Rectangle { height: 4px * TvUi.u; background: transparent; }
+            Rectangle { height: 1px; background: #FFFFFF12; }
+            Rectangle { height: 4px * TvUi.u; background: transparent; }
+
+            // Quit tvdash row (§9)
+            q-row := Rectangle {
+                property <bool> is-foc: q-ta.has-hover;
+                height: 80px * TvUi.u;
+                border-radius: 40px * TvUi.u;
+                background: self.is-foc ? #FF6B6B28 : #FF6B6B14;
+                border-width: self.is-foc ? 2px * TvUi.u : 0px;
+                border-color: #FF8A8A;
+
+                Rectangle {
+                    x: 11px * TvUi.u;
+                    y: 13px * TvUi.u;
+                    width: 54px * TvUi.u;
+                    height: 54px * TvUi.u;
+                    border-radius: 27px * TvUi.u;
+                    background: #3A1418;
+                    border-width: 2px * TvUi.u;
+                    border-color: #FF6B6B66;
+
+                    Icon {
+                        name: "power";
+                        size: 24px * TvUi.u;
+                        line: 2px * TvUi.u;
+                        tint: #FF8A8A;
+                    }
+                }
+
+                VerticalLayout {
+                    x: 80px * TvUi.u;
+                    width: parent.width - 96px * TvUi.u;
+                    height: parent.height;
+                    alignment: center;
+                    spacing: 2px * TvUi.u;
+
+                    Text {
+                        text: "Quit tvdash";
+                        font-family: FloatTheme.font;
+                        font-size: 19px * TvUi.u;
+                        font-weight: 700;
+                        color: #FF8A8A;
+                    }
+                    Text {
+                        text: "Stops playback · closes Brave · asks first";
+                        font-family: FloatTheme.font;
+                        font-size: 13px * TvUi.u;
+                        color: FloatTheme.muted;
+                        overflow: elide;
+                    }
+                }
+
+                q-ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.quit-dialog-open = true; }
+                }
+            }
+        }
+    }
+
+    // ── Right Content Pane ─────────────────────────────────────────────
+    Flickable {
+        x: 660px * TvUi.u;
+        y: 60px * TvUi.u;
+        width: 1150px * TvUi.u;
+        height: 900px * TvUi.u;
+        content-width: self.width;
+        content-height: content-col.preferred-height + 40px * TvUi.u;
+
+        content-col := VerticalLayout {
+            x: 12px * TvUi.u;
+            width: parent.width - 24px * TvUi.u;
+            alignment: start;
+            spacing: 20px * TvUi.u;
+
+            // ── Display (§9.1) ─────────────────────────────────────────
+            if TvUi.settings-tab == "display" || TvUi.settings-tab == "": VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 18px * TvUi.u;
+
+                Text {
+                    text: "Display";
+                    font-family: FloatTheme.font;
+                    font-size: 48px * TvUi.u;
+                    font-weight: 700;
+                    color: FloatTheme.text;
+                }
+
+                // Dashboard UI preview cards (§9.1)
+                Rectangle {
+                    width: parent.width;
+                    height: dui-col.preferred-height + 40px * TvUi.u;
+                    border-radius: 40px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: 1px;
+                    border-color: FloatTheme.frost-border;
+
+                    dui-col := VerticalLayout {
+                        x: 28px * TvUi.u;
+                        y: 20px * TvUi.u;
+                        width: parent.width - 56px * TvUi.u;
+                        alignment: start;
+                        spacing: 14px * TvUi.u;
+
+                        HorizontalLayout {
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "Dashboard UI";
+                                font-family: FloatTheme.font;
+                                font-size: 19px * TvUi.u;
+                                font-weight: 700;
+                                color: FloatTheme.text;
+                            }
+                            Text {
+                                text: Display.dashboard-ui-label;
+                                font-family: FloatTheme.font;
+                                font-size: 16px * TvUi.u;
+                                font-weight: 600;
+                                color: FloatTheme.accent;
+                            }
+                        }
+
+                        HorizontalLayout {
+                            height: 140px * TvUi.u;
+                            spacing: 14px * TvUi.u;
+                            for choice in Display.dashboard-choices: prev := Rectangle {
+                                property <bool> is-sel: choice.id == Display.dashboard-ui;
+                                property <bool> is-foc: prev-ta.has-hover;
+                                horizontal-stretch: 1;
+                                height: 140px * TvUi.u;
+                                border-radius: 26px * TvUi.u;
+                                background: choice.id == "float" ? #2B3448
+                                    : choice.id == "orbit" ? #242A36
+                                    : choice.id == "ps5" ? #12151E
+                                    : #1A1D24;
+                                border-width: self.is-sel ? 3px * TvUi.u : self.is-foc ? 2px * TvUi.u : 1px;
+                                border-color: self.is-sel ? FloatTheme.accent : self.is-foc ? FloatTheme.text : #FFFFFF24;
+
+                                VerticalLayout {
+                                    x: 18px * TvUi.u;
+                                    y: 18px * TvUi.u;
+                                    width: parent.width - 36px * TvUi.u;
+                                    spacing: 6px * TvUi.u;
+
+                                    HorizontalLayout {
+                                        Text {
+                                            horizontal-stretch: 1;
+                                            text: choice.name;
+                                            font-family: FloatTheme.font;
+                                            font-size: 20px * TvUi.u;
+                                            font-weight: 700;
+                                            color: FloatTheme.text;
+                                        }
+                                        if prev.is-sel: Text {
+                                            text: "✓";
+                                            font-family: FloatTheme.font;
+                                            font-size: 18px * TvUi.u;
+                                            font-weight: 800;
+                                            color: FloatTheme.accent;
+                                        }
+                                    }
+                                    Text {
+                                        text: choice.sub;
+                                        font-family: FloatTheme.font;
+                                        font-size: 13px * TvUi.u;
+                                        color: FloatTheme.sub;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                prev-ta := TouchArea {
+                                    mouse-cursor: pointer;
+                                    clicked => { Display.set-dashboard-ui(choice.id); }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Grouped frost card 1: Theme, Time, Weather, Clock face
+                Rectangle {
+                    width: parent.width;
+                    height: grp1-col.preferred-height;
+                    border-radius: 40px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: 1px;
+                    border-color: FloatTheme.frost-border;
+                    clip: true;
+
+                    grp1-col := VerticalLayout {
+                        width: parent.width;
+                        spacing: 0px;
+
+                        // Theme
+                        r-theme := Rectangle {
+                            height: 78px * TvUi.u;
+                            background: r-theme-ta.has-hover ? #FFFFFF10 : transparent;
+                            r-theme-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    Dash.set-theme(
+                                        Theme.mode == UiTheme.dark ? UiTheme.aubergine
+                                        : Theme.mode == UiTheme.aubergine ? UiTheme.ku
+                                        : Theme.mode == UiTheme.ku ? UiTheme.stone
+                                        : Theme.mode == UiTheme.stone ? UiTheme.mist
+                                        : UiTheme.dark
+                                    );
+                                }
+                            }
+                            VerticalLayout {
+                                x: 28px * TvUi.u;
+                                height: parent.height;
+                                alignment: center;
+                                spacing: 2px * TvUi.u;
+                                Text { text: "Theme"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                                Text { text: "Accent colour in Float"; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.muted; }
+                            }
+                            Text {
+                                x: parent.width - self.preferred-width - 28px * TvUi.u;
+                                height: parent.height;
+                                text: (Theme.mode == UiTheme.dark ? "Espresso" : Theme.mode == UiTheme.aubergine ? "Aubergine" : Theme.mode == UiTheme.ku ? "Galaxy blue" : Theme.mode == UiTheme.stone ? "Stone" : "Mist") + " ›";
+                                font-family: FloatTheme.font;
+                                font-size: 18px * TvUi.u;
+                                font-weight: 600;
+                                color: FloatTheme.sub;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        // Time format
+                        r-time := Rectangle {
+                            height: 78px * TvUi.u;
+                            background: r-time-ta.has-hover ? #FFFFFF10 : transparent;
+                            r-time-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Display.h12 = !Display.h12; Display.changed(); }
+                            }
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Time format"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            Text {
+                                x: parent.width - self.preferred-width - 28px * TvUi.u;
+                                height: parent.height;
+                                text: (Display.h12 ? "12h" : "24h") + " ›";
+                                font-family: FloatTheme.font;
+                                font-size: 18px * TvUi.u;
+                                font-weight: 600;
+                                color: FloatTheme.sub;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        // Weather units
+                        r-wx := Rectangle {
+                            height: 78px * TvUi.u;
+                            background: r-wx-ta.has-hover ? #FFFFFF10 : transparent;
+                            r-wx-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Display.celsius = !Display.celsius; Display.changed(); }
+                            }
+                            VerticalLayout {
+                                x: 28px * TvUi.u;
+                                height: parent.height;
+                                alignment: center;
+                                spacing: 2px * TvUi.u;
+                                Text { text: "Weather"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                                Text { text: Display.location-name != "" ? Display.location-name : "Location not set"; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.muted; }
+                            }
+                            Text {
+                                x: parent.width - self.preferred-width - 28px * TvUi.u;
+                                height: parent.height;
+                                text: (Display.location-name != "" ? Display.location-name + " · " : "") + (Display.celsius ? "°C" : "°F") + " ›";
+                                font-family: FloatTheme.font;
+                                font-size: 18px * TvUi.u;
+                                font-weight: 600;
+                                color: FloatTheme.sub;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        // Screensaver clock face
+                        r-clk := Rectangle {
+                            height: 78px * TvUi.u;
+                            background: r-clk-ta.has-hover ? #FFFFFF10 : transparent;
+                            r-clk-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { ClockFace.open-picker(); }
+                            }
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Screensaver clock face"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            FloatPill {
+                                x: parent.width - self.width - 150px * TvUi.u;
+                                y: 15px * TvUi.u;
+                                pill-height: 48px * TvUi.u;
+                                label: "Preview";
+                                activated => { ClockFace.preview(); }
+                            }
+                            Text {
+                                x: parent.width - self.preferred-width - 28px * TvUi.u;
+                                height: parent.height;
+                                text: ClockFace.face-label + " ›";
+                                font-family: FloatTheme.font;
+                                font-size: 18px * TvUi.u;
+                                font-weight: 600;
+                                color: FloatTheme.sub;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                }
+
+                // Grouped frost card 2: Startup, Sports tab, Sleep warning, Layout, Clear recent
+                Rectangle {
+                    width: parent.width;
+                    height: grp2-col.preferred-height;
+                    border-radius: 40px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: 1px;
+                    border-color: FloatTheme.frost-border;
+                    clip: true;
+
+                    grp2-col := VerticalLayout {
+                        width: parent.width;
+                        spacing: 0px;
+
+                        // Startup animation
+                        Rectangle {
+                            height: 78px * TvUi.u;
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Startup animation"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            FloatToggle {
+                                x: parent.width - self.width - 166px * TvUi.u;
+                                y: 18px * TvUi.u;
+                                checked: Intro.enabled;
+                                toggled => { Intro.set-enabled(!Intro.enabled); }
+                            }
+                            FloatPill {
+                                x: parent.width - self.width - 24px * TvUi.u;
+                                y: 15px * TvUi.u;
+                                pill-height: 48px * TvUi.u;
+                                label: "Preview";
+                                activated => { Intro.preview(); }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        // Show Sports tab
+                        Rectangle {
+                            height: 78px * TvUi.u;
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Show Sports tab"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            FloatToggle {
+                                x: parent.width - self.width - 24px * TvUi.u;
+                                y: 18px * TvUi.u;
+                                checked: SportsAlertsSettings.tab-visible;
+                                toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); }
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        // Display layout
+                        r-lay := Rectangle {
+                            height: 78px * TvUi.u;
+                            background: r-lay-ta.has-hover ? #FFFFFF10 : transparent;
+                            r-lay-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { Display.set-layout-setting(Display.layout-setting == "auto" ? "dual" : Display.layout-setting == "dual" ? "tv" : "auto"); }
+                            }
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Display layout"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            Text {
+                                x: parent.width - self.preferred-width - 28px * TvUi.u;
+                                height: parent.height;
+                                text: (Display.layout-setting == "dual" ? "Dual screen" : Display.layout-setting == "tv" ? "TV only" : "Automatic") + " ›";
+                                font-family: FloatTheme.font;
+                                font-size: 18px * TvUi.u;
+                                font-weight: 600;
+                                color: FloatTheme.sub;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        // Sleep warning
+                        r-slp := Rectangle {
+                            height: 78px * TvUi.u;
+                            background: r-slp-ta.has-hover ? #FFFFFF10 : transparent;
+                            r-slp-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    SleepState.set-warn-before(
+                                        SleepState.warn-before == "30s" ? "60s"
+                                        : SleepState.warn-before == "60s" ? "2m"
+                                        : "30s"
+                                    );
+                                }
+                            }
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Sleep warning"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            Text {
+                                x: parent.width - self.preferred-width - 28px * TvUi.u;
+                                height: parent.height;
+                                text: (SleepState.warn-before == "30s" ? "30 s" : SleepState.warn-before == "2m" ? "2 min" : "60 s") + " ›";
+                                font-family: FloatTheme.font;
+                                font-size: 18px * TvUi.u;
+                                font-weight: 600;
+                                color: FloatTheme.sub;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        // Clear recent apps
+                        Rectangle {
+                            height: 78px * TvUi.u;
+                            VerticalLayout {
+                                x: 28px * TvUi.u;
+                                height: parent.height;
+                                alignment: center;
+                                spacing: 2px * TvUi.u;
+                                Text { text: "Clear recent apps"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                                Text { text: "Resets the order on Home"; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.muted; }
+                            }
+                            FloatPill {
+                                x: parent.width - self.width - 24px * TvUi.u;
+                                y: 15px * TvUi.u;
+                                pill-height: 48px * TvUi.u;
+                                label: "Clear";
+                                activated => { TvUi.clear-recent(); }
+                            }
+                        }
+
+                        if FirstRun.enabled: Rectangle { height: 1px; background: #FFFFFF12; }
+                        if FirstRun.enabled: Rectangle {
+                            height: 78px * TvUi.u;
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Run setup again"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            FloatPill {
+                                x: parent.width - self.width - 24px * TvUi.u;
+                                y: 15px * TvUi.u;
+                                pill-height: 48px * TvUi.u;
+                                label: "Start ›";
+                                activated => { Accounts.run-setup(); }
+                            }
+                        }
+                    }
+                }
+
+                // Weather location lookup card
+                Rectangle {
+                    width: parent.width;
+                    height: wl-col.preferred-height + 36px * TvUi.u;
+                    border-radius: 40px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: 1px;
+                    border-color: FloatTheme.frost-border;
+
+                    wl-col := VerticalLayout {
+                        x: 28px * TvUi.u;
+                        y: 18px * TvUi.u;
+                        width: parent.width - 56px * TvUi.u;
+                        alignment: start;
+                        spacing: 12px * TvUi.u;
+
+                        Text {
+                            text: Display.location-name != "" ? "Weather location · " + Display.location-name : "Weather location · Not set";
+                            font-family: FloatTheme.font;
+                            font-size: 19px * TvUi.u;
+                            font-weight: 700;
+                            color: FloatTheme.text;
+                        }
+
+                        HorizontalLayout {
+                            height: 48px * TvUi.u;
+                            spacing: 12px * TvUi.u;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: 48px * TvUi.u;
+                                border-radius: 24px * TvUi.u;
+                                background: #00000033;
+                                border-width: 1px;
+                                border-color: wl-input.has-focus ? FloatTheme.accent : FloatTheme.frost-border;
+                                if wl-input.text == "": Text {
+                                    x: 18px * TvUi.u;
+                                    width: parent.width - 36px * TvUi.u;
+                                    height: parent.height;
+                                    text: "Search for a city…";
+                                    font-family: FloatTheme.font;
+                                    font-size: 17px * TvUi.u;
+                                    color: FloatTheme.muted;
+                                    vertical-alignment: center;
+                                }
+                                wl-input := TextInput {
+                                    x: 18px * TvUi.u;
+                                    width: parent.width - 36px * TvUi.u;
+                                    height: parent.height;
+                                    text <=> Display.place-query;
+                                    font-family: FloatTheme.font;
+                                    font-size: 17px * TvUi.u;
+                                    color: FloatTheme.text;
+                                    vertical-alignment: center;
+                                    accepted => { Display.find-place(self.text); }
+                                }
+                            }
+                            FloatPill { label: "Search"; primary: true; pill-height: 48px * TvUi.u; activated => { Display.find-place(wl-input.text); } }
+                        }
+
+                        if Display.place-searching: Text { text: "Looking it up…"; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.accent; }
+                        if !Display.place-searching && Display.place-message != "": Text { text: Display.place-message; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.warn; overflow: elide; }
+                        for p[i] in Display.places: FloatRow { accent-focus: false;
+                            width: parent.width;
+                            row-height: 54px * TvUi.u;
+                            activated => { Display.pick-place(i); }
+                            Text { x: 20px * TvUi.u; text: p; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.text; vertical-alignment: center; overflow: elide; }
+                        }
+                    }
+                }
+            }
+
+            // ── Accounts ───────────────────────────────────────────────
+            if TvUi.settings-tab == "accounts": VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 16px * TvUi.u;
+                Text { text: "Accounts"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+
+                for acc in Accounts.accounts: FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 82px * TvUi.u;
+                    activated => {
+                        if acc.primary-id == "edit" {
+                            Accounts.edit-error = "";
+                            Accounts.editing = acc.id;
+                        } else if acc.primary-id != "" {
+                            Accounts.action(acc.id, acc.primary-id);
+                        }
+                    }
+                    HorizontalLayout {
+                        x: 28px * TvUi.u;
+                        width: parent.width - 48px * TvUi.u;
+                        height: parent.height;
+                        spacing: 12px * TvUi.u;
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 2px * TvUi.u;
+                            Text {
+                                text: acc.name + (acc.status != "" ? " · " + acc.status : "");
+                                font-family: FloatTheme.font;
+                                font-size: 19px * TvUi.u;
+                                font-weight: 700;
+                                color: FloatTheme.text;
+                                overflow: elide;
+                            }
+                            if acc.detail != "": Text {
+                                text: acc.detail;
+                                font-family: FloatTheme.font;
+                                font-size: 14px * TvUi.u;
+                                color: FloatTheme.muted;
+                                overflow: elide;
+                            }
+                        }
+                        if acc.primary != "": VerticalLayout {
+                            alignment: center;
+                            FloatPill {
+                                label: acc.primary;
+                                primary: true;
+                                pill-height: 46px * TvUi.u;
+                                activated => {
+                                    if acc.primary-id == "edit" {
+                                        Accounts.edit-error = "";
+                                        Accounts.editing = acc.id;
+                                    } else {
+                                        Accounts.action(acc.id, acc.primary-id);
+                                    }
+                                }
+                            }
+                        }
+                        if acc.secondary != "": VerticalLayout {
+                            alignment: center;
+                            FloatPill {
+                                label: acc.secondary;
+                                pill-height: 46px * TvUi.u;
+                                activated => {
+                                    if acc.secondary-id == "edit" {
+                                        Accounts.edit-error = "";
+                                        Accounts.editing = acc.id;
+                                    } else {
+                                        Accounts.action(acc.id, acc.secondary-id);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if Accounts.editing != "": Rectangle {
+                    width: parent.width;
+                    height: 118px * TvUi.u;
+                    border-radius: 32px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: 2px;
+                    border-color: FloatTheme.accent;
+
+                    VerticalLayout {
+                        padding: 18px * TvUi.u;
+                        spacing: 8px * TvUi.u;
+                        HorizontalLayout {
+                            spacing: 12px * TvUi.u;
+                            Rectangle {
+                                horizontal-stretch: 1;
+                                height: 46px * TvUi.u;
+                                border-radius: 23px * TvUi.u;
+                                background: #00000033;
+                                border-width: 1px;
+                                border-color: FloatTheme.frost-border;
+                                acc-input := TextInput {
+                                    x: 18px * TvUi.u;
+                                    width: parent.width - 36px * TvUi.u;
+                                    height: parent.height;
+                                    font-family: FloatTheme.font;
+                                    font-size: 17px * TvUi.u;
+                                    color: FloatTheme.text;
+                                    vertical-alignment: center;
+                                    accepted => { Accounts.submit(Accounts.editing, self.text); }
+                                }
+                            }
+                            FloatPill { label: "Save"; primary: true; pill-height: 46px * TvUi.u; activated => { Accounts.submit(Accounts.editing, acc-input.text); } }
+                            FloatPill { label: "Cancel"; pill-height: 46px * TvUi.u; activated => { Accounts.editing = ""; } }
+                        }
+                        if Accounts.edit-error != "": Text { text: Accounts.edit-error; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.live; }
+                    }
+                }
+            }
+
+            // ── Sites ──────────────────────────────────────────────────
+            if TvUi.settings-tab == "sites": VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 14px * TvUi.u;
+                Text { text: "Streaming sites"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 76px * TvUi.u;
+                    activated => { SiteEditor.add(); }
+                    Text { x: 28px * TvUi.u; height: parent.height; text: "Add streaming site"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                    FloatPill { x: parent.width - self.width - 20px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: "+ Add"; primary: true; activated => { SiteEditor.add(); } }
+                }
+                for site[i] in Accounts.sites: FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 76px * TvUi.u;
+                    opacity: site.hidden ? 0.55 : 1.0;
+                    activated => { SiteEditor.edit(site.index); }
+                    Text { x: 28px * TvUi.u; height: parent.height; text: (i + 1) + ". " + site.name; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 600; color: FloatTheme.text; vertical-alignment: center; }
+                    Text { x: 290px * TvUi.u; width: 420px * TvUi.u; height: parent.height; text: site.url; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; overflow: elide; }
+                    if site.index > 0: FloatPill { x: parent.width - 370px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: "↑"; activated => { SiteEditor.move(site.index, -1); } }
+                    if site.index + 1 < Accounts.sites.length: FloatPill { x: parent.width - 296px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: "↓"; activated => { SiteEditor.move(site.index, 1); } }
+                    FloatPill { x: parent.width - 220px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: site.hidden ? "Show" : "Hide"; activated => { SiteEditor.set-hidden(site.index, !site.hidden); } }
+                    FloatPill { x: parent.width - self.width - 20px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: "Edit"; activated => { SiteEditor.edit(site.index); } }
+                }
+            }
+
+            // ── Sports ─────────────────────────────────────────────────
+            if TvUi.settings-tab == "sports": VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 16px * TvUi.u;
+                Text { text: "Sports & Alerts"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+
+                Rectangle {
+                    width: parent.width;
+                    height: sp-grp.preferred-height;
+                    border-radius: 40px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: 1px;
+                    border-color: FloatTheme.frost-border;
+                    clip: true;
+
+                    sp-grp := VerticalLayout {
+                        width: parent.width;
+                        spacing: 0px;
+
+                        Rectangle {
+                            height: 78px * TvUi.u;
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    SportsAlertsSettings.set-soon-minutes(
+                                        SportsAlertsSettings.soon-minutes == 0 ? 5
+                                        : SportsAlertsSettings.soon-minutes == 5 ? 10
+                                        : SportsAlertsSettings.soon-minutes == 10 ? 15
+                                        : SportsAlertsSettings.soon-minutes == 15 ? 30
+                                        : 0
+                                    );
+                                }
+                            }
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Starting soon alert"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            Text {
+                                x: parent.width - self.preferred-width - 28px * TvUi.u;
+                                height: parent.height;
+                                text: (SportsAlertsSettings.soon-minutes == 0 ? "Off" : SportsAlertsSettings.soon-minutes + " min") + " ›";
+                                font-family: FloatTheme.font;
+                                font-size: 18px * TvUi.u;
+                                font-weight: 600;
+                                color: FloatTheme.sub;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        Rectangle {
+                            height: 78px * TvUi.u;
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Final score alert"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            FloatToggle { x: parent.width - self.width - 24px * TvUi.u; y: 18px * TvUi.u; checked: SportsAlertsSettings.final-on; toggled => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); } }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        Rectangle {
+                            height: 78px * TvUi.u;
+                            TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { SportsAlertsSettings.set-during-video(SportsAlertsSettings.during-video == "hold" ? "show" : "hold"); }
+                            }
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Alerts during video"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            Text { x: parent.width - self.preferred-width - 28px * TvUi.u; height: parent.height; text: (SportsAlertsSettings.during-video == "hold" ? "Hold" : "Show") + " ›"; font-family: FloatTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: FloatTheme.sub; vertical-alignment: center; }
+                        }
+
+                        Rectangle { height: 1px; background: #FFFFFF12; }
+
+                        Rectangle {
+                            height: 78px * TvUi.u;
+                            Text { x: 28px * TvUi.u; height: parent.height; text: "Show Sports tab"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                            FloatToggle { x: parent.width - self.width - 24px * TvUi.u; y: 18px * TvUi.u; checked: SportsAlertsSettings.tab-visible; toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); } }
+                        }
+                    }
+                }
+
+                Text { text: "Starred games"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                if SportsAlertsSettings.starred-games.length == 0: FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 64px * TvUi.u;
+                    Text { x: 28px * TvUi.u; height: parent.height; text: "No starred games. Star a game on Scoreboard to get alerts."; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
+                }
+                for g in SportsAlertsSettings.starred-games: FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 70px * TvUi.u;
+                    Text { x: 28px * TvUi.u; height: parent.height; text: "★ " + g.matchup + (g.meta != "" ? " · " + g.meta : ""); font-family: FloatTheme.font; font-size: 18px * TvUi.u; color: FloatTheme.text; vertical-alignment: center; }
+                    FloatPill { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; pill-height: 46px * TvUi.u; label: "Unstar"; activated => { SportsAlertsSettings.unstar-game(g.event-id); } }
+                }
+
+                Text { text: "Followed teams"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                if SportsAlertsSettings.follows-note != "": Text {
+                    text: SportsAlertsSettings.follows-note;
+                    font-family: FloatTheme.font;
+                    font-size: 15px * TvUi.u;
+                    color: SportsAlertsSettings.follows-error ? FloatTheme.warn : FloatTheme.muted;
+                    wrap: word-wrap;
+                }
+                if SportsAlertsSettings.followed-teams.length == 0: FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 64px * TvUi.u;
+                    Text { x: 28px * TvUi.u; height: parent.height; text: "No followed teams. Follow teams in MyNewsFeed."; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
+                }
+                for t in SportsAlertsSettings.followed-teams: FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 70px * TvUi.u;
+                    Rectangle {
+                        x: 24px * TvUi.u;
+                        y: 14px * TvUi.u;
+                        width: 42px * TvUi.u;
+                        height: 42px * TvUi.u;
+                        border-radius: 10px * TvUi.u;
+                        background: t.color;
+                        Text { text: t.initials; color: #FFFFFF; font-family: FloatTheme.font; font-size: 14px * TvUi.u; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                    Text { x: 82px * TvUi.u; height: parent.height; text: t.name + " · " + t.league-label; font-family: FloatTheme.font; font-size: 18px * TvUi.u; color: FloatTheme.text; vertical-alignment: center; }
+                }
+            }
+
+            // ── Server ─────────────────────────────────────────────────
+            if TvUi.settings-tab == "server": VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 16px * TvUi.u;
+
+                HorizontalLayout {
+                    width: parent.width;
+                    Text {
+                        horizontal-stretch: 1;
+                        text: Server.name + " · " + Server.status;
+                        font-family: FloatTheme.font;
+                        font-size: 42px * TvUi.u;
+                        font-weight: 700;
+                        color: FloatTheme.text;
+                        overflow: elide;
+                    }
+                    FloatPill { label: "Scan all"; primary: true; pill-height: 48px * TvUi.u; activated => { Server.scan-all(); } }
+                }
+
+                FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 74px * TvUi.u;
+                    Text {
+                        x: 28px * TvUi.u;
+                        height: parent.height;
+                        text: "Streams: " + Server.streams + "  ·  Transcodes: " + Server.transcodes + "  ·  Bandwidth: " + Server.bandwidth + " Mb/s  ·  CPU: " + Server.cpu + "%  ·  RAM: " + Server.ram + "%";
+                        font-family: FloatTheme.font;
+                        font-size: 18px * TvUi.u;
+                        color: FloatTheme.text;
+                        vertical-alignment: center;
+                    }
+                }
+
+                if Server.libraries.length > 0: Text { text: "Libraries"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                for lib in Server.libraries: FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 66px * TvUi.u;
+                    Text { x: 28px * TvUi.u; height: parent.height; text: lib.title + " (" + lib.count + ")"; font-family: FloatTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: FloatTheme.text; vertical-alignment: center; }
+                    Text { x: parent.width - self.preferred-width - 28px * TvUi.u; height: parent.height; text: lib.loading ? "Scanning…" : lib.scanned; font-family: FloatTheme.font; font-size: 16px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
+                }
+
+                Text { text: "Activity"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                if Server.streams-detail.length == 0: FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 66px * TvUi.u;
+                    Text { x: 28px * TvUi.u; height: parent.height; text: "Nothing running on the server."; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
+                }
+                for st in Server.streams-detail: FloatRow { accent-focus: false;
+                    width: parent.width;
+                    row-height: 74px * TvUi.u;
+                    Text { x: 28px * TvUi.u; width: 420px * TvUi.u; height: parent.height; text: st.title; font-family: FloatTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: FloatTheme.text; vertical-alignment: center; overflow: elide; }
+                    Text { x: 460px * TvUi.u; width: 480px * TvUi.u; height: parent.height; text: st.device + " · " + st.detail; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; overflow: elide; }
+                    if !st.local && st.session-id != "": FloatPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; pill-height: 46px * TvUi.u; label: "Stop"; activated => { Server.terminate(st.session-id, Server.stop-reason); } }
+                }
+            }
+
+            // ── Diagnostics ────────────────────────────────────────────
+            if TvUi.settings-tab == "diagnostics": VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 16px * TvUi.u;
+                Text { text: "Diagnostics"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+
+                Text { text: "Services"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                for row in Diagnostics.rows: Rectangle {
+                    width: parent.width;
+                    height: diag-row-col.preferred-height + 28px * TvUi.u;
+                    border-radius: 28px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: 1px;
+                    border-color: FloatTheme.frost-border;
+
+                    diag-row-col := VerticalLayout {
+                        x: 24px * TvUi.u;
+                        y: 14px * TvUi.u;
+                        width: parent.width - 48px * TvUi.u;
+                        spacing: 4px * TvUi.u;
+
+                        HorizontalLayout {
+                            spacing: 12px * TvUi.u;
+                            Rectangle {
+                                width: 12px * TvUi.u;
+                                height: 12px * TvUi.u;
+                                y: 6px * TvUi.u;
+                                border-radius: 6px * TvUi.u;
+                                background: row.state == "ok" ? FloatTheme.good : row.state == "warn" ? FloatTheme.warn : FloatTheme.muted;
+                            }
+                            Text { text: row.name; font-family: FloatTheme.font; font-size: 18px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                            if row.last-ok != "": Text { horizontal-stretch: 1; text: row.last-ok; font-family: FloatTheme.font; font-size: 16px * TvUi.u; color: FloatTheme.muted; overflow: elide; }
+                        }
+                        if row.last-error != "": Text { text: row.last-error; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.warn; wrap: word-wrap; }
+                    }
+                }
+
+                Text { text: "Files"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                Rectangle {
+                    width: parent.width;
+                    height: files-col.preferred-height + 28px * TvUi.u;
+                    border-radius: 28px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: 1px;
+                    border-color: FloatTheme.frost-border;
+
+                    files-col := VerticalLayout {
+                        x: 24px * TvUi.u;
+                        y: 14px * TvUi.u;
+                        width: parent.width - 48px * TvUi.u;
+                        spacing: 8px * TvUi.u;
+                        for line in Diagnostics.paths: Text { text: line; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.muted; wrap: word-wrap; }
+                    }
+                }
+            }
+
+            // ── What's new ─────────────────────────────────────────────
+            if TvUi.settings-tab == "changelog": VerticalLayout {
+                width: parent.width;
+                alignment: start;
+                spacing: 16px * TvUi.u;
+                Text { text: "What's new"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                for entry in Dash.changelog: Rectangle {
+                    width: parent.width;
+                    height: cl-entry-col.preferred-height + 32px * TvUi.u;
+                    border-radius: 28px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: 1px;
+                    border-color: FloatTheme.frost-border;
+
+                    cl-entry-col := VerticalLayout {
+                        x: 24px * TvUi.u;
+                        y: 16px * TvUi.u;
+                        width: parent.width - 48px * TvUi.u;
+                        spacing: 8px * TvUi.u;
+
+                        HorizontalLayout {
+                            height: 140px * TvUi.u;
+                            spacing: 14px * TvUi.u;
+                            Text { text: entry.version; font-family: FloatTheme.font; font-size: 21px * TvUi.u; font-weight: 700; color: FloatTheme.accent; }
+                            Text { text: entry.date; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
+                        }
+                        Text { text: entry.notes; font-family: FloatTheme.font; font-size: 16px * TvUi.u; color: FloatTheme.text; wrap: word-wrap; }
+                    }
+                }
+            }
+        }
+    }
+
+    if quit-dialog-open: FloatQuitDialog {
+        cancel => { root.quit-dialog-open = false; }
+    }
+}

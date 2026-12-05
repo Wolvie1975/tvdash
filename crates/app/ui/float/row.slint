@@ -1,0 +1,51 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+// Focusable list row (§1.4): radius 1/2 height, row fill;
+// focused = accent fill + dark ink + focus ring (accent-focus), or card fill + focus ring.
+export component FloatRow inherits Rectangle {
+    in property <bool> focused: false;
+    in property <bool> accent-focus: true;
+    in property <length> row-height: 64px * TvUi.u;
+    callback activated();
+    callback hovered();
+
+    out property <bool> active-focus: focused || ta.has-hover;
+
+    height: row-height;
+    background: transparent;
+
+    if active-focus: Rectangle {
+        x: -9px * TvUi.u;
+        y: -9px * TvUi.u;
+        width: parent.width + 18px * TvUi.u;
+        height: parent.height + 18px * TvUi.u;
+        border-radius: self.height / 2;
+        border-width: 4px * TvUi.u;
+        border-color: FloatTheme.text;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: self.height / 2;
+        background: active-focus ? (accent-focus ? FloatTheme.accent : FloatTheme.card) : FloatTheme.row;
+        border-width: active-focus && !accent-focus ? 1px : 0px;
+        border-color: FloatTheme.card-border;
+        animate background { duration: 120ms; }
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        @children
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { root.hovered(); }
+        }
+    }
+}

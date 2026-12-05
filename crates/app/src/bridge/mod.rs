@@ -181,6 +181,7 @@ pub struct UiState {
     lib_focused_key: Option<(SourceKind, String)>,
     lib_shelves_loading: bool,
     backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
+    frost_backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     backdrop_hues: HashMap<(SourceKind, String), Hue>,
     raw_sessions: Vec<tvdash_core::models::Session>,
     selected: Option<MediaItem>,
@@ -456,6 +457,24 @@ pub fn trigger_idle_suggestions() {
             let _ = tx.send(Command::LoadIdleSuggestions);
         }
     });
+}
+
+pub(super) fn set_frost(s: &mut UiState, laptop: &LaptopWindow, key: Option<&(SourceKind, String)>) {
+    let ff = laptop.global::<crate::FloatFrost>();
+    if let Some(k) = key
+        && let Some(img) = s.frost_backdrops.get(k)
+    {
+        let show_b = !ff.get_show_b();
+        if show_b {
+            ff.set_frost_b(img);
+        } else {
+            ff.set_frost_a(img);
+        }
+        ff.set_show_b(show_b);
+        ff.set_has_frost(true);
+    } else {
+        ff.set_has_frost(false);
+    }
 }
 
 pub(super) fn refresh_tv_idle(s: &UiState, laptop: &LaptopWindow, tv: &TvWindow) {

@@ -1,5 +1,13 @@
 # tvdash Changelog
 
+## v1.10.0 — 2026-12-04
+- **Float Dashboard UI (`ui-float`, `tvdash-core`, `float/frost.rs`, `ui/float/*`, `tv_nav.rs`):**
+  - Added **Float** (`dashboard_ui = "float"`, `Panels · Now Bar · pill nav`) to default features (`classic`, `ps5`, `orbit`, `float`), Settings › Display preview cards, Dashboard picker, and first-run setup, with bundled OFL **Manrope** font (`assets/fonts/Manrope.ttf`).
+  - Added pre-blurred backdrop frost pipeline (`FloatFrost` global + `frost.rs` 240×135 blur cache) behind `FloatPanel` and the centred bottom `FloatNav` pill bar.
+  - Built all Float screens: **Home** (hero + progress bar + Up Next + Quick Panel), **Apps** (4×2 grid + A–Z panel), **Information** (weather, 8h/5d, NWS advisory, Leaf charging), **Library** (Movies/TV Series + Browse all + index bar + Show & Movie pages), **Collections** (2×2 mosaics + decade/A–Z grouping), **Sports** (Scoreboard + Competitions), **Settings** (two-pane + grouped frost cards + Quit dialog), and **Startup Intro** (`nowbar` capsule morphing to bottom nav).
+- **Leaf Charging Toasts (`bridge/info.rs`):**
+  - Added state-transition toast notifications across all UIs when the Nissan Leaf starts charging (`idle → charging`), finishes charging (`charging → done`), or is unplugged (`charging → idle`).
+
 ## v1.9.0 — 2026-12-04
 - **Blades off in default builds (`crates/app/Cargo.toml`):**
   - Switched `ui-blades` off in default features (`default = ["ui-classic", "ui-ps5", "ui-orbit"]`; code kept behind `--features ui-blades`).

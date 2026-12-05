@@ -1,0 +1,91 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+export struct FloatSegItem {
+    label: string,
+    badge: string,
+}
+
+// Two-or-more segment switch in a frost track (§1.4).
+export component FloatSegmented inherits Rectangle {
+    in property <[FloatSegItem]> items;
+    in property <int> selected: 0;
+    in property <int> focused-idx: -1;
+    in property <length> seg-height: 46px * TvUi.u;
+    callback activated(int);
+    callback hovered(int);
+
+    width: seg-row.preferred-width + 8px * TvUi.u;
+    height: seg-height + 8px * TvUi.u;
+    border-radius: self.height / 2;
+    background: FloatTheme.frost;
+    border-width: 1px;
+    border-color: FloatTheme.frost-border;
+
+    seg-row := HorizontalLayout {
+        x: 4px * TvUi.u;
+        y: 4px * TvUi.u;
+        height: seg-height;
+        spacing: 4px * TvUi.u;
+
+        for item[i] in items: Rectangle {
+            property <bool> is-sel: i == root.selected;
+            property <bool> is-foc: i == root.focused-idx || seg-ta.has-hover;
+            width: lbl-row.preferred-width + 36px * TvUi.u;
+            height: seg-height;
+
+            if is-foc: Rectangle {
+                x: -6px * TvUi.u;
+                y: -6px * TvUi.u;
+                width: parent.width + 12px * TvUi.u;
+                height: parent.height + 12px * TvUi.u;
+                border-radius: self.height / 2;
+                border-width: 4px * TvUi.u;
+                border-color: FloatTheme.text;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: self.height / 2;
+                background: is-sel ? FloatTheme.text : is-foc ? #FFFFFF1F : transparent;
+                animate background { duration: 120ms; }
+            }
+
+            lbl-row := HorizontalLayout {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                spacing: 8px * TvUi.u;
+                alignment: center;
+
+                Text {
+                    text: item.label;
+                    font-family: FloatTheme.font;
+                    font-size: 17px * TvUi.u;
+                    font-weight: is-sel ? 700 : 500;
+                    color: is-sel ? #1B1E24 : FloatTheme.text;
+                    vertical-alignment: center;
+                }
+                if item.badge != "": Text {
+                    text: item.badge;
+                    font-family: FloatTheme.font;
+                    font-size: 15px * TvUi.u;
+                    font-weight: 600;
+                    color: is-sel ? #1B1E24 : FloatTheme.sub;
+                    opacity: 0.7;
+                    vertical-alignment: center;
+                }
+            }
+
+            seg-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.activated(i); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { root.hovered(i); }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,47 @@
+import { FloatFrost, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+// Right Quick panel (§1.3, §1.5): x 1250, y 50, 590 x 910, radius 48,
+// clips pre-blurred backdrop aligned to screen coordinates, then FloatTheme.panel fill.
+export component FloatPanel inherits Rectangle {
+    in property <bool> has-backdrop: false;
+    in property <length> pad: 28px * TvUi.u;
+    out property <length> inner-w: root.width - root.pad * 2;
+    out property <length> inner-h: root.height - root.pad * 2;
+
+    x: 1250px * TvUi.u;
+    y: 50px * TvUi.u;
+    width: 590px * TvUi.u;
+    height: 910px * TvUi.u;
+    border-radius: 48px * TvUi.u;
+    clip: true;
+    drop-shadow-blur: 80px * TvUi.u;
+    drop-shadow-offset-y: 30px * TvUi.u;
+    drop-shadow-color: #00000088;
+
+    if has-backdrop && FloatFrost.has-frost: Image {
+        x: -root.x;
+        y: -root.y;
+        width: 1920px * TvUi.u;
+        height: 1080px * TvUi.u;
+        source: FloatFrost.show-b ? FloatFrost.frost-b : FloatFrost.frost-a;
+        image-fit: cover;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: parent.border-radius;
+        background: FloatTheme.panel;
+        border-width: 1px;
+        border-color: FloatTheme.frost-border;
+    }
+
+    Rectangle {
+        x: pad;
+        y: pad;
+        width: parent.width - pad * 2;
+        height: parent.height - pad * 2;
+        @children
+    }
+}

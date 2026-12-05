@@ -1,0 +1,183 @@
+import { Browse, Library, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatPill } from "pill.slint";
+import { FloatPoster } from "poster.slint";
+import { FloatSegmented } from "segmented.slint";
+import { FloatIndexBar } from "index_bar.slint";
+
+// Float Browse all screen (§6.3 · Contacts-style index):
+// Header: ‹ Library back pill + Browse all + Movies | TV Series segmented switch.
+// 6-across FloatPoster grid (230x330) + right FloatIndexBar (All · # · A–Z).
+export component FloatBrowse inherits Rectangle {
+    property <bool> is-movies: Browse.library == "movies";
+    property <int> items-n: Browse.items.length;
+    property <int> focused-item-idx: (!TvUi.bar-focused && TvUi.focused-tile >= 3 && TvUi.focused-tile < 3 + items-n)
+        ? (TvUi.focused-tile - 3) : 0;
+    property <string> cur-letter: Browse.letter == 0 ? "All"
+        : Browse.letter == 1 ? "#"
+        : Browse.letter == 2 ? "A" : Browse.letter == 3 ? "B" : Browse.letter == 4 ? "C"
+        : Browse.letter == 5 ? "D" : Browse.letter == 6 ? "E" : Browse.letter == 7 ? "F"
+        : Browse.letter == 8 ? "G" : Browse.letter == 9 ? "H" : Browse.letter == 10 ? "I"
+        : Browse.letter == 11 ? "J" : Browse.letter == 12 ? "K" : Browse.letter == 13 ? "L"
+        : Browse.letter == 14 ? "M" : Browse.letter == 15 ? "N" : Browse.letter == 16 ? "O"
+        : Browse.letter == 17 ? "P" : Browse.letter == 18 ? "Q" : Browse.letter == 19 ? "R"
+        : Browse.letter == 20 ? "S" : Browse.letter == 21 ? "T" : Browse.letter == 22 ? "U"
+        : Browse.letter == 23 ? "V" : Browse.letter == 24 ? "W" : Browse.letter == 25 ? "X"
+        : Browse.letter == 26 ? "Y" : "Z";
+
+    width: 100%;
+    height: 100%;
+    background: FloatTheme.bg;
+
+    // Header (y 50)
+    HorizontalLayout {
+        x: 110px * TvUi.u;
+        y: 50px * TvUi.u;
+        height: 54px * TvUi.u;
+        spacing: 20px * TvUi.u;
+        alignment: start;
+
+        FloatPill {
+            label: "‹ Library";
+            pill-height: 48px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+            hovered => { TvUi.tile-hovered(0); }
+            activated => { Library.set-browse-all(false); }
+        }
+
+        Text {
+            text: "Browse all";
+            font-family: FloatTheme.font;
+            font-size: 32px * TvUi.u;
+            font-weight: 700;
+            color: FloatTheme.text;
+            vertical-alignment: center;
+        }
+
+        FloatSegmented {
+            items: [
+                { label: "Movies", badge: "" },
+                { label: "TV Series", badge: "" },
+            ];
+            selected: is-movies ? 0 : 1;
+            focused-idx: !TvUi.bar-focused && TvUi.focused-tile == 1 ? 0
+                : (!TvUi.bar-focused && TvUi.focused-tile == 2 ? 1 : -1);
+            hovered(i) => { TvUi.tile-hovered(1 + i); }
+            activated(i) => { Browse.set-library(i == 0 ? "movies" : "tv"); }
+        }
+    }
+
+    // Letter header (x 110, y 132)
+    HorizontalLayout {
+        x: 110px * TvUi.u;
+        y: 132px * TvUi.u;
+        width: 1580px * TvUi.u;
+        height: 80px * TvUi.u;
+        spacing: 20px * TvUi.u;
+        alignment: start;
+
+        Text {
+            text: root.cur-letter;
+            font-family: FloatTheme.font;
+            font-size: 64px * TvUi.u;
+            font-weight: 700;
+            color: FloatTheme.text;
+            vertical-alignment: center;
+        }
+        Text {
+            text: Browse.note != "" ? Browse.note : (items-n + " titles · ↑ ↓ rows · → index");
+            font-family: FloatTheme.font;
+            font-size: 18px * TvUi.u;
+            color: FloatTheme.sub;
+            vertical-alignment: center;
+        }
+    }
+
+    // 6-across poster grid (x 110, y 230, w 1600, h 730)
+    Rectangle {
+        x: 100px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1620px * TvUi.u;
+        height: 736px * TvUi.u;
+        clip: true;
+
+        for item[i] in Browse.items: Rectangle {
+            property <int> g-col: Math.mod(i, 6);
+            property <int> g-row: Math.floor(i / 6);
+            x: (10px + g-col * 268px) * TvUi.u;
+            y: (12px + g-row * 392px) * TvUi.u - TvUi.lib-scroll * TvUi.u;
+            width: 230px * TvUi.u;
+            height: 376px * TvUi.u;
+            background: transparent;
+
+            FloatPoster {
+                x: 0;
+                y: 0;
+                width: 230px * TvUi.u;
+                height: 330px * TvUi.u;
+                poster: item.poster;
+                has-poster: item.has-poster;
+                title: item.title;
+                watched: item.watched;
+                progress: 0.0;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 3 + i;
+                hovered => { TvUi.tile-hovered(3 + i); }
+                activated => { Browse.activate(item.key); }
+            }
+
+            Text {
+                x: 2px * TvUi.u;
+                y: 340px * TvUi.u;
+                width: 226px * TvUi.u;
+                text: item.title;
+                font-family: FloatTheme.font;
+                font-size: 16px * TvUi.u;
+                font-weight: 700;
+                color: FloatTheme.text;
+                overflow: elide;
+            }
+        }
+    }
+
+    // Contacts-style Index bar (28 items: All · # · A–Z)
+    FloatIndexBar {
+        items: [
+            { label: "All", sub: "", muted: false, dot: false },
+            { label: "#", sub: "", muted: false, dot: false },
+            { label: "A", sub: "", muted: false, dot: false },
+            { label: "B", sub: "", muted: false, dot: false },
+            { label: "C", sub: "", muted: false, dot: false },
+            { label: "D", sub: "", muted: false, dot: false },
+            { label: "E", sub: "", muted: false, dot: false },
+            { label: "F", sub: "", muted: false, dot: false },
+            { label: "G", sub: "", muted: false, dot: false },
+            { label: "H", sub: "", muted: false, dot: false },
+            { label: "I", sub: "", muted: false, dot: false },
+            { label: "J", sub: "", muted: false, dot: false },
+            { label: "K", sub: "", muted: false, dot: false },
+            { label: "L", sub: "", muted: false, dot: false },
+            { label: "M", sub: "", muted: false, dot: false },
+            { label: "N", sub: "", muted: false, dot: false },
+            { label: "O", sub: "", muted: false, dot: false },
+            { label: "P", sub: "", muted: false, dot: false },
+            { label: "Q", sub: "", muted: false, dot: false },
+            { label: "R", sub: "", muted: false, dot: false },
+            { label: "S", sub: "", muted: false, dot: false },
+            { label: "T", sub: "", muted: false, dot: false },
+            { label: "U", sub: "", muted: false, dot: false },
+            { label: "V", sub: "", muted: false, dot: false },
+            { label: "W", sub: "", muted: false, dot: false },
+            { label: "X", sub: "", muted: false, dot: false },
+            { label: "Y", sub: "", muted: false, dot: false },
+            { label: "Z", sub: "", muted: false, dot: false },
+        ];
+        current: Browse.letter;
+        bubble-text: root.cur-letter;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 3 + root.items-n;
+        hovered(i) => {
+            TvUi.tile-hovered(3 + root.items-n);
+            Browse.set-letter(i);
+        }
+        selected(i) => { Browse.set-letter(i); }
+    }
+}

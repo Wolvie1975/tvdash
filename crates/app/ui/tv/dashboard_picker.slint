@@ -73,6 +73,7 @@ export component TvDashboardPicker inherits Rectangle {
                 width: parent.width;
                 height: 300px * TvUi.u;
                 background: choice.id == "orbit" ? #2B313D
+                    : choice.id == "float" ? #0C0E12
                     : choice.id == "ps5" ? #111622
                     : choice.id == "blades" ? #12161E
                     : #10141B;
@@ -135,6 +136,21 @@ export component TvDashboardPicker inherits Rectangle {
                     Rectangle { x: 185px * TvUi.u; y: 224px * TvUi.u; width: 50px * TvUi.u; height: 50px * TvUi.u; border-radius: 25px * TvUi.u; background: #8FC1FF; }
                     Rectangle { x: 128px * TvUi.u; y: 238px * TvUi.u; width: 38px * TvUi.u; height: 38px * TvUi.u; border-radius: 19px * TvUi.u; background: #FFFFFF30; }
                     Rectangle { x: 254px * TvUi.u; y: 238px * TvUi.u; width: 38px * TvUi.u; height: 38px * TvUi.u; border-radius: 19px * TvUi.u; background: #FFFFFF30; }
+                }
+
+                // Float preview: left hero + right Quick panel + centred bottom pill nav
+                if choice.id == "float": Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    Rectangle { x: 24px * TvUi.u; y: 68px * TvUi.u; width: 156px * TvUi.u; height: 22px * TvUi.u; border-radius: 6px * TvUi.u; background: #F5F7FA; }
+                    Rectangle { x: 24px * TvUi.u; y: 100px * TvUi.u; width: 120px * TvUi.u; height: 6px * TvUi.u; border-radius: 3px * TvUi.u; background: #3E7BFA; }
+                    Rectangle { x: 24px * TvUi.u; y: 118px * TvUi.u; width: 64px * TvUi.u; height: 22px * TvUi.u; border-radius: 11px * TvUi.u; background: #3E7BFA; }
+                    Rectangle { x: 254px * TvUi.u; y: 20px * TvUi.u; width: 142px * TvUi.u; height: 214px * TvUi.u; border-radius: 20px * TvUi.u; background: #FFFFFF14; border-width: 1px; border-color: #FFFFFF26; }
+                    Rectangle { x: 268px * TvUi.u; y: 38px * TvUi.u; width: 114px * TvUi.u; height: 34px * TvUi.u; border-radius: 12px * TvUi.u; background: #FFFFFF14; }
+                    Rectangle { x: 268px * TvUi.u; y: 84px * TvUi.u; width: 52px * TvUi.u; height: 42px * TvUi.u; border-radius: 12px * TvUi.u; background: #FFFFFF18; }
+                    Rectangle { x: 330px * TvUi.u; y: 84px * TvUi.u; width: 52px * TvUi.u; height: 42px * TvUi.u; border-radius: 12px * TvUi.u; background: #FFFFFF18; }
+                    Rectangle { x: 100px * TvUi.u; y: 252px * TvUi.u; width: 220px * TvUi.u; height: 26px * TvUi.u; border-radius: 13px * TvUi.u; background: #262A34CC; border-width: 1px; border-color: #FFFFFF24; }
+                    Rectangle { x: 106px * TvUi.u; y: 256px * TvUi.u; width: 48px * TvUi.u; height: 18px * TvUi.u; border-radius: 9px * TvUi.u; background: #3E7BFA; }
                 }
             }
 

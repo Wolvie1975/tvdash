@@ -1,0 +1,507 @@
+import { Scoreboard, ScoreEmphasis, ScoreTone, Sports, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatChip } from "chip.slint";
+import { FloatNowBar } from "now_bar.slint";
+import { FloatRow } from "row.slint";
+import { FloatSegmented } from "segmented.slint";
+
+// Float Sports page (§8 · Scoreboard & Competitions):
+// Fixed backdrop with glows (#0051BA40 top-left, #6B2C9133 top-right).
+// Top-left: Competitions | Scoreboard segmented switch.
+export component FloatSports inherits Rectangle {
+    property <bool> is-scoreboard: TvUi.sports-tab == "scoreboard";
+
+    width: 100%;
+    height: 100%;
+    background: FloatTheme.bg;
+
+    // Fixed glows (§8.1)
+    Rectangle {
+        x: -200px * TvUi.u;
+        y: -200px * TvUi.u;
+        width: 1100px * TvUi.u;
+        height: 900px * TvUi.u;
+        background: @radial-gradient(circle, #0051BA40 0%, #24272E00 70%);
+    }
+    Rectangle {
+        x: 1000px * TvUi.u;
+        y: -200px * TvUi.u;
+        width: 1100px * TvUi.u;
+        height: 900px * TvUi.u;
+        background: @radial-gradient(circle, #6B2C9133 0%, #24272E00 70%);
+    }
+
+    // Header: Segmented switch (x 110, y 50)
+    FloatSegmented {
+        x: 110px * TvUi.u;
+        y: 50px * TvUi.u;
+        items: [
+            { label: "Competitions", badge: "" },
+            { label: "Scoreboard", badge: "" },
+        ];
+        selected: is-scoreboard ? 1 : 0;
+        focused-idx: !TvUi.bar-focused && TvUi.focused-tile == 0 ? 0
+            : (!TvUi.bar-focused && TvUi.focused-tile == 1 ? 1 : -1);
+        hovered(i) => { TvUi.tile-hovered(i); }
+        activated(i) => {
+            TvUi.sports-tab = i == 1 ? "scoreboard" : "competitions";
+            if i == 1 && Scoreboard.rows.length == 0 && !Scoreboard.loading {
+                Scoreboard.load(Scoreboard.day, Scoreboard.show, Scoreboard.final-only);
+            }
+        }
+    }
+
+    // ── Scoreboard (§8.2) ────────────────────────────────────────────────────
+    if is-scoreboard: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+
+        // Header right: fresh · date stepper · refresh
+        HorizontalLayout {
+            x: 1110px * TvUi.u;
+            y: 52px * TvUi.u;
+            width: 700px * TvUi.u;
+            height: 48px * TvUi.u;
+            spacing: 12px * TvUi.u;
+            alignment: end;
+
+            if Scoreboard.fresh != "": Text {
+                text: Scoreboard.fresh;
+                font-family: FloatTheme.font;
+                font-size: 15px * TvUi.u;
+                color: FloatTheme.muted;
+                vertical-alignment: center;
+            }
+            FloatChip {
+                label: "‹";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
+                hovered => { TvUi.tile-hovered(2); }
+                activated => { Scoreboard.prev-day-clicked(); }
+            }
+            FloatChip {
+                label: Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label;
+                selected: Scoreboard.is-today;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
+                hovered => { TvUi.tile-hovered(3); }
+                activated => { Scoreboard.today-clicked(); }
+            }
+            FloatChip {
+                label: "›";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 4;
+                hovered => { TvUi.tile-hovered(4); }
+                activated => { Scoreboard.next-day-clicked(); }
+            }
+            FloatChip {
+                label: "↻";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 5;
+                hovered => { TvUi.tile-hovered(5); }
+                activated => { Scoreboard.refresh(); }
+            }
+        }
+
+        // Now Bar capsule (first game / live) at x 110, y 140, w 1560, h 190
+        if Scoreboard.groups.length > 0 && Scoreboard.groups[0].cards.length > 0: FloatNowBar {
+            property <int> cap-n: Math.min(Scoreboard.groups[0].cards.length, 2);
+            x: 110px * TvUi.u;
+            y: 140px * TvUi.u;
+            width: 1560px * TvUi.u;
+            bar-height: 190px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 6;
+            hovered => { TvUi.tile-hovered(6); }
+            activated => {
+                if Scoreboard.groups[0].cards[0].game-url != "" {
+                    Sports.open-url(Scoreboard.groups[0].cards[0].away.short + " vs " + Scoreboard.groups[0].cards[0].home.short, Scoreboard.groups[0].cards[0].game-url);
+                }
+            }
+
+            // Away circle (110 px)
+            Rectangle {
+                x: 40px * TvUi.u;
+                y: 40px * TvUi.u;
+                width: 110px * TvUi.u;
+                height: 110px * TvUi.u;
+                border-radius: 55px * TvUi.u;
+                background: FloatTheme.card;
+
+                if Scoreboard.groups[0].cards[0].away.has-logo: Image {
+                    width: 72px * TvUi.u;
+                    height: 72px * TvUi.u;
+                    x: 19px * TvUi.u;
+                    y: 19px * TvUi.u;
+                    source: Scoreboard.groups[0].cards[0].away.logo;
+                    image-fit: contain;
+                }
+                if !Scoreboard.groups[0].cards[0].away.has-logo: Text {
+                    text: Scoreboard.groups[0].cards[0].away.initials;
+                    font-family: FloatTheme.font;
+                    font-size: 32px * TvUi.u;
+                    font-weight: 800;
+                    color: FloatTheme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Centre score & status
+            VerticalLayout {
+                x: 180px * TvUi.u;
+                width: parent.width - 360px * TvUi.u;
+                height: parent.height;
+                alignment: center;
+                spacing: 6px * TvUi.u;
+
+                Text {
+                    text: Scoreboard.groups[0].cards[0].league
+                        + (Scoreboard.groups[0].cards[0].following ? " · ★ Following" : "")
+                        + (Scoreboard.groups[0].cards[0].meta != "" ? " · " + Scoreboard.groups[0].cards[0].meta : "");
+                    font-family: FloatTheme.font;
+                    font-size: 15px * TvUi.u;
+                    font-weight: 700;
+                    color: FloatTheme.sub;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 28px * TvUi.u;
+
+                    Text {
+                        text: Scoreboard.groups[0].cards[0].away.short + "  " + Scoreboard.groups[0].cards[0].away.total;
+                        font-family: FloatTheme.font;
+                        font-size: 46px * TvUi.u;
+                        font-weight: Scoreboard.groups[0].cards[0].away.emphasis == ScoreEmphasis.lead ? 700 : 300;
+                        color: FloatTheme.text;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: Scoreboard.groups[0].cards[0].status;
+                        font-family: FloatTheme.font;
+                        font-size: 20px * TvUi.u;
+                        font-weight: 700;
+                        color: Scoreboard.groups[0].cards[0].tone == ScoreTone.live ? FloatTheme.live-text : FloatTheme.accent;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: Scoreboard.groups[0].cards[0].home.total + "  " + Scoreboard.groups[0].cards[0].home.short;
+                        font-family: FloatTheme.font;
+                        font-size: 46px * TvUi.u;
+                        font-weight: Scoreboard.groups[0].cards[0].home.emphasis == ScoreEmphasis.lead ? 700 : 300;
+                        color: FloatTheme.text;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Home circle (110 px)
+            Rectangle {
+                x: parent.width - 150px * TvUi.u;
+                y: 40px * TvUi.u;
+                width: 110px * TvUi.u;
+                height: 110px * TvUi.u;
+                border-radius: 55px * TvUi.u;
+                background: FloatTheme.card;
+
+                if Scoreboard.groups[0].cards[0].home.has-logo: Image {
+                    width: 72px * TvUi.u;
+                    height: 72px * TvUi.u;
+                    x: 19px * TvUi.u;
+                    y: 19px * TvUi.u;
+                    source: Scoreboard.groups[0].cards[0].home.logo;
+                    image-fit: contain;
+                }
+                if !Scoreboard.groups[0].cards[0].home.has-logo: Text {
+                    text: Scoreboard.groups[0].cards[0].home.initials;
+                    font-family: FloatTheme.font;
+                    font-size: 32px * TvUi.u;
+                    font-weight: 800;
+                    color: FloatTheme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        // Scoreboard rows (y 360..950)
+        Rectangle {
+            x: 100px * TvUi.u;
+            y: 354px * TvUi.u;
+            width: 1580px * TvUi.u;
+            height: 606px * TvUi.u;
+            clip: true;
+
+            for row[i] in Scoreboard.rows: Rectangle {
+                x: 10px * TvUi.u;
+                y: (6px + i * 82px) * TvUi.u - TvUi.lib-scroll * TvUi.u;
+                width: 1560px * TvUi.u;
+                height: 74px * TvUi.u;
+                background: transparent;
+
+                if row.kind == "header": Text {
+                    x: 12px * TvUi.u;
+                    y: 0;
+                    height: parent.height;
+                    text: row.header-text;
+                    font-family: FloatTheme.font;
+                    font-size: 16px * TvUi.u;
+                    font-weight: 700;
+                    letter-spacing: 2px * TvUi.u;
+                    color: FloatTheme.accent;
+                    vertical-alignment: center;
+                }
+
+                if row.kind == "game": FloatRow {
+                    width: parent.width;
+                    row-height: 74px * TvUi.u;
+                    accent-focus: false;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == 7 + i;
+                    hovered => { TvUi.tile-hovered(7 + i); }
+                    activated => {
+                        if row.source-url != "" {
+                            Sports.open-url(row.away-name + " vs " + row.home-name, row.source-url);
+                        }
+                    }
+
+                    HorizontalLayout {
+                        x: 14px * TvUi.u;
+                        width: parent.width - 28px * TvUi.u;
+                        height: parent.height;
+                        spacing: 16px * TvUi.u;
+                        alignment: stretch;
+
+                        // Away 54 px circle
+                        Rectangle {
+                            y: 10px * TvUi.u;
+                            width: 54px * TvUi.u;
+                            height: 54px * TvUi.u;
+                            border-radius: 27px * TvUi.u;
+                            background: FloatTheme.card;
+                            if row.away-has-logo: Image { width: 38px * TvUi.u; height: 38px * TvUi.u; x: 8px * TvUi.u; y: 8px * TvUi.u; source: row.away-logo; image-fit: contain; }
+                            if !row.away-has-logo: Text { text: row.away-initials; font-family: FloatTheme.font; font-size: 16px * TvUi.u; font-weight: 800; color: FloatTheme.text; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+
+                        Text {
+                            width: 220px * TvUi.u;
+                            text: row.away-name;
+                            font-family: FloatTheme.font;
+                            font-size: 19px * TvUi.u;
+                            font-weight: row.away-winner ? 800 : 400;
+                            color: FloatTheme.text;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            width: 110px * TvUi.u;
+                            text: row.away-score + " – " + row.home-score;
+                            font-family: FloatTheme.font;
+                            font-size: 22px * TvUi.u;
+                            font-weight: 700;
+                            color: FloatTheme.text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            width: 220px * TvUi.u;
+                            text: row.home-name;
+                            font-family: FloatTheme.font;
+                            font-size: 19px * TvUi.u;
+                            font-weight: row.home-winner ? 800 : 400;
+                            color: FloatTheme.text;
+                            horizontal-alignment: right;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+
+                        // Home 54 px circle
+                        Rectangle {
+                            y: 10px * TvUi.u;
+                            width: 54px * TvUi.u;
+                            height: 54px * TvUi.u;
+                            border-radius: 27px * TvUi.u;
+                            background: FloatTheme.card;
+                            if row.home-has-logo: Image { width: 38px * TvUi.u; height: 38px * TvUi.u; x: 8px * TvUi.u; y: 8px * TvUi.u; source: row.home-logo; image-fit: contain; }
+                            if !row.home-has-logo: Text { text: row.home-initials; font-family: FloatTheme.font; font-size: 16px * TvUi.u; font-weight: 800; color: FloatTheme.text; horizontal-alignment: center; vertical-alignment: center; }
+                        }
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 2px * TvUi.u;
+
+                            Text {
+                                text: row.status + (row.is-following ? " · ★ Following" : "");
+                                font-family: FloatTheme.font;
+                                font-size: 17px * TvUi.u;
+                                font-weight: 700;
+                                color: row.is-live ? FloatTheme.live-text : FloatTheme.text;
+                                horizontal-alignment: right;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: row.league-label + (row.details-text != "" ? " · " + row.details-text : "");
+                                font-family: FloatTheme.font;
+                                font-size: 14px * TvUi.u;
+                                color: FloatTheme.muted;
+                                horizontal-alignment: right;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if Scoreboard.loading && Scoreboard.rows.length == 0: Text {
+                x: 10px * TvUi.u;
+                y: 20px * TvUi.u;
+                text: "Loading scoreboard…";
+                font-family: FloatTheme.font;
+                font-size: 20px * TvUi.u;
+                color: FloatTheme.sub;
+            }
+            if !Scoreboard.loading && Scoreboard.rows.length == 0: Text {
+                x: 10px * TvUi.u;
+                y: 20px * TvUi.u;
+                text: Scoreboard.error != "" ? Scoreboard.error : (Scoreboard.empty-message != "" ? Scoreboard.empty-message : "No games scheduled.");
+                font-family: FloatTheme.font;
+                font-size: 20px * TvUi.u;
+                color: FloatTheme.sub;
+            }
+        }
+
+        // League Index bar on the right (x 1752, y 130)
+        if Scoreboard.choices.length > 0: Rectangle {
+            x: 1920px * TvUi.u - 110px * TvUi.u - 58px * TvUi.u;
+            y: 130px * TvUi.u;
+            width: 58px * TvUi.u;
+            height: 830px * TvUi.u;
+            border-radius: 29px * TvUi.u;
+            background: FloatTheme.frost;
+            border-width: 1px;
+            border-color: FloatTheme.frost-border;
+
+            property <length> step: (830px * TvUi.u - 32px * TvUi.u) / Math.max(1, Math.min(Scoreboard.choices.length, 12));
+
+            for c[i] in Scoreboard.choices: Rectangle {
+                visible: i < 12;
+                x: 0;
+                y: 16px * TvUi.u + i * parent.step;
+                width: parent.width;
+                height: parent.step;
+
+                Text {
+                    text: c.monogram != "" ? c.monogram : c.label;
+                    font-family: FloatTheme.font;
+                    font-size: 13px * TvUi.u;
+                    font-weight: c.value == Scoreboard.show ? 800 : 600;
+                    color: c.value == Scoreboard.show ? FloatTheme.accent : FloatTheme.sub;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { Scoreboard.set-filter(c.value); }
+                }
+            }
+        }
+    }
+
+    // ── Competitions (§8.3) ──────────────────────────────────────────────────
+    if !is-scoreboard: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+
+        Text {
+            x: 1920px * TvUi.u - 110px * TvUi.u - self.width;
+            y: 64px * TvUi.u;
+            text: Sports.schedule-label + " · " + Sports.total-count + " events · sorted by type";
+            font-family: FloatTheme.font;
+            font-size: 16px * TvUi.u;
+            color: FloatTheme.sub;
+        }
+
+        // Rows (y 136..950)
+        Rectangle {
+            x: 100px * TvUi.u;
+            y: 130px * TvUi.u;
+            width: 1580px * TvUi.u;
+            height: 830px * TvUi.u;
+            clip: true;
+
+            for row[i] in Sports.rows: Rectangle {
+                x: 10px * TvUi.u;
+                y: (6px + i * 82px) * TvUi.u - TvUi.lib-scroll * TvUi.u;
+                width: 1560px * TvUi.u;
+                height: 74px * TvUi.u;
+                background: transparent;
+
+                if row.kind != "game": Text {
+                    x: 12px * TvUi.u;
+                    y: 0;
+                    height: parent.height;
+                    text: row.header-text;
+                    font-family: FloatTheme.font;
+                    font-size: 16px * TvUi.u;
+                    font-weight: 700;
+                    letter-spacing: 2px * TvUi.u;
+                    color: FloatTheme.accent;
+                    vertical-alignment: center;
+                }
+
+                if row.kind == "game": FloatRow {
+                    width: parent.width;
+                    row-height: 74px * TvUi.u;
+                    accent-focus: false;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == 2 + i;
+                    hovered => { TvUi.tile-hovered(2 + i); }
+                    activated => {
+                        if row.details-url != "" {
+                            Sports.open-url(row.away-name + " vs " + row.home-name, row.details-url);
+                        } else if row.stream-url != "" {
+                            Sports.open-url(row.away-name + " vs " + row.home-name, row.stream-url);
+                        }
+                    }
+
+                    HorizontalLayout {
+                        x: 20px * TvUi.u;
+                        width: parent.width - 40px * TvUi.u;
+                        height: parent.height;
+                        spacing: 16px * TvUi.u;
+                        alignment: stretch;
+
+                        Text {
+                            width: 140px * TvUi.u;
+                            text: row.time-text;
+                            font-family: FloatTheme.font;
+                            font-size: 16px * TvUi.u;
+                            font-weight: 700;
+                            color: FloatTheme.sub;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: row.away-name + " vs " + row.home-name;
+                            font-family: FloatTheme.font;
+                            font-size: 19px * TvUi.u;
+                            font-weight: 700;
+                            color: FloatTheme.text;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        Text {
+                            text: row.tv != "" ? row.tv : row.venue;
+                            font-family: FloatTheme.font;
+                            font-size: 15px * TvUi.u;
+                            color: FloatTheme.muted;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

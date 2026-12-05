@@ -1,0 +1,327 @@
+import { MoviePageState, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatPill } from "pill.slint";
+import { FloatProgress } from "progress.slint";
+import { FloatPanel } from "panel.slint";
+import { FloatSegmented } from "segmented.slint";
+import { FloatRow } from "row.slint";
+
+// Float Movie page (§6.5 · Hero + panel):
+// Left: ‹ Library back pill, kicker, title 80, genres/video/audio, FloatProgress, Resume/From start/···,
+//       3-line summary, collection pill.
+// Right: FloatPanel with Cast & crew | Trailers & extras · N.
+export component FloatMovie inherits Rectangle {
+    in property <bool> has-backdrop: false;
+
+    property <bool> is-cast: MoviePageState.tab == "cast";
+    property <int> idx-from-start: 2;
+    property <int> idx-more: 2 + (MoviePageState.show-from-start ? 1 : 0);
+    property <int> idx-col: idx-more + 1;
+    property <int> idx-seg-cast: idx-col + (MoviePageState.in-collection ? 1 : 0);
+    property <int> idx-seg-ext: idx-seg-cast + 1;
+    property <int> list-base: idx-seg-ext + 1;
+
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    // ── Left Hero (x 110, y 50, w 1080) ──────────────────────────────────────
+    FloatPill {
+        x: 110px * TvUi.u;
+        y: 50px * TvUi.u;
+        label: "‹ Library";
+        pill-height: 48px * TvUi.u;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+        hovered => { TvUi.tile-hovered(0); }
+        activated => { TvUi.back-clicked(); }
+    }
+
+    VerticalLayout {
+        x: 110px * TvUi.u;
+        y: 136px * TvUi.u;
+        width: 1080px * TvUi.u;
+        spacing: 14px * TvUi.u;
+        alignment: start;
+
+        Text {
+            text: MoviePageState.loading ? "MOVIE" : MoviePageState.kicker.to-uppercase();
+            font-family: FloatTheme.font;
+            font-size: 16px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: 2.5px * TvUi.u;
+            color: FloatTheme.accent;
+            overflow: elide;
+        }
+
+        Text {
+            text: MoviePageState.title;
+            font-family: FloatTheme.font;
+            font-size: 80px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: -2px * TvUi.u;
+            color: FloatTheme.text;
+            wrap: word-wrap;
+            max-height: 184px * TvUi.u;
+            overflow: elide;
+        }
+
+        if MoviePageState.tech-chips.length > 0: HorizontalLayout {
+            spacing: 8px * TvUi.u;
+            alignment: start;
+            for chip in MoviePageState.tech-chips: Rectangle {
+                height: 34px * TvUi.u;
+                width: c-lbl.preferred-width + 28px * TvUi.u;
+                border-radius: 17px * TvUi.u;
+                background: FloatTheme.frost;
+                border-width: 1px;
+                border-color: FloatTheme.frost-border;
+
+                c-lbl := Text {
+                    text: chip;
+                    font-family: FloatTheme.font;
+                    font-size: 15px * TvUi.u;
+                    font-weight: 500;
+                    color: FloatTheme.sub;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        if MoviePageState.progress > 0.0: FloatProgress {
+            width: 780px * TvUi.u;
+            progress: MoviePageState.progress;
+        }
+
+        HorizontalLayout {
+            height: 58px * TvUi.u;
+            spacing: 12px * TvUi.u;
+            alignment: start;
+
+            FloatPill {
+                label: MoviePageState.play-label != "" ? MoviePageState.play-label : "Play";
+                primary: true;
+                plays: true;
+                pill-height: 56px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+                hovered => { TvUi.tile-hovered(1); }
+                activated => { MoviePageState.play(); }
+            }
+
+            if MoviePageState.show-from-start: FloatPill {
+                label: "From start";
+                pill-height: 56px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.idx-from-start;
+                hovered => { TvUi.tile-hovered(root.idx-from-start); }
+                activated => { MoviePageState.play-from-start(); }
+            }
+
+            if MoviePageState.has-trailer: FloatPill {
+                label: "Trailer";
+                pill-height: 56px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.idx-more;
+                hovered => { TvUi.tile-hovered(root.idx-more); }
+                activated => { MoviePageState.play-trailer(); }
+            }
+        }
+
+        if MoviePageState.play-meta != "": Text {
+            text: MoviePageState.play-meta;
+            font-family: FloatTheme.font;
+            font-size: 16px * TvUi.u;
+            color: FloatTheme.muted;
+        }
+
+        Text {
+            text: MoviePageState.summary;
+            font-family: FloatTheme.font;
+            font-size: 18px * TvUi.u;
+            color: FloatTheme.sub;
+            wrap: word-wrap;
+            height: 82px * TvUi.u;
+            overflow: elide;
+        }
+
+        if MoviePageState.in-collection: Rectangle {
+            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.idx-col) || col-ta.has-hover;
+            width: 560px * TvUi.u;
+            height: 76px * TvUi.u;
+            background: transparent;
+
+            if is-foc: Rectangle {
+                x: -7px * TvUi.u;
+                y: -7px * TvUi.u;
+                width: parent.width + 14px * TvUi.u;
+                height: parent.height + 14px * TvUi.u;
+                border-radius: self.height / 2;
+                border-width: 4px * TvUi.u;
+                border-color: FloatTheme.text;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                border-radius: 38px * TvUi.u;
+                background: is-foc ? FloatTheme.card : FloatTheme.frost;
+                border-width: 1px;
+                border-color: FloatTheme.frost-border;
+
+                VerticalLayout {
+                    x: 28px * TvUi.u;
+                    width: parent.width - 56px * TvUi.u;
+                    height: parent.height;
+                    alignment: center;
+                    spacing: 2px * TvUi.u;
+
+                    Text {
+                        text: "PART OF A COLLECTION";
+                        font-family: FloatTheme.font;
+                        font-size: 12px * TvUi.u;
+                        font-weight: 700;
+                        letter-spacing: 1.5px * TvUi.u;
+                        color: FloatTheme.accent;
+                    }
+                    Text {
+                        text: MoviePageState.collection-title + " · " + MoviePageState.collection-watched + " of " + MoviePageState.collection-total + " watched ›";
+                        font-family: FloatTheme.font;
+                        font-size: 17px * TvUi.u;
+                        font-weight: 700;
+                        color: FloatTheme.text;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            col-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { MoviePageState.open-collection(); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.idx-col); }
+                }
+            }
+        }
+    }
+
+    // ── Right Panel: Cast & crew | Trailers & extras ─────────────────────────
+    fp := FloatPanel {
+        has-backdrop: root.has-backdrop;
+        pad: 26px * TvUi.u;
+
+        FloatSegmented {
+            x: 0;
+            y: 0;
+            items: [
+                { label: "Cast & crew", badge: "" },
+                { label: "Trailers & extras", badge: MoviePageState.extras.length > 0 ? ("" + MoviePageState.extras.length) : "" },
+            ];
+            selected: is-cast ? 0 : 1;
+            focused-idx: !TvUi.bar-focused && TvUi.focused-tile == root.idx-seg-cast ? 0
+                : (!TvUi.bar-focused && TvUi.focused-tile == root.idx-seg-ext ? 1 : -1);
+            hovered(i) => { TvUi.tile-hovered(i == 0 ? root.idx-seg-cast : root.idx-seg-ext); }
+            activated(i) => { MoviePageState.set-tab(i == 0 ? "cast" : "extras"); }
+        }
+
+        // Cast list
+        if is-cast: Rectangle {
+            x: 0;
+            y: 72px * TvUi.u;
+            width: fp.inner-w;
+            height: fp.inner-h - 72px * TvUi.u;
+            clip: true;
+
+            for person[i] in MoviePageState.cast: cast-row := FloatRow {
+                x: 0;
+                y: i * 86px * TvUi.u - TvUi.show-scroll * TvUi.u;
+                width: parent.width;
+                row-height: 78px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.list-base + i;
+                hovered => { TvUi.tile-hovered(root.list-base + i); }
+                activated => { MoviePageState.search-person(person.name); }
+
+                Rectangle {
+                    x: 8px * TvUi.u;
+                    y: 8px * TvUi.u;
+                    width: 62px * TvUi.u;
+                    height: 62px * TvUi.u;
+                    border-radius: 31px * TvUi.u;
+                    background: FloatTheme.card;
+                    clip: true;
+
+                    if person.has-photo: Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: person.photo;
+                        image-fit: cover;
+                    }
+                }
+
+                VerticalLayout {
+                    x: 84px * TvUi.u;
+                    width: parent.width - 104px * TvUi.u;
+                    height: parent.height;
+                    alignment: center;
+                    spacing: 2px * TvUi.u;
+
+                    Text {
+                        text: person.name;
+                        font-family: FloatTheme.font;
+                        font-size: 18px * TvUi.u;
+                        font-weight: 700;
+                        color: cast-row.active-focus ? FloatTheme.on-accent : FloatTheme.text;
+                        overflow: elide;
+                    }
+                    if person.role != "": Text {
+                        text: person.role;
+                        font-family: FloatTheme.font;
+                        font-size: 14px * TvUi.u;
+                        color: cast-row.active-focus ? FloatTheme.on-accent : FloatTheme.sub;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        // Extras list
+        if !is-cast: Rectangle {
+            x: 0;
+            y: 72px * TvUi.u;
+            width: fp.inner-w;
+            height: fp.inner-h - 72px * TvUi.u;
+            clip: true;
+
+            for ex[i] in MoviePageState.extras: ex-row := FloatRow {
+                x: 0;
+                y: i * 86px * TvUi.u - TvUi.show-scroll * TvUi.u;
+                width: parent.width;
+                row-height: 78px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.list-base + i;
+                hovered => { TvUi.tile-hovered(root.list-base + i); }
+                activated => { MoviePageState.play-extra(ex.key); }
+
+                VerticalLayout {
+                    x: 22px * TvUi.u;
+                    width: parent.width - 44px * TvUi.u;
+                    height: parent.height;
+                    alignment: center;
+                    spacing: 2px * TvUi.u;
+
+                    Text {
+                        text: ex.title;
+                        font-family: FloatTheme.font;
+                        font-size: 18px * TvUi.u;
+                        font-weight: 700;
+                        color: ex-row.active-focus ? FloatTheme.on-accent : FloatTheme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: ex.kind + (ex.duration != "" ? " · " + ex.duration : "");
+                        font-family: FloatTheme.font;
+                        font-size: 14px * TvUi.u;
+                        color: ex-row.active-focus ? FloatTheme.on-accent : FloatTheme.sub;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}

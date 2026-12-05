@@ -8,12 +8,58 @@ use tvdash_core::{
 };
 use tvdash_widgets::weather::weather_glyph;
 
-use super::{STATE, UiState};
+use super::{LONG_TOAST_FOR, STATE, TOAST_FOR, UiState, show_toast};
 use crate::{Display, InfoDay, InfoHour, InfoState, LaptopWindow, leaf};
 
+pub fn leaf_transition_toast(
+    prev: &str,
+    next: &str,
+    centre: &str,
+    card_leaf: &str,
+) -> Option<(String, std::time::Duration)> {
+    match (prev, next) {
+        ("idle", "charging") => {
+            let detail = if card_leaf.is_empty() { centre } else { card_leaf };
+            Some((
+                if detail.is_empty() {
+                    "Leaf charging".into()
+                } else {
+                    format!("Leaf · {detail}")
+                },
+                TOAST_FOR,
+            ))
+        }
+        ("charging", "done") => Some((
+            if centre.is_empty() {
+                "Leaf charging complete".into()
+            } else {
+                format!("Leaf charging complete · {centre}")
+            },
+            LONG_TOAST_FOR,
+        )),
+        ("charging", "idle") => Some((
+            if centre.is_empty() {
+                "Leaf unplugged".into()
+            } else {
+                format!("Leaf unplugged · {centre}")
+            },
+            TOAST_FOR,
+        )),
+        _ => None,
+    }
+}
+
 pub fn on_charge(s: &mut UiState, laptop: &LaptopWindow, ev: ChargeEvent) {
+    let prev = laptop.global::<InfoState>().get_leaf_state().to_string();
     s.charge.apply(ev, Utc::now());
     refresh_leaf(s, laptop);
+    let info = laptop.global::<InfoState>();
+    let next = info.get_leaf_state();
+    let centre = info.get_leaf_centre();
+    let card_leaf = info.get_card_leaf();
+    if let Some((msg, dur)) = leaf_transition_toast(&prev, next.as_str(), centre.as_str(), card_leaf.as_str()) {
+        show_toast(s, laptop, msg, dur);
+    }
 }
 
 pub fn on_30s_tick(laptop: &LaptopWindow) {

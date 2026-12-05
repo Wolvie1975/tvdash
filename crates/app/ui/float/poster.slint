@@ -1,0 +1,108 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+// 2:3 rounded poster (§1.4): radius 30, 5 px progress bar inset at bottom, 34 px accent ✓ top-right.
+export component FloatPoster inherits Rectangle {
+    in property <image> poster;
+    in property <bool> has-poster: false;
+    in property <string> title;
+    in property <float> progress: 0.0;
+    in property <bool> watched: false;
+    in property <bool> focused: false;
+    callback activated();
+    callback hovered();
+
+    property <bool> active-focus: focused || ta.has-hover;
+
+    background: transparent;
+
+    if active-focus: Rectangle {
+        x: -9px * TvUi.u;
+        y: -9px * TvUi.u;
+        width: parent.width + 18px * TvUi.u;
+        height: parent.height + 18px * TvUi.u;
+        border-radius: 39px * TvUi.u;
+        border-width: 4px * TvUi.u;
+        border-color: FloatTheme.text;
+        drop-shadow-blur: 50px * TvUi.u;
+        drop-shadow-offset-y: 20px * TvUi.u;
+        drop-shadow-color: #000000AA;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: 30px * TvUi.u;
+        background: FloatTheme.card;
+        border-width: 1px;
+        border-color: FloatTheme.card-border;
+        clip: true;
+
+        if has-poster: Image {
+            width: parent.width;
+            height: parent.height;
+            source: poster;
+            image-fit: cover;
+        }
+        if !has-poster: Text {
+            x: 16px * TvUi.u;
+            width: parent.width - 32px * TvUi.u;
+            height: parent.height;
+            text: title;
+            font-family: FloatTheme.font;
+            font-size: 18px * TvUi.u;
+            font-weight: 700;
+            color: FloatTheme.sub;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+
+        // Inset 5 px progress bar (part-watched)
+        if !watched && progress > 0.0: Rectangle {
+            x: 16px * TvUi.u;
+            y: parent.height - 17px * TvUi.u;
+            width: parent.width - 32px * TvUi.u;
+            height: 5px * TvUi.u;
+            border-radius: 2.5px * TvUi.u;
+            background: FloatTheme.track;
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width * Math.clamp(progress, 0.0, 1.0);
+                height: parent.height;
+                border-radius: 2.5px * TvUi.u;
+                background: FloatTheme.accent;
+            }
+        }
+
+        // 34 px accent ✓ badge top-right (watched)
+        if watched: Rectangle {
+            x: parent.width - 46px * TvUi.u;
+            y: 12px * TvUi.u;
+            width: 34px * TvUi.u;
+            height: 34px * TvUi.u;
+            border-radius: 17px * TvUi.u;
+            background: FloatTheme.accent;
+
+            Text {
+                text: "✓";
+                font-family: FloatTheme.font;
+                font-size: 18px * TvUi.u;
+                font-weight: 800;
+                color: FloatTheme.on-accent;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { root.hovered(); }
+        }
+    }
+}

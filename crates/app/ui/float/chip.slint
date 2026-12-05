@@ -1,0 +1,85 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+// Filter chip (§1.4): h44-52, selected = text fill / dark ink, others = frost.
+export component FloatChip inherits Rectangle {
+    in property <string> label;
+    in property <string> count;
+    in property <bool> selected: false;
+    in property <bool> accent-selected: false;
+    in property <bool> focused: false;
+    in property <bool> live-dot: false;
+    in property <length> chip-height: 46px * TvUi.u;
+    callback activated();
+    callback hovered();
+
+    property <bool> active-focus: focused || ta.has-hover;
+
+    width: row.preferred-width + 36px * TvUi.u;
+    height: chip-height;
+    background: transparent;
+
+    if active-focus: Rectangle {
+        x: -9px * TvUi.u;
+        y: -9px * TvUi.u;
+        width: parent.width + 18px * TvUi.u;
+        height: parent.height + 18px * TvUi.u;
+        border-radius: self.height / 2;
+        border-width: 4px * TvUi.u;
+        border-color: FloatTheme.text;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: self.height / 2;
+        background: selected ? (accent-selected ? FloatTheme.accent : FloatTheme.text)
+            : active-focus ? #FFFFFF26
+            : FloatTheme.frost;
+        border-width: selected ? 0px : 1px;
+        border-color: FloatTheme.frost-border;
+        animate background { duration: 120ms; }
+    }
+
+    row := HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        spacing: 8px * TvUi.u;
+        alignment: center;
+
+        if live-dot: Rectangle {
+            y: (parent.height - 8px * TvUi.u) / 2;
+            width: 8px * TvUi.u;
+            height: 8px * TvUi.u;
+            border-radius: 4px * TvUi.u;
+            background: FloatTheme.live;
+        }
+        Text {
+            text: label;
+            font-family: FloatTheme.font;
+            font-size: 17px * TvUi.u;
+            font-weight: selected ? 700 : 500;
+            color: selected ? #1B1E24 : FloatTheme.text;
+            vertical-alignment: center;
+        }
+        if count != "": Text {
+            text: count;
+            font-family: FloatTheme.font;
+            font-size: 15px * TvUi.u;
+            font-weight: 600;
+            color: selected ? #1B1E24 : FloatTheme.text;
+            opacity: 0.7;
+            vertical-alignment: center;
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { root.hovered(); }
+        }
+    }
+}

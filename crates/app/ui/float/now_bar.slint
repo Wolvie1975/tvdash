@@ -1,0 +1,52 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+// Now Bar capsule (§1.4): nowbar fill, 1 px border, radius 1/2 height, h190-200.
+export component FloatNowBar inherits Rectangle {
+    in property <bool> focused: false;
+    in property <length> bar-height: 190px * TvUi.u;
+    callback activated();
+    callback hovered();
+
+    property <bool> active-focus: focused || ta.has-hover;
+
+    height: bar-height;
+    background: transparent;
+
+    if active-focus: Rectangle {
+        x: -9px * TvUi.u;
+        y: -9px * TvUi.u;
+        width: parent.width + 18px * TvUi.u;
+        height: parent.height + 18px * TvUi.u;
+        border-radius: self.height / 2;
+        border-width: 4px * TvUi.u;
+        border-color: FloatTheme.text;
+        drop-shadow-blur: 50px * TvUi.u;
+        drop-shadow-offset-y: 20px * TvUi.u;
+        drop-shadow-color: #000000AA;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: self.height / 2;
+        background: active-focus ? #1C2029 : FloatTheme.nowbar;
+        border-width: 1px;
+        border-color: FloatTheme.nowbar-border;
+        animate background { duration: 120ms; }
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        @children
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { root.hovered(); }
+        }
+    }
+}

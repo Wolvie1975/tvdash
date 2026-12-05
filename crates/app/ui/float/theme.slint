@@ -1,0 +1,40 @@
+import "../../../../assets/fonts/Manrope.ttf";
+import { Theme } from "../theme.slint";
+
+// Visual tokens for the Float Dashboard UI (§1.1, One UI 9-inspired).
+export global FloatTheme {
+    out property <string> font: "Manrope";
+
+    out property <color> bg: #24272E;
+    out property <color> card: #33373F;
+    out property <color> card-border: #FFFFFF14;
+    out property <color> frost: #2E323AE6;
+    out property <color> frost-border: #FFFFFF1F;
+    out property <color> panel: #2A2E36EB;
+    out property <color> row: #FFFFFF0A;
+    out property <color> row-alt: #FFFFFF0F;
+    out property <color> nowbar: #101216;
+    out property <color> nowbar-border: #FFFFFF1A;
+
+    out property <color> text: #F2F4F7;
+    out property <color> sub: #C3C9D2;
+    out property <color> muted: #A9B0BA;
+    out property <color> hint: #9CA3AE;
+
+    // Galaxy blue default; follows Theme.accent when customized
+    out property <color> accent: #6AA8FF;
+    out property <color> on-accent: #10141A;
+    // Dark ink for text/icons on light (text- or accent-filled) surfaces
+    out property <color> ink: #10141A;
+    out property <color> good: #7EE0B0;
+    out property <color> live: #FF6B6B;
+    out property <color> live-text: #FF8A8A;
+    out property <color> leaf: #7EE0B0;
+    out property <color> warn: #F5C56B;
+    out property <color> track: #FFFFFF2E;
+
+    out property <brush> scrim-left: @linear-gradient(90deg, #24272EF2 0%, #24272E99 40%, #24272E33 62%, #24272E00 75%);
+    out property <brush> scrim-bottom: @linear-gradient(180deg, #24272E00 50%, #24272ECC 78%, #24272EFF 100%);
+    out property <brush> fade: @linear-gradient(180deg, #2A2E3600 0%, #2A2E36FF 100%);
+    out property <brush> bg-fade: @linear-gradient(180deg, #24272E00 0%, #24272EFF 100%);
+}

@@ -93,6 +93,7 @@ pub enum DashboardUi {
     Blades,
     Ps5,
     Orbit,
+    Float,
 }
 
 impl DashboardUi {
@@ -102,6 +103,7 @@ impl DashboardUi {
         DashboardUi::Blades,
         DashboardUi::Ps5,
         DashboardUi::Orbit,
+        DashboardUi::Float,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -110,6 +112,7 @@ impl DashboardUi {
             Self::Blades => "blades",
             Self::Ps5 => "ps5",
             Self::Orbit => "orbit",
+            Self::Float => "float",
         }
     }
 
@@ -119,6 +122,7 @@ impl DashboardUi {
             Self::Blades => "Blades",
             Self::Ps5 => "PS5",
             Self::Orbit => "Orbit",
+            Self::Float => "Float",
         }
     }
 
@@ -128,6 +132,7 @@ impl DashboardUi {
             Self::Blades => "Side tabs",
             Self::Ps5 => "Header tabs · app row",
             Self::Orbit => "Pill nav · dials · rings",
+            Self::Float => "Panels · Now Bar · pill nav",
         }
     }
 
@@ -137,6 +142,7 @@ impl DashboardUi {
             Self::Blades => "Your tabs as blades down each side, one wide panel in the middle.",
             Self::Ps5 => "Full-screen art, a row of apps and cards along the bottom.",
             Self::Orbit => "Round everything: dials, rings and a floating pill nav.",
+            Self::Float => "Graphite panels, Now Bar capsules and a frosted bottom pill nav.",
         }
     }
 
@@ -145,6 +151,7 @@ impl DashboardUi {
             "blades" => Self::Blades,
             "ps5" => Self::Ps5,
             "orbit" => Self::Orbit,
+            "float" => Self::Float,
             "classic" => Self::Classic,
             other => {
                 if !other.is_empty() {
@@ -161,7 +168,8 @@ impl DashboardUi {
             Self::Classic => Self::Blades,
             Self::Blades => Self::Ps5,
             Self::Ps5 => Self::Orbit,
-            Self::Orbit => Self::Classic,
+            Self::Orbit => Self::Float,
+            Self::Float => Self::Classic,
         }
     }
 
@@ -171,6 +179,7 @@ impl DashboardUi {
             Self::Blades => "Blades · side tabs",
             Self::Ps5 => "PS5 · header tabs · app row",
             Self::Orbit => "Orbit · pill nav · dials · rings",
+            Self::Float => "Float · panels · Now Bar · pill nav",
         }
     }
 }
@@ -1100,13 +1109,15 @@ mod tests {
         assert_eq!(DashboardUi::Classic.next(), DashboardUi::Blades);
         assert_eq!(DashboardUi::Blades.next(), DashboardUi::Ps5);
         assert_eq!(DashboardUi::Ps5.next(), DashboardUi::Orbit);
-        assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Classic);
+        assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Float);
+        assert_eq!(DashboardUi::Float.next(), DashboardUi::Classic);
+        assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
 
         let mut c = Config::default();
-        c.display.dashboard_ui = DashboardUi::Orbit;
+        c.display.dashboard_ui = DashboardUi::Float;
         let text = toml::to_string_pretty(&c).unwrap();
         let back: Config = toml::from_str(&text).unwrap();
-        assert_eq!(back.display.dashboard_ui, DashboardUi::Orbit);
+        assert_eq!(back.display.dashboard_ui, DashboardUi::Float);
     }
 
     #[test]

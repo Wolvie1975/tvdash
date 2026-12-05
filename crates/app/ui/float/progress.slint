@@ -1,0 +1,64 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+// Display-only progress bar (§1.4): elapsed · 8 px bar (track + accent) with 18 px white knob · total.
+export component FloatProgress inherits HorizontalLayout {
+    in property <float> progress: 0.0;
+    in property <string> elapsed;
+    in property <string> total;
+
+    property <float> p: Math.clamp(progress, 0.0, 1.0);
+
+    height: 24px * TvUi.u;
+    spacing: 14px * TvUi.u;
+    alignment: stretch;
+
+    if elapsed != "": Text {
+        text: elapsed;
+        font-family: FloatTheme.font;
+        font-size: 15px * TvUi.u;
+        font-weight: 600;
+        color: FloatTheme.sub;
+        vertical-alignment: center;
+    }
+
+    Rectangle {
+        horizontal-stretch: 1;
+        height: 24px * TvUi.u;
+        background: transparent;
+
+        Rectangle {
+            x: 0;
+            y: 8px * TvUi.u;
+            width: parent.width;
+            height: 8px * TvUi.u;
+            border-radius: 4px * TvUi.u;
+            background: FloatTheme.track;
+        }
+        Rectangle {
+            x: 0;
+            y: 8px * TvUi.u;
+            width: parent.width * root.p;
+            height: 8px * TvUi.u;
+            border-radius: 4px * TvUi.u;
+            background: FloatTheme.accent;
+        }
+        Rectangle {
+            x: Math.clamp(parent.width * root.p - 9px * TvUi.u, 0px, parent.width - 18px * TvUi.u);
+            y: 3px * TvUi.u;
+            width: 18px * TvUi.u;
+            height: 18px * TvUi.u;
+            border-radius: 9px * TvUi.u;
+            background: FloatTheme.text;
+        }
+    }
+
+    if total != "": Text {
+        text: total;
+        font-family: FloatTheme.font;
+        font-size: 15px * TvUi.u;
+        font-weight: 600;
+        color: FloatTheme.muted;
+        vertical-alignment: center;
+    }
+}

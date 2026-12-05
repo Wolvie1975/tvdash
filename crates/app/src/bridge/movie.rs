@@ -197,6 +197,7 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
         mp.set_backdrop(Image::default());
         mp.set_has_backdrop(false);
     }
+    super::set_frost(s, laptop, Some(&key));
     let hue = s.backdrop_hues.get(&key).or_else(|| s.hues.get(&key)).copied().unwrap_or(tint::DEFAULT);
     let card = tint::card_tint(hue, s.effective_theme());
     let (tint, on_tint) = (card.accent, card.on_accent);
