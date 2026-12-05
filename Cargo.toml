@@ -4,7 +4,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2024"
-version = "1.10.0"
+version = "1.10.1"
 license = "MIT"
 publish = false
 
@@ -40,6 +40,8 @@ windows-sys = "0.61"
 futures-util = "0.3"
 rand = "0.8"
 rand_chacha = "0.3"
+# SMTP for Leaf alert emails; rustls + aws-lc-rs like reqwest (no OpenSSL).
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "hostname", "tokio1", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier"] }
 
 [profile.release]
 # Ship without the symbol table: ~30 MB smaller binary, ~2.5 MB smaller RPM.

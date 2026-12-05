@@ -309,6 +309,115 @@ pub fn display(
     }
 }
 
+// ── Alerts (toasts + emails) ─────────────────────────────────────────
+
+/// "Almost done" warning lead time.
+pub const WARN_MINS: i64 = 5;
+/// "Done" fires only for a charge that finished at most this long ago (no repeat on restart hours later).
+const DONE_FRESH_MINS: i64 = 10;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum LeafAlert {
+    /// A new session appeared (idle → charging).
+    Started { stop_at: DateTime<Utc> },
+    /// `WARN_MINS` or less left.
+    Soon { stop_at: DateTime<Utc>, mins_left: i64 },
+    /// Stop time reached.
+    Done { stop_at: DateTime<Utc>, target: u8 },
+    /// Session removed before its stop time (charging → idle).
+    Cancelled,
+}
+
+impl LeafAlert {
+    /// Only the "almost done" and "done" alerts are emailed.
+    pub fn emails(&self) -> bool {
+        matches!(self, LeafAlert::Soon { .. } | LeafAlert::Done { .. })
+    }
+}
+
+/// Remembers what was already announced, so every alert fires once per session.
+/// Fed from both the 60 s poll and the 30 s tick, so time-based alerts never get missed.
+#[derive(Debug, Clone, Default)]
+pub struct AlertTracker {
+    prev: Option<&'static str>,
+    soon_for: Option<DateTime<Utc>>,
+    done_for: Option<DateTime<Utc>>,
+}
+
+impl AlertTracker {
+    pub fn step(&mut self, state: &ChargeState, now: DateTime<Utc>) -> Vec<LeafAlert> {
+        let v = view(state, now);
+        let kind = match &v {
+            LeafView::Off => "off",
+            LeafView::Offline { .. } => "offline",
+            LeafView::Idle => "idle",
+            LeafView::Charging(_) => "charging",
+            LeafView::Done(_) => "done",
+        };
+        let stop_at = state.last_session.as_ref().map(|s| s.stop_at);
+        let mut out = Vec::new();
+        match (&v, stop_at) {
+            (LeafView::Charging(_), Some(stop_at)) => {
+                if self.prev == Some("idle") {
+                    out.push(LeafAlert::Started { stop_at });
+                }
+                let secs_left = (stop_at - now).num_seconds();
+                if secs_left <= WARN_MINS * 60 && self.soon_for != Some(stop_at) {
+                    self.soon_for = Some(stop_at);
+                    out.push(LeafAlert::Soon { stop_at, mins_left: (secs_left + 59) / 60 });
+                }
+            }
+            (LeafView::Done(_), Some(stop_at)) => {
+                if self.done_for != Some(stop_at) {
+                    self.done_for = Some(stop_at);
+                    self.soon_for = Some(stop_at);
+                    if now - stop_at <= Duration::minutes(DONE_FRESH_MINS) {
+                        out.push(LeafAlert::Done { stop_at, target: state.target_pct });
+                    }
+                }
+            }
+            (LeafView::Idle, _) if self.prev == Some("charging") => out.push(LeafAlert::Cancelled),
+            _ => {}
+        }
+        self.prev = Some(kind);
+        out
+    }
+}
+
+/// Toast text for an alert, and whether it's the long (30 s) kind.
+pub fn alert_toast(a: &LeafAlert, tz: Option<chrono_tz::Tz>, clock: ClockFormat) -> (String, bool) {
+    match a {
+        LeafAlert::Started { stop_at } => (format!("Leaf charging · stops at {}", fmt_time(*stop_at, tz, clock)), false),
+        LeafAlert::Soon { stop_at, mins_left } => (
+            format!("Leaf almost done · stops in {} at {}", format_left(*mins_left), fmt_time(*stop_at, tz, clock)),
+            true,
+        ),
+        LeafAlert::Done { target, .. } => (format!("Leaf reached {target}% · turn the charger off"), true),
+        LeafAlert::Cancelled => ("Leaf charge cancelled".into(), false),
+    }
+}
+
+/// Email subject + body for an alert that is emailed.
+pub fn alert_email(a: &LeafAlert, tz: Option<chrono_tz::Tz>, clock: ClockFormat) -> Option<(String, String)> {
+    match a {
+        LeafAlert::Soon { stop_at, mins_left } => {
+            let t = fmt_time(*stop_at, tz, clock);
+            Some((
+                format!("Leaf: {} left · stops at {t}", format_left(*mins_left)),
+                format!("The Leaf charge stops at {t}. Get ready to turn the charger off.\n\n— tvdash"),
+            ))
+        }
+        LeafAlert::Done { stop_at, target } => {
+            let t = fmt_time(*stop_at, tz, clock);
+            Some((
+                "Leaf: charge done · turn the charger off".into(),
+                format!("The Leaf reached {target}% at {t}. Turn the charger off.\n\n— tvdash"),
+            ))
+        }
+        _ => None,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use chrono::TimeZone;
@@ -396,6 +505,89 @@ mod tests {
         let d_off = display(&st, expired, Some(tz), ClockFormat::H12);
         assert_eq!(d_off.state, "offline");
         assert_eq!(d_off.headline, "My-Dashboard offline");
+    }
+
+    fn at(h: u32, m: u32, s: u32) -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 12, 4, h, m, s).unwrap()
+    }
+
+    #[test]
+    fn alerts_start_soon_done_once_each() {
+        let sess = sample_session(); // stop 06:10:00Z
+        let mut st = ChargeState::default();
+        let mut tr = AlertTracker::default();
+
+        st.apply(ChargeEvent::Session { target_pct: 85, session: None }, at(3, 0, 0));
+        assert!(tr.step(&st, at(3, 0, 0)).is_empty());
+
+        st.apply(ChargeEvent::Session { target_pct: 85, session: Some(sess.clone()) }, at(3, 12, 0));
+        assert_eq!(tr.step(&st, at(3, 12, 0)), vec![LeafAlert::Started { stop_at: sess.stop_at }]);
+        assert!(tr.step(&st, at(4, 0, 0)).is_empty());
+
+        // 30 s ticks: 5 m 30 s left → nothing; 5 m left → Soon (5 m); 4 m 30 s → nothing more.
+        assert!(tr.step(&st, at(6, 4, 30)).is_empty());
+        assert_eq!(tr.step(&st, at(6, 5, 0)), vec![LeafAlert::Soon { stop_at: sess.stop_at, mins_left: 5 }]);
+        assert!(tr.step(&st, at(6, 5, 30)).is_empty());
+
+        // The tick crosses stop_at before any poll → Done still fires (the old bug), once.
+        assert_eq!(tr.step(&st, at(6, 10, 0)), vec![LeafAlert::Done { stop_at: sess.stop_at, target: 85 }]);
+        assert!(tr.step(&st, at(6, 10, 30)).is_empty());
+        st.apply(ChargeEvent::Session { target_pct: 85, session: Some(sess.clone()) }, at(6, 11, 0));
+        assert!(tr.step(&st, at(6, 11, 0)).is_empty());
+
+        // My-Dashboard clears the session 30 min later → no "cancelled".
+        st.apply(ChargeEvent::Session { target_pct: 85, session: None }, at(6, 40, 0));
+        assert!(tr.step(&st, at(6, 40, 0)).is_empty());
+    }
+
+    #[test]
+    fn alert_soon_rounds_up_between_ticks() {
+        let sess = sample_session();
+        let mut st = ChargeState::default();
+        st.apply(ChargeEvent::Session { target_pct: 85, session: Some(sess.clone()) }, at(6, 0, 0));
+        let mut tr = AlertTracker::default();
+        assert!(tr.step(&st, at(6, 0, 0)).is_empty()); // startup mid-charge: no "Started"
+        assert_eq!(tr.step(&st, at(6, 5, 20)), vec![LeafAlert::Soon { stop_at: sess.stop_at, mins_left: 5 }]);
+    }
+
+    #[test]
+    fn alert_cancelled_and_stale_done_skipped() {
+        let sess = sample_session();
+        let mut st = ChargeState::default();
+        let mut tr = AlertTracker::default();
+        st.apply(ChargeEvent::Session { target_pct: 85, session: Some(sess.clone()) }, at(4, 0, 0));
+        tr.step(&st, at(4, 0, 0));
+        st.apply(ChargeEvent::Session { target_pct: 85, session: None }, at(4, 1, 0));
+        assert_eq!(tr.step(&st, at(4, 1, 0)), vec![LeafAlert::Cancelled]);
+
+        // tvdash started 20 min after the stop time: no late "done" alert.
+        let mut st2 = ChargeState::default();
+        st2.apply(ChargeEvent::Session { target_pct: 85, session: Some(sess) }, at(6, 30, 0));
+        assert!(AlertTracker::default().step(&st2, at(6, 30, 0)).is_empty());
+    }
+
+    #[test]
+    fn alert_texts() {
+        let tz: chrono_tz::Tz = "America/Chicago".parse().unwrap();
+        let stop_at = sample_session().stop_at;
+        let soon = LeafAlert::Soon { stop_at, mins_left: 5 };
+        assert_eq!(
+            alert_toast(&soon, Some(tz), ClockFormat::H12),
+            ("Leaf almost done · stops in 5 m at 12:10 AM".into(), true)
+        );
+        let (subj, body) = alert_email(&soon, Some(tz), ClockFormat::H12).unwrap();
+        assert_eq!(subj, "Leaf: 5 m left · stops at 12:10 AM");
+        assert!(body.contains("12:10 AM"));
+
+        let done = LeafAlert::Done { stop_at, target: 85 };
+        assert_eq!(alert_toast(&done, Some(tz), ClockFormat::H12).0, "Leaf reached 85% · turn the charger off");
+        assert!(alert_email(&done, Some(tz), ClockFormat::H12).unwrap().1.contains("85% at 12:10 AM"));
+
+        let started = LeafAlert::Started { stop_at };
+        assert_eq!(alert_toast(&started, Some(tz), ClockFormat::H12), ("Leaf charging · stops at 12:10 AM".into(), false));
+        assert!(alert_email(&started, Some(tz), ClockFormat::H12).is_none());
+        assert!(!LeafAlert::Cancelled.emails());
+        assert!(soon.emails() && done.emails());
     }
 
     #[test]

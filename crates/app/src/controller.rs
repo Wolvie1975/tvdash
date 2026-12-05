@@ -981,6 +981,23 @@ impl Controller {
             Command::LoadIdleSuggestions => {
                 self.load_idle_suggestions();
             }
+            Command::SendEmail { subject, body } => {
+                let cfg = self.config.email.clone();
+                // Leaf alerts are the only sender so far, so `leaf_alerts` gates every email.
+                if !cfg.is_configured() || !cfg.leaf_alerts {
+                    return;
+                }
+                let events = self.events.clone();
+                tokio::spawn(async move {
+                    match tvdash_widgets::email::send(&cfg, &subject, &body).await {
+                        Ok(()) => info!(%subject, "email sent"),
+                        Err(e) => {
+                            warn!(error = %e, %subject, "email failed");
+                            let _ = events.send(AppEvent::Toast(format!("Couldn't send email · {e}")));
+                        }
+                    }
+                });
+            }
             Command::BrowseLetter { request_id, is_tv, letter, sort, genre } => {
                 self.browse_letter(request_id, is_tv, letter, sort, genre);
             }

@@ -206,6 +206,7 @@ pub struct UiState {
     weather_alerts: weather_alerts::WeatherAlertsUi,
     movie: movie::MovieUi,
     charge: crate::leaf::ChargeState,
+    leaf_alerts: crate::leaf::AlertTracker,
 }
 
 impl UiState {

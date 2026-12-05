@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-04 (`v1.10.0` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-04 (`v1.10.1` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.10.1` (`development`, Leaf alert fixes + 5-minute warning + alert emails) — needs tests & live check:**
+  - Leaf alerts now run on the 30 s tick too (`leaf::AlertTracker`), fixing the often-missed "charge done" toast; added the 5-minute warning; optional `[email]` (SMTP via `lettre`) for the warning and done alerts.
+  - Waiting on you: `cargo test -j 2 -p tvdash-core`, `cargo test -j 2 -p tvdash-widgets`, `cargo test -j 2 -p tvdash -- --test-threads=1`; fill in `[email]` in config.toml and do a live check; then commit & push.
 
 - **`v1.10.0` (`development`, Float Dashboard UI + Leaf charging toasts) — ready for release build & push:**
   - Added the **Float** Dashboard UI (`ui-float` enabled by default alongside Classic, PS5, and Orbit), bundled OFL Manrope font, `FloatFrost` pre-blurred backdrop pipeline, all Float screens (Home, Apps, Information, Library, Browse, Show, Movie, Collections, Collection, Sports, Settings, Quit dialog), Float startup intro, and Leaf charging state-transition toasts across all UIs.

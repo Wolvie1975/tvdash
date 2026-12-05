@@ -46,6 +46,7 @@ pub struct Config {
     pub screensaver: ScreensaverConfig,
     pub setup: SetupConfig,
     pub my_dashboard: MyDashboardConfig,
+    pub email: EmailConfig,
     /// Kept last: TOML arrays of tables must follow plain tables.
     pub streaming: Vec<StreamingSite>,
 }
@@ -56,6 +57,69 @@ pub struct Config {
 pub struct MyDashboardConfig {
     /// Base URL of My-Dashboard, e.g. `"http://127.0.0.1:8080"` or `"https://fedora.tail1234.ts.net"`. Empty = off.
     pub url: String,
+}
+
+/// Outgoing email for Leaf charging alerts (`[email]`), sent over SMTP with STARTTLS.
+/// Gmail: `smtp.gmail.com`, port 587, `username` = the Gmail address, `password` = a Google app password.
+/// Off while `to`, `username` or `password` is empty.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct EmailConfig {
+    pub smtp_host: String,
+    pub smtp_port: u16,
+    pub username: String,
+    /// App password (not the account password). Stored in plain text in config.toml.
+    pub password: String,
+    /// Sender address; empty = `username`.
+    pub from: String,
+    /// Recipient address.
+    pub to: String,
+    /// Email the Leaf "5 minutes left" and "charge done" alerts.
+    pub leaf_alerts: bool,
+}
+
+impl Default for EmailConfig {
+    fn default() -> Self {
+        Self {
+            smtp_host: "smtp.gmail.com".into(),
+            smtp_port: 587,
+            username: String::new(),
+            password: String::new(),
+            from: String::new(),
+            to: String::new(),
+            leaf_alerts: true,
+        }
+    }
+}
+
+impl EmailConfig {
+    /// True when there is enough to send: host, login and recipient.
+    pub fn is_configured(&self) -> bool {
+        !self.smtp_host.trim().is_empty()
+            && !self.username.trim().is_empty()
+            && !self.password.is_empty()
+            && !self.to.trim().is_empty()
+    }
+
+    /// Sender address: `from`, or `username` when `from` is empty.
+    pub fn sender(&self) -> &str {
+        let from = self.from.trim();
+        if from.is_empty() { self.username.trim() } else { from }
+    }
+}
+
+impl std::fmt::Debug for EmailConfig {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("EmailConfig")
+            .field("smtp_host", &self.smtp_host)
+            .field("smtp_port", &self.smtp_port)
+            .field("username", &self.username)
+            .field("password", &if self.password.is_empty() { "" } else { "<redacted>" })
+            .field("from", &self.from)
+            .field("to", &self.to)
+            .field("leaf_alerts", &self.leaf_alerts)
+            .finish()
+    }
 }
 
 pub use crate::layout::{Layout, LayoutSetting};
@@ -739,6 +803,7 @@ impl Default for Config {
             screensaver: ScreensaverConfig::default(),
             setup: SetupConfig::default(),
             my_dashboard: MyDashboardConfig::default(),
+            email: EmailConfig::default(),
             streaming: default_streaming_sites(),
         }
     }
@@ -1155,5 +1220,31 @@ mod tests {
         let text = toml::to_string_pretty(&c).unwrap();
         let back: Config = toml::from_str(&text).unwrap();
         assert_eq!(back.my_dashboard.url, "https://fedora.tail1234.ts.net");
+    }
+
+    #[test]
+    fn email_config_defaults_round_trip_and_redacts() {
+        let mut c = Config::default();
+        assert_eq!(c.email.smtp_host, "smtp.gmail.com");
+        assert_eq!(c.email.smtp_port, 587);
+        assert!(c.email.leaf_alerts);
+        assert!(!c.email.is_configured());
+
+        c.email.username = "sender@example.com".into();
+        c.email.password = "app-password".into();
+        c.email.to = "me@example.org".into();
+        assert!(c.email.is_configured());
+        assert_eq!(c.email.sender(), "sender@example.com");
+        c.email.from = "Alerts <alerts@example.com>".into();
+        assert_eq!(c.email.sender(), "Alerts <alerts@example.com>");
+
+        let text = toml::to_string_pretty(&c).unwrap();
+        let back: Config = toml::from_str(&text).unwrap();
+        assert_eq!(back.email, c.email);
+        assert!(!format!("{:?}", c.email).contains("app-password"));
+
+        // A config file without [email] still loads with the defaults.
+        let partial: Config = toml::from_str("[my_dashboard]\nurl = \"\"\n").unwrap();
+        assert_eq!(partial.email, EmailConfig::default());
     }
 }

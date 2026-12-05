@@ -1,5 +1,6 @@
 //! Header widgets: weather (Open-Meteo) and NWS active alerts, polled on their own tokio tasks.
 
+pub mod email;        // Leaf alert emails (on demand)
 pub mod my_dashboard; // every 1 min
 pub mod nws;          // every 2 min (1 min while a takeover warning is active)
 pub mod weather;      // every 10 min

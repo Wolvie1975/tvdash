@@ -1,5 +1,24 @@
 # tvdash Changelog
 
+## v1.10.1 — 2026-12-04
+- **Leaf charging alerts fixed (`leaf.rs`, `bridge/info.rs`):**
+  - Fixed the **charge done** toast often not showing: alerts are now checked on every 30 s tick as well as every My-Dashboard poll, and tracked in `AlertTracker` (`UiState`) instead of being read back from `InfoState.leaf-state`, so a stop time crossed between polls is still announced. Each alert fires once per session.
+  - Added a **5-minute warning** toast (`Leaf almost done · stops in 5 m at 12:10 AM`, 30 s).
+  - New toast text: `Leaf charging · stops at 12:10 AM` (was `Leaf · Leaf stop …`), `Leaf reached 85% · turn the charger off`, and `Leaf charge cancelled` (was `Leaf unplugged · —`; tvdash can't detect unplugging, only a session removed before its stop time). "Done" isn't announced for a charge that ended more than 10 min before tvdash saw it.
+- **Leaf alert emails (`[email]`, `tvdash-widgets::email`, `Command::SendEmail`):**
+  - The 5-minute warning and charge-done alerts can also be emailed over SMTP + STARTTLS (`lettre`, rustls/aws-lc-rs). Off until `username`, `password` and `to` are set; a failed send shows a toast. Gmail example:
+    ```toml
+    [email]
+    smtp_host = "smtp.gmail.com"
+    smtp_port = 587
+    username = "you@gmail.com"     # the Gmail account
+    password = "abcd efgh ijkl mnop"  # Google app password (needs 2-Step Verification)
+    from = ""                       # empty = username
+    to = "you@proton.me"
+    leaf_alerts = true
+    ```
+  - Added `tvdash --email-test`: sends one test email with the `[email]` settings, prints the result (or the SMTP error), and exits; tvdash doesn't need to be running.
+
 ## v1.10.0 — 2026-12-04
 - **Float Dashboard UI (`ui-float`, `tvdash-core`, `float/frost.rs`, `ui/float/*`, `tv_nav.rs`):**
   - Added **Float** (`dashboard_ui = "float"`, `Panels · Now Bar · pill nav`) to default features (`classic`, `ps5`, `orbit`, `float`), Settings › Display preview cards, Dashboard picker, and first-run setup, with bundled OFL **Manrope** font (`assets/fonts/Manrope.ttf`).

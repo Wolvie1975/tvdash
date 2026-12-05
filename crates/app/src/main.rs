@@ -67,6 +67,7 @@ Options:
   --alert-test KIND Show a sample sports alert card: soon or final
   --weather-test K  Inject a weather alert: takeover, card, advisory, or clear
   --alerts [status] Print followed teams, starred count, and last poll status
+  --email-test      Send one test email with the [email] settings in config.toml, and exit
   --check-keyring   Test GNOME Keyring read/write, list which secrets are set, and exit
   --set-secret KEY  Read a value from stdin and store it in the keyring, e.g.
                     tvdash --set-secret tmdb_api_key
@@ -87,6 +88,7 @@ struct Args {
     alerts_status: bool,
     layout: Option<tvdash_core::config::Layout>,
     check_keyring: bool,
+    email_test: bool,
     set_secret: Option<SecretKey>,
     clear_secret: Option<SecretKey>,
 }
@@ -144,6 +146,7 @@ fn parse_args() -> anyhow::Result<Args> {
                 );
             }
             "--check-keyring" => args.check_keyring = true,
+            "--email-test" => args.email_test = true,
             "--set-secret" => args.set_secret = Some(secret_arg(argv.next())?),
             "--clear-secret" => args.clear_secret = Some(secret_arg(argv.next())?),
             "-h" | "--help" => {
@@ -220,6 +223,30 @@ fn attach_console() {
     }
 }
 
+/// `tvdash --email-test`: send one email with `[email]` from config.toml and report the result.
+fn email_test() -> anyhow::Result<()> {
+    let loaded = Config::load_or_create().context("loading config")?;
+    let cfg = loaded.config.email;
+    if !cfg.is_configured() {
+        bail!(
+            "email isn't set up: fill in username, password and to under [email] in {}",
+            loaded.path.display()
+        );
+    }
+    println!("Sending a test email from {} to {} via {}:{} …", cfg.sender(), cfg.to.trim(), cfg.smtp_host, cfg.smtp_port);
+    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
+    let subject = "tvdash: test email";
+    let body = "This is a test from tvdash --email-test. Leaf alerts (5 minutes left, charge done) will arrive like this.\n\n— tvdash";
+    runtime
+        .block_on(tvdash_widgets::email::send(&cfg, subject, body))
+        .map_err(|e| anyhow::anyhow!(e))?;
+    println!("Sent. Check the inbox (and spam) of {}.", cfg.to.trim());
+    if !cfg.leaf_alerts {
+        println!("Note: leaf_alerts = false, so Leaf alerts won't be emailed until you set it to true.");
+    }
+    Ok(())
+}
+
 fn main() -> anyhow::Result<()> {
     attach_console();
     init_logging();
@@ -227,6 +254,9 @@ fn main() -> anyhow::Result<()> {
     let args = parse_args()?;
     if args.check_keyring {
         return check_keyring();
+    }
+    if args.email_test {
+        return email_test();
     }
     if let Some(key) = args.set_secret {
         return set_secret(key);

@@ -746,4 +746,9 @@ pub enum Command {
     },
     /// Fetch data for the two-screen TV idle suggestions screen.
     LoadIdleSuggestions,
+    /// Send a plain-text email with `[email]` settings (ignored when email isn't set up).
+    SendEmail {
+        subject: String,
+        body: String,
+    },
 }
