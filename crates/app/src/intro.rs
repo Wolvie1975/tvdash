@@ -67,7 +67,7 @@ impl IntroGate {
             Skin::Blades => Duration::from_millis(1600),
             Skin::Ps5 => Duration::from_millis(2000),
             Skin::Orbit => Duration::from_millis(1800),
-            Skin::Float => Duration::from_millis(2900),
+            Skin::Float => Duration::from_millis(2200),
         }
     }
 
@@ -77,7 +77,7 @@ impl IntroGate {
             Skin::Blades => Duration::from_millis(2000),
             Skin::Ps5 => Duration::from_millis(2150),
             Skin::Orbit => Duration::from_millis(1900),
-            Skin::Float => Duration::from_millis(2400),
+            Skin::Float => Duration::from_millis(1700),
         }
     }
 
@@ -405,5 +405,9 @@ mod tests {
         let blades = IntroGate::new(Skin::Blades);
         assert_eq!(blades.logo_len(), Duration::from_millis(1600));
         assert_eq!(blades.reveal_len(), Duration::from_millis(2000));
+
+        let float = IntroGate::new(Skin::Float);
+        assert_eq!(float.logo_len(), Duration::from_millis(2200));
+        assert_eq!(float.reveal_len(), Duration::from_millis(1700));
     }
 }

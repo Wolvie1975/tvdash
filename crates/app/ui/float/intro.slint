@@ -1,136 +1,252 @@
-import { TvUi } from "../state.slint";
+import { SportsAlertsSettings, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { FloatTheme } from "theme.slint";
-import { Icon } from "../icons.slint";
 
-// Float Startup Intro (§10: Startup · Now Bar -> nav):
-// 420x96 nowbar capsule at screen centre -> loading bar -> grow/move to bottom nav (930x68 frost) -> fade out.
+// Float Startup Intro: "Tab parade".
+//   logo   : "tvdash" letters rise one by one, FLOAT tag follows; six dots (one per nav tab) fade in
+//            under the wordmark and pulse in sequence as the loader.
+//   hold   : dots keep pulsing until data is ready.
+//   reveal : wordmark lifts away; the dot row drops to the nav position while each dot stretches into
+//            its tab, the frost capsule fills in around them and the labels appear — ending pixel-matched
+//            to FloatNav underneath, so removing the layer at `done` is seamless.
+// Geometry mirrors FloatNav (nav.slint): 70px capsule 32px off the bottom, 54px tabs, label + 42px, 4px gap.
+
+component IntroTab inherits Rectangle {
+    in property <int> index;
+    in property <string> label;
+    in property <bool> active;
+    in property <bool> shown;    // logo / hold / reveal
+    in property <bool> reveal;
+    in property <float> pulse;   // 0..1, tick-driven (not animated)
+
+    // Target = FloatNav tab width (label preferred width + 42px).
+    property <length> tab-w: lbl.preferred-width + 42px * TvUi.u;
+    property <length> dot: 24px * TvUi.u;
+
+    property <length> base-w: reveal ? tab-w : dot;
+    property <length> base-h: reveal ? 54px * TvUi.u : dot;
+    animate base-w, base-h {
+        duration: Intro.instant ? 0ms : 900ms;
+        delay: Intro.instant ? 0ms : 200ms + index * 30ms;
+        easing: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    // Pulse bump fades out quickly at reveal so it never fights the stretch.
+    property <float> pulse-amt: reveal ? 0.0 : 1.0;
+    animate pulse-amt { duration: Intro.instant ? 0ms : 250ms; }
+    property <length> bump: 10px * TvUi.u * pulse * pulse-amt;
+
+    // Dot colours -> nav colours (active = text pill, others transparent).
+    property <color> fill: reveal
+        ? (active ? FloatTheme.text : #FFFFFF00)
+        : (active ? FloatTheme.accent : #FFFFFF73);
+    animate fill {
+        duration: Intro.instant ? 0ms : 350ms;
+        delay: Intro.instant ? 0ms : 850ms;
+        easing: ease-out;
+    }
+
+    width: base-w;
+    height: 54px * TvUi.u;
+    opacity: shown ? 1.0 : 0.0;
+    animate opacity {
+        duration: Intro.instant ? 0ms : 300ms;
+        delay: Intro.instant ? 0ms : (reveal ? 0ms : 700ms + index * 80ms);
+        easing: ease-out;
+    }
+
+    Rectangle {
+        width: base-w + bump;
+        height: base-h + bump;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: self.height / 2;
+        background: fill;
+        opacity: reveal || active ? 1.0 : 0.55 + 0.45 * pulse;
+    }
+
+    lbl := Text {
+        text: label;
+        font-family: FloatTheme.font;
+        font-size: 19px * TvUi.u;
+        font-weight: active ? 700 : 500;
+        color: active ? #1B1E24 : FloatTheme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        opacity: reveal ? 1.0 : 0.0;
+        animate opacity {
+            duration: Intro.instant ? 0ms : 300ms;
+            delay: Intro.instant ? 0ms : (reveal ? 1000ms : 0ms);
+            easing: ease-out;
+        }
+    }
+}
+
+component IntroLetter inherits Rectangle {
+    in property <string> ch;
+    in property <int> index;
+    in property <length> size;
+    in property <color> ink;
+    in property <length> spacing: 0px;
+    in property <bool> shown;
+    in property <bool> gone;
+
+    property <length> dy: gone ? -30px * TvUi.u : shown ? 0px : 40px * TvUi.u;
+    animate dy {
+        duration: Intro.instant ? 0ms : (gone ? 400ms : 450ms);
+        delay: Intro.instant ? 0ms : (gone ? index * 25ms : index * 60ms);
+        easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    width: t.preferred-width;
+    height: t.preferred-height;
+    opacity: (shown && !gone) ? 1.0 : 0.0;
+    animate opacity {
+        duration: Intro.instant ? 0ms : (gone ? 300ms : 450ms);
+        delay: Intro.instant ? 0ms : (gone ? index * 25ms : index * 60ms);
+        easing: ease-out;
+    }
+
+    t := Text {
+        y: dy;
+        text: ch;
+        font-family: FloatTheme.font;
+        font-size: size;
+        font-weight: 700;
+        letter-spacing: spacing;
+        color: ink;
+        vertical-alignment: bottom;
+    }
+}
+
 export component FloatIntroLayer inherits Rectangle {
+    // Active nav tab (shell's eff-tab), so the bold label width matches FloatNav exactly.
+    in property <int> eff-tab: 0;
+
     property <bool> is-idle: Intro.stage == IntroStage.idle;
     property <bool> is-logo: Intro.stage == IntroStage.logo;
     property <bool> is-hold: Intro.stage == IntroStage.hold;
     property <bool> is-reveal: Intro.stage == IntroStage.reveal;
     property <bool> is-done: Intro.stage == IntroStage.done;
+    property <bool> shown: !is-idle;
+
+    // 1200ms sequential pulse; only ticks while dots are on screen.
+    property <float> phase: (is-logo || is-hold) ? animation-tick() / 1ms * 0.3 : 0;
 
     width: 100%;
     height: 100%;
     visible: !is-done;
 
-    // Solid bg during logo/hold; fades out during reveal
+    // Solid bg during logo/hold; fades out late in the reveal, once the nav has formed.
     Rectangle {
         width: 100%;
         height: 100%;
         background: FloatTheme.bg;
-        opacity: (is-idle || is-logo || is-hold) ? 1.0 : 0.0;
+        opacity: is-reveal ? 0.0 : 1.0;
         animate opacity {
-            duration: Intro.instant ? 0ms : 1200ms;
-            delay: Intro.instant ? 0ms : 400ms;
+            duration: Intro.instant ? 0ms : 600ms;
+            delay: Intro.instant ? 0ms : 900ms;
             easing: ease-out;
         }
     }
 
-    // Morphing capsule: 420x96 centre (nowbar) -> 930x68 bottom nav (frost)
-    capsule := Rectangle {
-        x: (is-reveal ? 495px : 750px) * TvUi.u;
-        y: (is-reveal ? 979px : 492px) * TvUi.u;
-        width: (is-reveal ? 930px : 420px) * TvUi.u;
-        height: (is-reveal ? 68px : 96px) * TvUi.u;
-        border-radius: (is-reveal ? 34px : 48px) * TvUi.u;
-        background: is-reveal ? FloatTheme.frost : FloatTheme.nowbar;
-        border-width: 1px;
-        border-color: is-reveal ? FloatTheme.frost-border : FloatTheme.nowbar-border;
-        opacity: is-idle ? 0.0
-            : is-hold ? 0.85
-            : is-reveal ? 0.0
-            : 1.0;
+    // Wordmark: t v d a s h + FLOAT
+    word := HorizontalLayout {
+        x: (root.width - self.preferred-width) / 2;
+        y: 450px * TvUi.u - self.preferred-height / 2;
+        spacing: 0px;
+        alignment: center;
 
-        animate x, y, width, height, border-radius, background {
-            duration: Intro.instant ? 0ms : 1400ms;
+        for c[i] in ["t", "v", "d", "a", "s", "h"]: IntroLetter {
+            ch: c;
+            index: i;
+            size: 84px * TvUi.u;
+            ink: FloatTheme.text;
+            shown: root.shown;
+            gone: root.is-reveal;
+        }
+        Rectangle { width: 22px * TvUi.u; }
+        VerticalLayout {
+            alignment: end;
+            padding-bottom: 14px * TvUi.u;
+            IntroLetter {
+                ch: "FLOAT";
+                index: 7;
+                size: 28px * TvUi.u;
+                spacing: 10px * TvUi.u;
+                ink: FloatTheme.accent;
+                shown: root.shown;
+                gone: root.is-reveal;
+            }
+        }
+    }
+
+    // Capsule wraps the dot row the whole time; its frost only fills in during reveal.
+    property <length> gap: is-reveal ? 4px * TvUi.u : 22px * TvUi.u;
+    animate gap {
+        duration: Intro.instant ? 0ms : 900ms;
+        delay: Intro.instant ? 0ms : 200ms;
+        easing: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    capsule := Rectangle {
+        property <length> cap-h: 70px * TvUi.u;
+        width: row.preferred-width + 16px * TvUi.u;
+        height: cap-h;
+        x: (root.width - self.width) / 2;
+        y: is-reveal ? 1080px * TvUi.u - 32px * TvUi.u - cap-h : 640px * TvUi.u - cap-h / 2;
+        animate y {
+            duration: Intro.instant ? 0ms : 900ms;
+            delay: Intro.instant ? 0ms : 200ms;
             easing: cubic-bezier(0.4, 0, 0.2, 1);
         }
-        animate opacity {
-            duration: Intro.instant ? 0ms : is-reveal ? 400ms : 650ms;
-            delay: Intro.instant ? 0ms : is-reveal ? 1300ms : 0ms;
-            easing: ease-out;
-        }
 
-        // Capsule inner contents (fade out at reveal)
-        HorizontalLayout {
-            x: 10px * TvUi.u;
-            y: 10px * TvUi.u;
-            width: 400px * TvUi.u;
-            height: 76px * TvUi.u;
-            spacing: 18px * TvUi.u;
-            opacity: (is-logo || is-hold) ? 1.0 : 0.0;
+        frost := Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: self.height / 2;
+            background: FloatTheme.frost;
+            border-width: 1px;
+            border-color: FloatTheme.frost-border;
+            drop-shadow-blur: 40px * TvUi.u;
+            drop-shadow-offset-y: 16px * TvUi.u;
+            drop-shadow-color: #00000066;
+            opacity: is-reveal ? 1.0 : 0.0;
             animate opacity {
-                duration: Intro.instant ? 0ms : 300ms;
+                duration: Intro.instant ? 0ms : 500ms;
+                delay: Intro.instant ? 0ms : 550ms;
                 easing: ease-out;
             }
+        }
 
-            // 76px accent play circle
-            Rectangle {
-                width: 76px * TvUi.u;
-                height: 76px * TvUi.u;
-                border-radius: 38px * TvUi.u;
-                background: FloatTheme.accent;
+        row := HorizontalLayout {
+            x: 6px * TvUi.u;
+            y: 6px * TvUi.u;
+            height: 54px * TvUi.u;
+            spacing: root.gap;
 
-                Icon {
-                    name: "play";
-                    size: 28px * TvUi.u;
-                    tint: FloatTheme.on-accent;
-                }
-            }
-
-            VerticalLayout {
-                horizontal-stretch: 1;
-                alignment: center;
-                spacing: 4px * TvUi.u;
-
-                HorizontalLayout {
-                    spacing: 10px * TvUi.u;
-                    Text {
-                        text: "tvdash";
-                        font-family: FloatTheme.font;
-                        font-size: 30px * TvUi.u;
-                        font-weight: 700;
-                        color: FloatTheme.text;
-                        vertical-alignment: center;
-                    }
-                    Text {
-                        text: "FLOAT";
-                        font-family: FloatTheme.font;
-                        font-size: 14px * TvUi.u;
-                        font-weight: 700;
-                        letter-spacing: 5px * TvUi.u;
-                        color: FloatTheme.accent;
-                        vertical-alignment: center;
-                    }
-                }
-
-                // 6px loading bar
-                Rectangle {
-                    width: 260px * TvUi.u;
-                    height: 6px * TvUi.u;
-                    border-radius: 3px * TvUi.u;
-                    background: #FFFFFF1F;
-                    clip: true;
-
-                    Rectangle {
-                        x: 0;
-                        y: 0;
-                        height: parent.height;
-                        width: is-idle ? 0px
-                            : is-hold ? parent.width * 0.9
-                            : parent.width;
-                        border-radius: 3px * TvUi.u;
-                        background: FloatTheme.accent;
-                        animate width {
-                            duration: Intro.instant ? 0ms : is-hold ? 1750ms : 400ms;
-                            delay: Intro.instant ? 0ms : is-logo ? 800ms : 0ms;
-                            easing: ease-out;
-                        }
-                    }
-                }
+            for tab[i] in SportsAlertsSettings.tab-visible ? [
+                { idx: 0, label: "Home" },
+                { idx: 1, label: "Apps" },
+                { idx: 7, label: "Information" },
+                { idx: 2, label: "Library" },
+                { idx: 3, label: "Collections" },
+                { idx: 4, label: "Sports" },
+                { idx: 5, label: "Settings" },
+            ] : [
+                { idx: 0, label: "Home" },
+                { idx: 1, label: "Apps" },
+                { idx: 7, label: "Information" },
+                { idx: 2, label: "Library" },
+                { idx: 3, label: "Collections" },
+                { idx: 5, label: "Settings" },
+            ]: IntroTab {
+                index: i;
+                label: tab.label;
+                active: root.eff-tab == tab.idx;
+                shown: root.shown;
+                reveal: root.is-reveal;
+                pulse: max(0, sin((root.phase - i * 50) * 1deg));
             }
         }
     }
