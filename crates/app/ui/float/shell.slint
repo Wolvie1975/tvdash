@@ -142,7 +142,7 @@ export component FloatShell inherits Rectangle {
     if TvUi.ambient: ClockScreensaver { }
 
     // 5. Startup intro layer (§10)
-    if Intro.stage != IntroStage.done: FloatIntroLayer { }
+    if Intro.stage != IntroStage.done: FloatIntroLayer { eff-tab: root.eff-tab; }
 
     keys := FocusScope {
         width: 0;
