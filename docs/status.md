@@ -1,11 +1,15 @@
 # tvdash: where things stand
 
-Last updated 2026-12-06 (`v1.11.0` on `feature/control-deck`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-06 (`v1.11.1` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
 
-- **`v1.11.0` (`feature/control-deck`, Steam Deck Control Deck + Car dash screensaver) — ready for release build & commit:**
+- **`v1.11.1` (`development`, Float "Tab parade" startup intro) — ready for release build & commit:**
+  - Replaced the Float Now Bar startup intro with **Tab parade** (`ui/float/intro.slint`, `ui/float/shell.slint`, `intro.rs`: `logo_len` 2200 ms, `reveal_len` 1700 ms).
+  - Waiting on you: run release build (`cargo build --release -j 2` / `packaging/rpm.sh`), then commit & `git push`.
+
+- **`v1.11.0` (`feature/control-deck`, Steam Deck Control Deck + Car dash screensaver) — merged into `development`:**
   - Added **Control Deck** (`ui-deck` feature, `--layout deck`, pure `decide_layout` DMI/output detection, window placement + unplug policy, Home, Library, Movie/Show/Collection insert cards, Apps radio presets, Sports green board, Settings + Screens/Face pickers, Ignition intro) and **Car dash** (`car-dash` screensaver face for TV + Deck).
   - Waiting on you: test on Steam Deck (`M0` extension/placement spike + `--features ui-deck -- --layout deck`), run release build, then commit & `git push`.
 

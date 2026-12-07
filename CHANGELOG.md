@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## v1.11.1 — 2026-12-06
+- **Float Startup Intro (`ui/float/intro.slint`, `ui/float/shell.slint`, `intro.rs`):**
+  - Replaced the Now Bar startup intro with **Tab parade**: `FLOAT` wordmark letters rise one by one while one dot per nav tab pulses in sequence during `logo`/`hold`, then on `reveal` the dots drop to the nav bar, stretch into tabs sized from `FloatNav`'s labels and fonts, fill the frost capsule, and fade in the labels (`logo_len`: 2200 ms, `reveal_len`: 1700 ms).
+
 ## v1.11.0 — 2026-12-06
 - **Steam Deck Control Deck Layout (`ui-deck`, `tvdash-core`, `layout.rs`, `deck_nav.rs`, `bridge/deck.rs`, `ui/deck/*`):**
   - Added `Layout::Deck`, `LayoutSetting::Deck`, `DeckUnplugged` (`pause` / `play_on_deck`), `DmiInfo` (`is_steam_deck`), and `decide_layout` (`--layout deck`, `[display] deck_ui_output`, `deck_content_output`, `deck_unplugged`).
