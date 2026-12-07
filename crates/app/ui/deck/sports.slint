@@ -1,0 +1,336 @@
+import { DeckUi, HomeState, Scoreboard, Sports } from "../state.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckRaisedButton, DeckSegmentedSwitch } from "components.slint";
+
+// Control Deck Sports (§8 · green stadium board):
+// Top: Scoreboard / Competitions switch + Followed only toggle + league/type presets.
+// Board: lcd-bg panel with 62px mono rows and Watch button on live games.
+export component DeckSports inherits Rectangle {
+    property <bool> is-comp: DeckUi.sports-tab == "competitions";
+    property <bool> followed-only: false;
+
+    background: transparent;
+
+    // 1. Top controls
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 52px * DeckUi.u;
+        spacing: 14px * DeckUi.u;
+        alignment: start;
+
+        DeckSegmentedSwitch {
+            width: 300px * DeckUi.u;
+            labels: ["Scoreboard", "Competitions"];
+            selected: is-comp ? 1 : 0;
+            activated(i) => {
+                DeckUi.sports-tab = i == 1 ? "competitions" : "scoreboard";
+                if i == 1 && Sports.rows.length == 0 && !Sports.loading {
+                    Sports.load(Sports.schedule, 0);
+                } else if i == 0 && Scoreboard.rows.length == 0 && !Scoreboard.loading {
+                    Scoreboard.load(Scoreboard.day, Scoreboard.show, Scoreboard.final-only);
+                }
+            }
+        }
+
+        if !is-comp: DeckRaisedButton {
+            width: 170px * DeckUi.u;
+            height: 48px * DeckUi.u;
+            primary: root.followed-only;
+            label: root.followed-only ? "● Followed only" : "○ Followed only";
+            font-size: 14px * DeckUi.u;
+            activated => { root.followed-only = !root.followed-only; }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        if !is-comp: HorizontalLayout {
+            spacing: 8px * DeckUi.u;
+            DeckRaisedButton {
+                width: 48px * DeckUi.u;
+                height: 48px * DeckUi.u;
+                label: "‹";
+                activated => { Scoreboard.prev-day-clicked(); }
+            }
+            DeckRaisedButton {
+                width: 140px * DeckUi.u;
+                height: 48px * DeckUi.u;
+                primary: Scoreboard.is-today;
+                label: Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label;
+                font-size: 13px * DeckUi.u;
+                activated => { Scoreboard.today-clicked(); }
+            }
+            DeckRaisedButton {
+                width: 48px * DeckUi.u;
+                height: 48px * DeckUi.u;
+                label: "›";
+                activated => { Scoreboard.next-day-clicked(); }
+            }
+        }
+    }
+
+    // 2. League / Event-type presets (y 62, h 44)
+    if !is-comp: HorizontalLayout {
+        x: 0;
+        y: 62px * DeckUi.u;
+        width: parent.width;
+        height: 44px * DeckUi.u;
+        spacing: 8px * DeckUi.u;
+
+        for ch[i] in Scoreboard.choices: DeckRaisedButton {
+            visible: i < 7;
+            horizontal-stretch: 1;
+            height: 44px * DeckUi.u;
+            primary: ch.value == Scoreboard.show;
+            label: ch.label;
+            font-size: 13px * DeckUi.u;
+            activated => { Scoreboard.set-filter(ch.value); }
+        }
+    }
+
+    // 3. Green Stadium Board (y 118..752)
+    Rectangle {
+        x: 0;
+        y: is-comp ? 68px * DeckUi.u : 118px * DeckUi.u;
+        width: parent.width;
+        height: parent.height - (is-comp ? 68px : 118px) * DeckUi.u;
+        border-radius: 14px * DeckUi.u;
+        background: DeckTheme.lcd-bg;
+        border-width: 3px * DeckUi.u;
+        border-color: DeckTheme.line;
+        clip: true;
+
+        // Board header
+        Rectangle {
+            x: 20px * DeckUi.u;
+            y: 14px * DeckUi.u;
+            width: parent.width - 40px * DeckUi.u;
+            height: 36px * DeckUi.u;
+
+            Text {
+                x: 0;
+                height: parent.height;
+                text: is-comp
+                    ? ("COMPETITIONS · " + Sports.schedule-label.to-uppercase())
+                    : ("SCOREBOARD · " + (Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label).to-uppercase());
+                font-family: DeckTheme.mono;
+                font-size: 14px * DeckUi.u;
+                font-weight: 700;
+                letter-spacing: 2px * DeckUi.u;
+                color: DeckTheme.lcd-label;
+                vertical-alignment: center;
+            }
+            Rectangle { y: parent.height - 1px; height: 2px * DeckUi.u; background: DeckTheme.lcd-off; }
+        }
+
+        // Scoreboard rows
+        if !is-comp: Flickable {
+            x: 14px * DeckUi.u;
+            y: 56px * DeckUi.u;
+            width: parent.width - 28px * DeckUi.u;
+            height: parent.height - 68px * DeckUi.u;
+            content-width: self.width;
+            content-height: Scoreboard.rows.length * 66px * DeckUi.u + 20px * DeckUi.u;
+
+            for row[i] in Scoreboard.rows: Rectangle {
+                visible: !root.followed-only || row.kind != "game" || row.is-following;
+                x: 0;
+                y: i * 66px * DeckUi.u;
+                width: parent.width;
+                height: 62px * DeckUi.u;
+                background: transparent;
+
+                if row.kind != "game": Text {
+                    x: 8px * DeckUi.u;
+                    height: parent.height;
+                    text: row.group-title.to-uppercase();
+                    font-family: DeckTheme.mono;
+                    font-size: 13px * DeckUi.u;
+                    font-weight: 700;
+                    letter-spacing: 2px * DeckUi.u;
+                    color: DeckTheme.lcd-label;
+                    vertical-alignment: center;
+                }
+
+                if row.kind == "game": HorizontalLayout {
+                    x: 8px * DeckUi.u;
+                    width: parent.width - 16px * DeckUi.u;
+                    height: parent.height;
+                    spacing: 10px * DeckUi.u;
+                    alignment: stretch;
+
+                    // Followed dot
+                    Rectangle {
+                        y: 25px * DeckUi.u;
+                        width: 12px * DeckUi.u;
+                        height: 12px * DeckUi.u;
+                        border-radius: 6px * DeckUi.u;
+                        background: row.is-following ? #FF9A55 : DeckTheme.lcd-off;
+                    }
+                    Text {
+                        width: 72px * DeckUi.u;
+                        text: row.league-label;
+                        font-family: DeckTheme.mono;
+                        font-size: 13px * DeckUi.u;
+                        color: DeckTheme.lcd-label;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        width: 190px * DeckUi.u;
+                        text: row.away-name;
+                        font-family: DeckTheme.mono;
+                        font-size: 16px * DeckUi.u;
+                        font-weight: row.away-winner ? 700 : 400;
+                        color: DeckTheme.lcd-text;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    // Score box
+                    Rectangle {
+                        y: 9px * DeckUi.u;
+                        width: 58px * DeckUi.u;
+                        height: 44px * DeckUi.u;
+                        border-radius: 6px * DeckUi.u;
+                        background: #08100B;
+                        Text {
+                            text: row.away-score;
+                            font-family: DeckTheme.mono;
+                            font-size: 26px * DeckUi.u;
+                            font-weight: 700;
+                            color: DeckTheme.lcd-text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Text {
+                        width: 18px * DeckUi.u;
+                        text: "@";
+                        font-family: DeckTheme.mono;
+                        font-size: 14px * DeckUi.u;
+                        color: DeckTheme.lcd-label;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    Rectangle {
+                        y: 9px * DeckUi.u;
+                        width: 58px * DeckUi.u;
+                        height: 44px * DeckUi.u;
+                        border-radius: 6px * DeckUi.u;
+                        background: #08100B;
+                        Text {
+                            text: row.home-score;
+                            font-family: DeckTheme.mono;
+                            font-size: 26px * DeckUi.u;
+                            font-weight: 700;
+                            color: DeckTheme.lcd-text;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Text {
+                        width: 190px * DeckUi.u;
+                        text: row.home-name;
+                        font-family: DeckTheme.mono;
+                        font-size: 16px * DeckUi.u;
+                        font-weight: row.home-winner ? 700 : 400;
+                        color: DeckTheme.lcd-text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: row.status;
+                        font-family: DeckTheme.mono;
+                        font-size: 13px * DeckUi.u;
+                        font-weight: 700;
+                        color: row.is-live ? DeckTheme.live : DeckTheme.final-c;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    if row.is-live: DeckRaisedButton {
+                        width: 90px * DeckUi.u;
+                        height: 40px * DeckUi.u;
+                        y: 11px * DeckUi.u;
+                        primary: true;
+                        label: "Watch";
+                        font-size: 13px * DeckUi.u;
+                        activated => { HomeState.launch-app("youtube_tv"); }
+                    }
+                }
+                Rectangle { y: parent.height - 1px; height: 1px; background: DeckTheme.lcd-off; }
+            }
+        }
+
+        // Competitions rows
+        if is-comp: Flickable {
+            x: 14px * DeckUi.u;
+            y: 56px * DeckUi.u;
+            width: parent.width - 28px * DeckUi.u;
+            height: parent.height - 68px * DeckUi.u;
+            content-width: self.width;
+            content-height: Sports.rows.length * 66px * DeckUi.u + 20px * DeckUi.u;
+
+            for row[i] in Sports.rows: Rectangle {
+                x: 0;
+                y: i * 66px * DeckUi.u;
+                width: parent.width;
+                height: 62px * DeckUi.u;
+
+                if row.kind != "game": Text {
+                    x: 8px * DeckUi.u;
+                    height: parent.height;
+                    text: row.header-text.to-uppercase();
+                    font-family: DeckTheme.mono;
+                    font-size: 13px * DeckUi.u;
+                    font-weight: 700;
+                    letter-spacing: 2px * DeckUi.u;
+                    color: DeckTheme.lcd-label;
+                    vertical-alignment: center;
+                }
+
+                if row.kind == "game": HorizontalLayout {
+                    x: 8px * DeckUi.u;
+                    width: parent.width - 16px * DeckUi.u;
+                    height: parent.height;
+                    spacing: 12px * DeckUi.u;
+                    alignment: stretch;
+
+                    Text {
+                        width: 120px * DeckUi.u;
+                        text: row.time-text;
+                        font-family: DeckTheme.mono;
+                        font-size: 13px * DeckUi.u;
+                        color: DeckTheme.lcd-label;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: row.away-name + " vs " + row.home-name;
+                        font-family: DeckTheme.mono;
+                        font-size: 16px * DeckUi.u;
+                        font-weight: 700;
+                        color: DeckTheme.lcd-text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        width: 240px * DeckUi.u;
+                        text: row.tv != "" ? row.tv : row.venue;
+                        font-family: DeckTheme.mono;
+                        font-size: 13px * DeckUi.u;
+                        color: DeckTheme.final-c;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                Rectangle { y: parent.height - 1px; height: 1px; background: DeckTheme.lcd-off; }
+            }
+        }
+    }
+}

@@ -940,6 +940,7 @@ impl Controller {
                     tvdash_core::LayoutSetting::Auto => "Automatic",
                     tvdash_core::LayoutSetting::Dual => "two screens",
                     tvdash_core::LayoutSetting::Tv => "TV only",
+                    tvdash_core::LayoutSetting::Deck => "Control Deck",
                 };
                 self.toast(format!("Layout: {name}"));
             }

@@ -1,5 +1,12 @@
 # tvdash Changelog
 
+## v1.11.0 — 2026-12-06
+- **Steam Deck Control Deck Layout (`ui-deck`, `tvdash-core`, `layout.rs`, `deck_nav.rs`, `bridge/deck.rs`, `ui/deck/*`):**
+  - Added `Layout::Deck`, `LayoutSetting::Deck`, `DeckUnplugged` (`pause` / `play_on_deck`), `DmiInfo` (`is_steam_deck`), and `decide_layout` (`--layout deck`, `[display] deck_ui_output`, `deck_content_output`, `deck_unplugged`).
+  - Added the **Control Deck** 1280×800 hardware-panel UI behind `ui-deck` (Home with LCD readouts & Leaf `SegmentBattery`, Library Movies/TV/Collections, Movie/Show/Collection cream insert cards, Apps radio presets, Sports green stadium board, Settings owner's-manual card + Screens & Face pickers, and Ignition startup animation).
+- **Car dash Screensaver (`car_dash.rs`, `ui/shared/car_dash.slint`, `clock_face_picker.slint`):**
+  - Added **Car dash** (`car-dash`) as the fifth screensaver face across TV UIs (Up Next / Clock left gauge + Leaf battery right gauge + warning lights, night/day themes) and as the Control Deck screensaver during monitor playback.
+
 ## v1.10.1 — 2026-12-04
 - **Leaf charging alerts fixed (`leaf.rs`, `bridge/info.rs`):**
   - Fixed the **charge done** toast often not showing: alerts are now checked on every 30 s tick as well as every My-Dashboard poll, and tracked in `AlertTracker` (`UiState`) instead of being read back from `InfoState.leaf-state`, so a stop time crossed between polls is still announced. Each alert fires once per session.

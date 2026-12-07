@@ -1,0 +1,91 @@
+import { DeckUi } from "../state.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
+import { DashGauge } from "../shared/car_dash.slint";
+import { Icon } from "../icons.slint";
+
+// Control Deck Startup Ignition (§10):
+// 0-0.5s bulb check -> 0.5-1.2s needle sweep -> 1.2-2.8s two revs -> 2.8-3.4s launch.
+export component DeckIgnitionLayer inherits Rectangle {
+    property <bool> is-idle: Intro.stage == IntroStage.idle;
+    property <bool> is-logo: Intro.stage == IntroStage.logo;
+    property <bool> is-reveal: Intro.stage == IntroStage.reveal;
+    property <bool> is-done: Intro.stage == IntroStage.done;
+
+    width: 100%;
+    height: 100%;
+    background: #000000;
+    visible: !is-done;
+    opacity: is-reveal ? 0.0 : 1.0;
+    animate opacity {
+        duration: Intro.instant ? 0ms : 600ms;
+        easing: ease-in;
+    }
+
+    VerticalLayout {
+        width: 100%;
+        height: 100%;
+        alignment: center;
+        spacing: 28px * DeckUi.u;
+
+        // 5 warning lights bulb check
+        HorizontalLayout {
+            alignment: center;
+            spacing: 32px * DeckUi.u;
+            opacity: is-logo ? 1.0 : 0.0;
+            animate opacity { duration: Intro.instant ? 0ms : 300ms; }
+
+            Icon { name: "play"; size: 30px * DeckUi.u; tint: #FF9A3D; }
+            Icon { name: "cloud"; size: 30px * DeckUi.u; tint: #6FB4FF; }
+            Icon { name: "bolt"; size: 30px * DeckUi.u; tint: #5BD68A; }
+            Icon { name: "moon"; size: 30px * DeckUi.u; tint: #A78BFA; }
+            Icon { name: "alert"; size: 30px * DeckUi.u; tint: #E5484D; }
+        }
+
+        // Dual 300px gauges sweep on logo
+        HorizontalLayout {
+            alignment: center;
+            spacing: 80px * DeckUi.u;
+
+            DashGauge {
+                size: 300px * DeckUi.u;
+                label: "PLAYBACK";
+                value: is-logo ? "READY" : "—";
+                needle: is-logo ? 0.8 : 0.0;
+                lit-color: #FF9A3D;
+                ticks: [
+                    { frac: 0.0, major: true, label: "E", red: false },
+                    { frac: 0.5, major: true, label: "50", red: false },
+                    { frac: 1.0, major: true, label: "F", red: false },
+                ];
+            }
+
+            DashGauge {
+                size: 300px * DeckUi.u;
+                label: "LEAF";
+                value: is-logo ? "SYNC" : "—";
+                needle: is-logo ? 0.8 : 0.0;
+                lit-color: #5BD68A;
+                ticks: [
+                    { frac: 0.0, major: true, label: "E", red: true },
+                    { frac: 0.5, major: true, label: "50", red: false },
+                    { frac: 1.0, major: true, label: "F", red: false },
+                ];
+            }
+        }
+
+        Text {
+            text: "TVDASH";
+            font-size: 22px * DeckUi.u;
+            font-weight: 700;
+            letter-spacing: 8px * DeckUi.u;
+            color: #F1F3F6;
+            horizontal-alignment: center;
+            opacity: is-logo ? 1.0 : 0.0;
+            animate opacity { duration: Intro.instant ? 0ms : 300ms; }
+        }
+    }
+
+    TouchArea {
+        clicked => { Intro.skip(); }
+    }
+}

@@ -45,6 +45,7 @@ pub fn request_quit(cmd_tx: &UnboundedSender<Command>) {
 pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::alerts::set_cmd_tx(cmd_tx.clone());
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
+    bridge::deck::wire(laptop, cmd_tx.clone());
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
             error!("command handler stopped");

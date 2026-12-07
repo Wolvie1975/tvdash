@@ -1,0 +1,153 @@
+import { AppsPage, DeckNowPlaying, DeckUi, HomeState } from "../state.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckRaisedButton } from "components.slint";
+
+// Control Deck Apps (§7 · radio presets):
+// Top 250px LCD display window (NOW ON THE MONITOR / MONITOR IDLE),
+// 2 rows of 5 numbered RaisedButton presets (tap opens straight away on monitor),
+// Bottom row: hint + Close {app}.
+export component DeckApps inherits Rectangle {
+    property <bool> app-open: DeckNowPlaying.active && DeckNowPlaying.source != "plex";
+
+    background: transparent;
+
+    // 1. Display window (h 240)
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 240px * DeckUi.u;
+        border-radius: 16px * DeckUi.u;
+        background: DeckTheme.lcd-bg;
+        border-width: 3px * DeckUi.u;
+        border-color: DeckTheme.line;
+
+        VerticalLayout {
+            x: 28px * DeckUi.u;
+            y: 22px * DeckUi.u;
+            width: parent.width - 56px * DeckUi.u;
+            height: parent.height - 44px * DeckUi.u;
+            alignment: space-between;
+
+            HorizontalLayout {
+                alignment: space-between;
+                Text {
+                    text: app-open ? "NOW ON THE MONITOR" : "MONITOR IDLE";
+                    font-family: DeckTheme.mono;
+                    font-size: 13px * DeckUi.u;
+                    font-weight: 700;
+                    letter-spacing: 2.5px * DeckUi.u;
+                    color: DeckTheme.lcd-label;
+                }
+                Text {
+                    text: DeckUi.monitor-connected ? DeckUi.monitor-name : "NO MONITOR";
+                    font-family: DeckTheme.mono;
+                    font-size: 13px * DeckUi.u;
+                    font-weight: 700;
+                    letter-spacing: 2px * DeckUi.u;
+                    color: DeckTheme.lcd-label;
+                }
+            }
+
+            Text {
+                text: app-open ? DeckNowPlaying.title.to-uppercase()
+                    : AppsPage.has-last-app ? AppsPage.last-app-name.to-uppercase()
+                    : "SELECT A PRESET";
+                font-family: DeckTheme.mono;
+                font-size: 64px * DeckUi.u;
+                font-weight: 700;
+                color: DeckTheme.lcd-text;
+                overflow: elide;
+            }
+
+            // 10-segment indicator strip
+            HorizontalLayout {
+                spacing: 8px * DeckUi.u;
+                height: 12px * DeckUi.u;
+                for i in 10: Rectangle {
+                    horizontal-stretch: 1;
+                    height: 10px * DeckUi.u;
+                    border-radius: 3px * DeckUi.u;
+                    background: app-open ? DeckTheme.lcd-text : DeckTheme.lcd-off;
+                }
+            }
+        }
+    }
+
+    // 2. Presets: 2 rows of 5 RaisedButtons (y 264, h 380)
+    for app[i] in AppsPage.apps: Rectangle {
+        visible: i < 10;
+        property <int> g-col: Math.mod(i, 5);
+        property <int> g-row: Math.floor(i / 5);
+        x: g-col * ((parent.width - 64px * DeckUi.u) / 5 + 16px * DeckUi.u);
+        y: (264px + g-row * 184px) * DeckUi.u;
+        width: (parent.width - 64px * DeckUi.u) / 5;
+        height: 168px * DeckUi.u;
+
+        DeckRaisedButton {
+            width: parent.width;
+            height: parent.height;
+            primary: app-open && DeckNowPlaying.title == app.name;
+            activated => { HomeState.launch-app(app.id); }
+
+            // Brand colour bar
+            Rectangle {
+                x: 16px * DeckUi.u;
+                y: 14px * DeckUi.u;
+                width: 36px * DeckUi.u;
+                height: 5px * DeckUi.u;
+                border-radius: 2.5px * DeckUi.u;
+                background: app.color;
+            }
+
+            Text {
+                x: parent.width - 44px * DeckUi.u;
+                y: 10px * DeckUi.u;
+                width: 28px * DeckUi.u;
+                text: (i + 1) < 10 ? "0" + (i + 1) : "" + (i + 1);
+                font-family: DeckTheme.mono;
+                font-size: 13px * DeckUi.u;
+                font-weight: 700;
+                color: parent.primary ? DeckTheme.accent-ink : DeckTheme.text-2;
+                horizontal-alignment: right;
+            }
+
+            Text {
+                x: 16px * DeckUi.u;
+                y: 66px * DeckUi.u;
+                width: parent.width - 32px * DeckUi.u;
+                text: app.name;
+                font-family: DeckTheme.font;
+                font-size: 19px * DeckUi.u;
+                font-weight: 700;
+                color: parent.primary ? DeckTheme.accent-ink : DeckTheme.text;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    // 3. Bottom row (y 650)
+    HorizontalLayout {
+        x: 0;
+        y: parent.height - 60px * DeckUi.u;
+        width: parent.width;
+        height: 54px * DeckUi.u;
+        alignment: space-between;
+
+        Text {
+            text: "Tap a preset to open it full screen on the monitor.";
+            font-family: DeckTheme.font;
+            font-size: 15px * DeckUi.u;
+            color: DeckTheme.text-2;
+            vertical-alignment: center;
+        }
+
+        if app-open: DeckRaisedButton {
+            width: 220px * DeckUi.u;
+            height: 52px * DeckUi.u;
+            danger: true;
+            label: "Close " + DeckNowPlaying.title;
+            activated => { DeckNowPlaying.stop(); }
+        }
+    }
+}

@@ -1037,6 +1037,9 @@ export global AmbientState {
     in property <image> up-next-poster;
     in property <bool> up-next-has-poster: false;
     in property <color> up-next-accent: #8FC1FF;
+    in property <int> up-next-duration-s: 0;
+    in property <int> up-next-offset-s: 0;
+    in property <bool> up-next-is-movie: false;
 }
 
 // Screensaver clock (SmartClock faces). Filled by clock_face.rs while the screensaver or picker is up.
@@ -1490,4 +1493,71 @@ export global FloatFrost {
     in property <image> frost-b;
     in property <bool> show-b: false;
     in property <bool> has-frost: false;
+}
+
+export global DeckUi {
+    in-out property <bool> active: false;
+    in-out property <float> u: 1.0;
+    in-out property <string> page: "home";            // "home" | "library" | "movie" | "show" | "collection" | "apps" | "sports" | "settings" | "screens" | "face"
+    in-out property <string> library-tab: "movies";   // "movies" | "tv" | "collections"
+    in-out property <string> sports-tab: "scoreboard";// "scoreboard" | "competitions"
+    in property <bool> monitor-connected: false;
+    in property <string> monitor-name: "No monitor";
+    callback nav(string);                             // side column + back
+}
+
+export global DeckNowPlaying {
+    in property <bool> active: false;
+    in property <string> source;                      // "plex" | app id
+    in property <string> title;
+    in property <string> subtitle;                    // "The Long Road" / "S2 · E5"
+    in property <int> position-s: 0;
+    in property <int> duration-s: 0;
+    in property <bool> paused: false;
+    in property <bool> intro-marker: false;
+    callback play-pause();
+    callback seek(int);
+    callback skip-intro();
+    callback stop();
+}
+
+export struct DashTick {
+    frac: float,
+    major: bool,
+    label: string,
+    red: bool,
+}
+
+export global CarDash {
+    in property <string> mode: "clock";      // "up-next" | "clock"
+    in property <bool> day: false;
+    // Left gauge
+    in property <string> left-label: "CLOCK · HOURS";
+    in property <[DashTick]> left-ticks;
+    in property <float> left-needle: 0.0;
+    in property <bool> left-has-end: false;
+    in property <float> left-end: 1.0;
+    in property <float> left-red-from: 0.0;
+    in property <float> left-red-to: 0.0;
+    in property <string> left-value: "12:00";
+    in property <string> left-sub: "";
+    // Right gauge (Leaf)
+    in property <string> leaf-state: "off";
+    in property <float> leaf-needle: 0.0;
+    in property <float> leaf-target: 0.8;
+    in property <string> leaf-value: "—";
+    in property <string> leaf-sub: "Leaf not set up";
+    // Centre
+    in property <string> clock: "12:00";
+    in property <string> clock-sub: "";
+    in property <bool> light-playing: false;
+    in property <bool> light-rain: false;
+    in property <bool> light-charging: false;
+    in property <bool> light-sleep: false;
+    in property <bool> light-alert: false;
+    in property <string> lower-kicker: "TODAY";
+    in property <string> lower-title: "";
+    in property <string> lower-line: "";
+    in property <bool> has-poster: false;
+    in property <image> poster;
 }

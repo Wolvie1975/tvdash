@@ -1,0 +1,109 @@
+import { DeckUi, TvUi } from "../state.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
+import { CarDashScreensaver } from "../shared/car_dash.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckRaisedButton } from "components.slint";
+import { DeckHome } from "home.slint";
+import { DeckLibrary } from "library.slint";
+import { DeckMovie } from "movie.slint";
+import { DeckShow } from "show.slint";
+import { DeckCollection } from "collection.slint";
+import { DeckApps } from "apps.slint";
+import { DeckSports } from "sports.slint";
+import { DeckSettings } from "settings.slint";
+import { DeckScreensPicker } from "screens.slint";
+import { DeckFacePicker } from "face_picker.slint";
+import { DeckIgnitionLayer } from "startup.slint";
+
+// Control Deck Shell (§3.2–§3.3):
+// 1280 x 800 design units (scaled by DeckUi.u), padding 24,
+// 1080px content column + 20px gap + 132px right SideColumn.
+export component DeckShell inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: DeckTheme.bg;
+
+    property <float> scale: max(0.5, min(root.width / 1280px, root.height / 800px));
+    changed scale => { DeckUi.u = self.scale; }
+    init => { DeckUi.u = self.scale; }
+
+    // Left/Main content column (x 24, y 24, w 1080, h 752)
+    Rectangle {
+        x: 24px * DeckUi.u;
+        y: 24px * DeckUi.u;
+        width: parent.width - 200px * DeckUi.u;
+        height: parent.height - 48px * DeckUi.u;
+        background: transparent;
+
+        if DeckUi.page == "home" || DeckUi.page == "": DeckHome { width: parent.width; height: parent.height; }
+        if DeckUi.page == "library": DeckLibrary { width: parent.width; height: parent.height; }
+        if DeckUi.page == "movie": DeckMovie { width: parent.width; height: parent.height; }
+        if DeckUi.page == "show": DeckShow { width: parent.width; height: parent.height; }
+        if DeckUi.page == "collection": DeckCollection { width: parent.width; height: parent.height; }
+        if DeckUi.page == "apps": DeckApps { width: parent.width; height: parent.height; }
+        if DeckUi.page == "sports": DeckSports { width: parent.width; height: parent.height; }
+        if DeckUi.page == "settings": DeckSettings { width: parent.width; height: parent.height; }
+        if DeckUi.page == "screens": DeckScreensPicker { width: parent.width; height: parent.height; }
+        if DeckUi.page == "face": DeckFacePicker { width: parent.width; height: parent.height; }
+    }
+
+    // Right SideColumn (§3.2: w 132, panel, 2px line, radius 22, padding 16)
+    Rectangle {
+        x: parent.width - 156px * DeckUi.u;
+        y: 24px * DeckUi.u;
+        width: 132px * DeckUi.u;
+        height: parent.height - 48px * DeckUi.u;
+        border-radius: 22px * DeckUi.u;
+        background: DeckTheme.panel;
+        border-width: 2px * DeckUi.u;
+        border-color: DeckTheme.line;
+
+        VerticalLayout {
+            x: 16px * DeckUi.u;
+            y: 16px * DeckUi.u;
+            width: parent.width - 32px * DeckUi.u;
+            height: parent.height - 32px * DeckUi.u;
+            spacing: 12px * DeckUi.u;
+
+            for item in [
+                { id: "home", label: "Home" },
+                { id: "library", label: "Library" },
+                { id: "apps", label: "Apps" },
+                { id: "sports", label: "Sports" },
+                { id: "settings", label: "Settings" },
+            ]: DeckRaisedButton {
+                vertical-stretch: 1;
+                width: parent.width;
+                label: item.label;
+                primary: DeckUi.page == item.id || (item.id == "home" && DeckUi.page == "")
+                    || (item.id == "library" && (DeckUi.page == "movie" || DeckUi.page == "show" || DeckUi.page == "collection"))
+                    || (item.id == "settings" && (DeckUi.page == "screens" || DeckUi.page == "face"));
+                activated => { DeckUi.nav(item.id); }
+            }
+        }
+    }
+
+    // Deck Car Dash Screensaver (§11)
+    if TvUi.ambient: Rectangle {
+        width: 100%;
+        height: 100%;
+        CarDashScreensaver {
+            k: 1px * DeckUi.u;
+            compact: true;
+        }
+        TouchArea {
+            clicked => { TvUi.ambient = false; }
+        }
+    }
+
+    // Deck Startup Ignition (§10)
+    if Intro.stage != IntroStage.done: DeckIgnitionLayer { }
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if TvUi.key(event.text) { accept } else { reject }
+        }
+    }
+}

@@ -1,0 +1,94 @@
+import { ClockFace, DeckUi } from "../state.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckInsertCard, DeckRaisedButton } from "components.slint";
+
+// Control Deck Settings › Screensaver face picker (§9.3):
+// 5 faces (Digital, Chronograph, Split-flap, Tape, Car dash) in a 3+2 grid.
+export component DeckFacePicker inherits Rectangle {
+    background: transparent;
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 48px * DeckUi.u;
+        alignment: space-between;
+
+        DeckRaisedButton {
+            width: 140px * DeckUi.u;
+            height: 44px * DeckUi.u;
+            label: "‹ Settings";
+            font-size: 14px * DeckUi.u;
+            activated => { DeckUi.nav("settings"); }
+        }
+        DeckRaisedButton {
+            width: 140px * DeckUi.u;
+            height: 44px * DeckUi.u;
+            label: "Preview";
+            font-size: 14px * DeckUi.u;
+            activated => { ClockFace.preview(); }
+        }
+    }
+
+    DeckInsertCard {
+        x: 0;
+        y: 64px * DeckUi.u;
+        width: parent.width;
+        height: parent.height - 64px * DeckUi.u;
+
+        Text {
+            x: 28px * DeckUi.u;
+            y: 22px * DeckUi.u;
+            text: "SCREENSAVER CLOCK FACE";
+            font-family: DeckTheme.mono;
+            font-size: 14px * DeckUi.u;
+            font-weight: 700;
+            letter-spacing: 2px * DeckUi.u;
+            color: DeckTheme.ink;
+        }
+        Rectangle { x: 28px * DeckUi.u; y: 50px * DeckUi.u; width: parent.width - 56px * DeckUi.u; height: 2px * DeckUi.u; background: DeckTheme.ink; }
+
+        for item[i] in [
+            { id: "digital", name: "Digital", desc: "Clean digital readout" },
+            { id: "chronograph", name: "Chronograph", desc: "Analog dial with seconds sweep" },
+            { id: "split-flap", name: "Split-flap", desc: "Mechanical departure board" },
+            { id: "tape", name: "Tape", desc: "Reel-to-reel cassette deck" },
+            { id: "car-dash", name: "Car dash", desc: "Dual analog gauges (Deck default)" },
+        ]: Rectangle {
+            property <int> g-col: Math.mod(i, 3);
+            property <int> g-row: Math.floor(i / 3);
+            property <bool> is-cur: ClockFace.face == item.id;
+            x: (28px + g-col * 346px) * DeckUi.u;
+            y: (76px + g-row * 230px) * DeckUi.u;
+            width: 326px * DeckUi.u;
+            height: 210px * DeckUi.u;
+            border-radius: 12px * DeckUi.u;
+            background: DeckTheme.bg;
+            border-width: is-cur ? 3px * DeckUi.u : f-ta.has-hover ? 2px * DeckUi.u : 1px;
+            border-color: is-cur ? DeckTheme.paper-accent : f-ta.has-hover ? DeckTheme.accent : DeckTheme.line;
+
+            VerticalLayout {
+                padding: 20px * DeckUi.u;
+                alignment: space-between;
+
+                HorizontalLayout {
+                    alignment: space-between;
+                    Text { text: item.name; font-family: DeckTheme.font; font-size: 20px * DeckUi.u; font-weight: 700; color: DeckTheme.text; }
+                    if is-cur: Text { text: "✓ CURRENT"; font-family: DeckTheme.mono; font-size: 11px * DeckUi.u; font-weight: 700; color: DeckTheme.paper-accent; vertical-alignment: center; }
+                }
+                Text {
+                    text: item.desc;
+                    font-family: DeckTheme.font;
+                    font-size: 14px * DeckUi.u;
+                    color: DeckTheme.text-2;
+                    wrap: word-wrap;
+                }
+            }
+
+            f-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { ClockFace.choose-face(item.id); }
+            }
+        }
+    }
+}

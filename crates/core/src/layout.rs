@@ -11,6 +11,8 @@ pub enum Layout {
     Dual,
     /// One full-screen 10-foot window on the TV, driven by remote or keyboard.
     Tv,
+    /// Steam Deck Control Deck: UI on the Deck panel, content on the external monitor.
+    Deck,
 }
 
 impl Layout {
@@ -18,6 +20,7 @@ impl Layout {
         match s {
             "dual" => Some(Self::Dual),
             "tv" => Some(Self::Tv),
+            "deck" => Some(Self::Deck),
             _ => None,
         }
     }
@@ -26,6 +29,7 @@ impl Layout {
         match self {
             Self::Dual => "dual",
             Self::Tv => "tv",
+            Self::Deck => "deck",
         }
     }
 }
@@ -34,13 +38,15 @@ impl Layout {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LayoutSetting {
-    /// Pick Dual or Tv based on which screens are currently on.
+    /// Pick Dual, Tv, or Deck based on DMI and which screens are currently on.
     Auto,
     /// Always use two screens (laptop dashboard + TV).
     Dual,
     /// Always use the 10-foot TV-only shell.
     #[default]
     Tv,
+    /// Always use the Steam Deck Control Deck layout.
+    Deck,
 }
 
 impl LayoutSetting {
@@ -49,6 +55,7 @@ impl LayoutSetting {
             "auto" => Some(Self::Auto),
             "dual" => Some(Self::Dual),
             "tv" => Some(Self::Tv),
+            "deck" => Some(Self::Deck),
             _ => None,
         }
     }
@@ -58,8 +65,72 @@ impl LayoutSetting {
             Self::Auto => "auto",
             Self::Dual => "dual",
             Self::Tv => "tv",
+            Self::Deck => "deck",
         }
     }
+}
+
+/// What to do if the Deck's content monitor disappears while playing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum DeckUnplugged {
+    #[default]
+    Pause,
+    PlayOnDeck,
+}
+
+impl DeckUnplugged {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "pause" => Some(Self::Pause),
+            "play_on_deck" => Some(Self::PlayOnDeck),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Pause => "pause",
+            Self::PlayOnDeck => "play_on_deck",
+        }
+    }
+}
+
+/// DMI board/product identification (from `/sys/class/dmi/id/` on Linux).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct DmiInfo {
+    pub board_vendor: String,
+    pub product_name: String,
+}
+
+/// True if DMI identifies a Steam Deck (LCD `Jupiter` or OLED `Galileo`, or vendor `Valve`).
+pub fn is_steam_deck(dmi: Option<&DmiInfo>) -> bool {
+    let Some(d) = dmi else { return false };
+    let vendor = d.board_vendor.trim();
+    let product = d.product_name.trim();
+    vendor.eq_ignore_ascii_case("Valve")
+        || product.eq_ignore_ascii_case("Jupiter")
+        || product.eq_ignore_ascii_case("Galileo")
+}
+
+/// Resolve the content output connector for the Deck layout.
+///
+/// Uses `deck_content_output` if non-empty and connected; otherwise picks the
+/// first active output other than `deck_ui_output`.
+pub fn resolve_deck_content_output<'a>(
+    active_outputs: &'a [String],
+    deck_ui_output: &str,
+    deck_content_output: &str,
+) -> Option<&'a str> {
+    if !deck_content_output.is_empty()
+        && let Some(found) = active_outputs.iter().find(|o| o.as_str() == deck_content_output)
+    {
+        return Some(found.as_str());
+    }
+    active_outputs
+        .iter()
+        .find(|o| o.as_str() != deck_ui_output)
+        .map(String::as_str)
 }
 
 /// Result of [`decide`]: which layout to run and whether a TV output is on.
@@ -120,6 +191,7 @@ pub fn decide(
     let layout = match setting {
         LayoutSetting::Dual => Layout::Dual,
         LayoutSetting::Tv => Layout::Tv,
+        LayoutSetting::Deck => Layout::Deck,
         LayoutSetting::Auto => match (tv, laptop) {
             (true, false) => Layout::Tv,
             _ => Layout::Dual,
@@ -129,6 +201,35 @@ pub fn decide(
         layout,
         tv_connected: tv,
     }
+}
+
+/// Pure layout decision incorporating Steam Deck DMI + `deck_ui_output` (§2.2).
+pub fn decide_layout(
+    dmi: Option<&DmiInfo>,
+    active_outputs: &[String],
+    setting: LayoutSetting,
+    tv_output: &str,
+    laptop_output: &str,
+    deck_ui_output: &str,
+) -> Decision {
+    if setting == LayoutSetting::Deck {
+        let has_other = active_outputs.iter().any(|o| o.as_str() != deck_ui_output);
+        return Decision {
+            layout: Layout::Deck,
+            tv_connected: has_other,
+        };
+    }
+    if setting == LayoutSetting::Auto && is_steam_deck(dmi) {
+        let has_deck_ui = active_outputs.iter().any(|o| o.as_str() == deck_ui_output);
+        let has_other = active_outputs.iter().any(|o| o.as_str() != deck_ui_output);
+        if has_deck_ui && has_other {
+            return Decision {
+                layout: Layout::Deck,
+                tv_connected: true,
+            };
+        }
+    }
+    decide(setting, active_outputs, tv_output, laptop_output)
 }
 
 #[cfg(test)]
@@ -166,6 +267,52 @@ mod tests {
         assert_eq!(
             decide(LayoutSetting::Tv, &s(&["eDP-1"]), "HDMI-A-1", "eDP-1"),
             Decision { layout: Layout::Tv, tv_connected: false }
+        );
+        assert_eq!(
+            decide(LayoutSetting::Deck, &s(&["eDP-1", "DP-1"]), "HDMI-A-1", "eDP-1"),
+            Decision { layout: Layout::Deck, tv_connected: true }
+        );
+    }
+
+    #[test]
+    fn deck_auto_detection() {
+        let valve = DmiInfo { board_vendor: "Valve".into(), product_name: "Jupiter".into() };
+        let oled = DmiInfo { board_vendor: "Acme".into(), product_name: "Galileo".into() };
+        let laptop = DmiInfo { board_vendor: "LENOVO".into(), product_name: "ThinkPad".into() };
+
+        // Valve + Deck panel + monitor -> Deck
+        assert_eq!(
+            decide_layout(Some(&valve), &s(&["eDP-1", "DP-1"]), LayoutSetting::Auto, "HDMI-A-1", "eDP-1", "eDP-1"),
+            Decision { layout: Layout::Deck, tv_connected: true }
+        );
+        // OLED product_name + Deck panel + monitor -> Deck
+        assert_eq!(
+            decide_layout(Some(&oled), &s(&["eDP-1", "HDMI-A-1"]), LayoutSetting::Auto, "HDMI-A-1", "eDP-1", "eDP-1"),
+            Decision { layout: Layout::Deck, tv_connected: true }
+        );
+        // Valve + only 1 output -> falls back to Dual/Tv
+        assert_eq!(
+            decide_layout(Some(&valve), &s(&["eDP-1"]), LayoutSetting::Auto, "HDMI-A-1", "eDP-1", "eDP-1"),
+            Decision { layout: Layout::Dual, tv_connected: false }
+        );
+        // Non-Valve + 2 outputs -> Dual
+        assert_eq!(
+            decide_layout(Some(&laptop), &s(&["eDP-1", "DP-1"]), LayoutSetting::Auto, "HDMI-A-1", "eDP-1", "eDP-1"),
+            Decision { layout: Layout::Dual, tv_connected: true }
+        );
+        // Forced Deck regardless of DMI/outputs
+        assert_eq!(
+            decide_layout(None, &s(&["eDP-1"]), LayoutSetting::Deck, "HDMI-A-1", "eDP-1", "eDP-1"),
+            Decision { layout: Layout::Deck, tv_connected: false }
+        );
+        // Content output resolution
+        assert_eq!(
+            resolve_deck_content_output(&s(&["eDP-1", "DP-1"]), "eDP-1", ""),
+            Some("DP-1")
+        );
+        assert_eq!(
+            resolve_deck_content_output(&s(&["eDP-1", "DP-1", "HDMI-A-1"]), "eDP-1", "HDMI-A-1"),
+            Some("HDMI-A-1")
         );
     }
 }

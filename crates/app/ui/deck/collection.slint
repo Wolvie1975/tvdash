@@ -1,0 +1,197 @@
+import { CollectionPageState, DeckUi, Library } from "../state.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckInsertCard, DeckRaisedButton, DeckReadout } from "components.slint";
+
+// Control Deck Collection page (§6.3 · track listing by decade):
+// Left column (300px): Poster/collage, Readouts, Play/Resume next unwatched, Sort.
+// Middle: ‹ Collections back button + InsertCard track listing + Jump column.
+export component DeckCollection inherits Rectangle {
+    background: transparent;
+
+    // ── Left Column (w 300) ────────────────────────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 300px * DeckUi.u;
+        height: parent.height;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 300px * DeckUi.u;
+            height: 360px * DeckUi.u;
+            border-radius: 12px * DeckUi.u;
+            background: DeckTheme.well;
+            border-width: 2px * DeckUi.u;
+            border-color: DeckTheme.line;
+            clip: true;
+
+            if CollectionPageState.items.length > 0 && CollectionPageState.items[0].has-poster: Image {
+                width: parent.width;
+                height: parent.height;
+                source: CollectionPageState.items[0].poster;
+                image-fit: cover;
+            }
+        }
+
+        DeckReadout {
+            x: 0;
+            y: 374px * DeckUi.u;
+            width: 145px * DeckUi.u;
+            height: 74px * DeckUi.u;
+            label: "FILMS";
+            value: "" + CollectionPageState.items.length;
+            value-size: 22px * DeckUi.u;
+        }
+        DeckReadout {
+            x: 155px * DeckUi.u;
+            y: 374px * DeckUi.u;
+            width: 145px * DeckUi.u;
+            height: 74px * DeckUi.u;
+            label: "PROGRESS";
+            value: CollectionPageState.progress-text != "" ? CollectionPageState.progress-text : "—";
+            value-size: 13px * DeckUi.u;
+        }
+        DeckReadout {
+            x: 0;
+            y: 456px * DeckUi.u;
+            width: 300px * DeckUi.u;
+            height: 74px * DeckUi.u;
+            label: "NEXT UNWATCHED";
+            value: CollectionPageState.up-next-key != "" ? CollectionPageState.up-next-label : "ALL WATCHED";
+            value-size: 14px * DeckUi.u;
+        }
+
+        DeckRaisedButton {
+            x: 0;
+            y: 544px * DeckUi.u;
+            width: 300px * DeckUi.u;
+            height: 60px * DeckUi.u;
+            primary: true;
+            label: CollectionPageState.up-next-key != "" ? ("▶  " + CollectionPageState.up-next-label) : "▶  Play";
+            activated => {
+                if CollectionPageState.up-next-key != "" {
+                    Library.open-movie(CollectionPageState.up-next-key);
+                    DeckUi.nav("movie");
+                }
+            }
+        }
+
+        DeckRaisedButton {
+            x: 0;
+            y: 616px * DeckUi.u;
+            width: 300px * DeckUi.u;
+            height: 50px * DeckUi.u;
+            label: "Sort · " + (CollectionPageState.order == "alpha" ? "A–Z" : "Year");
+            font-size: 14px * DeckUi.u;
+            activated => {
+                CollectionPageState.set-order(CollectionPageState.order == "alpha" ? "release" : "alpha");
+            }
+        }
+    }
+
+    // ── Middle Area ────────────────────────────────────────────────────
+    DeckRaisedButton {
+        x: 318px * DeckUi.u;
+        y: 0;
+        width: 160px * DeckUi.u;
+        height: 44px * DeckUi.u;
+        label: "‹ Collections";
+        font-size: 14px * DeckUi.u;
+        activated => { DeckUi.nav("library"); }
+    }
+
+    DeckInsertCard {
+        x: 318px * DeckUi.u;
+        y: 58px * DeckUi.u;
+        width: parent.width - 318px * DeckUi.u;
+        height: parent.height - 58px * DeckUi.u;
+
+        Flickable {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            content-width: self.width;
+            content-height: 130px * DeckUi.u + CollectionPageState.items.length * 46px * DeckUi.u + 32px * DeckUi.u;
+
+            VerticalLayout {
+                x: 24px * DeckUi.u;
+                y: 22px * DeckUi.u;
+                width: parent.width - 48px * DeckUi.u;
+                alignment: start;
+                spacing: 4px * DeckUi.u;
+
+                Text {
+                    text: CollectionPageState.title.to-uppercase();
+                    font-family: DeckTheme.font;
+                    font-size: 26px * DeckUi.u;
+                    font-weight: 700;
+                    color: DeckTheme.ink;
+                    overflow: elide;
+                }
+                Text {
+                    text: CollectionPageState.items.length + " FILMS" + (CollectionPageState.progress-text != "" ? " · " + CollectionPageState.progress-text.to-uppercase() : "");
+                    font-family: DeckTheme.mono;
+                    font-size: 12px * DeckUi.u;
+                    font-weight: 700;
+                    letter-spacing: 1.5px * DeckUi.u;
+                    color: DeckTheme.ink-2;
+                }
+                Rectangle { height: 2px * DeckUi.u; background: DeckTheme.ink; }
+
+                for item[i] in CollectionPageState.items: Rectangle {
+                    height: 44px * DeckUi.u;
+                    border-radius: 6px * DeckUi.u;
+                    background: item.can-resume ? #F7E2C8 : transparent;
+                    border-width: it-ta.has-hover ? 2px * DeckUi.u : 0px;
+                    border-color: DeckTheme.paper-accent;
+
+                    HorizontalLayout {
+                        x: 10px * DeckUi.u;
+                        width: parent.width - 20px * DeckUi.u;
+                        height: parent.height;
+                        spacing: 10px * DeckUi.u;
+
+                        Text {
+                            width: 48px * DeckUi.u;
+                            text: item.year;
+                            font-family: DeckTheme.mono;
+                            font-size: 13px * DeckUi.u;
+                            font-weight: 700;
+                            color: DeckTheme.ink-2;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: item.title.to-uppercase();
+                            font-family: DeckTheme.mono;
+                            font-size: 13px * DeckUi.u;
+                            font-weight: item.can-resume ? 700 : 400;
+                            color: item.watched ? DeckTheme.ink-2 : DeckTheme.ink;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        if item.watched: Text {
+                            text: "✓";
+                            font-family: DeckTheme.mono;
+                            font-size: 14px * DeckUi.u;
+                            font-weight: 700;
+                            color: DeckTheme.paper-good;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Rectangle { y: parent.height - 1px; height: 1px; background: DeckTheme.paper-line; }
+
+                    it-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Library.open-movie(item.rating-key);
+                            DeckUi.nav("movie");
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

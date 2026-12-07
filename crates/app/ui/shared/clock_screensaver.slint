@@ -5,6 +5,7 @@ import { ClockTheme } from "clock/theme.slint";
 import { ClockLabel } from "clock/label.slint";
 import { ClockDisplay } from "clock/faces.slint";
 import { DayTimeline } from "clock/timeline.slint";
+import { CarDashScreensaver } from "car_dash.slint";
 
 export component ClockScreensaver inherits Rectangle {
     width: 1920px * TvUi.u;
@@ -14,8 +15,13 @@ export component ClockScreensaver inherits Rectangle {
 
     property <length> clock-size: min(ClockTheme.clock-idle, (root.width - 2 * ClockTheme.page-pad) / 3.5);
 
+    if ClockFace.face == "car-dash": CarDashScreensaver {
+        width: 100%;
+        height: 100%;
+    }
+
     // Burn-in drift: tvdash's existing per-minute offset (bridge::on_minute).
-    Rectangle {
+    if ClockFace.face != "car-dash": Rectangle {
         x: Dash.screensaver-dx * 1px * TvUi.u;
         y: Dash.screensaver-dy * 1px * TvUi.u;
         width: root.width;

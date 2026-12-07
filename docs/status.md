@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-04 (`v1.10.1` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-06 (`v1.11.0` on `feature/control-deck`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.11.0` (`feature/control-deck`, Steam Deck Control Deck + Car dash screensaver) — ready for release build & commit:**
+  - Added **Control Deck** (`ui-deck` feature, `--layout deck`, pure `decide_layout` DMI/output detection, window placement + unplug policy, Home, Library, Movie/Show/Collection insert cards, Apps radio presets, Sports green board, Settings + Screens/Face pickers, Ignition intro) and **Car dash** (`car-dash` screensaver face for TV + Deck).
+  - Waiting on you: test on Steam Deck (`M0` extension/placement spike + `--features ui-deck -- --layout deck`), run release build, then commit & `git push`.
 
 - **`v1.10.1` (`development`, Leaf alert fixes + 5-minute warning + alert emails) — needs tests & live check:**
   - Leaf alerts now run on the 30 s tick too (`leaf::AlertTracker`), fixing the often-missed "charge done" toast; added the 5-minute warning; optional `[email]` (SMTP via `lettre`) for the warning and done alerts.

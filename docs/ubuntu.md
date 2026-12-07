@@ -15,8 +15,8 @@ From the repository root:
 ```bash
 git pull
 ./packaging/deb.sh --host
-cp dist/tvdash_1.10.1-1_amd64.deb releases/
-sudo apt install ./releases/tvdash_1.10.1-1_amd64.deb
+cp dist/tvdash_1.11.0-1_amd64.deb releases/
+sudo apt install ./releases/tvdash_1.11.0-1_amd64.deb
 ```
 
 ---
@@ -27,11 +27,11 @@ Building on Fedora directly links against a newer glibc that won't run on Ubuntu
 
 ```bash
 ./packaging/deb.sh
-cp dist/tvdash_1.10.1-1_amd64.deb releases/
+cp dist/tvdash_1.11.0-1_amd64.deb releases/
 ```
 
-Then copy `releases/tvdash_1.10.1-1_amd64.deb` to the Ubuntu/Debian machine and install:
+Then copy `releases/tvdash_1.11.0-1_amd64.deb` to the Ubuntu/Debian machine and install:
 
 ```bash
-sudo apt install ./tvdash_1.10.1-1_amd64.deb
+sudo apt install ./tvdash_1.11.0-1_amd64.deb
 ```

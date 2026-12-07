@@ -144,9 +144,22 @@ pub struct DisplayConfig {
     /// End of night-mode hours in `HH:MM` 24-hour format (default `"07:00"`).
     #[serde(default = "default_night_end")]
     pub night_end: String,
-    /// Dashboard UI skin (`"classic"` or `"blades"`).
+    /// Dashboard UI skin (`"classic"`, `"ps5"`, `"orbit"`, `"float"`).
     #[serde(default)]
     pub dashboard_ui: DashboardUi,
+    /// Connector name of the Steam Deck panel (`eDP-1`).
+    #[serde(default = "default_deck_ui_output")]
+    pub deck_ui_output: String,
+    /// Connector name of the Deck's content monitor (empty = first non-Deck output).
+    #[serde(default)]
+    pub deck_content_output: String,
+    /// What to do if the Deck's content monitor disappears while playing.
+    #[serde(default)]
+    pub deck_unplugged: crate::layout::DeckUnplugged,
+}
+
+fn default_deck_ui_output() -> String {
+    "eDP-1".into()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -600,11 +613,12 @@ pub struct ScreensaverConfig {
 
 impl ScreensaverConfig {
     /// Face ids and display names, in picker order.
-    pub const FACES: [(&'static str, &'static str); 4] = [
+    pub const FACES: [(&'static str, &'static str); 5] = [
         ("digital", "Digital"),
         ("chronograph", "Chronograph"),
         ("split-flap", "Split-flap"),
         ("tape", "Tape"),
+        ("car-dash", "Car dash"),
     ];
 
     /// The saved face, or `digital` if it isn't one we know.
@@ -848,6 +862,9 @@ impl Default for DisplayConfig {
             night_start: default_night_start(),
             night_end: default_night_end(),
             dashboard_ui: DashboardUi::Classic,
+            deck_ui_output: default_deck_ui_output(),
+            deck_content_output: String::new(),
+            deck_unplugged: crate::layout::DeckUnplugged::Pause,
         }
     }
 }
@@ -1246,5 +1263,24 @@ mod tests {
         // A config file without [email] still loads with the defaults.
         let partial: Config = toml::from_str("[my_dashboard]\nurl = \"\"\n").unwrap();
         assert_eq!(partial.email, EmailConfig::default());
+    }
+
+    #[test]
+    fn deck_display_config_round_trip() {
+        let mut c = Config::default();
+        assert_eq!(c.display.deck_ui_output, "eDP-1");
+        assert_eq!(c.display.deck_content_output, "");
+        assert_eq!(c.display.deck_unplugged, crate::layout::DeckUnplugged::Pause);
+
+        c.display.layout = LayoutSetting::Deck;
+        c.display.deck_ui_output = "eDP-1".into();
+        c.display.deck_content_output = "DP-1".into();
+        c.display.deck_unplugged = crate::layout::DeckUnplugged::PlayOnDeck;
+        let text = toml::to_string_pretty(&c).unwrap();
+        let back: Config = toml::from_str(&text).unwrap();
+        assert_eq!(back.display.layout, LayoutSetting::Deck);
+        assert_eq!(back.display.deck_ui_output, "eDP-1");
+        assert_eq!(back.display.deck_content_output, "DP-1");
+        assert_eq!(back.display.deck_unplugged, crate::layout::DeckUnplugged::PlayOnDeck);
     }
 }

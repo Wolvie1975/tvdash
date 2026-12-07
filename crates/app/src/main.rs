@@ -8,9 +8,11 @@ mod brand;
 mod bridge;
 mod browse_rotation;
 mod callbacks;
+mod car_dash;
 mod clock;
 mod clock_face;
 mod controller;
+mod deck_nav;
 mod displays;
 mod float;
 mod focus;
@@ -22,6 +24,7 @@ mod idle_suggestions;
 mod image_cache;
 mod instance;
 mod intro;
+mod layout;
 mod intro_math;
 mod movie;
 mod next_game;
@@ -351,19 +354,17 @@ fn main() -> anyhow::Result<()> {
     let decision = match &startup_state {
         Some((outputs, _)) => {
             info!(?outputs, "active outputs at startup");
-            tvdash_core::layout::decide(
-                config.display.layout,
+            crate::layout::decide_for_host(
                 outputs,
-                &config.display.tv_output,
-                &config.display.laptop_output,
+                config.display.layout,
+                &config.display,
             )
         }
         None => {
-            let d = tvdash_core::layout::decide(
-                config.display.layout,
+            let d = crate::layout::decide_for_host(
                 &[],
-                &config.display.tv_output,
-                &config.display.laptop_output,
+                config.display.layout,
+                &config.display,
             );
             // Without Mutter D-Bus we don't know yet; assume TV is connected until winit checks.
             tvdash_core::Decision { tv_connected: true, ..d }
@@ -635,6 +636,12 @@ fn main() -> anyhow::Result<()> {
             laptop.window().set_size(slint::LogicalSize::new(1920.0, 1080.0));
             laptop.show()?;
             displays::place_tv_only(&laptop, &config.display, !args.windowed, cmd_tx);
+        }
+        tvdash_core::config::Layout::Deck => {
+            // Control Deck on the Deck panel (1280x800); content plays full screen on the monitor.
+            laptop.window().set_size(slint::LogicalSize::new(1280.0, 800.0));
+            laptop.show()?;
+            displays::place_deck(&laptop, &config.display, !args.windowed, cmd_tx);
         }
     }
     if startup_state.is_none() {
