@@ -1,0 +1,149 @@
+import { DeckUi } from "../state.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckInsertCard, DeckPaperSegment, DeckRaisedButton } from "components.slint";
+
+// Control Deck Settings › Screens picker (§9.2):
+// Shows connected outputs diagram (1 · Steam Deck screen, 2 · Monitor) + role switches.
+export component DeckScreensPicker inherits Rectangle {
+    property <int> ui-role: 0;      // 0 = Deck, 1 = Monitor
+    property <int> content-role: 0; // 0 = Monitor, 1 = Deck
+    property <int> unplug-role: 1;  // 0 = Play on Deck, 1 = Pause
+
+    background: transparent;
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 48px * DeckUi.u;
+        alignment: space-between;
+
+        DeckRaisedButton {
+            width: 140px * DeckUi.u;
+            height: 44px * DeckUi.u;
+            label: "‹ Settings";
+            font-size: 14px * DeckUi.u;
+            activated => { DeckUi.nav("settings"); }
+        }
+        DeckRaisedButton {
+            width: 120px * DeckUi.u;
+            height: 44px * DeckUi.u;
+            primary: true;
+            label: "Done";
+            font-size: 14px * DeckUi.u;
+            activated => { DeckUi.nav("settings"); }
+        }
+    }
+
+    DeckInsertCard {
+        x: 0;
+        y: 64px * DeckUi.u;
+        width: parent.width;
+        height: parent.height - 64px * DeckUi.u;
+
+        VerticalLayout {
+            x: 28px * DeckUi.u;
+            y: 24px * DeckUi.u;
+            width: parent.width - 56px * DeckUi.u;
+            alignment: start;
+            spacing: 20px * DeckUi.u;
+
+            Text {
+                text: "SCREENS & WINDOW PLACEMENT";
+                font-family: DeckTheme.mono;
+                font-size: 14px * DeckUi.u;
+                font-weight: 700;
+                letter-spacing: 2px * DeckUi.u;
+                color: DeckTheme.ink;
+            }
+            Rectangle { height: 2px * DeckUi.u; background: DeckTheme.ink; }
+
+            // Diagram of connected outputs
+            HorizontalLayout {
+                height: 200px * DeckUi.u;
+                spacing: 24px * DeckUi.u;
+
+                Rectangle {
+                    width: 300px * DeckUi.u;
+                    height: 190px * DeckUi.u;
+                    border-radius: 12px * DeckUi.u;
+                    background: DeckTheme.bg;
+                    border-width: 2px * DeckUi.u;
+                    border-color: DeckTheme.line;
+
+                    VerticalLayout {
+                        padding: 18px * DeckUi.u;
+                        alignment: space-between;
+                        Text { text: "1 · STEAM DECK SCREEN"; font-family: DeckTheme.mono; font-size: 12px * DeckUi.u; font-weight: 700; color: DeckTheme.text-2; }
+                        Text { text: "eDP-1 · 1280×800"; font-family: DeckTheme.mono; font-size: 16px * DeckUi.u; font-weight: 700; color: DeckTheme.text; }
+                        Text { text: ui-role == 0 ? "TVDASH UI" : "CONTENT"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: ui-role == 0 ? DeckTheme.lcd-text : DeckTheme.accent; }
+                    }
+                }
+
+                Rectangle {
+                    horizontal-stretch: 1;
+                    height: 190px * DeckUi.u;
+                    border-radius: 12px * DeckUi.u;
+                    background: DeckTheme.bg;
+                    border-width: 2px * DeckUi.u;
+                    border-color: DeckTheme.line;
+
+                    VerticalLayout {
+                        padding: 18px * DeckUi.u;
+                        alignment: space-between;
+                        Text { text: "2 · EXTERNAL MONITOR"; font-family: DeckTheme.mono; font-size: 12px * DeckUi.u; font-weight: 700; color: DeckTheme.text-2; }
+                        Text { text: DeckUi.monitor-connected ? DeckUi.monitor-name : "NOT CONNECTED"; font-family: DeckTheme.mono; font-size: 18px * DeckUi.u; font-weight: 700; color: DeckTheme.text; }
+                        Text { text: content-role == 0 ? "CONTENT" : "TVDASH UI"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: content-role == 0 ? DeckTheme.accent : DeckTheme.lcd-text; }
+                    }
+                }
+            }
+
+            // Role controls
+            HorizontalLayout {
+                height: 44px * DeckUi.u;
+                Text { horizontal-stretch: 1; text: "TVDASH UI ON"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: DeckTheme.ink; vertical-alignment: center; }
+                DeckPaperSegment {
+                    width: 240px * DeckUi.u;
+                    y: 6px * DeckUi.u;
+                    labels: ["DECK", "MONITOR"];
+                    selected: ui-role;
+                    activated(i) => { root.ui-role = i; }
+                }
+            }
+            Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+            HorizontalLayout {
+                height: 44px * DeckUi.u;
+                Text { horizontal-stretch: 1; text: "CONTENT PLAYS ON"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: DeckTheme.ink; vertical-alignment: center; }
+                DeckPaperSegment {
+                    width: 240px * DeckUi.u;
+                    y: 6px * DeckUi.u;
+                    labels: ["MONITOR", "DECK"];
+                    selected: content-role;
+                    activated(i) => { root.content-role = i; }
+                }
+            }
+            Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+            HorizontalLayout {
+                height: 44px * DeckUi.u;
+                Text { horizontal-stretch: 1; text: "MONITOR UNPLUGGED"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: DeckTheme.ink; vertical-alignment: center; }
+                DeckPaperSegment {
+                    width: 280px * DeckUi.u;
+                    y: 6px * DeckUi.u;
+                    labels: ["PLAY ON DECK", "PAUSE"];
+                    selected: unplug-role;
+                    activated(i) => { root.unplug-role = i; }
+                }
+            }
+
+            if ui-role == 0 && content-role == 1: Text {
+                text: "Deck-only mode: playback runs full screen on the Deck and Control Deck returns when playback stops.";
+                font-family: DeckTheme.mono;
+                font-size: 13px * DeckUi.u;
+                color: DeckTheme.paper-accent;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

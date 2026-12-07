@@ -1,0 +1,308 @@
+import { Accounts, ClockFace, Dash, DeckUi, Display, InfoState, Server, SleepState, SportsAlertsSettings } from "../state.slint";
+import { Intro } from "../shared/intro.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckInsertCard, DeckPaperSegment, DeckPaperSwitch, DeckRaisedButton } from "components.slint";
+
+// Control Deck Settings (§9 · owner's-manual card):
+// Header: Settings + hint + Quit tvdash (danger, asks first with Cancel focused).
+// Card: TVDASH · OWNER'S SETTINGS, sections 01-08 with PaperSwitch, PaperSegment, and picker links.
+export component DeckSettings inherits Rectangle {
+    in-out property <bool> quit-open: false;
+
+    background: transparent;
+
+    // Header
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 54px * DeckUi.u;
+        alignment: space-between;
+
+        HorizontalLayout {
+            spacing: 16px * DeckUi.u;
+            Text {
+                text: "Settings";
+                font-family: DeckTheme.font;
+                font-size: 32px * DeckUi.u;
+                font-weight: 700;
+                color: DeckTheme.text;
+                vertical-alignment: center;
+            }
+            Text {
+                text: "Switches change right away · › opens a picker";
+                font-family: DeckTheme.font;
+                font-size: 14px * DeckUi.u;
+                color: DeckTheme.text-2;
+                vertical-alignment: center;
+            }
+        }
+
+        DeckRaisedButton {
+            width: 150px * DeckUi.u;
+            height: 48px * DeckUi.u;
+            danger: true;
+            label: "Quit tvdash";
+            activated => { root.quit-open = true; }
+        }
+    }
+
+    // Owner's-manual InsertCard
+    DeckInsertCard {
+        x: 0;
+        y: 68px * DeckUi.u;
+        width: parent.width;
+        height: parent.height - 68px * DeckUi.u;
+
+        Flickable {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            content-width: self.width;
+            content-height: col.preferred-height + 48px * DeckUi.u;
+
+            col := VerticalLayout {
+                x: 28px * DeckUi.u;
+                y: 22px * DeckUi.u;
+                width: parent.width - 56px * DeckUi.u;
+                alignment: start;
+                spacing: 16px * DeckUi.u;
+
+                Text {
+                    text: "TVDASH · OWNER'S SETTINGS";
+                    font-family: DeckTheme.mono;
+                    font-size: 13px * DeckUi.u;
+                    font-weight: 700;
+                    letter-spacing: 2px * DeckUi.u;
+                    color: DeckTheme.ink-2;
+                }
+
+                // 01 DISPLAY
+                VerticalLayout {
+                    spacing: 6px * DeckUi.u;
+                    Text { text: "01 · DISPLAY"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; letter-spacing: 2px * DeckUi.u; color: DeckTheme.ink; }
+                    Rectangle { height: 2px * DeckUi.u; background: DeckTheme.ink; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Clock format"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        DeckPaperSegment {
+                            width: 160px * DeckUi.u;
+                            y: 7px * DeckUi.u;
+                            labels: ["12 H", "24 H"];
+                            selected: Display.h12 ? 0 : 1;
+                            activated(i) => { Display.h12 = (i == 0); Display.changed(); }
+                        }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Temperature units"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        DeckPaperSegment {
+                            width: 160px * DeckUi.u;
+                            y: 7px * DeckUi.u;
+                            labels: ["°F", "°C"];
+                            selected: Display.celsius ? 1 : 0;
+                            activated(i) => { Display.celsius = (i == 1); Display.changed(); }
+                        }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    Rectangle {
+                        height: 46px * DeckUi.u;
+                        TouchArea { mouse-cursor: pointer; clicked => { DeckUi.nav("screens"); } }
+                        HorizontalLayout {
+                            width: parent.width;
+                            height: parent.height;
+                            Text { horizontal-stretch: 1; text: "Screens"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                            Text { text: (DeckUi.monitor-connected ? DeckUi.monitor-name : "Deck only") + "  ›"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: DeckTheme.paper-accent; vertical-alignment: center; }
+                        }
+                    }
+                }
+
+                // 02 SCREENSAVER
+                VerticalLayout {
+                    spacing: 6px * DeckUi.u;
+                    Text { text: "02 · SCREENSAVER"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; letter-spacing: 2px * DeckUi.u; color: DeckTheme.ink; }
+                    Rectangle { height: 2px * DeckUi.u; background: DeckTheme.ink; }
+
+                    Rectangle {
+                        height: 46px * DeckUi.u;
+                        TouchArea { mouse-cursor: pointer; clicked => { DeckUi.nav("face"); } }
+                        HorizontalLayout {
+                            width: parent.width;
+                            height: parent.height;
+                            Text { horizontal-stretch: 1; text: "Clock face"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                            Text { text: ClockFace.face-label + "  ›"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: DeckTheme.paper-accent; vertical-alignment: center; }
+                        }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    Rectangle {
+                        height: 46px * DeckUi.u;
+                        TouchArea { mouse-cursor: pointer; clicked => { ClockFace.preview(); } }
+                        HorizontalLayout {
+                            width: parent.width;
+                            height: parent.height;
+                            Text { horizontal-stretch: 1; text: "Preview screensaver"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                            Text { text: "Preview ›"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: DeckTheme.paper-accent; vertical-alignment: center; }
+                        }
+                    }
+                }
+
+                // 03 PLAYBACK
+                VerticalLayout {
+                    spacing: 6px * DeckUi.u;
+                    Text { text: "03 · PLAYBACK"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; letter-spacing: 2px * DeckUi.u; color: DeckTheme.ink; }
+                    Rectangle { height: 2px * DeckUi.u; background: DeckTheme.ink; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Sleep warning"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        DeckPaperSegment {
+                            width: 220px * DeckUi.u;
+                            y: 7px * DeckUi.u;
+                            labels: ["30S", "60S", "2M"];
+                            selected: SleepState.warn-before == "30s" ? 0 : SleepState.warn-before == "2m" ? 2 : 1;
+                            activated(i) => { SleepState.set-warn-before(i == 0 ? "30s" : i == 2 ? "2m" : "60s"); }
+                        }
+                    }
+                }
+
+                // 04 PLEX & 05 WEATHER & 06 LEAF & 07 SPORTS & 08 SYSTEM
+                VerticalLayout {
+                    spacing: 6px * DeckUi.u;
+                    Text { text: "04 · PLEX & SERVICES"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; letter-spacing: 2px * DeckUi.u; color: DeckTheme.ink; }
+                    Rectangle { height: 2px * DeckUi.u; background: DeckTheme.ink; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Plex server"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        Text { text: Server.name + " · " + Server.status; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: DeckTheme.paper-good; vertical-alignment: center; }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Weather location"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        Text { text: Display.location-name != "" ? Display.location-name : "Not set"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink-2; vertical-alignment: center; }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Nissan Leaf"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        Text { text: InfoState.leaf-state.to-uppercase() + " · " + InfoState.leaf-centre; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink-2; vertical-alignment: center; }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Startup animation (Ignition)"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        DeckPaperSwitch {
+                            y: 9px * DeckUi.u;
+                            checked: Intro.enabled;
+                            toggled => { Intro.set-enabled(!Intro.enabled); }
+                        }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    Rectangle {
+                        height: 46px * DeckUi.u;
+                        TouchArea { mouse-cursor: pointer; clicked => { Intro.preview(); } }
+                        HorizontalLayout {
+                            width: parent.width;
+                            height: parent.height;
+                            Text { horizontal-stretch: 1; text: "Preview Ignition intro"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                            Text { text: "Preview ›"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: DeckTheme.paper-accent; vertical-alignment: center; }
+                        }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Sports · Starting soon"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        DeckPaperSwitch {
+                            y: 9px * DeckUi.u;
+                            checked: SportsAlertsSettings.soon-minutes > 0;
+                            toggled => { SportsAlertsSettings.set-soon-minutes(SportsAlertsSettings.soon-minutes > 0 ? 0 : 15); }
+                        }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Sports · Final score alerts"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        DeckPaperSwitch {
+                            y: 9px * DeckUi.u;
+                            checked: SportsAlertsSettings.final-on;
+                            toggled => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Quit confirmation dialog (Cancel focused first)
+    if quit-open: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #000000AA;
+        TouchArea { clicked => { root.quit-open = false; } }
+
+        Rectangle {
+            x: (parent.width - 460px * DeckUi.u) / 2;
+            y: (parent.height - 240px * DeckUi.u) / 2;
+            width: 460px * DeckUi.u;
+            height: 240px * DeckUi.u;
+            border-radius: 18px * DeckUi.u;
+            background: DeckTheme.panel;
+            border-width: 2px * DeckUi.u;
+            border-color: DeckTheme.line;
+            TouchArea {}
+
+            VerticalLayout {
+                padding: 28px * DeckUi.u;
+                spacing: 16px * DeckUi.u;
+                alignment: center;
+
+                Text {
+                    text: "Quit tvdash?";
+                    font-family: DeckTheme.font;
+                    font-size: 26px * DeckUi.u;
+                    font-weight: 700;
+                    color: DeckTheme.text;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: "Stops playback on the monitor and closes Brave.";
+                    font-family: DeckTheme.font;
+                    font-size: 14px * DeckUi.u;
+                    color: DeckTheme.text-2;
+                    horizontal-alignment: center;
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    spacing: 16px * DeckUi.u;
+                    DeckRaisedButton {
+                        width: 140px * DeckUi.u;
+                        height: 50px * DeckUi.u;
+                        focused: true;
+                        label: "Cancel";
+                        activated => { root.quit-open = false; }
+                    }
+                    DeckRaisedButton {
+                        width: 140px * DeckUi.u;
+                        height: 50px * DeckUi.u;
+                        danger: true;
+                        label: "Quit";
+                        activated => { Dash.quit(); }
+                    }
+                }
+            }
+        }
+    }
+}

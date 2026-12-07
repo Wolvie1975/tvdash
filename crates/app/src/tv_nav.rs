@@ -135,10 +135,10 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
 }
 
 pub fn current(laptop: &LaptopWindow) -> Layout {
-    if laptop.global::<Nav>().get_layout() == "tv" {
-        Layout::Tv
-    } else {
-        Layout::Dual
+    match laptop.global::<Nav>().get_layout().as_str() {
+        "tv" => Layout::Tv,
+        "deck" => Layout::Deck,
+        _ => Layout::Dual,
     }
 }
 
@@ -148,7 +148,8 @@ pub fn set_layout(laptop: &LaptopWindow, layout: Layout) {
         crate::bridge::trigger_idle_suggestions();
     }
     let nav = laptop.global::<Nav>();
-    nav.set_layout(if layout == Layout::Tv { "tv".into() } else { "dual".into() });
+    nav.set_layout(layout.as_str().into());
+    laptop.global::<crate::DeckUi>().set_active(layout == Layout::Deck);
     let tv = laptop.global::<TvUi>();
     tv.set_focus_ticket(tv.get_focus_ticket() + 1);
     sync(laptop);
@@ -258,14 +259,20 @@ pub fn go_sports_game(laptop: &LaptopWindow, event_id: &str, date: &str) {
 }
 
 pub fn tick(laptop: &LaptopWindow) {
-    if current(laptop) != Layout::Tv || crate::setup::is_active(laptop) {
+    let cur = current(laptop);
+    if (cur != Layout::Tv && cur != Layout::Deck) || crate::setup::is_active(laptop) {
         return;
     }
     let tv = laptop.global::<TvUi>();
     if tv.get_ambient() || tv.get_video_full() {
         return;
     }
-    let idle = STATE.with_borrow(|s| s.shell.current() == &Page::Home && s.last_key.elapsed() >= AMBIENT_AFTER);
+    let idle = if cur == Layout::Deck {
+        laptop.global::<crate::DeckNowPlaying>().get_active()
+            && STATE.with_borrow(|s| s.last_key.elapsed() >= AMBIENT_AFTER)
+    } else {
+        STATE.with_borrow(|s| s.shell.current() == &Page::Home && s.last_key.elapsed() >= AMBIENT_AFTER)
+    };
     if idle {
         tv.set_ambient(true);
         crate::bridge::start_ambient(laptop);
@@ -655,7 +662,9 @@ pub fn open_quick_switch_picker(laptop: &LaptopWindow) {
 }
 
 fn clock_face_rects() -> Vec<Rect> {
-    (0..4).map(|i| Rect { x: 296.0 + i as f32 * 336.0, y: 420.0, w: 320.0, h: 220.0 }).collect()
+    (0..tvdash_core::config::ScreensaverConfig::FACES.len())
+        .map(|i| Rect { x: 160.0 + i as f32 * 326.0, y: 420.0, w: 280.0, h: 220.0 })
+        .collect()
 }
 
 pub fn open_clock_face_picker(laptop: &LaptopWindow) {

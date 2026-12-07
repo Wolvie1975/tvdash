@@ -14,6 +14,7 @@ pub mod alerts;
 mod ambient;
 pub use ambient::start_ambient;
 pub mod browse;
+pub mod deck;
 pub mod display;
 mod home;
 pub mod info;

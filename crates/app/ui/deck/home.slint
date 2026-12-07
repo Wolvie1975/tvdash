@@ -1,0 +1,358 @@
+import { AmbientState, Dash, DeckNowPlaying, DeckUi, HomeState, InfoState, SleepState } from "../state.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckRaisedButton, DeckReadout, DeckSegmentBattery } from "components.slint";
+
+// Control Deck Home (§4):
+// 3 top LCD readouts (Time, Weather, Leaf + SegmentBattery),
+// Row 1: 4 recent apps as RaisedButtons,
+// Row 2: 4 recent Plex items with 92px poster + progress,
+// Bottom: 232px Playback strip (On the monitor / Nothing playing).
+export component DeckHome inherits Rectangle {
+    background: transparent;
+
+    // 1. Top Readouts (h 116, 3 equal, gap 14)
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 116px * DeckUi.u;
+        spacing: 14px * DeckUi.u;
+
+        DeckReadout {
+            horizontal-stretch: 1;
+            label: "TIME";
+            value: Dash.clock-hh + ":" + Dash.clock-mm + (Dash.clock-ampm != "" ? " " + Dash.clock-ampm : "");
+            sub: Dash.date-text;
+        }
+
+        DeckReadout {
+            horizontal-stretch: 1;
+            label: InfoState.has-alert ? ("WEATHER · " + InfoState.alert-event.to-uppercase()) : "WEATHER";
+            value: Dash.weather-on ? (Dash.weather-temp + " " + InfoState.condition) : "—";
+            value-size: 22px * DeckUi.u;
+            sub: InfoState.place != "" ? InfoState.place : "LOCATION NOT SET";
+        }
+
+        DeckReadout {
+            horizontal-stretch: 1;
+            label: InfoState.leaf-state == "charging" ? "LEAF · CHARGING"
+                : InfoState.leaf-state == "done" ? "LEAF · COMPLETE"
+                : "LEAF";
+            value: (InfoState.leaf-state == "charging" || InfoState.leaf-state == "done" || InfoState.leaf-state == "idle")
+                ? InfoState.leaf-centre : "—";
+            sub: InfoState.leaf-state == "charging" && InfoState.leaf-stop-time != "" ? ("FULL ~" + InfoState.leaf-stop-time)
+                : InfoState.leaf-state == "idle" ? "NO CHARGE SET"
+                : InfoState.leaf-state == "done" ? "CHARGED"
+                : "NOT SET UP";
+
+            if InfoState.leaf-state == "charging" || InfoState.leaf-state == "done" || InfoState.leaf-state == "idle": DeckSegmentBattery {
+                y: 4px * DeckUi.u;
+                fraction: InfoState.leaf-now;
+            }
+        }
+    }
+
+    // 2. Grid Row 1: Last 4 apps used (y 132, h 92, gap 16)
+    for app[i] in HomeState.apps-bar: Rectangle {
+        visible: i < 4;
+        x: i * ((parent.width - 48px * DeckUi.u) / 4 + 16px * DeckUi.u);
+        y: 132px * DeckUi.u;
+        width: (parent.width - 48px * DeckUi.u) / 4;
+        height: 92px * DeckUi.u;
+
+        DeckRaisedButton {
+            width: parent.width;
+            height: parent.height;
+            label: app.name;
+            font-size: 17px * DeckUi.u;
+            activated => { HomeState.launch-app(app.id); }
+
+            // Brand colour bar at top of cap
+            Rectangle {
+                x: 16px * DeckUi.u;
+                y: 10px * DeckUi.u;
+                width: 36px * DeckUi.u;
+                height: 5px * DeckUi.u;
+                border-radius: 2.5px * DeckUi.u;
+                background: app.color;
+            }
+        }
+    }
+
+    // 3. Grid Row 2: Last 4 Plex items played (y 240, h 172, gap 16)
+    for card[i] in HomeState.up-next: Rectangle {
+        visible: i < 4;
+        property <bool> is-foc: p-ta.has-hover;
+        x: i * ((parent.width - 48px * DeckUi.u) / 4 + 16px * DeckUi.u);
+        y: 240px * DeckUi.u;
+        width: (parent.width - 48px * DeckUi.u) / 4;
+        height: 172px * DeckUi.u;
+        border-radius: 14px * DeckUi.u;
+        background: DeckTheme.panel;
+        border-width: is-foc ? 3px * DeckUi.u : 2px * DeckUi.u;
+        border-color: is-foc ? DeckTheme.accent : DeckTheme.line;
+
+        // 92px poster/thumb
+        Rectangle {
+            x: 12px * DeckUi.u;
+            y: 12px * DeckUi.u;
+            width: 92px * DeckUi.u;
+            height: parent.height - 24px * DeckUi.u;
+            border-radius: 8px * DeckUi.u;
+            background: DeckTheme.well;
+            clip: true;
+
+            if card.has-thumb: Image {
+                width: parent.width;
+                height: parent.height;
+                source: card.thumb;
+                image-fit: cover;
+            }
+        }
+
+        VerticalLayout {
+            x: 116px * DeckUi.u;
+            y: 14px * DeckUi.u;
+            width: parent.width - 128px * DeckUi.u;
+            height: parent.height - 28px * DeckUi.u;
+            alignment: space-between;
+
+            VerticalLayout {
+                spacing: 4px * DeckUi.u;
+                Text {
+                    text: i == 0 && DeckNowPlaying.active && DeckNowPlaying.source == "plex" ? "PLEX · PLAYING" : "PLEX";
+                    font-family: DeckTheme.mono;
+                    font-size: 11px * DeckUi.u;
+                    font-weight: 700;
+                    letter-spacing: 1.5px * DeckUi.u;
+                    color: DeckTheme.accent-text;
+                    overflow: elide;
+                }
+                Text {
+                    text: card.title;
+                    font-family: DeckTheme.font;
+                    font-size: 15px * DeckUi.u;
+                    font-weight: 700;
+                    color: DeckTheme.text;
+                    wrap: word-wrap;
+                    max-height: 44px * DeckUi.u;
+                    overflow: elide;
+                }
+                Text {
+                    text: card.meta;
+                    font-family: DeckTheme.mono;
+                    font-size: 12px * DeckUi.u;
+                    color: DeckTheme.text-2;
+                    overflow: elide;
+                }
+            }
+
+            if card.progress > 0.0: Rectangle {
+                width: parent.width;
+                height: 6px * DeckUi.u;
+                border-radius: 3px * DeckUi.u;
+                background: DeckTheme.well;
+                clip: true;
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    height: parent.height;
+                    width: parent.width * Math.clamp(card.progress, 0.0, 1.0);
+                    border-radius: 3px * DeckUi.u;
+                    background: DeckTheme.accent;
+                }
+            }
+        }
+
+        p-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { HomeState.activate-up-next(card.key); }
+        }
+    }
+
+    // 4. Playback strip (y 428, h 232)
+    Rectangle {
+        x: 0;
+        y: 428px * DeckUi.u;
+        width: parent.width;
+        height: 232px * DeckUi.u;
+        border-radius: 18px * DeckUi.u;
+        background: DeckTheme.panel;
+        border-width: 2px * DeckUi.u;
+        border-color: DeckTheme.line;
+
+        if DeckNowPlaying.active: VerticalLayout {
+            x: 24px * DeckUi.u;
+            y: 20px * DeckUi.u;
+            width: parent.width - 48px * DeckUi.u;
+            height: parent.height - 40px * DeckUi.u;
+            alignment: space-between;
+
+            HorizontalLayout {
+                alignment: space-between;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 4px * DeckUi.u;
+                    Text {
+                        text: "ON THE MONITOR · " + DeckNowPlaying.source.to-uppercase();
+                        font-family: DeckTheme.mono;
+                        font-size: 12px * DeckUi.u;
+                        font-weight: 700;
+                        letter-spacing: 2px * DeckUi.u;
+                        color: DeckTheme.accent-text;
+                    }
+                    Text {
+                        text: DeckNowPlaying.title + (DeckNowPlaying.subtitle != "" ? "  ·  " + DeckNowPlaying.subtitle : "");
+                        font-family: DeckTheme.font;
+                        font-size: 24px * DeckUi.u;
+                        font-weight: 700;
+                        color: DeckTheme.text;
+                        overflow: elide;
+                    }
+                }
+                if DeckNowPlaying.source == "plex" && DeckNowPlaying.duration-s > 0: Text {
+                    text: Math.floor(DeckNowPlaying.position-s / 60) + ":" + (Math.mod(DeckNowPlaying.position-s, 60) < 10 ? "0" : "") + Math.mod(DeckNowPlaying.position-s, 60)
+                        + " / "
+                        + Math.floor(DeckNowPlaying.duration-s / 60) + ":" + (Math.mod(DeckNowPlaying.duration-s, 60) < 10 ? "0" : "") + Math.mod(DeckNowPlaying.duration-s, 60);
+                    font-family: DeckTheme.mono;
+                    font-size: 16px * DeckUi.u;
+                    font-weight: 700;
+                    color: DeckTheme.lcd-text;
+                    vertical-alignment: center;
+                }
+            }
+
+            if DeckNowPlaying.source == "plex": Rectangle {
+                width: parent.width;
+                height: 10px * DeckUi.u;
+                border-radius: 5px * DeckUi.u;
+                background: DeckTheme.well;
+                clip: true;
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    height: parent.height;
+                    width: DeckNowPlaying.duration-s > 0
+                        ? parent.width * Math.clamp(DeckNowPlaying.position-s / DeckNowPlaying.duration-s, 0.0, 1.0)
+                        : 0px;
+                    border-radius: 5px * DeckUi.u;
+                    background: DeckTheme.accent;
+                }
+            }
+
+            HorizontalLayout {
+                height: 82px * DeckUi.u;
+                spacing: 14px * DeckUi.u;
+                alignment: start;
+
+                if DeckNowPlaying.source == "plex": DeckRaisedButton {
+                    width: 84px * DeckUi.u;
+                    height: 60px * DeckUi.u;
+                    y: 11px * DeckUi.u;
+                    label: "−10";
+                    mono: true;
+                    activated => { DeckNowPlaying.seek(-10); }
+                }
+                if DeckNowPlaying.source == "plex": DeckRaisedButton {
+                    width: 80px * DeckUi.u;
+                    height: 80px * DeckUi.u;
+                    radius: 40px * DeckUi.u;
+                    primary: true;
+                    label: DeckNowPlaying.paused ? "▶" : "❚❚";
+                    font-size: 24px * DeckUi.u;
+                    activated => { DeckNowPlaying.play-pause(); }
+                }
+                if DeckNowPlaying.source == "plex": DeckRaisedButton {
+                    width: 84px * DeckUi.u;
+                    height: 60px * DeckUi.u;
+                    y: 11px * DeckUi.u;
+                    label: "+10";
+                    mono: true;
+                    activated => { DeckNowPlaying.seek(10); }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+
+                if DeckNowPlaying.source == "plex" && DeckNowPlaying.intro-marker: DeckRaisedButton {
+                    width: 140px * DeckUi.u;
+                    height: 60px * DeckUi.u;
+                    y: 11px * DeckUi.u;
+                    label: "Skip intro";
+                    activated => { DeckNowPlaying.skip-intro(); }
+                }
+
+                DeckRaisedButton {
+                    width: 140px * DeckUi.u;
+                    height: 60px * DeckUi.u;
+                    y: 11px * DeckUi.u;
+                    label: "Sleep timer";
+                    activated => { SleepState.open-picker(); }
+                }
+
+                DeckRaisedButton {
+                    width: 140px * DeckUi.u;
+                    height: 60px * DeckUi.u;
+                    y: 11px * DeckUi.u;
+                    danger: true;
+                    label: DeckNowPlaying.source == "plex" ? "Stop" : "Close app";
+                    activated => { DeckNowPlaying.stop(); }
+                }
+            }
+        }
+
+        if !DeckNowPlaying.active: HorizontalLayout {
+            x: 24px * DeckUi.u;
+            y: 24px * DeckUi.u;
+            width: parent.width - 48px * DeckUi.u;
+            height: parent.height - 48px * DeckUi.u;
+            spacing: 24px * DeckUi.u;
+            alignment: space-between;
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 8px * DeckUi.u;
+
+                Text {
+                    text: "NOTHING ON THE MONITOR";
+                    font-family: DeckTheme.mono;
+                    font-size: 12px * DeckUi.u;
+                    font-weight: 700;
+                    letter-spacing: 2px * DeckUi.u;
+                    color: DeckTheme.accent-text;
+                }
+                Text {
+                    text: AmbientState.up-next-title != "" ? AmbientState.up-next-title
+                        : HomeState.whats-on.has-item ? HomeState.whats-on.title
+                        : "Ready to play";
+                    font-family: DeckTheme.font;
+                    font-size: 28px * DeckUi.u;
+                    font-weight: 700;
+                    color: DeckTheme.text;
+                    overflow: elide;
+                }
+                Text {
+                    text: AmbientState.up-next-line != "" ? AmbientState.up-next-line
+                        : HomeState.whats-on.has-item ? HomeState.whats-on.subtitle
+                        : "Pick something from Library or Apps";
+                    font-family: DeckTheme.font;
+                    font-size: 16px * DeckUi.u;
+                    color: DeckTheme.text-2;
+                    overflow: elide;
+                }
+            }
+
+            if AmbientState.up-next-title != "" || HomeState.whats-on.has-item: DeckRaisedButton {
+                width: 180px * DeckUi.u;
+                height: 64px * DeckUi.u;
+                y: (parent.height - 64px * DeckUi.u) / 2;
+                primary: true;
+                label: "▶  Play";
+                font-size: 18px * DeckUi.u;
+                activated => { HomeState.activate-hero(); }
+            }
+        }
+    }
+}

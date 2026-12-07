@@ -1,0 +1,388 @@
+import { Browse, DeckUi, Library, LibraryLanding } from "../state.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckInsertCard, DeckRaisedButton, DeckReadout, DeckSegmentedSwitch } from "components.slint";
+
+// Control Deck Library (§5.1–§5.3):
+// Top bar: Movies · TV Series · Collections switch, Sort button, Readout.
+// Movies/TV: 470px list (with 30px A-Z jump column + 7px inner padding) + right detail panel.
+// Collections: index cards stacked vertically.
+export component DeckLibrary inherits Rectangle {
+    property <bool> is-collections: DeckUi.library-tab == "collections";
+    property <bool> is-tv: DeckUi.library-tab == "tv";
+    property <int> sel-idx: 0;
+    property <[string]> letters: [
+        "All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+        "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+    ];
+
+    background: transparent;
+
+    // 1. Top bar (h 64)
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 64px * DeckUi.u;
+        spacing: 14px * DeckUi.u;
+        alignment: start;
+
+        DeckSegmentedSwitch {
+            width: 390px * DeckUi.u;
+            y: 8px * DeckUi.u;
+            labels: ["Movies", "TV Series", "Collections"];
+            selected: is-collections ? 2 : is-tv ? 1 : 0;
+            activated(i) => {
+                if i == 0 {
+                    DeckUi.library-tab = "movies";
+                    Library.set-media-tab("movies");
+                    Browse.set-library("movies");
+                } else if i == 1 {
+                    DeckUi.library-tab = "tv";
+                    Library.set-media-tab("tv");
+                    Browse.set-library("tv");
+                } else {
+                    DeckUi.library-tab = "collections";
+                    Library.set-media-tab("collections");
+                }
+            }
+        }
+
+        if !is-collections: DeckRaisedButton {
+            width: 170px * DeckUi.u;
+            height: 48px * DeckUi.u;
+            y: 8px * DeckUi.u;
+            label: "Sort · " + Browse.sort-label;
+            font-size: 14px * DeckUi.u;
+            activated => { Browse.cycle-sort(); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        DeckReadout {
+            width: 220px * DeckUi.u;
+            height: 64px * DeckUi.u;
+            label: is-collections ? "COLLECTIONS" : is-tv ? "TV SERIES" : "MOVIES";
+            value: is-collections ? ("" + Library.collections.length) : ("" + Browse.items.length);
+            value-size: 24px * DeckUi.u;
+        }
+    }
+
+    // 2. Movies / TV Series: List + A-Z column + Detail panel
+    if !is-collections: Rectangle {
+        x: 0;
+        y: 80px * DeckUi.u;
+        width: parent.width;
+        height: parent.height - 80px * DeckUi.u;
+        background: transparent;
+
+        // Left list + A-Z (w 470)
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 470px * DeckUi.u;
+            height: parent.height;
+            border-radius: 16px * DeckUi.u;
+            background: DeckTheme.panel-2;
+            border-width: 2px * DeckUi.u;
+            border-color: DeckTheme.line;
+            clip: true;
+
+            Flickable {
+                x: 0;
+                y: 0;
+                width: parent.width - 34px * DeckUi.u;
+                height: parent.height;
+                content-width: self.width;
+                content-height: Browse.items.length * 72px * DeckUi.u + 16px * DeckUi.u;
+
+                for item[i] in Browse.items: row := Rectangle {
+                    property <bool> is-sel: i == root.sel-idx;
+                    property <bool> is-foc: row-ta.has-hover || is-sel;
+                    x: 7px * DeckUi.u;
+                    y: (7px + i * 72px) * DeckUi.u;
+                    width: parent.width - 14px * DeckUi.u;
+                    height: 66px * DeckUi.u;
+                    border-radius: 12px * DeckUi.u;
+                    background: is-sel ? DeckTheme.panel : transparent;
+                    border-width: is-foc ? 3px * DeckUi.u : 0px;
+                    border-color: DeckTheme.accent;
+
+                    // Poster 34x50
+                    Rectangle {
+                        x: 10px * DeckUi.u;
+                        y: 8px * DeckUi.u;
+                        width: 34px * DeckUi.u;
+                        height: 50px * DeckUi.u;
+                        border-radius: 4px * DeckUi.u;
+                        background: DeckTheme.well;
+                        clip: true;
+                        if item.has-poster: Image {
+                            width: parent.width;
+                            height: parent.height;
+                            source: item.poster;
+                            image-fit: cover;
+                        }
+                    }
+
+                    VerticalLayout {
+                        x: 54px * DeckUi.u;
+                        width: parent.width - 104px * DeckUi.u;
+                        height: parent.height;
+                        alignment: center;
+                        spacing: 2px * DeckUi.u;
+
+                        Text {
+                            text: item.title;
+                            font-family: DeckTheme.font;
+                            font-size: 16px * DeckUi.u;
+                            font-weight: 600;
+                            color: DeckTheme.text;
+                            overflow: elide;
+                        }
+                        if item.meta != "": Text {
+                            text: item.meta;
+                            font-family: DeckTheme.mono;
+                            font-size: 12px * DeckUi.u;
+                            color: DeckTheme.text-2;
+                            overflow: elide;
+                        }
+                    }
+
+                    if item.watched: Text {
+                        x: parent.width - 44px * DeckUi.u;
+                        width: 36px * DeckUi.u;
+                        height: parent.height;
+                        text: "✓";
+                        font-family: DeckTheme.mono;
+                        font-size: 16px * DeckUi.u;
+                        font-weight: 700;
+                        color: DeckTheme.lcd-text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+
+                    row-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.sel-idx = i;
+                            if is-tv { Library.open-show(item.key); DeckUi.nav("show"); }
+                            else { Library.open-movie(item.key); DeckUi.nav("movie"); }
+                        }
+                    }
+                }
+            }
+
+            // A-Z jump column (w 30)
+            Rectangle {
+                x: parent.width - 32px * DeckUi.u;
+                y: 4px * DeckUi.u;
+                width: 28px * DeckUi.u;
+                height: parent.height - 8px * DeckUi.u;
+                border-radius: 10px * DeckUi.u;
+                background: DeckTheme.well;
+
+                property <length> step: (parent.height - 12px * DeckUi.u) / root.letters.length;
+
+                for ch[i] in root.letters: Rectangle {
+                    property <bool> is-cur: Browse.letter == i;
+                    x: 2px * DeckUi.u;
+                    y: 4px * DeckUi.u + i * parent.step;
+                    width: parent.width - 4px * DeckUi.u;
+                    height: parent.step;
+                    border-radius: 5px * DeckUi.u;
+                    background: is-cur ? DeckTheme.accent : transparent;
+
+                    Text {
+                        text: ch == "All" ? "•" : ch;
+                        font-family: DeckTheme.mono;
+                        font-size: 10px * DeckUi.u;
+                        font-weight: 700;
+                        color: is-cur ? DeckTheme.accent-ink : DeckTheme.text-2;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            root.sel-idx = 0;
+                            Browse.set-letter(i);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Right Detail panel
+        Rectangle {
+            x: 490px * DeckUi.u;
+            y: 0;
+            width: parent.width - 490px * DeckUi.u;
+            height: parent.height;
+            border-radius: 16px * DeckUi.u;
+            background: DeckTheme.panel;
+            border-width: 2px * DeckUi.u;
+            border-color: DeckTheme.line;
+
+            if Browse.items.length > 0 && root.sel-idx < Browse.items.length: Rectangle {
+                x: 24px * DeckUi.u;
+                y: 24px * DeckUi.u;
+                width: parent.width - 48px * DeckUi.u;
+                height: parent.height - 48px * DeckUi.u;
+
+                // Poster 190x285
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: 190px * DeckUi.u;
+                    height: 285px * DeckUi.u;
+                    border-radius: 10px * DeckUi.u;
+                    background: DeckTheme.well;
+                    clip: true;
+                    if Browse.items[root.sel-idx].has-poster: Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: Browse.items[root.sel-idx].poster;
+                        image-fit: cover;
+                    }
+                }
+
+                VerticalLayout {
+                    x: 212px * DeckUi.u;
+                    y: 0;
+                    width: parent.width - 212px * DeckUi.u;
+                    height: 285px * DeckUi.u;
+                    alignment: start;
+                    spacing: 8px * DeckUi.u;
+
+                    Text {
+                        text: is-tv ? "TV SERIES" : "MOVIE";
+                        font-family: DeckTheme.mono;
+                        font-size: 12px * DeckUi.u;
+                        font-weight: 700;
+                        letter-spacing: 2px * DeckUi.u;
+                        color: DeckTheme.accent-text;
+                    }
+                    Text {
+                        text: Browse.items[root.sel-idx].title;
+                        font-family: DeckTheme.font;
+                        font-size: 28px * DeckUi.u;
+                        font-weight: 700;
+                        color: DeckTheme.text;
+                        wrap: word-wrap;
+                        max-height: 76px * DeckUi.u;
+                        overflow: elide;
+                    }
+                    if Browse.items[root.sel-idx].meta != "": Text {
+                        text: Browse.items[root.sel-idx].meta;
+                        font-family: DeckTheme.mono;
+                        font-size: 13px * DeckUi.u;
+                        color: DeckTheme.text-2;
+                        overflow: elide;
+                    }
+                    if Browse.items[root.sel-idx].status != "": Text {
+                        text: Browse.items[root.sel-idx].status;
+                        font-family: DeckTheme.mono;
+                        font-size: 13px * DeckUi.u;
+                        color: DeckTheme.lcd-text;
+                        overflow: elide;
+                    }
+                }
+
+                HorizontalLayout {
+                    x: 0;
+                    y: 310px * DeckUi.u;
+                    width: parent.width;
+                    height: 54px * DeckUi.u;
+                    spacing: 12px * DeckUi.u;
+
+                    DeckRaisedButton {
+                        horizontal-stretch: 1;
+                        height: 54px * DeckUi.u;
+                        primary: true;
+                        label: "▶  Play on monitor";
+                        activated => { Browse.activate(Browse.items[root.sel-idx].key); }
+                    }
+                    DeckRaisedButton {
+                        width: 170px * DeckUi.u;
+                        height: 54px * DeckUi.u;
+                        label: is-tv ? "Show page" : "Details";
+                        activated => {
+                            if is-tv { Library.open-show(Browse.items[root.sel-idx].key); DeckUi.nav("show"); }
+                            else { Library.open-movie(Browse.items[root.sel-idx].key); DeckUi.nav("movie"); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // 3. Collections (§5.3): Index cards stacked vertically
+    if is-collections: Flickable {
+        x: 0;
+        y: 80px * DeckUi.u;
+        width: parent.width;
+        height: parent.height - 80px * DeckUi.u;
+        content-width: self.width;
+        content-height: Library.collections.length * 168px * DeckUi.u + 20px * DeckUi.u;
+
+        for col[i] in Library.collections: DeckInsertCard {
+            x: 7px * DeckUi.u;
+            y: (7px + i * 168px) * DeckUi.u;
+            width: parent.width - 14px * DeckUi.u;
+            height: 152px * DeckUi.u;
+            border-width: col-ta.has-hover ? 3px * DeckUi.u : 1px;
+            border-color: col-ta.has-hover ? DeckTheme.paper-accent : DeckTheme.paper-inner;
+
+            // Poster preview 78x116
+            Rectangle {
+                x: 18px * DeckUi.u;
+                y: 18px * DeckUi.u;
+                width: 78px * DeckUi.u;
+                height: 116px * DeckUi.u;
+                border-radius: 6px * DeckUi.u;
+                background: #D9CFB8;
+                clip: true;
+                if col.has-poster: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: col.poster;
+                    image-fit: cover;
+                }
+            }
+
+            VerticalLayout {
+                x: 116px * DeckUi.u;
+                y: 18px * DeckUi.u;
+                width: parent.width - 140px * DeckUi.u;
+                height: 116px * DeckUi.u;
+                alignment: center;
+                spacing: 6px * DeckUi.u;
+
+                Text {
+                    text: col.title;
+                    font-family: DeckTheme.font;
+                    font-size: 20px * DeckUi.u;
+                    font-weight: 700;
+                    color: DeckTheme.ink;
+                    overflow: elide;
+                }
+                Text {
+                    text: col.progress >= 1.0 ? "✓ ALL WATCHED" + (col.detail != "" ? " · " + col.detail : "") : col.detail;
+                    font-family: DeckTheme.mono;
+                    font-size: 13px * DeckUi.u;
+                    font-weight: 700;
+                    color: col.progress >= 1.0 ? DeckTheme.paper-good : DeckTheme.ink-2;
+                    overflow: elide;
+                }
+            }
+
+            col-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    Library.open-collection(col.rating-key);
+                    DeckUi.nav("collection");
+                }
+            }
+        }
+    }
+}

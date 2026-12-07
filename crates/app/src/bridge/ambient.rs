@@ -31,6 +31,9 @@ fn apply_up_next_item(
     amb.set_up_next_accent(t.accent);
     amb.set_up_next_has_poster(poster.is_some());
     amb.set_up_next_poster(poster.cloned().unwrap_or_default());
+    amb.set_up_next_duration_s((item.duration_ms.unwrap_or(0) / 1000) as i32);
+    amb.set_up_next_offset_s((item.resume_ms.unwrap_or(0) / 1000) as i32);
+    amb.set_up_next_is_movie(item.kind == tvdash_core::models::MediaKind::Movie);
     if let Some(p) = progress {
         amb.set_up_next_has_bar(true);
         amb.set_up_next_progress(p.clamp(0.0, 1.0));

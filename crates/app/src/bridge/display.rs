@@ -23,7 +23,7 @@ pub fn enabled_uis() -> Vec<DashboardUi> {
 /// `ui` if it's compiled in, otherwise the first UI that is.
 pub fn usable_ui(ui: DashboardUi) -> DashboardUi {
     let enabled = enabled_uis();
-    if enabled.contains(&ui) { ui } else { enabled[0] }
+    if enabled.contains(&ui) { ui } else { enabled.first().copied().unwrap_or(DashboardUi::Classic) }
 }
 
 pub fn dashboard_ui_label(ui: DashboardUi) -> String {

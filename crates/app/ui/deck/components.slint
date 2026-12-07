@@ -1,0 +1,306 @@
+import { DeckUi } from "../state.slint";
+import { DeckTheme } from "theme.slint";
+
+// Hardware raised button (§3.2): gradient face, bottom lip shadow, 1px top highlight,
+// pressed sinks 3px, optional active/primary orange gradient, 3px orange focus ring.
+export component DeckRaisedButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> danger: false;
+    in property <bool> focused: false;
+    in property <length> radius: 16px * DeckUi.u;
+    in property <length> font-size: 16px * DeckUi.u;
+    in property <bool> mono: false;
+    callback activated();
+    callback hovered();
+
+    out property <bool> is-foc: focused || ta.has-hover;
+    property <bool> is-down: ta.pressed;
+
+    background: transparent;
+
+    if is-foc: Rectangle {
+        x: -5px * DeckUi.u;
+        y: -5px * DeckUi.u;
+        width: parent.width + 10px * DeckUi.u;
+        height: parent.height + 10px * DeckUi.u;
+        border-radius: root.radius + 5px * DeckUi.u;
+        border-width: 3px * DeckUi.u;
+        border-color: DeckTheme.accent;
+    }
+
+    // Bottom shadow lip
+    Rectangle {
+        x: 0;
+        y: is-down ? 4px * DeckUi.u : 5px * DeckUi.u;
+        width: parent.width;
+        height: parent.height - 5px * DeckUi.u;
+        border-radius: root.radius;
+        background: primary ? DeckTheme.accent-shadow : #16181C;
+    }
+
+    // Main button cap
+    Rectangle {
+        x: 0;
+        y: is-down ? 3px * DeckUi.u : 0px;
+        width: parent.width;
+        height: parent.height - 5px * DeckUi.u;
+        border-radius: root.radius;
+        background: primary
+            ? @linear-gradient(180deg, #FF9A55 0%, #F27A2A 100%)
+            : danger
+            ? DeckTheme.danger-bg
+            : @linear-gradient(180deg, #4C525C 0%, #3C414A 100%);
+        border-width: 1px;
+        border-color: primary ? #FFB88844 : #FFFFFF24;
+
+        if label != "": Text {
+            width: parent.width - 16px * DeckUi.u;
+            x: 8px * DeckUi.u;
+            height: parent.height;
+            text: root.label;
+            font-family: root.mono ? DeckTheme.mono : DeckTheme.font;
+            font-size: root.font-size;
+            font-weight: 700;
+            color: primary ? DeckTheme.accent-ink : danger ? DeckTheme.danger-text : DeckTheme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        @children
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { root.hovered(); }
+        }
+    }
+}
+
+// Green LCD readout window (§3.2)
+export component DeckReadout inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> sub;
+    in property <length> value-size: 28px * DeckUi.u;
+
+    border-radius: 12px * DeckUi.u;
+    background: DeckTheme.lcd-bg;
+    border-width: 2px * DeckUi.u;
+    border-color: DeckTheme.line;
+    clip: true;
+
+    VerticalLayout {
+        x: 16px * DeckUi.u;
+        y: 12px * DeckUi.u;
+        width: parent.width - 32px * DeckUi.u;
+        height: parent.height - 24px * DeckUi.u;
+        alignment: center;
+        spacing: 4px * DeckUi.u;
+
+        Text {
+            text: root.label;
+            font-family: DeckTheme.mono;
+            font-size: 11px * DeckUi.u;
+            font-weight: 700;
+            letter-spacing: 2px * DeckUi.u;
+            color: DeckTheme.lcd-label;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            spacing: 12px * DeckUi.u;
+            alignment: start;
+
+            Text {
+                text: root.value;
+                font-family: DeckTheme.mono;
+                font-size: root.value-size;
+                font-weight: 700;
+                color: DeckTheme.lcd-text;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            @children
+        }
+        if root.sub != "": Text {
+            text: root.sub;
+            font-family: DeckTheme.mono;
+            font-size: 12px * DeckUi.u;
+            color: DeckTheme.lcd-label;
+            overflow: elide;
+        }
+    }
+}
+
+// 10-cell segment battery in 2px lcd-text outline with nub (§3.2)
+export component DeckSegmentBattery inherits Rectangle {
+    in property <float> fraction: 0.0; // 0.0..1.0
+
+    width: 118px * DeckUi.u;
+    height: 30px * DeckUi.u;
+    background: transparent;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 110px * DeckUi.u;
+        height: 30px * DeckUi.u;
+        border-radius: 5px * DeckUi.u;
+        border-width: 2px * DeckUi.u;
+        border-color: DeckTheme.lcd-text;
+        background: transparent;
+
+        for i in 10: Rectangle {
+            property <float> cell-min: i * 0.1;
+            property <float> cell-max: (i + 1) * 0.1;
+            x: (5px + i * 10px) * DeckUi.u;
+            y: 5px * DeckUi.u;
+            width: 8px * DeckUi.u;
+            height: 20px * DeckUi.u;
+            border-radius: 2px * DeckUi.u;
+            background: DeckTheme.lcd-text;
+            opacity: root.fraction >= cell-max ? 1.0
+                : root.fraction > cell-min ? 0.55
+                : 0.18;
+        }
+    }
+    // Nub
+    Rectangle {
+        x: 112px * DeckUi.u;
+        y: 9px * DeckUi.u;
+        width: 5px * DeckUi.u;
+        height: 12px * DeckUi.u;
+        border-radius: 2px * DeckUi.u;
+        background: DeckTheme.lcd-text;
+    }
+}
+
+// Segmented switch (§3.2): #15171A tray, 2px border, active = accent
+export component DeckSegmentedSwitch inherits Rectangle {
+    in property <[string]> labels;
+    in property <int> selected: 0;
+    in property <int> focused-idx: -1;
+    callback activated(int);
+    callback hovered(int);
+
+    height: 48px * DeckUi.u;
+    border-radius: 14px * DeckUi.u;
+    background: #15171A;
+    border-width: 2px * DeckUi.u;
+    border-color: DeckTheme.line;
+
+    HorizontalLayout {
+        padding: 4px * DeckUi.u;
+        spacing: 4px * DeckUi.u;
+
+        for lbl[i] in labels: seg := Rectangle {
+            property <bool> is-sel: i == root.selected;
+            property <bool> is-foc: i == root.focused-idx || seg-ta.has-hover;
+            horizontal-stretch: 1;
+            height: parent.height - 8px * DeckUi.u;
+            border-radius: 10px * DeckUi.u;
+            background: is-sel ? @linear-gradient(180deg, #FF9A55 0%, #F27A2A 100%)
+                : is-foc ? #FFFFFF18
+                : transparent;
+            border-width: is-foc && !is-sel ? 2px * DeckUi.u : 0px;
+            border-color: DeckTheme.accent;
+
+            Text {
+                text: lbl;
+                font-family: DeckTheme.font;
+                font-size: 14px * DeckUi.u;
+                font-weight: 700;
+                color: is-sel ? DeckTheme.accent-ink : DeckTheme.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            seg-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.activated(i); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { root.hovered(i); }
+                }
+            }
+        }
+    }
+}
+
+// Cream insert card (§3.2)
+export component DeckInsertCard inherits Rectangle {
+    border-radius: 10px * DeckUi.u;
+    background: DeckTheme.paper;
+    border-width: 1px;
+    border-color: DeckTheme.paper-inner;
+    clip: true;
+
+    @children
+}
+
+// Paper switch 52x28 (§3.2)
+export component DeckPaperSwitch inherits Rectangle {
+    in property <bool> checked: false;
+    callback toggled();
+
+    width: 52px * DeckUi.u;
+    height: 28px * DeckUi.u;
+    border-radius: 14px * DeckUi.u;
+    background: checked ? DeckTheme.paper-good : #CFC5AE;
+
+    Rectangle {
+        x: checked ? 27px * DeckUi.u : 3px * DeckUi.u;
+        y: 3px * DeckUi.u;
+        width: 22px * DeckUi.u;
+        height: 22px * DeckUi.u;
+        border-radius: 11px * DeckUi.u;
+        background: #FFFDF7;
+        animate x { duration: 120ms; easing: ease-out; }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+// Paper segmented control (§3.2)
+export component DeckPaperSegment inherits Rectangle {
+    in property <[string]> labels;
+    in property <int> selected: 0;
+    callback activated(int);
+
+    height: 32px * DeckUi.u;
+    border-radius: 8px * DeckUi.u;
+    background: #E2D8C2;
+
+    HorizontalLayout {
+        padding: 3px * DeckUi.u;
+        spacing: 3px * DeckUi.u;
+
+        for lbl[i] in labels: Rectangle {
+            property <bool> is-sel: i == root.selected;
+            horizontal-stretch: 1;
+            height: parent.height - 6px * DeckUi.u;
+            border-radius: 6px * DeckUi.u;
+            background: is-sel ? DeckTheme.paper-accent : transparent;
+
+            Text {
+                text: lbl;
+                font-family: DeckTheme.mono;
+                font-size: 12px * DeckUi.u;
+                font-weight: 700;
+                color: is-sel ? #FFFDF7 : DeckTheme.ink;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.activated(i); }
+            }
+        }
+    }
+}

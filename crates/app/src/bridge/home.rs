@@ -564,6 +564,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     hs.set_whats_on(whats_on);
     hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards)));
     hs.set_just_added(just_added_card);
+    super::deck::refresh_now_playing(s, laptop);
 
     let screen = laptop.global::<crate::TvUi>().get_screen();
     if screen == "home" || screen == "" {

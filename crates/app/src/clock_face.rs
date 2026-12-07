@@ -119,7 +119,8 @@ pub fn set_night_band(laptop: &LaptopWindow, display: &DisplayConfig) {
 pub fn refresh(laptop: &LaptopWindow) {
     let tv = laptop.global::<TvUi>();
     let dash = laptop.global::<Dash>();
-    if !(tv.get_ambient() || dash.get_screensaver_open() || tv.get_screen() == "clock_face_picker") {
+    let deck_face = laptop.global::<crate::DeckUi>().get_active() && laptop.global::<crate::DeckUi>().get_page() == "face";
+    if !(tv.get_ambient() || dash.get_screensaver_open() || tv.get_screen() == "clock_face_picker" || deck_face) {
         return;
     }
     let now = crate::clock::now_local();
@@ -162,6 +163,7 @@ pub fn refresh(laptop: &LaptopWindow) {
     cf.set_info_strip(info_strip(weather, sleep_text.as_deref(), leaf_opt).into());
 
     cf.set_has_sleep_marker(counting);
+    crate::car_dash::refresh(laptop);
     if counting {
         cf.set_sleep_pos(marker_pos(now, sl.get_left() as i64));
         cf.set_sleep_label(sl.get_ends_at());

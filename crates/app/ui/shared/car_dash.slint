@@ -1,0 +1,329 @@
+import { CarDash, Dash, DashTick, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+
+// Analog instrument gauge (400 x 400 logical box scaled by k, 270 deg sweep -135..+135).
+// Reused by both CarDashScreensaver (§A4) and Deck Startup Ignition (§10).
+export component DashGauge inherits Rectangle {
+    in property <length> size: 400px;
+    in property <string> label;
+    in property <string> value;
+    in property <string> sub;
+    in property <[DashTick]> ticks;
+    in property <float> needle: 0.0;
+    in property <color> lit-color: #FF9A3D;
+    in property <bool> day: false;
+    in property <bool> has-end: false;
+    in property <float> end-frac: 1.0;
+    in property <float> red-from: 0.0;
+    in property <float> red-to: 0.0;
+    in property <bool> charging: false;
+    in property <float> charge-target: 0.8;
+    in property <bool> dimmed: false;
+
+    property <color> face-c: day ? #F6F3EB : #14171D;
+    property <color> rim-c: day ? #CFC8B8 : #2B303A;
+    property <color> track-c: day ? #E3DDD0 : #232730;
+    property <color> text-c: day ? #1E2024 : #F1F3F6;
+    property <color> sub-c: day ? #6B6559 : #8E96A2;
+
+    width: size;
+    height: size;
+    background: transparent;
+
+    // Outer face + rim + night backlight
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: parent.width / 2;
+        background: face-c;
+        border-width: size * 0.015;
+        border-color: rim-c;
+        drop-shadow-blur: day ? 0px : size * 0.11;
+        drop-shadow-color: day ? transparent : lit-color.with-alpha(0.22);
+    }
+
+    // Inner rim backlight (night only)
+    if !day: Rectangle {
+        x: size * 0.03;
+        y: size * 0.03;
+        width: size * 0.94;
+        height: size * 0.94;
+        border-radius: self.width / 2;
+        background: transparent;
+        border-width: size * 0.005;
+        border-color: lit-color.with-alpha(0.35);
+    }
+
+    // Dotted arc segments along 270 deg sweep (-135..+135)
+    for step in 54: Rectangle {
+        property <float> f: step / 53.0;
+        property <angle> ang: -135deg + 270deg * f;
+        property <bool> in-lit: f <= root.needle;
+        property <bool> in-red: root.red-to > root.red-from && f >= root.red-from && f <= root.red-to;
+        property <bool> in-charge: root.charging && f > root.needle && f <= root.charge-target && Math.mod(step, 2) == 0;
+        x: size * 0.5 + size * 0.41 * sin(ang) - self.width / 2;
+        y: size * 0.5 - size * 0.41 * cos(ang) - self.height / 2;
+        width: size * 0.022;
+        height: size * 0.022;
+        border-radius: self.width / 2;
+        background: in-red ? #E5484D.with-alpha(0.85)
+            : in-lit && !dimmed ? root.lit-color
+            : in-charge ? root.lit-color.with-alpha(0.55)
+            : track-c;
+    }
+
+    // Major ticks + labels
+    for t in root.ticks: Rectangle {
+        property <angle> ang: -135deg + 270deg * t.frac;
+        x: size * 0.5 + size * 0.35 * sin(ang) - self.width / 2;
+        y: size * 0.5 - size * 0.35 * cos(ang) - self.height / 2;
+        width: t.major ? size * 0.008 : size * 0.004;
+        height: t.major ? size * 0.035 : size * 0.02;
+        background: t.red ? #E5484D : sub-c;
+        transform-rotation: ang;
+    }
+
+    for t in root.ticks: Rectangle {
+        visible: t.label != "";
+        property <angle> ang: -135deg + 270deg * t.frac;
+        x: size * 0.5 + size * 0.275 * sin(ang) - size * 0.07;
+        y: size * 0.5 - size * 0.275 * cos(ang) - size * 0.03;
+        width: size * 0.14;
+        height: size * 0.06;
+        Text {
+            text: t.label;
+            font-size: size * 0.048;
+            font-weight: 600;
+            color: t.red ? #E5484D : text-c;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // END tick
+    if has-end: Rectangle {
+        property <angle> ang: -135deg + 270deg * root.end-frac;
+        x: size * 0.5 + size * 0.38 * sin(ang) - self.width / 2;
+        y: size * 0.5 - size * 0.38 * cos(ang) - self.height / 2;
+        width: size * 0.01;
+        height: size * 0.09;
+        background: #E5484D;
+        transform-rotation: ang;
+    }
+
+    // Needle (-135deg..+135deg around center)
+    Rectangle {
+        x: size * 0.5 - size * 0.006;
+        y: size * 0.125;
+        width: size * 0.012;
+        height: size * 0.435;
+        border-radius: self.width / 2;
+        background: #FF5A2E;
+        opacity: dimmed ? 0.4 : 1.0;
+        transform-origin: { x: self.width / 2, y: size * 0.375 };
+        transform-rotation: -135deg + 270deg * Math.clamp(root.needle, 0.0, 1.0);
+        animate transform-rotation { duration: 600ms; easing: ease-out; }
+    }
+
+    // Hub
+    Rectangle {
+        x: size * 0.45;
+        y: size * 0.45;
+        width: size * 0.1;
+        height: size * 0.1;
+        border-radius: self.width / 2;
+        background: track-c;
+        border-width: size * 0.008;
+        border-color: rim-c;
+    }
+
+    // Text readouts inside gauge
+    Text {
+        x: 0;
+        y: size * 0.72;
+        width: size;
+        text: root.label;
+        font-size: size * 0.035;
+        font-weight: 600;
+        letter-spacing: size * 0.007;
+        color: sub-c;
+        horizontal-alignment: center;
+    }
+    Text {
+        x: 0;
+        y: size * 0.78;
+        width: size;
+        text: root.value;
+        font-size: size * 0.085;
+        font-weight: 700;
+        color: dimmed ? sub-c : root.lit-color;
+        horizontal-alignment: center;
+    }
+    if sub != "": Text {
+        x: 0;
+        y: size * 0.89;
+        width: size;
+        text: root.sub;
+        font-size: size * 0.035;
+        font-weight: 600;
+        color: sub-c;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+}
+
+// Car dash screensaver cluster (§A4)
+export component CarDashScreensaver inherits Rectangle {
+    in property <length> k: 1px * TvUi.u;
+    in property <bool> compact: false; // true on 1280x800 Deck
+
+    property <length> g-size: compact ? 400 * k : 560 * k;
+    property <length> c-w: compact ? 300 * k : 460 * k;
+    property <length> c-h: compact ? 380 * k : 540 * k;
+
+    width: 100%;
+    height: 100%;
+    background: CarDash.day ? #EBE6DA : #0B0D11;
+    animate background { duration: 1500ms; }
+
+    HorizontalLayout {
+        x: Dash.screensaver-dx * k;
+        y: Dash.screensaver-dy * k;
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+        spacing: compact ? 28 * k : 56 * k;
+
+        // Left gauge (Up Next / Playback / Clock)
+        VerticalLayout {
+            alignment: center;
+            DashGauge {
+                size: root.g-size;
+                day: CarDash.day;
+                label: CarDash.left-label;
+                value: CarDash.left-value;
+                sub: CarDash.left-sub;
+                ticks: CarDash.left-ticks;
+                needle: CarDash.left-needle;
+                lit-color: CarDash.mode == "up-next" ? #FF9A3D : #6FB4FF;
+                has-end: CarDash.left-has-end;
+                end-frac: CarDash.left-end;
+                red-from: CarDash.left-red-from;
+                red-to: CarDash.left-red-to;
+            }
+        }
+
+        // Centre panel
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: root.c-w;
+                height: root.c-h;
+                border-radius: 30 * k;
+                background: CarDash.day ? #F6F3EB : #14171D;
+                border-width: 2 * k;
+                border-color: CarDash.day ? #CFC8B8 : #2B303A;
+
+                VerticalLayout {
+                    padding: 28 * k;
+                    alignment: space-between;
+
+                    // 5 Warning lights
+                    HorizontalLayout {
+                        alignment: space-around;
+                        height: 36 * k;
+                        Icon { name: "play"; size: 28 * k; tint: CarDash.light-playing ? #FF9A3D : #3A3F47; }
+                        Icon { name: "cloud"; size: 28 * k; tint: CarDash.light-rain ? #6FB4FF : #3A3F47; }
+                        Icon { name: "bolt"; size: 28 * k; tint: CarDash.light-charging ? #5BD68A : #3A3F47; }
+                        Icon { name: "moon"; size: 28 * k; tint: CarDash.light-sleep ? #A78BFA : #3A3F47; }
+                        Icon { name: "alert"; size: 28 * k; tint: CarDash.light-alert ? #E5484D : #3A3F47; }
+                    }
+
+                    // Large clock + date/temp
+                    VerticalLayout {
+                        spacing: 4 * k;
+                        Text {
+                            text: CarDash.clock;
+                            font-size: compact ? 76 * k : 112 * k;
+                            font-weight: 300;
+                            color: CarDash.day ? #1E2024 : #F1F3F6;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: CarDash.clock-sub;
+                            font-size: compact ? 15 * k : 21 * k;
+                            color: CarDash.day ? #6B6559 : #8E96A2;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    Rectangle { height: 1px; background: CarDash.day ? #D9CFB8 : #2B303A; }
+
+                    // Lower block (Up Next poster or Today's forecast)
+                    HorizontalLayout {
+                        spacing: 16 * k;
+                        if CarDash.has-poster: Rectangle {
+                            width: compact ? 64 * k : 84 * k;
+                            height: compact ? 96 * k : 124 * k;
+                            border-radius: 10 * k;
+                            clip: true;
+                            Image { width: parent.width; height: parent.height; source: CarDash.poster; image-fit: cover; }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 4 * k;
+                            Text {
+                                text: CarDash.lower-kicker;
+                                font-size: compact ? 12 * k : 15 * k;
+                                font-weight: 700;
+                                letter-spacing: 2 * k;
+                                color: #FF9A3D;
+                            }
+                            Text {
+                                text: CarDash.lower-title;
+                                font-size: compact ? 20 * k : 28 * k;
+                                font-weight: 600;
+                                color: CarDash.day ? #1E2024 : #F1F3F6;
+                                overflow: elide;
+                            }
+                            Text {
+                                text: CarDash.lower-line;
+                                font-size: compact ? 14 * k : 19 * k;
+                                color: CarDash.day ? #6B6559 : #8E96A2;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Right gauge (Leaf)
+        VerticalLayout {
+            alignment: center;
+            DashGauge {
+                size: root.g-size;
+                day: CarDash.day;
+                label: "LEAF · BATTERY";
+                value: CarDash.leaf-value;
+                sub: CarDash.leaf-sub;
+                ticks: [
+                    { frac: 0.0, major: true, label: "E", red: true },
+                    { frac: 0.25, major: true, label: "25", red: false },
+                    { frac: 0.5, major: true, label: "50", red: false },
+                    { frac: 0.75, major: true, label: "75", red: false },
+                    { frac: 1.0, major: true, label: "F", red: false },
+                ];
+                needle: CarDash.leaf-needle;
+                lit-color: #5BD68A;
+                red-from: 0.0;
+                red-to: 0.2;
+                charging: CarDash.leaf-state == "charging";
+                charge-target: CarDash.leaf-target;
+                dimmed: CarDash.leaf-state != "charging" && CarDash.leaf-state != "done";
+            }
+        }
+    }
+}

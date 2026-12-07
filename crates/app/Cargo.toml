@@ -19,6 +19,7 @@ ui-blades = []
 ui-ps5 = []
 ui-orbit = []
 ui-float = []
+ui-deck = []
 
 [dependencies]
 anyhow.workspace = true

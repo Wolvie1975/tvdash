@@ -1,0 +1,253 @@
+import { DeckUi, ShowPageState } from "../state.slint";
+import { DeckTheme } from "theme.slint";
+import { DeckInsertCard, DeckRaisedButton, DeckReadout } from "components.slint";
+
+// Control Deck Show page (§6.2 · track listing):
+// Left column (300px): Poster, 2x2 Readouts, Resume / From start / Trailer.
+// Middle: ‹ TV Series back button + InsertCard track listing + right season jump column.
+export component DeckShow inherits Rectangle {
+    background: transparent;
+
+    // ── Left Column (w 300) ────────────────────────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 300px * DeckUi.u;
+        height: parent.height;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 300px * DeckUi.u;
+            height: 360px * DeckUi.u;
+            border-radius: 12px * DeckUi.u;
+            background: DeckTheme.well;
+            border-width: 2px * DeckUi.u;
+            border-color: DeckTheme.line;
+            clip: true;
+
+            if ShowPageState.has-backdrop: Image {
+                width: parent.width;
+                height: parent.height;
+                source: ShowPageState.backdrop;
+                image-fit: cover;
+            }
+        }
+
+        DeckReadout {
+            x: 0;
+            y: 374px * DeckUi.u;
+            width: 145px * DeckUi.u;
+            height: 74px * DeckUi.u;
+            label: "SEASONS";
+            value: "" + ShowPageState.seasons.length;
+            value-size: 22px * DeckUi.u;
+        }
+        DeckReadout {
+            x: 155px * DeckUi.u;
+            y: 374px * DeckUi.u;
+            width: 145px * DeckUi.u;
+            height: 74px * DeckUi.u;
+            label: "EPISODES";
+            value: "" + ShowPageState.episodes.length;
+            value-size: 22px * DeckUi.u;
+        }
+        DeckReadout {
+            x: 0;
+            y: 456px * DeckUi.u;
+            width: 300px * DeckUi.u;
+            height: 74px * DeckUi.u;
+            label: "NEXT UP";
+            value: ShowPageState.up-next != "" ? ShowPageState.up-next : "ALL WATCHED";
+            value-size: 14px * DeckUi.u;
+        }
+
+        DeckRaisedButton {
+            x: 0;
+            y: 544px * DeckUi.u;
+            width: 300px * DeckUi.u;
+            height: 60px * DeckUi.u;
+            primary: true;
+            label: "▶  " + (ShowPageState.can-resume ? "Resume on monitor" : "Play on monitor");
+            activated => {
+                if ShowPageState.up-next-key != "" {
+                    ShowPageState.play-episode(ShowPageState.up-next-key, ShowPageState.can-resume);
+                }
+            }
+        }
+
+        DeckRaisedButton {
+            x: 0;
+            y: 616px * DeckUi.u;
+            width: ShowPageState.has-trailer ? 144px * DeckUi.u : 300px * DeckUi.u;
+            height: 50px * DeckUi.u;
+            label: "From start";
+            font-size: 14px * DeckUi.u;
+            activated => { ShowPageState.play-from-start(); }
+        }
+
+        if ShowPageState.has-trailer: DeckRaisedButton {
+            x: 156px * DeckUi.u;
+            y: 616px * DeckUi.u;
+            width: 144px * DeckUi.u;
+            height: 50px * DeckUi.u;
+            label: "Trailer";
+            font-size: 14px * DeckUi.u;
+            activated => { ShowPageState.play-trailer(); }
+        }
+    }
+
+    // ── Middle Area (x 318, w 700 + 62 jump col) ───────────────────────
+    DeckRaisedButton {
+        x: 318px * DeckUi.u;
+        y: 0;
+        width: 140px * DeckUi.u;
+        height: 44px * DeckUi.u;
+        label: "‹ TV Series";
+        font-size: 14px * DeckUi.u;
+        activated => { DeckUi.nav("library"); }
+    }
+
+    DeckInsertCard {
+        x: 318px * DeckUi.u;
+        y: 58px * DeckUi.u;
+        width: parent.width - 386px * DeckUi.u;
+        height: parent.height - 58px * DeckUi.u;
+
+        Flickable {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            content-width: self.width;
+            content-height: 140px * DeckUi.u + ShowPageState.episodes.length * 48px * DeckUi.u + 32px * DeckUi.u;
+
+            VerticalLayout {
+                x: 24px * DeckUi.u;
+                y: 22px * DeckUi.u;
+                width: parent.width - 48px * DeckUi.u;
+                alignment: start;
+                spacing: 6px * DeckUi.u;
+
+                Text {
+                    text: ShowPageState.title.to-uppercase();
+                    font-family: DeckTheme.font;
+                    font-size: 26px * DeckUi.u;
+                    font-weight: 700;
+                    color: DeckTheme.ink;
+                    overflow: elide;
+                }
+                Text {
+                    text: (ShowPageState.season.name != "" ? ShowPageState.season.name.to-uppercase() + " · " : "") + ShowPageState.meta.to-uppercase();
+                    font-family: DeckTheme.mono;
+                    font-size: 12px * DeckUi.u;
+                    font-weight: 700;
+                    letter-spacing: 1.5px * DeckUi.u;
+                    color: DeckTheme.ink-2;
+                    overflow: elide;
+                }
+                Rectangle { height: 2px * DeckUi.u; background: DeckTheme.ink; }
+
+                for ep[i] in ShowPageState.episodes: Rectangle {
+                    property <bool> is-prog: !ep.watched && ep.progress > 0.0;
+                    height: 44px * DeckUi.u;
+                    border-radius: 6px * DeckUi.u;
+                    background: is-prog ? #F7E2C8 : transparent;
+                    border-width: ep-ta.has-hover ? 2px * DeckUi.u : is-prog ? 1px : 0px;
+                    border-color: DeckTheme.paper-accent;
+
+                    HorizontalLayout {
+                        x: 10px * DeckUi.u;
+                        width: parent.width - 20px * DeckUi.u;
+                        height: parent.height;
+                        spacing: 10px * DeckUi.u;
+
+                        Text {
+                            width: 36px * DeckUi.u;
+                            text: ep.num;
+                            font-family: DeckTheme.mono;
+                            font-size: 13px * DeckUi.u;
+                            font-weight: 700;
+                            color: DeckTheme.ink-2;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: ep.title.to-uppercase();
+                            font-family: DeckTheme.mono;
+                            font-size: 13px * DeckUi.u;
+                            font-weight: is-prog ? 700 : 400;
+                            color: ep.watched ? DeckTheme.ink-2 : DeckTheme.ink;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        if ep.watched: Text {
+                            text: "✓";
+                            font-family: DeckTheme.mono;
+                            font-size: 14px * DeckUi.u;
+                            font-weight: 700;
+                            color: DeckTheme.paper-good;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: ep.meta;
+                            font-family: DeckTheme.mono;
+                            font-size: 12px * DeckUi.u;
+                            color: DeckTheme.ink-2;
+                            vertical-alignment: center;
+                        }
+                    }
+                    Rectangle { y: parent.height - 1px; height: 1px; background: DeckTheme.paper-line; }
+
+                    ep-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { ShowPageState.play-episode(ep.rating-key, !ep.watched && ep.progress > 0.0); }
+                    }
+                }
+            }
+        }
+    }
+
+    // Season jump column (w 56)
+    Rectangle {
+        x: parent.width - 56px * DeckUi.u;
+        y: 58px * DeckUi.u;
+        width: 56px * DeckUi.u;
+        height: parent.height - 58px * DeckUi.u;
+        border-radius: 12px * DeckUi.u;
+        background: DeckTheme.well;
+        border-width: 2px * DeckUi.u;
+        border-color: DeckTheme.line;
+
+        Flickable {
+            width: parent.width;
+            height: parent.height;
+            content-width: self.width;
+            content-height: ShowPageState.seasons.length * 44px * DeckUi.u + 16px * DeckUi.u;
+
+            for s[i] in ShowPageState.seasons: Rectangle {
+                property <bool> is-cur: s.rating-key == ShowPageState.selected-season;
+                x: 6px * DeckUi.u;
+                y: (8px + i * 44px) * DeckUi.u;
+                width: parent.width - 12px * DeckUi.u;
+                height: 38px * DeckUi.u;
+                border-radius: 8px * DeckUi.u;
+                background: is-cur ? DeckTheme.accent : transparent;
+
+                Text {
+                    text: s.index < 0 ? "EX" : s.index == 0 ? "SP" : "S" + s.index;
+                    font-family: DeckTheme.mono;
+                    font-size: 13px * DeckUi.u;
+                    font-weight: 700;
+                    color: is-cur ? DeckTheme.accent-ink : DeckTheme.text;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { ShowPageState.select-season(s.rating-key); }
+                }
+            }
+        }
+    }
+}
