@@ -37,4 +37,7 @@
    cp dist/tvdash-1.11.1-1.x86_64.rpm releases/
    sudo dnf upgrade ./releases/tvdash-1.11.1-1.x86_64.rpm
    ```
+   - **Note on Steam Deck (`ui-deck`):** `ui-deck` is not enabled in `default` features (`crates/app/Cargo.toml`: `default = ["ui-classic", "ui-ps5", "ui-orbit", "ui-float"]`). A plain `cargo build --release -j 2` includes **Car dash** and the 4 TV UIs, not Control Deck. To include Control Deck in the release/RPM build:
+     - Default TV UIs + Control Deck: `cargo build --release -j 2 --features ui-deck`
+     - Control Deck only: `cargo build --release -j 2 --no-default-features --features ui-deck`
 4. **Commit & push:** Commit the new RPM in `releases/` (and this handoff note), then `git push`.
