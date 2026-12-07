@@ -14,8 +14,7 @@
 - **v1.10.0 (Float Dashboard UI):** `ui-float` enabled in default features (`classic`, `ps5`, `orbit`, `float`).
 
 ## Packaging / RPM Status
-- **Latest committed RPM in `releases/`:** `tvdash-1.7.0-1.x86_64.rpm` (`tvdash-1.10.1-1.x86_64.rpm` is present locally/untracked in `releases/`).
-- **`tvdash-1.11.1-1.x86_64.rpm`:** Not built yet.
+- **Latest committed RPM in `releases/`:** `tvdash-1.11.1-1.x86_64.rpm`.
 
 ## Next Steps (Host)
 1. **Run unit tests:**
