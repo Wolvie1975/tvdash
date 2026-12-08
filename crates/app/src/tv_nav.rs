@@ -988,17 +988,7 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 Rect { x: 110.0 + gx * 108.0, y: 306.0 + gy * 106.0, w: 86.0, h: 86.0 }
             })
             .collect(),
-        Page::DashboardPicker => {
-            let n = laptop.global::<Display>().get_dashboard_choices().row_count();
-            (0..n)
-                .map(|i| Rect {
-                    x: 96.0 + i as f32 * 436.0,
-                    y: 330.0,
-                    w: 420.0,
-                    h: 600.0,
-                })
-                .collect()
-        }
+        Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => (0..7)
@@ -1218,18 +1208,22 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Search => (0..36)
             .map(|i| Rect { x: 110.0 + (i % 6) as f32 * 108.0, y: 306.0 + (i / 6) as f32 * 106.0, w: 86.0, h: 86.0 })
             .collect(),
-        Page::DashboardPicker => {
-            let n = laptop.global::<Display>().get_dashboard_choices().row_count();
-            (0..n)
-                .map(|i| Rect { x: 96.0 + i as f32 * 436.0, y: 330.0, w: 420.0, h: 600.0 })
-                .collect()
-        }
+        Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => (0..7)
             .map(|i| Rect { x: 134.0, y: 140.0 + i as f32 * 84.0, w: 452.0, h: 76.0 })
             .collect(),
     }
+}
+
+fn dashboard_picker_rects(laptop: &LaptopWindow) -> Vec<Rect> {
+    let n = laptop.global::<Display>().get_dashboard_choices().row_count();
+    let w = if n > 4 { (1728.0 - (n - 1) as f32 * 16.0) / n as f32 } else { 420.0 };
+    let step = w + 16.0;
+    (0..n)
+        .map(|i| Rect { x: 96.0 + i as f32 * step, y: 330.0, w, h: 600.0 })
+        .collect()
 }
 
 fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
@@ -1371,17 +1365,7 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             rects
         }
         Page::Movie => ps5_movie_rects(laptop),
-        Page::DashboardPicker => {
-            let n = laptop.global::<Display>().get_dashboard_choices().row_count();
-            (0..n)
-                .map(|i| Rect {
-                    x: 96.0 + i as f32 * 436.0,
-                    y: 330.0,
-                    w: 420.0,
-                    h: 600.0,
-                })
-                .collect()
-        }
+        Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => (0..6)
@@ -1709,17 +1693,7 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
-        Page::DashboardPicker => {
-            let n = laptop.global::<Display>().get_dashboard_choices().row_count();
-            (0..n)
-                .map(|i| Rect {
-                    x: 96.0 + i as f32 * 436.0,
-                    y: 330.0,
-                    w: 420.0,
-                    h: 600.0,
-                })
-                .collect()
-        }
+        Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => {
@@ -2179,17 +2153,7 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
-        Page::DashboardPicker => {
-            let n = laptop.global::<Display>().get_dashboard_choices().row_count();
-            (0..n)
-                .map(|i| Rect {
-                    x: 96.0 + i as f32 * 436.0,
-                    y: 330.0,
-                    w: 420.0,
-                    h: 600.0,
-                })
-                .collect()
-        }
+        Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => {

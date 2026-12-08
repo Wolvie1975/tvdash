@@ -5,7 +5,9 @@ import { Display, TvUi } from "../state.slint";
 
 export component TvDashboardPicker inherits Rectangle {
     property <int> count: Display.dashboard-choices.length;
-    property <length> row-w: count * 420px * TvUi.u + Math.max(0, count - 1) * 16px * TvUi.u;
+    property <length> card-w: count > 4 ? (1728px * TvUi.u - (count - 1) * 16px * TvUi.u) / count : 420px * TvUi.u;
+    property <length> step-x: card-w + 16px * TvUi.u;
+    property <length> row-w: count * card-w + Math.max(0, count - 1) * 16px * TvUi.u;
 
     width: 100%;
     height: 100%;
@@ -31,14 +33,14 @@ export component TvDashboardPicker inherits Rectangle {
         color: Theme.text-primary;
     }
 
-    // 4-across 420 x 600 tiles at y 330 (centred when fewer than 4)
+    // Cards at y 330 (centred when fewer than 4, scaled down when > 4)
     for choice[i] in Display.dashboard-choices: Rectangle {
         property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == i) || tile-ta.has-hover;
-        property <length> base-x: (count < 4 ? (parent.width - row-w) / 2 : 96px * TvUi.u) + i * 436px * TvUi.u;
+        property <length> base-x: (count < 4 ? (parent.width - row-w) / 2 : 96px * TvUi.u) + i * step-x;
 
         x: base-x - (is-foc ? 8px * TvUi.u : 0px);
         y: 330px * TvUi.u - (is-foc ? 12px * TvUi.u : 0px);
-        width: (is-foc ? 436px : 420px) * TvUi.u;
+        width: (is-foc ? card-w + 16px * TvUi.u : card-w);
         height: (is-foc ? 624px : 600px) * TvUi.u;
         animate x, y, width, height { duration: 120ms; easing: ease-out; }
 
@@ -74,6 +76,7 @@ export component TvDashboardPicker inherits Rectangle {
                 height: 300px * TvUi.u;
                 background: choice.id == "orbit" ? #2B313D
                     : choice.id == "float" ? #0C0E12
+                    : choice.id == "deck" ? #17191D
                     : choice.id == "ps5" ? #111622
                     : choice.id == "blades" ? #12161E
                     : #10141B;
@@ -151,6 +154,19 @@ export component TvDashboardPicker inherits Rectangle {
                     Rectangle { x: 330px * TvUi.u; y: 84px * TvUi.u; width: 52px * TvUi.u; height: 42px * TvUi.u; border-radius: 12px * TvUi.u; background: #FFFFFF18; }
                     Rectangle { x: 100px * TvUi.u; y: 252px * TvUi.u; width: 220px * TvUi.u; height: 26px * TvUi.u; border-radius: 13px * TvUi.u; background: #262A34CC; border-width: 1px; border-color: #FFFFFF24; }
                     Rectangle { x: 106px * TvUi.u; y: 256px * TvUi.u; width: 48px * TvUi.u; height: 18px * TvUi.u; border-radius: 9px * TvUi.u; background: #3E7BFA; }
+                }
+
+                // Control Deck preview: dark chassis + LCD readout + cream insert card
+                if choice.id == "deck": Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    Rectangle { x: 24px * TvUi.u; y: 24px * TvUi.u; width: 120px * TvUi.u; height: 52px * TvUi.u; border-radius: 8px * TvUi.u; background: #213426; border-width: 1px; border-color: #3A543E; }
+                    Rectangle { x: 158px * TvUi.u; y: 24px * TvUi.u; width: 150px * TvUi.u; height: 52px * TvUi.u; border-radius: 8px * TvUi.u; background: #262A31; border-width: 1px; border-color: #FFFFFF1A; }
+                    Rectangle { x: 24px * TvUi.u; y: 92px * TvUi.u; width: 284px * TvUi.u; height: 146px * TvUi.u; border-radius: 10px * TvUi.u; background: #F4EFE2; }
+                    Rectangle { x: 40px * TvUi.u; y: 112px * TvUi.u; width: 140px * TvUi.u; height: 16px * TvUi.u; border-radius: 3px * TvUi.u; background: #1A1A1A; }
+                    Rectangle { x: 40px * TvUi.u; y: 140px * TvUi.u; width: 220px * TvUi.u; height: 8px * TvUi.u; border-radius: 2px * TvUi.u; background: #1A1A1A44; }
+                    Rectangle { x: 40px * TvUi.u; y: 160px * TvUi.u; width: 180px * TvUi.u; height: 8px * TvUi.u; border-radius: 2px * TvUi.u; background: #1A1A1A33; }
+                    Rectangle { x: 24px * TvUi.u; y: 252px * TvUi.u; width: 284px * TvUi.u; height: 24px * TvUi.u; border-radius: 6px * TvUi.u; background: #E35D2E; }
                 }
             }
 

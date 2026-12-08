@@ -1,5 +1,10 @@
 # tvdash Changelog
 
+## v1.11.3 — 2026-12-08
+- **Control Deck Layout & Dashboard UI Switchers (`crates/app/ui/deck/settings.slint`, `bridge/display.rs`, `callbacks.rs`, `tv/dashboard_picker.slint`, `tv_nav.rs`):**
+  - Added **Layout** (`AUTO | DUAL | TV | DECK`) and **TV Dashboard UI** (`Classic | PS5 | Orbit | Float`) controls to `01 · DISPLAY` in Control Deck Settings; picking a TV Dashboard UI also switches `Layout` to `TV` so the change takes effect immediately.
+  - Added **Control Deck** to the Dashboard UI selector (`Display.dashboard-choices`) when running on a Steam Deck (`is_steam_deck`), so you can switch back to Control Deck from Classic, PS5, Orbit, or Float Settings.
+
 ## v1.11.2 — 2026-12-07
 - **Control Deck Default Feature (`crates/app/Cargo.toml`):**
   - Enabled `ui-deck` in `default` features (`classic`, `ps5`, `orbit`, `float`, `deck`) so default and RPM builds include `DeckShell` instead of the blank stub when switching to Control Deck on Steam Deck.

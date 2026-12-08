@@ -495,6 +495,15 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
 
     let (weak, s) = (laptop.as_weak(), send.clone());
     let set_ui = move |ui: &str, l: &LaptopWindow, s: &dyn Fn(Command)| {
+        if ui == "deck" && cfg!(feature = "ui-deck") {
+            let d = l.global::<crate::Display>();
+            d.set_layout_setting("deck".into());
+            crate::displays::apply_layout_setting(l, tvdash_core::LayoutSetting::Deck);
+            s(Command::SetLayoutSetting(tvdash_core::LayoutSetting::Deck));
+            crate::tv_nav::pop_picker(l);
+            bridge::toast(l, "Switched to Control Deck");
+            return;
+        }
         let mode = tvdash_core::config::DashboardUi::parse(ui);
         if !bridge::display::enabled_uis().contains(&mode) {
             return;

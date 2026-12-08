@@ -31,7 +31,7 @@ pub fn dashboard_ui_label(ui: DashboardUi) -> String {
 }
 
 pub fn dashboard_choices(current: DashboardUi) -> Vec<DashboardChoice> {
-    enabled_uis()
+    let mut choices: Vec<DashboardChoice> = enabled_uis()
         .into_iter()
         .map(|ui| DashboardChoice {
             id: ui.as_str().into(),
@@ -40,7 +40,18 @@ pub fn dashboard_choices(current: DashboardUi) -> Vec<DashboardChoice> {
             description: ui.description().into(),
             current: ui == current,
         })
-        .collect()
+        .collect();
+    #[cfg(feature = "ui-deck")]
+    if tvdash_core::layout::is_steam_deck(crate::layout::read_dmi().as_ref()) {
+        choices.push(DashboardChoice {
+            id: "deck".into(),
+            name: "Control Deck".into(),
+            sub: "Hardware panel · Steam Deck".into(),
+            description: "1280×800 handheld control deck layout with cream insert cards and Car dash.".into(),
+            current: false,
+        });
+    }
+    choices
 }
 
 pub fn refresh_dashboard_choices(laptop: &LaptopWindow, current: DashboardUi) {

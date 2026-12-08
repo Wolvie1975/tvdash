@@ -110,6 +110,63 @@ export component DeckSettings inherits Rectangle {
                     }
                     Rectangle { height: 1px; background: DeckTheme.paper-line; }
 
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "Layout"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        DeckPaperSegment {
+                            width: 300px * DeckUi.u;
+                            y: 7px * DeckUi.u;
+                            labels: ["AUTO", "DUAL", "TV", "DECK"];
+                            selected: Display.layout-setting == "auto" ? 0 : Display.layout-setting == "dual" ? 1 : Display.layout-setting == "tv" ? 2 : 3;
+                            activated(i) => { Display.set-layout-setting(i == 0 ? "auto" : i == 1 ? "dual" : i == 2 ? "tv" : "deck"); }
+                        }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
+                    HorizontalLayout {
+                        height: 46px * DeckUi.u;
+                        Text { horizontal-stretch: 1; text: "TV Dashboard UI"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
+                        Rectangle {
+                            width: 380px * DeckUi.u;
+                            height: 32px * DeckUi.u;
+                            y: 7px * DeckUi.u;
+                            border-radius: 8px * DeckUi.u;
+                            background: #E2D8C2;
+
+                            HorizontalLayout {
+                                padding: 3px * DeckUi.u;
+                                spacing: 3px * DeckUi.u;
+                                for choice in Display.dashboard-choices: Rectangle {
+                                    property <bool> is-sel: choice.id == "deck";
+                                    horizontal-stretch: 1;
+                                    height: parent.height - 6px * DeckUi.u;
+                                    border-radius: 6px * DeckUi.u;
+                                    background: is-sel ? DeckTheme.paper-accent : transparent;
+                                    Text {
+                                        text: choice.id == "deck" ? "DECK" : choice.name.to-uppercase();
+                                        font-family: DeckTheme.mono;
+                                        font-size: 12px * DeckUi.u;
+                                        font-weight: 700;
+                                        color: is-sel ? #FFFDF7 : DeckTheme.ink;
+                                        horizontal-alignment: center;
+                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    TouchArea {
+                                        mouse-cursor: pointer;
+                                        clicked => {
+                                            Display.set-dashboard-ui(choice.id);
+                                            if choice.id != "deck" {
+                                                Display.set-layout-setting("tv");
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
+
                     Rectangle {
                         height: 46px * DeckUi.u;
                         TouchArea { mouse-cursor: pointer; clicked => { DeckUi.nav("screens"); } }
