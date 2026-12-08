@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-06 (`v1.11.1` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-07 (`v1.11.2` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.11.2` (`development`, Control Deck enabled in default builds) — ready for release build & commit:**
+  - Added `ui-deck` to `default` features in `crates/app/Cargo.toml` so release/RPM builds include `DeckShell` instead of the blank stub.
+  - Waiting on you: run release build (`cargo build --release -j 2` / `packaging/rpm.sh`), then commit & `git push`.
 
 - **`v1.11.1` (`development`, Float "Tab parade" startup intro) — ready for release build & commit:**
   - Replaced the Float Now Bar startup intro with **Tab parade** (`ui/float/intro.slint`, `ui/float/shell.slint`, `intro.rs`: `logo_len` 2200 ms, `reveal_len` 1700 ms).

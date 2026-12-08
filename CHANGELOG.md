@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## v1.11.2 — 2026-12-07
+- **Control Deck Default Feature (`crates/app/Cargo.toml`):**
+  - Enabled `ui-deck` in `default` features (`classic`, `ps5`, `orbit`, `float`, `deck`) so default and RPM builds include `DeckShell` instead of the blank stub when switching to Control Deck on Steam Deck.
+
 ## v1.11.1 — 2026-12-06
 - **Float Startup Intro (`ui/float/intro.slint`, `ui/float/shell.slint`, `intro.rs`):**
   - Replaced the Now Bar startup intro with **Tab parade**: `FLOAT` wordmark letters rise one by one while one dot per nav tab pulses in sequence during `logo`/`hold`, then on `reveal` the dots drop to the nav bar, stretch into tabs sized from `FloatNav`'s labels and fonts, fill the frost capsule, and fade in the labels (`logo_len`: 2200 ms, `reveal_len`: 1700 ms).
