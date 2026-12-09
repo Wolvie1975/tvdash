@@ -615,4 +615,55 @@
   setInterval(tkDrawClock, 15000);
   tkDrawClock();
   pollTicker();
+
+  // Brave can keep running an old copy of worker.js after the extension is updated: then the new
+  // features here get no answers. Ask the worker its version; a mismatch (or no answer, from a
+  // worker older than 1.3) gets a card saying how to reload the extension.
+  const stale = document.createElement('div');
+  stale.className = 'stale';
+  stale.hidden = true;
+  stale.innerHTML = `
+    <div class="k">TVDASH EXTENSION</div>
+    <div class="h">Reload needed</div>
+    <div class="b">Brave is still running an older part of this extension, so the ticker and other new
+      features won't work. Open <b>brave://extensions</b>, turn on Developer mode, reload
+      <b>tvdash — Back to tvdash</b>, then press F5 here.</div>
+    <div class="v"></div>
+    <div class="row"><button class="pri">Got it</button></div>`;
+  root.appendChild(stale);
+  root.querySelector('style').textContent += `
+    .stale[hidden] { display: none; }
+    .stale { position: fixed; left: 96px; top: 54px; z-index: 2147483647; width: 560px; box-sizing: border-box;
+      padding: 22px 24px; border-radius: 24px; background: rgba(11,13,16,.94); border: 2px solid #F5A524;
+      color: #E8EAED; font-family: Inter, system-ui, sans-serif; }
+    .stale .k { color: #F5A524; font-size: 16px; font-weight: 900; letter-spacing: 2px; margin-bottom: 8px; }
+    .stale .h { font-size: 30px; font-weight: 700; margin-bottom: 10px; }
+    .stale .b { font-size: 19px; line-height: 1.45; color: #C9CDD3; }
+    .stale .b b { color: #E8EAED; }
+    .stale .v { font-size: 15px; color: #8A9099; margin-top: 10px; }
+    .stale .row { margin-top: 16px; display: flex; }
+    .stale button { position: static; height: 56px; padding: 0 24px; border-radius: 28px; border: 0;
+      background: #F5A524; color: #1A1200; font: 900 20px Inter, system-ui, sans-serif; cursor: pointer; }`;
+  stale.querySelector('button').addEventListener('click', () => { stale.hidden = true; });
+
+  const pillVersion = chrome.runtime.getManifest().version;
+  const showStale = (worker) => {
+    stale.querySelector('.v').textContent =
+      `Page script ${pillVersion} · background worker ${worker || 'older than 1.3'}`;
+    stale.hidden = false;
+  };
+  // Twice, 5 s apart, so one slow wake-up of the worker isn't taken for an old one.
+  const checkWorker = (tries) => {
+    try {
+      chrome.runtime.sendMessage({ t: 'ver?' }, (v) => {
+        void chrome.runtime.lastError;
+        if (v === pillVersion) return;
+        if (tries > 1) setTimeout(() => checkWorker(tries - 1), 5000);
+        else showStale(v);
+      });
+    } catch (_) {
+      // The extension was reloaded under this page: this pill.js is the old one, F5 fixes it.
+    }
+  };
+  checkWorker(2);
 })();

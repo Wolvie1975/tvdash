@@ -539,4 +539,18 @@ mod tests {
         let a = build_args(&opts("firefox"), "https://tv.apple.com");
         assert_eq!(a, ["--new-instance", "--profile", "/p", "--kiosk", "https://tv.apple.com"]);
     }
+
+    /// pill.js tells an old background worker from the current one by the version worker.js
+    /// reports, so that has to move with manifest.json's.
+    #[test]
+    fn back_pill_worker_version_matches_manifest() {
+        let manifest = include_str!("../../../extras/back-pill/manifest.json");
+        let worker = include_str!("../../../extras/back-pill/worker.js");
+        let version = manifest
+            .lines()
+            .find_map(|l| l.trim().strip_prefix("\"version\": \""))
+            .and_then(|r| r.split('"').next())
+            .expect("manifest version");
+        assert!(worker.contains(&format!("const VERSION = '{version}';")), "worker.js VERSION should be {version}");
+    }
 }

@@ -3,7 +3,8 @@
 ## v1.12.0 — 2026-12-09
 - **News & sports ticker (`crates/app/src/ticker.rs`, `crates/events/src/ticker.rs`, `[ticker]`):**
   - A floating bar 12 px above the bottom while you watch full screen: live scores (every live game, then finals for 30 minutes; delayed and suspended games marked) mixed with headlines from News, Kansas City, Your topics, Sports, Entertainment and Tech. Times are Central Time; a CT clock sits at the right.
-  - **Over Plex** (`shared/ticker_bar.slint`, `TickerState`): mpv subtitles move up while it shows. **Over streaming apps** (back pill, `GET/POST /ticker`): new `guard.js` keeps sites' own full-screen mode from covering it; extension version 1.2.
+  - **Over Plex** (`shared/ticker_bar.slint`, `TickerState`): mpv subtitles move up while it shows. **Over streaming apps** (back pill, `GET/POST /ticker`): new `guard.js` keeps sites' own full-screen mode from covering it; extension version 1.3.
+  - The pill notices when Brave is still running an old copy of the extension's background worker after an update (it asks `worker.js` for its version) and shows a card saying how to reload the extension.
   - Hide or show it for the current video from the HUD's **Ticker** tile, the pill's **Ticker** button, **F8** (`[ticker] key`), or `tvdash --ticker toggle|show|hide|status`. It comes back for the next video unless the same series carries on within 15 minutes.
   - Polls only while something it covers is playing; `lead_leagues` (college football and men's college basketball) go first when not every game fits in one loop.
 - **Settings › Sports & ticker (`shared/ticker_settings.slint`, `bridge/ticker.rs`):**

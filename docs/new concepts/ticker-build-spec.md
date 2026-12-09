@@ -442,7 +442,8 @@ key = "F8"
 - `POST /ticker` also takes `{"action":"loop"}`, sent at each `animationiteration`, so Brave moves the score rotation on just like the Plex bar.
 - The **Ticker** button sits left of **Switch** (`right: 640px`, or `420px` when there's no Switch button) and comes and goes with the pill. Its label dims to `Ticker off` while hidden.
 - While blocked (pill showing, Quick switch, sleep card, weather takeover), the bar fades out and its animation pauses, then carries on where it was.
-- `guard.js` is new: it's added to the RPM and DEB asset lists in `crates/app/Cargo.toml` (the Windows bundle copies the whole folder). Manifest version 1.2.
+- `guard.js` is new: it's added to the RPM and DEB asset lists in `crates/app/Cargo.toml` (the Windows bundle copies the whole folder). Manifest version 1.2, then 1.3.
+- Found in testing: after the update Brave kept running the old `worker.js` (no `ticker?` handler) while loading the new `pill.js`, so the pill never got the ticker. Reloading the extension fixed it. Since 1.3, `worker.js` reports its own `VERSION` (kept equal to the manifest's by a test in `crates/player/src/browser.rs`) and the pill shows a **Reload needed** card when it doesn't match.
 
 **Full-screen guard (new file `extras/back-pill/guard.js`):** a site's own full-screen mode puts its player in the browser's top layer, above any page overlay. Brave already runs in kiosk mode, so the window fills the TV without it. Add a content script that runs in the page's **MAIN** world at `document_start` and turns `Element.prototype.requestFullscreen` (and `webkitRequestFullscreen`) into a resolved no-op:
 

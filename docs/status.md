@@ -7,7 +7,7 @@ next, and the practical details that aren't obvious from the code.
 
 - **`v1.12.0` (`feature/ticker`, news & sports ticker) — ready for live checks, release build, push & merge:**
   - Ticker over Plex and over streaming apps (back pill + `guard.js`), HUD tile / pill button / F8 / `--ticker`, and **Settings › Sports & ticker** (source bubbles, panel, five capsules) in Classic, Orbit, Float and PS5. Sports follows and alerts removed. Spec and as-built notes: `docs/new concepts/ticker-build-spec.md`.
-  - Waiting on you: restart Brave (extension 1.2), the manual checks in the spec's §10 (each UI's Settings section, the bar over Plex and a streaming site, F8, SKIP IN), release build (`cargo build --release -j 2` / `./packaging/rpm.sh`), then `git push` and merge into `development`.
+  - Waiting on you: restart Brave (extension 1.3; if the pill shows a "Reload needed" card, reload the extension in `brave://extensions` with Developer mode on, then F5), the manual checks in the spec's §10 (each UI's Settings section, the bar over Plex and a streaming site, F8, SKIP IN), release build (`cargo build --release -j 2` / `./packaging/rpm.sh`), then `git push` and merge into `development`.
 
 - **`v1.11.5` (`development`, Float UI polish) — ready for tests, release build & commit:**
   - Float progress bars fill from the left; Quick/detail panel more transparent (~55%) and moved 30 px right.
