@@ -915,7 +915,7 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 })
                 .collect()
         }
-        Page::Movie => Vec::new(),
+        Page::Movie => orbit_movie_rects(laptop),
         Page::Show(_) => {
             let sp = laptop.global::<crate::ShowPageState>();
             let n = sp.get_episodes().row_count().min(24).max(1);
@@ -1398,7 +1398,6 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
-        Page::Movie => orbit_movie_rects(laptop),
         Page::Search => (0..36)
             .map(|i| {
                 let col = (i % 6) as f32;
