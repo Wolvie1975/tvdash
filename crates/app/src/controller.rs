@@ -85,6 +85,14 @@ pub enum Internal {
         movie_key: String,
         link: Option<tvdash_core::events::CollectionLink>,
     },
+    TickerScores {
+        generation: u64,
+        result: Result<Vec<tvdash_events::ticker::ScoreRow>, String>,
+    },
+    TickerHeadlines {
+        generation: u64,
+        result: Result<tvdash_events::ticker::Sections, String>,
+    },
 }
 
 /// What plays a Plex item: mpv in its own window, or libmpv drawing
@@ -241,6 +249,8 @@ pub struct Controller {
     sleep: crate::sleep::Sleep,
     sleep_tx: Option<tokio::sync::watch::Sender<crate::home_cmd::SleepHttpState>>,
     quick_tx: Option<tokio::sync::watch::Sender<crate::home_cmd::QuickHttpState>>,
+    ticker: crate::ticker::Ticker,
+    ticker_tx: Option<tokio::sync::watch::Sender<crate::ticker::TickerFeed>>,
     sleep_episode_finished: bool,
     sleep_finished_key: Option<String>,
     sleep_held: bool,
@@ -308,6 +318,8 @@ impl Controller {
             sleep: crate::sleep::Sleep::default(),
             sleep_tx: None,
             quick_tx: None,
+            ticker: crate::ticker::Ticker::default(),
+            ticker_tx: None,
             sleep_episode_finished: false,
             sleep_finished_key: None,
             sleep_held: false,
@@ -320,6 +332,11 @@ impl Controller {
     pub fn set_sleep_tx(&mut self, tx: tokio::sync::watch::Sender<crate::home_cmd::SleepHttpState>) {
         self.sleep_tx = Some(tx);
         self.emit_sleep();
+    }
+
+    pub fn set_ticker_tx(&mut self, tx: tokio::sync::watch::Sender<crate::ticker::TickerFeed>) {
+        self.ticker_tx = Some(tx);
+        self.publish_ticker();
     }
 
     pub fn set_quick_tx(&mut self, tx: tokio::sync::watch::Sender<crate::home_cmd::QuickHttpState>) {
@@ -485,13 +502,32 @@ impl Controller {
                         self.emit(AppEvent::MovieCollection { movie_key, link });
                     }
                 }
+                Step::Internal(Internal::TickerScores { generation, result }) => {
+                    let health = result.as_ref().map(|rows| format!("ticker: {} games", rows.len())).map_err(Clone::clone);
+                    let lead = self.config.ticker.lead_leagues.clone();
+                    if self.ticker.on_scores(generation, result, &lead, std::time::Instant::now()) {
+                        self.ticker_fetched(health);
+                    }
+                }
+                Step::Internal(Internal::TickerHeadlines { generation, result }) => {
+                    let health = result
+                        .as_ref()
+                        .map(|s| format!("ticker: {} headlines", s.iter().map(|(_, l)| l.len()).sum::<usize>()))
+                        .map_err(Clone::clone);
+                    if self.ticker.on_headlines(generation, result, chrono::Utc::now().naive_utc()) {
+                        self.ticker_fetched(health);
+                    }
+                }
                 Step::Internal(Internal::Refresh) | Step::Refresh => {
                     self.refresh();
                     self.watch.refresh_library(self.sources(), false);
                 }
                 Step::Sessions => self.poll_sessions(),
                 Step::Progress => self.report_tick(),
-                Step::SleepTick => self.on_sleep_tick().await,
+                Step::SleepTick => {
+                    self.on_sleep_tick().await;
+                    self.ticker_poll();
+                }
                 Step::Shutdown => break,
             }
         }
@@ -632,6 +668,7 @@ impl Controller {
         }
 
         self.save_runtime_state();
+        self.ticker_sync();
     }
 
     fn save_state(&self) {
@@ -1073,6 +1110,15 @@ impl Controller {
                 let use_24h = self.config.general.clock == tvdash_core::config::ClockFormat::H24;
                 let ends = crate::sleep::format_ends_at(now + ext * 60, use_24h);
                 self.toast(format!("Sleep extended · ends {ends}"));
+            }
+            Command::TickerSetHidden(hidden) => {
+                let hidden = self.ticker.set_hidden(hidden);
+                info!(hidden, "ticker hidden for this video");
+                self.publish_ticker();
+            }
+            Command::TickerLoopDone => {
+                self.ticker.loop_done();
+                self.publish_ticker();
             }
             Command::SleepNow => {
                 self.sleep_now().await;
@@ -2943,6 +2989,109 @@ impl Controller {
             self.inhibit = crate::portal::IdleInhibit::acquire("Video playing on TV").await;
         } else if !active && let Some(inh) = self.inhibit.take() {
             inh.release().await;
+        }
+        self.ticker_sync();
+    }
+
+    /// What's on the TV, for the ticker.
+    fn ticker_playing(&self) -> crate::ticker::Playing {
+        use crate::ticker::Playing;
+        if let Some(p) = &self.playback {
+            let item = &p.status.item;
+            let series = (item.kind == tvdash_core::models::MediaKind::Episode).then(|| item.subtitle.clone()).flatten();
+            return Playing::Plex { series, in_window: p.player.in_window() };
+        }
+        match &self.browser {
+            Some(b) => match self.config.streaming.iter().find(|s| s.name.eq_ignore_ascii_case(&b.site)) {
+                Some(site) => Playing::Site(site.name.clone()),
+                None => Playing::Other,
+            },
+            None => Playing::Nothing,
+        }
+    }
+
+    /// Playback, the browser or `[ticker]` changed: start or stop polling, reset "hidden".
+    fn ticker_sync(&mut self) {
+        let playing = self.ticker_playing();
+        let covered = crate::ticker::covers(&self.config.ticker, &playing);
+        let was = self.ticker.is_active();
+        self.ticker.update(playing, covered, std::time::Instant::now());
+        if was != covered {
+            info!(on = covered, "ticker polling");
+        }
+        self.ticker_poll();
+        self.publish_ticker();
+    }
+
+    /// Start the fetches that are due (called every second while running).
+    fn ticker_poll(&mut self) {
+        let due = self.ticker.due(std::time::Instant::now());
+        if !due.scores && !due.headlines {
+            return;
+        }
+        let cfg = self.config.events.clone();
+        let ticker = self.config.ticker.clone();
+        let internal = self.internal.clone();
+        let generation = due.generation;
+        tokio::spawn(async move {
+            let pw = tokio::task::spawn_blocking(|| secrets::get(SecretKey::EventsSqlPassword))
+                .await
+                .ok()
+                .and_then(|r| r.ok())
+                .flatten()
+                .unwrap_or_default();
+            if due.scores {
+                let result = if ticker.scores {
+                    tvdash_events::ticker::fetch_scores(&cfg, &pw).await.map_err(|e| e.to_string())
+                } else {
+                    Ok(Vec::new())
+                };
+                let _ = internal.send(Internal::TickerScores { generation, result });
+            }
+            if due.headlines {
+                let result = if ticker.sections.is_empty() {
+                    Ok(Vec::new())
+                } else {
+                    tvdash_events::ticker::fetch_headlines(
+                        &cfg,
+                        &pw,
+                        ticker.max_age(),
+                        &ticker.sections,
+                        &ticker.topics_profile,
+                    )
+                    .await
+                    .map_err(|e| e.to_string())
+                };
+                let _ = internal.send(Internal::TickerHeadlines { generation, result });
+            }
+        });
+    }
+
+    /// A ticker fetch finished: log a new error once, report health, publish the new loop.
+    fn ticker_fetched(&mut self, health: Result<String, String>) {
+        match &health {
+            Err(e) if self.ticker.logged_error.as_deref() != Some(e.as_str()) => {
+                warn!(error = %e, "ticker fetch failed; keeping the last loop");
+                self.ticker.logged_error = Some(e.clone());
+            }
+            Ok(_) if self.ticker.logged_error.take().is_some() => info!("ticker fetch working again"),
+            _ => {}
+        }
+        self.health(Service::Events, health);
+        self.publish_ticker();
+    }
+
+    fn publish_ticker(&self) {
+        if let Some(tx) = &self.ticker_tx {
+            let feed = self.ticker.feed(&self.config.ticker);
+            tx.send_if_modified(|cur| {
+                if *cur == feed {
+                    false
+                } else {
+                    *cur = feed;
+                    true
+                }
+            });
         }
     }
 

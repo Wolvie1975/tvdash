@@ -1,10 +1,11 @@
 //! News and sports ticker: turns score and headline rows into crawl items, keeps finished
-//! games for 30 minutes, and builds each loop of the crawl.
+//! games for 30 minutes, builds each loop of the crawl, and decides when to poll (only while
+//! something the ticker covers is playing) and whether it's hidden for this video.
 //!
 //! The rows come from `tvdash_events::ticker`. Item text is built here once so the Slint bar
 //! over Plex and the back pill over streaming apps show the same thing.
 
-// The poller that uses this lands in the next commit.
+// The bar over Plex, the /ticker route and Settings › Ticker use the rest in later commits.
 #![allow(dead_code)]
 
 use std::collections::{HashMap, HashSet};
@@ -12,10 +13,19 @@ use std::time::{Duration, Instant};
 
 use chrono::NaiveDateTime;
 use tvdash_events::format::{league_short_name, team_initials};
+use tvdash_core::config::TickerConfig;
 use tvdash_events::ticker::{HeadlineRow, ScoreRow, Sections};
 
 /// How long a finished game stays on the ticker.
 pub const FINAL_KEEP: Duration = Duration::from_secs(30 * 60);
+
+/// How often scores and headlines are fetched while the ticker is on.
+pub const SCORES_EVERY: Duration = Duration::from_secs(60);
+pub const HEADLINES_EVERY: Duration = Duration::from_secs(5 * 60);
+
+/// A new episode of the same series started within this long of the last one stopping counts as
+/// the same session (Up Next, next/previous episode): "hidden" carries over.
+const SAME_SESSION: Duration = Duration::from_secs(15 * 60);
 
 /// Most items in one loop.
 pub const MAX_ITEMS: usize = 30;
@@ -257,6 +267,293 @@ pub fn build_loop(scores: &[TickerItem], cursor: usize, heads: &[Vec<TickerItem>
     (out, next)
 }
 
+/// What's on the TV, as far as the ticker cares.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum Playing {
+    #[default]
+    Nothing,
+    /// Plex (or Jellyfin) video. `series` is the show for an episode; `in_window` is false when
+    /// mpv draws in its own window, where the ticker can't show.
+    Plex { series: Option<String>, in_window: bool },
+    /// Brave on a `[[streaming]]` site.
+    Site(String),
+    /// Brave on anything else (cookie settings, sign-in pages).
+    Other,
+}
+
+/// Whether the ticker covers what's playing (Settings › Show ticker, Skip in apps), and has
+/// something to show.
+pub fn covers(cfg: &TickerConfig, playing: &Playing) -> bool {
+    if !cfg.scores && cfg.sections.is_empty() {
+        return false;
+    }
+    match playing {
+        Playing::Plex { in_window: true, .. } => matches!(cfg.show_over.as_str(), "plex" | "both"),
+        Playing::Site(name) => {
+            matches!(cfg.show_over.as_str(), "streaming" | "both")
+                && !cfg.skip_apps.iter().any(|s| s.trim().eq_ignore_ascii_case(name.trim()))
+        }
+        _ => false,
+    }
+}
+
+/// Hidden for this video or app (§5). Hiding lasts until the video or app ends; moving to the next
+/// episode of the same show keeps it.
+#[derive(Debug, Default)]
+pub struct TickerSession {
+    pub hidden: bool,
+    /// The series that just stopped, and when.
+    last_series: Option<(String, Instant)>,
+}
+
+impl TickerSession {
+    fn changed(&mut self, from: &Playing, to: &Playing, now: Instant) {
+        if let Playing::Plex { series: Some(s), .. } = from {
+            self.last_series = Some((s.clone(), now));
+        }
+        match to {
+            Playing::Plex { series, .. } => {
+                let same = match (series, &self.last_series) {
+                    (Some(s), Some((last, at))) => s == last && now.saturating_duration_since(*at) < SAME_SESSION,
+                    _ => false,
+                };
+                if !same {
+                    self.hidden = false;
+                }
+                self.last_series = None;
+            }
+            Playing::Site(_) | Playing::Other => {
+                self.hidden = false;
+                self.last_series = None;
+            }
+            // Plex stopped: wait to see whether the next episode follows. Brave closed: reset.
+            Playing::Nothing => {
+                if !matches!(from, Playing::Plex { .. }) {
+                    self.hidden = false;
+                }
+            }
+        }
+    }
+}
+
+/// What the bar over Plex and the back pill draw, and what `tvdash --ticker status` prints.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TickerFeed {
+    /// Something the ticker covers is playing.
+    pub active: bool,
+    /// Hidden for this video or app.
+    pub hidden: bool,
+    /// "plex" | "streaming" | "".
+    pub over: &'static str,
+    /// The streaming site's name, when over streaming.
+    pub site: String,
+    /// `[ticker] key`.
+    pub key: String,
+    /// Crawl speed, px/s at 1080p.
+    pub speed: f32,
+    /// Changes whenever `items` does.
+    pub rev: u64,
+    pub items: Vec<TickerItem>,
+    /// One line for `tvdash --ticker status`.
+    pub status: String,
+}
+
+impl TickerFeed {
+    pub fn visible(&self) -> bool {
+        self.active && !self.hidden && !self.items.is_empty()
+    }
+}
+
+/// Which fetches to start now. `generation` comes back with the results so results from before
+/// a stop are dropped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Due {
+    pub scores: bool,
+    pub headlines: bool,
+    pub generation: u64,
+}
+
+/// The ticker's state, driven by the controller.
+#[derive(Debug, Default)]
+pub struct Ticker {
+    pub session: TickerSession,
+    playing: Playing,
+    active: bool,
+    generation: u64,
+    clock: FinalClock,
+    scores_due: Option<Instant>,
+    headlines_due: Option<Instant>,
+    scores_busy: bool,
+    headlines_busy: bool,
+    scores: Vec<TickerItem>,
+    headlines: Vec<Vec<TickerItem>>,
+    cursor: usize,
+    next_cursor: usize,
+    items: Vec<TickerItem>,
+    rev: u64,
+    /// The last fetch error, until a fetch succeeds.
+    pub last_error: Option<String>,
+    /// The last error written to the log, so each one is logged once.
+    pub logged_error: Option<String>,
+}
+
+impl Ticker {
+    pub fn playing(&self) -> &Playing {
+        &self.playing
+    }
+
+    pub fn is_active(&self) -> bool {
+        self.active
+    }
+
+    /// What's on the TV changed, and whether the ticker covers it. Starts or stops polling.
+    pub fn update(&mut self, playing: Playing, covered: bool, now: Instant) {
+        if playing != self.playing {
+            self.session.changed(&self.playing, &playing, now);
+            self.playing = playing;
+        }
+        if covered == self.active {
+            return;
+        }
+        self.active = covered;
+        self.generation += 1;
+        self.scores_busy = false;
+        self.headlines_busy = false;
+        if covered {
+            self.scores_due = Some(now);
+            self.headlines_due = Some(now);
+        } else {
+            // Polling stops: forget which games were live, and drop the scores (they'd be old
+            // next time). Headlines stay until the next fetch replaces them.
+            self.scores_due = None;
+            self.headlines_due = None;
+            self.clock.reset();
+            self.scores.clear();
+            self.cursor = 0;
+            self.rebuild();
+        }
+    }
+
+    /// Fetches due now; marks them as started.
+    pub fn due(&mut self, now: Instant) -> Due {
+        let mut due = Due { generation: self.generation, ..Due::default() };
+        if !self.active {
+            return due;
+        }
+        if !self.scores_busy && self.scores_due.is_some_and(|t| t <= now) {
+            self.scores_busy = true;
+            self.scores_due = Some(now + SCORES_EVERY);
+            due.scores = true;
+        }
+        if !self.headlines_busy && self.headlines_due.is_some_and(|t| t <= now) {
+            self.headlines_busy = true;
+            self.headlines_due = Some(now + HEADLINES_EVERY);
+            due.headlines = true;
+        }
+        due
+    }
+
+    /// Fetch headlines at the next tick (Settings changed).
+    pub fn refresh_headlines(&mut self, now: Instant) {
+        if self.active {
+            self.headlines_due = Some(now);
+        }
+    }
+
+    /// Scores arrived. Returns false when they were from before a stop (ignored).
+    pub fn on_scores(&mut self, generation: u64, res: Result<Vec<ScoreRow>, String>, lead: &[String], now: Instant) -> bool {
+        if generation != self.generation {
+            return false;
+        }
+        self.scores_busy = false;
+        match res {
+            Ok(rows) => {
+                let rows = sort_scores(self.clock.filter(rows, now), lead);
+                self.scores = rows.iter().map(score_item).collect();
+                self.last_error = None;
+                self.rebuild();
+            }
+            Err(e) => self.last_error = Some(e),
+        }
+        true
+    }
+
+    /// Headlines arrived. Returns false when they were from before a stop (ignored).
+    pub fn on_headlines(&mut self, generation: u64, res: Result<Sections, String>, now_utc: NaiveDateTime) -> bool {
+        if generation != self.generation {
+            return false;
+        }
+        self.headlines_busy = false;
+        match res {
+            Ok(sections) => {
+                self.headlines = headline_items(&sections, now_utc);
+                self.last_error = None;
+                self.rebuild();
+            }
+            Err(e) => self.last_error = Some(e),
+        }
+        true
+    }
+
+    /// The crawl finished a loop: move the score rotation on.
+    pub fn loop_done(&mut self) {
+        self.cursor = self.next_cursor;
+        self.rebuild();
+    }
+
+    /// Hide (`Some(true)`), show (`Some(false)`) or toggle (`None`) for this video or app.
+    /// Returns the new value.
+    pub fn set_hidden(&mut self, hidden: Option<bool>) -> bool {
+        self.session.hidden = hidden.unwrap_or(!self.session.hidden);
+        self.session.hidden
+    }
+
+    fn rebuild(&mut self) {
+        let (items, next) = build_loop(&self.scores, self.cursor, &self.headlines);
+        self.next_cursor = next;
+        if items != self.items {
+            self.items = items;
+            self.rev += 1;
+        }
+    }
+
+    pub fn feed(&self, cfg: &TickerConfig) -> TickerFeed {
+        let (over, site) = match &self.playing {
+            Playing::Plex { .. } => ("plex", String::new()),
+            Playing::Site(name) => ("streaming", name.clone()),
+            _ => ("", String::new()),
+        };
+        let scores = self.items.iter().filter(|i| i.is_score()).count();
+        let mut status = if cfg.show_over == "off" {
+            "Off in Settings".to_string()
+        } else if self.playing == Playing::Nothing {
+            "Waiting: nothing is playing".to_string()
+        } else if !self.active {
+            "Not shown over this player".to_string()
+        } else if self.session.hidden {
+            "Hidden until this video ends".to_string()
+        } else if self.items.is_empty() {
+            "On, nothing to show yet".to_string()
+        } else {
+            format!("On: {} items ({scores} scores)", self.items.len())
+        };
+        if self.active && let Some(e) = &self.last_error {
+            status.push_str(&format!(" · last fetch failed: {e}"));
+        }
+        TickerFeed {
+            active: self.active,
+            hidden: self.session.hidden,
+            over: if self.active { over } else { "" },
+            site: if self.active { site } else { String::new() },
+            key: cfg.key.clone(),
+            speed: cfg.speed_px(),
+            rev: self.rev,
+            items: if self.active { self.items.clone() } else { Vec::new() },
+            status,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -298,6 +595,122 @@ mod tests {
 
     fn texts(v: &[TickerItem]) -> Vec<&str> {
         v.iter().map(|i| i.text.as_str()).collect()
+    }
+
+    fn plex(series: &str) -> Playing {
+        Playing::Plex { series: Some(series.into()), in_window: true }
+    }
+
+    #[test]
+    fn covers_follows_show_over_and_skip_apps() {
+        let mut cfg = TickerConfig::default();
+        assert!(covers(&cfg, &plex("Bluey")));
+        assert!(covers(&cfg, &Playing::Site("Netflix".into())));
+        assert!(!covers(&cfg, &Playing::Site("google meet".into())));
+        assert!(!covers(&cfg, &Playing::Plex { series: None, in_window: false }));
+        assert!(!covers(&cfg, &Playing::Other));
+        assert!(!covers(&cfg, &Playing::Nothing));
+        cfg.show_over = "streaming".into();
+        assert!(!covers(&cfg, &plex("Bluey")));
+        cfg.show_over = "off".into();
+        assert!(!covers(&cfg, &Playing::Site("Netflix".into())));
+        cfg.show_over = "both".into();
+        cfg.scores = false;
+        cfg.sections.clear();
+        assert!(!covers(&cfg, &plex("Bluey")), "nothing to show");
+    }
+
+    #[test]
+    fn hidden_lasts_until_the_video_ends() {
+        let mut t = Ticker::default();
+        let t0 = Instant::now();
+        t.update(plex("Bluey"), true, t0);
+        assert!(t.set_hidden(None));
+        // Next episode of the same show (Up Next): still hidden.
+        t.update(Playing::Nothing, false, t0 + Duration::from_secs(60));
+        t.update(plex("Bluey"), true, t0 + Duration::from_secs(70));
+        assert!(t.session.hidden);
+        // Something else: shown again.
+        t.update(Playing::Nothing, false, t0 + Duration::from_secs(80));
+        t.update(plex("Severance"), true, t0 + Duration::from_secs(90));
+        assert!(!t.session.hidden);
+    }
+
+    #[test]
+    fn hidden_resets_after_a_long_gap_and_on_brave_changes() {
+        let mut t = Ticker::default();
+        let t0 = Instant::now();
+        t.update(plex("Bluey"), true, t0);
+        t.set_hidden(Some(true));
+        t.update(Playing::Nothing, false, t0);
+        t.update(plex("Bluey"), true, t0 + Duration::from_secs(3600));
+        assert!(!t.session.hidden, "an hour later is a new session");
+
+        t.update(Playing::Site("Netflix".into()), true, t0);
+        t.set_hidden(Some(true));
+        t.update(Playing::Site("Hulu".into()), true, t0);
+        assert!(!t.session.hidden, "another site");
+        t.set_hidden(Some(true));
+        t.update(Playing::Nothing, false, t0);
+        assert!(!t.session.hidden, "Brave closed");
+        assert!(!t.set_hidden(Some(false)));
+    }
+
+    #[test]
+    fn polls_only_while_active_and_drops_old_results() {
+        let mut t = Ticker::default();
+        let t0 = Instant::now();
+        assert_eq!(t.due(t0), Due::default());
+        t.update(plex("Bluey"), true, t0);
+        let d = t.due(t0);
+        assert!(d.scores && d.headlines);
+        assert_eq!(t.due(t0 + Duration::from_secs(5)), Due { generation: d.generation, ..Due::default() }, "in flight");
+        assert!(t.on_scores(d.generation, Ok(vec![]), &[], t0));
+        assert!(!t.due(t0 + Duration::from_secs(30)).scores, "not due yet");
+        assert!(t.due(t0 + SCORES_EVERY).scores);
+
+        // Playback stops while headlines are in flight: their result is ignored.
+        t.update(Playing::Nothing, false, t0 + SCORES_EVERY);
+        assert_eq!(t.due(t0 + HEADLINES_EVERY * 2), Due { generation: d.generation + 1, ..Due::default() });
+        assert!(!t.on_headlines(d.generation, Ok(vec![]), NaiveDateTime::default()));
+    }
+
+    #[test]
+    fn errors_keep_the_last_loop_and_stopping_drops_scores() {
+        let mut t = Ticker::default();
+        let t0 = Instant::now();
+        let cfg = TickerConfig::default();
+        t.update(Playing::Site("Netflix".into()), true, t0);
+        let d = t.due(t0);
+        t.on_scores(d.generation, Ok(vec![row("nba", "1", "live")]), &[], t0);
+        let rev = t.feed(&cfg).rev;
+        assert_eq!(t.feed(&cfg).items.len(), 1);
+        t.on_headlines(d.generation, Err("timed out".into()), NaiveDateTime::default());
+        let f = t.feed(&cfg);
+        assert_eq!((f.items.len(), f.rev), (1, rev), "error keeps the last loop");
+        assert!(f.status.contains("timed out"));
+        assert!(f.visible());
+        assert_eq!((f.over, f.site.as_str()), ("streaming", "Netflix"));
+
+        t.update(Playing::Nothing, false, t0);
+        let f = t.feed(&cfg);
+        assert!(!f.visible() && f.items.is_empty());
+        assert_eq!(f.status, "Waiting: nothing is playing");
+    }
+
+    #[test]
+    fn loop_done_moves_the_rotation_on() {
+        let mut t = Ticker::default();
+        let t0 = Instant::now();
+        t.update(plex("Bluey"), true, t0);
+        let d = t.due(t0);
+        let rows: Vec<ScoreRow> = (0..40)
+            .map(|i| ScoreRow { away_score: Some(i.to_string()), ..row("nba", &format!("{i:02}"), "live") })
+            .collect();
+        t.on_scores(d.generation, Ok(rows), &[], t0);
+        let first = t.feed(&TickerConfig::default()).items[0].clone();
+        t.loop_done();
+        assert_ne!(t.feed(&TickerConfig::default()).items[0], first);
     }
 
     #[test]

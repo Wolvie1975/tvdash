@@ -64,6 +64,7 @@ Options:
   --home            Tell the running tvdash to go Home (stops what's on the TV);
                     bind it to a GNOME keyboard shortcut
   --sleep [ARG]     Control the sleep timer: MINUTES (1-480), end, now, off, or status (default)
+  --ticker [ARG]    Ticker over the video: toggle, show, hide (until the video ends), or status (default)
   --weather-test K  Inject a weather alert: takeover, card, advisory, or clear
   --email-test      Send one test email with the [email] settings in config.toml, and exit
   --check-keyring   Test GNOME Keyring read/write, list which secrets are set, and exit
@@ -81,6 +82,7 @@ struct Args {
     setup: bool,
     home: bool,
     sleep: Option<String>,
+    ticker: Option<String>,
     weather_test: Option<String>,
     layout: Option<tvdash_core::config::Layout>,
     check_keyring: bool,
@@ -108,6 +110,16 @@ fn parse_args() -> anyhow::Result<Args> {
                     _ => "status".into(),
                 };
                 args.sleep = Some(next);
+            }
+            "--ticker" => {
+                let next = match argv.peek() {
+                    Some(v) if !v.starts_with('-') => argv.next().unwrap(),
+                    _ => "status".into(),
+                };
+                if !matches!(next.as_str(), "toggle" | "show" | "hide" | "status") {
+                    bail!("--ticker takes toggle, show, hide, or status\n\n{USAGE}");
+                }
+                args.ticker = Some(next);
             }
             "--weather-test" => {
                 let kind = argv.next().unwrap_or_else(|| "takeover".into());
@@ -262,6 +274,19 @@ fn main() -> anyhow::Result<()> {
                 if arg == "status" {
                     println!("{reply}");
                 }
+                Ok(())
+            }
+            Ok(None) => bail!("tvdash isn't running"),
+            Err(e) => Err(e).context("talking to the running tvdash"),
+        };
+    }
+    if let Some(arg) = args.ticker {
+        return match instance::send_reply(&socket, instance::Message::Ticker(arg.clone())) {
+            Ok(Some(reply)) => {
+                if let Some(err) = reply.strip_prefix("error:") {
+                    bail!("{}", err.trim());
+                }
+                println!("{reply}");
                 Ok(())
             }
             Ok(None) => bail!("tvdash isn't running"),
@@ -425,6 +450,8 @@ fn main() -> anyhow::Result<()> {
     controller.set_sleep_tx(sleep_http_tx);
     let (quick_http_tx, quick_http_rx) = tokio::sync::watch::channel(home_cmd::QuickHttpState::default());
     controller.set_quick_tx(quick_http_tx);
+    let (ticker_tx, ticker_rx) = tokio::sync::watch::channel(ticker::TickerFeed::default());
+    controller.set_ticker_tx(ticker_tx);
     let (weather_http_tx, weather_http_rx) = tokio::sync::watch::channel(home_cmd::WeatherHttpState::default());
     bridge::weather_alerts::set_channel(weather_http_tx);
     bridge::weather_alerts::set_takeover_list(config.weather_alerts.takeover.clone());
@@ -469,6 +496,7 @@ fn main() -> anyhow::Result<()> {
         let _rt = runtime.enter();
         let (tx, weak) = (cmd_tx.clone(), laptop.as_weak());
         let sleep_rx_sock = sleep_http_rx.clone();
+        let ticker_rx_sock = ticker_rx.clone();
         let listening = instance::listen(socket.clone(), move |m| match m {
             instance::Message::Ping => None,
             instance::Message::Home => {
@@ -510,6 +538,22 @@ fn main() -> anyhow::Result<()> {
                     _ => Some(format!("error: invalid sleep argument {other:?} (use 1-480, end, now, off, status)")),
                 },
             },
+            instance::Message::Ticker(arg) => {
+                let hidden = match arg.as_str() {
+                    "toggle" => None,
+                    "hide" => Some(true),
+                    "show" => Some(false),
+                    "status" => return Some(ticker_rx_sock.borrow().status.clone()),
+                    other => return Some(format!("error: invalid ticker argument {other:?} (use toggle, show, hide, status)")),
+                };
+                let (now_hidden, active) = {
+                    let feed = ticker_rx_sock.borrow();
+                    (hidden.unwrap_or(!feed.hidden), feed.active)
+                };
+                let _ = tx.send(Command::TickerSetHidden(hidden));
+                let what = if now_hidden { "Hidden until this video ends" } else { "Shown" };
+                Some(if active { what.into() } else { format!("{what} (nothing the ticker covers is playing)") })
+            }
             instance::Message::WeatherTest(kind) => {
                 let weak = weak.clone();
                 let _ = slint::invoke_from_event_loop(move || {

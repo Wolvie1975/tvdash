@@ -29,6 +29,8 @@ pub enum Message {
     Sleep(String),
     /// Weather alert test: `weather-test <takeover|card|advisory|clear>`.
     WeatherTest(String),
+    /// Ticker: `ticker <toggle|show|hide|status>`.
+    Ticker(String),
 }
 
 impl Message {
@@ -38,6 +40,7 @@ impl Message {
             Self::Ping => writeln!(w, "ping"),
             Self::Sleep(arg) => writeln!(w, "sleep {arg}"),
             Self::WeatherTest(kind) => writeln!(w, "weather-test {kind}"),
+            Self::Ticker(arg) => writeln!(w, "ticker {arg}"),
         }
     }
 
@@ -54,6 +57,9 @@ impl Message {
             } else {
                 Some(Self::Sleep(arg.to_owned()))
             }
+        } else if let Some(rest) = trimmed.strip_prefix("ticker") {
+            let arg = rest.trim();
+            Some(Self::Ticker(if arg.is_empty() { "status".into() } else { arg.to_owned() }))
         } else if let Some(rest) = trimmed.strip_prefix("weather-test") {
             let kind = rest.trim();
             if kind.is_empty() {
@@ -369,5 +375,14 @@ mod tests {
         assert!(answered.0.unwrap() && answered.1.unwrap());
         assert_eq!(*got.lock().unwrap(), [Message::Ping, Message::Home]);
         cleanup(&path);
+    }
+
+    #[test]
+    fn ticker_line_round_trips() {
+        assert_eq!(Message::parse("ticker"), Some(Message::Ticker("status".into())));
+        assert_eq!(Message::parse("ticker toggle\n"), Some(Message::Ticker("toggle".into())));
+        let mut buf = Vec::new();
+        Message::Ticker("hide".into()).write_to(&mut buf).unwrap();
+        assert_eq!(Message::parse(std::str::from_utf8(&buf).unwrap()), Some(Message::Ticker("hide".into())));
     }
 }

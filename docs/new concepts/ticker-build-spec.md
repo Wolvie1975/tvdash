@@ -273,6 +273,14 @@ pub struct TickerSession { pub hidden: bool }   // reset to false when playback 
 - **Reset:** `hidden = false` when Plex playback stops (Stop, end of item, Home) or when Brave closes or opens another site (F5). Moving from one episode to the next with Up Next counts as the same session: keep `hidden`.
 - Showing a toast is **not** needed. The button label and the bar itself are the feedback.
 
+**As built (commit 3):**
+
+- **Up Next / next episode:** tvdash stops the old video before starting the next, and Up Next after the end of an episode starts it with a plain `Play`. So "same session" is decided by the item itself: `hidden` carries over when the new item is an **episode of the same series** that stopped **less than 15 min** ago. Anything else (another show, a movie, an hour later) shows the ticker again. Opening or closing a Brave site always resets it.
+- **When it polls:** `Controller::update_inhibit` runs on every playback and browser change, so it calls `ticker_sync()`, which works out what's playing (`Playing`) and whether the ticker covers it (`covers()`: Show ticker, Skip in apps, Plex only when the video is in the window). Due fetches start from the existing 1 s tick. A stop bumps a generation number, so late results are dropped.
+- **Feed:** the controller publishes a `TickerFeed` on a `watch` channel (`main.rs`). The bar over Plex (commit 4) and `/ticker` (commit 5) read it. The crawl reports a finished loop with `Command::TickerLoopDone`, which moves the score rotation on; new data rebuilds the loop at the same position.
+- **Diagnostics:** ticker fetches report on the **Sports (SQL Server)** row (`Service::Events`), e.g. `ticker: 12 games`, or the error. Each new error is logged once.
+- **CLI:** `tvdash --ticker status` prints one line, e.g. `On: 24 items (9 scores)`, `Hidden until this video ends`, `Waiting: nothing is playing`, or `… · last fetch failed: …`. `toggle`, `show` and `hide` answer with the new state.
+
 ## 6. Settings › Ticker
 
 **Concept 3, Source bubbles** (Jason's pick). Matches `concepts/SettingsBubbles.dc.html` / `.png` (drawn in Orbit). Add a **Ticker** section to the Settings page of **Classic, PS5, Orbit and Float** (F6). Orbit uses the ring bubbles as drawn. Classic, PS5 and Float show the **same seven sources, same order, same options panel and same four settings** in their own style (Classic: tiles; PS5: round-cornered cards; Float: One UI toggle tiles). The section icon is three horizontal lines (the HUD tile uses the same).

@@ -599,6 +599,11 @@ pub enum Command {
     SleepExtend,
     /// Sleep immediately ("Sleep now").
     SleepNow,
+    /// Ticker: hide (`Some(true)`), show (`Some(false)`) or toggle (`None`) until the video or
+    /// app ends.
+    TickerSetHidden(Option<bool>),
+    /// Ticker: the crawl scrolled one loop fully out; move the score rotation on.
+    TickerLoopDone,
     /// Quit tvdash (Settings › Quit, window close): stop playback and report it to Plex,
     /// close the browser, release the sleep inhibitor, then end the UI event loop.
     Quit,
