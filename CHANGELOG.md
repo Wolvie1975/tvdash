@@ -1,5 +1,11 @@
 # tvdash Changelog
 
+## v1.11.5 — 2026-12-08
+- **Float UI polish (`crates/app/ui/float/home.slint`, `collections.slint`, `show.slint`, `panel.slint`, `theme.slint`):**
+  - Progress bars on Up Next tiles, Collections and Show episode rows now fill from the left edge instead of growing out from the centre.
+  - Quick / detail panel is more transparent (fill ~55% instead of ~92%) so the frosted backdrop shows through.
+  - Quick / detail panel moved 30 px right (x 1280) for a 50 px right margin and more room beside the Up Next tiles.
+
 ## v1.11.4 — 2026-12-08
 - **Release Rebuild:**
   - Version bump to `1.11.4` to rebuild the Fedora `.rpm` package for deployment.

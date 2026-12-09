@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-08 (`v1.11.4` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-08 (`v1.11.5` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.11.5` (`development`, Float UI polish) — ready for tests, release build & commit:**
+  - Float progress bars fill from the left; Quick/detail panel more transparent (~55%) and moved 30 px right.
+  - Waiting on you: `cargo test -j 2 -p tvdash -- --test-threads=1`, release build (`cargo build --release -j 2` / `./packaging/rpm.sh`), then commit & `git push`.
 
 - **`v1.11.4` (`development`, Fedora `.rpm` rebuild) — ready for release build & commit:**
   - Version bump to `1.11.4` to rebuild the Fedora `.rpm` package for deployment.

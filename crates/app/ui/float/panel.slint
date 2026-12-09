@@ -1,7 +1,7 @@
 import { FloatFrost, TvUi } from "../state.slint";
 import { FloatTheme } from "theme.slint";
 
-// Right Quick panel (§1.3, §1.5): x 1250, y 50, 590 x 910, radius 48,
+// Right Quick panel (§1.3, §1.5): x 1280, y 50, 590 x 910, radius 48,
 // clips pre-blurred backdrop aligned to screen coordinates, then FloatTheme.panel fill.
 export component FloatPanel inherits Rectangle {
     in property <bool> has-backdrop: false;
@@ -9,7 +9,7 @@ export component FloatPanel inherits Rectangle {
     out property <length> inner-w: root.width - root.pad * 2;
     out property <length> inner-h: root.height - root.pad * 2;
 
-    x: 1250px * TvUi.u;
+    x: 1280px * TvUi.u; // 50 px right margin, matching the 50 px top margin
     y: 50px * TvUi.u;
     width: 590px * TvUi.u;
     height: 910px * TvUi.u;

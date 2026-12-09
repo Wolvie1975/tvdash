@@ -224,6 +224,8 @@ export component FloatShow inherits Rectangle {
                     background: FloatTheme.track;
 
                     Rectangle {
+
+                        x: 0;
                         width: parent.width * Math.clamp(ep.progress, 0.0, 1.0);
                         height: parent.height;
                         border-radius: 2.5px * TvUi.u;

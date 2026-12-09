@@ -183,6 +183,8 @@ export component FloatHome inherits Rectangle {
                 background: FloatTheme.track;
 
                 Rectangle {
+
+                    x: 0;
                     width: parent.width * Math.clamp(card.progress, 0.0, 1.0);
                     height: parent.height;
                     border-radius: 2.5px * TvUi.u;
@@ -222,7 +224,7 @@ export component FloatHome inherits Rectangle {
         }
     }
 
-    // ── Right: Quick Panel (x 1250, y 50, 590 x 910) ─────────────────────────
+    // ── Right: Quick Panel (x 1280, y 50, 590 x 910) ─────────────────────────
     qp := FloatPanel {
         has-backdrop: root.has-backdrop;
         pad: 28px * TvUi.u;

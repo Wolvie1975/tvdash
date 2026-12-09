@@ -61,6 +61,8 @@ export component FloatCollections inherits Rectangle {
                     background: FloatTheme.track;
 
                     Rectangle {
+
+                        x: 0;
                         width: parent.width * Math.clamp(Library.collections[root.sel].progress, 0.0, 1.0);
                         height: parent.height;
                         border-radius: 4px * TvUi.u;
@@ -185,6 +187,8 @@ export component FloatCollections inherits Rectangle {
                 background: FloatTheme.track;
 
                 Rectangle {
+
+                    x: 0;
                     width: parent.width * Math.clamp(col.progress, 0.0, 1.0);
                     height: parent.height;
                     border-radius: 2px * TvUi.u;
