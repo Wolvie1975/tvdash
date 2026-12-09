@@ -35,6 +35,7 @@ mod scoreboard_view;
 mod setup;
 mod shell_tv;
 mod sleep;
+mod ticker;
 mod tint;
 mod tv_nav;
 mod up_next;

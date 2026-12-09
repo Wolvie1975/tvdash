@@ -236,6 +236,13 @@ pub fn build_loop(scores: &[TickerItem], cursor: usize, heads: &[Vec<TickerItem>
 - League short names and team initials: move `league_display_name` out of `sports_follows.rs` (deleted in Part B) into `crates/events/src/format.rs` next to `team_initials`, and use both.
 - Unit tests: alternation, one empty list, round-robin, max 30, the 30-minute rule (live → final → 31 min later gone; first seen final → never shown; live, `reset()`, then final → never shown), stale rows dropped, delayed/suspended meta, lead-league order, rotation (80 games → every one appears within ⌈80 / N⌉ loops), topic matching (whole word, except-terms, hub), dedupe, 110-char cut.
 
+**As built (commit 2):**
+
+- Chip names come from `league_short_name` in `events/src/format.rs`: `CFB`, `NCAAB`, `NFL`, `NBA`, `NHL`, `MLB`, `MLS`, `NWSL`, `EPL`, `EFL`, `NCAA VB`, `NCAA SOC`; any other league upper-cased.
+- Team names go through the existing `team_initials`, so a one-word name gives its first three letters and longer names give initials: `Iowa State` → `IS`, `Kansas` → `KAN` (the §2 example `ISU 61  KU 68` shows as `IS 61  KAN 68`). There's no abbreviation column (F3).
+- The 15 s whole-fetch timeout (§4.4) is already in `events/src/ticker.rs` (`FETCH_TIMEOUT`), around each of `fetch_scores`, `fetch_headlines` and `topics_available`.
+- Score slots per loop: 15, or more when there are fewer than 15 headlines (`30 − headlines`). Headlines fill the rest.
+
 ### 4.4 Polling and speed
 
 | What | When |

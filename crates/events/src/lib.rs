@@ -2,6 +2,7 @@
 
 pub mod format;
 pub mod scoreboard;
+pub mod ticker;
 
 use chrono::{NaiveDate, NaiveDateTime};
 use thiserror::Error;

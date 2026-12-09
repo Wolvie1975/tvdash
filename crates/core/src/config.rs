@@ -41,6 +41,7 @@ pub struct Config {
     pub tv: TvConfig,
     pub sleep: SleepConfig,
     pub sports: SportsConfig,
+    pub ticker: TickerConfig,
     pub startup: StartupConfig,
     pub weather_alerts: WeatherAlertsConfig,
     pub screensaver: ScreensaverConfig,
@@ -665,6 +666,65 @@ impl Default for SportsConfig {
     }
 }
 
+/// News and sports ticker over full-screen video (`[ticker]`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct TickerConfig {
+    /// "off" | "streaming" | "plex" | "both"
+    pub show_over: String,
+    /// `[[streaming]]` site names the ticker never shows over.
+    pub skip_apps: Vec<String>,
+    pub scores: bool,
+    /// Any of: "news", "kansas-city", "topics", "sports", "entertainment", "tech" (in this order).
+    pub sections: Vec<String>,
+    /// 3, 6, 12 or 24.
+    pub max_age_hours: u32,
+    /// "slow" | "normal" | "fast"
+    pub speed: String,
+    /// MyNewsFeed profile name whose topics feed "Your topics". Empty = off.
+    pub topics_profile: String,
+    /// `SportsScoreboard.League` values whose games come first when not all fit in one loop.
+    /// config.toml only; not in Settings.
+    pub lead_leagues: Vec<String>,
+    /// `KeyboardEvent.key` value that toggles the ticker while watching.
+    pub key: String,
+}
+
+impl TickerConfig {
+    /// Every section, in Settings order.
+    pub const SECTIONS: [&'static str; 6] = ["news", "kansas-city", "topics", "sports", "entertainment", "tech"];
+
+    /// Crawl speed in px/s at 1080p.
+    pub fn speed_px(&self) -> f32 {
+        match self.speed.as_str() {
+            "slow" => 80.0,
+            "fast" => 170.0,
+            _ => 120.0,
+        }
+    }
+
+    /// `max_age_hours`, clamped to the choices Settings offers (3–24).
+    pub fn max_age(&self) -> u32 {
+        self.max_age_hours.clamp(3, 24)
+    }
+}
+
+impl Default for TickerConfig {
+    fn default() -> Self {
+        Self {
+            show_over: "both".into(),
+            skip_apps: vec!["Google Meet".into(), "YouTube Music".into()],
+            scores: true,
+            sections: ["news", "kansas-city", "sports", "entertainment"].map(String::from).to_vec(),
+            max_age_hours: 6,
+            speed: "normal".into(),
+            topics_profile: String::new(),
+            lead_leagues: vec!["college-football".into(), "mens-college-basketball".into()],
+            key: "F8".into(),
+        }
+    }
+}
+
 impl Default for EventsConfig {
     fn default() -> Self {
         Self {
@@ -778,6 +838,7 @@ impl Default for Config {
             tv: TvConfig::default(),
             sleep: SleepConfig::default(),
             sports: SportsConfig::default(),
+            ticker: TickerConfig::default(),
             startup: StartupConfig::default(),
             weather_alerts: WeatherAlertsConfig::default(),
             screensaver: ScreensaverConfig::default(),
@@ -1076,6 +1137,19 @@ mod tests {
         )
         .unwrap();
         assert!(c.sports.show_tab);
+    }
+
+    #[test]
+    fn ticker_defaults_and_partial_table() {
+        let c: Config = toml::from_str("").unwrap();
+        assert_eq!(c.ticker, TickerConfig::default());
+        assert_eq!(c.ticker.show_over, "both");
+        assert!(c.ticker.topics_profile.is_empty());
+        let c: Config = toml::from_str("[ticker]\nspeed = \"fast\"\nmax_age_hours = 100\n").unwrap();
+        assert_eq!(c.ticker.speed_px(), 170.0);
+        assert_eq!(c.ticker.max_age(), 24);
+        assert_eq!(c.ticker.key, "F8");
+        assert_eq!(c.ticker.lead_leagues, ["college-football", "mens-college-basketball"]);
     }
 
     #[test]
