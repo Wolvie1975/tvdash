@@ -43,9 +43,9 @@ The spec was written with both repos open (tvdash `c2e94f4`, My-Newsfeed `main`)
 | R2 | Classic, PS5, Orbit and Float all mount the shared **`tv/player_hud.slint`** (10 tiles, `TvUi.focused-tile` 0–9: −10s, Play/Pause, +30s, Stop, Home, Subtitles, Audio, Sleep, Next ep, From start). Blades (`v3/`) has its own HUD but is off | `crates/app/ui/tv/player_hud.slint` |
 | R3 | The local server is a hand-written HTTP loop on `127.0.0.1:47800` in **`home_cmd.rs`** (`serve_pill`, `handle_conn`) with routes `/home`, `/sleep`, `/alerts`, `/quick`, `/weather`, each fed by a `tokio::sync::watch` channel, behind `request_allowed` | `crates/app/src/home_cmd.rs` |
 | R4 | The back pill (`extras/back-pill/`) polls through `worker.js` messages (`sleep?`, `alert?`, `quick?`, `weather?`), and `pill.js` draws everything in one **closed shadow root**. The Quick switch key comes from `/quick` (`qState.key`, default F9) | `extras/back-pill/*.js` |
-| R5 | MyNewsFeed headlines are **`dbo.Pages`** → **`dbo.Sources`** (`SourceId`) → **`dbo.SourceCategories`** (`SourceCategoryId`, nullable). The section is **`SourceCategories.NewsHub`**: `headlines`, `sports`, `entertainment` or `tech`. A source with **no category counts as `headlines`**. **Kansas City** is the headlines category **`CategoryName = 'Kansas City News'`** | My-Newsfeed `src/myNewspaper.Shared/Data/Models/{Page,Source,SourceCategory}.cs`, `FeedQuery.cs`, `Web/Components/SectionChoices.cs` |
+| R5 | MyNewsFeed headlines are **`dbo.Pages`** → **`dbo.Sources`** (`SourceId`) → **`dbo.SourceCategories`** (`SourceCategoryId`, nullable). The section is **`SourceCategories.NewsHub`**: `headlines`, `sports`, `entertainment` or `tech`. A source with **no category counts as `headlines`**. **Kansas City** is the headlines category **`Category_Name = 'Kansas City News'`** (the column is `Category_Name`; `CategoryName` is only the C# property mapped to it) | My-Newsfeed `src/myNewspaper.Shared/Data/Models/{Page,Source,SourceCategory}.cs`, `FeedQuery.cs`, `Web/Components/SectionChoices.cs` |
 | R6 | Page columns: `Id`, `Url`, `Title`, `Description`, `Published` (nullable), `ScrapedAt` (default `sysutcdatetime()`), `SourceId`, `ImageUrl`. Source columns: `Id`, `Url`, `Label`, `Enabled`, `SourceCategoryId` | same |
-| R7 | Your topics are **`dbo.ProfileTopics`** per profile: `ProfileId`, `Terms` (comma-separated alternatives, max 5), `ExceptTerms` (comma-separated), `Hub` (null = all sections). Profiles are **`dbo.Profiles`** (`Id`, `Name`, `Hidden`). MyNewsFeed matches terms as **whole words, case-insensitive** (`TopicQuery.Words`) | My-Newsfeed `Data/Models/Profiles.cs`, `Profiles/TopicQuery.cs` |
+| R7 | Your topics are **`dbo.MyDailyFeedProfileTopics`** per profile: `ProfileId`, `Terms` (comma-separated alternatives, max 5), `ExceptTerms` (comma-separated), `Hub` (null = all sections). Profiles are **`dbo.MyDailyFeedProfiles`** (`Id`, `Name`, `Hidden`). MyNewsFeed matches terms as **whole words, case-insensitive** (`TopicQuery.Words`) (table names from the `[Table(...)]` attributes, not the class names) | My-Newsfeed `Data/Models/Profiles.cs`, `Profiles/TopicQuery.cs` |
 | R8 | Scoreboard rows already carry `Status`, `StatusText`, `Period`, `DisplayClock`, `League`, `Sport`, team ids and scores, `LastObservedAtUtc` | `crates/events/src/scoreboard.rs` |
 | R9 | Follows and alerts code: `sports_follows.rs`, `sports_watch.rs`, `sports_alerts.rs`, `next_game.rs`, `bridge/alerts.rs`, `events/src/alerts.rs`, `SportsConfig.alerts`, `controller.rs` (`sports_tx`, `WatcherMsg::*`), `/alerts` in `home_cmd.rs`, the alert card in `pill.js`, "following" in the Sports `.slint` files | see Part B |
 | R10 | The Scoreboard's filter choices are built from follows: `fetch_scoreboard` reads `ResultFollows` and `ResultFollowTeams`, and `resolve_selection` turns them into the **Conferences** (`g:<name>`, `f:<id>`) and **Teams** (`f:<id>`) groups. `ConferenceGroup` and `FollowRow` exist for this | `crates/events/src/scoreboard.rs:145-193`, `:425` |
@@ -60,12 +60,12 @@ Answer each row, write the answer into this table, and commit it with the first 
 | # | Question | Where to look | Answer |
 |---|---|---|---|
 | F1 | *Answered while writing:* MyNewsFeed stores `Pages.Published` and `ScrapedAt` as **UTC** and converts to `America/Chicago` only for display (`FeedDates.cs`, `SiteTimeZoneId = "America/Chicago"`; `FeedQuery` filters with `startUtc`). Spot-check one row against its source site anyway | `sqlcmd` (§9) | UTC in the database, shown as CT |
-| F2 | Can the `mynewspaper_web` login `SELECT` from `Pages`, `Sources`, `SourceCategories`, `Profiles`, `ProfileTopics`? | `sqlcmd` (§9); My-Newsfeed `new development/sql-credentials/02-verify-app-logins.sql` | _pending_ |
+| F2 | Can the `mynewspaper_web` login `SELECT` from `Pages`, `Sources`, `SourceCategories`, `MyDailyFeedProfiles`, `MyDailyFeedProfileTopics`? | `sqlcmd` (§9); My-Newsfeed `new development/sql-credentials/02-verify-app-logins.sql` | **Yes** (2026-12-09, Jason ran §9: both queries returned rows, no permission errors; 2 topics in MyDailyFeedProfileTopics) |
 | F3 | Exact scoreboard column names for team abbreviation/name and scores, and the existing women's-basketball filter | `crates/events/src/scoreboard.rs` query near line 90 | *Answered while revising:* there's **no abbreviation column**. Use `AwayName`/`HomeName` through `team_initials` (`events/src/format.rs:128`), with `AwayScore`/`HomeScore` (strings, nullable). Also read `IsStale`, `LastObservedAtUtc`, `ScoreboardDate` for R11. Filter: `g.League <> 'womens-college-basketball'` (`scoreboard.rs:234`) |
 | F4 | HUD tile rects and key handling for tiles 0–9 (to add tile 10) | `rg -n "focused-tile\|hud" crates/app/src/tv_nav.rs` | _pending_ |
 | F5 | How the app knows Brave is open and which site (`last_service_name`, `open_site`), and where Brave closing is detected | `rg -n "fn open_site\|last_service\|browser.take\|BraveClosed" crates/app/src` | *Partly answered while revising:* `Controller::open_site` (`controller.rs:2895`) opens a site; Brave closes through `close_browser` (`:2937`, we closed it) or `on_browser_exited` (`:2947`, it exited). Both `self.browser.take()` and emit `AppEvent::Browser(None)`: reset `TickerSession` there and in `open_site`. Still to find: where the current site's name is kept for `/ticker`'s `site` |
 | F6 | Where each UI's Settings page lists its sections, how it draws a big focusable tile, a card and a capsule, how focus moves inside a section, and **whether any UI already has a checklist popup** to reuse for SKIP IN (§6) | `crates/app/ui/{tv,orbit,ps5,float}/settings.slint`, the Settings handling in `tv_nav.rs` | _pending_ |
-| F7 | *Answered while revising:* yes. Next Game is still on Home (R12). Jason's decision: **remove it** (Part B) | `rg -n "next_game\|next-game\|NextGame" crates/app` | Remove |
+| F7 | *Answered while revising:* yes. Next Game is still on Home (R12). Jason's decision: **remove it** (Part B) | `rg -n "next_game\|next-game\|NextGame" crates/app` | **Removed in commit 1.** It was already hidden for good in code; the Home slot it shared now belongs to Just added in every UI |
 | F8 | The exact Slint property for each Plex overlay in §3 (HUD = `TvUi.hud-open`; find Up Next, Skip intro, sleep warning, weather takeover) | `crates/app/ui/state.slint`, `crates/app/ui/orbit/shell.slint` | _pending_ |
 
 ## Ground rules
@@ -187,7 +187,7 @@ impl FinalClock {
 SELECT TOP (400) p.Id, p.Title, p.Description, p.Url,
        COALESCE(p.Published, p.ScrapedAt) AS At,
        s.Label, s.Url AS SourceUrl,
-       c.CategoryName,
+       c.Category_Name AS CategoryName,   -- the column is Category_Name (R5)
        COALESCE(c.NewsHub, 'headlines') AS Hub
 FROM dbo.Pages p
 JOIN dbo.Sources s ON s.Id = p.SourceId
@@ -210,7 +210,7 @@ Sort into sections in Rust:
 
 ```sql
 SELECT t.Terms, t.ExceptTerms, t.Hub
-FROM dbo.ProfileTopics t JOIN dbo.Profiles p ON p.Id = t.ProfileId
+FROM dbo.MyDailyFeedProfileTopics t JOIN dbo.MyDailyFeedProfiles p ON p.Id = t.ProfileId
 WHERE p.Name = @P1
 ```
 
@@ -446,6 +446,15 @@ Jason's decision (2026-12-09): follows never really worked, and with the ticker 
 | Diagnostics | The **Alerts** line is fed by `AppEvent::SportsAlertsStatus` (`bridge/mod.rs:986`), which goes with the alerts code. Add a new `AppEvent::SportsDataStatus` (SQL connection health), shown as **Sports data**, sent by both the Scoreboard fetch and the ticker's fetch |
 | Docs | Mark `tvdash-sports-alerts.md` and `tvdash-follows-replace-star.md` (wherever kept) as superseded by this spec |
 
+**As built (commit 1), where it differs from the table above:**
+
+- **`league_display_name`** was dropped, not moved. Nothing else used it; the ticker gets its own short chip names in commit 2 (§4.3).
+- **`team_badge_color`** went with the watcher. The Scoreboard never used it.
+- **Diagnostics:** no new `SportsDataStatus` event. The alerts code never fed the Diagnostics line. The **Sports (SQL Server)** row comes from the generic `Service::Events` health, which the Scoreboard and Sports pages already report (`controller.rs`). The ticker's fetch reports the same way in commit 2.
+- **Settings › Sports** keeps one row in every UI: **Sports tab** (shown/hidden, `[sports] show_tab`). In Classic it's tile 7 and now has its own remote focus rect; before, it fell through to the Display tab's rects. The `SportsAlertsSettings` global is now `SportsSettings`.
+- **Blades (v3) Home:** the apps rail takes the game card's old space (y 308, h 488). Focus slot 5 stays off screen so the indices after it keep their numbers.
+- **Back pill:** the sports card's base styles (`.salert`) stay, because the weather card uses them. Only the sports-only rules went.
+
 Afterwards these must print nothing (apart from this spec and the changelog):
 
 ```bash
@@ -473,11 +482,11 @@ Tests for Jason after commits 1–3 (`GEMINI.md` order): `cargo test -j 2 -p tvd
 ```bash
 # Login and permissions (F2)
 sqlcmd -S 192.168.1.100,1433 -U mynewspaper_web -d WebScraper -C -Q "
-SELECT TOP 5 p.Title, COALESCE(c.NewsHub,'headlines') AS Hub, c.CategoryName, p.Published, p.ScrapedAt
+SELECT TOP 5 p.Title, COALESCE(c.NewsHub,'headlines') AS Hub, c.Category_Name, p.Published, p.ScrapedAt
 FROM dbo.Pages p JOIN dbo.Sources s ON s.Id = p.SourceId
 LEFT JOIN dbo.SourceCategories c ON c.Id = s.SourceCategoryId
 ORDER BY COALESCE(p.Published, p.ScrapedAt) DESC;
-SELECT p.Name, t.Terms, t.ExceptTerms, t.Hub FROM dbo.ProfileTopics t JOIN dbo.Profiles p ON p.Id = t.ProfileId;"
+SELECT p.Name, t.Terms, t.ExceptTerms, t.Hub FROM dbo.MyDailyFeedProfileTopics t JOIN dbo.MyDailyFeedProfiles p ON p.Id = t.ProfileId;"
 
 # Live and final games right now
 sqlcmd -S 192.168.1.100,1433 -U mynewspaper_web -d WebScraper -C -Q "

@@ -1,4 +1,4 @@
-import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Server, SiteEditor, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Server, SiteEditor, SportsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
@@ -329,18 +329,8 @@ export component PsSettings inherits Rectangle {
             spacing: 12px * TvUi.u;
             Rectangle {
                 height: 72px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;
-                Text { x: 24px * TvUi.u; text: "Final score alerts"; font-family: PsTheme.font; font-size: 22px * TvUi.u; font-weight: 600; color: PsTheme.text; vertical-alignment: center; }
-                PsToggle { x: parent.width - 84px * TvUi.u; y: 19px * TvUi.u; checked: SportsAlertsSettings.final-on; toggled => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); } }
-            }
-            Rectangle {
-                height: 72px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;
                 Text { x: 24px * TvUi.u; text: "Show Sports tab"; font-family: PsTheme.font; font-size: 22px * TvUi.u; font-weight: 600; color: PsTheme.text; vertical-alignment: center; }
-                PsToggle { x: parent.width - 84px * TvUi.u; y: 19px * TvUi.u; checked: SportsAlertsSettings.tab-visible; toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); } }
-            }
-            Text { text: "Followed teams (" + SportsAlertsSettings.followed-teams.length + ")"; font-family: PsTheme.font; font-size: 20px * TvUi.u; font-weight: 600; color: PsTheme.sub; }
-            for t in SportsAlertsSettings.followed-teams: Rectangle {
-                height: 60px * TvUi.u; border-radius: 14px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;
-                Text { x: 24px * TvUi.u; text: t.name + " · " + t.league-label; font-family: PsTheme.font; font-size: 18px * TvUi.u; color: PsTheme.text; vertical-alignment: center; }
+                PsToggle { x: parent.width - 84px * TvUi.u; y: 19px * TvUi.u; checked: SportsSettings.tab-visible; toggled => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); } }
             }
         }
 

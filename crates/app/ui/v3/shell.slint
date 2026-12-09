@@ -1,7 +1,7 @@
 // Blades UI (v3) shell. Design units: 1920 x 1080, scaled via TvUi.u.
 
 import { Icon } from "../icons.slint";
-import { Dash, Library, Nav, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Dash, Library, Nav, SportsSettings, TvUi } from "../state.slint";
 import { SleepChip } from "../shared/sleep.slint";
 import { V3Theme } from "theme.slint";
 import { BladeStrip } from "blades.slint";
@@ -40,7 +40,7 @@ export component V3Shell inherits Rectangle {
     property <int> parent-tab: (TvUi.screen == "show" || TvUi.screen == "movie") ? TvUi.active-tab : TvUi.screen == "collection" ? 3 : 0;
     property <int> eff-active: root.is-subpage ? root.parent-tab : TvUi.active-tab;
     // Sports tab turned off: blades after it move left one slot and the panel takes its width.
-    property <bool> sports-hidden: !SportsAlertsSettings.tab-visible;
+    property <bool> sports-hidden: !SportsSettings.tab-visible;
     property <int> active-pos: root.eff-active - ((root.sports-hidden && root.eff-active > 4) ? 1 : 0);
     property <int> left-count: root.is-subpage ? (root.active-pos + 1) : root.active-pos;
     property <length> panel-x: (24px + root.left-count * 68px) * TvUi.u;

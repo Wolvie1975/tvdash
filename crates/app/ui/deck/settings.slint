@@ -1,4 +1,4 @@
-import { Accounts, ClockFace, Dash, DeckUi, Display, InfoState, Server, SleepState, SportsAlertsSettings } from "../state.slint";
+import { Accounts, ClockFace, Dash, DeckUi, Display, InfoState, Server, SleepState } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { DeckTheme } from "theme.slint";
 import { DeckInsertCard, DeckPaperSegment, DeckPaperSwitch, DeckRaisedButton } from "components.slint";
@@ -274,28 +274,6 @@ export component DeckSettings inherits Rectangle {
                             height: parent.height;
                             Text { horizontal-stretch: 1; text: "Preview Ignition intro"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
                             Text { text: "Preview ›"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; font-weight: 700; color: DeckTheme.paper-accent; vertical-alignment: center; }
-                        }
-                    }
-                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
-
-                    HorizontalLayout {
-                        height: 46px * DeckUi.u;
-                        Text { horizontal-stretch: 1; text: "Sports · Starting soon"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
-                        DeckPaperSwitch {
-                            y: 9px * DeckUi.u;
-                            checked: SportsAlertsSettings.soon-minutes > 0;
-                            toggled => { SportsAlertsSettings.set-soon-minutes(SportsAlertsSettings.soon-minutes > 0 ? 0 : 15); }
-                        }
-                    }
-                    Rectangle { height: 1px; background: DeckTheme.paper-line; }
-
-                    HorizontalLayout {
-                        height: 46px * DeckUi.u;
-                        Text { horizontal-stretch: 1; text: "Sports · Final score alerts"; font-family: DeckTheme.mono; font-size: 14px * DeckUi.u; color: DeckTheme.ink; vertical-alignment: center; }
-                        DeckPaperSwitch {
-                            y: 9px * DeckUi.u;
-                            checked: SportsAlertsSettings.final-on;
-                            toggled => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); }
                         }
                     }
                 }

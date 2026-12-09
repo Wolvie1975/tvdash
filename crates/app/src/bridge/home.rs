@@ -615,33 +615,6 @@ pub fn up_next_item_by_key(key: &str) -> Option<MediaItem> {
     super::STATE.with_borrow(|s| s.up_next_items.iter().find(|i| i.id == key).cloned())
 }
 
-fn parse_hex_color(hex: &str) -> slint::Color {
-    let s = hex.trim_start_matches('#');
-    if s.len() == 6
-        && let Ok(v) = u32::from_str_radix(s, 16)
-    {
-        return slint::Color::from_rgb_u8(((v >> 16) & 0xFF) as u8, ((v >> 8) & 0xFF) as u8, (v & 0xFF) as u8);
-    }
-    slint::Color::from_rgb_u8(0x28, 0x30, 0x3D)
-}
-
-pub(super) fn on_next_game(
-    s: &mut UiState,
-    laptop: &LaptopWindow,
-    dto: Option<tvdash_core::events::NextGameDto>,
-) {
-    s.next_game = dto;
-    refresh_next_game(s, laptop);
-}
-
-pub(super) fn refresh_next_game(_s: &UiState, laptop: &LaptopWindow) {
-    // Next Game is no longer shown on Home (§B6.4); Just Added fills the slot.
-    laptop.global::<crate::HomeState>().set_next_game(crate::NextGame {
-        visible: false,
-        ..Default::default()
-    });
-}
-
 fn hero_art_and_hue(s: &mut UiState, item: &MediaItem) -> (Option<Image>, Hue) {
     let key = (item.source, item.id.clone());
     let art = s.backdrops.get(&key).or_else(|| s.posters.get(&key));

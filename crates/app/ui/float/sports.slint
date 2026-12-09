@@ -153,7 +153,6 @@ export component FloatSports inherits Rectangle {
 
                 Text {
                     text: Scoreboard.groups[0].cards[0].league
-                        + (Scoreboard.groups[0].cards[0].following ? " · ★ Following" : "")
                         + (Scoreboard.groups[0].cards[0].meta != "" ? " · " + Scoreboard.groups[0].cards[0].meta : "");
                     font-family: FloatTheme.font;
                     font-size: 15px * TvUi.u;
@@ -330,7 +329,7 @@ export component FloatSports inherits Rectangle {
                             spacing: 2px * TvUi.u;
 
                             Text {
-                                text: row.status + (row.is-following ? " · ★ Following" : "");
+                                text: row.status;
                                 font-family: FloatTheme.font;
                                 font-size: 17px * TvUi.u;
                                 font-weight: 700;

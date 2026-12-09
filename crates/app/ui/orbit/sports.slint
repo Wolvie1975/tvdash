@@ -190,8 +190,7 @@ export component OrbitSports inherits Rectangle {
                 Text {
                     text: (Scoreboard.rows[safe-row].is-live ? "● LIVE · " : "")
                         + Scoreboard.rows[safe-row].league-label
-                        + " · " + Scoreboard.rows[safe-row].status
-                        + (Scoreboard.rows[safe-row].is-following ? " · ★ FOLLOWING" : "");
+                        + " · " + Scoreboard.rows[safe-row].status;
                     font-family: OrbitTheme.font;
                     font-size: 16px * TvUi.u;
                     font-weight: 600;
@@ -333,7 +332,7 @@ export component OrbitSports inherits Rectangle {
                                 overflow: elide;
                             }
                             Text {
-                                text: row.league-label + " · " + row.status + (row.is-following ? " · ★ Following" : "");
+                                text: row.league-label + " · " + row.status;
                                 font-family: OrbitTheme.font;
                                 font-size: 15px * TvUi.u;
                                 color: row.is-live ? OrbitTheme.live : OrbitTheme.sub;

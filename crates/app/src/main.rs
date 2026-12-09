@@ -27,7 +27,6 @@ mod intro;
 mod layout;
 mod intro_math;
 mod movie;
-mod next_game;
 mod orbit;
 mod portal;
 mod ps5;
@@ -36,9 +35,6 @@ mod scoreboard_view;
 mod setup;
 mod shell_tv;
 mod sleep;
-mod sports_alerts;
-mod sports_follows;
-mod sports_watch;
 mod tint;
 mod tv_nav;
 mod up_next;
@@ -67,9 +63,7 @@ Options:
   --home            Tell the running tvdash to go Home (stops what's on the TV);
                     bind it to a GNOME keyboard shortcut
   --sleep [ARG]     Control the sleep timer: MINUTES (1-480), end, now, off, or status (default)
-  --alert-test KIND Show a sample sports alert card: soon or final
   --weather-test K  Inject a weather alert: takeover, card, advisory, or clear
-  --alerts [status] Print followed teams, starred count, and last poll status
   --email-test      Send one test email with the [email] settings in config.toml, and exit
   --check-keyring   Test GNOME Keyring read/write, list which secrets are set, and exit
   --set-secret KEY  Read a value from stdin and store it in the keyring, e.g.
@@ -86,9 +80,7 @@ struct Args {
     setup: bool,
     home: bool,
     sleep: Option<String>,
-    alert_test: Option<String>,
     weather_test: Option<String>,
-    alerts_status: bool,
     layout: Option<tvdash_core::config::Layout>,
     check_keyring: bool,
     email_test: bool,
@@ -116,30 +108,12 @@ fn parse_args() -> anyhow::Result<Args> {
                 };
                 args.sleep = Some(next);
             }
-            "--alert-test" => {
-                let kind = argv.next().unwrap_or_else(|| "soon".into());
-                if !matches!(kind.as_str(), "soon" | "final") {
-                    bail!("--alert-test takes soon or final\n\n{USAGE}");
-                }
-                args.alert_test = Some(kind);
-            }
             "--weather-test" => {
                 let kind = argv.next().unwrap_or_else(|| "takeover".into());
                 if !matches!(kind.as_str(), "takeover" | "card" | "advisory" | "clear") {
                     bail!("--weather-test takes takeover, card, advisory, or clear\n\n{USAGE}");
                 }
                 args.weather_test = Some(kind);
-            }
-            "--alerts" => {
-                if let Some(v) = argv.peek()
-                    && !v.starts_with('-')
-                {
-                    let sub = argv.next().unwrap();
-                    if sub != "status" {
-                        bail!("--alerts takes status\n\n{USAGE}");
-                    }
-                }
-                args.alerts_status = true;
             }
             "--layout" => {
                 let v = argv.next().unwrap_or_default();
@@ -293,23 +267,6 @@ fn main() -> anyhow::Result<()> {
             Err(e) => Err(e).context("talking to the running tvdash"),
         };
     }
-    if args.alerts_status {
-        return match instance::send_reply(&socket, instance::Message::AlertsStatus) {
-            Ok(Some(reply)) => {
-                println!("{reply}");
-                Ok(())
-            }
-            Ok(None) => bail!("tvdash isn't running"),
-            Err(e) => Err(e).context("talking to the running tvdash"),
-        };
-    }
-    if let Some(kind) = args.alert_test {
-        return match instance::send(&socket, instance::Message::AlertTest(kind)) {
-            Ok(true) => Ok(()),
-            Ok(false) => bail!("tvdash isn't running"),
-            Err(e) => Err(e).context("talking to the running tvdash"),
-        };
-    }
     if let Some(kind) = args.weather_test {
         return match instance::send(&socket, instance::Message::WeatherTest(kind)) {
             Ok(true) => Ok(()),
@@ -435,15 +392,7 @@ fn main() -> anyhow::Result<()> {
 
     // Background → UI events.
     let (event_tx, event_rx) = mpsc::unbounded_channel::<AppEvent>();
-    let (alert_http_tx, alert_http_rx) = tokio::sync::watch::channel(None);
-    let (alert_status_tx, alert_status_rx) = tokio::sync::watch::channel("Alerts: starting…".to_string());
-    runtime.spawn(bridge::forward(
-        event_rx,
-        laptop.as_weak(),
-        tv.as_weak(),
-        alert_http_tx,
-        alert_status_tx,
-    ));
+    runtime.spawn(bridge::forward(event_rx, laptop.as_weak(), tv.as_weak()));
     runtime.spawn(portal::watch_color_scheme(event_tx.clone()));
 
     // Header widgets (weather).
@@ -560,11 +509,6 @@ fn main() -> anyhow::Result<()> {
                     _ => Some(format!("error: invalid sleep argument {other:?} (use 1-480, end, now, off, status)")),
                 },
             },
-            instance::Message::AlertTest(kind) => {
-                let _ = tx.send(Command::SportsAlertTest(kind));
-                None
-            }
-            instance::Message::AlertsStatus => Some(alert_status_rx.borrow().clone()),
             instance::Message::WeatherTest(kind) => {
                 let weak = weak.clone();
                 let _ = slint::invoke_from_event_loop(move || {
@@ -586,7 +530,6 @@ fn main() -> anyhow::Result<()> {
             cmd_tx.clone(),
             laptop.as_weak(),
             sleep_http_rx,
-            alert_http_rx,
             quick_http_rx,
             weather_http_rx,
         );

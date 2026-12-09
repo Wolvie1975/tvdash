@@ -2,7 +2,7 @@
 
 import { Theme, UiTheme } from "../theme.slint";
 import { Icon } from "../icons.slint";
-import { Dash, GameState, HomeState, InfoState, SleepState, TvUi } from "../state.slint";
+import { Dash, HomeState, InfoState, SleepState, TvUi } from "../state.slint";
 import { IconTile, Tile, ValueTile } from "tile.slint";
 import { IntroRise } from "../shared/intro.slint";
 
@@ -516,122 +516,8 @@ export component TvHome inherits Rectangle {
             }
         }
 
-        // 5: Next Game card (under Apps grid, x: 1338, y: 682, 486 x 290)
-        if HomeState.next-game.visible: Tile {
-            x: 1338px * TvUi.u;
-            y: 682px * TvUi.u;
-            base-width: 486px * TvUi.u;
-            base-height: 290px * TvUi.u;
-            fill: Theme.surface;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 5;
-            activated => { HomeState.open-game(HomeState.next-game.event-id, HomeState.next-game.date); }
-            hovered => { TvUi.tile-hovered(5); }
-
-            VerticalLayout {
-                padding: 18px * TvUi.u;
-                spacing: 12px * TvUi.u;
-
-                HorizontalLayout {
-                    alignment: space-between;
-
-                    Text {
-                        text: "NEXT GAME · " + HomeState.next-game.league;
-                        font-size: 14px * TvUi.u;
-                        font-weight: 700;
-                        letter-spacing: 1.5px;
-                        color: Theme.text-secondary;
-                        vertical-alignment: center;
-                    }
-
-                    Text {
-                        text: HomeState.next-game.state-text;
-                        font-size: 15px * TvUi.u;
-                        font-weight: 700;
-                        color: HomeState.next-game.state == GameState.live
-                            ? #E8000D
-                            : HomeState.next-game.state == GameState.upcoming
-                                ? Theme.accent
-                                : Theme.text-secondary;
-                        vertical-alignment: center;
-                    }
-                }
-
-                for side in [HomeState.next-game.away, HomeState.next-game.home]: HorizontalLayout {
-                    spacing: 10px * TvUi.u;
-                    height: 38px * TvUi.u;
-
-                    Text {
-                        width: 34px * TvUi.u;
-                        text: side.rank;
-                        font-size: 15px * TvUi.u;
-                        font-weight: 700;
-                        color: Theme.text-secondary;
-                        vertical-alignment: center;
-                    }
-
-                    Rectangle {
-                        width: 32px * TvUi.u;
-                        height: 32px * TvUi.u;
-                        border-radius: 8px * TvUi.u;
-                        background: side.has-logo ? Theme.surface-raised : side.color;
-                        y: (parent.height - self.height) / 2;
-
-                        if side.has-logo: Image {
-                            x: 3px * TvUi.u;
-                            y: 3px * TvUi.u;
-                            width: parent.width - 6px * TvUi.u;
-                            height: parent.height - 6px * TvUi.u;
-                            source: side.logo;
-                            image-fit: contain;
-                        }
-
-                        if !side.has-logo: Text {
-                            text: side.init;
-                            font-size: 12px * TvUi.u;
-                            font-weight: 700;
-                            color: #FFFFFF;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    Text {
-                        horizontal-stretch: 1;
-                        text: side.name;
-                        font-size: 20px * TvUi.u;
-                        font-weight: side.lead ? 700 : 500;
-                        color: side.lead ? Theme.text-primary : Theme.text-secondary;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-
-                    if side.score != "": Text {
-                        text: side.score;
-                        font-size: 26px * TvUi.u;
-                        font-weight: side.lead ? 700 : 500;
-                        color: side.lead ? Theme.text-primary : Theme.text-secondary;
-                        vertical-alignment: center;
-                    }
-                }
-
-                Rectangle { vertical-stretch: 1; }
-
-                if HomeState.next-game.meta != "": Rectangle {
-                    height: 1px;
-                    background: Theme.border;
-                }
-
-                if HomeState.next-game.meta != "": Text {
-                    text: HomeState.next-game.meta;
-                    font-size: 15px * TvUi.u;
-                    color: Theme.text-secondary;
-                    overflow: elide;
-                }
-            }
-        }
-
-        // 5 (fallback): Just Added card (latest episode or movie added)
-        if !HomeState.next-game.visible && HomeState.just-added.visible: Tile {
+        // 5: Just Added card (latest episode or movie added), under the Apps grid
+        if HomeState.just-added.visible: Tile {
             x: 1338px * TvUi.u;
             y: 682px * TvUi.u;
             base-width: 486px * TvUi.u;

@@ -1,6 +1,6 @@
 //! Read-only SQL Server client and formatter for Sports → Scoreboard.
 
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::HashSet;
 
 use chrono::{Datelike, Days, Duration, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use chrono_tz::America::Chicago;
@@ -28,22 +28,10 @@ struct CoverageRow {
 }
 
 #[derive(Debug, Clone)]
-struct FollowRow {
-    id: i32,
-    kind: String, // "league" | "conference" | "team"
-    sport: String,
-    league: String,
-    team_id: Option<String>,
-    name: String,
-}
-
-#[derive(Debug, Clone)]
 enum Selection {
     All,
     Top25,
     Competition { sport: String, league: String },
-    Follow(FollowRow),
-    ConferenceGroup { name: String, follows: Vec<FollowRow> },
 }
 
 #[derive(Debug, Clone)]
@@ -123,7 +111,7 @@ pub async fn fetch_scoreboard(
         String::new()
     };
 
-    // 1. Lookups: coverage, follows, conference members
+    // 1. Lookup: coverage
     let cov_rows = client
         .query(
             "SELECT Sport, League, LastSuccessAt, Availability FROM dbo.SportsScoreboardCoverage WHERE League <> 'womens-college-basketball'",
@@ -142,55 +130,7 @@ pub async fn fetch_scoreboard(
         })
         .collect();
 
-    let follow_rows = client
-        .query(
-            r#"
-SELECT f.ID, f.Kind, f.Sport, f.League, f.TeamId, f.Name
-FROM dbo.ResultFollows f
-WHERE f.Enabled = 1 AND f.League <> 'womens-college-basketball'
-  AND EXISTS (SELECT 1 FROM dbo.SportsScoreboardCoverage c
-              WHERE c.Sport = f.Sport AND c.League = f.League AND c.League <> 'womens-college-basketball')
-ORDER BY CASE f.Kind WHEN 'league' THEN 0 WHEN 'conference' THEN 1 ELSE 2 END, f.Name, f.League
-"#,
-            &[],
-        )
-        .await?
-        .into_first_result()
-        .await?;
-    let follows: Vec<FollowRow> = follow_rows
-        .into_iter()
-        .map(|r| FollowRow {
-            id: r.get::<i32, _>(0).unwrap_or_default(),
-            kind: r.get::<&str, _>(1).unwrap_or_default().to_string(),
-            sport: r.get::<&str, _>(2).unwrap_or_default().to_string(),
-            league: r.get::<&str, _>(3).unwrap_or_default().to_string(),
-            team_id: r.get::<&str, _>(4).map(str::to_string),
-            name: r.get::<&str, _>(5).unwrap_or_default().to_string(),
-        })
-        .collect();
-
-    let member_rows = client
-        .query(
-            r#"
-SELECT t.FollowId, t.TeamId
-FROM dbo.ResultFollowTeams t
-JOIN dbo.ResultFollows f ON f.ID = t.FollowId
-WHERE f.Enabled = 1 AND f.League <> 'womens-college-basketball'
-"#,
-            &[],
-        )
-        .await?
-        .into_first_result()
-        .await?;
-    let mut conf_members: HashMap<i32, HashSet<String>> = HashMap::new();
-    for r in member_rows {
-        let fid = r.get::<i32, _>(0).unwrap_or_default();
-        if let Some(tid) = r.get::<&str, _>(1) {
-            conf_members.entry(fid).or_default().insert(tid.to_string());
-        }
-    }
-
-    let (choices, resolved_show, selection) = resolve_selection(show_str, &coverage, &follows);
+    let (choices, resolved_show, selection) = resolve_selection(show_str, &coverage);
 
     // 2. Day window in UTC (Central midnight -> next Central midnight)
     let next_d = day.checked_add_days(Days::new(1)).unwrap_or(day);
@@ -213,13 +153,7 @@ WHERE f.Enabled = 1 AND f.League <> 'womens-college-basketball'
             p_league = league.clone();
             has_comp_params = true;
         }
-        Selection::Follow(f) => {
-            where_extra.push_str(" AND g.Sport = @P5 AND g.League = @P6");
-            p_sport = f.sport.clone();
-            p_league = f.league.clone();
-            has_comp_params = true;
-        }
-        Selection::All | Selection::ConferenceGroup { .. } => {}
+        Selection::All => {}
     }
     if final_only {
         where_extra.push_str(" AND g.Status = 'final' AND g.Completed = 1");
@@ -252,8 +186,7 @@ WHERE (   (g.ScoreboardDate = @P1 AND (g.TimeTbd = 1 OR (g.StartsAtUtc >= @P3 AN
 
     let mut raw_games: Vec<RawScoreboardGame> = rows.into_iter().map(map_raw_game).collect();
 
-    // 3. Follow filter, deduplicate, sort
-    raw_games.retain(|g| matches_selection(g, &selection, &conf_members));
+    // 3. Deduplicate, sort
     let mut seen_keys = HashSet::new();
     raw_games.retain(|g| {
         let key = format!("{}|{}|{}|{}", g.provider, g.sport, g.league, g.event_id);
@@ -396,36 +329,9 @@ pub fn competition_label(sport: &str, league: &str) -> String {
     }
 }
 
-fn short_league_name(sport: &str, league: &str) -> String {
-    match (sport, league) {
-        ("football", "nfl") => "NFL".into(),
-        ("football", "college-football") => "Football".into(),
-        ("baseball", "mlb") => "MLB".into(),
-        ("basketball", "nba") => "NBA".into(),
-        ("basketball", "wnba") => "WNBA".into(),
-        ("basketball", "mens-college-basketball") => "Men's Basketball".into(),
-        ("volleyball", "womens-college-volleyball") => "Volleyball".into(),
-        ("hockey", "nhl") => "NHL".into(),
-        ("soccer", "usa.ncaa.w.1") => "Women's Soccer".into(),
-        ("soccer", "usa.1") => "MLS".into(),
-        ("soccer", "usa.nwsl") => "NWSL".into(),
-        ("soccer", "eng.1") => "Premier League".into(),
-        _ => league.into(),
-    }
-}
-
-fn follow_label(f: &FollowRow) -> String {
-    if f.kind == "league" {
-        f.name.clone()
-    } else {
-        format!("{} · {}", f.name, short_league_name(&f.sport, &f.league))
-    }
-}
-
 fn resolve_selection(
     show: &str,
     coverage: &[CoverageRow],
-    follows: &[FollowRow],
 ) -> (Vec<ScoreboardChoice>, String, Selection) {
     let mut choices = vec![
         ScoreboardChoice { value: String::new(), label: "All sports".into(), group: String::new() },
@@ -447,37 +353,6 @@ fn resolve_selection(
         });
     }
 
-    // Conferences
-    let mut conf_by_name: BTreeMap<String, Vec<FollowRow>> = BTreeMap::new();
-    for f in follows.iter().filter(|f| f.kind == "conference") {
-        conf_by_name.entry(f.name.clone()).or_default().push(f.clone());
-    }
-    for (name, group) in &conf_by_name {
-        if group.len() >= 2 {
-            choices.push(ScoreboardChoice {
-                value: format!("g:{name}"),
-                label: format!("{name} · All sports"),
-                group: "Conferences".into(),
-            });
-        }
-        for f in group {
-            choices.push(ScoreboardChoice {
-                value: format!("f:{}", f.id),
-                label: follow_label(f),
-                group: "Conferences".into(),
-            });
-        }
-    }
-
-    // Teams
-    for f in follows.iter().filter(|f| f.kind == "team") {
-        choices.push(ScoreboardChoice {
-            value: format!("f:{}", f.id),
-            label: follow_label(f),
-            group: "Teams".into(),
-        });
-    }
-
     let trimmed = show.trim();
     if trimmed.eq_ignore_ascii_case("top25") {
         return (choices, "top25".into(), Selection::Top25);
@@ -493,75 +368,9 @@ fn resolve_selection(
             }
         }
     }
-    if let Some(id_str) = trimmed.strip_prefix("f:") {
-        if let Ok(fid) = id_str.parse::<i32>() {
-            if let Some(f) = follows.iter().find(|f| f.id == fid) {
-                if f.kind == "league" {
-                    let c_val = format!("c:{}|{}", f.sport, f.league);
-                    return (
-                        choices,
-                        c_val,
-                        Selection::Competition { sport: f.sport.clone(), league: f.league.clone() },
-                    );
-                }
-                return (choices, format!("f:{fid}"), Selection::Follow(f.clone()));
-            }
-        }
-    }
-    if let Some(gname) = trimmed.strip_prefix("g:") {
-        let matching: Vec<FollowRow> = follows
-            .iter()
-            .filter(|f| f.kind == "conference" && f.name.eq_ignore_ascii_case(gname))
-            .cloned()
-            .collect();
-        if !matching.is_empty() {
-            let canonical = matching[0].name.clone();
-            return (
-                choices,
-                format!("g:{canonical}"),
-                Selection::ConferenceGroup { name: canonical, follows: matching },
-            );
-        }
-    }
-
+    // Anything else (including the old "f:" follow and "g:" conference values
+    // saved before 1.12) falls back to All sports.
     (choices, String::new(), Selection::All)
-}
-
-fn matches_follow(g: &RawScoreboardGame, f: &FollowRow, conf_members: &HashMap<i32, HashSet<String>>) -> bool {
-    if !g.provider.eq_ignore_ascii_case("espn") || g.sport != f.sport || g.league != f.league {
-        return false;
-    }
-    match f.kind.as_str() {
-        "league" => true,
-        "team" => {
-            let Some(tid) = f.team_id.as_deref().filter(|s| !s.is_empty()) else {
-                return false;
-            };
-            g.home_team_id.as_deref() == Some(tid) || g.away_team_id.as_deref() == Some(tid)
-        }
-        "conference" => {
-            let Some(members) = conf_members.get(&f.id) else {
-                return false;
-            };
-            g.home_team_id.as_deref().is_some_and(|id| members.contains(id))
-                || g.away_team_id.as_deref().is_some_and(|id| members.contains(id))
-        }
-        _ => false,
-    }
-}
-
-fn matches_selection(
-    g: &RawScoreboardGame,
-    sel: &Selection,
-    conf_members: &HashMap<i32, HashSet<String>>,
-) -> bool {
-    match sel {
-        Selection::Follow(f) => matches_follow(g, f, conf_members),
-        Selection::ConferenceGroup { follows, .. } => {
-            follows.iter().any(|f| matches_follow(g, f, conf_members))
-        }
-        _ => true,
-    }
 }
 
 fn compute_coverage_warning(coverage: &[CoverageRow], sel: &Selection) -> String {
@@ -569,13 +378,6 @@ fn compute_coverage_warning(coverage: &[CoverageRow], sel: &Selection) -> String
         Selection::Competition { sport, league } => {
             coverage.iter().filter(|c| &c.sport == sport && &c.league == league).collect()
         }
-        Selection::Follow(f) => {
-            coverage.iter().filter(|c| c.sport == f.sport && c.league == f.league).collect()
-        }
-        Selection::ConferenceGroup { follows, .. } => coverage
-            .iter()
-            .filter(|c| follows.iter().any(|f| c.sport == f.sport && c.league == f.league))
-            .collect(),
         _ => coverage.iter().collect(),
     };
     let degraded = relevant.iter().any(|c| {
@@ -918,24 +720,29 @@ mod tests {
         );
     }
 
-    #[test]
-    fn selection_resolves_league_follow_to_competition() {
-        let cov = vec![CoverageRow {
+    fn nhl_coverage() -> Vec<CoverageRow> {
+        vec![CoverageRow {
             sport: "hockey".into(),
             league: "nhl".into(),
             last_success_at: None,
             availability: "available".into(),
-        }];
-        let follows = vec![FollowRow {
-            id: 5,
-            kind: "league".into(),
-            sport: "hockey".into(),
-            league: "nhl".into(),
-            team_id: None,
-            name: "NHL".into(),
-        }];
-        let (_, resolved, sel) = resolve_selection("f:5", &cov, &follows);
+        }]
+    }
+
+    #[test]
+    fn selection_resolves_competition() {
+        let (_, resolved, sel) = resolve_selection("c:hockey|nhl", &nhl_coverage());
         assert_eq!(resolved, "c:hockey|nhl");
         assert!(matches!(sel, Selection::Competition { .. }));
+    }
+
+    #[test]
+    fn old_follow_and_conference_values_fall_back_to_all_sports() {
+        for old in ["f:5", "g:SEC"] {
+            let (choices, resolved, sel) = resolve_selection(old, &nhl_coverage());
+            assert_eq!(resolved, "", "{old}");
+            assert!(matches!(sel, Selection::All), "{old}");
+            assert!(choices.iter().all(|c| c.group != "Conferences" && c.group != "Teams"));
+        }
     }
 }

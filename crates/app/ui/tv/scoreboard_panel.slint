@@ -85,9 +85,8 @@ component TvScoreCardRow inherits Rectangle {
     in property <ScoreCard> card;
     in property <bool> is-postponed: false;
 
-    property <bool> star-foc: !TvUi.bar-focused && root.card.star-focus-id >= 0 && TvUi.focused-tile == root.card.star-focus-id;
     property <bool> game-foc: !TvUi.bar-focused && root.card.game-focus-id >= 0 && TvUi.focused-tile == root.card.game-focus-id;
-    property <bool> card-foc: root.star-foc || root.game-foc;
+    property <bool> card-foc: root.game-foc;
 
     border-radius: 6px;
     background: Theme.surface;
@@ -192,47 +191,11 @@ component TvScoreCardRow inherits Rectangle {
             }
         }
 
-        // Right (112px): Star + Game ↗ stacked
+        // Right (112px): Game ↗
         VerticalLayout {
             width: 112px * TvUi.u;
             alignment: center;
             spacing: 8px * TvUi.u;
-
-            if root.card.following: Rectangle {
-                height: 42px * TvUi.u;
-                border-radius: 6px;
-                background: Theme.accent.with-alpha(0.18);
-                Text {
-                    text: "★ Following";
-                    font-size: 15px * TvUi.u;
-                    font-weight: 700;
-                    color: Theme.accent;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
-
-            if !root.card.following && root.card.event-id != "": Rectangle {
-                height: 42px * TvUi.u;
-                border-radius: 6px;
-                background: root.card.starred ? Theme.accent : (c-st-ta.has-hover ? Theme.surface-raised : Theme.bg);
-                border-width: root.star-foc ? 3px : 1px;
-                border-color: root.star-foc ? Theme.accent : (root.card.starred ? Theme.accent : Theme.border);
-
-                Text {
-                    text: root.card.starred ? "★ Starred" : "☆ Star";
-                    font-size: 15px * TvUi.u;
-                    font-weight: 700;
-                    color: root.card.starred ? #FFFFFF : Theme.text-primary;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-
-                c-st-ta := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { Scoreboard.toggle-star(root.card.event-id); }
-                }
-            }
 
             if root.card.game-url != "": Rectangle {
                 height: 42px * TvUi.u;

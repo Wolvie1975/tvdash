@@ -541,7 +541,7 @@ pub struct SportsEventsPage {
 pub struct ScoreboardChoice {
     pub value: String,
     pub label: String,
-    pub group: String, // "" | "Leagues" | "Conferences" | "Teams"
+    pub group: String, // "" | "Leagues"
 }
 
 /// One formatted Scoreboard game card.

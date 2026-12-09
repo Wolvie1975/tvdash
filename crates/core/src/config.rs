@@ -657,45 +657,11 @@ pub struct EventsConfig {
 pub struct SportsConfig {
     /// Show the Sports tab in the TV nav bar (Settings › Sports).
     pub show_tab: bool,
-    pub alerts: SportsAlertsConfig,
 }
 
 impl Default for SportsConfig {
     fn default() -> Self {
-        Self {
-            show_tab: false,
-            alerts: SportsAlertsConfig::default(),
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum DuringVideo {
-    #[default]
-    Show,
-    Hold,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct SportsAlertsConfig {
-    pub enabled: bool,
-    /// Minutes before start to show "Starting soon" (`0` = off).
-    pub soon_minutes: u32,
-    #[serde(rename = "final")]
-    pub final_on: bool,
-    pub during_video: DuringVideo,
-}
-
-impl Default for SportsAlertsConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            soon_minutes: 15,
-            final_on: true,
-            during_video: DuringVideo::Show,
-        }
+        Self { show_tab: false }
     }
 }
 
@@ -1100,6 +1066,16 @@ mod tests {
         fs::write(&path, "[calendar]\nenabled = true\n\n[homelab]\nportainer_url = \"x\"\n").unwrap();
         assert!(Config::load_or_create_at(&path).is_ok());
         fs::remove_dir_all(path.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn old_sports_alerts_table_is_ignored() {
+        // Sports alerts were removed in 1.12; configs that still have [sports.alerts] must load.
+        let c: Config = toml::from_str(
+            "[sports]\nshow_tab = true\n\n[sports.alerts]\nenabled = true\nsoon_minutes = 15\nfinal = true\nduring_video = \"hold\"\n",
+        )
+        .unwrap();
+        assert!(c.sports.show_tab);
     }
 
     #[test]

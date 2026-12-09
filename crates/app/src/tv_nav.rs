@@ -10,7 +10,7 @@ use tvdash_core::config::Layout;
 
 use crate::{
     Accounts, Artwork, CollectionPageState, Dash, Display, LaptopWindow, Library, LibraryLanding, MoviePageState, Nav,
-    Scoreboard, Server, ShowPageState, SiteEditor, SleepState, Sports, SportsAlertState, SportsAlertsSettings, TvUi,
+    Scoreboard, Server, ShowPageState, SiteEditor, SleepState, Sports, SportsSettings, TvUi,
     UiTheme, Watch,
     focus::{self, Dir, Rect},
     shell_tv::{Page, ShellState, Tab},
@@ -200,8 +200,7 @@ pub fn go_search(laptop: &LaptopWindow) {
 
 /// Settings › Sports: show or hide the Sports tab. Leaves Sports for Home if it's open.
 pub fn set_sports_visible(laptop: &LaptopWindow, on: bool) {
-    laptop.global::<SportsAlertsSettings>().set_tab_visible(on);
-    crate::bridge::refresh_next_game(laptop);
+    laptop.global::<SportsSettings>().set_tab_visible(on);
     let left_sports = STATE.with_borrow_mut(|s| {
         s.shell.sports_hidden = !on;
         if !on && s.shell.tab == Tab::Sports {
@@ -215,47 +214,6 @@ pub fn set_sports_visible(laptop: &LaptopWindow, on: bool) {
     if left_sports {
         sync(laptop);
     }
-}
-
-pub fn go_sports_game(laptop: &LaptopWindow, event_id: &str, date: &str) {
-    // The Sports tab is turned off: there's no scoreboard to jump to.
-    if STATE.with_borrow(|s| s.shell.sports_hidden) {
-        return;
-    }
-    let tv = laptop.global::<TvUi>();
-    tv.set_ambient(false);
-    tv.set_video_full(false);
-    tv.set_sports_tab("scoreboard".into());
-    let sb = laptop.global::<Scoreboard>();
-    sb.set_show("all".into());
-    sb.set_show_label("All sports".into());
-    if !date.is_empty() {
-        sb.set_day(date.into());
-    }
-    let mut target_tile = 7usize;
-    let groups = sb.get_groups();
-    'find: for gi in 0..groups.row_count() {
-        if let Some(grp) = groups.row_data(gi) {
-            let cards = grp.cards;
-            for ci in 0..cards.row_count() {
-                if let Some(c) = cards.row_data(ci)
-                    && c.event_id == event_id
-                    && c.star_focus_id >= 0
-                {
-                    target_tile = c.star_focus_id as usize;
-                    break 'find;
-                }
-            }
-        }
-    }
-    STATE.with_borrow_mut(|s| {
-        s.shell.bar_focused = false;
-        s.shell.switch_tab(Tab::Sports);
-        s.shell.focused_tile = target_tile;
-        s.last_key = Instant::now();
-    });
-    sync(laptop);
-    tv.set_focus_ticket(tv.get_focus_ticket() + 1);
 }
 
 pub fn tick(laptop: &LaptopWindow) {
@@ -855,7 +813,7 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 let indent = match i { 0 => 120.0, 1 => 70.0, 2 => 40.0, _ => 30.0 };
                 rects.push(Rect { x: 1180.0 + indent, y: 185.0 + i as f32 * 110.0, w: 600.0, h: 104.0 });
             }
-            if hs.get_next_game().visible || hs.get_just_added().visible {
+            if hs.get_just_added().visible {
                 rects.push(Rect { x: 1270.0, y: 640.0, w: 550.0, h: 108.0 });
             }
             rects.push(Rect { x: 885.0, y: 790.0, w: 150.0, h: 150.0 }); // Apps dial top node
@@ -1025,9 +983,9 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 let row = (i / 2) as f32;
                 rects.push(Rect { x: 1278.0 + col * 273.0, y: 212.0 + row * 104.0, w: 261.0, h: 92.0 });
             }
-            // Information tile + Just added / Next game tile
+            // Information tile + Just added tile
             rects.push(Rect { x: 1278.0, y: 644.0, w: 534.0, h: 116.0 });
-            if hs.get_next_game().visible || hs.get_just_added().visible {
+            if hs.get_just_added().visible {
                 rects.push(Rect { x: 1278.0, y: 784.0, w: 534.0, h: 96.0 });
             }
             rects
@@ -1400,7 +1358,6 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             let oy = 24.0;
             let hs = laptop.global::<crate::HomeState>();
             let up_n = hs.get_up_next().row_count().min(4);
-            let has_game = hs.get_next_game().visible;
             let offscreen = Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 };
 
             let hero_h = if up_n > 0 { 440.0 } else { 477.0 };
@@ -1417,12 +1374,8 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 }
             }
 
-            // 5: Next Game card
-            rects.push(if has_game {
-                Rect { x: ox + 920.0, y: oy + 308.0, w: 568.0, h: 210.0 }
-            } else {
-                offscreen
-            });
+            // 5: (was Next Game; kept off screen so the numbering below stays put)
+            rects.push(offscreen);
 
             // 6..=9: Bottom Quick actions bar (Search, Screensaver, Sleep timer, Theme)
             for i in 0..4 {
@@ -1435,8 +1388,8 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
 
             // 10..=16: Right rail Apps 2x4 stack (7 recent-first)
-            let apps_y = if has_game { 534.0 } else { 308.0 };
-            let apps_h = if has_game { 262.0 } else { 488.0 };
+            let apps_y = 308.0;
+            let apps_h = 488.0;
             let tile_h = (apps_h - 36.0) / 4.0;
             let bar_n = hs.get_apps_bar().row_count().min(7);
             for i in 0..7 {
@@ -1698,7 +1651,7 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => {
             // One blade fewer on the left while the Sports tab is hidden.
-            let ox = if laptop.global::<SportsAlertsSettings>().get_tab_visible() { 364.0 } else { 296.0 };
+            let ox = if laptop.global::<SportsSettings>().get_tab_visible() { 364.0 } else { 296.0 };
             let oy = 24.0;
             let mut rects = (0..7)
                 .map(|i| Rect {
@@ -1736,24 +1689,8 @@ fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     rects.push(Rect { x: ox + 1420.0, y: oy + 106.0, w: 140.0, h: 40.0 });
                 }
                 "sports" => {
-                    // 7..=11: Starting soon (Off, 5, 10, 15, 30)
-                    for i in 0..5 {
-                        rects.push(Rect { x: ox + 1150.0 + i as f32 * 76.0, y: oy + 170.0, w: 68.0, h: 36.0 });
-                    }
-                    // 12..=13: Final score (On, Off)
-                    rects.push(Rect { x: ox + 1380.0, y: oy + 220.0, w: 68.0, h: 36.0 });
-                    rects.push(Rect { x: ox + 1460.0, y: oy + 220.0, w: 68.0, h: 36.0 });
-                    // 14..=15: During video (Show, Hold)
-                    rects.push(Rect { x: ox + 1380.0, y: oy + 270.0, w: 68.0, h: 36.0 });
-                    rects.push(Rect { x: ox + 1460.0, y: oy + 270.0, w: 68.0, h: 36.0 });
-                    // 16..=17: Sports tab (Show, Hide)
-                    rects.push(Rect { x: ox + 1380.0, y: oy + 320.0, w: 68.0, h: 36.0 });
-                    rects.push(Rect { x: ox + 1460.0, y: oy + 320.0, w: 68.0, h: 36.0 });
-                    // 18+: Starred games Unstar
-                    let n = laptop.global::<SportsAlertsSettings>().get_starred_games().row_count();
-                    for i in 0..n {
-                        rects.push(Rect { x: ox + 1420.0, y: oy + 440.0 + i as f32 * 62.0, w: 96.0, h: 34.0 });
-                    }
+                    // 7: Sports tab (shown/hidden)
+                    rects.push(Rect { x: ox + 316.0, y: oy + 106.0, w: 820.0, h: 82.0 });
                 }
                 "diagnostics" | "changelog" => {}
                 _ => {
@@ -1806,20 +1743,6 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             Rect { x: card_x + 176.0, y: btn_y, w: 140.0, h: 54.0 },
         ];
     }
-    let al = laptop.global::<SportsAlertState>();
-    if al.get_visible() {
-        let bottom = if laptop.global::<TvUi>().get_hud_open() { 250.0 } else { 120.0 };
-        let card_x = 1920.0 - 96.0 - 560.0;
-        let btn_y = 1080.0 - bottom - 22.0 - 56.0;
-        return if al.get_primary().is_empty() {
-            vec![Rect { x: card_x + 24.0, y: btn_y, w: 140.0, h: 56.0 }]
-        } else {
-            vec![
-                Rect { x: card_x + 24.0, y: btn_y, w: 220.0, h: 56.0 },
-                Rect { x: card_x + 256.0, y: btn_y, w: 140.0, h: 56.0 },
-            ]
-        };
-    }
     if matches!(page, Page::QuickSwitchPicker) {
         let n = laptop.global::<crate::QuickSwitch>().get_choices().row_count();
         let mut rects = Vec::with_capacity(1 + n);
@@ -1855,8 +1778,7 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Home => {
             let hs = laptop.global::<crate::HomeState>();
             let up_n = hs.get_up_next().row_count().min(4);
-            let has_game = hs.get_next_game().visible;
-            let has_bottom_right = has_game || hs.get_just_added().visible;
+            let has_bottom_right = hs.get_just_added().visible;
             let offscreen = Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 };
 
             let mut rects = vec![Rect { x: 342.0, y: 136.0, w: 708.0, h: 590.0 }]; // 0: Hero
@@ -1872,7 +1794,7 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 }
             }
 
-            // 5: Next Game (or Just Added fallback) card
+            // 5: Just Added card
             rects.push(if has_bottom_right {
                 Rect { x: 1338.0, y: 682.0, w: 486.0, h: 290.0 }
             } else {
@@ -2194,6 +2116,10 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 }
                 "server" => {
                     rects.push(Rect { x: 1604.0, y: 180.0, w: 220.0, h: 52.0 });
+                }
+                "sports" => {
+                    // 7: Sports tab (shown/hidden)
+                    rects.push(Rect { x: 96.0, y: 184.0, w: 840.0, h: 66.0 });
                 }
                 "diagnostics" | "changelog" => {}
                 _ => {
@@ -2718,13 +2644,8 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         s.shell.switch_tab(Tab::Information);
                     });
                     sync(laptop);
-                } else if idx == ja_idx {
-                    let ng = hs.get_next_game();
-                    if ng.visible {
-                        hs.invoke_open_game(ng.event_id, ng.date);
-                    } else if hs.get_just_added().visible {
-                        hs.invoke_activate_just_added();
-                    }
+                } else if idx == ja_idx && hs.get_just_added().visible {
+                    hs.invoke_activate_just_added();
                 }
                 return;
             }
@@ -2747,10 +2668,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     }
                 }
                 5 => {
-                    let ng = hs.get_next_game();
-                    if ng.visible {
-                        hs.invoke_open_game(ng.event_id, ng.date);
-                    } else if hs.get_just_added().visible {
+                    if hs.get_just_added().visible {
                         hs.invoke_activate_just_added();
                     }
                 }
@@ -3081,9 +2999,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 if next_tab != "accounts" {
                     laptop.global::<Accounts>().set_editing("".into());
                 }
-                if next_tab == "sports" {
-                    laptop.global::<SportsAlertsSettings>().invoke_refresh_follows();
-                }
                 if next_tab == "server" {
                     laptop.global::<Server>().invoke_open();
                 }
@@ -3116,25 +3031,9 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     }
                 }
                 "sports" => {
-                    let sp = laptop.global::<SportsAlertsSettings>();
-                    match idx {
-                        7 => sp.invoke_set_soon_minutes(0),
-                        8 => sp.invoke_set_soon_minutes(5),
-                        9 => sp.invoke_set_soon_minutes(10),
-                        10 => sp.invoke_set_soon_minutes(15),
-                        11 => sp.invoke_set_soon_minutes(30),
-                        12 => sp.invoke_set_final_on(true),
-                        13 => sp.invoke_set_final_on(false),
-                        14 => sp.invoke_set_during_video("show".into()),
-                        15 => sp.invoke_set_during_video("hold".into()),
-                        16 => sp.invoke_set_tab_visible(true),
-                        17 => sp.invoke_set_tab_visible(false),
-                        other if other >= 18 => {
-                            if let Some(g) = sp.get_starred_games().row_data(other - 18) {
-                                sp.invoke_unstar_game(g.event_id);
-                            }
-                        }
-                        _ => {}
+                    let sp = laptop.global::<SportsSettings>();
+                    if idx == 7 {
+                        sp.invoke_set_tab_visible(!sp.get_tab_visible());
                     }
                 }
                 "server" => {
@@ -3259,19 +3158,15 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                             if let Some(grp) = groups.row_data(gi) {
                                 let cards = grp.cards;
                                 for ci in 0..cards.row_count() {
-                                    if let Some(c) = cards.row_data(ci) {
-                                        if c.star_focus_id == other as i32 {
-                                            if !c.following && !c.event_id.is_empty() {
-                                                sb.invoke_toggle_star(c.event_id);
-                                            }
-                                            break 'outer;
-                                        } else if c.game_focus_id == other as i32 && !c.game_url.is_empty() {
-                                            sb.invoke_open_url(
-                                                format!("{} vs {}", c.away.full, c.home.full).into(),
-                                                c.game_url,
-                                            );
-                                            break 'outer;
-                                        }
+                                    if let Some(c) = cards.row_data(ci)
+                                        && c.game_focus_id == other as i32
+                                        && !c.game_url.is_empty()
+                                    {
+                                        sb.invoke_open_url(
+                                            format!("{} vs {}", c.away.full, c.home.full).into(),
+                                            c.game_url,
+                                        );
+                                        break 'outer;
                                     }
                                 }
                             }
@@ -3390,8 +3285,7 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
         return true;
     }
 
-    let alert_open = laptop.global::<SportsAlertState>().get_visible();
-    if tv.get_ambient() && !alert_open {
+    if tv.get_ambient() {
         tv.set_ambient(false);
         laptop.global::<Dash>().set_screensaver_open(false);
         return true;
@@ -3530,44 +3424,6 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
                 1 => sl.invoke_sleep_now(),
                 2 => sl.invoke_off(),
                 _ => {}
-            }
-        }
-        return true;
-    }
-
-    let al = laptop.global::<SportsAlertState>();
-    if al.get_visible() {
-        if is_back(text) {
-            al.invoke_dismiss_clicked();
-            return true;
-        }
-        let has_primary = !al.get_primary().is_empty();
-        match decode_dir(text) {
-            Some(Dir::Left) => {
-                if has_primary {
-                    al.set_focus(0);
-                }
-                crate::bridge::alerts::reset_countdown(laptop);
-                return true;
-            }
-            Some(Dir::Right) => {
-                if has_primary {
-                    al.set_focus(1);
-                }
-                crate::bridge::alerts::reset_countdown(laptop);
-                return true;
-            }
-            Some(Dir::Up) | Some(Dir::Down) => {
-                crate::bridge::alerts::reset_countdown(laptop);
-                return true;
-            }
-            None => {}
-        }
-        if is_ok(text) {
-            if has_primary && al.get_focus() == 0 {
-                al.invoke_primary_clicked();
-            } else {
-                al.invoke_dismiss_clicked();
             }
         }
         return true;

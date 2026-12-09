@@ -2,7 +2,7 @@
 
 import { Theme, UiTheme } from "../theme.slint";
 import { Icon } from "../icons.slint";
-import { Dash, GameState, HomeState, SleepState, TvUi } from "../state.slint";
+import { Dash, HomeState, SleepState, TvUi } from "../state.slint";
 import { IntroRise } from "../shared/intro.slint";
 import { V3Theme } from "theme.slint";
 
@@ -12,7 +12,6 @@ export component V3Home inherits Rectangle {
     background: transparent;
 
     property <bool> has-up-next: HomeState.up-next.length > 0;
-    property <bool> has-game: HomeState.next-game.visible;
 
     IntroRise {
         width: parent.width;
@@ -388,163 +387,10 @@ export component V3Home inherits Rectangle {
             }
         }
 
-        // 5: Next Game card (visible when HomeState.next-game.visible)
-        if root.has-game: Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 5;
-            x: 920px * TvUi.u;
-            y: 308px * TvUi.u;
-            width: 568px * TvUi.u;
-            height: 210px * TvUi.u;
-            border-radius: 22px * TvUi.u;
-            background: V3Theme.surface;
-            border-width: self.is-foc ? 4px : 1px;
-            border-color: self.is-foc ? V3Theme.focus-ring : V3Theme.border;
-
-            VerticalLayout {
-                padding-left: 22px * TvUi.u;
-                padding-right: 22px * TvUi.u;
-                padding-top: 16px * TvUi.u;
-                padding-bottom: 14px * TvUi.u;
-                spacing: 10px * TvUi.u;
-
-                // Row 1: NEXT GAME · LEAGUE (left) + state (right)
-                HorizontalLayout {
-                    alignment: space-between;
-
-                    Text {
-                        text: "NEXT GAME · " + HomeState.next-game.league;
-                        font-family: V3Theme.font;
-                        font-size: 15px * TvUi.u;
-                        font-weight: 900;
-                        letter-spacing: 2px;
-                        color: V3Theme.text-secondary;
-                        vertical-alignment: center;
-                    }
-
-                    HorizontalLayout {
-                        spacing: 8px * TvUi.u;
-                        alignment: end;
-
-                        if HomeState.next-game.state == GameState.live: Rectangle {
-                            width: 14px * TvUi.u;
-                            height: 14px * TvUi.u;
-                            border-radius: 7px * TvUi.u;
-                            background: #E8000D40;
-                            y: (parent.height - self.height) / 2;
-
-                            Rectangle {
-                                x: 2px * TvUi.u;
-                                y: 2px * TvUi.u;
-                                width: 10px * TvUi.u;
-                                height: 10px * TvUi.u;
-                                border-radius: 5px * TvUi.u;
-                                background: #E8000D;
-                            }
-                        }
-
-                        Text {
-                            text: HomeState.next-game.state-text;
-                            font-family: V3Theme.font;
-                            font-size: 16px * TvUi.u;
-                            font-weight: 900;
-                            color: HomeState.next-game.state == GameState.live
-                                ? #E8000D
-                                : HomeState.next-game.state == GameState.upcoming
-                                    ? V3Theme.accent
-                                    : V3Theme.text-secondary;
-                            vertical-alignment: center;
-                        }
-                    }
-                }
-
-                // Team rows (away, home)
-                for side in [HomeState.next-game.away, HomeState.next-game.home]: HorizontalLayout {
-                    spacing: 10px * TvUi.u;
-                    height: 36px * TvUi.u;
-
-                    Text {
-                        width: 34px * TvUi.u;
-                        text: side.rank;
-                        font-family: V3Theme.font;
-                        font-size: 15px * TvUi.u;
-                        font-weight: 900;
-                        color: V3Theme.text-secondary;
-                        vertical-alignment: center;
-                    }
-
-                    Rectangle {
-                        width: 32px * TvUi.u;
-                        height: 32px * TvUi.u;
-                        border-radius: 9px * TvUi.u;
-                        background: side.has-logo ? V3Theme.surface-raised : side.color;
-                        y: (parent.height - self.height) / 2;
-
-                        if side.has-logo: Image {
-                            x: 3px * TvUi.u;
-                            y: 3px * TvUi.u;
-                            width: parent.width - 6px * TvUi.u;
-                            height: parent.height - 6px * TvUi.u;
-                            source: side.logo;
-                            image-fit: contain;
-                        }
-
-                        if !side.has-logo: Text {
-                            text: side.init;
-                            font-family: V3Theme.font;
-                            font-size: 12px * TvUi.u;
-                            font-weight: 900;
-                            color: #FFFFFF;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    Text {
-                        horizontal-stretch: 1;
-                        text: side.name;
-                        font-family: V3Theme.font;
-                        font-size: 22px * TvUi.u;
-                        font-weight: side.lead ? 900 : 700;
-                        color: side.lead ? V3Theme.text-primary : V3Theme.text-secondary;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-
-                    if side.score != "": Text {
-                        text: side.score;
-                        font-family: V3Theme.font;
-                        font-size: 28px * TvUi.u;
-                        font-weight: side.lead ? 900 : 700;
-                        color: side.lead ? V3Theme.text-primary : V3Theme.text-secondary;
-                        vertical-alignment: center;
-                    }
-                }
-
-                // Footer: Venue · Broadcasts
-                if HomeState.next-game.meta != "": Rectangle {
-                    height: 1px;
-                    background: V3Theme.border;
-                }
-                if HomeState.next-game.meta != "": Text {
-                    text: HomeState.next-game.meta;
-                    font-family: V3Theme.font;
-                    font-size: 16px * TvUi.u;
-                    font-weight: 700;
-                    color: V3Theme.text-secondary;
-                    overflow: elide;
-                }
-            }
-
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { HomeState.open-game(HomeState.next-game.event-id, HomeState.next-game.date); }
-            }
-        }
-
         // ── Right rail: Apps 2×4 stack (10..=16 recent-first + 17 All apps ›) ──
         Rectangle {
-            property <length> apps-y: root.has-game ? 534px * TvUi.u : 308px * TvUi.u;
-            property <length> apps-h: root.has-game ? 262px * TvUi.u : 488px * TvUi.u;
+            property <length> apps-y: 308px * TvUi.u;
+            property <length> apps-h: 488px * TvUi.u;
             property <length> tile-w: 276px * TvUi.u;
             property <length> tile-h: (self.apps-h - 36px * TvUi.u) / 4;
 

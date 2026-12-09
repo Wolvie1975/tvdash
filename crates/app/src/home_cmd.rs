@@ -119,40 +119,12 @@ enum SleepAction {
     EndOfItem,
 }
 
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct AlertHttpSide {
-    pub name: String,
-    pub init: String,
-    pub color: String,
-    pub right: String,
-}
-
-#[derive(Debug, Clone, Default, Serialize)]
-pub struct AlertHttpState {
-    pub key: String,
-    pub kind: String,
-    pub kicker: String,
-    pub why: String,
-    pub away: AlertHttpSide,
-    pub home: AlertHttpSide,
-    pub meta: String,
-    pub primary: Option<String>,
-    pub closes_in: i64,
-}
-
-#[derive(Deserialize)]
-struct AlertReq {
-    key: String,
-    action: String,
-}
-
-/// Bind `127.0.0.1:{port}` and listen for `/home`, `/sleep`, `/alerts`, `/quick`, and `/weather`. Call inside a tokio runtime.
+/// Bind `127.0.0.1:{port}` and listen for `/home`, `/sleep`, `/quick`, and `/weather`. Call inside a tokio runtime.
 pub fn serve_pill(
     port: u16,
     cmd_tx: UnboundedSender<Command>,
     laptop: Weak<LaptopWindow>,
     sleep_rx: watch::Receiver<SleepHttpState>,
-    alert_rx: watch::Receiver<Option<AlertHttpState>>,
     quick_rx: watch::Receiver<QuickHttpState>,
     weather_rx: watch::Receiver<WeatherHttpState>,
 ) {
@@ -174,10 +146,9 @@ pub fn serve_pill(
                     let tx = cmd_tx.clone();
                     let weak = laptop.clone();
                     let srx = sleep_rx.clone();
-                    let arx = alert_rx.clone();
                     let qrx = quick_rx.clone();
                     let wrx = weather_rx.clone();
-                    tokio::spawn(handle_conn(stream, tx, weak, srx, arx, qrx, wrx));
+                    tokio::spawn(handle_conn(stream, tx, weak, srx, qrx, wrx));
                 }
                 Err(e) => warn!(error = %e, "pill listener accept failed"),
             }
@@ -212,7 +183,6 @@ async fn handle_conn(
     cmd_tx: UnboundedSender<Command>,
     laptop: Weak<LaptopWindow>,
     mut sleep_rx: watch::Receiver<SleepHttpState>,
-    alert_rx: watch::Receiver<Option<AlertHttpState>>,
     quick_rx: watch::Receiver<QuickHttpState>,
     weather_rx: watch::Receiver<WeatherHttpState>,
 ) {
@@ -327,27 +297,6 @@ async fn handle_conn(
             }
             Err(_) => ("400 Bad Request", "application/json", r#"{"error":"invalid request"}"#.into()),
         }
-    } else if method == "GET" && path == "/alerts" {
-        let st = alert_rx.borrow().clone();
-        let json = match st {
-            Some(a) => serde_json::to_string(&a).unwrap_or_else(|_| "null".into()),
-            None => "null".into(),
-        };
-        ("200 OK", "application/json", json)
-    } else if method == "POST" && path == "/alerts" {
-        match serde_json::from_slice::<AlertReq>(&req_body) {
-            Ok(req) if req.action == "primary" || req.action == "dismiss" => {
-                let key = req.key;
-                let action = req.action;
-                let _ = slint::invoke_from_event_loop(move || {
-                    if let Some(l) = laptop.upgrade() {
-                        crate::bridge::alerts::on_http_action(&l, &key, &action);
-                    }
-                });
-                ("204 No Content", "text/plain", String::new())
-            }
-            _ => ("400 Bad Request", "application/json", r#"{"error":"invalid alert request"}"#.into()),
-        }
     } else if method == "GET" && path == "/quick" {
         let st = quick_rx.borrow().clone();
         let json = serde_json::to_string(&st).unwrap_or_else(|_| "{}".into());
@@ -415,13 +364,12 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let (_sleep_tx, sleep_rx) = watch::channel(SleepHttpState::off());
-        let (_alert_tx, alert_rx) = watch::channel(None);
         let (_quick_tx, quick_rx) = watch::channel(QuickHttpState::default());
         let (_weather_tx, weather_rx) = watch::channel(WeatherHttpState::default());
 
         tokio::spawn(async move {
             let (stream, _) = listener.accept().await.unwrap();
-            handle_conn(stream, tx, Weak::default(), sleep_rx, alert_rx, quick_rx, weather_rx).await;
+            handle_conn(stream, tx, Weak::default(), sleep_rx, quick_rx, weather_rx).await;
         });
 
         let mut client = TcpStream::connect(addr).await.unwrap();
@@ -451,7 +399,6 @@ mod tests {
         });
 
         tokio::spawn(async move {
-            let (_alert_tx, alert_rx) = watch::channel(None);
             let (_quick_tx, quick_rx) = watch::channel(QuickHttpState::default());
             let (_weather_tx, weather_rx) = watch::channel(WeatherHttpState::default());
             loop {
@@ -461,7 +408,6 @@ mod tests {
                     tx.clone(),
                     Weak::default(),
                     sleep_rx.clone(),
-                    alert_rx.clone(),
                     quick_rx.clone(),
                     weather_rx.clone(),
                 ));
@@ -510,13 +456,12 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let (_sleep_tx, sleep_rx) = watch::channel(SleepHttpState::off());
-        let (_alert_tx, alert_rx) = watch::channel(None);
         let (_quick_tx, quick_rx) = watch::channel(QuickHttpState::default());
         let (_weather_tx, weather_rx) = watch::channel(WeatherHttpState::default());
 
         tokio::spawn(async move {
             let (stream, _) = listener.accept().await.unwrap();
-            handle_conn(stream, tx, Weak::default(), sleep_rx, alert_rx, quick_rx, weather_rx).await;
+            handle_conn(stream, tx, Weak::default(), sleep_rx, quick_rx, weather_rx).await;
         });
 
         let mut client = TcpStream::connect(addr).await.unwrap();
@@ -539,7 +484,6 @@ mod tests {
         let addr = listener.local_addr().unwrap();
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
         let (_sleep_tx, sleep_rx) = watch::channel(SleepHttpState::off());
-        let (_alert_tx, alert_rx) = watch::channel(None);
         let (_quick_tx, quick_rx) = watch::channel(QuickHttpState {
             key: "F9".into(),
             current: Some("youtube-tv".into()),
@@ -561,7 +505,6 @@ mod tests {
                     tx.clone(),
                     Weak::default(),
                     sleep_rx.clone(),
-                    alert_rx.clone(),
                     quick_rx.clone(),
                     weather_rx.clone(),
                 ));

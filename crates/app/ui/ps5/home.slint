@@ -1,4 +1,4 @@
-import { Dash, GameState, HomeState, InfoState, TvUi } from "../state.slint";
+import { Dash, HomeState, InfoState, TvUi } from "../state.slint";
 import { Icon } from "../icons.slint";
 import { ArcSegment } from "../shared/arc_ring.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
@@ -15,7 +15,7 @@ import { PsCard } from "controls.slint";
 export component PsHome inherits Rectangle {
     in-out property <int> focused-row-tile: 0; // 0=What's On, 1..7=apps, 8=All apps
     in property <int> focused-hero-btn: -1;   // 0=primary, 1=from start
-    in property <int> focused-card: -1;       // 0..3=up-next, 4=next-game/just-added
+    in property <int> focused-card: -1;       // 0..3=up-next, 4=just-added
     property <bool> fifth-hovered: false;
     callback open-search();
     callback open-apps();
@@ -629,74 +629,14 @@ export component PsHome inherits Rectangle {
             }
         }
 
-        // Next Game or Just Added (340 wide)
-        if HomeState.next-game.visible || HomeState.just-added.visible: PsCard {
+        // Just Added (340 wide)
+        if HomeState.just-added.visible: PsCard {
             width: 340px * TvUi.u;
             height: 190px * TvUi.u;
             focused: root.focused-card == 4;
             hovered: root.fifth-hovered;
 
-            if HomeState.next-game.visible: Rectangle {
-                width: parent.width;
-                height: parent.height;
-                Text {
-                    x: 18px * TvUi.u;
-                    y: 16px * TvUi.u;
-                    text: HomeState.next-game.league;
-                    font-family: PsTheme.font;
-                    font-size: 13px * TvUi.u;
-                    font-weight: 700;
-                    color: PsTheme.muted;
-                }
-                Text {
-                    x: parent.width - self.preferred-width - 18px * TvUi.u;
-                    y: 16px * TvUi.u;
-                    text: HomeState.next-game.state-text;
-                    font-family: PsTheme.font;
-                    font-size: 13px * TvUi.u;
-                    font-weight: 700;
-                    color: HomeState.next-game.state == GameState.live ? PsTheme.live-text : PsTheme.accent;
-                }
-                Text {
-                    x: 18px * TvUi.u;
-                    y: 54px * TvUi.u;
-                    width: parent.width - 36px * TvUi.u;
-                    text: HomeState.next-game.away.name + "  " + HomeState.next-game.away.score;
-                    font-family: PsTheme.font;
-                    font-size: 20px * TvUi.u;
-                    font-weight: 600;
-                    color: PsTheme.text;
-                    overflow: elide;
-                }
-                Text {
-                    x: 18px * TvUi.u;
-                    y: 90px * TvUi.u;
-                    width: parent.width - 36px * TvUi.u;
-                    text: HomeState.next-game.home.name + "  " + HomeState.next-game.home.score;
-                    font-family: PsTheme.font;
-                    font-size: 20px * TvUi.u;
-                    font-weight: 600;
-                    color: PsTheme.text;
-                    overflow: elide;
-                }
-                Text {
-                    x: 18px * TvUi.u;
-                    y: parent.height - 34px * TvUi.u;
-                    width: parent.width - 36px * TvUi.u;
-                    text: HomeState.next-game.meta;
-                    font-family: PsTheme.font;
-                    font-size: 14px * TvUi.u;
-                    color: PsTheme.muted;
-                    overflow: elide;
-                }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    changed has-hover => { root.fifth-hovered = self.has-hover; }
-                    clicked => { HomeState.open-game(HomeState.next-game.event-id, HomeState.next-game.date); }
-                }
-            }
-
-            if !HomeState.next-game.visible && HomeState.just-added.visible: Rectangle {
+            if HomeState.just-added.visible: Rectangle {
                 width: parent.width;
                 height: parent.height;
                 if HomeState.just-added.has-art: Image {

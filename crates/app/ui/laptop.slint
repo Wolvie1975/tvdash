@@ -1,11 +1,10 @@
 import { Theme } from "theme.slint";
 import { ArtworkPicker } from "artwork_picker.slint";
-import { Artwork, Dash, DeckUi, Display, FirstRun, SiteEditor, SleepState, SportsAlertState, TvUi } from "state.slint";
+import { Artwork, Dash, DeckUi, Display, FirstRun, SiteEditor, SleepState, TvUi } from "state.slint";
 import { SetupShell } from "setup/shell.slint";
 import { SetupTheme } from "setup/theme.slint";
 import { SiteEditorDialog } from "site_editor.slint";
 import { SleepPicker, SleepWarning } from "shared/sleep.slint";
-import { SportsAlertCard } from "shared/sports_alert.slint";
 import { NextEpisodeCard } from "shared/up_next_card.slint";
 import { WeatherBanner } from "shared/weather_banner.slint";
 import { WeatherCard } from "shared/weather_card.slint";
@@ -69,12 +68,6 @@ export component LaptopWindow inherits Window {
     SleepWarning {
         x: parent.width - self.width - 48px;
         y: parent.height - self.height - 48px;
-    }
-
-    SportsAlertCard {
-        x: parent.width - self.width - 96px * TvUi.u - (SportsAlertState.visible ? 0px : -24px * TvUi.u);
-        y: parent.height - self.height - (TvUi.hud-open ? 250px : 120px) * TvUi.u;
-        animate x { duration: 180ms; easing: ease-out; }
     }
 
     if WeatherCardState.visible: WeatherCard {

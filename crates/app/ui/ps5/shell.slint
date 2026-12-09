@@ -1,4 +1,4 @@
-import { CollectionPageState, Dash, HomeState, LibraryLanding, MoviePageState, ShowPageState, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { CollectionPageState, Dash, HomeState, LibraryLanding, MoviePageState, ShowPageState, SleepState, SportsSettings, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
@@ -237,7 +237,7 @@ export component Ps5Shell inherits Rectangle {
                 clicked => { TvUi.back-clicked(); }
             }
 
-            for tab in SportsAlertsSettings.tab-visible ? [
+            for tab in SportsSettings.tab-visible ? [
                 { idx: 0, name: "Home" },
                 { idx: 1, name: "Apps" },
                 { idx: 7, name: "Information" },
