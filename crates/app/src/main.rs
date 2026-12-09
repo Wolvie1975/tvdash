@@ -451,14 +451,19 @@ fn main() -> anyhow::Result<()> {
     let (quick_http_tx, quick_http_rx) = tokio::sync::watch::channel(home_cmd::QuickHttpState::default());
     controller.set_quick_tx(quick_http_tx);
     let (ticker_tx, ticker_rx) = tokio::sync::watch::channel(ticker::TickerFeed::default());
-    controller.set_ticker_tx(ticker_tx);
-    runtime.spawn(bridge::ticker::forward(ticker_rx.clone(), laptop.as_weak()));
+    let (preview_tx, preview_rx) = tokio::sync::watch::channel(ticker::TickerPreview::default());
+    controller.set_ticker_tx(ticker_tx, preview_tx);
+    runtime.spawn(bridge::ticker::forward(ticker_rx.clone(), preview_rx, laptop.as_weak()));
     let (weather_http_tx, weather_http_rx) = tokio::sync::watch::channel(home_cmd::WeatherHttpState::default());
     bridge::weather_alerts::set_channel(weather_http_tx);
     bridge::weather_alerts::set_takeover_list(config.weather_alerts.takeover.clone());
     bridge::weather_alerts::start_timer(laptop.as_weak());
     runtime.spawn(controller.run(cmd_rx, internal_rx));
     callbacks::wire(&laptop, cmd_tx.clone());
+    let ticker_cmd = cmd_tx.clone();
+    bridge::ticker::init_settings(&laptop, config.ticker.clone(), move |c| {
+        let _ = ticker_cmd.send(c);
+    });
     laptop.global::<SleepState>().set_warn_before(config.sleep.warn_before.clone().into());
 
     tv_nav::init(&laptop, layout);

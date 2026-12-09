@@ -1,4 +1,5 @@
 import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
+import { TickerSettingsPane } from "../shared/ticker_settings.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { Intro } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
@@ -35,7 +36,7 @@ export component OrbitSettings inherits Rectangle {
             { id: "display", icon: "tv", name: "Display" },
             { id: "accounts", icon: "user", name: "Accounts" },
             { id: "sites", icon: "grid", name: "Sites" },
-            { id: "sports", icon: "target", name: "Sports" },
+            { id: "sports", icon: "target", name: "Sports & ticker" },
             { id: "server", icon: "server", name: "Server" },
             { id: "diagnostics", icon: "gear", name: "Diagnostics" },
             { id: "changelog", icon: "sparkle", name: "What's new" },
@@ -558,18 +559,24 @@ export component OrbitSettings inherits Rectangle {
             }
         }
 
-        if TvUi.settings-tab == "sports": VerticalLayout {
+        // Title at y 0, the pane at y 72 (tv_nav: Orbit origin 560, 252).
+        if TvUi.settings-tab == "sports": Rectangle {
             width: parent.width;
-            alignment: start;
-            spacing: 14px * TvUi.u;
-            Text { text: "Sports"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
-
-            OrbitRow {
+            height: 72px * TvUi.u + pane.height;
+            Text { x: 0; y: 0; text: "Sports & ticker"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            pane := TickerSettingsPane {
+                x: 0;
+                y: 72px * TvUi.u;
                 width: parent.width;
-                row-height: 74px * TvUi.u;
-                activated => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); }
-                Text { x: 28px * TvUi.u; text: "Show Sports tab"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
-                OrbitToggle { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; checked: SportsSettings.tab-visible; toggled => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); } }
+                font: OrbitTheme.font;
+                text: OrbitTheme.text;
+                muted: OrbitTheme.muted;
+                accent: OrbitTheme.accent;
+                on-accent: #0B0D10;
+                card: OrbitTheme.row;
+                card-border: OrbitTheme.row-border;
+                ring: OrbitTheme.text;
+                radius: 28px * TvUi.u;
             }
         }
 

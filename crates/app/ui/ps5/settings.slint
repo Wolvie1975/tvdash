@@ -1,4 +1,5 @@
 import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Server, SiteEditor, SportsSettings, TvUi } from "../state.slint";
+import { TickerSettingsPane } from "../shared/ticker_settings.slint";
 import { Intro } from "../shared/intro.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
@@ -36,7 +37,7 @@ export component PsSettings inherits Rectangle {
             { id: "display", name: "Display" },
             { id: "accounts", name: "Accounts" },
             { id: "sites", name: "Sites" },
-            { id: "sports", name: "Sports" },
+            { id: "sports", name: "Sports & ticker" },
             { id: "server", name: "Server" },
             { id: "diagnostics", name: "Diagnostics" },
             { id: "changelog", name: "What's new" },
@@ -324,14 +325,20 @@ export component PsSettings inherits Rectangle {
         }
 
         // ── Sports ───────────────────────────────────────────────────────────
-        if TvUi.settings-tab == "sports": VerticalLayout {
+        // No title, like PS5's other sections (tv_nav: PS5 origin 540, 150).
+        if TvUi.settings-tab == "sports": TickerSettingsPane {
+            x: 0;
+            y: 0;
             width: parent.width;
-            spacing: 12px * TvUi.u;
-            Rectangle {
-                height: 72px * TvUi.u; border-radius: 18px * TvUi.u; background: PsTheme.card; border-width: 1px; border-color: PsTheme.card-border;
-                Text { x: 24px * TvUi.u; text: "Show Sports tab"; font-family: PsTheme.font; font-size: 22px * TvUi.u; font-weight: 600; color: PsTheme.text; vertical-alignment: center; }
-                PsToggle { x: parent.width - 84px * TvUi.u; y: 19px * TvUi.u; checked: SportsSettings.tab-visible; toggled => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); } }
-            }
+            font: PsTheme.font;
+            text: PsTheme.text;
+            muted: PsTheme.muted;
+            accent: PsTheme.accent;
+            on-accent: PsTheme.on-accent;
+            card: PsTheme.card;
+            card-border: PsTheme.card-border;
+            ring: PsTheme.highlight;
+            radius: 18px * TvUi.u;
         }
 
         // ── Server ───────────────────────────────────────────────────────────

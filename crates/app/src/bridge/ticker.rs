@@ -1,16 +1,27 @@
-//! Ticker feed → `TickerState` (the bar over Plex video), plus its Central Time clock.
+//! Ticker feed → `TickerState` (the bar over Plex video), plus its Central Time clock; and
+//! Settings › Sports & ticker (`TickerSettings`): its bubbles, panel, capsules and SKIP IN picker.
 
+use std::cell::RefCell;
 use std::time::Duration;
 
 use chrono::Utc;
 use chrono_tz::America::Chicago;
-use slint::{ComponentHandle, ModelRc, VecModel, Weak};
+use slint::{ComponentHandle, Model, ModelRc, VecModel, Weak};
 use tokio::sync::watch;
 
+use tvdash_core::{Command, config::TickerConfig};
+
 use crate::{
-    LaptopWindow, TickerItemUi, TickerState,
-    ticker::{TickerFeed, TickerItem, TickerKind},
+    Accounts, LaptopWindow, TickerHeadUi, TickerItemUi, TickerSettings, TickerSkipUi, TickerSourceUi, TickerState,
+    ticker::{self as tk, TickerFeed, TickerItem, TickerKind, TickerPreview},
 };
+
+thread_local! {
+    /// `[ticker]` as Settings last saved it (UI thread only).
+    static CFG: RefCell<TickerConfig> = RefCell::new(TickerConfig::default());
+    /// The latest Settings fetch.
+    static PREVIEW: RefCell<TickerPreview> = RefCell::new(TickerPreview::default());
+}
 
 /// Central Time without AM/PM, e.g. "9:14".
 fn ct_clock() -> String {
@@ -28,11 +39,27 @@ fn item_ui(item: &TickerItem) -> TickerItemUi {
     }
 }
 
-/// Copy each new feed into `TickerState`, and keep the clock current. Runs on the tokio runtime.
-pub async fn forward(mut rx: watch::Receiver<TickerFeed>, laptop: Weak<LaptopWindow>) {
+/// Copy each new feed into `TickerState`, and keep the clock current; render each new Settings
+/// fetch. Runs on the tokio runtime.
+pub async fn forward(
+    mut rx: watch::Receiver<TickerFeed>,
+    mut preview_rx: watch::Receiver<TickerPreview>,
+    laptop: Weak<LaptopWindow>,
+) {
     let mut last_rev = None;
     let mut tick = tokio::time::interval(Duration::from_secs(5));
+    let mut preview_open = true;
+    let mut preview_new = false;
     loop {
+        if std::mem::take(&mut preview_new) {
+            let preview = preview_rx.borrow_and_update().clone();
+            let weak = laptop.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                let Some(l) = weak.upgrade() else { return };
+                PREVIEW.with_borrow_mut(|p| *p = preview);
+                render_settings(&l);
+            });
+        }
         let feed = rx.borrow_and_update().clone();
         let items = (last_rev != Some(feed.rev)).then(|| feed.items.clone());
         last_rev = Some(feed.rev);
@@ -62,9 +89,175 @@ pub async fn forward(mut rx: watch::Receiver<TickerFeed>, laptop: Weak<LaptopWin
                     return;
                 }
             }
+            changed = preview_rx.changed(), if preview_open => {
+                // Rendered at the top of the loop.
+                match changed {
+                    Ok(()) => preview_new = true,
+                    Err(_) => preview_open = false,
+                }
+            }
             _ = tick.tick() => {}
         }
     }
+}
+
+/// The bubble's line under its name.
+fn source_state(id: &str, on: bool, disabled: bool, pv: &TickerPreview) -> String {
+    if disabled {
+        return "Set up".into();
+    }
+    if !on {
+        return "Off".into();
+    }
+    if !pv.loaded || pv.error.is_some() {
+        return "On".into();
+    }
+    match id {
+        "scores" if pv.live == 0 => "None right now".into(),
+        "scores" => format!("{} live now", pv.live),
+        _ => match pv.count(id) {
+            0 => "None right now".into(),
+            1 => "1 story".into(),
+            n => format!("{n} stories"),
+        },
+    }
+}
+
+fn source_ui(id: &str, name: &str, icon: &str, cfg: &TickerConfig, pv: &TickerPreview) -> TickerSourceUi {
+    let no_profile = cfg.topics_profile.trim().is_empty();
+    let disabled = id == "topics" && (no_profile || (pv.loaded && pv.error.is_none() && pv.topics.is_empty()));
+    let on = tk::source_on(cfg, id) && !disabled;
+    let mut heads: Vec<TickerHeadUi> = Vec::new();
+    let blurb = if let Some(e) = &pv.error {
+        format!("Couldn't reach the news database: {e}")
+    } else if id == "scores" {
+        "Live games from the Sports scoreboard, then each final for 30 minutes.".into()
+    } else if id == "topics" && no_profile {
+        "Set topics_profile under [ticker] in config.toml to a MyNewsFeed profile.".into()
+    } else if id == "topics" && pv.loaded && pv.topics.is_empty() {
+        format!("The MyNewsFeed profile \"{}\" has no topics yet.", cfg.topics_profile)
+    } else if !pv.loaded {
+        "Loading…".into()
+    } else {
+        let newest = pv.sections.iter().find(|(n, ..)| *n == id).map(|(_, _, h)| h.as_slice()).unwrap_or(&[]);
+        heads = newest.iter().map(|(t, m)| TickerHeadUi { text: t.as_str().into(), meta: m.as_str().into() }).collect();
+        match (id, newest.is_empty()) {
+            ("topics", _) => format!("Stories matching {}.", pv.topics.join(" · ")),
+            (_, true) => "No stories in this window.".into(),
+            _ => "Newest:".into(),
+        }
+    };
+    TickerSourceUi {
+        id: id.into(),
+        name: name.into(),
+        icon: icon.into(),
+        on,
+        disabled,
+        state: source_state(id, on, disabled, pv).into(),
+        blurb: blurb.into(),
+        heads: ModelRc::new(VecModel::from(heads)),
+    }
+}
+
+fn skip_sites(laptop: &LaptopWindow, cfg: &TickerConfig) -> Vec<TickerSkipUi> {
+    let sites = laptop.global::<Accounts>().get_sites();
+    (0..sites.row_count())
+        .filter_map(|i| sites.row_data(i))
+        .map(|s| TickerSkipUi {
+            on: cfg.skip_apps.iter().any(|a| a.eq_ignore_ascii_case(s.name.as_str())),
+            name: s.name,
+        })
+        .collect()
+}
+
+/// Draw Settings › Sports & ticker from `CFG` and `PREVIEW`.
+fn render_settings(laptop: &LaptopWindow) {
+    let ts = laptop.global::<TickerSettings>();
+    CFG.with_borrow(|cfg| {
+        PREVIEW.with_borrow(|pv| {
+            let sources: Vec<TickerSourceUi> =
+                tk::SOURCES.iter().map(|(id, name, icon)| source_ui(id, name, icon, cfg, pv)).collect();
+            ts.set_sources(ModelRc::new(VecModel::from(sources)));
+        });
+        ts.set_show_over(tk::show_over_label(cfg).into());
+        ts.set_skip(tk::skip_label(cfg).into());
+        ts.set_age(format!("Last {} hours", cfg.max_age()).into());
+        ts.set_speed(tk::speed_label(cfg).into());
+        if ts.get_skip_open() {
+            ts.set_skip_sites(ModelRc::new(VecModel::from(skip_sites(laptop, cfg))));
+        }
+    });
+}
+
+/// Hook up Settings › Sports & ticker. `cfg` is `[ticker]` from config.toml.
+pub fn init_settings(laptop: &LaptopWindow, cfg: TickerConfig, send: impl Fn(Command) + Clone + 'static) {
+    CFG.with_borrow_mut(|c| *c = cfg);
+    render_settings(laptop);
+    let ts = laptop.global::<TickerSettings>();
+
+    let s = send.clone();
+    ts.on_opened(move || s(Command::TickerPreview));
+
+    // Change `[ticker]`, save it, redraw.
+    fn edit(
+        weak: &Weak<LaptopWindow>,
+        send: &(impl Fn(Command) + Clone + 'static),
+        f: impl FnOnce(&mut TickerConfig) -> bool,
+    ) {
+        let Some(l) = weak.upgrade() else { return };
+        let Some(cfg) = CFG.with_borrow_mut(|c| f(c).then(|| c.clone())) else { return };
+        send(Command::SetTicker(cfg));
+        render_settings(&l);
+    }
+
+    let (w, s) = (laptop.as_weak(), send.clone());
+    ts.on_toggle_source(move |id| {
+        let disabled = w.upgrade().is_some_and(|l| {
+            let src = l.global::<TickerSettings>().get_sources();
+            (0..src.row_count()).filter_map(|i| src.row_data(i)).any(|r| r.id == id && r.disabled)
+        });
+        edit(&w, &s, |c| {
+            if disabled {
+                return false;
+            }
+            tk::toggle_source(c, id.as_str());
+            true
+        });
+    });
+    let (w, s) = (laptop.as_weak(), send.clone());
+    ts.on_cycle_show_over(move || edit(&w, &s, |c| {
+        tk::cycle_show_over(c);
+        true
+    }));
+    let (w, s) = (laptop.as_weak(), send.clone());
+    ts.on_cycle_age(move || edit(&w, &s, |c| {
+        tk::cycle_age(c);
+        true
+    }));
+    let (w, s) = (laptop.as_weak(), send.clone());
+    ts.on_cycle_speed(move || edit(&w, &s, |c| {
+        tk::cycle_speed(c);
+        true
+    }));
+    let (w, s) = (laptop.as_weak(), send);
+    ts.on_toggle_skip(move |name| edit(&w, &s, |c| {
+        tk::toggle_skip(c, name.as_str());
+        true
+    }));
+    let w = laptop.as_weak();
+    ts.on_open_skip(move || {
+        let Some(l) = w.upgrade() else { return };
+        let ts = l.global::<TickerSettings>();
+        ts.set_skip_focus(0);
+        ts.set_skip_open(true);
+        render_settings(&l);
+    });
+    let w = laptop.as_weak();
+    ts.on_close_skip(move || {
+        if let Some(l) = w.upgrade() {
+            l.global::<TickerSettings>().set_skip_open(false);
+        }
+    });
 }
 
 #[cfg(test)]
@@ -85,6 +278,23 @@ mod tests {
         let head = TickerItem { kind: TickerKind::Headline, warn: false, ..live };
         let ui = item_ui(&head);
         assert!(!ui.chip_score && !ui.meta_live);
+    }
+
+    #[test]
+    fn bubble_states() {
+        let mut pv = TickerPreview::default();
+        assert_eq!(source_state("news", true, false, &pv), "On");
+        assert_eq!(source_state("news", false, false, &pv), "Off");
+        assert_eq!(source_state("topics", false, true, &pv), "Set up");
+        pv.loaded = true;
+        pv.live = 3;
+        pv.sections = vec![("news", 12, vec![]), ("tech", 1, vec![]), ("sports", 0, vec![])];
+        assert_eq!(source_state("scores", true, false, &pv), "3 live now");
+        assert_eq!(source_state("news", true, false, &pv), "12 stories");
+        assert_eq!(source_state("tech", true, false, &pv), "1 story");
+        assert_eq!(source_state("sports", true, false, &pv), "None right now");
+        pv.error = Some("down".into());
+        assert_eq!(source_state("news", true, false, &pv), "On");
     }
 
     #[test]

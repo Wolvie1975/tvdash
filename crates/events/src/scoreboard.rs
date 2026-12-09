@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use chrono::{Datelike, Days, Duration, NaiveDate, NaiveDateTime, TimeZone, Utc};
+use chrono::{Days, Duration, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use chrono_tz::America::Chicago;
 use serde_json::Value;
 use tiberius::numeric::Numeric;

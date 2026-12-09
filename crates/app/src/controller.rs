@@ -93,6 +93,7 @@ pub enum Internal {
         generation: u64,
         result: Result<tvdash_events::ticker::Sections, String>,
     },
+    TickerPreview(Result<tvdash_events::ticker::Preview, String>),
 }
 
 /// What plays a Plex item: mpv in its own window, or libmpv drawing
@@ -261,6 +262,7 @@ pub struct Controller {
     quick_tx: Option<tokio::sync::watch::Sender<crate::home_cmd::QuickHttpState>>,
     ticker: crate::ticker::Ticker,
     ticker_tx: Option<tokio::sync::watch::Sender<crate::ticker::TickerFeed>>,
+    preview_tx: Option<tokio::sync::watch::Sender<crate::ticker::TickerPreview>>,
     sleep_episode_finished: bool,
     sleep_finished_key: Option<String>,
     sleep_held: bool,
@@ -330,6 +332,7 @@ impl Controller {
             quick_tx: None,
             ticker: crate::ticker::Ticker::default(),
             ticker_tx: None,
+            preview_tx: None,
             sleep_episode_finished: false,
             sleep_finished_key: None,
             sleep_held: false,
@@ -344,8 +347,13 @@ impl Controller {
         self.emit_sleep();
     }
 
-    pub fn set_ticker_tx(&mut self, tx: tokio::sync::watch::Sender<crate::ticker::TickerFeed>) {
+    pub fn set_ticker_tx(
+        &mut self,
+        tx: tokio::sync::watch::Sender<crate::ticker::TickerFeed>,
+        preview_tx: tokio::sync::watch::Sender<crate::ticker::TickerPreview>,
+    ) {
         self.ticker_tx = Some(tx);
+        self.preview_tx = Some(preview_tx);
         self.publish_ticker();
     }
 
@@ -517,6 +525,18 @@ impl Controller {
                     let lead = self.config.ticker.lead_leagues.clone();
                     if self.ticker.on_scores(generation, result, &lead, std::time::Instant::now()) {
                         self.ticker_fetched(health);
+                    }
+                }
+                Step::Internal(Internal::TickerPreview(result)) => {
+                    let preview = match result {
+                        Ok(p) => crate::ticker::TickerPreview::from_fetch(p, chrono::Utc::now().naive_utc()),
+                        Err(e) => {
+                            warn!(error = %e, "ticker settings fetch failed");
+                            crate::ticker::TickerPreview { error: Some(e), ..Default::default() }
+                        }
+                    };
+                    if let Some(tx) = &self.preview_tx {
+                        tx.send_replace(preview);
                     }
                 }
                 Step::Internal(Internal::TickerHeadlines { generation, result }) => {
@@ -1131,6 +1151,14 @@ impl Controller {
                 self.ticker.loop_done();
                 self.publish_ticker();
             }
+            Command::SetTicker(cfg) => {
+                self.update_config(|c| c.ticker = cfg);
+                // Fetch again now: the sections, the age or Live scores may have changed.
+                self.ticker.refresh_all(std::time::Instant::now());
+                self.ticker_sync();
+                self.ticker_preview();
+            }
+            Command::TickerPreview => self.ticker_preview(),
             Command::SleepNow => {
                 self.sleep_now().await;
             }
@@ -3076,6 +3104,25 @@ impl Controller {
                 };
                 let _ = internal.send(Internal::TickerHeadlines { generation, result });
             }
+        });
+    }
+
+    /// One fetch for Settings › Sports & ticker (counts, newest headlines, Your topics).
+    fn ticker_preview(&self) {
+        let cfg = self.config.events.clone();
+        let ticker = self.config.ticker.clone();
+        let internal = self.internal.clone();
+        tokio::spawn(async move {
+            let pw = tokio::task::spawn_blocking(|| secrets::get(SecretKey::EventsSqlPassword))
+                .await
+                .ok()
+                .and_then(|r| r.ok())
+                .flatten()
+                .unwrap_or_default();
+            let result = tvdash_events::ticker::fetch_preview(&cfg, &pw, ticker.max_age(), &ticker.topics_profile)
+                .await
+                .map_err(|e| e.to_string());
+            let _ = internal.send(Internal::TickerPreview(result));
         });
     }
 

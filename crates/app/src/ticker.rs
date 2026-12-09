@@ -276,6 +276,135 @@ pub fn build_loop(scores: &[TickerItem], cursor: usize, heads: &[Vec<TickerItem>
     (out, next)
 }
 
+/// What Settings › Sports & ticker shows: counts from the latest fetch (before the loop's caps),
+/// the 3 newest headlines per section, and the Your topics profile's topics.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct TickerPreview {
+    /// A fetch has come back (until then the bubbles say On / Off).
+    pub loaded: bool,
+    pub error: Option<String>,
+    /// Live-like games right now (stuck rows already dropped).
+    pub live: usize,
+    /// Per section, in Settings order: story count and the newest three as (text, meta).
+    pub sections: Vec<(&'static str, usize, Vec<(String, String)>)>,
+    /// Each topic's terms, e.g. "chiefs, mahomes". Empty: Your topics isn't set up.
+    pub topics: Vec<String>,
+}
+
+impl TickerPreview {
+    pub fn from_fetch(p: tvdash_events::ticker::Preview, now_utc: NaiveDateTime) -> Self {
+        let sections = TickerConfig::SECTIONS
+            .iter()
+            .map(|&name| {
+                let rows = p.sections.iter().find(|(n, _)| *n == name).map(|(_, r)| r.as_slice()).unwrap_or(&[]);
+                let newest = rows
+                    .iter()
+                    .take(3)
+                    .map(|r| {
+                        let it = headline_item(r, name, now_utc);
+                        (it.text, it.meta)
+                    })
+                    .collect();
+                (name, rows.len(), newest)
+            })
+            .collect();
+        Self {
+            loaded: true,
+            error: None,
+            live: p.scores.iter().filter(|r| r.is_live_like()).count(),
+            sections,
+            topics: p.topics.iter().map(|t| t.terms.join(", ")).collect(),
+        }
+    }
+
+    /// Story count for a section.
+    pub fn count(&self, section: &str) -> usize {
+        self.sections.iter().find(|(n, ..)| *n == section).map_or(0, |(_, c, _)| *c)
+    }
+}
+
+/// Settings › Sports & ticker bubbles, in order: (id, name, icon). `scores` is the Live scores
+/// switch; the rest are `sections` values.
+pub const SOURCES: [(&str, &str, &str); 7] = [
+    ("scores", "Live scores", "ball"),
+    ("news", "News", "news"),
+    ("kansas-city", "Kansas City", "pin"),
+    ("topics", "Your topics", "star"),
+    ("sports", "Sports", "stadium"),
+    ("entertainment", "Entertainment", "clapper"),
+    ("tech", "Tech", "chip"),
+];
+
+pub fn source_on(cfg: &TickerConfig, id: &str) -> bool {
+    if id == "scores" { cfg.scores } else { cfg.sections.iter().any(|s| s == id) }
+}
+
+/// Turn a bubble on or off. Sections stay in Settings order.
+pub fn toggle_source(cfg: &mut TickerConfig, id: &str) {
+    if id == "scores" {
+        cfg.scores = !cfg.scores;
+        return;
+    }
+    let on = !source_on(cfg, id);
+    let mut chosen: Vec<&str> = cfg.sections.iter().map(String::as_str).filter(|s| *s != id).collect();
+    if on {
+        chosen.push(id);
+    }
+    cfg.sections = TickerConfig::SECTIONS.iter().filter(|s| chosen.contains(s)).map(|s| s.to_string()).collect();
+}
+
+fn next_of<'a>(list: &[&'a str], cur: &str) -> &'a str {
+    let i = list.iter().position(|v| *v == cur).map_or(0, |i| (i + 1) % list.len());
+    list[i]
+}
+
+/// SHOW OVER: Streaming + Plex → Streaming → Plex → Off.
+pub fn cycle_show_over(cfg: &mut TickerConfig) {
+    cfg.show_over = next_of(&["both", "streaming", "plex", "off"], &cfg.show_over).into();
+}
+
+/// HEADLINES FROM: Last 3 / 6 / 12 / 24 hours.
+pub fn cycle_age(cfg: &mut TickerConfig) {
+    const AGES: [u32; 4] = [3, 6, 12, 24];
+    let i = AGES.iter().position(|a| *a == cfg.max_age_hours).map_or(1, |i| (i + 1) % AGES.len());
+    cfg.max_age_hours = AGES[i];
+}
+
+/// SPEED: Slow / Normal / Fast.
+pub fn cycle_speed(cfg: &mut TickerConfig) {
+    cfg.speed = next_of(&["slow", "normal", "fast"], &cfg.speed).into();
+}
+
+/// Add or remove a `[[streaming]]` site from SKIP IN.
+pub fn toggle_skip(cfg: &mut TickerConfig, name: &str) {
+    let before = cfg.skip_apps.len();
+    cfg.skip_apps.retain(|s| !s.eq_ignore_ascii_case(name));
+    if cfg.skip_apps.len() == before {
+        cfg.skip_apps.push(name.to_string());
+    }
+}
+
+pub fn show_over_label(cfg: &TickerConfig) -> &'static str {
+    match cfg.show_over.as_str() {
+        "streaming" => "Streaming",
+        "plex" => "Plex",
+        "off" => "Off",
+        _ => "Streaming + Plex",
+    }
+}
+
+pub fn skip_label(cfg: &TickerConfig) -> String {
+    if cfg.skip_apps.is_empty() { "Nothing".into() } else { cfg.skip_apps.join(", ") }
+}
+
+pub fn speed_label(cfg: &TickerConfig) -> &'static str {
+    match cfg.speed.as_str() {
+        "slow" => "Slow",
+        "fast" => "Fast",
+        _ => "Normal",
+    }
+}
+
 /// What's on the TV, as far as the ticker cares.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Playing {
@@ -462,6 +591,14 @@ impl Ticker {
         due
     }
 
+    /// Fetch scores and headlines at the next tick (Settings changed).
+    pub fn refresh_all(&mut self, now: Instant) {
+        if self.active {
+            self.scores_due = Some(now);
+            self.headlines_due = Some(now);
+        }
+    }
+
     /// Fetch headlines at the next tick (Settings changed).
     pub fn refresh_headlines(&mut self, now: Instant) {
         if self.active {
@@ -609,6 +746,63 @@ mod tests {
 
     fn plex(series: &str) -> Playing {
         Playing::Plex { series: Some(series.into()), in_window: true }
+    }
+
+    #[test]
+    fn settings_edits() {
+        let mut cfg = TickerConfig::default();
+        toggle_source(&mut cfg, "tech");
+        toggle_source(&mut cfg, "topics");
+        assert_eq!(cfg.sections, ["news", "kansas-city", "topics", "sports", "entertainment", "tech"]);
+        toggle_source(&mut cfg, "news");
+        assert!(!source_on(&cfg, "news"));
+        toggle_source(&mut cfg, "scores");
+        assert!(!cfg.scores);
+
+        let shows: Vec<_> = (0..4).map(|_| { cycle_show_over(&mut cfg); show_over_label(&cfg) }).collect();
+        assert_eq!(shows, ["Streaming", "Plex", "Off", "Streaming + Plex"]);
+        let ages: Vec<_> = (0..4).map(|_| { cycle_age(&mut cfg); cfg.max_age_hours }).collect();
+        assert_eq!(ages, [12, 24, 3, 6]);
+        cycle_speed(&mut cfg);
+        assert_eq!(speed_label(&cfg), "Fast");
+
+        toggle_skip(&mut cfg, "google meet");
+        assert_eq!(cfg.skip_apps, ["YouTube Music"]);
+        toggle_skip(&mut cfg, "Netflix");
+        assert_eq!(skip_label(&cfg), "YouTube Music, Netflix");
+        cfg.skip_apps.clear();
+        assert_eq!(skip_label(&cfg), "Nothing");
+    }
+
+    #[test]
+    fn preview_counts_before_caps_and_newest_three() {
+        use tvdash_events::ticker::{Preview, TopicRow};
+        let now = NaiveDate::from_ymd_opt(2026, 12, 9).unwrap().and_hms_opt(18, 0, 0).unwrap();
+        let head = |t: &str| HeadlineRow {
+            title: t.into(),
+            description: String::new(),
+            url: String::new(),
+            at_utc: now,
+            source_label: "Star".into(),
+            source_url: String::new(),
+            category: String::new(),
+            hub: "headlines".into(),
+        };
+        let p = Preview {
+            scores: vec![row("nba", "1", "live"), row("nba", "2", "final"), row("nhl", "3", "delayed")],
+            sections: vec![("news", (0..8).map(|i| head(&format!("Story {i}"))).collect())],
+            topics: vec![TopicRow::new("chiefs, mahomes", "", None)],
+        };
+        let pv = TickerPreview::from_fetch(p, now);
+        assert!(pv.loaded);
+        assert_eq!(pv.live, 2);
+        assert_eq!(pv.count("news"), 8);
+        assert_eq!(pv.count("tech"), 0);
+        let news = &pv.sections.iter().find(|(n, ..)| *n == "news").unwrap().2;
+        assert_eq!(news.len(), 3);
+        assert_eq!(news[0], ("Story 0".to_string(), "STAR · 0M".to_string()));
+        assert_eq!(pv.topics, ["chiefs, mahomes"]);
+        assert_eq!(pv.sections.len(), 6);
     }
 
     #[test]

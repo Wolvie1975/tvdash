@@ -1,0 +1,318 @@
+// Settings › Sports & ticker: source bubbles, the focused source's panel, and five capsules.
+// Shared by Classic, Orbit, Float and PS5; each passes its theme colors. The geometry is fixed so
+// tv_nav::ticker_settings_rects can mirror it:
+//   line at y 0 · bubbles (tiles 7–13) at y 48, 140 px, centered in width/7 slots ·
+//   panel at y 266, h 170 · capsules (tiles 14–18) at y 456, h 76, (width − 64)/5 wide, 16 apart.
+
+import { Icon } from "../icons.slint";
+import { Theme } from "../theme.slint";
+import { SportsSettings, TickerSettings, TickerSourceUi, TvUi } from "../state.slint";
+
+export component TickerSettingsPane inherits Rectangle {
+    in property <string> font: Theme.font;
+    in property <color> text: Theme.text-primary;
+    in property <color> muted: Theme.text-muted;
+    in property <color> accent: Theme.accent;
+    in property <color> on-accent: Theme.on-accent;
+    in property <color> card: Theme.surface;
+    in property <color> card-border: Theme.border;
+    in property <color> ring: Theme.text-primary;
+    in property <length> radius: 20px * TvUi.u;
+
+    height: 532px * TvUi.u;
+    background: transparent;
+
+    // The panel describes the focused bubble, or the last one focused.
+    property <int> ft: TvUi.focused-tile;
+    property <int> panel: 0;
+    changed ft => {
+        if root.ft >= 7 && root.ft <= 13 {
+            root.panel = root.ft - 7;
+        }
+    }
+    init => { TickerSettings.opened(); }
+
+    property <length> slot: root.width / 7;
+    property <length> b: 140px * TvUi.u;
+    property <length> cw: (root.width - 64px * TvUi.u) / 5;
+    // SHOW OVER is Off: the sources stay readable and changeable, just dimmed.
+    property <bool> dim: TickerSettings.show-over == "Off";
+
+    Text {
+        x: 0;
+        y: 0;
+        width: root.width;
+        text: "The crawl along the bottom while you watch. OK on a source turns it on or off.";
+        font-family: root.font;
+        font-size: 19px * TvUi.u;
+        color: root.muted;
+        overflow: elide;
+    }
+
+    for s[i] in TickerSettings.sources: Rectangle {
+        property <bool> foc: (!TvUi.bar-focused && TvUi.focused-tile == 7 + i) || src-ta.has-hover;
+        opacity: root.dim ? 0.55 : 1.0;
+        x: i * root.slot;
+        y: 40px * TvUi.u;
+        width: root.slot;
+        height: 220px * TvUi.u;
+
+        Rectangle {
+            x: (parent.width - root.b) / 2;
+            y: 8px * TvUi.u;
+            width: root.b;
+            height: root.b;
+            border-radius: root.b / 2;
+            background: s.on ? root.accent : root.card;
+            opacity: s.disabled ? 0.45 : 1.0;
+            border-width: parent.foc ? 4px * TvUi.u : 1px;
+            border-color: parent.foc ? root.ring : root.card-border;
+            animate background { duration: 150ms; }
+
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                name: s.icon;
+                size: 56px * TvUi.u;
+                line: 2px * TvUi.u;
+                tint: s.on ? root.on-accent : root.text;
+            }
+        }
+
+        Text {
+            x: 0;
+            y: 156px * TvUi.u;
+            width: parent.width;
+            text: s.name;
+            horizontal-alignment: center;
+            font-family: root.font;
+            font-size: 20px * TvUi.u;
+            font-weight: 700;
+            color: root.text;
+            overflow: elide;
+        }
+
+        Text {
+            x: 0;
+            y: 184px * TvUi.u;
+            width: parent.width;
+            text: s.state;
+            horizontal-alignment: center;
+            font-family: root.font;
+            font-size: 16px * TvUi.u;
+            color: s.on && !s.disabled ? root.accent : root.muted;
+            overflow: elide;
+        }
+
+        src-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(7 + i); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(7 + i); } }
+        }
+    }
+
+    // ── Panel: the focused source ──────────────────────────────────────────
+    if TickerSettings.sources.length > root.panel: pnl := Rectangle {
+        property <TickerSourceUi> src: TickerSettings.sources[root.panel];
+        opacity: root.dim ? 0.55 : 1.0;
+        x: 0;
+        y: 266px * TvUi.u;
+        width: root.width;
+        height: 170px * TvUi.u;
+        border-radius: root.radius;
+        background: root.card;
+        border-width: 1px;
+        border-color: root.card-border;
+
+        Text {
+            x: 28px * TvUi.u;
+            y: 18px * TvUi.u;
+            width: parent.width - 56px * TvUi.u;
+            text: parent.src.name + "  ·  " + parent.src.state;
+            font-family: root.font;
+            font-size: 22px * TvUi.u;
+            font-weight: 700;
+            color: root.text;
+            overflow: elide;
+        }
+        Text {
+            x: 28px * TvUi.u;
+            y: 50px * TvUi.u;
+            width: parent.width - 56px * TvUi.u;
+            text: parent.src.blurb;
+            font-family: root.font;
+            font-size: 17px * TvUi.u;
+            color: root.muted;
+            overflow: elide;
+        }
+        for h[j] in pnl.src.heads: Rectangle {
+            x: 28px * TvUi.u;
+            y: (82 + j * 28) * 1px * TvUi.u;
+            width: parent.width - 56px * TvUi.u;
+            height: 26px * TvUi.u;
+            Text {
+                x: 0;
+                width: parent.width - 180px * TvUi.u;
+                height: parent.height;
+                text: "•  " + h.text;
+                font-family: root.font;
+                font-size: 18px * TvUi.u;
+                color: root.text;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                x: parent.width - 160px * TvUi.u;
+                width: 160px * TvUi.u;
+                height: parent.height;
+                text: h.meta;
+                horizontal-alignment: right;
+                font-family: root.font;
+                font-size: 16px * TvUi.u;
+                color: root.muted;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    // ── Capsules (tiles 14–18) ─────────────────────────────────────────────
+    for c[i] in [
+        { label: "SHOW OVER", value: TickerSettings.show-over },
+        { label: "SKIP IN", value: TickerSettings.skip },
+        { label: "HEADLINES FROM", value: TickerSettings.age },
+        { label: "SPEED", value: TickerSettings.speed },
+        { label: "SPORTS TAB", value: SportsSettings.tab-visible ? "Shown" : "Hidden" },
+    ]: Rectangle {
+        property <bool> foc: (!TvUi.bar-focused && TvUi.focused-tile == 14 + i) || cap-ta.has-hover;
+        x: i * (root.cw + 16px * TvUi.u);
+        y: 456px * TvUi.u;
+        width: root.cw;
+        height: 76px * TvUi.u;
+        border-radius: self.height / 2;
+        background: root.card;
+        border-width: self.foc ? 3px * TvUi.u : 1px;
+        border-color: self.foc ? root.ring : root.card-border;
+
+        Text {
+            x: 0;
+            y: 12px * TvUi.u;
+            width: parent.width;
+            text: c.label;
+            horizontal-alignment: center;
+            font-family: root.font;
+            font-size: 13px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: 1.2px * TvUi.u;
+            color: root.muted;
+        }
+        Text {
+            x: 24px * TvUi.u;
+            y: 34px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            text: c.value;
+            horizontal-alignment: center;
+            font-family: root.font;
+            font-size: 20px * TvUi.u;
+            font-weight: 600;
+            color: root.text;
+            overflow: elide;
+        }
+
+        cap-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(14 + i); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(14 + i); } }
+        }
+    }
+}
+
+// SKIP IN: the streaming sites the ticker never shows over. Up/Down, OK toggles, Back closes.
+export component TickerSkipPicker inherits Rectangle {
+    background: Theme.scrim;
+
+    TouchArea { clicked => { TickerSettings.close-skip(); } }
+
+    Rectangle {
+        property <length> row-h: 64px * TvUi.u;
+        width: 620px * TvUi.u;
+        height: 150px * TvUi.u + max(1, TickerSettings.skip-sites.length) * self.row-h;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 28px * TvUi.u;
+        background: Theme.surface-raised;
+        border-width: 1px;
+        border-color: Theme.border;
+
+        TouchArea { }
+
+        Text {
+            x: 32px * TvUi.u;
+            y: 26px * TvUi.u;
+            text: "Skip the ticker in";
+            font-family: Theme.font;
+            font-size: 28px * TvUi.u;
+            font-weight: 700;
+            color: Theme.text-primary;
+        }
+
+        if TickerSettings.skip-sites.length == 0: Text {
+            x: 32px * TvUi.u;
+            y: 84px * TvUi.u;
+            text: "No streaming sites yet.";
+            font-family: Theme.font;
+            font-size: 20px * TvUi.u;
+            color: Theme.text-muted;
+        }
+
+        for site[i] in TickerSettings.skip-sites: Rectangle {
+            property <bool> foc: TickerSettings.skip-focus == i || site-ta.has-hover;
+            x: 16px * TvUi.u;
+            y: 80px * TvUi.u + i * parent.row-h;
+            width: parent.width - 32px * TvUi.u;
+            height: parent.row-h - 6px * TvUi.u;
+            border-radius: self.height / 2;
+            background: self.foc ? Theme.surface : transparent;
+            border-width: self.foc ? 2px * TvUi.u : 0px;
+            border-color: Theme.text-primary;
+
+            Text {
+                x: 24px * TvUi.u;
+                height: parent.height;
+                text: site.name;
+                font-family: Theme.font;
+                font-size: 21px * TvUi.u;
+                font-weight: 600;
+                color: Theme.text-primary;
+                vertical-alignment: center;
+            }
+            Text {
+                x: parent.width - 220px * TvUi.u;
+                width: 196px * TvUi.u;
+                height: parent.height;
+                text: site.on ? "Skipped" : "Shown";
+                horizontal-alignment: right;
+                font-family: Theme.font;
+                font-size: 18px * TvUi.u;
+                color: site.on ? Theme.accent : Theme.text-muted;
+                vertical-alignment: center;
+            }
+
+            site-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    TickerSettings.skip-focus = i;
+                    TickerSettings.toggle-skip(site.name);
+                }
+            }
+        }
+
+        Text {
+            x: 32px * TvUi.u;
+            y: parent.height - 48px * TvUi.u;
+            text: "OK skips or shows a site  ·  Back when done";
+            font-family: Theme.font;
+            font-size: 16px * TvUi.u;
+            color: Theme.text-muted;
+        }
+    }
+}

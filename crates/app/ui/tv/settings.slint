@@ -1,4 +1,5 @@
 import { Theme, UiTheme } from "../theme.slint";
+import { TickerSettingsPane } from "../shared/ticker_settings.slint";
 import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { SubTabs } from "tabs.slint";
@@ -109,7 +110,7 @@ export component TvSettings inherits Rectangle {
     SubTabs {
         x: 96px * TvUi.u;
         y: 122px * TvUi.u;
-        labels: ["Display", "Accounts", "Sites", "Sports", "Server", "Diagnostics", "What's new"];
+        labels: ["Display", "Accounts", "Sites", "Sports & ticker", "Server", "Diagnostics", "What's new"];
         active: root.tab-idx;
         focused: !TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < 7;
         focused-index: (!TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < 7)
@@ -993,7 +994,7 @@ export component TvSettings inherits Rectangle {
         }
     }
 
-    // ── Tab 3: Sports ────────────────────────────────────────────────────────
+    // ── Tab 3: Sports & ticker ────────────────────────────────────────────────────────
     if root.tab-idx == 3: Rectangle {
         x: 0;
         y: 0;
@@ -1001,18 +1002,11 @@ export component TvSettings inherits Rectangle {
         height: parent.height;
         background: transparent;
 
-        // 7: Sports tab
-        SettingRow {
+        // 7–18: sources and capsules (tv_nav: Classic origin 96, 184, width 1728)
+        TickerSettingsPane {
             x: 96px * TvUi.u;
             y: 184px * TvUi.u;
-            base-width: 840px * TvUi.u;
-            base-height: 66px * TvUi.u;
-            fill: Theme.surface;
-            label: "Sports tab";
-            value: SportsSettings.tab-visible ? "Shown" : "Hidden";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
-            activated => { TvUi.tile-activated(7); }
-            hovered => { TvUi.tile-hovered(7); }
+            width: 1728px * TvUi.u;
         }
     }
 

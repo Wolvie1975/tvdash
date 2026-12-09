@@ -4,13 +4,14 @@ import { Artwork, Dash, DeckUi, Display, FirstRun, SiteEditor, SleepState, TvUi 
 import { SetupShell } from "setup/shell.slint";
 import { SetupTheme } from "setup/theme.slint";
 import { SiteEditorDialog } from "site_editor.slint";
+import { TickerSkipPicker } from "shared/ticker_settings.slint";
 import { SleepPicker, SleepWarning } from "shared/sleep.slint";
 import { NextEpisodeCard } from "shared/up_next_card.slint";
 import { WeatherBanner } from "shared/weather_banner.slint";
 import { WeatherCard } from "shared/weather_card.slint";
 import { WeatherWarning } from "shared/weather_warning.slint";
 import { DualPlayerBar } from "shared/dual_player_bar.slint";
-import { WeatherAlertState, WeatherCardState } from "state.slint";
+import { TickerSettings, WeatherAlertState, WeatherCardState } from "state.slint";
 // Resolved by build.rs: the real shell, or ui/stubs/* when its Cargo feature is off.
 import { TvShell } from "@shell-classic";
 import { V3Theme } from "v3/theme.slint";
@@ -57,6 +58,7 @@ export component LaptopWindow inherits Window {
     }
 
     if SiteEditor.open: SiteEditorDialog { width: root.width; height: root.height; }
+    if TickerSettings.skip-open: TickerSkipPicker { width: root.width; height: root.height; }
 
     if Artwork.open: ArtworkPicker { width: root.width; height: root.height; }
 

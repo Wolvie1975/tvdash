@@ -604,6 +604,10 @@ pub enum Command {
     TickerSetHidden(Option<bool>),
     /// Ticker: the crawl scrolled one loop fully out; move the score rotation on.
     TickerLoopDone,
+    /// Settings › Sports & ticker changed `[ticker]`: save it and apply it.
+    SetTicker(crate::config::TickerConfig),
+    /// Settings › Sports & ticker opened (or changed): fetch counts and headlines for it once.
+    TickerPreview,
     /// Quit tvdash (Settings › Quit, window close): stop playback and report it to Plex,
     /// close the browser, release the sleep inhibitor, then end the UI event loop.
     Quit,

@@ -330,6 +330,16 @@ pub struct TickerSession { pub hidden: bool }   // reset to false when playback 
 - Changing anything saves the config at once and rebuilds the loop. It refetches headlines if polling is running (§4.4); otherwise the Settings fetch below is redone.
 - The counts and panel headlines need data even when nothing is playing: when the Ticker section opens, fetch once (same queries and 15 s timeout as §4.4) and keep the result while the section is open. Until it arrives, state lines show `On` / `Off`. No polling outside playback otherwise.
 
+**As built (commit 6), where it differs from the above:**
+
+- **No new section.** Jason chose to merge it into **Sports**, renamed **Sports & ticker** in all four UIs (Classic's tab, the section lists of Orbit, Float and PS5). The old "Show Sports tab" row became a **fifth capsule, SPORTS TAB** (Shown / Hidden). Section indices 0–6 are unchanged; Blades keeps its own Sports section (tile 7 = Sports tab).
+- One shared component, `shared/ticker_settings.slint` (`TickerSettingsPane`), styled per UI through theme properties, not four separate drawings. Bubbles are 140 px filled circles (accent when on), not Orbit's ring-and-disc; the line under the title reads "The crawl along the bottom while you watch. OK on a source turns it on or off." Fixed geometry, mirrored by `tv_nav::ticker_settings_rects`: bubbles are tiles 7–13, capsules 14–18.
+- Focus is the usual nearest-rect movement: ↓ from a bubble lands on the capsule below it (the panel takes no focus), ↑ on the bubble above, not necessarily the last one focused. The panel keeps showing the last bubble focused.
+- **SKIP IN** opens `TickerSkipPicker` (new, mounted in `laptop.slint`) listing `Accounts.sites`: ↑ ↓, OK skips or shows a site, Back closes.
+- Your topics is disabled when `topics_profile` is empty, or when the fetch finds that profile has no topics.
+- Opening the section sends `Command::TickerPreview` (one `fetch_preview`: scores, then topics and every section's headlines on one connection, sorted without the loop's caps). Each change sends `Command::SetTicker`: saved at once, scores and headlines refetched at the next tick if polling, and the Settings fetch redone.
+- PS5's Settings rects now match its section pills on the left (they pointed at the right pane before).
+
 ### 6.1 Config (`crates/core/src/config.rs`)
 
 ```rust

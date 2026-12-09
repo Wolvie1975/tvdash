@@ -949,9 +949,14 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => (0..7)
-            .map(|i| Rect { x: 110.0, y: 196.0 + i as f32 * 88.0, w: 380.0, h: 80.0 })
-            .collect(),
+        Page::Settings => {
+            let mut rects: Vec<Rect> =
+                (0..7).map(|i| Rect { x: 110.0, y: 196.0 + i as f32 * 88.0, w: 380.0, h: 80.0 }).collect();
+            if laptop.global::<TvUi>().get_settings_tab() == "sports" {
+                rects.extend(ticker_settings_rects(560.0, 252.0, 1250.0));
+            }
+            rects
+        }
     }
 }
 
@@ -1169,9 +1174,67 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => (0..7)
-            .map(|i| Rect { x: 134.0, y: 140.0 + i as f32 * 84.0, w: 452.0, h: 76.0 })
-            .collect(),
+        Page::Settings => {
+            let mut rects: Vec<Rect> =
+                (0..7).map(|i| Rect { x: 134.0, y: 140.0 + i as f32 * 84.0, w: 452.0, h: 76.0 }).collect();
+            if laptop.global::<TvUi>().get_settings_tab() == "sports" {
+                rects.extend(ticker_settings_rects(672.0, 140.0, 1126.0));
+            }
+            rects
+        }
+    }
+}
+
+/// Settings › Sports & ticker (shared/ticker_settings.slint) with its top-left at `ox, oy` and
+/// `w` wide: 7..=13 the source bubbles, 14..=18 the capsules.
+fn ticker_settings_rects(ox: f32, oy: f32, w: f32) -> Vec<Rect> {
+    let slot = w / 7.0;
+    let cw = (w - 64.0) / 5.0;
+    let bubbles = (0..7).map(|i| Rect { x: ox + i as f32 * slot + (slot - 140.0) / 2.0, y: oy + 48.0, w: 140.0, h: 140.0 });
+    let capsules = (0..5).map(|i| Rect { x: ox + i as f32 * (cw + 16.0), y: oy + 456.0, w: cw, h: 76.0 });
+    bubbles.chain(capsules).collect()
+}
+
+/// OK on Settings › Sports & ticker tile `idx` (7..=18).
+fn activate_ticker_setting(laptop: &LaptopWindow, idx: usize) {
+    let ts = laptop.global::<crate::TickerSettings>();
+    match idx {
+        7..=13 => {
+            if let Some((id, ..)) = crate::ticker::SOURCES.get(idx - 7) {
+                ts.invoke_toggle_source((*id).into());
+            }
+        }
+        14 => ts.invoke_cycle_show_over(),
+        15 => ts.invoke_open_skip(),
+        16 => ts.invoke_cycle_age(),
+        17 => ts.invoke_cycle_speed(),
+        18 => {
+            let sp = laptop.global::<SportsSettings>();
+            sp.invoke_set_tab_visible(!sp.get_tab_visible());
+        }
+        _ => {}
+    }
+}
+
+/// Keys while the SKIP IN picker is open: Up/Down move, OK skips or shows, Back closes.
+fn ticker_skip_key(laptop: &LaptopWindow, text: &str) {
+    let ts = laptop.global::<crate::TickerSettings>();
+    let sites = ts.get_skip_sites();
+    let n = sites.row_count() as i32;
+    if is_back(text) {
+        ts.invoke_close_skip();
+        return;
+    }
+    match decode_dir(text) {
+        Some(Dir::Up) => ts.set_skip_focus((ts.get_skip_focus() - 1).max(0)),
+        Some(Dir::Down) => ts.set_skip_focus((ts.get_skip_focus() + 1).min((n - 1).max(0))),
+        _ => {
+            if is_ok(text) {
+                if let Some(site) = sites.row_data(ts.get_skip_focus().max(0) as usize) {
+                    ts.invoke_toggle_skip(site.name);
+                }
+            }
+        }
     }
 }
 
@@ -1326,14 +1389,15 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => (0..6)
-            .map(|i| Rect {
-                x: 540.0,
-                y: 150.0 + i as f32 * 88.0,
-                w: 1284.0,
-                h: 76.0,
-            })
-            .collect(),
+        Page::Settings => {
+            // 0..=6: the section pills on the left.
+            let mut rects: Vec<Rect> =
+                (0..7).map(|i| Rect { x: 96.0, y: 150.0 + i as f32 * 84.0, w: 380.0, h: 74.0 }).collect();
+            if laptop.global::<TvUi>().get_settings_tab() == "sports" {
+                rects.extend(ticker_settings_rects(540.0, 150.0, 1284.0));
+            }
+            rects
+        }
         Page::Movie => orbit_movie_rects(laptop),
         Page::Search => (0..36)
             .map(|i| {
@@ -2084,10 +2148,10 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 Rect { x: 96.0, y: 122.0, w: 100.0, h: 44.0 },
                 Rect { x: 232.0, y: 122.0, w: 128.0, h: 44.0 },
                 Rect { x: 396.0, y: 122.0, w: 72.0, h: 44.0 },
-                Rect { x: 504.0, y: 122.0, w: 92.0, h: 44.0 },
-                Rect { x: 632.0, y: 122.0, w: 92.0, h: 44.0 },
-                Rect { x: 760.0, y: 122.0, w: 152.0, h: 44.0 },
-                Rect { x: 948.0, y: 122.0, w: 156.0, h: 44.0 },
+                Rect { x: 504.0, y: 122.0, w: 216.0, h: 44.0 },
+                Rect { x: 756.0, y: 122.0, w: 92.0, h: 44.0 },
+                Rect { x: 884.0, y: 122.0, w: 152.0, h: 44.0 },
+                Rect { x: 1072.0, y: 122.0, w: 156.0, h: 44.0 },
             ];
             match tv.get_settings_tab().as_str() {
                 "accounts" => {
@@ -2117,10 +2181,7 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 "server" => {
                     rects.push(Rect { x: 1604.0, y: 180.0, w: 220.0, h: 52.0 });
                 }
-                "sports" => {
-                    // 7: Sports tab (shown/hidden)
-                    rects.push(Rect { x: 96.0, y: 184.0, w: 840.0, h: 66.0 });
-                }
+                "sports" => rects.extend(ticker_settings_rects(96.0, 184.0, 1728.0)),
                 "diagnostics" | "changelog" => {}
                 _ => {
                     rects.extend([
@@ -3030,12 +3091,13 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         ed.invoke_edit(s.index);
                     }
                 }
-                "sports" => {
+                "sports" if laptop.global::<Display>().get_dashboard_ui() == "v3" => {
                     let sp = laptop.global::<SportsSettings>();
                     if idx == 7 {
                         sp.invoke_set_tab_visible(!sp.get_tab_visible());
                     }
                 }
+                "sports" => activate_ticker_setting(laptop, idx),
                 "server" => {
                     if idx == 7 {
                         laptop.global::<Server>().invoke_scan_all();
@@ -3239,6 +3301,11 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     }
     let tv = laptop.global::<TvUi>();
     STATE.with_borrow_mut(|s| s.last_key = Instant::now());
+
+    if laptop.global::<crate::TickerSettings>().get_skip_open() {
+        ticker_skip_key(laptop, text);
+        return true;
+    }
 
     let wa = laptop.global::<crate::WeatherAlertState>();
     if wa.get_visible() {

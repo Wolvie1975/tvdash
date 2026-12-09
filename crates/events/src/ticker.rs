@@ -159,6 +159,11 @@ fn home_section(row: &HeadlineRow) -> Option<&'static str> {
 /// stays). A row matching one of `topics` goes to "topics" only, when "topics" is chosen and
 /// there are topics. Each section keeps at most `PER_SECTION` rows.
 pub fn sort_sections(rows: Vec<HeadlineRow>, chosen: &[String], topics: &[TopicRow]) -> Sections {
+    sort_sections_capped(rows, chosen, topics, PER_SECTION)
+}
+
+/// [`sort_sections`] keeping up to `cap` rows per section.
+pub fn sort_sections_capped(rows: Vec<HeadlineRow>, chosen: &[String], topics: &[TopicRow], cap: usize) -> Sections {
     let use_topics = !topics.is_empty() && chosen.iter().any(|s| s == "topics");
     let mut seen = HashSet::new();
     let mut out: Sections = tvdash_core::config::TickerConfig::SECTIONS
@@ -176,7 +181,7 @@ pub fn sort_sections(rows: Vec<HeadlineRow>, chosen: &[String], topics: &[TopicR
             home_section(&row)
         };
         if let Some(list) = section.and_then(|s| out.iter_mut().find(|(n, _)| *n == s)).map(|(_, l)| l)
-            && list.len() < PER_SECTION
+            && list.len() < cap
         {
             list.push(row);
         }
@@ -258,10 +263,47 @@ pub async fn fetch_headlines(
     with_timeout(async {
         let mut client = connect(cfg, password).await?;
         let topics = read_topics(&mut client, topics_profile).await?;
-        let since = Utc::now().naive_utc() - Duration::hours(i64::from(max_age_hours));
-        let rows = client
-            .query(
-                r#"
+        let rows = read_headlines(&mut client, max_age_hours).await?;
+        Ok(sort_sections(rows, sections, &topics))
+    })
+    .await
+}
+
+/// What Settings › Sports & ticker shows: every section's headlines (not capped), the live
+/// games, and the Your topics profile's topics.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Preview {
+    pub scores: Vec<ScoreRow>,
+    pub sections: Sections,
+    pub topics: Vec<TopicRow>,
+}
+
+/// One fetch for Settings (same queries and timeout as the ticker's own).
+pub async fn fetch_preview(
+    cfg: &EventsConfig,
+    password: &str,
+    max_age_hours: u32,
+    topics_profile: &str,
+) -> Result<Preview, EventsError> {
+    let scores = fetch_scores(cfg, password).await?;
+    with_timeout(async {
+        let mut client = connect(cfg, password).await?;
+        let topics = read_topics(&mut client, topics_profile).await?;
+        let rows = read_headlines(&mut client, max_age_hours).await?;
+        let all: Vec<String> = tvdash_core::config::TickerConfig::SECTIONS.iter().map(|s| s.to_string()).collect();
+        Ok(Preview { scores, sections: sort_sections_capped(rows, &all, &topics, usize::MAX), topics })
+    })
+    .await
+}
+
+async fn read_headlines(
+    client: &mut tiberius::Client<tokio_util::compat::Compat<tokio::net::TcpStream>>,
+    max_age_hours: u32,
+) -> Result<Vec<HeadlineRow>, EventsError> {
+    let since = Utc::now().naive_utc() - Duration::hours(i64::from(max_age_hours));
+    let rows = client
+        .query(
+            r#"
 SELECT TOP (400) p.Title, p.Description, p.Url,
        COALESCE(p.Published, p.ScrapedAt) AS At,
        s.Label, s.Url AS SourceUrl,
@@ -274,44 +316,25 @@ WHERE s.Enabled = 1
   AND COALESCE(p.Published, p.ScrapedAt) >= @P1
 ORDER BY COALESCE(p.Published, p.ScrapedAt) DESC
 "#,
-                &[&since],
-            )
-            .await?
-            .into_first_result()
-            .await?;
-        let rows: Vec<HeadlineRow> = rows
-            .into_iter()
-            .map(|r| HeadlineRow {
-                title: r.get::<&str, _>(0).unwrap_or_default().to_string(),
-                description: r.get::<&str, _>(1).unwrap_or_default().to_string(),
-                url: r.get::<&str, _>(2).unwrap_or_default().to_string(),
-                at_utc: r.get::<NaiveDateTime, _>(3).unwrap_or_default(),
-                source_label: r.get::<&str, _>(4).unwrap_or_default().to_string(),
-                source_url: r.get::<&str, _>(5).unwrap_or_default().to_string(),
-                category: r.get::<&str, _>(6).unwrap_or_default().to_string(),
-                hub: r.get::<&str, _>(7).unwrap_or("headlines").trim().to_ascii_lowercase(),
-            })
-            .filter(|h| !h.title.trim().is_empty())
-            .collect();
-        Ok(sort_sections(rows, sections, &topics))
-    })
-    .await
-}
-
-/// Whether `profile` names a MyDailyFeed profile that has at least one topic (Settings uses
-/// this to enable the Your topics bubble).
-pub async fn topics_available(cfg: &EventsConfig, password: &str, profile: &str) -> Result<bool, EventsError> {
-    if profile.trim().is_empty() {
-        return Ok(false);
-    }
-    if password.trim().is_empty() {
-        return Err(EventsError::MissingPassword);
-    }
-    with_timeout(async {
-        let mut client = connect(cfg, password).await?;
-        Ok(!read_topics(&mut client, profile).await?.is_empty())
-    })
-    .await
+            &[&since],
+        )
+        .await?
+        .into_first_result()
+        .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| HeadlineRow {
+            title: r.get::<&str, _>(0).unwrap_or_default().to_string(),
+            description: r.get::<&str, _>(1).unwrap_or_default().to_string(),
+            url: r.get::<&str, _>(2).unwrap_or_default().to_string(),
+            at_utc: r.get::<NaiveDateTime, _>(3).unwrap_or_default(),
+            source_label: r.get::<&str, _>(4).unwrap_or_default().to_string(),
+            source_url: r.get::<&str, _>(5).unwrap_or_default().to_string(),
+            category: r.get::<&str, _>(6).unwrap_or_default().to_string(),
+            hub: r.get::<&str, _>(7).unwrap_or("headlines").trim().to_ascii_lowercase(),
+        })
+        .filter(|h| !h.title.trim().is_empty())
+        .collect())
 }
 
 async fn read_topics(
@@ -446,6 +469,13 @@ mod tests {
         // Topics not chosen: the row stays in its own section.
         let s = sort_sections(rows, &chosen(&["sports"]), &topics);
         assert_eq!(s, vec![("sports", vec![head("Chiefs clinch", "sports", "")])]);
+    }
+
+    #[test]
+    fn preview_sort_is_not_capped() {
+        let rows: Vec<_> = (0..9).map(|i| head(&format!("Story {i}"), "headlines", "")).collect();
+        let s = sort_sections_capped(rows, &chosen(&["news"]), &[], usize::MAX);
+        assert_eq!(s[0].1.len(), 9);
     }
 
     #[test]

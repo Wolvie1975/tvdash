@@ -1507,3 +1507,53 @@ export global TickerState {
     // HUD tile and remote key: hide or show until the video ends.
     callback toggle();
 }
+
+// One headline (or topic) in the Settings › Sports & ticker panel.
+export struct TickerHeadUi {
+    text: string,
+    meta: string,
+}
+
+// One source bubble in Settings › Sports & ticker.
+export struct TickerSourceUi {
+    id: string,
+    name: string,
+    icon: string,
+    on: bool,
+    // Can't be turned on yet (Your topics without a profile).
+    disabled: bool,
+    // Under the name: "4 live now", "12 stories", "None right now", "Off", "Set up".
+    state: string,
+    // The panel's first line for this source.
+    blurb: string,
+    heads: [TickerHeadUi],
+}
+
+// One streaming site in the SKIP IN picker.
+export struct TickerSkipUi {
+    name: string,
+    on: bool,
+}
+
+// Settings › Sports & ticker (shared/ticker_settings.slint), rendered by bridge::ticker.
+export global TickerSettings {
+    in property <[TickerSourceUi]> sources;
+    in property <string> show-over: "Streaming + Plex";
+    in property <string> skip: "Nothing";
+    in property <string> age: "Last 6 hours";
+    in property <string> speed: "Normal";
+    // SKIP IN picker (mounted in laptop.slint).
+    in property <bool> skip-open: false;
+    in property <[TickerSkipUi]> skip-sites;
+    in-out property <int> skip-focus: 0;
+
+    // The section opened: fetch counts and headlines for it.
+    callback opened();
+    callback toggle-source(string);
+    callback cycle-show-over();
+    callback open-skip();
+    callback close-skip();
+    callback toggle-skip(string);
+    callback cycle-age();
+    callback cycle-speed();
+}
