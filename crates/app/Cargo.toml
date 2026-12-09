@@ -82,6 +82,7 @@ assets = [
     { source = "../../extras/back-pill/manifest.json", dest = "/usr/share/tvdash/back-pill/manifest.json", mode = "644" },
     { source = "../../extras/back-pill/pill.js", dest = "/usr/share/tvdash/back-pill/pill.js", mode = "644" },
     { source = "../../extras/back-pill/worker.js", dest = "/usr/share/tvdash/back-pill/worker.js", mode = "644" },
+    { source = "../../extras/back-pill/guard.js", dest = "/usr/share/tvdash/back-pill/guard.js", mode = "644" },
 ]
 post_install_script = """
 update-desktop-database /usr/share/applications >/dev/null 2>&1 || true
@@ -110,6 +111,7 @@ assets = [
     ["../../extras/back-pill/manifest.json", "usr/share/tvdash/back-pill/", "644"],
     ["../../extras/back-pill/pill.js", "usr/share/tvdash/back-pill/", "644"],
     ["../../extras/back-pill/worker.js", "usr/share/tvdash/back-pill/", "644"],
+    ["../../extras/back-pill/guard.js", "usr/share/tvdash/back-pill/", "644"],
 ]
 
 [package.metadata.generate-rpm.requires]

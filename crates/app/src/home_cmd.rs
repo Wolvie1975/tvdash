@@ -1,5 +1,5 @@
 //! Loopback HTTP endpoint (`http://127.0.0.1:47800`) for the Brave
-//! "Back to tvdash" pill extension (`/home`, `/sleep`).
+//! "Back to tvdash" pill extension (`/home`, `/sleep`, `/quick`, `/weather`, `/ticker`).
 
 use serde::{Deserialize, Serialize};
 use slint::{ComponentHandle, Weak};
@@ -48,6 +48,66 @@ pub struct WeatherHttpState {
     pub issued_line: String,
     pub expires_in: String,
     pub closes_in: i64,
+}
+
+/// What the Back pill extension draws for the news and sports ticker (`GET /ticker`).
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct TickerHttpState {
+    /// Draw the bar now: the ticker covers this site, isn't hidden, and has items.
+    pub show: bool,
+    /// The ticker covers this site, so the pill offers its button and key.
+    pub available: bool,
+    /// Hidden until this app closes.
+    pub hidden: bool,
+    pub site: String,
+    /// `KeyboardEvent.key` that toggles it.
+    pub key: String,
+    /// Crawl speed, px/s at 1080p.
+    pub speed: f32,
+    /// Changes whenever `items` does.
+    pub rev: u64,
+    pub items: Vec<TickerHttpItem>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct TickerHttpItem {
+    pub chip: String,
+    pub score: bool,
+    pub text: String,
+    pub meta: String,
+    pub live: bool,
+    /// Delayed or suspended: meta in amber.
+    pub warn: bool,
+}
+
+impl TickerHttpState {
+    pub fn from_feed(feed: &crate::ticker::TickerFeed) -> Self {
+        let available = feed.active && feed.over == "streaming";
+        Self {
+            show: available && feed.visible(),
+            available,
+            hidden: feed.hidden,
+            site: feed.site.clone(),
+            key: feed.key.clone(),
+            speed: feed.speed,
+            rev: feed.rev,
+            items: if available {
+                feed.items
+                    .iter()
+                    .map(|i| TickerHttpItem {
+                        chip: i.chip.clone(),
+                        score: i.is_score(),
+                        text: i.text.clone(),
+                        meta: i.meta.clone(),
+                        live: matches!(i.kind, crate::ticker::TickerKind::Score { live: true }),
+                        warn: i.warn,
+                    })
+                    .collect()
+            } else {
+                Vec::new()
+            },
+        }
+    }
 }
 
 impl Default for WeatherHttpState {
@@ -119,7 +179,8 @@ enum SleepAction {
     EndOfItem,
 }
 
-/// Bind `127.0.0.1:{port}` and listen for `/home`, `/sleep`, `/quick`, and `/weather`. Call inside a tokio runtime.
+/// Bind `127.0.0.1:{port}` and listen for `/home`, `/sleep`, `/quick`, `/weather` and `/ticker`.
+/// Call inside a tokio runtime.
 pub fn serve_pill(
     port: u16,
     cmd_tx: UnboundedSender<Command>,
@@ -127,6 +188,7 @@ pub fn serve_pill(
     sleep_rx: watch::Receiver<SleepHttpState>,
     quick_rx: watch::Receiver<QuickHttpState>,
     weather_rx: watch::Receiver<WeatherHttpState>,
+    ticker_rx: watch::Receiver<crate::ticker::TickerFeed>,
 ) {
     tokio::spawn(async move {
         let addr = format!("127.0.0.1:{port}");
@@ -148,7 +210,8 @@ pub fn serve_pill(
                     let srx = sleep_rx.clone();
                     let qrx = quick_rx.clone();
                     let wrx = weather_rx.clone();
-                    tokio::spawn(handle_conn(stream, tx, weak, srx, qrx, wrx));
+                    let trx = ticker_rx.clone();
+                    tokio::spawn(handle_conn(stream, tx, weak, srx, qrx, wrx, trx));
                 }
                 Err(e) => warn!(error = %e, "pill listener accept failed"),
             }
@@ -185,6 +248,7 @@ async fn handle_conn(
     mut sleep_rx: watch::Receiver<SleepHttpState>,
     quick_rx: watch::Receiver<QuickHttpState>,
     weather_rx: watch::Receiver<WeatherHttpState>,
+    ticker_rx: watch::Receiver<crate::ticker::TickerFeed>,
 ) {
     let (reader, mut writer) = stream.into_split();
     let mut buf = BufReader::new(reader);
@@ -336,6 +400,30 @@ async fn handle_conn(
             }
             _ => ("400 Bad Request", "application/json", r#"{"error":"invalid weather request"}"#.into()),
         }
+    } else if method == "GET" && path == "/ticker" {
+        let st = TickerHttpState::from_feed(&ticker_rx.borrow());
+        let json = serde_json::to_string(&st).unwrap_or_else(|_| "{}".into());
+        ("200 OK", "application/json", json)
+    } else if method == "POST" && path == "/ticker" {
+        #[derive(serde::Deserialize)]
+        struct Req {
+            action: String,
+        }
+        let cmd = match serde_json::from_slice::<Req>(&req_body).map(|r| r.action) {
+            Ok(a) if a == "toggle" => Some(Command::TickerSetHidden(None)),
+            Ok(a) if a == "hide" => Some(Command::TickerSetHidden(Some(true))),
+            Ok(a) if a == "show" => Some(Command::TickerSetHidden(Some(false))),
+            // The crawl scrolled one loop out: move the score rotation on.
+            Ok(a) if a == "loop" => Some(Command::TickerLoopDone),
+            _ => None,
+        };
+        match cmd {
+            Some(c) => {
+                let _ = cmd_tx.send(c);
+                ("204 No Content", "text/plain", String::new())
+            }
+            None => ("400 Bad Request", "application/json", r#"{"error":"invalid ticker request"}"#.into()),
+        }
     } else {
         ("404 Not Found", "text/plain", "not found\n".into())
     };
@@ -366,10 +454,11 @@ mod tests {
         let (_sleep_tx, sleep_rx) = watch::channel(SleepHttpState::off());
         let (_quick_tx, quick_rx) = watch::channel(QuickHttpState::default());
         let (_weather_tx, weather_rx) = watch::channel(WeatherHttpState::default());
+        let (_ticker_tx, ticker_rx) = watch::channel(crate::ticker::TickerFeed::default());
 
         tokio::spawn(async move {
             let (stream, _) = listener.accept().await.unwrap();
-            handle_conn(stream, tx, Weak::default(), sleep_rx, quick_rx, weather_rx).await;
+            handle_conn(stream, tx, Weak::default(), sleep_rx, quick_rx, weather_rx, ticker_rx).await;
         });
 
         let mut client = TcpStream::connect(addr).await.unwrap();
@@ -401,6 +490,7 @@ mod tests {
         tokio::spawn(async move {
             let (_quick_tx, quick_rx) = watch::channel(QuickHttpState::default());
             let (_weather_tx, weather_rx) = watch::channel(WeatherHttpState::default());
+            let (_ticker_tx, ticker_rx) = watch::channel(crate::ticker::TickerFeed::default());
             loop {
                 let Ok((stream, _)) = listener.accept().await else { break };
                 tokio::spawn(handle_conn(
@@ -410,6 +500,7 @@ mod tests {
                     sleep_rx.clone(),
                     quick_rx.clone(),
                     weather_rx.clone(),
+                    ticker_rx.clone(),
                 ));
             }
         });
@@ -458,10 +549,11 @@ mod tests {
         let (_sleep_tx, sleep_rx) = watch::channel(SleepHttpState::off());
         let (_quick_tx, quick_rx) = watch::channel(QuickHttpState::default());
         let (_weather_tx, weather_rx) = watch::channel(WeatherHttpState::default());
+        let (_ticker_tx, ticker_rx) = watch::channel(crate::ticker::TickerFeed::default());
 
         tokio::spawn(async move {
             let (stream, _) = listener.accept().await.unwrap();
-            handle_conn(stream, tx, Weak::default(), sleep_rx, quick_rx, weather_rx).await;
+            handle_conn(stream, tx, Weak::default(), sleep_rx, quick_rx, weather_rx, ticker_rx).await;
         });
 
         let mut client = TcpStream::connect(addr).await.unwrap();
@@ -496,6 +588,7 @@ mod tests {
             }],
         });
         let (_weather_tx, weather_rx) = watch::channel(WeatherHttpState::default());
+        let (_ticker_tx, ticker_rx) = watch::channel(crate::ticker::TickerFeed::default());
 
         tokio::spawn(async move {
             loop {
@@ -507,6 +600,7 @@ mod tests {
                     sleep_rx.clone(),
                     quick_rx.clone(),
                     weather_rx.clone(),
+                    ticker_rx.clone(),
                 ));
             }
         });
@@ -560,5 +654,85 @@ mod tests {
         let mut resp4 = String::new();
         c4.read_to_string(&mut resp4).await.unwrap();
         assert!(resp4.starts_with("HTTP/1.1 403"), "{resp4}");
+    }
+
+    #[tokio::test]
+    async fn ticker_get_and_post() {
+        use crate::ticker::{TickerFeed, TickerItem, TickerKind};
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        let (_ticker_tx, ticker_rx) = watch::channel(TickerFeed {
+            active: true,
+            over: "streaming",
+            site: "Netflix".into(),
+            key: "F8".into(),
+            speed: 120.0,
+            rev: 7,
+            items: vec![TickerItem {
+                kind: TickerKind::Score { live: true },
+                chip: "NBA".into(),
+                text: "A 1  B 2".into(),
+                meta: "● 2ND".into(),
+                warn: false,
+            }],
+            ..TickerFeed::default()
+        });
+        tokio::spawn(async move {
+            let (_sleep_tx, sleep_rx) = watch::channel(SleepHttpState::off());
+            let (_quick_tx, quick_rx) = watch::channel(QuickHttpState::default());
+            let (_weather_tx, weather_rx) = watch::channel(WeatherHttpState::default());
+            loop {
+                let Ok((stream, _)) = listener.accept().await else { break };
+                tokio::spawn(handle_conn(
+                    stream,
+                    tx.clone(),
+                    Weak::default(),
+                    sleep_rx.clone(),
+                    quick_rx.clone(),
+                    weather_rx.clone(),
+                    ticker_rx.clone(),
+                ));
+            }
+        });
+
+        let mut c = TcpStream::connect(addr).await.unwrap();
+        c.write_all(b"GET /ticker HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n").await.unwrap();
+        let mut resp = String::new();
+        c.read_to_string(&mut resp).await.unwrap();
+        assert!(resp.starts_with("HTTP/1.1 200 OK"), "{resp}");
+        for part in [r#""show":true"#, r#""available":true"#, r#""site":"Netflix""#, r#""rev":7"#, r#""live":true"#, r#""key":"F8""#] {
+            assert!(resp.contains(part), "{part} in {resp}");
+        }
+
+        for (action, ok) in [("toggle", true), ("loop", true), ("explode", false)] {
+            let body = format!(r#"{{"action":"{action}"}}"#);
+            let mut c = TcpStream::connect(addr).await.unwrap();
+            c.write_all(
+                format!("POST /ticker HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {}\r\n\r\n{body}", body.len())
+                    .as_bytes(),
+            )
+            .await
+            .unwrap();
+            let mut resp = String::new();
+            c.read_to_string(&mut resp).await.unwrap();
+            assert_eq!(resp.starts_with("HTTP/1.1 204"), ok, "{action}: {resp}");
+        }
+        let first = tokio::time::timeout(Duration::from_secs(1), rx.recv()).await.unwrap().unwrap();
+        assert!(matches!(first, Command::TickerSetHidden(None)));
+        let second = tokio::time::timeout(Duration::from_secs(1), rx.recv()).await.unwrap().unwrap();
+        assert!(matches!(second, Command::TickerLoopDone));
+        assert!(rx.try_recv().is_err());
+    }
+
+    #[test]
+    fn ticker_state_is_empty_unless_over_streaming() {
+        let mut feed = crate::ticker::TickerFeed { active: true, over: "plex", rev: 3, ..Default::default() };
+        let st = TickerHttpState::from_feed(&feed);
+        assert!(!st.show && !st.available);
+        feed.over = "streaming";
+        feed.hidden = true;
+        let st = TickerHttpState::from_feed(&feed);
+        assert!(st.available && !st.show && st.hidden);
     }
 }

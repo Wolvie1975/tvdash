@@ -578,6 +578,7 @@ fn main() -> anyhow::Result<()> {
             sleep_http_rx,
             quick_http_rx,
             weather_http_rx,
+            ticker_rx.clone(),
         );
     }
 

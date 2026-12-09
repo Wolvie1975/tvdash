@@ -11,25 +11,35 @@
       kbd { border: 2px solid currentColor; border-radius: 10px; padding: 4px 12px; font: 700 18px inherit; }
     </style>
     <button aria-label="Back to tvdash">← Back to tvdash <kbd>F12</kbd></button>
-    <button class="sw-btn" aria-label="Quick switch" hidden>Switch <kbd>F9</kbd></button>`;
+    <button class="sw-btn" aria-label="Quick switch" hidden>Switch <kbd>F9</kbd></button>
+    <button class="tk-btn" aria-label="Ticker" hidden><span class="tk-l">Ticker on</span> <kbd>F8</kbd></button>`;
   document.documentElement.appendChild(host);
   const btn = root.querySelector('button');
   const swBtn = root.querySelector('.sw-btn');
+  const tkBtn = root.querySelector('.tk-btn');
   let t;
+  // The pill is showing (mouse moved): the site's own controls are too, so the ticker steps aside
+  // until 3 s after the pill hides.
+  let pillBusy = false, pillT;
   const show = () => {
     btn.style.opacity = '1';
     btn.style.pointerEvents = 'auto';
-    if (!swBtn.hidden) {
-      swBtn.style.opacity = '1';
-      swBtn.style.pointerEvents = 'auto';
+    for (const b of [swBtn, tkBtn]) {
+      if (!b.hidden) {
+        b.style.opacity = '1';
+        b.style.pointerEvents = 'auto';
+      }
     }
     clearTimeout(t);
     t = setTimeout(() => {
-      btn.style.opacity = '0';
-      btn.style.pointerEvents = 'none';
-      swBtn.style.opacity = '0';
-      swBtn.style.pointerEvents = 'none';
+      for (const b of [btn, swBtn, tkBtn]) {
+        b.style.opacity = '0';
+        b.style.pointerEvents = 'none';
+      }
     }, 3000);
+    pillBusy = true;
+    clearTimeout(pillT);
+    pillT = setTimeout(() => { pillBusy = false; }, 6000);
   };
   addEventListener('mousemove', show, { passive: true });
   btn.addEventListener('click', () => chrome.runtime.sendMessage('home'));
@@ -431,4 +441,178 @@
   }, true);
   setInterval(pollWeather, 3000);
   pollWeather();
+
+  // News and sports ticker over streaming apps (Concept D, same look as over Plex)
+  const tk = document.createElement('div');
+  tk.className = 'tk';
+  tk.hidden = true;
+  tk.innerHTML = `
+    <div class="tk-badge"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#1A1200"
+      stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z M8 21h8 M12 17v4"/></svg></div>
+    <div class="tk-crawl"><div class="tk-track"></div></div>
+    <div class="tk-clock"></div>`;
+  root.appendChild(tk);
+  root.querySelector('style').textContent += `
+    button.tk-btn { right: 640px; }
+    button.tk-btn[hidden] { display: none; }
+    button.tk-btn.off { color: #A3ABB6; }
+    .tk[hidden] { display: none; }
+    .tk { position: fixed; left: 64px; right: 64px; bottom: 12px; height: 68px; z-index: 2147483646; box-sizing: border-box;
+      display: flex; align-items: center; gap: 20px; padding: 0 10px; border-radius: 34px; overflow: hidden;
+      background: rgba(11,13,16,.86); border: 1px solid rgba(255,255,255,.12); pointer-events: none;
+      font-family: Inter, system-ui, sans-serif; opacity: 0; transition: opacity .2s; }
+    .tk.on { opacity: 1; }
+    .tk.paused .tk-track { animation-play-state: paused; }
+    .tk-badge { flex: 0 0 48px; height: 48px; border-radius: 24px; background: #F5A524;
+      display: flex; align-items: center; justify-content: center; }
+    .tk-crawl { flex: 1; min-width: 0; height: 100%; overflow: hidden; position: relative; }
+    .tk-track { position: absolute; top: 0; left: 0; height: 100%; display: flex; width: max-content; will-change: transform; }
+    .tk-row { display: flex; align-items: center; gap: 52px; padding-right: 52px; height: 100%; box-sizing: border-box; flex: 0 0 auto; }
+    .tk-item { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+    .tk-chip { font-size: 15px; font-weight: 900; letter-spacing: 2px; padding: 5px 12px; border-radius: 14px;
+      background: #252A31; color: #A3ABB6; }
+    .tk-chip.score { background: rgba(245,165,36,.16); color: #F5A524; }
+    .tk-text { font-size: 26px; font-weight: 600; color: #F2F4F7; }
+    .tk-meta { font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #A3ABB6; }
+    .tk-meta.live { color: #FF4D5E; }
+    .tk-meta.warn { color: #F5A524; }
+    .tk-clock { flex: 0 0 auto; height: 48px; padding: 0 18px; border-radius: 24px; background: #1C2026; color: #F2F4F7;
+      display: flex; align-items: center; font: 700 22px 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    @keyframes tk-crawl { from { transform: translateX(0); } to { transform: translateX(var(--tk-shift)); } }`;
+
+  const tkTrack = tk.querySelector('.tk-track');
+  const tkCrawl = tk.querySelector('.tk-crawl');
+  const tkClock = tk.querySelector('.tk-clock');
+  let tkState = null, tkRev = null, tkPending = null;
+
+  const tkItem = (it) => {
+    const d = document.createElement('div');
+    d.className = 'tk-item';
+    const chip = document.createElement('span');
+    chip.className = it.score ? 'tk-chip score' : 'tk-chip';
+    chip.textContent = it.chip || '';
+    const text = document.createElement('span');
+    text.className = 'tk-text';
+    text.textContent = it.text || '';
+    d.append(chip, text);
+    if (it.meta) {
+      const meta = document.createElement('span');
+      meta.className = 'tk-meta' + (it.live ? ' live' : it.warn ? ' warn' : '');
+      meta.textContent = it.meta;
+      d.appendChild(meta);
+    }
+    return d;
+  };
+
+  // Two copies of the row; the animation moves one row's width, then starts over (a seamless loop).
+  const tkStart = (items) => {
+    tkTrack.style.animation = 'none';
+    tkTrack.replaceChildren();
+    const row = document.createElement('div');
+    row.className = 'tk-row';
+    items.forEach((it) => row.appendChild(tkItem(it)));
+    tkTrack.appendChild(row);
+    const w = Math.max(row.scrollWidth, tkCrawl.clientWidth);
+    row.style.width = `${w}px`;
+    tkTrack.appendChild(row.cloneNode(true));
+    tkTrack.style.setProperty('--tk-shift', `-${w}px`);
+    void tkTrack.offsetWidth; // restart the animation from 0
+    const speed = Math.max(20, tkState?.speed || 120);
+    tkTrack.style.animation = `tk-crawl ${(w / speed).toFixed(2)}s linear infinite`;
+  };
+
+  // A loop scrolled out: tell tvdash (score rotation), and start the newest loop if there is one.
+  tkTrack.addEventListener('animationiteration', () => {
+    chrome.runtime.sendMessage({ t: 'ticker', action: 'loop' });
+    if (tkPending) {
+      const items = tkPending;
+      tkPending = null;
+      tkStart(items);
+    }
+  });
+
+  const tkStop = () => {
+    tk.hidden = true;
+    tk.classList.remove('on');
+    tkTrack.style.animation = 'none';
+    tkTrack.replaceChildren();
+    tkRev = null;
+    tkPending = null;
+  };
+
+  // Steps aside while the pill, Quick switch, sleep card or weather takeover is up.
+  const tkVis = () => {
+    if (tk.hidden) return;
+    const blocked = pillBusy || !qs.hidden || !card.hidden || !wtake.hidden;
+    tk.classList.toggle('on', !blocked);
+    tk.classList.toggle('paused', blocked);
+  };
+
+  const tkDrawButton = () => {
+    const st = tkState;
+    tkBtn.hidden = !st?.available;
+    if (tkBtn.hidden) return;
+    tkBtn.style.right = swBtn.hidden ? '420px' : '640px';
+    tkBtn.querySelector('.tk-l').textContent = st.hidden ? 'Ticker off' : 'Ticker on';
+    tkBtn.classList.toggle('off', !!st.hidden);
+    tkBtn.querySelector('kbd').textContent = st.key || 'F8';
+    if (btn.style.opacity !== '0') {
+      tkBtn.style.opacity = '1';
+      tkBtn.style.pointerEvents = 'auto';
+    } else {
+      tkBtn.style.opacity = '0';
+      tkBtn.style.pointerEvents = 'none';
+    }
+  };
+
+  const tkApply = (st) => {
+    tkState = st || null;
+    tkDrawButton();
+    if (!st?.show || !st.items?.length) { tkStop(); return; }
+    if (tk.hidden) {
+      tk.hidden = false;
+      tkRev = st.rev;
+      tkPending = null;
+      tkStart(st.items);
+    } else if (st.rev !== tkRev) {
+      // Never swap mid-loop: the new items start when this loop has scrolled out.
+      tkRev = st.rev;
+      tkPending = st.items;
+    }
+    tkVis();
+  };
+
+  const pollTicker = () => chrome.runtime.sendMessage({ t: 'ticker?' }, tkApply);
+
+  const toggleTicker = () => {
+    chrome.runtime.sendMessage({ t: 'ticker', action: 'toggle' });
+    if (tkState) {
+      tkState.hidden = !tkState.hidden;
+      tkDrawButton();
+      if (tkState.hidden) tkStop();
+    }
+    setTimeout(pollTicker, 400);
+  };
+  tkBtn.addEventListener('click', toggleTicker);
+
+  window.addEventListener('keydown', (e) => {
+    if (!tkState?.available || e.key !== (tkState.key || 'F8')) return;
+    if (!qs.hidden || !wtake.hidden) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    toggleTicker();
+  }, true);
+
+  // Central Time, without AM/PM ("9:14"), whatever Brave's own time zone is.
+  const tkDrawClock = () => {
+    tkClock.textContent = new Date()
+      .toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' })
+      .replace(/\s*[AP]M$/i, '');
+  };
+
+  setInterval(pollTicker, 3000);
+  setInterval(tkVis, 500);
+  setInterval(tkDrawClock, 15000);
+  tkDrawClock();
+  pollTicker();
 })();
