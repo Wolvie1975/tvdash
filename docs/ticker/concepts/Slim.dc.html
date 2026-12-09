@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ticker B — Slim mixed crawl over streaming</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F5A524}a:hover{color:#FFC163}
+@keyframes crawl{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.crawl{animation:crawl 80s linear infinite}
+.still{animation:none}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; background: #000; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #F2F4F7; overflow: hidden">
+
+  <div style="height: 1008px; background: #1A1C22; position: relative; display: flex; align-items: center; justify-content: center">
+    <div style="text-align: center; color: #6B7380">
+      <div style="font-size: 22px; font-weight: 800; letter-spacing: 4px">STREAMING · BRAVE</div>
+      <div style="font-size: 44px; font-weight: 800; margin-top: 12px; color: #8A929D">Page shrunk to 1920 × 1008 by the extension</div>
+      <div style="font-size: 22px; margin-top: 10px">The site's own player controls stay visible above the ticker</div>
+    </div>
+    <div style="position: absolute; left: 64px; right: 64px; bottom: 36px; display: flex; align-items: center; gap: 24px">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#F2F4F7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg>
+      <div style="flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); position: relative">
+        <div style="position: absolute; left: 0; top: 0; bottom: 0; width: 72%; border-radius: 3px; background: #E50914"></div>
+      </div>
+      <span style="font-size: 22px; font-weight: 600; font-family: 'JetBrains Mono', monospace">16:20 left</span>
+    </div>
+  </div>
+
+  <div style="height: 72px; background: #0B0D10; border-top: 2px solid rgba(255,255,255,.10); box-sizing: border-box; display: flex; align-items: stretch">
+    <div style="width: 72px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1A1200" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="tvdash"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
+    </div>
+    <div style="flex: 1; overflow: hidden; display: flex; align-items: center; min-width: 0">
+      <div class="{{crawlClass}}" style="display: flex; align-items: center; white-space: nowrap; padding-left: 28px">
+        <sc-for list="{{items}}" as="it" hint-placeholder-count="10">
+          <div style="display: flex; align-items: center; gap: 14px; padding-right: 56px">
+            <span style="font-size: 16px; font-weight: 900; letter-spacing: 2px; padding: 5px 10px; border-radius: 8px; background: {{it.chipBg}}; color: {{it.chipFg}}">{{it.chip}}</span>
+            <span style="font-size: 27px; font-weight: 600">{{it.text}}</span>
+            <span style="font-size: 18px; font-weight: 800; letter-spacing: 1px; color: {{it.metaColor}}">{{it.meta}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="width: 160px; border-left: 2px solid rgba(255,255,255,.08); display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; font-family: 'JetBrains Mono', monospace">9:14</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#F5A524","options":["#F5A524","#5B9DFF","#6EE79A","#FF4D5E"]},"moving":{"editor":"boolean","default":true},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#F5A524';
+    const news = (text, meta) => ({ chip: 'NEWS', chipBg: '#252A31', chipFg: '#A3ABB6', text, meta, metaColor: '#A3ABB6' });
+    const score = (chip, text, meta, live) => ({ chip, chipBg: 'rgba(245,165,36,.16)', chipFg: accent, text, meta, metaColor: live ? '#FF4D5E' : '#A3ABB6' });
+    const items = [
+      score('NCAAB', 'ISU 61  KU 68', '● 2ND 4:12', true),
+      news('City council approves new downtown transit plan', 'LOCAL · 12M'),
+      score('NHL', 'CHI 1  STL 2', '● 3RD 11:40', true),
+      news('Storm system expected to bring heavy rain tonight', 'WEATHER · 25M'),
+      score('NBA', 'OKC 99  DEN 102', 'FINAL', false),
+      news('Tech stocks close higher after a strong earnings week', 'BUSINESS · 2H')
+    ];
+    return {
+      accent,
+      crawlClass: (this.props.moving ?? true) ? 'crawl' : 'still',
+      items: items.concat(items)
+    };
+  }
+}
+</script>
+</body>
+</html>
