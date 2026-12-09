@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## v1.11.4 — 2026-12-08
+- **Release Rebuild:**
+  - Version bump to `1.11.4` to rebuild the Fedora `.rpm` package for deployment.
+
 ## v1.11.3 — 2026-12-08
 - **Control Deck Layout & Dashboard UI Switchers (`crates/app/ui/deck/settings.slint`, `bridge/display.rs`, `callbacks.rs`, `tv/dashboard_picker.slint`, `tv_nav.rs`):**
   - Added **Layout** (`AUTO | DUAL | TV | DECK`) and **TV Dashboard UI** (`Classic | PS5 | Orbit | Float`) controls to `01 · DISPLAY` in Control Deck Settings; picking a TV Dashboard UI also switches `Layout` to `TV` so the change takes effect immediately.

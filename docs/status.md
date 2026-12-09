@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-08 (`v1.11.3` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-08 (`v1.11.4` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.11.4` (`development`, Fedora `.rpm` rebuild) — ready for release build & commit:**
+  - Version bump to `1.11.4` to rebuild the Fedora `.rpm` package for deployment.
+  - Waiting on you: run release build (`cargo build --release -j 2` / `./packaging/rpm.sh`), then commit & `git push`.
 
 - **`v1.11.3` (`development`, Control Deck Layout & UI switchers) — ready for release build & commit:**
   - Added **Layout** (`AUTO | DUAL | TV | DECK`) and **TV Dashboard UI** (`Classic | PS5 | Orbit | Float`) controls to `01 · DISPLAY` in `crates/app/ui/deck/settings.slint`, and added **Control Deck** to the Dashboard UI selector on Steam Deck (`is_steam_deck`) so you can switch back and forth from any UI.
