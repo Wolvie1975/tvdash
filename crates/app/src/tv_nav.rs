@@ -3183,6 +3183,20 @@ fn is_key(text: &str, key: Key) -> bool {
     text == SharedString::from(key).as_str()
 }
 
+/// Whether `text` is the key named in config, e.g. "F8" (function keys F1–F24).
+fn is_named_key(text: &str, name: &str) -> bool {
+    const F_KEYS: [Key; 24] = [
+        Key::F1, Key::F2, Key::F3, Key::F4, Key::F5, Key::F6, Key::F7, Key::F8, Key::F9, Key::F10, Key::F11, Key::F12,
+        Key::F13, Key::F14, Key::F15, Key::F16, Key::F17, Key::F18, Key::F19, Key::F20, Key::F21, Key::F22, Key::F23,
+        Key::F24,
+    ];
+    let name = name.trim();
+    match name.strip_prefix(['F', 'f']).and_then(|n| n.parse::<usize>().ok()) {
+        Some(n @ 1..=24) => is_key(text, F_KEYS[n - 1]),
+        _ => !name.is_empty() && text == name,
+    }
+}
+
 fn decode_dir(text: &str) -> Option<Dir> {
     if is_key(text, Key::UpArrow) {
         Some(Dir::Up)
@@ -3463,6 +3477,11 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     }
 
     if tv.get_video_on() && tv.get_video_full() {
+        let ticker = laptop.global::<crate::TickerState>();
+        if ticker.get_available() && is_named_key(text, &ticker.get_key()) {
+            ticker.invoke_toggle();
+            return true;
+        }
         if is_back(text) {
             if tv.get_hud_open() {
                 tv.set_hud_open(false);
@@ -3472,14 +3491,16 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             return true;
         }
         if tv.get_hud_open() {
-            let cur = tv.get_focused_tile().clamp(0, 9);
+            // Tile 10 (Ticker) is there only while the ticker covers this video.
+            let last = if ticker.get_available() { 10 } else { 9 };
+            let cur = tv.get_focused_tile().clamp(0, last);
             match decode_dir(text) {
                 Some(Dir::Left) => {
                     tv.set_focused_tile((cur - 1).max(0));
                     return true;
                 }
                 Some(Dir::Right) => {
-                    tv.set_focused_tile((cur + 1).min(9));
+                    tv.set_focused_tile((cur + 1).min(last));
                     return true;
                 }
                 _ => {}
@@ -3501,6 +3522,7 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
                     7 => laptop.global::<SleepState>().invoke_open_picker(),
                     8 => dash.invoke_transport("next-ep".into()),
                     9 => dash.invoke_transport("restart".into()),
+                    10 => ticker.invoke_toggle(),
                     _ => {}
                 }
                 return true;

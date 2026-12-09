@@ -27,6 +27,11 @@ pub const HEADLINES_EVERY: Duration = Duration::from_secs(5 * 60);
 /// the same session (Up Next, next/previous episode): "hidden" carries over.
 const SAME_SESSION: Duration = Duration::from_secs(15 * 60);
 
+/// mpv's `sub-margin-y` (720-line units): its default, and raised by the bar's 80 px (at 1080p)
+/// while the ticker shows over Plex.
+pub const SUB_MARGIN: i64 = 22;
+pub const SUB_MARGIN_RAISED: i64 = SUB_MARGIN + 54;
+
 /// Most items in one loop.
 pub const MAX_ITEMS: usize = 30;
 
@@ -45,6 +50,8 @@ pub struct TickerItem {
     pub chip: String,
     pub text: String,
     pub meta: String,
+    /// Delayed or suspended game: the meta is drawn in amber.
+    pub warn: bool,
 }
 
 impl TickerItem {
@@ -170,7 +177,8 @@ pub fn score_item(row: &ScoreRow) -> TickerItem {
         "suspended" => upper_or(row.status_text.as_deref(), "SUSPENDED"),
         _ => upper_or(row.status_text.as_deref(), "FINAL"),
     };
-    TickerItem { kind: TickerKind::Score { live }, chip: league_short_name(&row.league), text, meta }
+    let warn = matches!(row.status.as_str(), "delayed" | "suspended");
+    TickerItem { kind: TickerKind::Score { live }, chip: league_short_name(&row.league), text, meta, warn }
 }
 
 fn section_chip(section: &str) -> &'static str {
@@ -220,6 +228,7 @@ pub fn headline_item(row: &HeadlineRow, section: &str, now_utc: NaiveDateTime) -
         chip: section_chip(section).into(),
         text: clean_title(&row.title),
         meta: format!("{source} · {}", age(row.at_utc, now_utc)),
+        warn: false,
     }
 }
 
@@ -586,6 +595,7 @@ mod tests {
             chip: String::new(),
             text: format!("{}{n}", if score { "s" } else { "h" }),
             meta: String::new(),
+            warn: false,
         }
     }
 
@@ -771,6 +781,7 @@ mod tests {
 
         let mut d = row("mlb", "2", "delayed");
         assert_eq!(score_item(&d).meta, "DELAYED");
+        assert!(score_item(&d).warn && !score_item(&r).warn);
         assert_eq!(score_item(&d).kind, TickerKind::Score { live: false });
         d.status_text = Some("Rain Delay".into());
         assert_eq!(score_item(&d).meta, "RAIN DELAY");

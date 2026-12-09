@@ -511,6 +511,11 @@ impl Embedded {
         self.handle.command(&["set", "volume", &volume.to_string()])
     }
 
+    /// Subtitle distance from the bottom, in mpv's 720-line units (mpv's default is 22).
+    pub fn set_sub_margin_y(&self, margin: i64) -> Result<()> {
+        self.handle.command(&["set", "sub-margin-y", &margin.to_string()])
+    }
+
     /// OSD text on the video; `duration_ms: None` keeps it up until replaced.
     pub fn show_text(&self, text: &str, duration_ms: Option<u32>) -> Result<()> {
         let ms = duration_ms.unwrap_or(86_400_000);

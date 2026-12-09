@@ -19,6 +19,7 @@ import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { TvSports } from "events.slint";
 import { TvPlayerHud } from "player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { TilesIntro } from "intro_tiles.slint";
@@ -77,6 +78,7 @@ export component TvShell inherits Rectangle {
             }
         }
 
+        TickerBar { }
         if TvUi.hud-open: TvPlayerHud { }
     }
 

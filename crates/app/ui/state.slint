@@ -1475,3 +1475,35 @@ export global CarDash {
     in property <bool> has-poster: false;
     in property <image> poster;
 }
+
+// One item in the ticker crawl (built in crate::ticker).
+export struct TickerItemUi {
+    chip: string,
+    chip-score: bool,
+    text: string,
+    meta: string,
+    meta-live: bool,
+    meta-warn: bool,
+}
+
+// News and sports ticker over full-screen Plex video (shared/ticker_bar.slint).
+export global TickerState {
+    // Show over this video: polling, not hidden for this video, and there are items.
+    in property <bool> on: false;
+    // The ticker covers this video, so the HUD offers its tile and the remote key works.
+    in property <bool> available: false;
+    // Hidden for this video (the HUD tile's label).
+    in property <bool> hidden: false;
+    // The latest loop. The bar picks it up when the current loop has scrolled out.
+    in property <[TickerItemUi]> items;
+    // Crawl speed, px/s at 1080p.
+    in property <float> speed: 120;
+    // Central Time, "9:14".
+    in property <string> clock;
+    // `[ticker] key`: the remote key that toggles the ticker.
+    in property <string> key: "F8";
+    // The crawl scrolled one loop fully out.
+    callback wrapped();
+    // HUD tile and remote key: hide or show until the video ends.
+    callback toggle();
+}

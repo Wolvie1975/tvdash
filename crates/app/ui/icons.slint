@@ -2,7 +2,7 @@
 
 export component Icon inherits Path {
     // "tv" | "gear" | "back-arrow" | "chevron" | "back" | "forward" | "pause" | "play" | "stop" | "moon" | "sun" | "plus"
-    // | "search" | "library" | "expand" | "sparkle" | "power" | "user" | "grid" | "server" | "target" | weather: "clear" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm"
+    // | "search" | "library" | "expand" | "sparkle" | "power" | "user" | "grid" | "server" | "target" | "ticker" | weather: "clear" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm"
     in property <string> name;
     in property <color> tint: white;
     in property <length> size: 24px;
@@ -33,6 +33,7 @@ export component Icon inherits Path {
         : name == "warning" ? "M12 3L2 20h20z M12 10v4 M12 17.2v.2"
         : name == "back-arrow" ? "M15 5l-7 7 7 7"
         : name == "chevron" ? "M9 5l7 7-7 7"
+        : name == "ticker" ? "M4 7h16 M4 12h16 M4 17h10"
         : name == "check" ? "M5 12.5l4.5 4.5 9.5-10"
         : name == "up" ? "M6 15l6-6 6 6"
         : name == "down" ? "M6 9l6 6 6-6"

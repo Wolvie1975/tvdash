@@ -452,6 +452,7 @@ fn main() -> anyhow::Result<()> {
     controller.set_quick_tx(quick_http_tx);
     let (ticker_tx, ticker_rx) = tokio::sync::watch::channel(ticker::TickerFeed::default());
     controller.set_ticker_tx(ticker_tx);
+    runtime.spawn(bridge::ticker::forward(ticker_rx.clone(), laptop.as_weak()));
     let (weather_http_tx, weather_http_rx) = tokio::sync::watch::channel(home_cmd::WeatherHttpState::default());
     bridge::weather_alerts::set_channel(weather_http_tx);
     bridge::weather_alerts::set_takeover_list(config.weather_alerts.takeover.clone());

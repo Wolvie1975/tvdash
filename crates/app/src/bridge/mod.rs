@@ -21,6 +21,7 @@ pub mod library;
 pub use library::{clear_browse_visit, ensure_collections_loaded, ensure_library_loaded, on_season_selected, request_browse};
 pub mod movie;
 mod status;
+pub mod ticker;
 pub mod weather_alerts;
 #[cfg(test)]
 mod tests;

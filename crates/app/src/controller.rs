@@ -190,6 +190,14 @@ impl Player {
     fn in_window(&self) -> bool {
         matches!(self, Self::InWindow(_))
     }
+
+    /// Raise subtitles to clear the ticker. Only video in the window has a ticker over it.
+    fn set_sub_margin_y(&self, margin: i64) -> Result<(), String> {
+        match self {
+            Self::Window(_) => Ok(()),
+            Self::InWindow(e) => e.set_sub_margin_y(margin).map_err(|e| e.to_string()),
+        }
+    }
 }
 
 struct Playback {
@@ -207,6 +215,8 @@ struct Playback {
     credits_prompted: bool,
     credits_dismissed: bool,
     playing_extra: bool,
+    /// mpv `sub-margin-y` as last set (22 = mpv's default; raised while the ticker shows).
+    sub_margin: i64,
 }
 
 pub struct Controller {
@@ -644,6 +654,7 @@ impl Controller {
                         credits_prompted: false,
                         credits_dismissed: false,
                         playing_extra: false,
+                        sub_margin: crate::ticker::SUB_MARGIN,
                     });
                     info!(socket = %sock, "reconnected to running mpv");
                 }
@@ -2731,6 +2742,7 @@ impl Controller {
             credits_prompted: false,
             credits_dismissed: false,
             playing_extra: is_extra,
+            sub_margin: crate::ticker::SUB_MARGIN,
         });
         if is_plex_ep && let Some(plex) = self.plex.clone() {
             let internal = self.internal.clone();
@@ -3081,9 +3093,23 @@ impl Controller {
         self.publish_ticker();
     }
 
-    fn publish_ticker(&self) {
+    fn publish_ticker(&mut self) {
+        let feed = self.ticker.feed(&self.config.ticker);
+        // Subtitles clear the bar while it shows over Plex.
+        let margin = if feed.visible() && feed.over == "plex" {
+            crate::ticker::SUB_MARGIN_RAISED
+        } else {
+            crate::ticker::SUB_MARGIN
+        };
+        if let Some(p) = self.playback.as_mut()
+            && p.sub_margin != margin
+        {
+            match p.player.set_sub_margin_y(margin) {
+                Ok(()) => p.sub_margin = margin,
+                Err(e) => warn!(error = %e, "couldn't move subtitles for the ticker"),
+            }
+        }
         if let Some(tx) = &self.ticker_tx {
-            let feed = self.ticker.feed(&self.config.ticker);
             tx.send_if_modified(|cur| {
                 if *cur == feed {
                     false

@@ -54,6 +54,7 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     wire_site_editor(laptop, send.clone());
     wire_sleep(laptop, send.clone());
     wire_sports_settings(laptop, send.clone());
+    wire_ticker(laptop, send.clone());
     wire_weather_alert(laptop);
     wire_intro(laptop, send.clone());
 
@@ -1468,6 +1469,13 @@ fn wire_sleep(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
         }
         s(Command::SetSleepWarnBefore(val.to_string()));
     });
+}
+
+fn wire_ticker(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
+    let ts = laptop.global::<crate::TickerState>();
+    let s = send.clone();
+    ts.on_toggle(move || s(Command::TickerSetHidden(None)));
+    ts.on_wrapped(move || send(Command::TickerLoopDone));
 }
 
 fn wire_sports_settings(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {

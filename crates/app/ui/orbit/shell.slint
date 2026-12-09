@@ -16,6 +16,7 @@ import { OrbitSports } from "sports.slint";
 import { OrbitSearch } from "search.slint";
 import { OrbitSettings } from "settings.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
 import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
@@ -323,6 +324,7 @@ export component OrbitShell inherits Rectangle {
                 }
             }
         }
+        TickerBar { }
         if TvUi.hud-open: TvPlayerHud { }
     }
 
