@@ -13,6 +13,9 @@ export component PaperHome inherits Rectangle {
     height: 742px * TvUi.u;
     background: PaperTheme.paper;
 
+    // Horizontal unit scales proportionally to fill the ruled grid width
+    property <length> ux: self.width / 1654;
+
     property <bool> has-item: HomeState.whats-on.has-item;
     property <bool> has-prog: root.has-item && HomeState.whats-on.progress > 0.0;
     property <int> hero-btns: root.has-item ? (root.has-prog ? 2 : 1) : 0;
@@ -31,7 +34,7 @@ export component PaperHome inherits Rectangle {
     Rectangle {
         x: 0;
         y: 0;
-        width: 1104px * TvUi.u;
+        width: 1104 * root.ux;
         height: 488px * TvUi.u;
 
         // Halftone still band (y 0..317)
@@ -87,8 +90,8 @@ export component PaperHome inherits Rectangle {
 
             VerticalLayout {
                 x: 24px * TvUi.u;
-                y: 14px * TvUi.u;
-                width: root.has-item ? 620px * TvUi.u : parent.width - 48px * TvUi.u;
+                y: 10px * TvUi.u;
+                width: root.has-item ? (parent.width - 420px * TvUi.u) : parent.width - 48px * TvUi.u;
                 spacing: 2px * TvUi.u;
 
                 Text {
@@ -145,7 +148,7 @@ export component PaperHome inherits Rectangle {
 
     // Vertical divider at x 1104 (screen x 1320)
     Rectangle {
-        x: 1104px * TvUi.u;
+        x: 1104 * root.ux;
         y: 0;
         width: 3px * TvUi.u;
         height: 488px * TvUi.u;
@@ -154,9 +157,9 @@ export component PaperHome inherits Rectangle {
 
     // ── Top Right: Up Next (x 1104..1654, y 0..488) ─────────────────────────
     Rectangle {
-        x: 1104px * TvUi.u;
+        x: 1104 * root.ux;
         y: 0;
-        width: 550px * TvUi.u;
+        width: 550 * root.ux;
         height: 488px * TvUi.u;
 
         Text {
@@ -220,7 +223,7 @@ export component PaperHome inherits Rectangle {
     Rectangle {
         x: 0;
         y: 488px * TvUi.u;
-        width: 552px * TvUi.u;
+        width: 552 * root.ux;
         height: 254px * TvUi.u;
 
         property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == root.info-idx;
@@ -287,13 +290,13 @@ export component PaperHome inherits Rectangle {
     }
 
     // Vertical divider at x 552 (screen x 768)
-    Rectangle { x: 552px * TvUi.u; y: 488px * TvUi.u; width: 3px * TvUi.u; height: 254px * TvUi.u; background: PaperTheme.ink; }
+    Rectangle { x: 552 * root.ux; y: 488px * TvUi.u; width: 3px * TvUi.u; height: 254px * TvUi.u; background: PaperTheme.ink; }
 
     // ── Bottom 2: Just Added (x 552..827, y 488..742) ────────────────────────
     Rectangle {
-        x: 552px * TvUi.u;
+        x: 552 * root.ux;
         y: 488px * TvUi.u;
-        width: 275px * TvUi.u;
+        width: 275 * root.ux;
         height: 254px * TvUi.u;
 
         property <bool> is-foc: root.has-ja && !TvUi.bar-focused && TvUi.focused-tile == root.ja-idx;
@@ -338,13 +341,13 @@ export component PaperHome inherits Rectangle {
     }
 
     // Vertical divider at x 827 (screen x 1043)
-    Rectangle { x: 827px * TvUi.u; y: 488px * TvUi.u; width: 3px * TvUi.u; height: 254px * TvUi.u; background: PaperTheme.ink; }
+    Rectangle { x: 827 * root.ux; y: 488px * TvUi.u; width: 3px * TvUi.u; height: 254px * TvUi.u; background: PaperTheme.ink; }
 
     // ── Bottom 3: Apps (x 827..1379, y 488..742, 2 cols × 4 rows) ────────────
     Rectangle {
-        x: 827px * TvUi.u;
+        x: 827 * root.ux;
         y: 488px * TvUi.u;
-        width: 552px * TvUi.u;
+        width: 552 * root.ux;
         height: 254px * TvUi.u;
 
         Text {
@@ -362,9 +365,9 @@ export component PaperHome inherits Rectangle {
             property <int> g-col: Math.mod(i, 2);
             property <int> g-row: Math.floor(i / 2);
             property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.apps-base + i);
-            x: (22px + self.g-col * 260px) * TvUi.u;
+            x: 22px * TvUi.u + self.g-col * ((parent.width - 44px * TvUi.u) * 0.5);
             y: (48px + self.g-row * 48px) * TvUi.u;
-            width: 244px * TvUi.u;
+            width: (parent.width - 64px * TvUi.u) * 0.5;
             height: 46px * TvUi.u;
 
             Text {
@@ -399,13 +402,13 @@ export component PaperHome inherits Rectangle {
     }
 
     // Vertical divider at x 1379 (screen x 1595)
-    Rectangle { x: 1379px * TvUi.u; y: 488px * TvUi.u; width: 3px * TvUi.u; height: 254px * TvUi.u; background: PaperTheme.ink; }
+    Rectangle { x: 1379 * root.ux; y: 488px * TvUi.u; width: 3px * TvUi.u; height: 254px * TvUi.u; background: PaperTheme.ink; }
 
     // ── Bottom 4: Actions (x 1379..1654, y 488..742) ─────────────────────────
     Rectangle {
-        x: 1379px * TvUi.u;
+        x: 1379 * root.ux;
         y: 488px * TvUi.u;
-        width: 275px * TvUi.u;
+        width: 275 * root.ux;
         height: 254px * TvUi.u;
 
         for act[i] in [
