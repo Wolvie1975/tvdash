@@ -168,7 +168,7 @@ export component PaperSports inherits Rectangle {
 
                     VerticalLayout {
                         spacing: 0px;
-                        for card[ci] in grp.cards: Rectangle {
+                        for card[ci] in grp.cards: sb-card := Rectangle {
                             visible: ci < 4;
                             height: ci < 4 ? 156px * TvUi.u : 0px;
                             property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == card.game-focus-id;
@@ -202,7 +202,7 @@ export component PaperSports inherits Rectangle {
                                     font-family: PaperTheme.mono;
                                     font-size: 13px * TvUi.u;
                                     letter-spacing: 1.5px * TvUi.u;
-                                    color: card.tone == ScoreTone.live ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    color: card.tone == ScoreTone.live ? PaperTheme.red : (sb-card.is-final ? PaperTheme.grey : PaperTheme.ink);
                                     horizontal-alignment: right;
                                 }
 
@@ -215,7 +215,7 @@ export component PaperSports inherits Rectangle {
                                     font-family: PaperTheme.font;
                                     font-size: 30px * TvUi.u;
                                     font-weight: 600;
-                                    color: parent.parent.is-foc ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    color: sb-card.is-foc ? PaperTheme.red : (sb-card.is-final ? PaperTheme.grey : PaperTheme.ink);
                                     overflow: elide;
                                 }
                                 Text {
@@ -226,7 +226,7 @@ export component PaperSports inherits Rectangle {
                                     font-family: PaperTheme.font;
                                     font-size: 50px * TvUi.u;
                                     font-weight: 700;
-                                    color: parent.parent.is-foc ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    color: sb-card.is-foc ? PaperTheme.red : (sb-card.is-final ? PaperTheme.grey : PaperTheme.ink);
                                     horizontal-alignment: right;
                                 }
 
@@ -239,7 +239,7 @@ export component PaperSports inherits Rectangle {
                                     font-family: PaperTheme.font;
                                     font-size: 30px * TvUi.u;
                                     font-weight: 600;
-                                    color: parent.parent.is-foc ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    color: sb-card.is-foc ? PaperTheme.red : (sb-card.is-final ? PaperTheme.grey : PaperTheme.ink);
                                     overflow: elide;
                                 }
                                 Text {
@@ -250,7 +250,7 @@ export component PaperSports inherits Rectangle {
                                     font-family: PaperTheme.font;
                                     font-size: 50px * TvUi.u;
                                     font-weight: 700;
-                                    color: parent.parent.is-foc ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    color: sb-card.is-foc ? PaperTheme.red : (sb-card.is-final ? PaperTheme.grey : PaperTheme.ink);
                                     horizontal-alignment: right;
                                 }
 

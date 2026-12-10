@@ -97,7 +97,7 @@ export component PaperInfo inherits Rectangle {
             border-color: PaperTheme.ink;
 
             if InfoState.has-weather && root.hour-count > 0: HorizontalLayout {
-                for h[i] in InfoState.hours: Rectangle {
+                for h[i] in InfoState.hours: hr-cell := Rectangle {
                     visible: i < 8;
                     horizontal-stretch: i < 8 ? 1 : 0;
                     property <bool> is-rain: h.glyph == "rain" || h.glyph == "storm" || h.glyph == "drizzle" || h.precip >= 40;
@@ -122,11 +122,11 @@ export component PaperInfo inherits Rectangle {
                             horizontal-alignment: center;
                         }
                         Text {
-                            text: parent.parent.is-rain ? "RAIN" : h.glyph.to-uppercase();
+                            text: hr-cell.is-rain ? "RAIN" : h.glyph.to-uppercase();
                             font-family: PaperTheme.mono;
                             font-size: 12px * TvUi.u;
                             letter-spacing: 1px * TvUi.u;
-                            color: parent.parent.is-rain ? PaperTheme.red : PaperTheme.grey;
+                            color: hr-cell.is-rain ? PaperTheme.red : PaperTheme.grey;
                             horizontal-alignment: center;
                             overflow: elide;
                         }

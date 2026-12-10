@@ -413,7 +413,7 @@ export component PaperHome inherits Rectangle {
             { label: "SCREENSAVER", icon: "screensaver" },
             { label: "SLEEP", icon: "moon" },
             { label: "ALL APPS", icon: "grid" },
-        ]: Rectangle {
+        ]: act-row := Rectangle {
             property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.actions-base + i);
             x: 20px * TvUi.u;
             y: (24px + i * 54px) * TvUi.u;
@@ -432,7 +432,7 @@ export component PaperHome inherits Rectangle {
                         y: (parent.height - 22px * TvUi.u) / 2;
                         size: 22px * TvUi.u;
                         name: act.icon;
-                        tint: parent.parent.parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                        tint: act-row.is-foc ? PaperTheme.red : PaperTheme.ink;
                     }
                 }
                 Text {
@@ -440,7 +440,7 @@ export component PaperHome inherits Rectangle {
                     font-family: PaperTheme.font;
                     font-size: 26px * TvUi.u;
                     font-weight: 600;
-                    color: parent.parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                    color: act-row.is-foc ? PaperTheme.red : PaperTheme.ink;
                     vertical-alignment: center;
                 }
             }

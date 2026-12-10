@@ -55,7 +55,7 @@ export component PaperApps inherits Rectangle {
             height: 665px * TvUi.u;
             clip: true;
 
-            for app[i] in AppsPage.apps: Rectangle {
+            for app[i] in AppsPage.apps: app-row := Rectangle {
                 property <int> g-col: Math.mod(i, 2);
                 property <int> g-row: Math.floor(i / 2);
                 property <int> rel-row: self.g-row - root.page-rows * 5;
@@ -78,7 +78,7 @@ export component PaperApps inherits Rectangle {
                         font-family: PaperTheme.font;
                         font-size: 52px * TvUi.u;
                         font-weight: 700;
-                        color: parent.parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                        color: app-row.is-foc ? PaperTheme.red : PaperTheme.ink;
                         overflow: elide;
                     }
                     Text {
@@ -88,7 +88,7 @@ export component PaperApps inherits Rectangle {
                         font-family: PaperTheme.mono;
                         font-size: 14px * TvUi.u;
                         letter-spacing: 1.5px * TvUi.u;
-                        color: parent.parent.is-foc ? PaperTheme.red : PaperTheme.grey;
+                        color: app-row.is-foc ? PaperTheme.red : PaperTheme.grey;
                         overflow: elide;
                     }
                 }

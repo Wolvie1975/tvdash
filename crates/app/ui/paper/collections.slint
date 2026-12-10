@@ -53,7 +53,7 @@ export component PaperCollections inherits Rectangle {
             height: 666px * TvUi.u;
             clip: true;
 
-            for c[i] in Library.collections: Rectangle {
+            for c[i] in Library.collections: col-row := Rectangle {
                 property <int> g-col: Math.mod(i, 2);
                 property <int> g-row: Math.floor(i / 2);
                 property <int> rel-row: self.g-row - root.scroll-rows;
@@ -89,7 +89,7 @@ export component PaperCollections inherits Rectangle {
                         font-family: PaperTheme.font;
                         font-size: 32px * TvUi.u;
                         font-weight: 600;
-                        color: parent.parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                        color: col-row.is-foc ? PaperTheme.red : PaperTheme.ink;
                         overflow: elide;
                     }
                     Text {
@@ -97,7 +97,7 @@ export component PaperCollections inherits Rectangle {
                         font-family: PaperTheme.mono;
                         font-size: 13px * TvUi.u;
                         letter-spacing: 1px * TvUi.u;
-                        color: parent.parent.is-foc ? PaperTheme.red : PaperTheme.grey;
+                        color: col-row.is-foc ? PaperTheme.red : PaperTheme.grey;
                         overflow: elide;
                     }
                 }

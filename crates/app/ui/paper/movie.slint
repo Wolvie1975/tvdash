@@ -205,7 +205,7 @@ export component PaperMovie inherits Rectangle {
             height: 330px * TvUi.u;
             clip: true;
 
-            for p[i] in MoviePageState.cast: Rectangle {
+            for p[i] in MoviePageState.cast: cast-row := Rectangle {
                 property <int> g-col: Math.mod(i, 2);
                 property <int> g-row: Math.floor(i / 2);
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.list-base + i);
@@ -255,7 +255,7 @@ export component PaperMovie inherits Rectangle {
                         font-family: PaperTheme.font;
                         font-size: 24px * TvUi.u;
                         font-weight: 600;
-                        color: parent.parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                        color: cast-row.is-foc ? PaperTheme.red : PaperTheme.ink;
                         overflow: elide;
                     }
                     Text {
@@ -287,7 +287,7 @@ export component PaperMovie inherits Rectangle {
             height: 330px * TvUi.u;
             clip: true;
 
-            for ex[i] in MoviePageState.extras: Rectangle {
+            for ex[i] in MoviePageState.extras: ex-row := Rectangle {
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.list-base + i);
                 visible: i < 4;
                 x: 0;
@@ -306,7 +306,7 @@ export component PaperMovie inherits Rectangle {
                         font-family: PaperTheme.font;
                         font-size: 26px * TvUi.u;
                         font-weight: 600;
-                        color: parent.parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                        color: ex-row.is-foc ? PaperTheme.red : PaperTheme.ink;
                         overflow: elide;
                     }
                     Text {

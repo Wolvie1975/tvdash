@@ -198,7 +198,7 @@ export component PaperBrowse inherits Rectangle {
             height: 700px * TvUi.u;
             clip: true;
 
-            for item[i] in Browse.items: Rectangle {
+            for item[i] in Browse.items: br-row := Rectangle {
                 property <int> g-col: Math.mod(i, 2);
                 property <int> g-row: Math.floor(i / 2);
                 property <int> rel-row: self.g-row - root.scroll-rows;
@@ -238,14 +238,14 @@ export component PaperBrowse inherits Rectangle {
                         font-family: PaperTheme.font;
                         font-size: 26px * TvUi.u;
                         font-weight: 600;
-                        color: parent.parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                        color: br-row.is-foc ? PaperTheme.red : PaperTheme.ink;
                         overflow: elide;
                     }
                     Text {
                         text: item.meta.to-uppercase();
                         font-family: PaperTheme.mono;
                         font-size: 13px * TvUi.u;
-                        color: parent.parent.is-foc ? PaperTheme.red : PaperTheme.grey;
+                        color: br-row.is-foc ? PaperTheme.red : PaperTheme.grey;
                         overflow: elide;
                     }
                 }
