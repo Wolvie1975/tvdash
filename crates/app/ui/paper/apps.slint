@@ -11,6 +11,7 @@ export component PaperApps inherits Rectangle {
     height: 742px * TvUi.u;
     background: PaperTheme.paper;
 
+    property <length> ux: self.width / 1654;
     property <int> app-count: AppsPage.apps.length;
     property <int> foc-idx: (!TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < root.app-count)
         ? TvUi.focused-tile : 0;
@@ -22,7 +23,7 @@ export component PaperApps inherits Rectangle {
     Rectangle {
         x: 0;
         y: 0;
-        width: 1104px * TvUi.u;
+        width: 1104 * root.ux;
         height: parent.height;
 
         Text {
@@ -38,7 +39,7 @@ export component PaperApps inherits Rectangle {
         Text {
             x: 32px * TvUi.u;
             y: 18px * TvUi.u;
-            width: 1040px * TvUi.u;
+            width: parent.width - 64px * TvUi.u;
             text: root.app-count + " APPS" + (root.app-count > 10 ? " · ↑↓" : "");
             font-family: PaperTheme.mono;
             font-size: 15px * TvUi.u;
@@ -51,7 +52,7 @@ export component PaperApps inherits Rectangle {
         Rectangle {
             x: 32px * TvUi.u;
             y: 54px * TvUi.u;
-            width: 1040px * TvUi.u;
+            width: parent.width - 64px * TvUi.u;
             height: 665px * TvUi.u;
             clip: true;
 
@@ -62,9 +63,9 @@ export component PaperApps inherits Rectangle {
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == i;
 
                 visible: self.rel-row >= 0 && self.rel-row < 5;
-                x: self.g-col * 540px * TvUi.u;
+                x: self.g-col * (parent.width * 0.5 + 18px * TvUi.u);
                 y: self.rel-row * 133px * TvUi.u;
-                width: 500px * TvUi.u;
+                width: parent.width * 0.5 - 18px * TvUi.u;
                 height: 133px * TvUi.u;
 
                 VerticalLayout {
@@ -126,7 +127,7 @@ export component PaperApps inherits Rectangle {
 
     // Vertical divider at x 1104 (screen x 1320)
     Rectangle {
-        x: 1104px * TvUi.u;
+        x: 1104 * root.ux;
         y: 0;
         width: 3px * TvUi.u;
         height: parent.height;
@@ -135,9 +136,9 @@ export component PaperApps inherits Rectangle {
 
     // ── Right: Selected / Last Played Detail (x 1104..1654) ──────────────────
     Rectangle {
-        x: 1104px * TvUi.u;
+        x: 1104 * root.ux;
         y: 0;
-        width: 550px * TvUi.u;
+        width: 550 * root.ux;
         height: parent.height;
 
         Text {
@@ -157,11 +158,11 @@ export component PaperApps inherits Rectangle {
             y: 0;
         }
 
-        // Halftone grey block 490 × 428 (§6.1)
+        // Halftone grey block + centered black-ink app logo (§6.1)
         Rectangle {
             x: 30px * TvUi.u;
             y: 54px * TvUi.u;
-            width: 490px * TvUi.u;
+            width: parent.width - 60px * TvUi.u;
             height: 410px * TvUi.u;
             border-width: 3px * TvUi.u;
             border-color: PaperTheme.ink;
@@ -172,6 +173,26 @@ export component PaperApps inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 image-fit: cover;
+            }
+
+            if root.app-count > 0 && AppsPage.apps[root.foc-idx].has-logo: Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: parent.width * 0.72;
+                height: parent.height * 0.54;
+                background: PaperTheme.paper;
+                border-width: 2px * TvUi.u;
+                border-color: PaperTheme.ink;
+
+                Image {
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width * 0.78;
+                    height: parent.height * 0.68;
+                    source: AppsPage.apps[root.foc-idx].logo;
+                    image-fit: contain;
+                    colorize: PaperTheme.ink;
+                }
             }
         }
 
