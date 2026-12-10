@@ -1,6 +1,7 @@
 import { Dash, TvUi } from "../state.slint";
 import { PaperTheme } from "theme.slint";
 import { PaperMenu } from "menu.slint";
+import { PaperHome } from "home.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
@@ -163,13 +164,14 @@ export component PaperShell inherits Rectangle {
                 }
             }
 
-            // Page content area (y 240..982, screen y 288..1030) — populated in Tasks 4–9
+            // Page content area (y 240..982, screen y 288..1030)
             Rectangle {
                 x: 0;
                 y: 240px * TvUi.u;
                 width: parent.width;
                 height: parent.height - 240px * TvUi.u;
-                // Sub-pages will mount here
+
+                if TvUi.screen == "home" || TvUi.screen == "": PaperHome { }
             }
 
             // Outer 3 px ink border drawn on top so inner rules meet cleanly

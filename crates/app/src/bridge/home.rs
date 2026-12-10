@@ -144,9 +144,18 @@ pub(super) fn on_poster(
         d.has_poster = true;
         lib.set_detail(d);
     }
+    let paper_poster = to_image(&crate::paper::halftone::render_halftone(
+        image,
+        180,
+        270,
+        crate::paper::halftone::POSTER_PITCH,
+        false,
+    ));
+    s.paper_posters.insert(key.clone(), paper_poster);
     let evicted = s.posters.insert(key.clone(), img.clone());
     for k in &evicted {
         s.hues.remove(k);
+        s.paper_posters.remove(k);
     }
     s.forget_images(evicted, Vec::new(), Vec::new());
     let sp = laptop.global::<ShowPageState>();
@@ -561,6 +570,20 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     s.just_added_item = just_added;
 
     let hs = laptop.global::<crate::HomeState>();
+    let pa = laptop.global::<crate::PaperArt>();
+    if let Some(item) = &s.hero_item {
+        let key = (item.source, item.id.clone());
+        let ht = s
+            .paper_backdrops
+            .peek(&key)
+            .or_else(|| s.paper_posters.peek(&key))
+            .cloned();
+        pa.set_has_hero_art(ht.is_some());
+        pa.set_hero_art(ht.unwrap_or_default());
+    } else {
+        pa.set_has_hero_art(false);
+        pa.set_hero_art(slint::Image::default());
+    }
     hs.set_whats_on(whats_on);
     hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards)));
     hs.set_just_added(just_added_card);

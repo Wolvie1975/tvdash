@@ -961,9 +961,45 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     }
 }
 
-fn paper_tile_rects(_laptop: &LaptopWindow, _page: &Page) -> Vec<Rect> {
-    // Skeleton for Task 2; filled in per-screen in Tasks 4–9.
-    vec![Rect { x: 216.0, y: 288.0, w: 200.0, h: 60.0 }]
+fn paper_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
+    match page {
+        Page::Home => {
+            let hs = laptop.global::<crate::HomeState>();
+            let wo = hs.get_whats_on();
+            let has_item = wo.has_item;
+            let has_prog = has_item && wo.progress > 0.0;
+            let mut rects = Vec::new();
+            if has_item {
+                rects.push(Rect { x: 960.0, y: 671.0, w: 160.0, h: 60.0 }); // 0: Resume / Play
+                if has_prog {
+                    rects.push(Rect { x: 1134.0, y: 671.0, w: 160.0, h: 60.0 }); // 1: From start
+                }
+            }
+            let up_n = hs.get_up_next().row_count().min(4);
+            for i in 0..up_n {
+                rects.push(Rect { x: 1344.0, y: 336.0 + i as f32 * 106.0, w: 502.0, h: 106.0 });
+            }
+            // Bottom 1: Information
+            rects.push(Rect { x: 216.0, y: 776.0, w: 552.0, h: 254.0 });
+            // Bottom 2: Just added
+            if hs.get_just_added().visible {
+                rects.push(Rect { x: 768.0, y: 776.0, w: 275.0, h: 254.0 });
+            }
+            // Bottom 3: Apps (2 cols x 4 rows)
+            let apps_n = hs.get_apps_bar().row_count().min(8);
+            for i in 0..apps_n {
+                let col = (i % 2) as f32;
+                let row = (i / 2) as f32;
+                rects.push(Rect { x: 1065.0 + col * 260.0, y: 824.0 + row * 48.0, w: 244.0, h: 46.0 });
+            }
+            // Bottom 4: Actions (Search, Screensaver, Sleep, All apps)
+            for i in 0..4 {
+                rects.push(Rect { x: 1615.0, y: 800.0 + i as f32 * 54.0, w: 235.0, h: 52.0 });
+            }
+            rects
+        }
+        _ => vec![Rect { x: 216.0, y: 288.0, w: 200.0, h: 60.0 }],
+    }
 }
 
 fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
@@ -2674,6 +2710,51 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
     match page {
         Page::Home => {
             let ui = laptop.global::<Display>().get_dashboard_ui();
+            if ui == "paper" {
+                let hs = laptop.global::<crate::HomeState>();
+                let wo = hs.get_whats_on();
+                let hero_btns = if !wo.has_item { 0 } else if wo.progress > 0.0 { 2 } else { 1 };
+                let up_n = hs.get_up_next().row_count().min(4);
+                let up_base = hero_btns;
+                let info_idx = up_base + up_n;
+                let has_ja = hs.get_just_added().visible;
+                let ja_idx = info_idx + 1;
+                let apps_base = ja_idx + usize::from(has_ja);
+                let apps_n = hs.get_apps_bar().row_count().min(8);
+                let actions_base = apps_base + apps_n;
+                if wo.has_item && idx == 0 {
+                    hs.invoke_activate_hero();
+                } else if wo.has_item && wo.progress > 0.0 && idx == 1 {
+                    dash.invoke_transport("restart".into());
+                } else if idx >= up_base && idx < up_base + up_n {
+                    if let Some(card) = hs.get_up_next().row_data(idx - up_base) {
+                        hs.invoke_activate_up_next(card.key);
+                    }
+                } else if idx == info_idx {
+                    STATE.with_borrow_mut(|s| {
+                        s.shell.bar_focused = false;
+                        s.shell.switch_tab(Tab::Information);
+                    });
+                    sync(laptop);
+                } else if has_ja && idx == ja_idx {
+                    hs.invoke_activate_just_added();
+                } else if idx >= apps_base && idx < apps_base + apps_n {
+                    if let Some(app) = hs.get_apps_bar().row_data(idx - apps_base) {
+                        hs.invoke_launch_app(app.id);
+                    }
+                } else if idx == actions_base {
+                    STATE.with_borrow_mut(|s| s.shell.push(Page::Search));
+                    sync(laptop);
+                } else if idx == actions_base + 1 {
+                    tv.set_ambient(true);
+                    crate::bridge::start_ambient(laptop);
+                } else if idx == actions_base + 2 {
+                    laptop.global::<SleepState>().invoke_open_picker();
+                } else if idx == actions_base + 3 {
+                    hs.invoke_open_apps_page();
+                }
+                return;
+            }
             if ui == "float" {
                 let hs = laptop.global::<crate::HomeState>();
                 let wo = hs.get_whats_on();

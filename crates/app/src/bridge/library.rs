@@ -1783,11 +1783,20 @@ pub(super) fn on_backdrop(
     let hue = tint::poster_hue(image);
     let img = to_image(image);
     let frost_img = to_image(&crate::float::frost::blur_backdrop(image));
+    let paper_img = to_image(&crate::paper::halftone::render_halftone(
+        image,
+        1200,
+        340,
+        crate::paper::halftone::POSTER_PITCH,
+        true,
+    ));
     s.backdrop_hues.insert(key.clone(), hue);
     s.frost_backdrops.insert(key.clone(), frost_img);
+    s.paper_backdrops.insert(key.clone(), paper_img);
     let evicted = s.backdrops.insert(key.clone(), img.clone());
     for k in &evicted {
         s.backdrop_hues.remove(k);
+        s.paper_backdrops.remove(k);
     }
     s.forget_images(Vec::new(), evicted, Vec::new());
     super::home::refresh_tv_card(s, laptop);

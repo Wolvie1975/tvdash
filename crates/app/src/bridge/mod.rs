@@ -165,6 +165,8 @@ pub struct UiState {
     lib_shelves_loading: bool,
     backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     frost_backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
+    paper_backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
+    paper_posters: FixedImageCache<(SourceKind, String), POSTER_CAP>,
     backdrop_hues: HashMap<(SourceKind, String), Hue>,
     raw_sessions: Vec<tvdash_core::models::Session>,
     selected: Option<MediaItem>,
