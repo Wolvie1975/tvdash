@@ -11,6 +11,7 @@ export component PaperBrowse inherits Rectangle {
     height: 742px * TvUi.u;
     background: PaperTheme.paper;
 
+    property <length> ux: self.width / 1654;
     property <bool> is-movies: Library.media-tab == "movies";
     property <[string]> keys: [
         "ALL", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
@@ -26,11 +27,11 @@ export component PaperBrowse inherits Rectangle {
     in-out property <int> wheel-row: 0;
     property <int> scroll-rows: Math.min(root.max-scroll-rows, Math.max(root.wheel-row, Math.floor(root.foc-item / 2) - 9));
 
-    // ── Left: Back + Browsing + A–Z Key Grid (x 0..314) ──────────────────────
+    // ── Left: Back + Browsing + A–Z Key Grid (x 0..330) ──────────────────────
     Rectangle {
         x: 0;
         y: 0;
-        width: 314px * TvUi.u;
+        width: 330 * root.ux;
         height: parent.height;
 
         // ‹ BACK TO LIBRARY tab
@@ -112,16 +113,16 @@ export component PaperBrowse inherits Rectangle {
             color: PaperTheme.ink;
         }
 
-        // 4-wide grid of 42×42 key boxes
+        // 4-wide grid of 60×60 key boxes
         for k[i] in root.keys: Rectangle {
             property <int> g-col: Math.mod(i, 4);
             property <int> g-row: Math.floor(i / 4);
             property <bool> is-cur: Browse.letter == i;
             property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.key-base + i);
-            x: (20px + self.g-col * 50px) * TvUi.u;
-            y: (220px + self.g-row * 50px) * TvUi.u;
-            width: 44px * TvUi.u;
-            height: 44px * TvUi.u;
+            x: (20px + self.g-col * 68px) * TvUi.u;
+            y: (220px + self.g-row * 68px) * TvUi.u;
+            width: 60px * TvUi.u;
+            height: 60px * TvUi.u;
             background: self.is-cur ? PaperTheme.red : PaperTheme.paper;
             border-width: self.is-foc ? 3px * TvUi.u : 2px * TvUi.u;
             border-color: self.is-foc ? PaperTheme.red : PaperTheme.ink;
@@ -130,9 +131,9 @@ export component PaperBrowse inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 text: k;
-                font-family: PaperTheme.mono;
-                font-size: 14px * TvUi.u;
-                font-weight: 500;
+                font-family: PaperTheme.font;
+                font-size: 24px * TvUi.u;
+                font-weight: 700;
                 color: parent.is-cur ? PaperTheme.paper : (parent.is-foc ? PaperTheme.red : PaperTheme.ink);
                 horizontal-alignment: center;
                 vertical-alignment: center;
@@ -148,14 +149,14 @@ export component PaperBrowse inherits Rectangle {
         }
     }
 
-    // Vertical divider at x 314 (screen x 530)
-    Rectangle { x: 314px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+    // Vertical divider at x 330
+    Rectangle { x: 330 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
 
-    // ── Middle: Giant Red Letter (x 314..444) ────────────────────────────────
+    // ── Middle: Giant Red Letter (x 330..460) ────────────────────────────────
     Rectangle {
-        x: 314px * TvUi.u;
+        x: 330 * root.ux;
         y: 0;
-        width: 130px * TvUi.u;
+        width: 130 * root.ux;
         height: parent.height;
 
         Text {
@@ -183,14 +184,14 @@ export component PaperBrowse inherits Rectangle {
         }
     }
 
-    // Vertical divider at x 444 (screen x 660)
-    Rectangle { x: 444px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+    // Vertical divider at x 460
+    Rectangle { x: 460 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
 
-    // ── Right: Two-column Ruled List (x 444..1654) ───────────────────────────
+    // ── Right: Two-column Ruled List (x 460..root.width) ─────────────────────
     Rectangle {
-        x: 444px * TvUi.u;
+        x: 460 * root.ux;
         y: 0;
-        width: 1210px * TvUi.u;
+        width: 1194 * root.ux;
         height: parent.height;
 
         Rectangle {
@@ -216,11 +217,11 @@ export component PaperBrowse inherits Rectangle {
                 property <int> rel-row: self.g-row - root.scroll-rows;
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.list-base + i);
 
-                visible: self.rel-row >= 0 && self.rel-row < 11;
-                x: self.g-col * 590px * TvUi.u;
-                y: self.rel-row * 62px * TvUi.u;
-                width: 570px * TvUi.u;
-                height: 60px * TvUi.u;
+                    visible: self.rel-row >= 0 && self.rel-row < 11;
+                    x: self.g-col * (parent.width * 0.5 + 10px * TvUi.u);
+                    y: self.rel-row * 62px * TvUi.u;
+                    width: parent.width * 0.5 - 10px * TvUi.u;
+                    height: 60px * TvUi.u;
 
                 // 34 × 50 halftone thumb
                 Rectangle {
