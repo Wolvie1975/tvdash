@@ -1,0 +1,65 @@
+import { TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperCorner } from "corner.slint";
+
+// Paper button (§4.4): h 60, padding 0 30, Oswald 26 / 600 upper case.
+// Primary = red fill, paper text. Secondary = 3 px ink border.
+// Focus = small 20×20 PaperCorner + red border.
+export component PaperButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> focused: false;
+    in property <bool> disabled: false;
+
+    callback activated();
+    callback hovered();
+
+    height: 60px * TvUi.u;
+    min-width: label-txt.preferred-width + 60px * TvUi.u;
+    background: root.primary ? PaperTheme.red : PaperTheme.paper;
+    border-width: root.primary ? (root.focused ? 3px * TvUi.u : 0px) : 3px * TvUi.u;
+    border-color: root.focused ? PaperTheme.red : PaperTheme.ink;
+    opacity: root.disabled ? 0.45 : 1.0;
+
+    label-txt := Text {
+        x: 30px * TvUi.u;
+        width: parent.width - 60px * TvUi.u;
+        height: parent.height;
+        text: root.label;
+        font-family: PaperTheme.font;
+        font-size: 26px * TvUi.u;
+        font-weight: 600;
+        letter-spacing: 2px * TvUi.u;
+        color: root.primary ? PaperTheme.paper : (root.focused ? PaperTheme.red : PaperTheme.ink);
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.focused && !root.primary: PaperCorner {
+        x: parent.width - self.width;
+        y: 0;
+        size: 20px * TvUi.u;
+    }
+    if root.focused && root.primary: Rectangle {
+        x: -4px * TvUi.u;
+        y: -4px * TvUi.u;
+        width: parent.width + 8px * TvUi.u;
+        height: parent.height + 8px * TvUi.u;
+        border-width: 2px * TvUi.u;
+        border-color: PaperTheme.ink;
+    }
+
+    TouchArea {
+        mouse-cursor: root.disabled ? default : pointer;
+        pointer-event(event) => {
+            if !root.disabled && event.kind == PointerEventKind.move {
+                root.hovered();
+            }
+        }
+        clicked => {
+            if !root.disabled {
+                root.activated();
+            }
+        }
+    }
+}

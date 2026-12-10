@@ -1,11 +1,13 @@
-// Paper dashboard UI tokens (§4.1).
-// Fonts are bundled in Task 3; until then `font` / `mono` use the system sans/mono fallback.
+import "../../../../assets/fonts/Oswald.ttf";
+import "../../../../assets/fonts/RobotoMono.ttf";
 
+// Paper dashboard UI tokens (§4.1).
+// Newsprint page: black ink on warm paper with one red accent, zero corners, zero shadows.
 export global PaperTheme {
     out property <color> paper: #EEE9DF;
     out property <color> ink: #141414;
     out property <color> red: #D7262B;
-    out property <color> grey: #1414148C;
+    out property <color> grey: #1414148C; // 55% ink for watched rows, finals, secondary numbers
     out property <color> label: #141414;
 
     out property <string> font: "Oswald";

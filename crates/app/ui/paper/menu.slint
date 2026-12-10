@@ -1,0 +1,50 @@
+import { SportsSettings, TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperMarker } from "marker.slint";
+
+// Header marker menu (§0, §4.3):
+// 6 items when Sports is off: HOME · APPS · INFO / LIBRARY · COLLECTIONS · SETTINGS
+// 7 items when Sports is on:  HOME · APPS · INFO / LIBRARY · COLLECTIONS · SPORTS / SETTINGS
+export component PaperMenu inherits Rectangle {
+    in property <int> eff-tab: 0;
+
+    // Coordinates relative to the menu box (which starts at x: 1043, y: 48, w: 827, h: 240).
+    // Board marker x positions: 1075 (col 0: +32), 1254 (col 1: +211), 1552 (col 2: +509).
+    property <[ { idx: int, label: string, col: int, row: int } ]> items-6: [
+        { idx: 0, label: "HOME", col: 0, row: 0 },
+        { idx: 1, label: "APPS", col: 1, row: 0 },
+        { idx: 7, label: "INFO", col: 2, row: 0 },
+        { idx: 2, label: "LIBRARY", col: 0, row: 1 },
+        { idx: 3, label: "COLLECTIONS", col: 1, row: 1 },
+        { idx: 5, label: "SETTINGS", col: 2, row: 1 },
+    ];
+    property <[ { idx: int, label: string, col: int, row: int } ]> items-7: [
+        { idx: 0, label: "HOME", col: 0, row: 0 },
+        { idx: 1, label: "APPS", col: 1, row: 0 },
+        { idx: 7, label: "INFO", col: 2, row: 0 },
+        { idx: 2, label: "LIBRARY", col: 0, row: 1 },
+        { idx: 3, label: "COLLECTIONS", col: 1, row: 1 },
+        { idx: 4, label: "SPORTS", col: 2, row: 1 },
+        { idx: 5, label: "SETTINGS", col: 0, row: 2 },
+    ];
+
+    property <length> row-step: SportsSettings.tab-visible ? 66px * TvUi.u : 90px * TvUi.u;
+    property <length> top-y: SportsSettings.tab-visible ? 22px * TvUi.u : 38px * TvUi.u;
+
+    for item in (SportsSettings.tab-visible ? root.items-7 : root.items-6): PaperMarker {
+        x: (item.col == 0 ? 32px : item.col == 1 ? 211px : 509px) * TvUi.u;
+        y: root.top-y + item.row * root.row-step;
+        width: (item.col == 0 ? 170px : item.col == 1 ? 290px : 260px) * TvUi.u;
+        label: item.label;
+        checked: root.eff-tab == item.idx;
+        focused: TvUi.bar-focused && TvUi.focused-tile == item.idx;
+        font-size: (SportsSettings.tab-visible ? 38px : 44px) * TvUi.u;
+        hovered => {
+            TvUi.bar-focused = true;
+            TvUi.focused-tile = item.idx;
+        }
+        activated => {
+            TvUi.tab-clicked(item.idx);
+        }
+    }
+}

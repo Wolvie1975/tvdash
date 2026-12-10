@@ -1,0 +1,94 @@
+import { TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+
+// Ruled row (§4.4): 2 px ink rule under it; optional big number left;
+// title + mono meta; optional square marker right (empty / grey watched / red current).
+export component PaperRow inherits Rectangle {
+    in property <string> num;
+    in property <string> title;
+    in property <string> meta;
+    in property <bool> focused: false;
+    in property <bool> current: false;
+    in property <bool> watched: false;
+    in property <bool> show-marker: true;
+    in property <length> title-size: 30px * TvUi.u;
+    in property <length> num-size: 44px * TvUi.u;
+    in property <length> num-width: 56px * TvUi.u;
+
+    callback activated();
+    callback hovered();
+
+    property <color> fg: (root.focused || root.current) ? PaperTheme.red
+        : root.watched ? PaperTheme.grey : PaperTheme.ink;
+
+    HorizontalLayout {
+        padding-left: 4px * TvUi.u;
+        padding-right: 4px * TvUi.u;
+        spacing: 14px * TvUi.u;
+
+        if root.num != "": Text {
+            width: root.num-width;
+            text: root.num;
+            font-family: PaperTheme.font;
+            font-size: root.num-size;
+            font-weight: 600;
+            color: root.fg;
+            vertical-alignment: center;
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px * TvUi.u;
+            Text {
+                text: root.title;
+                font-family: PaperTheme.font;
+                font-size: root.title-size;
+                font-weight: 600;
+                color: root.fg;
+                overflow: elide;
+            }
+            if root.meta != "": Text {
+                text: root.meta;
+                font-family: PaperTheme.mono;
+                font-size: 13px * TvUi.u;
+                letter-spacing: 1px * TvUi.u;
+                color: (root.focused || root.current) ? PaperTheme.red : PaperTheme.grey;
+                overflow: elide;
+            }
+        }
+
+        if root.show-marker: Rectangle {
+            width: 18px * TvUi.u;
+            height: parent.height;
+            Rectangle {
+                y: (parent.height - 18px * TvUi.u) / 2;
+                width: 18px * TvUi.u;
+                height: 18px * TvUi.u;
+                background: (root.focused || root.current) ? PaperTheme.red
+                    : root.watched ? PaperTheme.grey : transparent;
+                border-width: (root.focused || root.current || root.watched) ? 0px : 2px * TvUi.u;
+                border-color: PaperTheme.ink;
+            }
+        }
+    }
+
+    // Bottom 2 px ink rule
+    Rectangle {
+        x: 0;
+        y: parent.height - 2px * TvUi.u;
+        width: parent.width;
+        height: 2px * TvUi.u;
+        background: PaperTheme.ink;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.move {
+                root.hovered();
+            }
+        }
+        clicked => { root.activated(); }
+    }
+}
