@@ -76,10 +76,10 @@ export component PaperSettings inherits Rectangle {
                 { key: "display", label: "DISPLAY", sub: "7 OPTIONS" },
                 { key: "accounts", label: "ACCOUNTS", sub: "PLEX · LEAF · WEATHER · MYNEWSFEED" },
                 { key: "sites", label: "STREAMING SITES", sub: Accounts.sites.length + " APPS" },
-                { key: "sports", label: "SPORTS & TICKER", sub: (SportsSettings.tab-visible ? "SPORTS ON" : "SPORTS OFF") + " · " + (TickerSettings.enabled ? "TICKER ON" : "TICKER OFF") },
+                { key: "sports", label: "SPORTS & TICKER", sub: (SportsSettings.tab-visible ? "SPORTS ON" : "SPORTS OFF") + " · " + TickerSettings.show-over.to-uppercase() },
                 { key: "server", label: "SERVER", sub: Server.libraries.length + " LIBRARIES" },
                 { key: "diagnostics", label: "DIAGNOSTICS", sub: "LOGS · RUN SETUP AGAIN" },
-                { key: "changelog", label: "WHAT'S NEW", sub: Accounts.changelog.length > 0 ? Accounts.changelog[0].version.to-uppercase() : "RELEASE NOTES" },
+                { key: "changelog", label: "WHAT'S NEW", sub: Dash.changelog.length > 0 ? Dash.changelog[0].version.to-uppercase() : "RELEASE NOTES" },
             ]: PaperMarker {
                 label: sec.label;
                 sub: sec.sub;
@@ -223,19 +223,23 @@ export component PaperSettings inherits Rectangle {
                 Rectangle {
                     height: 90px * TvUi.u;
                     Text { x: 0; y: 18px * TvUi.u; text: "THEME"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
-                    Text { x: 0; y: 58px * TvUi.u; text: "LIGHT · DARK · FOLLOW TIME OF DAY (PAPER KEEPS ONE LOOK)"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    Text { x: 0; y: 58px * TvUi.u; text: "SHARED THEME FOR OTHER UIS (PAPER KEEPS ONE LOOK)"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
                     Text {
                         x: 0; y: 24px * TvUi.u; width: parent.width;
-                        text: (Display.follow-system ? "SYSTEM" : Theme.mode == UiTheme.light ? "LIGHT" : "DARK") + " ⇄";
+                        text: (Theme.mode == UiTheme.dark ? "ESPRESSO" : Theme.mode == UiTheme.aubergine ? "AUBERGINE" : Theme.mode == UiTheme.ku ? "GALAXY BLUE" : Theme.mode == UiTheme.stone ? "STONE" : "MIST") + " ⇄";
                         font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right;
                     }
                     Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
                     TouchArea {
                         mouse-cursor: pointer;
                         clicked => {
-                            if Display.follow-system { Dash.set-theme(UiTheme.light); }
-                            else if Theme.mode == UiTheme.light { Dash.set-theme(UiTheme.dark); }
-                            else { Display.set-follow-system(); }
+                            Dash.set-theme(
+                                Theme.mode == UiTheme.dark ? UiTheme.aubergine
+                                : Theme.mode == UiTheme.aubergine ? UiTheme.ku
+                                : Theme.mode == UiTheme.ku ? UiTheme.stone
+                                : Theme.mode == UiTheme.stone ? UiTheme.mist
+                                : UiTheme.dark
+                            );
                         }
                     }
                 }
@@ -346,8 +350,8 @@ export component PaperSettings inherits Rectangle {
                         x: parent.width - self.width;
                         y: 16px * TvUi.u;
                         height: 48px * TvUi.u;
-                        label: acc.primary-label != "" ? acc.primary-label.to-uppercase() : "CONFIGURE";
-                        primary: !acc.connected;
+                        label: acc.primary != "" ? acc.primary.to-uppercase() : "CONFIGURE";
+                        primary: acc.state != "ok";
                         activated => { Accounts.action(acc.id, acc.primary-id); }
                     }
                     Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
@@ -502,7 +506,7 @@ export component PaperSettings inherits Rectangle {
                 y: 88px * TvUi.u;
                 width: parent.width - 64px * TvUi.u;
                 spacing: 14px * TvUi.u;
-                for entry[i] in Accounts.changelog: Rectangle {
+                for entry[i] in Dash.changelog: Rectangle {
                     visible: i < 4;
                     height: i < 4 ? 136px * TvUi.u : 0px;
                     if i < 4: VerticalLayout {
