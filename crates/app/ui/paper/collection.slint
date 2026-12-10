@@ -234,9 +234,8 @@ export component PaperCollection inherits Rectangle {
                     }
                     accept
                 }
-            }
 
-            for item[i] in CollectionPageState.items: Rectangle {
+                for item[i] in CollectionPageState.items: Rectangle {
                 property <int> rel-row: i - root.scroll-rows;
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.item-base + i);
                 property <bool> is-up-next: CollectionPageState.up-next-key == item.rating-key;
@@ -275,6 +274,7 @@ export component PaperCollection inherits Rectangle {
                     hovered => { TvUi.tile-hovered(root.item-base + i); }
                     activated => { CollectionPageState.play-item(item.rating-key, true); }
                 }
+            }
             }
         }
 

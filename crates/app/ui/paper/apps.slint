@@ -67,9 +67,8 @@ export component PaperApps inherits Rectangle {
                     }
                     accept
                 }
-            }
 
-            for app[i] in AppsPage.apps: app-row := Rectangle {
+                for app[i] in AppsPage.apps: app-row := Rectangle {
                 property <int> g-col: Math.mod(i, 2);
                 property <int> g-row: Math.floor(i / 2);
                 property <int> rel-row: self.g-row - root.scroll-rows;
@@ -134,6 +133,7 @@ export component PaperApps inherits Rectangle {
                     }
                     clicked => { HomeState.launch-app(app.id); }
                 }
+            }
             }
         }
     }

@@ -200,9 +200,8 @@ export component PaperLibrary inherits Rectangle {
                     }
                     accept
                 }
-            }
 
-            for item[i] in LibraryLanding.grid: Rectangle {
+                for item[i] in LibraryLanding.grid: Rectangle {
                 property <int> g-col: Math.mod(i, 4);
                 property <int> g-row: Math.floor(i / 4);
                 property <int> rel-row: self.g-row - root.scroll-row;
@@ -228,6 +227,7 @@ export component PaperLibrary inherits Rectangle {
                     }
                     activated => { LibraryLanding.grid-activated(i); }
                 }
+            }
             }
         }
     }

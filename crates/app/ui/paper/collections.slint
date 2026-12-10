@@ -65,9 +65,8 @@ export component PaperCollections inherits Rectangle {
                     }
                     accept
                 }
-            }
 
-            for c[i] in Library.collections: col-row := Rectangle {
+                for c[i] in Library.collections: col-row := Rectangle {
                 property <int> g-col: Math.mod(i, 2);
                 property <int> g-row: Math.floor(i / 2);
                 property <int> rel-row: self.g-row - root.scroll-rows;
@@ -141,6 +140,7 @@ export component PaperCollections inherits Rectangle {
                     }
                     clicked => { Library.open-collection(c.rating-key); }
                 }
+            }
             }
         }
     }

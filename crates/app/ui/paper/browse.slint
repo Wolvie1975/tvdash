@@ -22,7 +22,9 @@ export component PaperBrowse inherits Rectangle {
     property <int> list-base: root.key-base + 28;
     property <int> foc-item: (!TvUi.bar-focused && TvUi.focused-tile >= root.list-base)
         ? (TvUi.focused-tile - root.list-base) : 0;
-    property <int> scroll-rows: Math.max(0, Math.floor(root.foc-item / 2) - 9);
+    property <int> max-scroll-rows: Math.max(0, Math.ceil(root.item-count / 2) - 11);
+    in-out property <int> wheel-row: 0;
+    property <int> scroll-rows: Math.min(root.max-scroll-rows, Math.max(root.wheel-row, Math.floor(root.foc-item / 2) - 9));
 
     // ── Left: Back + Browsing + A–Z Key Grid (x 0..314) ──────────────────────
     Rectangle {
@@ -198,7 +200,17 @@ export component PaperBrowse inherits Rectangle {
             height: 700px * TvUi.u;
             clip: true;
 
-            for item[i] in Browse.items: br-row := Rectangle {
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0px {
+                        root.wheel-row = Math.min(root.max-scroll-rows, root.wheel-row + 1);
+                    } else if ev.delta-y > 0px {
+                        root.wheel-row = Math.max(0, root.wheel-row - 1);
+                    }
+                    accept
+                }
+
+                for item[i] in Browse.items: br-row := Rectangle {
                 property <int> g-col: Math.mod(i, 2);
                 property <int> g-row: Math.floor(i / 2);
                 property <int> rel-row: self.g-row - root.scroll-rows;
@@ -275,6 +287,7 @@ export component PaperBrowse inherits Rectangle {
                     }
                     clicked => { Browse.activate(item.key); }
                 }
+            }
             }
         }
     }

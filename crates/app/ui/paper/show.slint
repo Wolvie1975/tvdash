@@ -22,7 +22,11 @@ export component PaperShow inherits Rectangle {
     property <int> ep-base: root.season-base + root.season-n;
     property <int> foc-ep: (!TvUi.bar-focused && TvUi.focused-tile >= root.ep-base)
         ? (TvUi.focused-tile - root.ep-base) : 0;
-    property <int> scroll-rows: Math.max(0, Math.floor(root.foc-ep / 2) - 4);
+    property <int> max-season-scroll: Math.max(0, root.season-n - 4);
+    in-out property <int> season-wheel: 0;
+    property <int> max-ep-scroll: Math.max(0, Math.ceil(ShowPageState.episodes.length / 2) - 5);
+    in-out property <int> wheel-row: 0;
+    property <int> scroll-rows: Math.min(root.max-ep-scroll, Math.max(root.wheel-row, Math.floor(root.foc-ep / 2) - 4));
 
     // ── Top: Halftone Art Band (y 0..332) ────────────────────────────────────
     PaperArtBand {
@@ -62,12 +66,24 @@ export component PaperShow inherits Rectangle {
             height: 168px * TvUi.u;
             clip: true;
 
-            VerticalLayout {
-                spacing: 6px * TvUi.u;
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0px {
+                        root.season-wheel = Math.min(root.max-season-scroll, root.season-wheel + 1);
+                    } else if ev.delta-y > 0px {
+                        root.season-wheel = Math.max(0, root.season-wheel - 1);
+                    }
+                    accept
+                }
+
                 for s[i] in ShowPageState.seasons: Rectangle {
-                    visible: i < 4;
-                    height: i < 4 ? 38px * TvUi.u : 0px;
-                    if i < 4: PaperMarker {
+                    property <int> rel-s: i - root.season-wheel;
+                    visible: self.rel-s >= 0 && self.rel-s < 4;
+                    x: 0;
+                    y: self.rel-s * 42px * TvUi.u;
+                    width: parent.width;
+                    height: 38px * TvUi.u;
+                    if self.rel-s >= 0 && self.rel-s < 4: PaperMarker {
                         width: parent.width;
                         label: s.title.to-uppercase() + (s.progress != "" ? " · " + s.progress.to-uppercase() : "");
                         font-size: 26px * TvUi.u;
@@ -164,32 +180,43 @@ export component PaperShow inherits Rectangle {
             height: 348px * TvUi.u;
             clip: true;
 
-            for ep[i] in ShowPageState.episodes: Rectangle {
-                property <int> g-col: Math.mod(i, 2);
-                property <int> g-row: Math.floor(i / 2);
-                property <int> rel-row: self.g-row - root.scroll-rows;
-                property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.ep-base + i);
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0px {
+                        root.wheel-row = Math.min(root.max-ep-scroll, root.wheel-row + 1);
+                    } else if ev.delta-y > 0px {
+                        root.wheel-row = Math.max(0, root.wheel-row - 1);
+                    }
+                    accept
+                }
 
-                visible: self.rel-row >= 0 && self.rel-row < 5;
-                x: self.g-col * 536px * TvUi.u;
-                y: self.rel-row * 68px * TvUi.u;
-                width: 516px * TvUi.u;
-                height: 68px * TvUi.u;
+                for ep[i] in ShowPageState.episodes: Rectangle {
+                    property <int> g-col: Math.mod(i, 2);
+                    property <int> g-row: Math.floor(i / 2);
+                    property <int> rel-row: self.g-row - root.scroll-rows;
+                    property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.ep-base + i);
 
-                PaperRow {
-                    width: parent.width;
-                    height: parent.height;
-                    num: ep.num;
-                    title: ep.title.to-uppercase();
-                    meta: (ep.watched ? "✓ WATCHED · " : ShowPageState.up-next-key == ep.rating-key ? "UP NEXT · " : "") + ep.meta.to-uppercase();
-                    title-size: 26px * TvUi.u;
-                    num-size: 38px * TvUi.u;
-                    num-width: 46px * TvUi.u;
-                    watched: ep.watched;
-                    current: ShowPageState.up-next-key == ep.rating-key;
-                    focused: parent.is-foc;
-                    hovered => { TvUi.tile-hovered(root.ep-base + i); }
-                    activated => { ShowPageState.play-episode(ep.rating-key, false); }
+                    visible: self.rel-row >= 0 && self.rel-row < 5;
+                    x: self.g-col * (parent.width * 0.5 + 10px * TvUi.u);
+                    y: self.rel-row * 68px * TvUi.u;
+                    width: parent.width * 0.5 - 10px * TvUi.u;
+                    height: 68px * TvUi.u;
+
+                    PaperRow {
+                        width: parent.width;
+                        height: parent.height;
+                        num: ep.num;
+                        title: ep.title.to-uppercase();
+                        meta: (ep.watched ? "✓ WATCHED · " : ShowPageState.up-next-key == ep.rating-key ? "UP NEXT · " : "") + ep.meta.to-uppercase();
+                        title-size: 26px * TvUi.u;
+                        num-size: 38px * TvUi.u;
+                        num-width: 46px * TvUi.u;
+                        watched: ep.watched;
+                        current: ShowPageState.up-next-key == ep.rating-key;
+                        focused: parent.is-foc;
+                        hovered => { TvUi.tile-hovered(root.ep-base + i); }
+                        activated => { ShowPageState.play-episode(ep.rating-key, false); }
+                    }
                 }
             }
         }
