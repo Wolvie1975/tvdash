@@ -5,7 +5,7 @@
 Paper is a **new UI** beside Metro, PS5, Orbit, Float and Blueprint. It replaces nothing.
 
 - **Concepts:** design canvas https://claude.ai/artifact/UvukvM4dDzbzDCyiYd5Q1F, page **Paper**. The markup of every Paper artboard is copied into [`concepts/`](concepts/) with a `.png` picture of each, and [`concepts/README.md`](concepts/README.md) says which screen each one is. Titles, scores, weather and times in the concepts are sample data.
-- **Base:** `development` **after the Metro spec has landed** ([`../metro/metro-build-spec.md`](../metro/metro-build-spec.md) Part A: Classic removed, shared HUD and picker in `ui/shared/`, `DashboardUi::Metro`). Blueprint ([`../blueprint/blueprint-build-spec.md`](../blueprint/blueprint-build-spec.md)) can land before or after; if both are in flight, rebase the `DashboardUi` lines. Branch: `feature/paper-ui`.
+- **Base:** `development` (currently `1b94f09`, before Metro Part A; `Classic` is still present, and `TvPlayerHud` / `TvDashboardPicker` are in their current pre-Metro locations). Branch: `feature/paper-ui`.
 - Sizes are px at **1920×1080**. Scale with `TvUi.u`. For any size this spec doesn't give, **read the board's markup** (`concepts/*.dc.html`): every element is inline-styled in px at 1920×1080.
 
 ---
@@ -56,10 +56,10 @@ Answer each row, write the answer into this table, and commit it with the first 
 
 | # | Question | Where to look | Answer |
 |---|---|---|---|
-| F1 | Where the clock text, the date and the weekday come from (so `DEC 09` and `WEDNESDAY` use the same CT clock and the Time format setting) | `rg -n "clock-hh\|date-text\|weekday" crates/app/src` | _pending_ |
-| F2 | Does Slint 1.18 render Oswald's tight letter-spacing (`letter-spacing: -2px`) and `transform-rotation: -90deg` on a 150 px `Text` without clipping? (5-line test) | Slint docs + test | _pending_ |
-| F3 | How the Plex collection poster (`thumb`) and each collection's first two films reach the UI | `rg -n "thumb" crates/app/src/bridge/library.rs` | _pending_ |
-| F4 | Where Metro's spec put the shared HUD and picker | `git log --oneline -- crates/app/ui/shared` | _pending_ |
+| F1 | Where the clock text, the date and the weekday come from (so `DEC 09` and `WEDNESDAY` use the same CT clock and the Time format setting) | `rg -n "clock-hh\|date-text\|weekday" crates/app/src` | `crates/app/src/clock.rs`: `clock_text(now_local(), format)` sets `Dash.clock-hh`, `clock-mm`, `clock-ampm`, `weekday` (`%A`), `date-text` (`%B %-d`). Paper needs `DEC 09` (`%b %d` uppercased) and uppercased `weekday`, driven from the same `clock.rs` tick. |
+| F2 | Does Slint 1.18 render Oswald's tight letter-spacing (`letter-spacing: -2px`) and `transform-rotation: -90deg` on a 150 px `Text` without clipping? (5-line test) | Slint docs + test | Slint 1.18 supports `letter-spacing` and `transform-rotation: -90deg` (rotates around center); must size/position the rotated `Text` box explicitly and verify visually in Task 3. |
+| F3 | How the Plex collection poster (`thumb`) and each collection's first two films reach the UI | `rg -n "thumb" crates/app/src/bridge/library.rs` | `bridge/library.rs` puts Plex collection `poster` on `CollectionCardData` (`Library.collections`) and `CollectionPageState`. `CollectionCardData` does not yet carry the first 2 film posters (only `CollectionDetail` has items), so Task 7 will extend `CollectionSummary`/`CollectionCardData` or look up the first 2 item posters for the 3-poster stack. |
+| F4 | Where Metro's spec put the shared HUD and picker | `git log --oneline -- crates/app/ui/shared` | Metro has not landed yet on `development` (`1b94f09`). `ui/shared/` currently holds `car_dash.slint`, `clock_face_picker.slint`, `clock_screensaver.slint`, `quick_switch_picker.slint`, `sleep.slint`, `ticker_bar.slint`, `ticker_settings.slint`, `up_next_card.slint`, `weather_card.slint`, `weather_warning.slint`. |
 
 ---
 
@@ -147,7 +147,7 @@ Tests: `parse("paper")`, TOML round-trip, `next()` cycles every variant, and `rg
 |---|---|
 | Weekday | `WEDNESDAY` (today, CT) rotated up the left edge at x ~60–160, with a **3 px vertical rule** at x 188 from y 48 to y 1030 |
 | Grid | The page is one big box x 216 → 1870, y 48 → 1030 with **3 px `ink` lines**. The header row is y 48 → 288; a vertical line at x 1043 splits **clock / date** (left) from the **menu** (right). Pages divide the area below with more 3 px lines (see each board) |
-| Clock box | `3:02` + `DEC 09` + `PM · 41°F CLOUDY` (Time format setting; `PM` omitted in 24-hour) |
+| Clock box | `3:02` + `DEC 09` + `PM · 41°F CLOUDY` (12-hour standard; `PM ·` omitted in 24-hour; if weather is unavailable, show `PM` or blank in 24-hour) |
 | Menu box | §0 Menu. Markers are 18 px squares at x 1075 / 1254 (/ 1552 for the third column) |
 | Sub-pages | A small **paper tab** at the top-left of the art band: `‹ LIBRARY · MOVIES` (Roboto Mono 15, 4 px tracking, `paper` fill, 1 px `ink` border). The menu keeps the parent current |
 | Focus | Page default first. ↑ from a page's top box → the menu (← → ↑ ↓ moves between markers; OK or a 400 ms rest opens that section). ↓ from the menu → page default. Back on a tab page → Home; on Home → the menu. Back on a sub-page → where you came from |
@@ -168,7 +168,7 @@ Tests: `parse("paper")`, TOML round-trip, `next()` cycles every variant, and `rg
 
 ### 4.5 Halftone art (pre-rendered in Rust)
 
-Every poster, still and backdrop is shown as **black-on-paper halftone** (round dots on a 6 px grid, dot size from luminance; a light-to-dark left-to-right falloff on bands as on the boards). **Pre-render in Rust** when the image is decoded, off the UI thread, like `src/float/frost.rs`: greyscale → dot screen into a `SharedPixelBuffer` with `paper` as the background; cache under `key + "#ht"` in `ImageCache`, evicted with the original. Render at the size it's shown (poster ~180 × 270, band 1650 × 330) so the dots stay crisp. No per-frame work. Brand colours on Apps are **not** used (Paper is black ink only; see §6.1).
+Every poster, still and backdrop is shown as **black-on-paper halftone** (round dots on a 6 px grid for posters/bands, and a finer 2–3 px dot pitch for small thumbnails like 34 × 50 list thumbs and 44 × 44 cast circles; dot size from luminance; a light-to-dark left-to-right falloff on bands as on the boards). **Pre-render in Rust** when the image is decoded, off the UI thread, like `src/float/frost.rs`: greyscale → dot screen into a `SharedPixelBuffer` with `paper` as the background; cache under `key + "#ht"` in `ImageCache`, evicted with the original. Render at the size it's shown (poster ~180 × 270, band 1650 × 330) so the dots stay crisp. No per-frame work. Brand colours on Apps are **not** used (Paper is black ink only; see §6.1).
 
 ---
 
@@ -185,7 +185,7 @@ Below the header the page is divided by 3 px lines into:
 | **Apps** (x 1043 → 1595) | `APPS` label + **ruled rows in two columns of four** (`YOUTUBE TV ↗`, `NETFLIX ↗` …), Oswald 26 / 600 black, no brand colours. These are the recent apps from `HomeState.apps-bar` **without** its All apps slot (7 today; an 8th if the bar model offers one, else the cell stays empty). **ALL APPS** lives in the Actions box |
 | **Actions** (x 1595 → 1870) | **SEARCH · SCREENSAVER · SLEEP · ALL APPS** with line icons (magnifier, monitor, moon, grid) |
 
-What's On idle: the band shows a plain paper box with the idle text instead of a still.
+What's On idle: the band shows a plain paper box with the idle text instead of a still, and the `RESUME` / `FROM START` buttons are hidden (default focus moves to Up Next / Information).
 
 Focus: **RESUME** default · → FROM START → up next rows · ↓ from Now showing → Information → Just added → Apps (↑ ↓ ← → in the two columns) → Actions. OK on an app launches + `push_recent`.
 
@@ -198,7 +198,7 @@ Focus: **RESUME** default · → FROM START → up next rows · ↓ from Now sho
 | `ALL APPS · A–Z` (x 248 → 1288) | `10 APPS` right; **two columns** (500 wide, gap 44) of ruled rows h 133, five per column: name Oswald 54 / 700 + mono meta (`STREAMING · 3 DAYS AGO`), an 18 px square marker right. **Black ink only — no brand colours, no letters**. More than 10 apps → rows scroll ↑ ↓ |
 | `LAST PLAYED · 2 H AGO` (x 1320 → 1870) | `red` label + `PaperCorner`; a **halftone grey block** 490 × 428 (a flat grey run through the halftone screen; apps have no art), `NETFLIX` Oswald ~100 / 700 under it, `OPENS FULL SCREEN ON THE TV. / BACK RETURNS TO TVDASH.`, **OPEN** (primary) |
 
-The focused row turns `red` (title, meta and a filled `red` marker). Focus: the list; OK opens + `push_recent`.
+The focused row turns `red` (title, meta and a filled `red` marker) and updates the right-hand detail panel to show that app (`LAST PLAYED · <TIME>` or `SELECTED · <CATEGORY>`, plus `OPEN`). Focus: the list; OK opens + `push_recent`.
 
 ### 6.2 Information (board `PaperInfo`)
 
@@ -258,7 +258,7 @@ Opens on the season with the next episode. Focus: **RESUME** default · → into
 |---|---|
 | Index (x 216 → 1320) | `COLLECTIONS · A–Z` + `42 · ROWS 1–6 OF 21 · ↑↓`; **two columns** of ruled rows h 111: **big film count** (Oswald 64 / 700) + name Oswald 34 / 600 + `1979 – 2024 · 3 OF 8` (or `✓ ALL`) + marker. Focused = `red` count, name and filled marker |
 | Detail (x 1320 → 1870) | `PaperCorner`; `COLLECTION · 8 FILMS` (`red` mono); the **3-poster stack**: back two = the collection's **first 2 films** (halftone, offset +75 / +150 px right, −22 / −44 px up), front = the **Plex collection poster** (`thumb`, halftone) 170 × 255 with a `red` border and a `red` `PLEX POSTER` tag. **Fixed size for every collection** (1 film: front only; 2: one behind). Caption `FRONT · COLLECTION POSTER (PLEX) · BEHIND · FIRST 2 FILMS`; name Oswald 100 / 700; `1979 – 2024 · 3 OF 8 WATCHED`, `NEXT · ALIEN³ (1992)`; **OPEN COLLECTION** (primary) |
-| Order | Existing rule (left-to-watch first, then recently added) |
+| Order | **A–Z** (matching `COLLECTIONS · A–Z`) |
 
 Focus: index; the detail follows focus; OK → Collection page.
 
@@ -267,8 +267,8 @@ Focus: index; the detail follows focus; OK → Collection page.
 | Box | Spec |
 |---|---|
 | Left (x 216 → 768) | `PaperCorner`; `‹ COLLECTIONS` tab; the Plex collection poster (halftone) 200 × 300 with a `red` `PLEX POSTER` tag; beside its bottom `ALIEN` Oswald ~110 / 700 + `COLLECTION` (mono); a rule; `8 FILMS · 1979 – 2024 · 3 WATCHED`, `UP NEXT · ALIEN³ (1992)` (`red`); at the bottom **PLAY NEXT** (primary) · **PLAY ALL IN ORDER** |
-| Timeline (x 800 → 1840) | `BY DECADE · OLDEST FIRST` + `8 FILMS ↑↓`. A **decade gutter**: `1970s`, `1980s` … (Oswald 54 / 700) in a left gutter (w 175), each decade's films ruled to its right (3 px rule between decades, 1 px between films of one decade): title Oswald 34 / 600 + `1979 · 1 H 57 M · ✓` right + marker. Watched rows `grey` with a grey-filled marker; up next `red` with a `red` marker and `UP NEXT`. **A–Z = no gutter**, one ruled list. Every row shows the **year** |
-| Order | Existing `set-order` + `set-hide-watched` from `···` |
+| Timeline (x 800 → 1840) | `BY DECADE · OLDEST FIRST` + `8 FILMS ↑↓` + `···` button on the right (opens a ruled Paper overlay with square markers for `set-order` and `set-hide-watched`). A **decade gutter**: `1970s`, `1980s` … (Oswald 54 / 700) in a left gutter (w 175), each decade's films ruled to its right (3 px rule between decades, 1 px between films of one decade): title Oswald 34 / 600 + `1979 · 1 H 57 M · ✓` right + marker. Watched rows `grey` with a grey-filled marker; up next `red` with a `red` marker and `UP NEXT`. **A–Z = no gutter**, one ruled list. Every row shows the **year** |
+| Order | Chronological (`BY DECADE · OLDEST FIRST`) by default; `set-order` + `set-hide-watched` via `···` |
 
 Opens focused on the first unwatched film. Focus: timeline; ← → PLAY NEXT; OK plays (resume if part-watched); Back → Collections.
 
@@ -358,7 +358,7 @@ Skin::Paper => (Duration::from_millis(2100), Duration::from_millis(1450)), // lo
 8. **Sports, Search** (§6.9–6.10).
 9. **Settings + Quit** (§7).
 10. **Startup** (§8).
-11. **Polish & release:** focus map for every page, hover = focus on every target, hold-arrow test on every list and grid, 1080p / 1440p / 4K (halftone crisp, 3 px rules stay whole pixels), toasts / Sleep warning / Up Next modal / ticker readable over every page; tests lightest first (`cargo test -j 2 -p tvdash-core`, `cargo test -j 2 -p tvdash-widgets`, `cargo test -j 2 -p tvdash -- --test-threads=1`); live test `cargo run -j 2 -p tvdash --no-default-features --features ui-paper -- --windowed --layout tv`, then default features; **minor** version bump in `Cargo.toml`, `CHANGELOG.md`, `docs/fedora-install.txt`, `docs/status.md`, `releases/README.md`. Jason runs the release build and RPM (`GEMINI.md`). Don't run cargo yourself; give Jason the commands.
+11. **Polish & release:** focus map for every page, hover = focus on every target, hold-arrow test on every list and grid, 1080p / 1440p / 4K (halftone crisp, 3 px rules stay whole pixels), toasts / Sleep warning / Up Next modal / ticker readable over every page; tests lightest first (`cargo test -j 2 -p tvdash-core`, `cargo test -j 2 -p tvdash-widgets`, `cargo test -j 2 -p tvdash -- --test-threads=1`); live test `cargo run -j 2 -p tvdash --no-default-features --features ui-paper -- --windowed --layout tv`, then default features; **minor** version bump in `Cargo.toml`, `CHANGELOG.md`, `docs/fedora.md`, `docs/ubuntu.md`, `docs/fedora-install.txt`, `docs/status.md`, `releases/README.md`. Jason runs the release build and RPM (`GEMINI.md`). Don't run cargo yourself; give Jason the commands.
 
 ## 11. Done when
 
