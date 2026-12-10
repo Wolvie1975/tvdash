@@ -102,10 +102,10 @@ export component PaperSports inherits Rectangle {
                     width: parent.width;
                     label: c.label.to-uppercase();
                     font-size: 26px * TvUi.u;
-                    checked: Sports.schedule == c.id;
+                    checked: Sports.schedule == c.value;
                     focused: !TvUi.bar-focused && TvUi.focused-tile == (2 + i);
                     hovered => { TvUi.tile-hovered(2 + i); }
-                    activated => { Sports.load(c.id, 0); }
+                    activated => { Sports.load(c.value, 0); }
                 }
             }
         }
@@ -311,12 +311,12 @@ export component PaperSports inherits Rectangle {
                 spacing: 0px;
                 for row[ri] in Sports.rows: Rectangle {
                     visible: ri < 8;
-                    height: ri < 8 ? (row.is-header ? 42px * TvUi.u : 80px * TvUi.u) : 0px;
+                    height: ri < 8 ? (row.kind != "game" ? 42px * TvUi.u : 80px * TvUi.u) : 0px;
 
-                    if ri < 8 && row.is-header: Text {
+                    if ri < 8 && row.kind != "game": Text {
                         width: parent.width;
                         height: parent.height;
-                        text: row.date-label.to-uppercase();
+                        text: row.header-text.to-uppercase();
                         font-family: PaperTheme.mono;
                         font-size: 14px * TvUi.u;
                         letter-spacing: 3px * TvUi.u;
@@ -324,7 +324,7 @@ export component PaperSports inherits Rectangle {
                         vertical-alignment: bottom;
                     }
 
-                    if ri < 8 && !row.is-header: Rectangle {
+                    if ri < 8 && row.kind == "game": Rectangle {
                         width: parent.width;
                         height: parent.height;
 

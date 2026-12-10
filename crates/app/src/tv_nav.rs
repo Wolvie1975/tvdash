@@ -3695,7 +3695,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 } else {
                     let sp = laptop.global::<Sports>();
                     if let Some(ch) = sp.get_choices().row_data(idx.saturating_sub(2)) {
-                        sp.invoke_load(ch.id, 0);
+                        sp.invoke_load(ch.value, 0);
                     }
                 }
                 return;
