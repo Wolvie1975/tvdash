@@ -1,9 +1,13 @@
-import { Dash, TvUi } from "../state.slint";
+import { Dash, Library, TvUi } from "../state.slint";
 import { PaperTheme } from "theme.slint";
 import { PaperMenu } from "menu.slint";
 import { PaperHome } from "home.slint";
 import { PaperApps } from "apps.slint";
 import { PaperInfo } from "info.slint";
+import { PaperLibrary } from "library.slint";
+import { PaperBrowse } from "browse.slint";
+import { PaperMovie } from "movie.slint";
+import { PaperShow } from "show.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
@@ -176,6 +180,10 @@ export component PaperShell inherits Rectangle {
                 if TvUi.screen == "home" || TvUi.screen == "": PaperHome { }
                 if TvUi.screen == "apps": PaperApps { }
                 if TvUi.screen == "info": PaperInfo { }
+                if TvUi.screen == "library" && !Library.browse-all: PaperLibrary { }
+                if TvUi.screen == "library" && Library.browse-all: PaperBrowse { }
+                if TvUi.screen == "movie": PaperMovie { }
+                if TvUi.screen == "show": PaperShow { }
             }
 
             // Outer 3 px ink border drawn on top so inner rules meet cleanly

@@ -495,6 +495,10 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     let bd = s.backdrops.get(&key);
     sp.set_has_backdrop(bd.is_some());
     sp.set_backdrop(bd.unwrap_or_default());
+    let pa = laptop.global::<crate::PaperArt>();
+    let paper_bd = s.paper_backdrops.peek(&key).cloned();
+    pa.set_has_show_art(paper_bd.is_some());
+    pa.set_show_art(paper_bd.unwrap_or_default());
     super::set_frost(s, laptop, Some(&key));
 
     if let Some(ep) = &detail.up_next_episode {
@@ -1456,12 +1460,14 @@ fn build_orbit_grid(s: &UiState, is_tv: bool, shelf_idx: usize) -> Vec<RailGridI
                 };
                 (meta, lit, unlit, 0)
             };
+            let paper_poster = s.paper_posters.peek(&(item.source, item.id.clone())).cloned();
             RailGridItem {
                 rating_key: item.id.as_str().into(),
                 title: item.title.as_str().into(),
                 meta: meta.into(),
                 has_poster: poster.is_some(),
                 poster: poster.unwrap_or_default(),
+                paper_poster: paper_poster.unwrap_or_default(),
                 ring_lit: ring_lit.into(),
                 ring_unlit: ring_unlit.into(),
                 badge,
@@ -1835,6 +1841,11 @@ pub(super) fn on_backdrop(
     if sp.get_open() && sp.get_rating_key().as_str() == key.1.as_str() {
         sp.set_has_backdrop(true);
         sp.set_backdrop(img);
+        if let Some(pbd) = s.paper_backdrops.peek(&key).cloned() {
+            let pa = laptop.global::<crate::PaperArt>();
+            pa.set_has_show_art(true);
+            pa.set_show_art(pbd);
+        }
         super::set_frost(s, laptop, Some(&key));
     }
 }

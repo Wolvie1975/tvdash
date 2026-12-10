@@ -1,0 +1,310 @@
+import { Library, LibraryLanding, TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperButton } from "button.slint";
+import { PaperCorner } from "corner.slint";
+import { PaperMarker } from "marker.slint";
+import { PaperPoster } from "poster.slint";
+
+// Paper Library screen (boards PaperLibrary / PaperLibraryTV, §6.3).
+// Left (x 0..276): VIEW + SHELF markers + WATCHING NOW.
+// Center (x 276..1104): 4-across PaperPoster grid (178×268, 2 rows visible, scrolls ↑↓).
+// Right (x 1104..1654): Detail box for focused item + PLAY / TRAILER / ···.
+export component PaperLibrary inherits Rectangle {
+    width: 1654px * TvUi.u;
+    height: 742px * TvUi.u;
+    background: PaperTheme.paper;
+
+    property <bool> is-movies: Library.media-tab == "movies";
+    property <int> enabled-rail-count:
+        (LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
+        + (LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0)
+        + (LibraryLanding.rail.length > 2 && LibraryLanding.rail[2].enabled ? 1 : 0);
+    property <bool> has-watching: LibraryLanding.watching-now-count > 0;
+    property <int> left-count: 3 + root.enabled-rail-count + (root.has-watching ? 1 : 0);
+    property <int> grid-base: root.left-count;
+    property <int> grid-n: LibraryLanding.grid.length;
+    property <int> detail-base: root.grid-base + root.grid-n;
+
+    function rail-tile-idx(i: int) -> int {
+        return 3
+            + (i > 0 && LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
+            + (i > 1 && LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0);
+    }
+
+    property <int> focused-grid-idx: (!TvUi.bar-focused && TvUi.focused-tile >= root.grid-base && TvUi.focused-tile < root.detail-base)
+        ? (TvUi.focused-tile - root.grid-base) : 0;
+    property <int> scroll-row: Math.max(0, Math.floor(root.focused-grid-idx / 4) - 1);
+
+    // ── Left: VIEW & SHELF (x 0..276) ────────────────────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 276px * TvUi.u;
+        height: parent.height;
+
+        Text {
+            x: 22px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: "VIEW";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        VerticalLayout {
+            x: 22px * TvUi.u;
+            y: 48px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
+            spacing: 10px * TvUi.u;
+
+            PaperMarker {
+                label: "MOVIES";
+                font-size: 32px * TvUi.u;
+                checked: root.is-movies;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+                hovered => { TvUi.tile-hovered(0); }
+                activated => { Library.set-media-tab("movies"); }
+            }
+            PaperMarker {
+                label: "TV SERIES";
+                font-size: 32px * TvUi.u;
+                checked: !root.is-movies;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+                hovered => { TvUi.tile-hovered(1); }
+                activated => { Library.set-media-tab("tv"); }
+            }
+            PaperMarker {
+                label: "BROWSE ALL A–Z";
+                font-size: 30px * TvUi.u;
+                checked: false;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
+                hovered => { TvUi.tile-hovered(2); }
+                activated => { Library.set-browse-all(true); }
+            }
+        }
+
+        Rectangle { x: 22px * TvUi.u; y: 214px * TvUi.u; width: parent.width - 44px * TvUi.u; height: 2px * TvUi.u; background: PaperTheme.ink; }
+
+        Text {
+            x: 22px * TvUi.u;
+            y: 232px * TvUi.u;
+            text: "SHELF";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        VerticalLayout {
+            x: 22px * TvUi.u;
+            y: 262px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
+            spacing: 10px * TvUi.u;
+
+            for shelf[i] in LibraryLanding.rail: Rectangle {
+                visible: shelf.enabled;
+                height: shelf.enabled ? 42px * TvUi.u : 0px;
+                if shelf.enabled: PaperMarker {
+                    width: parent.width;
+                    label: shelf.title.to-uppercase();
+                    font-size: 30px * TvUi.u;
+                    checked: LibraryLanding.rail-idx == i;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == root.rail-tile-idx(i);
+                    hovered => { TvUi.tile-hovered(root.rail-tile-idx(i)); }
+                    activated => { LibraryLanding.rail-selected(i); }
+                }
+            }
+        }
+
+        if root.has-watching: Rectangle {
+            x: 0;
+            y: parent.height - 90px * TvUi.u;
+            width: parent.width;
+            height: 90px * TvUi.u;
+
+            Rectangle { x: 22px * TvUi.u; y: 0; width: parent.width - 44px * TvUi.u; height: 2px * TvUi.u; background: PaperTheme.ink; }
+
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (3 + root.enabled-rail-count);
+
+            Text {
+                x: 22px * TvUi.u;
+                y: 24px * TvUi.u;
+                width: parent.width - 44px * TvUi.u;
+                text: "● WATCHING NOW · " + LibraryLanding.watching-now-count;
+                font-family: PaperTheme.mono;
+                font-size: 14px * TvUi.u;
+                letter-spacing: 2px * TvUi.u;
+                color: parent.is-foc ? PaperTheme.red : PaperTheme.red;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(3 + root.enabled-rail-count); }
+                }
+                clicked => { LibraryLanding.open-watching-now(); }
+            }
+        }
+    }
+
+    // Vertical divider at x 276 (screen x 492)
+    Rectangle { x: 276px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+
+    // ── Center: 4-across Poster Grid (x 276..1104) ───────────────────────────
+    Rectangle {
+        x: 276px * TvUi.u;
+        y: 0;
+        width: 828px * TvUi.u;
+        height: parent.height;
+
+        Text {
+            x: 26px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: (root.is-movies ? "MOVIES · " : "TV SERIES · ") + LibraryLanding.grid-header.to-uppercase();
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 3px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        Text {
+            x: 26px * TvUi.u;
+            y: 18px * TvUi.u;
+            width: parent.width - 52px * TvUi.u;
+            text: Math.min(8, root.grid-n) + " OF " + root.grid-n + (root.grid-n > 8 ? " · ↑↓" : "");
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 2px * TvUi.u;
+            color: PaperTheme.grey;
+            horizontal-alignment: right;
+        }
+
+        // Viewport (776 × 668)
+        Rectangle {
+            x: 26px * TvUi.u;
+            y: 52px * TvUi.u;
+            width: 776px * TvUi.u;
+            height: 668px * TvUi.u;
+            clip: true;
+
+            for item[i] in LibraryLanding.grid: Rectangle {
+                property <int> col: Math.mod(i, 4);
+                property <int> row: Math.floor(i / 4);
+                property <int> rel-row: self.row - root.scroll-row;
+                property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.grid-base + i);
+
+                visible: self.rel-row >= 0 && self.rel-row < 2;
+                x: self.col * 198px * TvUi.u;
+                y: self.rel-row * 334px * TvUi.u;
+                width: 178px * TvUi.u;
+                height: 318px * TvUi.u;
+
+                PaperPoster {
+                    width: parent.width;
+                    height: parent.height;
+                    poster-height: 268px * TvUi.u;
+                    source: item.paper-poster;
+                    has-art: item.has-poster;
+                    title: item.title.to-uppercase();
+                    focused: parent.is-foc;
+                    hovered => {
+                        TvUi.tile-hovered(root.grid-base + i);
+                        LibraryLanding.focus-changed(i);
+                    }
+                    activated => { LibraryLanding.grid-activated(i); }
+                }
+            }
+        }
+    }
+
+    // Vertical divider at x 1104 (screen x 1320)
+    Rectangle { x: 1104px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+
+    // ── Right: Detail Box (x 1104..1654) ─────────────────────────────────────
+    Rectangle {
+        x: 1104px * TvUi.u;
+        y: 0;
+        width: 550px * TvUi.u;
+        height: parent.height;
+
+        Text {
+            x: 26px * TvUi.u;
+            y: 18px * TvUi.u;
+            width: parent.width - 76px * TvUi.u;
+            text: LibraryLanding.focus.kicker != "" ? LibraryLanding.focus.kicker.to-uppercase() : "SELECTED";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 3px * TvUi.u;
+            color: PaperTheme.red;
+            overflow: elide;
+        }
+
+        PaperCorner {
+            x: parent.width - self.width;
+            y: 0;
+        }
+
+        VerticalLayout {
+            x: 26px * TvUi.u;
+            y: 54px * TvUi.u;
+            width: parent.width - 52px * TvUi.u;
+            spacing: 12px * TvUi.u;
+
+            Text {
+                text: LibraryLanding.focus.title.to-uppercase();
+                font-family: PaperTheme.font;
+                font-size: 72px * TvUi.u;
+                font-weight: 700;
+                color: PaperTheme.ink;
+                wrap: word-wrap;
+                max-height: 180px * TvUi.u;
+                overflow: elide;
+            }
+
+            if LibraryLanding.focus.meta != "": Text {
+                text: LibraryLanding.focus.meta.to-uppercase();
+                font-family: PaperTheme.mono;
+                font-size: 14px * TvUi.u;
+                letter-spacing: 1.5px * TvUi.u;
+                color: PaperTheme.ink;
+                wrap: word-wrap;
+            }
+
+            if LibraryLanding.focus.summary != "": Text {
+                text: LibraryLanding.focus.summary;
+                font-family: PaperTheme.font;
+                font-size: 26px * TvUi.u;
+                font-weight: 300;
+                color: PaperTheme.ink;
+                wrap: word-wrap;
+                max-height: 150px * TvUi.u;
+                overflow: elide;
+            }
+        }
+
+        if root.grid-n > 0: HorizontalLayout {
+            x: 26px * TvUi.u;
+            y: parent.height - 86px * TvUi.u;
+            spacing: 14px * TvUi.u;
+
+            PaperButton {
+                label: LibraryLanding.focus.play-label != ""
+                    ? LibraryLanding.focus.play-label.to-uppercase()
+                    : (root.is-movies ? "PLAY" : "PLAY S1 E1");
+                primary: true;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.detail-base;
+                hovered => { TvUi.tile-hovered(root.detail-base); }
+                activated => { LibraryLanding.grid-activated(root.focused-grid-idx); }
+            }
+
+            PaperButton {
+                label: root.is-movies ? "DETAILS" : "SEASONS";
+                primary: false;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.detail-base + 1;
+                hovered => { TvUi.tile-hovered(root.detail-base + 1); }
+                activated => { LibraryLanding.grid-activated(root.focused-grid-idx); }
+            }
+        }
+    }
+}
