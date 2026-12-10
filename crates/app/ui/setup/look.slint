@@ -8,21 +8,23 @@ import { SetupButton, SetupFooter } from "controls.slint";
 component DashPreview inherits Rectangle {
     in property <string> ui-id;
     clip: true;
-    background: root.ui-id == "orbit" ? #2B313D : root.ui-id == "float" ? #0C0E12 : root.ui-id == "ps5" ? #111622 : root.ui-id == "blades" ? #12161E : #10141B;
+    background: root.ui-id == "orbit" ? #2B313D : root.ui-id == "float" ? #0C0E12 : root.ui-id == "ps5" ? #111622 : root.ui-id == "blades" ? #12161E : #000000;
     // Drawn at 420 × 300 and scaled to fit.
     property <float> k: self.width / 420px / TvUi.u;
     property <length> s: 1px * TvUi.u * self.k;
 
-    if root.ui-id == "classic": Rectangle {
-        Rectangle { x: 24 * root.s; y: 20 * root.s; width: 220 * root.s; height: 18 * root.s; border-radius: 4 * root.s; background: #FFFFFF22; }
-        Rectangle { x: 24 * root.s; y: 54 * root.s; width: 170 * root.s; height: 140 * root.s; border-radius: 6 * root.s; background: SetupTheme.accent; opacity: 0.75; }
-        Rectangle { x: 208 * root.s; y: 54 * root.s; width: 90 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF1C; }
-        Rectangle { x: 308 * root.s; y: 54 * root.s; width: 90 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF1C; }
-        Rectangle { x: 208 * root.s; y: 130 * root.s; width: 90 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF1C; }
-        Rectangle { x: 308 * root.s; y: 130 * root.s; width: 90 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF1C; }
-        Rectangle { x: 24 * root.s; y: 210 * root.s; width: 120 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF16; }
-        Rectangle { x: 154 * root.s; y: 210 * root.s; width: 120 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF16; }
-        Rectangle { x: 284 * root.s; y: 210 * root.s; width: 114 * root.s; height: 64 * root.s; border-radius: 4 * root.s; background: #FFFFFF16; }
+    if root.ui-id == "metro": Rectangle {
+        Rectangle { x: 24 * root.s; y: 18 * root.s; width: 96 * root.s; height: 22 * root.s; background: #FFFFFF; }
+        Rectangle { x: 132 * root.s; y: 18 * root.s; width: 84 * root.s; height: 22 * root.s; background: #4A4A4A; }
+        Rectangle { x: 228 * root.s; y: 18 * root.s; width: 92 * root.s; height: 22 * root.s; background: #4A4A4A; }
+        Rectangle { x: 24 * root.s; y: 54 * root.s; width: 170 * root.s; height: 140 * root.s; background: #1A1A1A; }
+        Rectangle { x: 24 * root.s; y: 202 * root.s; width: 82 * root.s; height: 70 * root.s; background: #1BA1E2; }
+        Rectangle { x: 112 * root.s; y: 202 * root.s; width: 82 * root.s; height: 70 * root.s; background: #5A2E14; }
+        Rectangle { x: 208 * root.s; y: 54 * root.s; width: 90 * root.s; height: 64 * root.s; background: #FFFFFF1C; }
+        Rectangle { x: 308 * root.s; y: 54 * root.s; width: 90 * root.s; height: 64 * root.s; background: #FFFFFF1C; }
+        Rectangle { x: 208 * root.s; y: 130 * root.s; width: 90 * root.s; height: 64 * root.s; background: #FFFFFF1C; }
+        Rectangle { x: 308 * root.s; y: 130 * root.s; width: 90 * root.s; height: 64 * root.s; background: #FFFFFF1C; }
+        Rectangle { x: 208 * root.s; y: 208 * root.s; width: 190 * root.s; height: 64 * root.s; background: #A20025; }
     }
     if root.ui-id == "blades": Rectangle {
         Rectangle { x: 0; y: 0; width: 42 * root.s; height: parent.height; background: SetupTheme.accent; opacity: 0.7; }

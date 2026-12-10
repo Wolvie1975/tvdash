@@ -327,45 +327,6 @@ fn blades_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     rects
 }
 
-fn classic_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
-    let mp = laptop.global::<MoviePageState>();
-    let mut rects = vec![Rect { x: 96.0, y: 452.0, w: 440.0, h: 120.0 }]; // 0: Play
-    let mut bx = 552.0;
-    if mp.get_show_from_start() {
-        rects.push(Rect { x: bx, y: 452.0, w: 260.0, h: 120.0 });
-        bx += 276.0;
-    }
-    if mp.get_has_trailer() {
-        rects.push(Rect { x: bx, y: 452.0, w: 220.0, h: 120.0 });
-        bx += 236.0;
-    }
-    if mp.get_in_collection() {
-        rects.push(Rect { x: bx, y: 452.0, w: (1824.0 - bx).max(260.0), h: 120.0 });
-    }
-    rects.push(Rect { x: 96.0, y: 612.0, w: 168.0, h: 52.0 }); // Cast & crew tab
-    let has_extras = mp.get_extras().row_count() > 0;
-    if has_extras {
-        rects.push(Rect { x: 300.0, y: 612.0, w: 110.0, h: 52.0 }); // Extras tab
-    }
-    if mp.get_tab() == "extras" && has_extras {
-        for i in 0..mp.get_extras().row_count() {
-            let col = (i % 3) as f32;
-            let row = (i / 3) as f32;
-            rects.push(Rect { x: 388.0 + col * 484.0, y: 700.0 + row * 356.0, w: 468.0, h: 316.0 });
-        }
-    } else {
-        for i in 0..mp.get_crew().row_count() {
-            rects.push(Rect { x: 96.0, y: 740.0 + i as f32 * 96.0, w: 260.0, h: 84.0 });
-        }
-        for i in 0..mp.get_cast().row_count() {
-            let col = (i % 6) as f32;
-            let row = (i / 6) as f32;
-            rects.push(Rect { x: 388.0 + col * 242.0, y: 700.0 + row * 388.0, w: 226.0, h: 356.0 });
-        }
-    }
-    rects
-}
-
 fn ps5_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     let mp = laptop.global::<MoviePageState>();
     let mut rects = vec![Rect { x: 532.0, y: 462.0, w: 232.0, h: 72.0 }]; // 0: Play
