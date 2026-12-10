@@ -1,0 +1,121 @@
+import { Library, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroFocusRing, MetroLink } from "components.slint";
+
+// Metro Collections (board MetroCollections, §8.7):
+// 8-across Plex collection posters with left black fade and rotated title up the left edge.
+export component MetroCollections inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    property <int> sel: !TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < Library.collections.length
+        ? TvUi.focused-tile : 0;
+
+    // Header line (x 80, y 220, w 1760)
+    Text {
+        x: 80px * TvUi.u;
+        y: 222px * TvUi.u;
+        text: Library.collections.length + " collections · posters from plex · scroll for more";
+        font-size: 22px * TvUi.u;
+        font-weight: 400;
+        color: MetroTheme.sub;
+    }
+
+    // Sort cycle link (a-z / chronological / recent) + focused collection detail
+    HorizontalLayout {
+        x: 760px * TvUi.u;
+        y: 218px * TvUi.u;
+        width: 1080px * TvUi.u;
+        alignment: end;
+        spacing: 28px * TvUi.u;
+
+        if Library.collections.length > 0: Text {
+            vertical-alignment: center;
+            text: Library.collections[root.sel].title.to-lowercase() + " · " + Library.collections[root.sel].detail.to-lowercase();
+            font-size: 22px * TvUi.u;
+            font-weight: 400;
+            color: MetroTheme.accent;
+            overflow: elide;
+        }
+
+        MetroLink {
+            label: "sort: " + (Library.sort == "title_asc" ? "a–z" : Library.sort == "title_desc" ? "z–a" : "recent");
+            font-size: 22px * TvUi.u;
+            ink: MetroTheme.text;
+            focused: false;
+            activated => {
+                Library.set-sort(Library.sort == "recent" ? "title_asc" : Library.sort == "title_asc" ? "title_desc" : "recent");
+            }
+        }
+    }
+
+    // 8-across poster grid (x 72, y 272, w 1776, h 750)
+    Rectangle {
+        x: 72px * TvUi.u;
+        y: 272px * TvUi.u;
+        width: 1776px * TvUi.u;
+        height: 750px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        for col[idx] in Library.collections: Rectangle {
+            x: (8 + mod(idx, 8) * 197) * 1px * TvUi.u;
+            y: (8 + Math.floor(idx / 8) * 295) * 1px * TvUi.u - TvUi.col-scroll;
+            width: 183px * TvUi.u;
+            height: 275px * TvUi.u;
+            background: MetroTheme.tile-fallback;
+
+            Rectangle {
+                width: 100%;
+                height: 100%;
+                clip: true;
+                background: MetroTheme.tile-fallback;
+
+                if col.has-poster: Image {
+                    source: col.poster;
+                    width: 100%;
+                    height: 100%;
+                    image-fit: cover;
+                }
+
+                // Black fade up the left 60 px
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: 72px * TvUi.u;
+                    height: parent.height;
+                    background: @linear-gradient(90deg, #000000E6 0%, #00000066 65%, #00000000 100%);
+                }
+
+                // Rotated collection name up the left edge
+                Text {
+                    x: -96px * TvUi.u;
+                    y: parent.height - 136px * TvUi.u;
+                    width: 240px * TvUi.u;
+                    height: 30px * TvUi.u;
+                    transform-rotation: -90deg;
+                    vertical-alignment: center;
+                    text: col.title;
+                    font-size: 20px * TvUi.u;
+                    font-weight: 400;
+                    color: #FFFFFF;
+                    overflow: elide;
+                }
+            }
+
+            MetroFocusRing {
+                active: !TvUi.bar-focused && TvUi.focused-tile == idx;
+                outset: 4px * TvUi.u;
+                target-w: parent.width;
+                target-h: parent.height;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tile-activated(idx); }
+                changed has-hover => { if self.has-hover { TvUi.tile-hovered(idx); } }
+            }
+        }
+    }
+}

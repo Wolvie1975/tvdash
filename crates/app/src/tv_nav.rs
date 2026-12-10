@@ -1915,15 +1915,11 @@ fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Collections => {
             let n = laptop.global::<Library>().get_collections().row_count();
             (0..n)
-                .map(|i| {
-                    let col = (i % 5) as f32;
-                    let row = (i / 5) as f32;
-                    Rect {
-                        x: 96.0 + col * 348.0,
-                        y: 188.0 + row * 320.0,
-                        w: 332.0,
-                        h: 300.0,
-                    }
+                .map(|i| Rect {
+                    x: 80.0 + (i % 8) as f32 * 197.0,
+                    y: 280.0 + (i / 8) as f32 * 295.0,
+                    w: 183.0,
+                    h: 275.0,
                 })
                 .collect()
         }
@@ -2087,15 +2083,17 @@ fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Collection(_) => {
             let col = laptop.global::<CollectionPageState>();
             let mut rects = vec![
-                Rect { x: 96.0, y: 472.0, w: 520.0, h: 140.0 },
+                Rect { x: 80.0, y: 600.0, w: 240.0, h: 64.0 },  // 0: Play next
+                Rect { x: 80.0, y: 680.0, w: 240.0, h: 64.0 },  // 1: Order
+                Rect { x: 336.0, y: 680.0, w: 240.0, h: 64.0 }, // 2: Hide watched
             ];
             let n = col.get_items().row_count();
             for i in 0..n {
                 rects.push(Rect {
-                    x: 660.0 + (i % 3) as f32 * 388.0,
-                    y: 188.0 + (i / 3) as f32 * 252.0,
-                    w: 372.0,
-                    h: 236.0,
+                    x: 720.0 + (i % 2) as f32 * 575.0,
+                    y: 210.0 + (i / 2) as f32 * 106.0,
+                    w: 545.0,
+                    h: 92.0,
                 });
             }
             rects
@@ -3044,6 +3042,32 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Collection(_) => {
             let col = laptop.global::<CollectionPageState>();
+            if laptop.global::<Display>().get_dashboard_ui() == "metro" {
+                match idx {
+                    0 => {
+                        let key = col.get_up_next_key();
+                        if !key.is_empty() {
+                            col.invoke_play_item(key, true);
+                        }
+                    }
+                    1 => {
+                        let next = match col.get_order().as_str() {
+                            "collection" => "release",
+                            "release" => "alpha",
+                            _ => "collection",
+                        };
+                        col.invoke_set_order(next.into());
+                    }
+                    2 => col.invoke_set_hide_watched(!col.get_hide_watched()),
+                    i if i >= 3 => {
+                        if let Some(item) = col.get_items().row_data(i - 3) {
+                            col.invoke_play_item(item.rating_key, true);
+                        }
+                    }
+                    _ => {}
+                }
+                return;
+            }
             match idx {
                 0 => {
                     let key = col.get_up_next_key();

@@ -8,6 +8,8 @@ import { MetroLibrary } from "library.slint";
 import { MetroBrowse } from "browse.slint";
 import { MetroMovie } from "movie.slint";
 import { MetroShow } from "show.slint";
+import { MetroCollections } from "collections.slint";
+import { MetroCollection } from "collection.slint";
 import { MetroBreadcrumb } from "components.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
@@ -111,7 +113,9 @@ export component MetroShell inherits Rectangle {
     if TvUi.screen == "library" && Library.browse-all: MetroBrowse { }
     if TvUi.screen == "movie": MetroMovie { }
     if TvUi.screen == "show": MetroShow { }
-    if !root.is-picker && TvUi.screen != "home" && TvUi.screen != "" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "library" && TvUi.screen != "movie" && TvUi.screen != "show": Text {
+    if TvUi.screen == "collections": MetroCollections { }
+    if TvUi.screen == "collection": MetroCollection { }
+    if !root.is-picker && TvUi.screen != "home" && TvUi.screen != "" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "library" && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "collections" && TvUi.screen != "collection": Text {
         x: 80px * TvUi.u;
         y: 260px * TvUi.u;
         text: TvUi.screen;
