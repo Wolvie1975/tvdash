@@ -130,6 +130,9 @@ pub(super) fn on_poster(
             {
                 row.has_poster = true;
                 row.poster = img.clone();
+                if let Some(pp) = s.paper_posters.peek(&(SourceKind::Plex, key.1.clone())).cloned() {
+                    row.paper_poster = pp;
+                }
                 cols.set_row_data(i, row);
             }
         }

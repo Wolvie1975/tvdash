@@ -425,14 +425,17 @@ pub(super) fn on_shelves(s: &mut UiState, laptop: &LaptopWindow, shelves: Librar
                 detail.push_str(" · smart");
             }
             let poster = s.posters.peek(&(SourceKind::Plex, c.rating_key.clone()));
+            let paper_poster = s.paper_posters.peek(&(SourceKind::Plex, c.rating_key.clone()));
             CollectionCardData {
                 rating_key: c.rating_key.as_str().into(),
                 title: c.title.as_str().into(),
                 detail: detail.into(),
+                child_count: c.child_count as i32,
                 progress: frac,
                 smart: c.smart,
                 has_poster: poster.is_some(),
                 poster: poster.cloned().unwrap_or_default(),
+                paper_poster: paper_poster.cloned().unwrap_or_default(),
             }
         })
         .collect();
@@ -882,6 +885,13 @@ pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: 
         .or_else(|| detail.items.first().and_then(|i| s.posters.peek(&(i.source, i.id.clone()))));
     cp.set_has_poster(col_poster.is_some());
     cp.set_poster(col_poster.cloned().unwrap_or_default());
+    let paper_col_poster = s
+        .paper_posters
+        .peek(&(SourceKind::Plex, detail.collection.rating_key.clone()))
+        .or_else(|| detail.items.first().and_then(|i| s.paper_posters.peek(&(i.source, i.id.clone()))));
+    let pa = laptop.global::<crate::PaperArt>();
+    pa.set_has_collection_poster(paper_col_poster.is_some());
+    pa.set_collection_poster(paper_col_poster.cloned().unwrap_or_default());
     cp.set_summary(detail.collection.summary.as_deref().unwrap_or("").into());
     if let Some(k) = &detail.up_next_key {
         cp.set_up_next_key(k.as_str().into());

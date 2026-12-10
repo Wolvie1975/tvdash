@@ -68,9 +68,9 @@ export component PaperShow inherits Rectangle {
                     height: i < 4 ? 38px * TvUi.u : 0px;
                     if i < 4: PaperMarker {
                         width: parent.width;
-                        label: s.title.to-uppercase() + (s.status-text != "" ? " · " + s.status-text.to-uppercase() : "");
+                        label: s.title.to-uppercase() + (s.progress != "" ? " · " + s.progress.to-uppercase() : "");
                         font-size: 26px * TvUi.u;
-                        checked: s.selected;
+                        checked: ShowPageState.selected-season == s.rating-key;
                         focused: !TvUi.bar-focused && TvUi.focused-tile == (root.season-base + i);
                         hovered => { TvUi.tile-hovered(root.season-base + i); }
                         activated => { ShowPageState.select-season(s.rating-key); }
@@ -178,14 +178,14 @@ export component PaperShow inherits Rectangle {
                 PaperRow {
                     width: parent.width;
                     height: parent.height;
-                    num: ep.number;
+                    num: ep.num;
                     title: ep.title.to-uppercase();
-                    meta: (ep.watched ? "✓ WATCHED · " : ep.up-next ? "UP NEXT · " : "") + ep.duration.to-uppercase();
+                    meta: (ep.watched ? "✓ WATCHED · " : ShowPageState.up-next-key == ep.rating-key ? "UP NEXT · " : "") + ep.meta.to-uppercase();
                     title-size: 26px * TvUi.u;
                     num-size: 38px * TvUi.u;
                     num-width: 46px * TvUi.u;
                     watched: ep.watched;
-                    current: ep.up-next;
+                    current: ShowPageState.up-next-key == ep.rating-key;
                     focused: parent.is-foc;
                     hovered => { TvUi.tile-hovered(root.ep-base + i); }
                     activated => { ShowPageState.play-episode(ep.rating-key, false); }

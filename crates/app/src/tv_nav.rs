@@ -1164,6 +1164,30 @@ fn paper_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
+        Page::Collections => {
+            let lib = laptop.global::<Library>();
+            let n = lib.get_collections().row_count();
+            (0..n)
+                .map(|i| {
+                    let col = (i % 2) as f32;
+                    let row = ((i / 2) % 6) as f32;
+                    Rect { x: 242.0 + col * 536.0, y: 340.0 + row * 111.0, w: 516.0, h: 111.0 }
+                })
+                .collect()
+        }
+        Page::Collection(_) => {
+            let col = laptop.global::<CollectionPageState>();
+            let mut rects = vec![
+                Rect { x: 240.0, y: 944.0, w: 180.0, h: 60.0 },  // 0: Play next
+                Rect { x: 432.0, y: 944.0, w: 240.0, h: 60.0 },  // 1: Play all in order
+                Rect { x: 1750.0, y: 300.0, w: 92.0, h: 40.0 },  // 2: ···
+            ];
+            for i in 0..col.get_items().row_count() {
+                let row = (i % 9) as f32;
+                rects.push(Rect { x: 796.0, y: 354.0 + row * 70.0, w: 1046.0, h: 70.0 });
+            }
+            rects
+        }
         _ => vec![Rect { x: 216.0, y: 288.0, w: 200.0, h: 60.0 }],
     }
 }
@@ -3312,6 +3336,36 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Collection(_) => {
             let col = laptop.global::<CollectionPageState>();
+            if laptop.global::<Display>().get_dashboard_ui() == "paper" {
+                match idx {
+                    0 => {
+                        let key = col.get_up_next_key();
+                        if !key.is_empty() {
+                            col.invoke_play_item(key, true);
+                        }
+                    }
+                    1 => {
+                        if let Some(first) = col.get_items().row_data(0) {
+                            col.invoke_play_item(first.rating_key, false);
+                        }
+                    }
+                    2 => {
+                        let next = match col.get_order().as_str() {
+                            "release" => "alpha",
+                            "alpha" => "collection",
+                            _ => "release",
+                        };
+                        col.invoke_set_order(next.into());
+                    }
+                    i if i >= 3 => {
+                        if let Some(item) = col.get_items().row_data(i - 3) {
+                            col.invoke_play_item(item.rating_key, true);
+                        }
+                    }
+                    _ => {}
+                }
+                return;
+            }
             match idx {
                 0 => {
                     let key = col.get_up_next_key();
