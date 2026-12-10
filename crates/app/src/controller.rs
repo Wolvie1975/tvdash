@@ -2351,6 +2351,9 @@ impl Controller {
 
     fn refresh(&self) {
         self.poll_sessions();
+        if self.config.sports.show_tab {
+            self.load_scoreboard(String::new(), "all".into(), false);
+        }
         for source in self.sources() {
             let events = self.events.clone();
             let requested = self.posters_requested.clone();

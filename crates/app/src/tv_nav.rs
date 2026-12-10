@@ -1848,62 +1848,46 @@ fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     match page {
         Page::Home => {
             let hs = laptop.global::<crate::HomeState>();
-            let up_n = hs.get_up_next().row_count().min(4);
-            let has_bottom_right = hs.get_just_added().visible;
             let offscreen = Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 };
-
-            let mut rects = vec![Rect { x: 342.0, y: 136.0, w: 708.0, h: 590.0 }]; // 0: Hero
-
-            // 1..=4: Up next row
-            for i in 0..4 {
-                if i < up_n {
-                    let cx = if i == 0 { 342.0 } else { 668.0 + (i - 1) as f32 * 218.0 };
-                    let cw = if i == 0 { 310.0 } else { 202.0 };
-                    rects.push(Rect { x: cx, y: 742.0, w: cw, h: 230.0 });
+            let mut rects = vec![
+                Rect { x: 80.0, y: 228.0, w: 820.0, h: 548.0 }, // 0: What's On
+                Rect { x: 80.0, y: 788.0, w: 404.0, h: 230.0 }, // 1: Information
+                if hs.get_just_added().visible {
+                    Rect { x: 496.0, y: 788.0, w: 404.0, h: 230.0 } // 2: Just added
                 } else {
-                    rects.push(offscreen);
-                }
+                    offscreen
+                },
+            ];
+            let up_n = hs.get_up_next().row_count().min(4);
+            for i in 0..4 {
+                rects.push(if i < up_n {
+                    Rect { x: 956.0, y: 290.0 + i as f32 * 134.0, w: 500.0, h: 112.0 }
+                } else {
+                    offscreen
+                });
             }
-
-            // 5: Just Added card
-            rects.push(if has_bottom_right {
-                Rect { x: 1338.0, y: 682.0, w: 486.0, h: 290.0 }
+            let apps_n = hs.get_apps_bar().row_count().min(8);
+            for i in 0..8 {
+                rects.push(if i < apps_n {
+                    let col = (i % 3) as f32;
+                    let row = (i / 3) as f32;
+                    Rect { x: 1512.0 + col * 112.0, y: 286.0 + row * 112.0, w: 104.0, h: 104.0 }
+                } else {
+                    offscreen
+                });
+            }
+            rects.push(Rect { x: 1512.0 + 2.0 * 112.0, y: 286.0 + 2.0 * 112.0, w: 104.0, h: 104.0 }); // 15: All apps
+            let sports_live = laptop.global::<SportsSettings>().get_tab_visible()
+                && laptop.global::<Scoreboard>().get_live_lines().row_count() > 0;
+            rects.push(if sports_live {
+                Rect { x: 1512.0, y: 634.0, w: 328.0, h: 150.0 } // 16: Sports live tile
             } else {
                 offscreen
             });
-
-            // 6..=9: Quick tiles (Search, Screensaver, Sleep, Theme)
-            rects.push(Rect { x: 1066.0, y: 136.0, w: 240.0, h: 135.0 }); // 6: Search
-            rects.push(Rect { x: 1066.0, y: 287.0, w: 240.0, h: 135.0 }); // 7: Screensaver
-            rects.push(Rect { x: 1066.0, y: 438.0, w: 240.0, h: 135.0 }); // 8: Sleep
-            rects.push(Rect { x: 1066.0, y: 589.0, w: 240.0, h: 137.0 }); // 9: Theme
-
-            // 10..=16: Apps 2x4 grid (7 recent-first)
-            let bar_n = hs.get_apps_bar().row_count().min(7);
-            for i in 0..7 {
-                if i < bar_n {
-                    let col = (i % 2) as f32;
-                    let row = (i / 2) as f32;
-                    rects.push(Rect {
-                        x: 1338.0 + col * 251.0,
-                        y: 176.0 + row * 126.0,
-                        w: 235.0,
-                        h: 112.0,
-                    });
-                } else {
-                    rects.push(offscreen);
-                }
-            }
-
-            // 17: All apps ›
-            rects.push(Rect {
-                x: 1338.0 + 251.0,
-                y: 176.0 + 3.0 * 126.0,
-                w: 235.0,
-                h: 112.0,
-            });
-            // 18: Information tile (replaces Clock tile)
-            rects.push(Rect { x: 96.0, y: 742.0, w: 230.0, h: 230.0 });
+            let links_y = if sports_live { 802.0 } else { 634.0 };
+            rects.push(Rect { x: 1512.0, y: links_y, w: 328.0, h: 48.0 }); // 17: search
+            rects.push(Rect { x: 1512.0, y: links_y + 52.0, w: 328.0, h: 48.0 }); // 18: screensaver
+            rects.push(Rect { x: 1512.0, y: links_y + 104.0, w: 328.0, h: 48.0 }); // 19: sleep timer
             rects
         }
         Page::Information => Vec::new(),
@@ -2673,6 +2657,50 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
     match page {
         Page::Home => {
             let ui = laptop.global::<Display>().get_dashboard_ui();
+            if ui == "metro" {
+                let hs = laptop.global::<crate::HomeState>();
+                match idx {
+                    0 => hs.invoke_activate_hero(),
+                    1 => {
+                        STATE.with_borrow_mut(|s| {
+                            s.shell.bar_focused = false;
+                            s.shell.switch_tab(Tab::Information);
+                        });
+                        sync(laptop);
+                    }
+                    2 => hs.invoke_activate_just_added(),
+                    3..=6 => {
+                        if let Some(card) = hs.get_up_next().row_data(idx - 3) {
+                            hs.invoke_activate_up_next(card.key);
+                        }
+                    }
+                    7..=14 => {
+                        if let Some(app) = hs.get_apps_bar().row_data(idx - 7) {
+                            hs.invoke_launch_app(app.id);
+                        }
+                    }
+                    15 => hs.invoke_open_apps_page(),
+                    16 => {
+                        tv.set_sports_tab("scoreboard".into());
+                        STATE.with_borrow_mut(|s| {
+                            s.shell.bar_focused = false;
+                            s.shell.switch_tab(Tab::Sports);
+                        });
+                        sync(laptop);
+                    }
+                    17 => {
+                        STATE.with_borrow_mut(|s| s.shell.push(Page::Search));
+                        sync(laptop);
+                    }
+                    18 => {
+                        tv.set_ambient(true);
+                        crate::bridge::start_ambient(laptop);
+                    }
+                    19 => laptop.global::<SleepState>().invoke_open_picker(),
+                    _ => {}
+                }
+                return;
+            }
             if ui == "float" {
                 let hs = laptop.global::<crate::HomeState>();
                 let wo = hs.get_whats_on();

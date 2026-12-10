@@ -1,0 +1,420 @@
+import { HomeState, InfoState, Scoreboard, SportsSettings, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroFocusRing, MetroLink, MetroProgress, MetroRow, MetroSectionLabel, MetroTile } from "components.slint";
+
+// Metro Home (board MetroCombo, §7):
+// Left: What's On live tile over Information & Just added tiles.
+// Middle: up next (4 rows).
+// Right: 3x3 apps, Sports live tile (only when Sports is on & >= 1 game live), search / screensaver / sleep timer.
+export component MetroHome inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    property <bool> sports-live: SportsSettings.tab-visible && Scoreboard.live-lines.length > 0;
+    property <int> live-count: Scoreboard.live-lines.length;
+    property <int> live-idx: 0;
+    property <bool> sports-focused: !TvUi.bar-focused && TvUi.focused-tile == 16;
+
+    // Cycle live games every 4 s; pause while the tile has focus (§7.2).
+    Timer {
+        interval: 4s;
+        running: root.sports-live && root.live-count > 1 && !root.sports-focused;
+        triggered => {
+            root.live-idx = mod(root.live-idx + 1, root.live-count);
+        }
+    }
+
+    // ── Left column (x 80, w 820) ───────────────────────────────────────────
+    // 0: What's On live tile (820 x 548)
+    Rectangle {
+        x: 80px * TvUi.u;
+        y: 228px * TvUi.u;
+        width: 820px * TvUi.u;
+        height: 548px * TvUi.u;
+        background: HomeState.whats-on.has-item && HomeState.whats-on.is-app
+            ? HomeState.whats-on.app-color
+            : #1A1A1A;
+
+        if HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art: Image {
+            source: HomeState.whats-on.art;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+        }
+
+        if HomeState.whats-on.has-item && HomeState.whats-on.is-app && HomeState.whats-on.app-has-logo: Image {
+            source: HomeState.whats-on.app-logo;
+            x: (parent.width - 240px * TvUi.u) / 2;
+            y: (parent.height - 140px * TvUi.u) / 2 - 40px * TvUi.u;
+            width: 240px * TvUi.u;
+            height: 140px * TvUi.u;
+            image-fit: contain;
+        }
+
+        // Bottom fade
+        Rectangle {
+            x: 0;
+            y: parent.height * 0.35;
+            width: parent.width;
+            height: parent.height * 0.65;
+            background: @linear-gradient(180deg, #00000000 0%, #000000BF 100%);
+        }
+
+        Text {
+            x: 28px * TvUi.u;
+            y: 22px * TvUi.u;
+            text: "what's on";
+            font-size: 18px * TvUi.u;
+            font-weight: 400;
+            letter-spacing: 1px * TvUi.u;
+            color: #FFFFFF;
+        }
+
+        VerticalLayout {
+            x: 28px * TvUi.u;
+            y: parent.height - self.preferred-height - 28px * TvUi.u;
+            width: parent.width - 56px * TvUi.u;
+            spacing: 4px * TvUi.u;
+
+            if HomeState.whats-on.status != "": Text {
+                text: HomeState.whats-on.status;
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: #CFEFFF;
+                overflow: elide;
+            }
+
+            Text {
+                text: HomeState.whats-on.has-item ? HomeState.whats-on.title : "Nothing playing";
+                font-size: 64px * TvUi.u;
+                font-weight: 300;
+                color: #FFFFFF;
+                overflow: elide;
+            }
+
+            if HomeState.whats-on.subtitle != "": Text {
+                text: HomeState.whats-on.subtitle;
+                font-size: 22px * TvUi.u;
+                font-weight: 400;
+                color: #E0E0E0;
+                overflow: elide;
+            }
+
+            if HomeState.whats-on.has-item && HomeState.whats-on.progress >= 0.0: Rectangle {
+                height: 24px * TvUi.u;
+                background: transparent;
+                MetroProgress {
+                    x: 0;
+                    y: 18px * TvUi.u;
+                    width: parent.width;
+                    value: HomeState.whats-on.progress;
+                    track-color: #FFFFFF4D;
+                }
+            }
+        }
+
+        MetroFocusRing {
+            active: !TvUi.bar-focused && TvUi.focused-tile == 0;
+            outset: 4px * TvUi.u;
+            target-w: parent.width;
+            target-h: parent.height;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(0); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(0); } }
+        }
+    }
+
+    // 1: Information tile (404 x 230)
+    Rectangle {
+        x: 80px * TvUi.u;
+        y: 788px * TvUi.u;
+        width: 404px * TvUi.u;
+        height: 230px * TvUi.u;
+        background: MetroTheme.accent;
+
+        VerticalLayout {
+            x: 18px * TvUi.u;
+            y: 16px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
+            spacing: 4px * TvUi.u;
+
+            Text {
+                text: InfoState.condition != "" ? InfoState.condition : (InfoState.card-line != "" ? InfoState.card-line : "Weather");
+                font-size: 22px * TvUi.u;
+                font-weight: 400;
+                color: #FFFFFF;
+                overflow: elide;
+            }
+
+            if InfoState.today-range != "": Text {
+                text: InfoState.today-range.to-lowercase();
+                font-size: 22px * TvUi.u;
+                font-weight: 400;
+                color: #DDF3FF;
+                overflow: elide;
+            }
+        }
+
+        Text {
+            x: 18px * TvUi.u;
+            y: parent.height - self.preferred-height - 16px * TvUi.u;
+            text: "information";
+            font-size: 16px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFF;
+        }
+
+        if InfoState.card-leaf != "" && InfoState.leaf-state != "off" && InfoState.leaf-state != "idle" && InfoState.leaf-state != "offline": Text {
+            x: 18px * TvUi.u;
+            y: parent.height - self.preferred-height - 14px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
+            horizontal-alignment: right;
+            text: InfoState.card-leaf.to-lowercase();
+            font-size: 34px * TvUi.u;
+            font-weight: 300;
+            color: #FFFFFF;
+        }
+
+        MetroFocusRing {
+            active: !TvUi.bar-focused && TvUi.focused-tile == 1;
+            outset: 4px * TvUi.u;
+            target-w: parent.width;
+            target-h: parent.height;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(1); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(1); } }
+        }
+    }
+
+    // 2: Just added tile (404 x 230)
+    if HomeState.just-added.visible: Rectangle {
+        x: 496px * TvUi.u;
+        y: 788px * TvUi.u;
+        width: 404px * TvUi.u;
+        height: 230px * TvUi.u;
+        background: #3A2516;
+        clip: true;
+
+        if HomeState.just-added.has-art: Image {
+            source: HomeState.just-added.art;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+        }
+
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: @linear-gradient(180deg, #00000044 0%, #000000CC 100%);
+        }
+
+        Text {
+            x: 18px * TvUi.u;
+            y: 16px * TvUi.u;
+            text: "just added";
+            font-size: 16px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFF;
+        }
+
+        Text {
+            x: 18px * TvUi.u;
+            y: parent.height - self.preferred-height - 16px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
+            text: HomeState.just-added.title;
+            font-size: 34px * TvUi.u;
+            font-weight: 300;
+            color: #FFFFFF;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+
+        MetroFocusRing {
+            active: !TvUi.bar-focused && TvUi.focused-tile == 2;
+            outset: 4px * TvUi.u;
+            target-w: parent.width;
+            target-h: parent.height;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(2); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(2); } }
+        }
+    }
+
+    // ── Middle column: up next (x 956, w 500) ────────────────────────────────
+    MetroSectionLabel {
+        x: 956px * TvUi.u;
+        y: 228px * TvUi.u;
+        text: "up next";
+    }
+
+    for item[idx] in HomeState.up-next: MetroRow {
+        x: 956px * TvUi.u;
+        y: (290 + idx * 134) * 1px * TvUi.u;
+        width: 500px * TvUi.u;
+        height: 112px * TvUi.u;
+        visible: idx < 4;
+        title: item.title;
+        meta: item.meta;
+        thumb: item.thumb;
+        has-thumb: item.has-thumb;
+        thumb-size: 112px * TvUi.u;
+        title-size: 38px * TvUi.u;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == (3 + idx);
+        activated => { TvUi.tile-activated(3 + idx); }
+        hovered => { TvUi.tile-hovered(3 + idx); }
+    }
+
+    // ── Right column: apps + sports live tile + quick links (x 1512, w 328) ──
+    MetroSectionLabel {
+        x: 1512px * TvUi.u;
+        y: 228px * TvUi.u;
+        text: "apps";
+    }
+
+    // 7..14: 8 app tiles in 3x3 grid (104 x 104, gap 8)
+    for app[idx] in HomeState.apps-bar: MetroTile {
+        x: (1512 + mod(idx, 3) * 112) * 1px * TvUi.u;
+        y: (286 + Math.floor(idx / 3) * 112) * 1px * TvUi.u;
+        width: 104px * TvUi.u;
+        height: 104px * TvUi.u;
+        visible: idx < 8;
+        fill: app.color;
+        label: app.name;
+        ink: app.text-color;
+        label-size: 14px * TvUi.u;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == (7 + idx);
+        activated => { TvUi.tile-activated(7 + idx); }
+        hovered => { TvUi.tile-hovered(7 + idx); }
+    }
+
+    // 15: all apps (slot 8 in the 3x3 grid)
+    MetroTile {
+        x: (1512 + 2 * 112) * 1px * TvUi.u;
+        y: (286 + 2 * 112) * 1px * TvUi.u;
+        width: 104px * TvUi.u;
+        height: 104px * TvUi.u;
+        fill: #333333;
+        label: "all apps";
+        ink: #FFFFFF;
+        label-size: 14px * TvUi.u;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 15;
+        activated => { TvUi.tile-activated(15); }
+        hovered => { TvUi.tile-hovered(15); }
+    }
+
+    // 16: Sports live tile (only when Sports is on & >= 1 game live)
+    if root.sports-live: Rectangle {
+        x: 1512px * TvUi.u;
+        y: 634px * TvUi.u;
+        width: 328px * TvUi.u;
+        height: 150px * TvUi.u;
+        background: MetroTheme.live;
+
+        HorizontalLayout {
+            x: 16px * TvUi.u;
+            y: 12px * TvUi.u;
+            spacing: 14px * TvUi.u;
+
+            Text {
+                text: root.live-count;
+                font-size: 64px * TvUi.u;
+                font-weight: 300;
+                color: #FFFFFF;
+            }
+
+            Text {
+                y: 14px * TvUi.u;
+                text: root.live-count == 1 ? "game\nlive now" : "games\nlive now";
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: #FFFFFF;
+            }
+        }
+
+        Rectangle {
+            x: 16px * TvUi.u;
+            y: 106px * TvUi.u;
+            width: parent.width - 32px * TvUi.u;
+            height: 1px * TvUi.u;
+            background: #FFFFFF59;
+        }
+
+        Text {
+            x: 16px * TvUi.u;
+            y: 114px * TvUi.u;
+            width: parent.width - 76px * TvUi.u;
+            text: Scoreboard.live-lines[mod(root.live-idx, max(1, root.live-count))];
+            font-size: 16px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFF;
+            overflow: elide;
+        }
+
+        Text {
+            x: 16px * TvUi.u;
+            y: 116px * TvUi.u;
+            width: parent.width - 32px * TvUi.u;
+            horizontal-alignment: right;
+            text: (mod(root.live-idx, max(1, root.live-count)) + 1) + "/" + root.live-count;
+            font-size: 14px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFFCC;
+        }
+
+        MetroFocusRing {
+            active: root.sports-focused;
+            outset: 4px * TvUi.u;
+            target-w: parent.width;
+            target-h: parent.height;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(16); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(16); } }
+        }
+    }
+
+    // 17..19: search · screensaver · sleep timer links
+    property <length> links-y: root.sports-live ? 802px * TvUi.u : 634px * TvUi.u;
+
+    MetroLink {
+        x: 1506px * TvUi.u;
+        y: root.links-y;
+        label: "search";
+        font-size: 34px * TvUi.u;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 17;
+        activated => { TvUi.tile-activated(17); }
+        hovered => { TvUi.tile-hovered(17); }
+    }
+
+    MetroLink {
+        x: 1506px * TvUi.u;
+        y: root.links-y + 52px * TvUi.u;
+        label: "screensaver";
+        font-size: 34px * TvUi.u;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 18;
+        activated => { TvUi.tile-activated(18); }
+        hovered => { TvUi.tile-hovered(18); }
+    }
+
+    MetroLink {
+        x: 1506px * TvUi.u;
+        y: root.links-y + 104px * TvUi.u;
+        label: "sleep timer";
+        font-size: 34px * TvUi.u;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 19;
+        activated => { TvUi.tile-activated(19); }
+        hovered => { TvUi.tile-hovered(19); }
+    }
+}

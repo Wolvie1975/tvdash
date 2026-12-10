@@ -1382,10 +1382,28 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
 
+    let mut live_lines: Vec<slint::SharedString> = Vec::new();
+    for grp in &slint_groups {
+        if grp.is_live {
+            for c in slint::Model::iter(&grp.cards) {
+                let away = c.away.short.to_lowercase();
+                let home = c.home.short.to_lowercase();
+                let status = c.status.to_lowercase();
+                let line = if !c.away.total.is_empty() || !c.home.total.is_empty() {
+                    format!("{away} {}–{} {home} · {status}", c.away.total, c.home.total)
+                } else {
+                    format!("{away} vs {home} · {status}")
+                };
+                live_lines.push(line.into());
+            }
+        }
+    }
+
     sb.set_date_label(view.date_label.into());
     sb.set_fresh(view.fresh.into());
     sb.set_stale(view.stale);
     sb.set_groups(ModelRc::new(VecModel::from(slint_groups)));
+    sb.set_live_lines(ModelRc::new(VecModel::from(live_lines)));
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────
