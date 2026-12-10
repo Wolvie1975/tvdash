@@ -1256,6 +1256,21 @@ fn paper_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
+        Page::Settings => {
+            let tv = laptop.global::<TvUi>();
+            if tv.get_confirm_quit() {
+                return vec![
+                    Rect { x: 808.0, y: 598.0, w: 160.0, h: 60.0 },
+                    Rect { x: 984.0, y: 598.0, w: 140.0, h: 60.0 },
+                ];
+            }
+            let mut rects = Vec::with_capacity(8);
+            for i in 0..7 {
+                rects.push(Rect { x: 240.0, y: 340.0 + i as f32 * 64.0, w: 500.0, h: 52.0 });
+            }
+            rects.push(Rect { x: 240.0, y: 946.0, w: 500.0, h: 72.0 }); // 7: Quit
+            rects
+        }
         _ => vec![Rect { x: 216.0, y: 288.0, w: 200.0, h: 60.0 }],
     }
 }

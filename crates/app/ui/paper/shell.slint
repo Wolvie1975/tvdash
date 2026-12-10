@@ -12,6 +12,7 @@ import { PaperCollections } from "collections.slint";
 import { PaperCollection } from "collection.slint";
 import { PaperSports } from "sports.slint";
 import { PaperSearch } from "search.slint";
+import { PaperSettings } from "settings.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
@@ -192,6 +193,7 @@ export component PaperShell inherits Rectangle {
                 if TvUi.screen == "collection": PaperCollection { }
                 if TvUi.screen == "sports": PaperSports { }
                 if TvUi.screen == "search": PaperSearch { }
+                if TvUi.screen == "settings": PaperSettings { }
             }
 
             // Outer 3 px ink border drawn on top so inner rules meet cleanly
