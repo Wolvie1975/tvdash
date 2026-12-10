@@ -189,13 +189,13 @@ export component PaperLibrary inherits Rectangle {
             clip: true;
 
             for item[i] in LibraryLanding.grid: Rectangle {
-                property <int> col: Math.mod(i, 4);
-                property <int> row: Math.floor(i / 4);
-                property <int> rel-row: self.row - root.scroll-row;
+                property <int> g-col: Math.mod(i, 4);
+                property <int> g-row: Math.floor(i / 4);
+                property <int> rel-row: self.g-row - root.scroll-row;
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.grid-base + i);
 
                 visible: self.rel-row >= 0 && self.rel-row < 2;
-                x: self.col * 198px * TvUi.u;
+                x: self.g-col * 198px * TvUi.u;
                 y: self.rel-row * 334px * TvUi.u;
                 width: 178px * TvUi.u;
                 height: 318px * TvUi.u;

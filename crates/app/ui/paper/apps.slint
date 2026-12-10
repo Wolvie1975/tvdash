@@ -56,13 +56,13 @@ export component PaperApps inherits Rectangle {
             clip: true;
 
             for app[i] in AppsPage.apps: Rectangle {
-                property <int> col: Math.mod(i, 2);
-                property <int> row: Math.floor(i / 2);
-                property <int> rel-row: self.row - root.page-rows * 5;
+                property <int> g-col: Math.mod(i, 2);
+                property <int> g-row: Math.floor(i / 2);
+                property <int> rel-row: self.g-row - root.page-rows * 5;
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == i;
 
                 visible: self.rel-row >= 0 && self.rel-row < 5;
-                x: self.col * 540px * TvUi.u;
+                x: self.g-col * 540px * TvUi.u;
                 y: self.rel-row * 133px * TvUi.u;
                 width: 500px * TvUi.u;
                 height: 133px * TvUi.u;

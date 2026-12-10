@@ -54,13 +54,13 @@ export component PaperCollections inherits Rectangle {
             clip: true;
 
             for c[i] in Library.collections: Rectangle {
-                property <int> col: Math.mod(i, 2);
-                property <int> row: Math.floor(i / 2);
-                property <int> rel-row: self.row - root.scroll-rows;
+                property <int> g-col: Math.mod(i, 2);
+                property <int> g-row: Math.floor(i / 2);
+                property <int> rel-row: self.g-row - root.scroll-rows;
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == i;
 
                 visible: self.rel-row >= 0 && self.rel-row < 6;
-                x: self.col * 536px * TvUi.u;
+                x: self.g-col * 536px * TvUi.u;
                 y: self.rel-row * 111px * TvUi.u;
                 width: 516px * TvUi.u;
                 height: 111px * TvUi.u;

@@ -359,11 +359,11 @@ export component PaperHome inherits Rectangle {
 
         for app[i] in HomeState.apps-bar: Rectangle {
             visible: i < 8;
-            property <int> col: Math.mod(i, 2);
-            property <int> row: Math.floor(i / 2);
+            property <int> g-col: Math.mod(i, 2);
+            property <int> g-row: Math.floor(i / 2);
             property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.apps-base + i);
-            x: (22px + self.col * 260px) * TvUi.u;
-            y: (48px + self.row * 48px) * TvUi.u;
+            x: (22px + self.g-col * 260px) * TvUi.u;
+            y: (48px + self.g-row * 48px) * TvUi.u;
             width: 244px * TvUi.u;
             height: 46px * TvUi.u;
 
@@ -430,10 +430,9 @@ export component PaperHome inherits Rectangle {
                     Icon {
                         x: 0;
                         y: (parent.height - 22px * TvUi.u) / 2;
-                        width: 22px * TvUi.u;
-                        height: 22px * TvUi.u;
+                        size: 22px * TvUi.u;
                         name: act.icon;
-                        color: parent.parent.parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                        tint: parent.parent.parent.is-foc ? PaperTheme.red : PaperTheme.ink;
                     }
                 }
                 Text {

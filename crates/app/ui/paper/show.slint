@@ -164,13 +164,13 @@ export component PaperShow inherits Rectangle {
             clip: true;
 
             for ep[i] in ShowPageState.episodes: Rectangle {
-                property <int> col: Math.mod(i, 2);
-                property <int> row: Math.floor(i / 2);
-                property <int> rel-row: self.row - root.scroll-rows;
+                property <int> g-col: Math.mod(i, 2);
+                property <int> g-row: Math.floor(i / 2);
+                property <int> rel-row: self.g-row - root.scroll-rows;
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.ep-base + i);
 
                 visible: self.rel-row >= 0 && self.rel-row < 5;
-                x: self.col * 536px * TvUi.u;
+                x: self.g-col * 536px * TvUi.u;
                 y: self.rel-row * 68px * TvUi.u;
                 width: 516px * TvUi.u;
                 height: 68px * TvUi.u;

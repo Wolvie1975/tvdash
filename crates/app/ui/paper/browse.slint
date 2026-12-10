@@ -112,12 +112,12 @@ export component PaperBrowse inherits Rectangle {
 
         // 4-wide grid of 42×42 key boxes
         for k[i] in root.keys: Rectangle {
-            property <int> col: Math.mod(i, 4);
-            property <int> row: Math.floor(i / 4);
+            property <int> g-col: Math.mod(i, 4);
+            property <int> g-row: Math.floor(i / 4);
             property <bool> is-cur: Browse.letter == i;
             property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.key-base + i);
-            x: (20px + self.col * 50px) * TvUi.u;
-            y: (220px + self.row * 50px) * TvUi.u;
+            x: (20px + self.g-col * 50px) * TvUi.u;
+            y: (220px + self.g-row * 50px) * TvUi.u;
             width: 44px * TvUi.u;
             height: 44px * TvUi.u;
             background: self.is-cur ? PaperTheme.red : PaperTheme.paper;
@@ -199,13 +199,13 @@ export component PaperBrowse inherits Rectangle {
             clip: true;
 
             for item[i] in Browse.items: Rectangle {
-                property <int> col: Math.mod(i, 2);
-                property <int> row: Math.floor(i / 2);
-                property <int> rel-row: self.row - root.scroll-rows;
+                property <int> g-col: Math.mod(i, 2);
+                property <int> g-row: Math.floor(i / 2);
+                property <int> rel-row: self.g-row - root.scroll-rows;
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.list-base + i);
 
                 visible: self.rel-row >= 0 && self.rel-row < 11;
-                x: self.col * 590px * TvUi.u;
+                x: self.g-col * 590px * TvUi.u;
                 y: self.rel-row * 62px * TvUi.u;
                 width: 570px * TvUi.u;
                 height: 60px * TvUi.u;

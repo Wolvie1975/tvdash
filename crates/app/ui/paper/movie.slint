@@ -206,12 +206,12 @@ export component PaperMovie inherits Rectangle {
             clip: true;
 
             for p[i] in MoviePageState.cast: Rectangle {
-                property <int> col: Math.mod(i, 2);
-                property <int> row: Math.floor(i / 2);
+                property <int> g-col: Math.mod(i, 2);
+                property <int> g-row: Math.floor(i / 2);
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.list-base + i);
-                visible: self.row < 4;
-                x: self.col * 395px * TvUi.u;
-                y: self.row * 74px * TvUi.u;
+                visible: self.g-row < 4;
+                x: self.g-col * 395px * TvUi.u;
+                y: self.g-row * 74px * TvUi.u;
                 width: 375px * TvUi.u;
                 height: 70px * TvUi.u;
 
