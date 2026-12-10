@@ -1,6 +1,8 @@
 import { Dash, Display, InfoState, Library, MoviePageState, ShowPageState, TvUi } from "../state.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroPivot } from "pivot.slint";
+import { MetroIntroLayer } from "intro.slint";
 import { MetroHome } from "home.slint";
 import { MetroApps } from "apps.slint";
 import { MetroInfo } from "info.slint";
@@ -162,6 +164,8 @@ export component MetroShell inherits Rectangle {
     }
 
     if TvUi.ambient: ClockScreensaver { }
+
+    if Intro.stage != IntroStage.done: MetroIntroLayer { }
 
     keys := FocusScope {
         width: 0;
