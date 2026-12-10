@@ -998,6 +998,18 @@ fn paper_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
+        Page::Apps => {
+            let apps_page = laptop.global::<crate::AppsPage>();
+            let n = apps_page.get_apps().row_count();
+            (0..n)
+                .map(|i| {
+                    let col = (i % 2) as f32;
+                    let row = ((i / 2) % 5) as f32;
+                    Rect { x: 248.0 + col * 540.0, y: 342.0 + row * 133.0, w: 500.0, h: 133.0 }
+                })
+                .collect()
+        }
+        Page::Information => vec![Rect { x: 1071.0, y: 742.0, w: 180.0, h: 60.0 }],
         _ => vec![Rect { x: 216.0, y: 288.0, w: 200.0, h: 60.0 }],
     }
 }
@@ -2857,7 +2869,11 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 _ => {}
             }
         }
-        Page::Information => {}
+        Page::Information => {
+            if laptop.global::<Display>().get_dashboard_ui() == "paper" && idx == 0 {
+                laptop.global::<crate::InfoState>().invoke_check_leaf();
+            }
+        }
         Page::Apps => {
             let apps_page = laptop.global::<crate::AppsPage>();
             let apps = apps_page.get_apps();

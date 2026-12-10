@@ -250,6 +250,16 @@ pub(super) fn refresh_tiles(s: &UiState, laptop: &LaptopWindow) {
     tv_ui.set_services(ModelRc::new(VecModel::from(tv_services)));
     tv_ui.set_home_services(ModelRc::new(VecModel::from(home_services)));
     let apps_page = laptop.global::<crate::AppsPage>();
+    let pa = laptop.global::<crate::PaperArt>();
+    if !pa.get_has_apps_block() {
+        pa.set_apps_block(super::to_image(&crate::paper::halftone::render_solid_grey_halftone(
+            490,
+            428,
+            crate::paper::halftone::POSTER_PITCH,
+            0.52,
+        )));
+        pa.set_has_apps_block(true);
+    }
     apps_page.set_apps(ModelRc::new(VecModel::from(crate::apps::apps_page_tiles(&s.sites, &s.logos))));
     if let Some(last) = s.recent.first().and_then(|r| {
         visible.iter().find(|(_, id, _)| *id == r.id).map(|(_, id, site)| (r, id, site))

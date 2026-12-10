@@ -1,0 +1,359 @@
+import { InfoState, TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperButton } from "button.slint";
+import { PaperCorner } from "corner.slint";
+import { PaperBar } from "bar.slint";
+
+// Paper Information screen (board PaperInfo, §6.2).
+// Top-left: WEATHER · NOW + 8-hour strip.
+// Top-right: LEAF + 10-segment PaperBar + CHECK NOW (only focusable item).
+// Bottom: 5 days (+ red Advisory when active).
+export component PaperInfo inherits Rectangle {
+    width: 1654px * TvUi.u;
+    height: 742px * TvUi.u;
+    background: PaperTheme.paper;
+
+    property <length> days-w: InfoState.has-alert ? 1104px * TvUi.u : 1654px * TvUi.u;
+    property <int> day-count: Math.min(InfoState.days.length, 5);
+    property <int> hour-count: Math.min(InfoState.hours.length, 8);
+
+    // ── Top Left: WEATHER · NOW (x 0..827, y 0..570) ─────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 827px * TvUi.u;
+        height: 570px * TvUi.u;
+
+        Text {
+            x: 28px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: InfoState.place != "" ? ("WEATHER · " + InfoState.place.to-uppercase()) : "WEATHER · NOW";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        // Giant temp + condition + meta
+        HorizontalLayout {
+            x: 28px * TvUi.u;
+            y: 58px * TvUi.u;
+            width: parent.width - 56px * TvUi.u;
+            height: 250px * TvUi.u;
+            spacing: 28px * TvUi.u;
+
+            Text {
+                text: InfoState.has-weather ? InfoState.temp : "—";
+                font-family: PaperTheme.font;
+                font-size: 200px * TvUi.u;
+                font-weight: 700;
+                letter-spacing: -4px * TvUi.u;
+                color: PaperTheme.ink;
+                vertical-alignment: center;
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 8px * TvUi.u;
+
+                Text {
+                    text: InfoState.has-weather ? InfoState.condition.to-uppercase() : "UNAVAILABLE";
+                    font-family: PaperTheme.font;
+                    font-size: 48px * TvUi.u;
+                    font-weight: 700;
+                    color: PaperTheme.ink;
+                    overflow: elide;
+                }
+                if InfoState.has-weather: Text {
+                    text: InfoState.feels.to-uppercase()
+                        + (InfoState.today-range != "" ? " · " + InfoState.today-range.to-uppercase() : "");
+                    font-family: PaperTheme.mono;
+                    font-size: 14px * TvUi.u;
+                    letter-spacing: 1px * TvUi.u;
+                    color: PaperTheme.ink;
+                    overflow: elide;
+                }
+                if InfoState.has-weather && (InfoState.wind != "" || InfoState.humidity != ""): Text {
+                    text: (InfoState.wind != "" ? InfoState.wind.to-uppercase() : "")
+                        + (InfoState.wind != "" && InfoState.humidity != "" ? " · " : "")
+                        + (InfoState.humidity != "" ? InfoState.humidity.to-uppercase() : "");
+                    font-family: PaperTheme.mono;
+                    font-size: 14px * TvUi.u;
+                    letter-spacing: 1px * TvUi.u;
+                    color: PaperTheme.grey;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // 8-hour ruled strip (y 380..550)
+        Rectangle {
+            x: 28px * TvUi.u;
+            y: 380px * TvUi.u;
+            width: parent.width - 56px * TvUi.u;
+            height: 164px * TvUi.u;
+            border-width: 2px * TvUi.u;
+            border-color: PaperTheme.ink;
+
+            if InfoState.has-weather && root.hour-count > 0: HorizontalLayout {
+                for h[i] in InfoState.hours: Rectangle {
+                    visible: i < 8;
+                    horizontal-stretch: i < 8 ? 1 : 0;
+                    property <bool> is-rain: h.glyph == "rain" || h.glyph == "storm" || h.glyph == "drizzle" || h.precip >= 40;
+
+                    VerticalLayout {
+                        padding: 10px * TvUi.u;
+                        alignment: space-between;
+
+                        Text {
+                            text: h.label.to-uppercase();
+                            font-family: PaperTheme.mono;
+                            font-size: 13px * TvUi.u;
+                            color: h.now ? PaperTheme.red : PaperTheme.grey;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: h.temp;
+                            font-family: PaperTheme.font;
+                            font-size: 38px * TvUi.u;
+                            font-weight: 700;
+                            color: PaperTheme.ink;
+                            horizontal-alignment: center;
+                        }
+                        Text {
+                            text: parent.parent.is-rain ? "RAIN" : h.glyph.to-uppercase();
+                            font-family: PaperTheme.mono;
+                            font-size: 12px * TvUi.u;
+                            letter-spacing: 1px * TvUi.u;
+                            color: parent.parent.is-rain ? PaperTheme.red : PaperTheme.grey;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                        }
+                    }
+
+                    if i < root.hour-count - 1: Rectangle {
+                        x: parent.width - 2px * TvUi.u;
+                        y: 0;
+                        width: 2px * TvUi.u;
+                        height: parent.height;
+                        background: PaperTheme.ink;
+                    }
+                }
+            }
+        }
+    }
+
+    // Vertical divider at x 827 (screen x 1043)
+    Rectangle {
+        x: 827px * TvUi.u;
+        y: 0;
+        width: 3px * TvUi.u;
+        height: 570px * TvUi.u;
+        background: PaperTheme.ink;
+    }
+
+    // ── Top Right: LEAF (x 827..1654, y 0..570) ──────────────────────────────
+    Rectangle {
+        x: 827px * TvUi.u;
+        y: 0;
+        width: 827px * TvUi.u;
+        height: 570px * TvUi.u;
+
+        property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 0;
+
+        Text {
+            x: 28px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: "LEAF · " + InfoState.leaf-state.to-uppercase()
+                + (InfoState.leaf-source != "" ? " · " + InfoState.leaf-source.to-uppercase() : "");
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: InfoState.leaf-state == "charging" ? PaperTheme.red : PaperTheme.ink;
+        }
+
+        if self.is-foc: PaperCorner {
+            x: parent.width - self.width;
+            y: 0;
+        }
+
+        HorizontalLayout {
+            x: 28px * TvUi.u;
+            y: 58px * TvUi.u;
+            width: parent.width - 56px * TvUi.u;
+            height: 240px * TvUi.u;
+            spacing: 28px * TvUi.u;
+
+            Text {
+                text: InfoState.leaf-centre;
+                font-family: PaperTheme.font;
+                font-size: 196px * TvUi.u;
+                font-weight: 700;
+                letter-spacing: -4px * TvUi.u;
+                color: PaperTheme.ink;
+                vertical-alignment: center;
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 8px * TvUi.u;
+
+                Text {
+                    text: InfoState.leaf-headline != "" ? InfoState.leaf-headline.to-uppercase() : "IDLE";
+                    font-family: PaperTheme.font;
+                    font-size: 52px * TvUi.u;
+                    font-weight: 600;
+                    color: PaperTheme.ink;
+                    overflow: elide;
+                }
+                if InfoState.leaf-line2 != "": Text {
+                    text: InfoState.leaf-line2.to-uppercase();
+                    font-family: PaperTheme.mono;
+                    font-size: 14px * TvUi.u;
+                    letter-spacing: 1px * TvUi.u;
+                    color: PaperTheme.ink;
+                    overflow: elide;
+                }
+                if InfoState.leaf-line3 != "": Text {
+                    text: InfoState.leaf-line3.to-uppercase();
+                    font-family: PaperTheme.mono;
+                    font-size: 14px * TvUi.u;
+                    letter-spacing: 1px * TvUi.u;
+                    color: PaperTheme.grey;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // 10-segment PaperBar (770 × 46)
+        PaperBar {
+            x: 28px * TvUi.u;
+            y: 364px * TvUi.u;
+            width: 770px * TvUi.u;
+            height: 46px * TvUi.u;
+            segments: 10;
+            progress: InfoState.leaf-now;
+        }
+
+        PaperButton {
+            x: 28px * TvUi.u;
+            y: 454px * TvUi.u;
+            label: "CHECK NOW";
+            primary: true;
+            focused: parent.is-foc;
+            hovered => { TvUi.tile-hovered(0); }
+            activated => { InfoState.check-leaf(); }
+        }
+    }
+
+    // Horizontal rule at y 570 (screen y 858)
+    Rectangle {
+        x: 0;
+        y: 570px * TvUi.u;
+        width: parent.width;
+        height: 3px * TvUi.u;
+        background: PaperTheme.ink;
+    }
+
+    // ── Bottom: 5 days (x 0..1104 or 0..1654, y 570..742) ────────────────────
+    Rectangle {
+        x: 0;
+        y: 570px * TvUi.u;
+        width: root.days-w;
+        height: 172px * TvUi.u;
+
+        HorizontalLayout {
+            for d[i] in InfoState.days: Rectangle {
+                visible: i < 5;
+                horizontal-stretch: i < 5 ? 1 : 0;
+
+                VerticalLayout {
+                    padding-left: 22px * TvUi.u;
+                    padding-right: 16px * TvUi.u;
+                    padding-top: 16px * TvUi.u;
+                    padding-bottom: 16px * TvUi.u;
+                    alignment: space-between;
+
+                    Text {
+                        text: d.label.to-uppercase();
+                        font-family: PaperTheme.mono;
+                        font-size: 14px * TvUi.u;
+                        letter-spacing: 3px * TvUi.u;
+                        color: d.today ? PaperTheme.red : PaperTheme.ink;
+                    }
+                    HorizontalLayout {
+                        spacing: 6px * TvUi.u;
+                        alignment: start;
+                        Text {
+                            text: d.hi;
+                            font-family: PaperTheme.font;
+                            font-size: 54px * TvUi.u;
+                            font-weight: 700;
+                            color: PaperTheme.ink;
+                        }
+                        Text {
+                            text: "/ " + d.lo;
+                            font-family: PaperTheme.font;
+                            font-size: 34px * TvUi.u;
+                            font-weight: 400;
+                            color: PaperTheme.grey;
+                            vertical-alignment: bottom;
+                        }
+                    }
+                    Text {
+                        text: d.glyph.to-uppercase();
+                        font-family: PaperTheme.mono;
+                        font-size: 13px * TvUi.u;
+                        letter-spacing: 1.5px * TvUi.u;
+                        color: (d.glyph == "rain" || d.glyph == "storm") ? PaperTheme.red : PaperTheme.grey;
+                        overflow: elide;
+                    }
+                }
+
+                if i < root.day-count - 1 || InfoState.has-alert: Rectangle {
+                    x: parent.width - 3px * TvUi.u;
+                    y: 0;
+                    width: 3px * TvUi.u;
+                    height: parent.height;
+                    background: PaperTheme.ink;
+                }
+            }
+        }
+    }
+
+    // ── Bottom Right: Advisory (when active, x 1104..1654, y 570..742) ───────
+    if InfoState.has-alert: Rectangle {
+        x: 1104px * TvUi.u;
+        y: 570px * TvUi.u;
+        width: 550px * TvUi.u;
+        height: 172px * TvUi.u;
+        background: PaperTheme.red;
+
+        VerticalLayout {
+            x: 24px * TvUi.u;
+            y: 18px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            spacing: 6px * TvUi.u;
+
+            Text {
+                text: "ADVISORY" + (InfoState.alert-until != "" ? " · " + InfoState.alert-until.to-uppercase() : "");
+                font-family: PaperTheme.mono;
+                font-size: 14px * TvUi.u;
+                letter-spacing: 3px * TvUi.u;
+                color: PaperTheme.paper;
+                overflow: elide;
+            }
+            Text {
+                text: InfoState.alert-event.to-uppercase();
+                font-family: PaperTheme.font;
+                font-size: 42px * TvUi.u;
+                font-weight: 700;
+                color: PaperTheme.paper;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+        }
+    }
+}
