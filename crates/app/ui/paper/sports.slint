@@ -222,23 +222,27 @@ export component PaperSports inherits Rectangle {
                                     x: 0;
                                     y: 36px * TvUi.u;
                                     width: parent.width - 90px * TvUi.u;
+                                    height: 44px * TvUi.u;
                                     text: card.away.short.to-uppercase();
                                     font-family: PaperTheme.font;
                                     font-size: 30px * TvUi.u;
                                     font-weight: 600;
                                     color: sb-card.is-foc ? PaperTheme.red : (sb-card.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    vertical-alignment: center;
                                     overflow: elide;
                                 }
                                 Text {
                                     x: parent.width - 80px * TvUi.u;
-                                    y: card.tone == ScoreTone.upcoming ? 42px * TvUi.u : 26px * TvUi.u;
+                                    y: 36px * TvUi.u;
                                     width: 80px * TvUi.u;
+                                    height: 44px * TvUi.u;
                                     text: card.away.total.to-uppercase();
                                     font-family: card.tone == ScoreTone.upcoming ? PaperTheme.mono : PaperTheme.font;
-                                    font-size: card.tone == ScoreTone.upcoming ? 13px * TvUi.u : 50px * TvUi.u;
+                                    font-size: card.tone == ScoreTone.upcoming ? 13px * TvUi.u : 42px * TvUi.u;
                                     font-weight: card.tone == ScoreTone.upcoming ? 400 : 700;
                                     color: sb-card.is-foc ? PaperTheme.red : (card.tone == ScoreTone.upcoming || sb-card.is-final ? PaperTheme.grey : PaperTheme.ink);
                                     horizontal-alignment: right;
+                                    vertical-alignment: center;
                                 }
 
                                 // Home row
@@ -246,23 +250,27 @@ export component PaperSports inherits Rectangle {
                                     x: 0;
                                     y: 88px * TvUi.u;
                                     width: parent.width - 90px * TvUi.u;
+                                    height: 44px * TvUi.u;
                                     text: card.home.short.to-uppercase();
                                     font-family: PaperTheme.font;
                                     font-size: 30px * TvUi.u;
                                     font-weight: 600;
                                     color: sb-card.is-foc ? PaperTheme.red : (sb-card.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    vertical-alignment: center;
                                     overflow: elide;
                                 }
                                 Text {
                                     x: parent.width - 80px * TvUi.u;
-                                    y: card.tone == ScoreTone.upcoming ? 94px * TvUi.u : 78px * TvUi.u;
+                                    y: 88px * TvUi.u;
                                     width: 80px * TvUi.u;
+                                    height: 44px * TvUi.u;
                                     text: card.home.total.to-uppercase();
                                     font-family: card.tone == ScoreTone.upcoming ? PaperTheme.mono : PaperTheme.font;
-                                    font-size: card.tone == ScoreTone.upcoming ? 13px * TvUi.u : 50px * TvUi.u;
+                                    font-size: card.tone == ScoreTone.upcoming ? 13px * TvUi.u : 42px * TvUi.u;
                                     font-weight: card.tone == ScoreTone.upcoming ? 400 : 700;
                                     color: sb-card.is-foc ? PaperTheme.red : (card.tone == ScoreTone.upcoming || sb-card.is-final ? PaperTheme.grey : PaperTheme.ink);
                                     horizontal-alignment: right;
+                                    vertical-alignment: center;
                                 }
 
                                 Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
