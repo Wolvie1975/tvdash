@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings › Ticker — Grouped rows (Orbit)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8FC1FF}a:hover{color:#B8D8FF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; background: radial-gradient(circle at 0% 0%, #2A3550 0%, #2B313D 70%); position: relative; font-family: Outfit, system-ui, sans-serif; color: #EEF1F4; overflow: hidden; display: flex">
+
+  <nav style="width: 340px; flex: none; padding: 72px 0 0 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px" aria-label="Settings sections">
+    <div style="font-size: 44px; font-weight: 700; margin-bottom: 26px">Settings</div>
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="7">
+      <a href="#" style="display: flex; align-items: center; gap: 18px; height: 64px; width: 250px; padding: 0 8px; border-radius: 32px; text-decoration: none; color: {{s.color}}; background: {{s.bg}}; border: 1px solid {{s.border}}; box-sizing: border-box">
+        <span style="width: 48px; height: 48px; border-radius: 24px; background: {{s.iconBg}}; display: flex; align-items: center; justify-content: center; flex: none">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{s.iconFg}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{s.d}}"></path></svg>
+        </span>
+        <span style="font-size: 24px; font-weight: 600">{{s.label}}</span>
+      </a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; padding: 72px 64px 0 24px; box-sizing: border-box; display: flex; flex-direction: column">
+    <div style="font-size: 18px; font-weight: 700; letter-spacing: 3px; color: #8FC1FF">SETTINGS</div>
+    <h1 style="margin: 4px 0 0; font-size: 52px; font-weight: 700">Ticker</h1>
+    <div style="font-size: 24px; color: #B7BEC7; margin-top: 4px">News and live scores along the bottom while you watch</div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 30px">
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+        <div style="height: 76px; border-radius: 38px; background: {{r.bg}}; border: 1px solid {{r.border}}; box-shadow: {{r.ring}}; display: flex; align-items: center; padding: 0 14px 0 36px; gap: 24px; box-sizing: border-box">
+          <div style="width: 300px; flex: none; font-size: 26px; font-weight: 600">{{r.label}}</div>
+          <div style="flex: 1; min-width: 0; display: flex; align-items: center; justify-content: flex-end; gap: 8px">
+            <sc-for list="{{r.opts}}" as="o" hint-placeholder-count="4">
+              <span style="height: 52px; padding: 0 24px; border-radius: 26px; display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 600; background: {{o.bg}}; color: {{o.fg}}; border: 1px solid {{o.border}}; white-space: nowrap">{{o.mark}}{{o.label}}</span>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </main>
+
+  <div style="position: absolute; left: 404px; right: 64px; bottom: 12px; height: 68px; border-radius: 34px; background: rgba(11,10,18,.86); border: 1px solid rgba(255,255,255,.12); display: flex; align-items: center; gap: 18px; padding: 0 10px; box-sizing: border-box; overflow: hidden">
+    <span style="flex: none; height: 48px; padding: 0 20px; border-radius: 24px; background: #8FC1FF; color: #10233D; font-size: 16px; font-weight: 800; letter-spacing: 2px; display: flex; align-items: center">PREVIEW</span>
+    <span style="flex: none; font-size: 15px; font-weight: 800; letter-spacing: 2px; padding: 5px 12px; border-radius: 14px; background: rgba(143,193,255,.18); color: #8FC1FF">NCAAB</span>
+    <span style="flex: none; font-size: 24px; font-weight: 600">ISU 61  KU 68</span>
+    <span style="flex: none; font-size: 16px; font-weight: 800; color: #FF6B6B">● 2ND 4:12</span>
+    <span style="flex: none; font-size: 15px; font-weight: 800; letter-spacing: 2px; padding: 5px 12px; border-radius: 14px; background: #3A4150; color: #B7BEC7; margin-left: 30px">NEWS</span>
+    <span style="flex: 1; min-width: 0; font-size: 24px; font-weight: 600; white-space: nowrap; overflow: hidden">City council approves new downtown transit plan</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sec = (label, d, active, quit) => ({
+      label, d,
+      color: quit ? '#FF6B6B' : '#EEF1F4',
+      bg: active ? '#FFFFFF1F' : 'transparent',
+      border: active ? '#FFFFFF55' : 'transparent',
+      iconBg: active ? '#8FC1FF' : '#FFFFFF12',
+      iconFg: active ? '#10233D' : (quit ? '#FF6B6B' : '#B7BEC7')
+    });
+    const opt = (label, on, check, note) => ({
+      label, mark: check ? (on ? '✓ ' : '') : '',
+      bg: note ? 'transparent' : (on ? '#8FC1FF' : '#FFFFFF12'),
+      fg: note ? '#9CA3AE' : (on ? '#10233D' : '#B7BEC7'),
+      border: note ? 'transparent' : (on ? '#8FC1FF' : '#FFFFFF14')
+    });
+    const row = (label, opts, focus) => ({
+      label, opts,
+      bg: focus ? '#FFFFFF1F' : '#FFFFFF12',
+      border: focus ? '#FFFFFF55' : '#FFFFFF14',
+      ring: focus ? '0 0 0 5px #2B313D, 0 0 0 9px #EEF1F4' : 'none'
+    });
+    return {
+      sections: [
+        sec('Display', 'M3 5h18v12H3z M8 21h8 M12 17v4'),
+        sec('Playback', 'M8 5l11 7-11 7z'),
+        sec('Ticker', 'M3 8h18 M3 12h18 M3 16h12', true),
+        sec('Sports', 'M12 3a9 9 0 1 0 0.01 0 M3 12h18'),
+        sec('Accounts', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21c1-4 4-6 8-6s7 2 8 6'),
+        sec('Diagnostics', 'M3 12h4l3-8 4 16 3-8h4'),
+        sec('Quit tvdash', 'M12 3v9 M6.3 7a8 8 0 1 0 11.4 0', false, true)
+      ],
+      rows: [
+        row('Show ticker', [opt('Off'), opt('Streaming'), opt('Plex'), opt('Both', true)]),
+        row('Skip in apps', [opt('Google Meet', true, true), opt('YouTube Music', false, true)]),
+        row('Live scores', [opt('Every live game · finals drop off after 30 min', false, false, true), opt('Off'), opt('On', true)], true),
+        row('Headlines from', [opt('News', true, true), opt('Kansas City', true, true), opt('Your topics', false, true), opt('Sports', true, true), opt('Entertainment', true, true), opt('Tech', false, true)]),
+        row('Only from the last', [opt('3 h'), opt('6 h', true), opt('12 h'), opt('24 h')]),
+        row('Speed', [opt('Slow'), opt('Normal', true), opt('Fast')])
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

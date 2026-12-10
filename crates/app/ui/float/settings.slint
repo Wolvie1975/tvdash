@@ -1,4 +1,5 @@
-import { Accounts, ClockFace, Dash, Diagnostics, Display, FirstRun, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, ClockFace, Dash, Diagnostics, Display, FirstRun, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
+import { TickerSettingsPane } from "../shared/ticker_settings.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { Intro } from "../shared/intro.slint";
 import { FloatTheme } from "theme.slint";
@@ -74,7 +75,7 @@ export component FloatSettings inherits Rectangle {
                 { id: "display", icon: "tv", name: "Display", col: #3E7BFA },
                 { id: "accounts", icon: "user", name: "Accounts", col: #2FA36B },
                 { id: "sites", icon: "grid", name: "Sites", col: #E0822F },
-                { id: "sports", icon: "target", name: "Sports", col: #D9483B },
+                { id: "sports", icon: "target", name: "Sports & ticker", col: #D9483B },
                 { id: "server", icon: "server", name: "Server", col: #7A5AD9 },
                 { id: "diagnostics", icon: "gear", name: "Diagnostics", col: #22999B },
                 { id: "changelog", icon: "sparkle", name: "What's new", col: #6B7280 },
@@ -121,7 +122,6 @@ export component FloatSettings inherits Rectangle {
                     clicked => {
                         TvUi.settings-tab = item.id;
                         if item.id == "server" { Server.open(); }
-                        if item.id == "sports" { SportsAlertsSettings.refresh-follows(); }
                     }
                 }
             }
@@ -485,8 +485,8 @@ export component FloatSettings inherits Rectangle {
                             FloatToggle {
                                 x: parent.width - self.width - 24px * TvUi.u;
                                 y: 18px * TvUi.u;
-                                checked: SportsAlertsSettings.tab-visible;
-                                toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); }
+                                checked: SportsSettings.tab-visible;
+                                toggled => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); }
                             }
                         }
 
@@ -794,121 +794,24 @@ export component FloatSettings inherits Rectangle {
             }
 
             // ── Sports ─────────────────────────────────────────────────
-            if TvUi.settings-tab == "sports": VerticalLayout {
+            // Title at y 0, the pane at y 80 (tv_nav: Float origin 672, 140).
+            if TvUi.settings-tab == "sports": Rectangle {
                 width: parent.width;
-                alignment: start;
-                spacing: 16px * TvUi.u;
-                Text { text: "Sports & Alerts"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-
-                Rectangle {
+                height: 80px * TvUi.u + pane.height;
+                Text { x: 0; y: 0; text: "Sports & ticker"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                pane := TickerSettingsPane {
+                    x: 0;
+                    y: 80px * TvUi.u;
                     width: parent.width;
-                    height: sp-grp.preferred-height;
-                    border-radius: 40px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 1px;
-                    border-color: FloatTheme.frost-border;
-                    clip: true;
-
-                    sp-grp := VerticalLayout {
-                        width: parent.width;
-                        spacing: 0px;
-
-                        Rectangle {
-                            height: 78px * TvUi.u;
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    SportsAlertsSettings.set-soon-minutes(
-                                        SportsAlertsSettings.soon-minutes == 0 ? 5
-                                        : SportsAlertsSettings.soon-minutes == 5 ? 10
-                                        : SportsAlertsSettings.soon-minutes == 10 ? 15
-                                        : SportsAlertsSettings.soon-minutes == 15 ? 30
-                                        : 0
-                                    );
-                                }
-                            }
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Starting soon alert"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            Text {
-                                x: parent.width - self.preferred-width - 28px * TvUi.u;
-                                height: parent.height;
-                                text: (SportsAlertsSettings.soon-minutes == 0 ? "Off" : SportsAlertsSettings.soon-minutes + " min") + " ›";
-                                font-family: FloatTheme.font;
-                                font-size: 18px * TvUi.u;
-                                font-weight: 600;
-                                color: FloatTheme.sub;
-                                vertical-alignment: center;
-                            }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        Rectangle {
-                            height: 78px * TvUi.u;
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Final score alert"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            FloatToggle { x: parent.width - self.width - 24px * TvUi.u; y: 18px * TvUi.u; checked: SportsAlertsSettings.final-on; toggled => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); } }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        Rectangle {
-                            height: 78px * TvUi.u;
-                            TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { SportsAlertsSettings.set-during-video(SportsAlertsSettings.during-video == "hold" ? "show" : "hold"); }
-                            }
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Alerts during video"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            Text { x: parent.width - self.preferred-width - 28px * TvUi.u; height: parent.height; text: (SportsAlertsSettings.during-video == "hold" ? "Hold" : "Show") + " ›"; font-family: FloatTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: FloatTheme.sub; vertical-alignment: center; }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        Rectangle {
-                            height: 78px * TvUi.u;
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Show Sports tab"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            FloatToggle { x: parent.width - self.width - 24px * TvUi.u; y: 18px * TvUi.u; checked: SportsAlertsSettings.tab-visible; toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); } }
-                        }
-                    }
-                }
-
-                Text { text: "Starred games"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                if SportsAlertsSettings.starred-games.length == 0: FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 64px * TvUi.u;
-                    Text { x: 28px * TvUi.u; height: parent.height; text: "No starred games. Star a game on Scoreboard to get alerts."; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
-                }
-                for g in SportsAlertsSettings.starred-games: FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 70px * TvUi.u;
-                    Text { x: 28px * TvUi.u; height: parent.height; text: "★ " + g.matchup + (g.meta != "" ? " · " + g.meta : ""); font-family: FloatTheme.font; font-size: 18px * TvUi.u; color: FloatTheme.text; vertical-alignment: center; }
-                    FloatPill { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; pill-height: 46px * TvUi.u; label: "Unstar"; activated => { SportsAlertsSettings.unstar-game(g.event-id); } }
-                }
-
-                Text { text: "Followed teams"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                if SportsAlertsSettings.follows-note != "": Text {
-                    text: SportsAlertsSettings.follows-note;
-                    font-family: FloatTheme.font;
-                    font-size: 15px * TvUi.u;
-                    color: SportsAlertsSettings.follows-error ? FloatTheme.warn : FloatTheme.muted;
-                    wrap: word-wrap;
-                }
-                if SportsAlertsSettings.followed-teams.length == 0: FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 64px * TvUi.u;
-                    Text { x: 28px * TvUi.u; height: parent.height; text: "No followed teams. Follow teams in MyNewsFeed."; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
-                }
-                for t in SportsAlertsSettings.followed-teams: FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 70px * TvUi.u;
-                    Rectangle {
-                        x: 24px * TvUi.u;
-                        y: 14px * TvUi.u;
-                        width: 42px * TvUi.u;
-                        height: 42px * TvUi.u;
-                        border-radius: 10px * TvUi.u;
-                        background: t.color;
-                        Text { text: t.initials; color: #FFFFFF; font-family: FloatTheme.font; font-size: 14px * TvUi.u; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
-                    }
-                    Text { x: 82px * TvUi.u; height: parent.height; text: t.name + " · " + t.league-label; font-family: FloatTheme.font; font-size: 18px * TvUi.u; color: FloatTheme.text; vertical-alignment: center; }
+                    font: FloatTheme.font;
+                    text: FloatTheme.text;
+                    muted: FloatTheme.muted;
+                    accent: FloatTheme.accent;
+                    on-accent: FloatTheme.on-accent;
+                    card: FloatTheme.frost;
+                    card-border: FloatTheme.frost-border;
+                    ring: FloatTheme.accent;
+                    radius: 40px * TvUi.u;
                 }
             }
 

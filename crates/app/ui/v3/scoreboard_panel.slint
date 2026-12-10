@@ -92,9 +92,8 @@ component V3ScoreCardTile inherits Rectangle {
     in property <ScoreCard> card;
     in property <bool> is-postponed: false;
 
-    property <bool> star-foc: !TvUi.bar-focused && root.card.star-focus-id >= 0 && TvUi.focused-tile == root.card.star-focus-id;
     property <bool> game-foc: !TvUi.bar-focused && root.card.game-focus-id >= 0 && TvUi.focused-tile == root.card.game-focus-id;
-    property <bool> card-foc: root.star-foc || root.game-foc;
+    property <bool> card-foc: root.game-foc;
 
     border-radius: 20px * TvUi.u;
     background: V3Theme.surface;
@@ -210,46 +209,6 @@ component V3ScoreCardTile inherits Rectangle {
                 color: V3Theme.text-secondary;
                 vertical-alignment: center;
                 overflow: elide;
-            }
-
-            if root.card.following: Rectangle {
-                height: 38px * TvUi.u;
-                width: fl-t.preferred-width + 20px * TvUi.u;
-                border-radius: 10px * TvUi.u;
-                background: V3Theme.accent-tint;
-                fl-t := Text {
-                    text: "★ Following";
-                    font-family: V3Theme.font;
-                    font-size: 14px * TvUi.u;
-                    font-weight: 800;
-                    color: V3Theme.accent;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
-
-            if !root.card.following && root.card.event-id != "": Rectangle {
-                height: 38px * TvUi.u;
-                width: st-t.preferred-width + 22px * TvUi.u;
-                border-radius: 10px * TvUi.u;
-                background: root.card.starred ? V3Theme.accent : (st-ta.has-hover ? V3Theme.surface-raised : V3Theme.surface-raised);
-                border-width: root.star-foc ? 3px : 1px;
-                border-color: root.star-foc ? V3Theme.focus-ring : (root.card.starred ? V3Theme.accent : V3Theme.border);
-
-                st-t := Text {
-                    text: root.card.starred ? "★ Starred" : "☆ Star";
-                    font-family: V3Theme.font;
-                    font-size: 15px * TvUi.u;
-                    font-weight: 800;
-                    color: root.card.starred ? V3Theme.on-accent : V3Theme.text-primary;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-
-                st-ta := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { Scoreboard.toggle-star(root.card.event-id); }
-                }
             }
 
             if root.card.game-url != "": Rectangle {

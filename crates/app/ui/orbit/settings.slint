@@ -1,4 +1,5 @@
-import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, QuickSwitch, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
+import { TickerSettingsPane } from "../shared/ticker_settings.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { Intro } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
@@ -35,7 +36,7 @@ export component OrbitSettings inherits Rectangle {
             { id: "display", icon: "tv", name: "Display" },
             { id: "accounts", icon: "user", name: "Accounts" },
             { id: "sites", icon: "grid", name: "Sites" },
-            { id: "sports", icon: "target", name: "Sports" },
+            { id: "sports", icon: "target", name: "Sports & ticker" },
             { id: "server", icon: "server", name: "Server" },
             { id: "diagnostics", icon: "gear", name: "Diagnostics" },
             { id: "changelog", icon: "sparkle", name: "What's new" },
@@ -79,7 +80,6 @@ export component OrbitSettings inherits Rectangle {
                 clicked => {
                     TvUi.settings-tab = item.id;
                     if item.id == "server" { Server.open(); }
-                    if item.id == "sports" { SportsAlertsSettings.refresh-follows(); }
                 }
             }
         }
@@ -275,9 +275,9 @@ export component OrbitSettings inherits Rectangle {
             OrbitRow {
                 width: parent.width;
                 row-height: 74px * TvUi.u;
-                activated => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); }
+                activated => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); }
                 Text { x: 28px * TvUi.u; text: "Show Sports tab"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
-                OrbitToggle { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; checked: SportsAlertsSettings.tab-visible; toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); } }
+                OrbitToggle { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; checked: SportsSettings.tab-visible; toggled => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); } }
             }
 
             OrbitRow {
@@ -559,113 +559,24 @@ export component OrbitSettings inherits Rectangle {
             }
         }
 
-        if TvUi.settings-tab == "sports": VerticalLayout {
+        // Title at y 0, the pane at y 72 (tv_nav: Orbit origin 560, 252).
+        if TvUi.settings-tab == "sports": Rectangle {
             width: parent.width;
-            alignment: start;
-            spacing: 14px * TvUi.u;
-            Text { text: "Sports & Alerts"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
-
-            OrbitRow {
+            height: 72px * TvUi.u + pane.height;
+            Text { x: 0; y: 0; text: "Sports & ticker"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            pane := TickerSettingsPane {
+                x: 0;
+                y: 72px * TvUi.u;
                 width: parent.width;
-                row-height: 74px * TvUi.u;
-                activated => {
-                    SportsAlertsSettings.set-soon-minutes(
-                        SportsAlertsSettings.soon-minutes == 0 ? 5
-                        : SportsAlertsSettings.soon-minutes == 5 ? 10
-                        : SportsAlertsSettings.soon-minutes == 10 ? 15
-                        : SportsAlertsSettings.soon-minutes == 15 ? 30
-                        : 0
-                    );
-                }
-                Text { x: 28px * TvUi.u; text: "Starting soon alert"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
-                OrbitPill {
-                    x: parent.width - self.width - 20px * TvUi.u;
-                    y: 14px * TvUi.u;
-                    label: (SportsAlertsSettings.soon-minutes == 0 ? "Off" : SportsAlertsSettings.soon-minutes + " min") + " ›";
-                    activated => {
-                        SportsAlertsSettings.set-soon-minutes(
-                            SportsAlertsSettings.soon-minutes == 0 ? 5
-                            : SportsAlertsSettings.soon-minutes == 5 ? 10
-                            : SportsAlertsSettings.soon-minutes == 10 ? 15
-                            : SportsAlertsSettings.soon-minutes == 15 ? 30
-                            : 0
-                        );
-                    }
-                }
-            }
-
-            OrbitRow {
-                width: parent.width;
-                row-height: 74px * TvUi.u;
-                activated => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); }
-                Text { x: 28px * TvUi.u; text: "Final score alert"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
-                OrbitToggle { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; checked: SportsAlertsSettings.final-on; toggled => { SportsAlertsSettings.set-final-on(!SportsAlertsSettings.final-on); } }
-            }
-
-            OrbitRow {
-                width: parent.width;
-                row-height: 74px * TvUi.u;
-                activated => {
-                    SportsAlertsSettings.set-during-video(SportsAlertsSettings.during-video == "hold" ? "show" : "hold");
-                }
-                Text { x: 28px * TvUi.u; text: "Alerts during video"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
-                OrbitPill {
-                    x: parent.width - self.width - 20px * TvUi.u;
-                    y: 14px * TvUi.u;
-                    label: (SportsAlertsSettings.during-video == "hold" ? "Hold" : "Show") + " ›";
-                    activated => {
-                        SportsAlertsSettings.set-during-video(SportsAlertsSettings.during-video == "hold" ? "show" : "hold");
-                    }
-                }
-            }
-
-            OrbitRow {
-                width: parent.width;
-                row-height: 74px * TvUi.u;
-                activated => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); }
-                Text { x: 28px * TvUi.u; text: "Show Sports tab"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
-                OrbitToggle { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; checked: SportsAlertsSettings.tab-visible; toggled => { SportsAlertsSettings.set-tab-visible(!SportsAlertsSettings.tab-visible); } }
-            }
-
-            Text { text: "Starred games"; font-family: OrbitTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
-            if SportsAlertsSettings.starred-games.length == 0: OrbitRow {
-                width: parent.width;
-                row-height: 64px * TvUi.u;
-                Text { x: 28px * TvUi.u; text: "No starred games. Star a game on Scoreboard to get alerts."; font-family: OrbitTheme.font; font-size: 18px * TvUi.u; color: OrbitTheme.muted; vertical-alignment: center; }
-            }
-            for g in SportsAlertsSettings.starred-games: OrbitRow {
-                width: parent.width;
-                row-height: 70px * TvUi.u;
-                Text { x: 28px * TvUi.u; text: "★ " + g.matchup + (g.meta != "" ? " · " + g.meta : ""); font-family: OrbitTheme.font; font-size: 19px * TvUi.u; color: OrbitTheme.text; vertical-alignment: center; }
-                OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; label: "Unstar"; activated => { SportsAlertsSettings.unstar-game(g.event-id); } }
-            }
-
-            Text { text: "Followed teams"; font-family: OrbitTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
-            if SportsAlertsSettings.follows-note != "": Text {
-                text: SportsAlertsSettings.follows-note;
-                font-family: OrbitTheme.font;
-                font-size: 16px * TvUi.u;
-                color: SportsAlertsSettings.follows-error ? #FFB86B : OrbitTheme.muted;
-                wrap: word-wrap;
-            }
-            if SportsAlertsSettings.followed-teams.length == 0: OrbitRow {
-                width: parent.width;
-                row-height: 64px * TvUi.u;
-                Text { x: 28px * TvUi.u; text: "No followed teams. Follow teams in MyNewsFeed."; font-family: OrbitTheme.font; font-size: 18px * TvUi.u; color: OrbitTheme.muted; vertical-alignment: center; }
-            }
-            for t in SportsAlertsSettings.followed-teams: OrbitRow {
-                width: parent.width;
-                row-height: 70px * TvUi.u;
-                Rectangle {
-                    x: 24px * TvUi.u;
-                    y: 14px * TvUi.u;
-                    width: 42px * TvUi.u;
-                    height: 42px * TvUi.u;
-                    border-radius: 10px * TvUi.u;
-                    background: t.color;
-                    Text { text: t.initials; color: #FFFFFF; font-family: OrbitTheme.font; font-size: 14px * TvUi.u; font-weight: 800; horizontal-alignment: center; vertical-alignment: center; }
-                }
-                Text { x: 82px * TvUi.u; text: t.name + " · " + t.league-label; font-family: OrbitTheme.font; font-size: 19px * TvUi.u; color: OrbitTheme.text; vertical-alignment: center; }
+                font: OrbitTheme.font;
+                text: OrbitTheme.text;
+                muted: OrbitTheme.muted;
+                accent: OrbitTheme.accent;
+                on-accent: #0B0D10;
+                card: OrbitTheme.row;
+                card-border: OrbitTheme.row-border;
+                ring: OrbitTheme.text;
+                radius: 28px * TvUi.u;
             }
         }
 

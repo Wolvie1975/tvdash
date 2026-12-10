@@ -1,7 +1,5 @@
 //! Shared Scoreboard view model for Blades and Classic (§2–§4, §7, §10).
 
-use std::collections::HashSet;
-
 use chrono::{DateTime, Duration, Timelike};
 use chrono_tz::Tz;
 use tvdash_core::{
@@ -56,8 +54,6 @@ pub struct CardView {
     pub away: SideView,
     pub home: SideView,
     pub meta: String,
-    pub starred: bool,
-    pub following: bool,
     pub game_url: Option<String>,
 }
 
@@ -325,8 +321,6 @@ fn game_count_label(n: usize) -> String {
 /// Build the shared [`ScoreboardView`] for both Blades and Classic (§10).
 pub fn build_view(
     page: &ScoreboardPage,
-    starred: &HashSet<String>,
-    follows: &[(String, String)],
     filter: &str,
     now_local: DateTime<Tz>,
     clock: ClockFormat,
@@ -415,10 +409,6 @@ pub fn build_view(
                         meta_parts.push(g.broadcasts.as_str());
                     }
 
-                    let following = follows.iter().any(|(l, tid)| {
-                        l == &g.league && (tid == &g.away_team_id || tid == &g.home_team_id)
-                    });
-
                     CardView {
                         event_id: g.event_id.clone(),
                         league: g.league_label.to_uppercase(),
@@ -446,8 +436,6 @@ pub fn build_view(
                             emphasis: home_emp,
                         },
                         meta: meta_parts.join(" · "),
-                        starred: starred.contains(&g.event_id),
-                        following,
                         game_url: g.source_url.clone(),
                     }
                 })
@@ -603,14 +591,11 @@ mod tests {
             ..Default::default()
         };
 
-        let mut starred = HashSet::new();
-        starred.insert("live1".into());
-        let view = build_view(&page, &starred, &[], "top25", now, ClockFormat::H12);
+        let view = build_view(&page, "top25", now, ClockFormat::H12);
         assert_eq!(view.groups.len(), 1);
         assert_eq!(view.groups[0].kind, GroupKind::Live);
         assert_eq!(view.groups[0].cards[0].away.emphasis, Emphasis::Lead);
         assert_eq!(view.groups[0].cards[0].home.emphasis, Emphasis::Trail);
-        assert!(view.groups[0].cards[0].starred);
         assert!(!view.stale);
     }
 }

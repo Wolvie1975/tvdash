@@ -3,11 +3,10 @@ import { DeckTheme } from "theme.slint";
 import { DeckRaisedButton, DeckSegmentedSwitch } from "components.slint";
 
 // Control Deck Sports (§8 · green stadium board):
-// Top: Scoreboard / Competitions switch + Followed only toggle + league/type presets.
+// Top: Scoreboard / Competitions switch + league/type presets.
 // Board: lcd-bg panel with 62px mono rows and Watch button on live games.
 export component DeckSports inherits Rectangle {
     property <bool> is-comp: DeckUi.sports-tab == "competitions";
-    property <bool> followed-only: false;
 
     background: transparent;
 
@@ -32,15 +31,6 @@ export component DeckSports inherits Rectangle {
                     Scoreboard.load(Scoreboard.day, Scoreboard.show, Scoreboard.final-only);
                 }
             }
-        }
-
-        if !is-comp: DeckRaisedButton {
-            width: 170px * DeckUi.u;
-            height: 48px * DeckUi.u;
-            primary: root.followed-only;
-            label: root.followed-only ? "● Followed only" : "○ Followed only";
-            font-size: 14px * DeckUi.u;
-            activated => { root.followed-only = !root.followed-only; }
         }
 
         Rectangle { horizontal-stretch: 1; }
@@ -134,7 +124,6 @@ export component DeckSports inherits Rectangle {
             content-height: Scoreboard.rows.length * 66px * DeckUi.u + 20px * DeckUi.u;
 
             for row[i] in Scoreboard.rows: Rectangle {
-                visible: !root.followed-only || row.kind != "game" || row.is-following;
                 x: 0;
                 y: i * 66px * DeckUi.u;
                 width: parent.width;
@@ -160,14 +149,6 @@ export component DeckSports inherits Rectangle {
                     spacing: 10px * DeckUi.u;
                     alignment: stretch;
 
-                    // Followed dot
-                    Rectangle {
-                        y: 25px * DeckUi.u;
-                        width: 12px * DeckUi.u;
-                        height: 12px * DeckUi.u;
-                        border-radius: 6px * DeckUi.u;
-                        background: row.is-following ? #FF9A55 : DeckTheme.lcd-off;
-                    }
                     Text {
                         width: 72px * DeckUi.u;
                         text: row.league-label;

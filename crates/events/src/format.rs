@@ -125,6 +125,21 @@ pub fn safe_logo_url(raw: Option<&str>) -> Option<String> {
 }
 
 /// Generate a 1–3 character initials badge for a team name.
+/// Short league name for a ticker chip (`SportsScoreboard.League` value).
+pub fn league_short_name(league: &str) -> String {
+    match league {
+        "college-football" => "CFB".into(),
+        "mens-college-basketball" => "NCAAB".into(),
+        "womens-college-volleyball" => "NCAA VB".into(),
+        "usa.ncaa.w.1" => "NCAA SOC".into(),
+        "usa.1" => "MLS".into(),
+        "usa.nwsl" => "NWSL".into(),
+        "eng.1" => "EPL".into(),
+        "eng.2" => "EFL".into(),
+        other => other.to_uppercase(),
+    }
+}
+
 pub fn team_initials(name: &str) -> String {
     let words: Vec<String> = name
         .split_whitespace()
@@ -431,6 +446,9 @@ mod tests {
     #[test]
     fn initials_match_spec() {
         assert_eq!(team_initials("Kansas"), "KAN");
+        assert_eq!(league_short_name("mens-college-basketball"), "NCAAB");
+        assert_eq!(league_short_name("nhl"), "NHL");
+        assert_eq!(league_short_name("eng.1"), "EPL");
         assert_eq!(team_initials("Grand Canyon"), "GC");
         assert_eq!(team_initials("Texas Tech Red Raiders"), "TTR");
         assert_eq!(team_initials("..."), "?");

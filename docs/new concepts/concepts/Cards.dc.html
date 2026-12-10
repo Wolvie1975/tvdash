@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ticker C — Flip cards, no scrolling</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F5A524}a:hover{color:#FFC163}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; background: #000; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #F2F4F7; overflow: hidden">
+
+  <div style="height: 932px; background: #15181D; display: flex; align-items: center; justify-content: center">
+    <div style="text-align: center; color: #6B7380">
+      <div style="font-size: 22px; font-weight: 800; letter-spacing: 4px">PLEX OR STREAMING</div>
+      <div style="font-size: 44px; font-weight: 800; margin-top: 12px; color: #8A929D">Picture shrunk to 1920 × 932</div>
+      <div style="font-size: 22px; margin-top: 10px">Nothing moves: the cards change every 8 seconds with a quick cross-fade</div>
+    </div>
+  </div>
+
+  <div style="height: 148px; background: #0B0D10; box-sizing: border-box; padding: 16px 32px; display: flex; gap: 16px">
+
+    <div style="flex: 1; min-width: 0; height: 116px; box-sizing: border-box; border-radius: 16px; background: #1C2026; padding: 18px 28px; display: flex; flex-direction: column; justify-content: center; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="font-size: 18px; font-weight: 800; letter-spacing: 2px; color: {{accent}}">TOP STORY · LOCAL · 12 MIN AGO</span>
+        <span style="flex: 1"></span>
+        <span style="width: 22px; height: 6px; border-radius: 3px; background: {{accent}}"></span>
+        <span style="width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.28)"></span>
+        <span style="width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.28)"></span>
+        <span style="width: 6px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.28)"></span>
+      </div>
+      <div style="font-size: 34px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">City council approves new downtown transit plan</div>
+    </div>
+
+    <sc-for list="{{games}}" as="g" hint-placeholder-count="3">
+      <div style="width: 280px; height: 116px; box-sizing: border-box; border-radius: 16px; background: #14171C; border: 2px solid {{g.border}}; padding: 8px 18px; display: flex; flex-direction: column; gap: 2px">
+        <div style="display: flex; align-items: center; gap: 8px; height: 20px">
+          <span style="font-size: 15px; font-weight: 800; letter-spacing: 2px; color: #A3ABB6">{{g.league}}</span>
+          <span style="flex: 1"></span>
+          <sc-if value="{{g.live}}" hint-placeholder-val="{{true}}">
+            <span style="width: 9px; height: 9px; border-radius: 5px; background: #FF4D5E"></span>
+          </sc-if>
+          <span style="font-size: 15px; font-weight: 800; color: {{g.statusColor}}">{{g.status}}</span>
+        </div>
+        <div style="display: flex; align-items: center; height: 34px">
+          <span style="font-size: 24px; font-weight: {{g.awayWeight}}; color: {{g.awayColor}}">{{g.away}}</span>
+          <span style="flex: 1"></span>
+          <span style="font-size: 26px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: {{g.awayColor}}">{{g.as}}</span>
+        </div>
+        <div style="display: flex; align-items: center; height: 34px">
+          <span style="font-size: 24px; font-weight: {{g.homeWeight}}; color: {{g.homeColor}}">{{g.home}}</span>
+          <span style="flex: 1"></span>
+          <span style="font-size: 26px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: {{g.homeColor}}">{{g.hs}}</span>
+        </div>
+      </div>
+    </sc-for>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#F5A524","options":["#F5A524","#5B9DFF","#6EE79A","#FF4D5E"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const lead = '#F2F4F7', trail = '#A3ABB6';
+    const game = (league, away, as, home, hs, status, live, followed) => {
+      const homeLeads = Number(hs) >= Number(as);
+      return {
+        league, away, as, home, hs, status, live,
+        statusColor: live ? '#FF4D5E' : '#A3ABB6',
+        border: followed ? 'rgba(245,165,36,.55)' : 'rgba(255,255,255,.06)',
+        homeColor: homeLeads ? lead : trail, homeWeight: homeLeads ? 900 : 600,
+        awayColor: homeLeads ? trail : lead, awayWeight: homeLeads ? 600 : 900
+      };
+    };
+    return {
+      accent: this.props.accent ?? '#F5A524',
+      games: [
+        game('NCAAB', 'Iowa St', '61', 'Kansas', '68', '2ND 4:12', true, true),
+        game('NHL', 'Chicago', '1', 'St. Louis', '2', '3RD 11:40', true, false),
+        game('NBA', 'OKC', '99', 'Denver', '102', 'FINAL', false, false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -897,31 +897,6 @@ export struct UpNextCard {
     up-next: bool,
 }
 
-export struct GameSide {
-    rank: string,
-    init: string,
-    logo: image,
-    has-logo: bool,
-    color: color,
-    name: string,
-    score: string,
-    lead: bool,
-}
-
-export enum GameState { live, upcoming, final }
-
-export struct NextGame {
-    visible: bool,
-    event-id: string,
-    date: string,
-    league: string,
-    state: GameState,
-    state-text: string,
-    away: GameSide,
-    home: GameSide,
-    meta: string,
-}
-
 export struct AppTile {
     id: string,
     name: string,
@@ -946,13 +921,11 @@ export struct JustAddedCard {
 export global HomeState {
     in property <WhatsOn> whats-on;
     in property <[UpNextCard]> up-next;
-    in-out property <NextGame> next-game: { visible: false };
     in property <JustAddedCard> just-added: { visible: false };
     in property <[AppTile]> apps-bar;
     callback activate-hero();
     callback activate-up-next(string);        // key
     callback activate-just-added();
-    callback open-game(string, string);       // event-id, date
     callback launch-app(string);              // id
     callback open-apps-page();
 }
@@ -1146,8 +1119,6 @@ export struct ScoreboardRowData {
     kind: string, // "group" | "game"
     focus-id: int,
     event-id: string,
-    is-starred: bool,
-    is-following: bool,
     group-title: string,
     group-subtitle: string,
     is-live: bool,
@@ -1197,10 +1168,7 @@ export struct ScoreCard {
     away: ScoreSide,
     home: ScoreSide,
     meta: string,
-    starred: bool,
-    following: bool,
     game-url: string,
-    star-focus-id: int,
     game-focus-id: int,
 }
 
@@ -1239,7 +1207,6 @@ export global Scoreboard {
     callback set-filter(string);
     callback refresh();
     callback open-url(string, string);
-    callback toggle-star(string);
 }
 
 export global SleepState {
@@ -1274,34 +1241,6 @@ export global SleepState {
     callback close-picker();
 }
 
-export struct SportsAlertSide {
-    name: string,
-    initials: string,
-    color: color,
-    logo: image,
-    has-logo: bool,
-    right: string,
-    winner: bool,
-    muted: bool,
-}
-
-export global SportsAlertState {
-    in-out property <bool> visible: false;
-    in-out property <string> alert-key: "";
-    in-out property <string> kicker: "";
-    in-out property <bool> kicker-final: false;
-    in-out property <string> why: "";
-    in-out property <SportsAlertSide> away;
-    in-out property <SportsAlertSide> home;
-    in-out property <string> meta: "";
-    in-out property <string> primary: "";
-    in-out property <int> closes-in: 12;
-    in-out property <int> focus: 0; // 0 = primary (or Dismiss when primary == ""), 1 = dismiss
-
-    callback primary-clicked();
-    callback dismiss-clicked();
-}
-
 export global WeatherAlertState {
     in-out property <bool> visible: false;      // takeover on screen
     in property <string> alert-id;
@@ -1327,19 +1266,6 @@ export global WeatherCardState {
     in-out property <int> closes-in: 12;
     callback dismiss();
     callback details();
-}
-
-export struct FollowedTeamRow {
-    name: string,
-    initials: string,
-    color: color,
-    league-label: string,
-}
-
-export struct StarredGameRow {
-    event-id: string,
-    matchup: string,
-    meta: string,
 }
 
 export struct PersonData {
@@ -1412,23 +1338,11 @@ export global MoviePageState {
     callback toggle-watched();
 }
 
-export global SportsAlertsSettings {
-    in-out property <int> soon-minutes: 15; // 0 | 5 | 10 | 15 | 30
-    in-out property <bool> final-on: true;
-    in-out property <string> during-video: "show"; // "show" | "hold"
+export global SportsSettings {
     // Sports tab shown in the TV nav bar ([sports] show_tab).
     in-out property <bool> tab-visible: false;
-    in property <string> follows-note: "Managed in MyNewsFeed";
-    in property <bool> follows-error: false;
-    in property <[FollowedTeamRow]> followed-teams;
-    in property <[StarredGameRow]> starred-games;
 
-    callback set-soon-minutes(int);
-    callback set-final-on(bool);
-    callback set-during-video(string);
     callback set-tab-visible(bool);
-    callback unstar-game(string);
-    callback refresh-follows();
 }
 
 export struct InfoHour {
@@ -1560,4 +1474,86 @@ export global CarDash {
     in property <string> lower-line: "";
     in property <bool> has-poster: false;
     in property <image> poster;
+}
+
+// One item in the ticker crawl (built in crate::ticker).
+export struct TickerItemUi {
+    chip: string,
+    chip-score: bool,
+    text: string,
+    meta: string,
+    meta-live: bool,
+    meta-warn: bool,
+}
+
+// News and sports ticker over full-screen Plex video (shared/ticker_bar.slint).
+export global TickerState {
+    // Show over this video: polling, not hidden for this video, and there are items.
+    in property <bool> on: false;
+    // The ticker covers this video, so the HUD offers its tile and the remote key works.
+    in property <bool> available: false;
+    // Hidden for this video (the HUD tile's label).
+    in property <bool> hidden: false;
+    // The latest loop. The bar picks it up when the current loop has scrolled out.
+    in property <[TickerItemUi]> items;
+    // Crawl speed, px/s at 1080p.
+    in property <float> speed: 120;
+    // Central Time, "9:14".
+    in property <string> clock;
+    // `[ticker] key`: the remote key that toggles the ticker.
+    in property <string> key: "F8";
+    // The crawl scrolled one loop fully out.
+    callback wrapped();
+    // HUD tile and remote key: hide or show until the video ends.
+    callback toggle();
+}
+
+// One headline (or topic) in the Settings › Sports & ticker panel.
+export struct TickerHeadUi {
+    text: string,
+    meta: string,
+}
+
+// One source bubble in Settings › Sports & ticker.
+export struct TickerSourceUi {
+    id: string,
+    name: string,
+    icon: string,
+    on: bool,
+    // Can't be turned on yet (Your topics without a profile).
+    disabled: bool,
+    // Under the name: "4 live now", "12 stories", "None right now", "Off", "Set up".
+    state: string,
+    // The panel's first line for this source.
+    blurb: string,
+    heads: [TickerHeadUi],
+}
+
+// One streaming site in the SKIP IN picker.
+export struct TickerSkipUi {
+    name: string,
+    on: bool,
+}
+
+// Settings › Sports & ticker (shared/ticker_settings.slint), rendered by bridge::ticker.
+export global TickerSettings {
+    in property <[TickerSourceUi]> sources;
+    in property <string> show-over: "Streaming + Plex";
+    in property <string> skip: "Nothing";
+    in property <string> age: "Last 6 hours";
+    in property <string> speed: "Normal";
+    // SKIP IN picker (mounted in laptop.slint).
+    in property <bool> skip-open: false;
+    in property <[TickerSkipUi]> skip-sites;
+    in-out property <int> skip-focus: 0;
+
+    // The section opened: fetch counts and headlines for it.
+    callback opened();
+    callback toggle-source(string);
+    callback cycle-show-over();
+    callback open-skip();
+    callback close-skip();
+    callback toggle-skip(string);
+    callback cycle-age();
+    callback cycle-speed();
 }

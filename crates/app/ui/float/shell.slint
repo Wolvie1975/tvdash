@@ -15,6 +15,7 @@ import { FloatSports } from "sports.slint";
 import { FloatSettings } from "settings.slint";
 import { FloatIntroLayer } from "intro.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
 import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
@@ -136,6 +137,7 @@ export component FloatShell inherits Rectangle {
                 TvUi.overlay();
             }
         }
+        TickerBar { }
         if TvUi.hud-open: TvPlayerHud { }
     }
 

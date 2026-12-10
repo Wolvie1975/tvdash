@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ticker D — Floating bar over the picture</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F5A524}a:hover{color:#FFC163}
+@keyframes crawl{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.crawl{animation:crawl 80s linear infinite}
+.still{animation:none}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; background: #1A1C22; position: relative; font-family: Inter, system-ui, sans-serif; color: #F2F4F7; overflow: hidden">
+
+  <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center">
+    <div style="text-align: center; color: #6B7380">
+      <div style="font-size: 22px; font-weight: 800; letter-spacing: 4px">STREAMING · A SITE THAT FIGHTS THE SHRINK</div>
+      <div style="font-size: 44px; font-weight: 800; margin-top: 12px; color: #8A929D">Full 1920 × 1080 picture, ticker floats over it</div>
+      <div style="font-size: 22px; margin-top: 10px">Fades out while the site's own controls are showing</div>
+    </div>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 112px; text-align: center">
+    <span style="font-size: 40px; font-weight: 600; background: rgba(0,0,0,.62); padding: 6px 20px; border-radius: 6px">Subtitles may need to sit higher</span>
+  </div>
+
+  <div style="position: absolute; left: 64px; right: 64px; bottom: 12px; height: 68px; border-radius: 34px; background: rgba(11,13,16,.86); border: 1px solid rgba(255,255,255,.12); display: flex; align-items: center; gap: 20px; padding: 0 10px; box-sizing: border-box; overflow: hidden">
+    <span style="flex: none; width: 48px; height: 48px; border-radius: 24px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1A1200" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="tvdash"><rect x="3" y="5" width="18" height="12" rx="2"></rect><path d="M8 21h8"></path><path d="M12 17v4"></path></svg>
+    </span>
+    <div style="flex: 1; min-width: 0; overflow: hidden">
+      <div class="{{crawlClass}}" style="display: flex; align-items: center; white-space: nowrap">
+        <sc-for list="{{items}}" as="it" hint-placeholder-count="10">
+          <div style="display: flex; align-items: center; gap: 14px; padding-right: 52px">
+            <span style="font-size: 15px; font-weight: 900; letter-spacing: 2px; padding: 5px 12px; border-radius: 14px; background: {{it.chipBg}}; color: {{it.chipFg}}">{{it.chip}}</span>
+            <span style="font-size: 26px; font-weight: 600">{{it.text}}</span>
+            <span style="font-size: 16px; font-weight: 800; letter-spacing: 1px; color: {{it.metaColor}}">{{it.meta}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <span style="flex: none; height: 48px; padding: 0 18px; border-radius: 24px; background: #1C2026; display: flex; align-items: center; font-size: 22px; font-weight: 700; font-family: 'JetBrains Mono', monospace">9:14</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#F5A524","options":["#F5A524","#5B9DFF","#6EE79A","#FF4D5E"]},"moving":{"editor":"boolean","default":true},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#F5A524';
+    const news = (text, meta) => ({ chip: 'NEWS', chipBg: '#252A31', chipFg: '#A3ABB6', text, meta, metaColor: '#A3ABB6' });
+    const score = (chip, text, meta, live) => ({ chip, chipBg: 'rgba(245,165,36,.16)', chipFg: accent, text, meta, metaColor: live ? '#FF4D5E' : '#A3ABB6' });
+    const items = [
+      score('NCAAB', 'ISU 61  KU 68', '● 2ND 4:12', true),
+      news('City council approves new downtown transit plan', 'LOCAL · 12M'),
+      score('NHL', 'CHI 1  STL 2', '● 3RD 11:40', true),
+      news('Storm system expected to bring heavy rain tonight', 'WEATHER · 25M'),
+      score('NBA', 'OKC 99  DEN 102', 'FINAL', false),
+      news('Tech stocks close higher after a strong earnings week', 'BUSINESS · 2H')
+    ];
+    return {
+      accent,
+      crawlClass: (this.props.moving ?? true) ? 'crawl' : 'still',
+      items: items.concat(items)
+    };
+  }
+}
+</script>
+</body>
+</html>

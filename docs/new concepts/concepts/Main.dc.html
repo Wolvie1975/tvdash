@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ticker A — Broadcast two-tier over Plex</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#F5A524}a:hover{color:#FFC163}
+@keyframes crawl{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.crawl{animation:crawl 70s linear infinite}
+.still{animation:none}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; background: #000; display: flex; flex-direction: column; font-family: Inter, system-ui, sans-serif; color: #F2F4F7; overflow: hidden">
+
+  <div style="height: 952px; background: #15181D; position: relative; display: flex; align-items: center; justify-content: center">
+    <div style="text-align: center; color: #6B7380">
+      <div style="font-size: 22px; font-weight: 800; letter-spacing: 4px">PLEX · MPV</div>
+      <div style="font-size: 44px; font-weight: 800; margin-top: 12px; color: #8A929D">Picture shrunk to 1920 × 952</div>
+      <div style="font-size: 22px; margin-top: 10px; font-family: 'JetBrains Mono', monospace">video-margin-ratio-bottom</div>
+    </div>
+    <div style="position: absolute; bottom: 44px; left: 0; right: 0; text-align: center">
+      <span style="font-size: 40px; font-weight: 600; background: rgba(0,0,0,.62); padding: 6px 20px; border-radius: 6px">Subtitles stay above the ticker</span>
+    </div>
+  </div>
+
+  <div style="height: 128px; background: #0B0D10; border-top: 3px solid {{accent}}; box-sizing: border-box; display: flex; flex-direction: column">
+
+    <div style="height: 53px; background: #14171C; display: flex; align-items: stretch">
+      <div style="width: 200px; background: {{accent}}; color: #1A1200; font-size: 20px; font-weight: 900; letter-spacing: 3px; display: flex; align-items: center; justify-content: center">SCORES</div>
+      <div style="flex: 1; display: flex; align-items: center; gap: 44px; padding: 0 32px; min-width: 0; overflow: hidden">
+        <sc-for list="{{games}}" as="g" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 12px; white-space: nowrap">
+            <span style="font-size: 16px; font-weight: 800; letter-spacing: 2px; color: #A3ABB6">{{g.league}}</span>
+            <span style="font-size: 24px; font-weight: 800">{{g.away}}</span>
+            <span style="font-size: 24px; font-weight: 700; font-family: 'JetBrains Mono', monospace">{{g.as}}</span>
+            <span style="font-size: 24px; font-weight: 800">{{g.home}}</span>
+            <span style="font-size: 24px; font-weight: 700; font-family: 'JetBrains Mono', monospace">{{g.hs}}</span>
+            <sc-if value="{{g.live}}" hint-placeholder-val="{{true}}">
+              <span style="width: 10px; height: 10px; border-radius: 5px; background: #FF4D5E"></span>
+            </sc-if>
+            <span style="font-size: 18px; font-weight: 800; color: {{g.statusColor}}">{{g.status}}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="width: 180px; background: #1C2026; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; font-family: 'JetBrains Mono', monospace">9:14 AM</div>
+    </div>
+
+    <div style="height: 72px; display: flex; align-items: stretch">
+      <div style="width: 200px; background: #252A31; color: {{accent}}; font-size: 20px; font-weight: 900; letter-spacing: 3px; display: flex; align-items: center; justify-content: center">NEWS</div>
+      <div style="flex: 1; overflow: hidden; display: flex; align-items: center; min-width: 0">
+        <div class="{{crawlClass}}" style="display: flex; align-items: center; white-space: nowrap; padding-left: 32px">
+          <sc-for list="{{news}}" as="n" hint-placeholder-count="8">
+            <div style="display: flex; align-items: center; gap: 16px; padding-right: 40px">
+              <span style="font-size: 30px; font-weight: 600">{{n.title}}</span>
+              <span style="font-size: 18px; font-weight: 800; letter-spacing: 2px; color: #A3ABB6">{{n.source}} · {{n.ago}}</span>
+              <span style="width: 10px; height: 10px; background: {{accent}}; transform: rotate(45deg); margin-left: 24px"></span>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#F5A524","options":["#F5A524","#5B9DFF","#6EE79A","#FF4D5E"]},"moving":{"editor":"boolean","default":true},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const news = [
+      { title: 'City council approves new downtown transit plan', source: 'LOCAL', ago: '12M' },
+      { title: 'Storm system expected to bring heavy rain to the region tonight', source: 'WEATHER', ago: '25M' },
+      { title: 'Conference releases its tournament schedule', source: 'SPORTS', ago: '1H' },
+      { title: 'Tech stocks close higher after a strong earnings week', source: 'BUSINESS', ago: '2H' }
+    ];
+    const games = [
+      { league: 'NCAAB', away: 'ISU', as: '61', home: 'KU', hs: '68', live: true, status: '2ND 4:12', statusColor: '#FF4D5E' },
+      { league: 'NHL', away: 'CHI', as: '1', home: 'STL', hs: '2', live: true, status: '3RD 11:40', statusColor: '#FF4D5E' },
+      { league: 'NBA', away: 'OKC', as: '99', home: 'DEN', hs: '102', live: false, status: 'FINAL', statusColor: '#A3ABB6' }
+    ];
+    return {
+      accent: this.props.accent ?? '#F5A524',
+      crawlClass: (this.props.moving ?? true) ? 'crawl' : 'still',
+      news: news.concat(news),
+      games
+    };
+  }
+}
+</script>
+</body>
+</html>

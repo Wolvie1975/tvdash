@@ -1,0 +1,166 @@
+// News and sports ticker over full-screen Plex video (Concept D: a rounded floating bar 12 px
+// above the bottom edge). Mounted in each shell's video block, after the video and before the HUD.
+//
+// The crawl runs in Slint (animation-tick), with no per-frame Rust. The bar keeps the loop it's
+// showing and picks up TickerState.items only when that loop has scrolled fully out, so new data
+// never makes the text jump.
+
+import "../../../../assets/fonts/JetBrainsMono-Bold.ttf";
+import { Icon } from "../icons.slint";
+import { Dash, SleepState, TickerItemUi, TickerState, TvUi, WeatherAlertState } from "../state.slint";
+
+component TickerItemView inherits HorizontalLayout {
+    in property <TickerItemUi> item;
+    spacing: 14px * TvUi.u;
+    alignment: start;
+
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            height: chip-text.preferred-height + 10px * TvUi.u;
+            width: chip-text.preferred-width + 24px * TvUi.u;
+            border-radius: 14px * TvUi.u;
+            background: root.item.chip-score ? #F5A52429 : #252A31;
+            chip-text := Text {
+                text: root.item.chip;
+                font-size: 15px * TvUi.u;
+                font-weight: 900;
+                letter-spacing: 2px * TvUi.u;
+                color: root.item.chip-score ? #F5A524 : #A3ABB6;
+            }
+        }
+    }
+
+    Text {
+        text: root.item.text;
+        font-size: 26px * TvUi.u;
+        font-weight: 600;
+        color: #F2F4F7;
+        vertical-alignment: center;
+    }
+
+    if root.item.meta != "": Text {
+        text: root.item.meta;
+        font-size: 16px * TvUi.u;
+        font-weight: 800;
+        letter-spacing: 1px * TvUi.u;
+        color: root.item.meta-live ? #FF4D5E : root.item.meta-warn ? #F5A524 : #A3ABB6;
+        vertical-alignment: center;
+    }
+}
+
+component TickerRow inherits HorizontalLayout {
+    in property <[TickerItemUi]> items;
+    spacing: 52px * TvUi.u;
+    padding-right: 52px * TvUi.u;
+    alignment: start;
+    for it in root.items: TickerItemView { item: it; }
+}
+
+export component TickerBar inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    // Anything that covers the bottom of the picture hides the bar until it closes.
+    property <bool> shown: TickerState.on && !TvUi.hud-open && !Dash.next-ep-open
+        && !(SleepState.phase == "warn" && !SleepState.held) && !WeatherAlertState.visible;
+
+    if root.shown: Rectangle {
+        x: 64px * TvUi.u;
+        y: parent.height - self.height - 12px * TvUi.u;
+        width: parent.width - 128px * TvUi.u;
+        height: 68px * TvUi.u;
+        border-radius: 34px * TvUi.u;
+        background: #0B0D10DB;
+        border-width: 1px;
+        border-color: #FFFFFF1F;
+        clip: true;
+
+        property <float> fade: 0;
+        opacity: self.fade;
+        animate opacity { duration: 200ms; }
+        init => { self.fade = 1; }
+
+        // Badge
+        Rectangle {
+            x: 10px * TvUi.u;
+            y: (parent.height - self.height) / 2;
+            width: 48px * TvUi.u;
+            height: 48px * TvUi.u;
+            border-radius: self.height / 2;
+            background: #F5A524;
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                name: "tv";
+                size: 26px * TvUi.u;
+                line: 2.2px * TvUi.u;
+                tint: #1A1200;
+            }
+        }
+
+        // Clock
+        clock := Rectangle {
+            x: parent.width - self.width - 10px * TvUi.u;
+            y: (parent.height - self.height) / 2;
+            height: 48px * TvUi.u;
+            width: clock-text.preferred-width + 36px * TvUi.u;
+            border-radius: 24px * TvUi.u;
+            background: #1C2026;
+            clock-text := Text {
+                text: TickerState.clock;
+                font-family: "JetBrains Mono";
+                font-size: 22px * TvUi.u;
+                font-weight: 700;
+                color: #F2F4F7;
+            }
+        }
+
+        // Crawl: two copies of the row, scrolling right to left.
+        crawl := Rectangle {
+            x: 78px * TvUi.u;
+            width: clock.x - self.x - 20px * TvUi.u;
+            height: parent.height;
+            clip: true;
+
+            // The loop on screen; replaced at the wrap.
+            property <[TickerItemUi]> showing;
+            property <duration> start;
+            // In pixels: one row (at least the crawl's width) and how far the crawl has moved.
+            property <float> row-px: max(row-a.preferred-width, self.width) / 1px;
+            property <float> travelled-px: (animation-tick() - self.start) / 1s * TickerState.speed * TvUi.u;
+            property <int> lap: self.row-px > 0 ? floor(self.travelled-px / self.row-px) : 0;
+
+            init => {
+                self.showing = TickerState.items;
+                self.start = animation-tick();
+            }
+
+            changed lap => {
+                if self.lap > 0 {
+                    // The loop scrolled out: start the latest one at x = 0, where the old one ended.
+                    self.showing = TickerState.items;
+                    self.start = animation-tick();
+                    TickerState.wrapped();
+                }
+            }
+
+            row-a := TickerRow {
+                x: -mod(crawl.travelled-px, crawl.row-px) * 1px;
+                y: 0;
+                height: parent.height;
+                width: self.preferred-width;
+                items: crawl.showing;
+            }
+
+            TickerRow {
+                x: row-a.x + crawl.row-px * 1px;
+                y: 0;
+                height: parent.height;
+                width: self.preferred-width;
+                items: crawl.showing;
+            }
+        }
+    }
+}

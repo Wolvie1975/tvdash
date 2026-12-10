@@ -85,6 +85,15 @@ pub enum Internal {
         movie_key: String,
         link: Option<tvdash_core::events::CollectionLink>,
     },
+    TickerScores {
+        generation: u64,
+        result: Result<Vec<tvdash_events::ticker::ScoreRow>, String>,
+    },
+    TickerHeadlines {
+        generation: u64,
+        result: Result<tvdash_events::ticker::Sections, String>,
+    },
+    TickerPreview(Result<tvdash_events::ticker::Preview, String>),
 }
 
 /// What plays a Plex item: mpv in its own window, or libmpv drawing
@@ -182,6 +191,14 @@ impl Player {
     fn in_window(&self) -> bool {
         matches!(self, Self::InWindow(_))
     }
+
+    /// Raise subtitles to clear the ticker. Only video in the window has a ticker over it.
+    fn set_sub_margin_y(&self, margin: i64) -> Result<(), String> {
+        match self {
+            Self::Window(_) => Ok(()),
+            Self::InWindow(e) => e.set_sub_margin_y(margin).map_err(|e| e.to_string()),
+        }
+    }
 }
 
 struct Playback {
@@ -199,6 +216,8 @@ struct Playback {
     credits_prompted: bool,
     credits_dismissed: bool,
     playing_extra: bool,
+    /// mpv `sub-margin-y` as last set (22 = mpv's default; raised while the ticker shows).
+    sub_margin: i64,
 }
 
 pub struct Controller {
@@ -241,11 +260,13 @@ pub struct Controller {
     sleep: crate::sleep::Sleep,
     sleep_tx: Option<tokio::sync::watch::Sender<crate::home_cmd::SleepHttpState>>,
     quick_tx: Option<tokio::sync::watch::Sender<crate::home_cmd::QuickHttpState>>,
+    ticker: crate::ticker::Ticker,
+    ticker_tx: Option<tokio::sync::watch::Sender<crate::ticker::TickerFeed>>,
+    preview_tx: Option<tokio::sync::watch::Sender<crate::ticker::TickerPreview>>,
     sleep_episode_finished: bool,
     sleep_finished_key: Option<String>,
     sleep_held: bool,
     sleep_last_key: String,
-    sports_tx: Option<UnboundedSender<crate::sports_watch::WatcherMsg>>,
 }
 
 enum Step {
@@ -309,11 +330,13 @@ impl Controller {
             sleep: crate::sleep::Sleep::default(),
             sleep_tx: None,
             quick_tx: None,
+            ticker: crate::ticker::Ticker::default(),
+            ticker_tx: None,
+            preview_tx: None,
             sleep_episode_finished: false,
             sleep_finished_key: None,
             sleep_held: false,
             sleep_last_key: String::new(),
-            sports_tx: None,
         };
         c.watch.set_internal(c.internal.clone());
         (c, internal_rx)
@@ -322,6 +345,16 @@ impl Controller {
     pub fn set_sleep_tx(&mut self, tx: tokio::sync::watch::Sender<crate::home_cmd::SleepHttpState>) {
         self.sleep_tx = Some(tx);
         self.emit_sleep();
+    }
+
+    pub fn set_ticker_tx(
+        &mut self,
+        tx: tokio::sync::watch::Sender<crate::ticker::TickerFeed>,
+        preview_tx: tokio::sync::watch::Sender<crate::ticker::TickerPreview>,
+    ) {
+        self.ticker_tx = Some(tx);
+        self.preview_tx = Some(preview_tx);
+        self.publish_ticker();
     }
 
     pub fn set_quick_tx(&mut self, tx: tokio::sync::watch::Sender<crate::home_cmd::QuickHttpState>) {
@@ -487,13 +520,44 @@ impl Controller {
                         self.emit(AppEvent::MovieCollection { movie_key, link });
                     }
                 }
+                Step::Internal(Internal::TickerScores { generation, result }) => {
+                    let health = result.as_ref().map(|rows| format!("ticker: {} games", rows.len())).map_err(Clone::clone);
+                    let lead = self.config.ticker.lead_leagues.clone();
+                    if self.ticker.on_scores(generation, result, &lead, std::time::Instant::now()) {
+                        self.ticker_fetched(health);
+                    }
+                }
+                Step::Internal(Internal::TickerPreview(result)) => {
+                    let preview = match result {
+                        Ok(p) => crate::ticker::TickerPreview::from_fetch(p, chrono::Utc::now().naive_utc()),
+                        Err(e) => {
+                            warn!(error = %e, "ticker settings fetch failed");
+                            crate::ticker::TickerPreview { error: Some(e), ..Default::default() }
+                        }
+                    };
+                    if let Some(tx) = &self.preview_tx {
+                        tx.send_replace(preview);
+                    }
+                }
+                Step::Internal(Internal::TickerHeadlines { generation, result }) => {
+                    let health = result
+                        .as_ref()
+                        .map(|s| format!("ticker: {} headlines", s.iter().map(|(_, l)| l.len()).sum::<usize>()))
+                        .map_err(Clone::clone);
+                    if self.ticker.on_headlines(generation, result, chrono::Utc::now().naive_utc()) {
+                        self.ticker_fetched(health);
+                    }
+                }
                 Step::Internal(Internal::Refresh) | Step::Refresh => {
                     self.refresh();
                     self.watch.refresh_library(self.sources(), false);
                 }
                 Step::Sessions => self.poll_sessions(),
                 Step::Progress => self.report_tick(),
-                Step::SleepTick => self.on_sleep_tick().await,
+                Step::SleepTick => {
+                    self.on_sleep_tick().await;
+                    self.ticker_poll();
+                }
                 Step::Shutdown => break,
             }
         }
@@ -515,11 +579,6 @@ impl Controller {
         self.watch.init(&self.config.streaming).await;
         self.init_tautulli().await;
         self.init_events().await;
-        self.sports_tx = Some(crate::sports_watch::spawn(
-            self.config.events.clone(),
-            self.config.sports.alerts.clone(),
-            self.events.clone(),
-        ));
         self.watch.refresh_library(self.sources(), true);
         if !self.config.jellyfin.server_url.is_empty() {
             self.emit(AppEvent::Server(SourceKind::Jellyfin, Some(self.config.jellyfin.server_url.clone())));
@@ -615,6 +674,7 @@ impl Controller {
                         credits_prompted: false,
                         credits_dismissed: false,
                         playing_extra: false,
+                        sub_margin: crate::ticker::SUB_MARGIN,
                     });
                     info!(socket = %sock, "reconnected to running mpv");
                 }
@@ -639,6 +699,7 @@ impl Controller {
         }
 
         self.save_runtime_state();
+        self.ticker_sync();
     }
 
     fn save_state(&self) {
@@ -1081,6 +1142,23 @@ impl Controller {
                 let ends = crate::sleep::format_ends_at(now + ext * 60, use_24h);
                 self.toast(format!("Sleep extended · ends {ends}"));
             }
+            Command::TickerSetHidden(hidden) => {
+                let hidden = self.ticker.set_hidden(hidden);
+                info!(hidden, "ticker hidden for this video");
+                self.publish_ticker();
+            }
+            Command::TickerLoopDone => {
+                self.ticker.loop_done();
+                self.publish_ticker();
+            }
+            Command::SetTicker(cfg) => {
+                self.update_config(|c| c.ticker = cfg);
+                // Fetch again now: the sections, the age or Live scores may have changed.
+                self.ticker.refresh_all(std::time::Instant::now());
+                self.ticker_sync();
+                self.ticker_preview();
+            }
+            Command::TickerPreview => self.ticker_preview(),
             Command::SleepNow => {
                 self.sleep_now().await;
             }
@@ -1141,58 +1219,8 @@ impl Controller {
                     }
                 }
             }
-            Command::SportsAlertTest(kind) => {
-                if let Some(tx) = &self.sports_tx {
-                    let _ = tx.send(crate::sports_watch::WatcherMsg::EnqueueTest(kind));
-                }
-            }
-            Command::SportsAlertShown(key) => {
-                if let Some(tx) = &self.sports_tx {
-                    let _ = tx.send(crate::sports_watch::WatcherMsg::AlertShown(key));
-                }
-            }
-            Command::SportsAlertPrimary { kind, source_url } => {
-                if kind == "soon" {
-                    if let Some(idx) = self
-                        .config
-                        .streaming
-                        .iter()
-                        .position(|s| s.name.to_ascii_lowercase().contains("youtube tv"))
-                    {
-                        self.open_site(idx).await;
-                    } else {
-                        self.toast("YouTube TV isn't configured in Sites");
-                    }
-                } else if kind == "final"
-                    && let Some(url) = source_url
-                {
-                    self.clear_tv().await;
-                    self.launch_browser("ESPN Recap", &url).await;
-                }
-            }
-            Command::SetSportsAlertsConfig(cfg) => {
-                self.update_config(|c| c.sports.alerts = cfg.clone());
-                if let Some(tx) = &self.sports_tx {
-                    let _ = tx.send(crate::sports_watch::WatcherMsg::UpdateAlertsConfig(cfg));
-                }
-            }
             Command::SetSportsTabVisible(on) => {
                 self.update_config(|c| c.sports.show_tab = on);
-            }
-            Command::ToggleStarGame(event_id) => {
-                if let Some(tx) = &self.sports_tx {
-                    let _ = tx.send(crate::sports_watch::WatcherMsg::ToggleStar(event_id));
-                }
-            }
-            Command::UnstarGame(event_id) => {
-                if let Some(tx) = &self.sports_tx {
-                    let _ = tx.send(crate::sports_watch::WatcherMsg::Unstar(event_id));
-                }
-            }
-            Command::RefreshSportsFollows => {
-                if let Some(tx) = &self.sports_tx {
-                    let _ = tx.send(crate::sports_watch::WatcherMsg::RefreshFollows);
-                }
             }
             Command::SetStartupIntro(on) => {
                 self.update_config(|c| c.startup.intro = if on { "on".into() } else { "off".into() });
@@ -1319,11 +1347,6 @@ impl Controller {
         }
         self.init_tautulli().await;
         self.init_events().await;
-        self.sports_tx = Some(crate::sports_watch::spawn(
-            self.config.events.clone(),
-            self.config.sports.alerts.clone(),
-            self.events.clone(),
-        ));
         self.toast(if self.tautulli.is_some() { "Tautulli saved" } else { "Tautulli URL saved (API key needed)" });
     }
 
@@ -2747,6 +2770,7 @@ impl Controller {
             credits_prompted: false,
             credits_dismissed: false,
             playing_extra: is_extra,
+            sub_margin: crate::ticker::SUB_MARGIN,
         });
         if is_plex_ep && let Some(plex) = self.plex.clone() {
             let internal = self.internal.clone();
@@ -3006,6 +3030,142 @@ impl Controller {
         } else if !active && let Some(inh) = self.inhibit.take() {
             inh.release().await;
         }
+        self.ticker_sync();
+    }
+
+    /// What's on the TV, for the ticker.
+    fn ticker_playing(&self) -> crate::ticker::Playing {
+        use crate::ticker::Playing;
+        if let Some(p) = &self.playback {
+            let item = &p.status.item;
+            let series = (item.kind == tvdash_core::models::MediaKind::Episode).then(|| item.subtitle.clone()).flatten();
+            return Playing::Plex { series, in_window: p.player.in_window() };
+        }
+        match &self.browser {
+            Some(b) => match self.config.streaming.iter().find(|s| s.name.eq_ignore_ascii_case(&b.site)) {
+                Some(site) => Playing::Site(site.name.clone()),
+                None => Playing::Other,
+            },
+            None => Playing::Nothing,
+        }
+    }
+
+    /// Playback, the browser or `[ticker]` changed: start or stop polling, reset "hidden".
+    fn ticker_sync(&mut self) {
+        let playing = self.ticker_playing();
+        let covered = crate::ticker::covers(&self.config.ticker, &playing);
+        let was = self.ticker.is_active();
+        self.ticker.update(playing, covered, std::time::Instant::now());
+        if was != covered {
+            info!(on = covered, "ticker polling");
+        }
+        self.ticker_poll();
+        self.publish_ticker();
+    }
+
+    /// Start the fetches that are due (called every second while running).
+    fn ticker_poll(&mut self) {
+        let due = self.ticker.due(std::time::Instant::now());
+        if !due.scores && !due.headlines {
+            return;
+        }
+        let cfg = self.config.events.clone();
+        let ticker = self.config.ticker.clone();
+        let internal = self.internal.clone();
+        let generation = due.generation;
+        tokio::spawn(async move {
+            let pw = tokio::task::spawn_blocking(|| secrets::get(SecretKey::EventsSqlPassword))
+                .await
+                .ok()
+                .and_then(|r| r.ok())
+                .flatten()
+                .unwrap_or_default();
+            if due.scores {
+                let result = if ticker.scores {
+                    tvdash_events::ticker::fetch_scores(&cfg, &pw).await.map_err(|e| e.to_string())
+                } else {
+                    Ok(Vec::new())
+                };
+                let _ = internal.send(Internal::TickerScores { generation, result });
+            }
+            if due.headlines {
+                let result = if ticker.sections.is_empty() {
+                    Ok(Vec::new())
+                } else {
+                    tvdash_events::ticker::fetch_headlines(
+                        &cfg,
+                        &pw,
+                        ticker.max_age(),
+                        &ticker.sections,
+                        &ticker.topics_profile,
+                    )
+                    .await
+                    .map_err(|e| e.to_string())
+                };
+                let _ = internal.send(Internal::TickerHeadlines { generation, result });
+            }
+        });
+    }
+
+    /// One fetch for Settings › Sports & ticker (counts, newest headlines, Your topics).
+    fn ticker_preview(&self) {
+        let cfg = self.config.events.clone();
+        let ticker = self.config.ticker.clone();
+        let internal = self.internal.clone();
+        tokio::spawn(async move {
+            let pw = tokio::task::spawn_blocking(|| secrets::get(SecretKey::EventsSqlPassword))
+                .await
+                .ok()
+                .and_then(|r| r.ok())
+                .flatten()
+                .unwrap_or_default();
+            let result = tvdash_events::ticker::fetch_preview(&cfg, &pw, ticker.max_age(), &ticker.topics_profile)
+                .await
+                .map_err(|e| e.to_string());
+            let _ = internal.send(Internal::TickerPreview(result));
+        });
+    }
+
+    /// A ticker fetch finished: log a new error once, report health, publish the new loop.
+    fn ticker_fetched(&mut self, health: Result<String, String>) {
+        match &health {
+            Err(e) if self.ticker.logged_error.as_deref() != Some(e.as_str()) => {
+                warn!(error = %e, "ticker fetch failed; keeping the last loop");
+                self.ticker.logged_error = Some(e.clone());
+            }
+            Ok(_) if self.ticker.logged_error.take().is_some() => info!("ticker fetch working again"),
+            _ => {}
+        }
+        self.health(Service::Events, health);
+        self.publish_ticker();
+    }
+
+    fn publish_ticker(&mut self) {
+        let feed = self.ticker.feed(&self.config.ticker);
+        // Subtitles clear the bar while it shows over Plex.
+        let margin = if feed.visible() && feed.over == "plex" {
+            crate::ticker::SUB_MARGIN_RAISED
+        } else {
+            crate::ticker::SUB_MARGIN
+        };
+        if let Some(p) = self.playback.as_mut()
+            && p.sub_margin != margin
+        {
+            match p.player.set_sub_margin_y(margin) {
+                Ok(()) => p.sub_margin = margin,
+                Err(e) => warn!(error = %e, "couldn't move subtitles for the ticker"),
+            }
+        }
+        if let Some(tx) = &self.ticker_tx {
+            tx.send_if_modified(|cur| {
+                if *cur == feed {
+                    false
+                } else {
+                    *cur = feed;
+                    true
+                }
+            });
+        }
     }
 
     async fn after_playback(&mut self) {
@@ -3099,11 +3259,6 @@ impl Controller {
         let now = crate::sleep::now_unix();
         let warn = self.config.sleep.warn_secs();
         let held = self.is_sleep_held();
-        if held != self.sleep_held
-            && let Some(tx) = &self.sports_tx
-        {
-            let _ = tx.send(crate::sports_watch::WatcherMsg::SetHeld(held));
-        }
         self.sleep_held = held;
         if held {
             if self.sleep.hold(now, warn) {

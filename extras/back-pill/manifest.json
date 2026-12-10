@@ -1,8 +1,11 @@
 {
   "manifest_version": 3,
   "name": "tvdash — Back to tvdash",
-  "version": "1.1",
+  "version": "1.3",
   "background": { "service_worker": "worker.js" },
   "host_permissions": ["http://127.0.0.1:47800/*"],
-  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["pill.js"], "run_at": "document_idle" }]
+  "content_scripts": [
+    { "matches": ["<all_urls>"], "js": ["guard.js"], "run_at": "document_start", "world": "MAIN" },
+    { "matches": ["<all_urls>"], "js": ["pill.js"], "run_at": "document_idle" }
+  ]
 }

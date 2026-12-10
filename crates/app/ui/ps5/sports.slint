@@ -241,21 +241,6 @@ export component PsSports inherits Rectangle {
                                     vertical-alignment: center;
                                     overflow: elide;
                                 }
-                                if card.following: Rectangle {
-                                    width: flw.preferred-width + 20px * TvUi.u;
-                                    height: 30px * TvUi.u;
-                                    border-radius: 15px * TvUi.u;
-                                    background: PsTheme.glass;
-                                    flw := Text {
-                                        text: "★ Following";
-                                        font-family: PsTheme.font;
-                                        font-size: 14px * TvUi.u;
-                                        font-weight: 600;
-                                        color: PsTheme.text;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
-                                    }
-                                }
                                 if card.game-url != "": Rectangle {
                                     width: gbtn.preferred-width + 24px * TvUi.u;
                                     height: 36px * TvUi.u;

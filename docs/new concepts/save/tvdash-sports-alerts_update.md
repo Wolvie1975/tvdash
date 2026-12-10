@@ -1,3 +1,5 @@
+> **Superseded (1.12.0):** sports alerts, follows and stars were removed and replaced by the ticker. See `docs/new concepts/ticker-build-spec.md`.
+
 # tvdash — Sports Alerts Build Spec (2026-11-21)
 
 Toasts for the games you follow: a **Starting soon** card before a game starts and a **Final** card when it ends, shown over tvdash, over Plex video and over Brave. Uses **Concept 2 · Action card** from the design canvas.

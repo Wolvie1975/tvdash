@@ -1,4 +1,4 @@
-import { SportsAlertsSettings, TvUi } from "../state.slint";
+import { SportsSettings, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { FloatTheme } from "theme.slint";
 
@@ -225,7 +225,7 @@ export component FloatIntroLayer inherits Rectangle {
             height: 54px * TvUi.u;
             spacing: root.gap;
 
-            for tab[i] in SportsAlertsSettings.tab-visible ? [
+            for tab[i] in SportsSettings.tab-visible ? [
                 { idx: 0, label: "Home" },
                 { idx: 1, label: "Apps" },
                 { idx: 7, label: "Information" },

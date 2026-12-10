@@ -1,3 +1,5 @@
+> **Superseded (1.12.0):** sports alerts, follows and stars were removed and replaced by the ticker. See `docs/new concepts/ticker-build-spec.md`.
+
 # Review: `tvdash` — Sports Alerts Build Spec (2026-11-21)
 
 Review of **Section 0 (F1–F11)** and its downstream impact on the spec, verified against the live `WebScraper` SQL Server database, `My-Newsfeed`, and `Rss-Rust-Scrape` (`scoreboard.rs`).

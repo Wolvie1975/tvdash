@@ -11,25 +11,35 @@
       kbd { border: 2px solid currentColor; border-radius: 10px; padding: 4px 12px; font: 700 18px inherit; }
     </style>
     <button aria-label="Back to tvdash">← Back to tvdash <kbd>F12</kbd></button>
-    <button class="sw-btn" aria-label="Quick switch" hidden>Switch <kbd>F9</kbd></button>`;
+    <button class="sw-btn" aria-label="Quick switch" hidden>Switch <kbd>F9</kbd></button>
+    <button class="tk-btn" aria-label="Ticker" hidden><span class="tk-l">Ticker on</span> <kbd>F8</kbd></button>`;
   document.documentElement.appendChild(host);
   const btn = root.querySelector('button');
   const swBtn = root.querySelector('.sw-btn');
+  const tkBtn = root.querySelector('.tk-btn');
   let t;
+  // The pill is showing (mouse moved): the site's own controls are too, so the ticker steps aside
+  // until 3 s after the pill hides.
+  let pillBusy = false, pillT;
   const show = () => {
     btn.style.opacity = '1';
     btn.style.pointerEvents = 'auto';
-    if (!swBtn.hidden) {
-      swBtn.style.opacity = '1';
-      swBtn.style.pointerEvents = 'auto';
+    for (const b of [swBtn, tkBtn]) {
+      if (!b.hidden) {
+        b.style.opacity = '1';
+        b.style.pointerEvents = 'auto';
+      }
     }
     clearTimeout(t);
     t = setTimeout(() => {
-      btn.style.opacity = '0';
-      btn.style.pointerEvents = 'none';
-      swBtn.style.opacity = '0';
-      swBtn.style.pointerEvents = 'none';
+      for (const b of [btn, swBtn, tkBtn]) {
+        b.style.opacity = '0';
+        b.style.pointerEvents = 'none';
+      }
     }, 3000);
+    pillBusy = true;
+    clearTimeout(pillT);
+    pillT = setTimeout(() => { pillBusy = false; }, 6000);
   };
   addEventListener('mousemove', show, { passive: true });
   btn.addEventListener('click', () => chrome.runtime.sendMessage('home'));
@@ -84,22 +94,7 @@
   setInterval(poll, 5000);
   poll();
 
-  // Sports alert card (Concept 2 · Action card)
-  const acard = document.createElement('div');
-  acard.className = 'salert';
-  acard.hidden = true;
-  acard.innerHTML = `
-    <div class="top"><span class="k"></span><span class="why"></span></div>
-    <div class="team away"><span class="bdg"></span><span class="nm"></span><span class="rt"></span></div>
-    <div class="team home"><span class="bdg"></span><span class="nm"></span><span class="rt"></span></div>
-    <div class="meta"></div>
-    <div class="div"></div>
-    <div class="row">
-      <button data-a="primary" class="pri"></button>
-      <button data-a="dismiss" class="sec">Dismiss</button>
-      <span class="rem"></span>
-    </div>`;
-  root.appendChild(acard);
+  // Shared action-card styles (the weather card below uses them)
   root.querySelector('style').textContent += `
     .salert[hidden] { display: none; }
     .salert { position: fixed; right: 96px; bottom: 120px; z-index: 2147483647; width: 560px; box-sizing: border-box;
@@ -107,17 +102,7 @@
       color: #E8EAED; font: 700 18px system-ui, sans-serif; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
     .salert .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
     .salert .k { color: #F5A524; font-size: 16px; font-weight: 900; letter-spacing: 2px; text-transform: uppercase; }
-    .salert .k.fin { color: #A3ABB6; }
     .salert .why { padding: 4px 10px; border-radius: 9px; background: rgba(245,165,36,.16); color: #F5A524; font-size: 15px; font-weight: 900; }
-    .salert .team { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
-    .salert .bdg { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-      color: #FFF; font-size: 15px; font-weight: 900; flex: 0 0 44px; }
-    .salert .nm { font-size: 24px; font-weight: 800; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .salert .rt { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .salert.fin .rt { font-size: 30px; }
-    .salert .team.win .nm, .salert .team.win .rt { font-weight: 900; color: #E8EAED; }
-    .salert .team.lose .nm, .salert .team.lose .rt { font-weight: 700; color: #A3ABB6; }
-    .salert .meta { color: #A3ABB6; font-size: 17px; font-weight: 700; margin: 2px 0 10px; }
     .salert .div { height: 1px; background: #2A303A; margin-bottom: 14px; }
     .salert .row { display: flex; align-items: center; gap: 12px; }
     .salert button { position: static; height: 56px; padding: 0 22px; border-radius: 28px; border: 0;
@@ -126,74 +111,6 @@
     .salert button[hidden] { display: none; }
     .salert button:focus { outline: 4px solid #F5A524; outline-offset: 4px; }
     .salert .rem { margin-left: auto; color: #A3ABB6; font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; }`;
-
-  let aKey = null, aRem = 0, aTick = null;
-  const remEl = acard.querySelector('.rem');
-  const drawRem = () => { remEl.textContent = `Closes in ${Math.max(0, aRem)} s`; };
-  const hideAlert = () => {
-    acard.hidden = true;
-    aKey = null;
-    clearInterval(aTick);
-    aTick = null;
-  };
-  const renderSide = (el, side, isFinal) => {
-    el.querySelector('.bdg').textContent = side.init || '';
-    el.querySelector('.bdg').style.background = side.color || '#252A31';
-    el.querySelector('.nm').textContent = side.name || '';
-    el.querySelector('.rt').textContent = side.right || '';
-    el.classList.toggle('win', isFinal && !!side.winner);
-    el.classList.toggle('lose', isFinal && !side.winner && side.right !== '');
-  };
-  const pollAlert = () => chrome.runtime.sendMessage({ t: 'alert?' }, (a) => {
-    if (!a || !card.hidden || !wcard.hidden || !wtake.hidden) { hideAlert(); return; }
-    const isNew = aKey !== a.key;
-    aKey = a.key;
-    aRem = a.closes_in ?? 12;
-    const isFinal = a.kind === 'final';
-    acard.classList.toggle('fin', isFinal);
-    const kEl = acard.querySelector('.k');
-    kEl.textContent = a.kicker || '';
-    kEl.classList.toggle('fin', isFinal);
-    acard.querySelector('.why').textContent = a.why || '';
-    renderSide(acard.querySelector('.team.away'), a.away || {}, isFinal);
-    renderSide(acard.querySelector('.team.home'), a.home || {}, isFinal);
-    acard.querySelector('.meta').textContent = a.meta || '';
-    acard.querySelector('.meta').hidden = !a.meta;
-    acard.querySelector('.div').hidden = !a.meta;
-    const priBtn = acard.querySelector('button.pri');
-    const disBtn = acard.querySelector('button.sec');
-    if (a.primary) {
-      priBtn.hidden = false;
-      priBtn.textContent = a.primary;
-    } else {
-      priBtn.hidden = true;
-    }
-    drawRem();
-    if (isNew) {
-      acard.hidden = false;
-      (a.primary ? priBtn : disBtn).focus();
-    }
-    if (!aTick) {
-      aTick = setInterval(() => {
-        if (aRem > 0) { aRem--; drawRem(); }
-        else { hideAlert(); }
-      }, 1000);
-    }
-  });
-  acard.addEventListener('click', (e) => {
-    const act = e.target.closest('button')?.dataset.a;
-    if (!act || !aKey) return;
-    chrome.runtime.sendMessage({ t: 'alert', key: aKey, action: act });
-    hideAlert();
-  });
-  acard.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && aKey) {
-      chrome.runtime.sendMessage({ t: 'alert', key: aKey, action: 'dismiss' });
-      hideAlert();
-    }
-  });
-  setInterval(pollAlert, 3000);
-  pollAlert();
 
   // Quick switch overlay
   const qs = document.createElement('div');
@@ -318,7 +235,7 @@
   };
 
   const openQuick = () => {
-    if (!card.hidden || !acard.hidden) return;
+    if (!card.hidden) return;
     chrome.runtime.sendMessage({ t: 'quick?' }, (st) => {
       if (st) renderQuick(st);
       if (!qTiles.length) return;
@@ -341,7 +258,7 @@
   window.addEventListener('keydown', (e) => {
     const keyName = qState?.key || 'F9';
     if (qs.hidden) {
-      if (e.key === keyName && card.hidden && acard.hidden && qTiles.length > 0) {
+      if (e.key === keyName && card.hidden && qTiles.length > 0) {
         e.preventDefault();
         e.stopImmediatePropagation();
         openQuick();
@@ -461,7 +378,6 @@
   const pollWeather = () => chrome.runtime.sendMessage({ t: 'weather?' }, (w) => {
     if (!w || w.level === 'none') { hideWeather(); return; }
     if (w.level === 'takeover') {
-      hideAlert();
       wcard.hidden = true;
       const isNew = wLevel !== 'takeover' || wId !== w.id;
       wId = w.id;
@@ -479,7 +395,6 @@
       return;
     }
     if (w.level === 'card') {
-      hideAlert();
       wtake.hidden = true;
       const isNew = wLevel !== 'card' || wId !== w.id;
       wId = w.id;
@@ -526,4 +441,229 @@
   }, true);
   setInterval(pollWeather, 3000);
   pollWeather();
+
+  // News and sports ticker over streaming apps (Concept D, same look as over Plex)
+  const tk = document.createElement('div');
+  tk.className = 'tk';
+  tk.hidden = true;
+  tk.innerHTML = `
+    <div class="tk-badge"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#1A1200"
+      stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 4h15a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z M8 21h8 M12 17v4"/></svg></div>
+    <div class="tk-crawl"><div class="tk-track"></div></div>
+    <div class="tk-clock"></div>`;
+  root.appendChild(tk);
+  root.querySelector('style').textContent += `
+    button.tk-btn { right: 640px; }
+    button.tk-btn[hidden] { display: none; }
+    button.tk-btn.off { color: #A3ABB6; }
+    .tk[hidden] { display: none; }
+    .tk { position: fixed; left: 64px; right: 64px; bottom: 12px; height: 68px; z-index: 2147483646; box-sizing: border-box;
+      display: flex; align-items: center; gap: 20px; padding: 0 10px; border-radius: 34px; overflow: hidden;
+      background: rgba(11,13,16,.86); border: 1px solid rgba(255,255,255,.12); pointer-events: none;
+      font-family: Inter, system-ui, sans-serif; opacity: 0; transition: opacity .2s; }
+    .tk.on { opacity: 1; }
+    .tk.paused .tk-track { animation-play-state: paused; }
+    .tk-badge { flex: 0 0 48px; height: 48px; border-radius: 24px; background: #F5A524;
+      display: flex; align-items: center; justify-content: center; }
+    .tk-crawl { flex: 1; min-width: 0; height: 100%; overflow: hidden; position: relative; }
+    .tk-track { position: absolute; top: 0; left: 0; height: 100%; display: flex; width: max-content; will-change: transform; }
+    .tk-row { display: flex; align-items: center; gap: 52px; padding-right: 52px; height: 100%; box-sizing: border-box; flex: 0 0 auto; }
+    .tk-item { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+    .tk-chip { font-size: 15px; font-weight: 900; letter-spacing: 2px; padding: 5px 12px; border-radius: 14px;
+      background: #252A31; color: #A3ABB6; }
+    .tk-chip.score { background: rgba(245,165,36,.16); color: #F5A524; }
+    .tk-text { font-size: 26px; font-weight: 600; color: #F2F4F7; }
+    .tk-meta { font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #A3ABB6; }
+    .tk-meta.live { color: #FF4D5E; }
+    .tk-meta.warn { color: #F5A524; }
+    .tk-clock { flex: 0 0 auto; height: 48px; padding: 0 18px; border-radius: 24px; background: #1C2026; color: #F2F4F7;
+      display: flex; align-items: center; font: 700 22px 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+    @keyframes tk-crawl { from { transform: translateX(0); } to { transform: translateX(var(--tk-shift)); } }`;
+
+  const tkTrack = tk.querySelector('.tk-track');
+  const tkCrawl = tk.querySelector('.tk-crawl');
+  const tkClock = tk.querySelector('.tk-clock');
+  let tkState = null, tkRev = null, tkPending = null;
+
+  const tkItem = (it) => {
+    const d = document.createElement('div');
+    d.className = 'tk-item';
+    const chip = document.createElement('span');
+    chip.className = it.score ? 'tk-chip score' : 'tk-chip';
+    chip.textContent = it.chip || '';
+    const text = document.createElement('span');
+    text.className = 'tk-text';
+    text.textContent = it.text || '';
+    d.append(chip, text);
+    if (it.meta) {
+      const meta = document.createElement('span');
+      meta.className = 'tk-meta' + (it.live ? ' live' : it.warn ? ' warn' : '');
+      meta.textContent = it.meta;
+      d.appendChild(meta);
+    }
+    return d;
+  };
+
+  // Two copies of the row; the animation moves one row's width, then starts over (a seamless loop).
+  const tkStart = (items) => {
+    tkTrack.style.animation = 'none';
+    tkTrack.replaceChildren();
+    const row = document.createElement('div');
+    row.className = 'tk-row';
+    items.forEach((it) => row.appendChild(tkItem(it)));
+    tkTrack.appendChild(row);
+    const w = Math.max(row.scrollWidth, tkCrawl.clientWidth);
+    row.style.width = `${w}px`;
+    tkTrack.appendChild(row.cloneNode(true));
+    tkTrack.style.setProperty('--tk-shift', `-${w}px`);
+    void tkTrack.offsetWidth; // restart the animation from 0
+    const speed = Math.max(20, tkState?.speed || 120);
+    tkTrack.style.animation = `tk-crawl ${(w / speed).toFixed(2)}s linear infinite`;
+  };
+
+  // A loop scrolled out: tell tvdash (score rotation), and start the newest loop if there is one.
+  tkTrack.addEventListener('animationiteration', () => {
+    chrome.runtime.sendMessage({ t: 'ticker', action: 'loop' });
+    if (tkPending) {
+      const items = tkPending;
+      tkPending = null;
+      tkStart(items);
+    }
+  });
+
+  const tkStop = () => {
+    tk.hidden = true;
+    tk.classList.remove('on');
+    tkTrack.style.animation = 'none';
+    tkTrack.replaceChildren();
+    tkRev = null;
+    tkPending = null;
+  };
+
+  // Steps aside while the pill, Quick switch, sleep card or weather takeover is up.
+  const tkVis = () => {
+    if (tk.hidden) return;
+    const blocked = pillBusy || !qs.hidden || !card.hidden || !wtake.hidden;
+    tk.classList.toggle('on', !blocked);
+    tk.classList.toggle('paused', blocked);
+  };
+
+  const tkDrawButton = () => {
+    const st = tkState;
+    tkBtn.hidden = !st?.available;
+    if (tkBtn.hidden) return;
+    tkBtn.style.right = swBtn.hidden ? '420px' : '640px';
+    tkBtn.querySelector('.tk-l').textContent = st.hidden ? 'Ticker off' : 'Ticker on';
+    tkBtn.classList.toggle('off', !!st.hidden);
+    tkBtn.querySelector('kbd').textContent = st.key || 'F8';
+    if (btn.style.opacity !== '0') {
+      tkBtn.style.opacity = '1';
+      tkBtn.style.pointerEvents = 'auto';
+    } else {
+      tkBtn.style.opacity = '0';
+      tkBtn.style.pointerEvents = 'none';
+    }
+  };
+
+  const tkApply = (st) => {
+    tkState = st || null;
+    tkDrawButton();
+    if (!st?.show || !st.items?.length) { tkStop(); return; }
+    if (tk.hidden) {
+      tk.hidden = false;
+      tkRev = st.rev;
+      tkPending = null;
+      tkStart(st.items);
+    } else if (st.rev !== tkRev) {
+      // Never swap mid-loop: the new items start when this loop has scrolled out.
+      tkRev = st.rev;
+      tkPending = st.items;
+    }
+    tkVis();
+  };
+
+  const pollTicker = () => chrome.runtime.sendMessage({ t: 'ticker?' }, tkApply);
+
+  const toggleTicker = () => {
+    chrome.runtime.sendMessage({ t: 'ticker', action: 'toggle' });
+    if (tkState) {
+      tkState.hidden = !tkState.hidden;
+      tkDrawButton();
+      if (tkState.hidden) tkStop();
+    }
+    setTimeout(pollTicker, 400);
+  };
+  tkBtn.addEventListener('click', toggleTicker);
+
+  window.addEventListener('keydown', (e) => {
+    if (!tkState?.available || e.key !== (tkState.key || 'F8')) return;
+    if (!qs.hidden || !wtake.hidden) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    toggleTicker();
+  }, true);
+
+  // Central Time, without AM/PM ("9:14"), whatever Brave's own time zone is.
+  const tkDrawClock = () => {
+    tkClock.textContent = new Date()
+      .toLocaleTimeString('en-US', { timeZone: 'America/Chicago', hour: 'numeric', minute: '2-digit' })
+      .replace(/\s*[AP]M$/i, '');
+  };
+
+  setInterval(pollTicker, 3000);
+  setInterval(tkVis, 500);
+  setInterval(tkDrawClock, 15000);
+  tkDrawClock();
+  pollTicker();
+
+  // Brave can keep running an old copy of worker.js after the extension is updated: then the new
+  // features here get no answers. Ask the worker its version; a mismatch (or no answer, from a
+  // worker older than 1.3) gets a card saying how to reload the extension.
+  const stale = document.createElement('div');
+  stale.className = 'stale';
+  stale.hidden = true;
+  stale.innerHTML = `
+    <div class="k">TVDASH EXTENSION</div>
+    <div class="h">Reload needed</div>
+    <div class="b">Brave is still running an older part of this extension, so the ticker and other new
+      features won't work. Open <b>brave://extensions</b>, turn on Developer mode, reload
+      <b>tvdash — Back to tvdash</b>, then press F5 here.</div>
+    <div class="v"></div>
+    <div class="row"><button class="pri">Got it</button></div>`;
+  root.appendChild(stale);
+  root.querySelector('style').textContent += `
+    .stale[hidden] { display: none; }
+    .stale { position: fixed; left: 96px; top: 54px; z-index: 2147483647; width: 560px; box-sizing: border-box;
+      padding: 22px 24px; border-radius: 24px; background: rgba(11,13,16,.94); border: 2px solid #F5A524;
+      color: #E8EAED; font-family: Inter, system-ui, sans-serif; }
+    .stale .k { color: #F5A524; font-size: 16px; font-weight: 900; letter-spacing: 2px; margin-bottom: 8px; }
+    .stale .h { font-size: 30px; font-weight: 700; margin-bottom: 10px; }
+    .stale .b { font-size: 19px; line-height: 1.45; color: #C9CDD3; }
+    .stale .b b { color: #E8EAED; }
+    .stale .v { font-size: 15px; color: #8A9099; margin-top: 10px; }
+    .stale .row { margin-top: 16px; display: flex; }
+    .stale button { position: static; height: 56px; padding: 0 24px; border-radius: 28px; border: 0;
+      background: #F5A524; color: #1A1200; font: 900 20px Inter, system-ui, sans-serif; cursor: pointer; }`;
+  stale.querySelector('button').addEventListener('click', () => { stale.hidden = true; });
+
+  const pillVersion = chrome.runtime.getManifest().version;
+  const showStale = (worker) => {
+    stale.querySelector('.v').textContent =
+      `Page script ${pillVersion} · background worker ${worker || 'older than 1.3'}`;
+    stale.hidden = false;
+  };
+  // Twice, 5 s apart, so one slow wake-up of the worker isn't taken for an old one.
+  const checkWorker = (tries) => {
+    try {
+      chrome.runtime.sendMessage({ t: 'ver?' }, (v) => {
+        void chrome.runtime.lastError;
+        if (v === pillVersion) return;
+        if (tries > 1) setTimeout(() => checkWorker(tries - 1), 5000);
+        else showStale(v);
+      });
+    } catch (_) {
+      // The extension was reloaded under this page: this pill.js is the old one, F5 fixes it.
+    }
+  };
+  checkWorker(2);
 })();

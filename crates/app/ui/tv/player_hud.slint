@@ -1,5 +1,5 @@
 import { Theme } from "../theme.slint";
-import { Dash, SleepState, TrackOption, TvUi } from "../state.slint";
+import { Dash, SleepState, TickerState, TrackOption, TvUi } from "../state.slint";
 import { IconTile } from "tile.slint";
 
 export component TvPlayerHud inherits Rectangle {
@@ -113,7 +113,7 @@ export component TvPlayerHud inherits Rectangle {
             }
         }
 
-        // 7 control tiles (0..6): -10s, Play/Pause, +30s, Stop, Home, Subtitles, Audio
+        // Control tiles (0..10): -10s, Play/Pause, +30s, Stop, Home, Subtitles, Audio, Sleep, Next ep, From start, Ticker
         IconTile {
             x: 32px * TvUi.u;
             y: 136px * TvUi.u;
@@ -242,6 +242,21 @@ export component TvPlayerHud inherits Rectangle {
             focused: TvUi.focused-tile == 9;
             activated => { Dash.transport("restart"); }
             hovered => { TvUi.focused-tile = 9; }
+        }
+
+        // 10: Ticker (only when the ticker covers this video)
+        if TickerState.available: IconTile {
+            x: 1564px * TvUi.u;
+            y: 136px * TvUi.u;
+            base-width: 132px * TvUi.u;
+            base-height: 108px * TvUi.u;
+            fill: Theme.surface-raised;
+            icon: "ticker";
+            label: TickerState.hidden ? "Ticker off" : "Ticker on";
+            ink: TickerState.hidden ? Theme.text-secondary : Theme.accent;
+            focused: TvUi.focused-tile == 10;
+            activated => { TickerState.toggle(); }
+            hovered => { TvUi.focused-tile = 10; }
         }
     }
 

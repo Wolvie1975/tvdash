@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings › Ticker — Source bubbles (Orbit)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8FC1FF}a:hover{color:#B8D8FF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; background: radial-gradient(circle at 0% 0%, #2A3550 0%, #2B313D 70%); font-family: Outfit, system-ui, sans-serif; color: #EEF1F4; overflow: hidden; display: flex">
+
+  <nav style="width: 340px; flex: none; padding: 72px 0 0 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px" aria-label="Settings sections">
+    <div style="font-size: 44px; font-weight: 700; margin-bottom: 26px">Settings</div>
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="7">
+      <a href="#" style="display: flex; align-items: center; gap: 18px; height: 64px; width: 250px; padding: 0 8px; border-radius: 32px; text-decoration: none; color: {{s.color}}; background: {{s.bg}}; border: 1px solid {{s.border}}; box-sizing: border-box">
+        <span style="width: 48px; height: 48px; border-radius: 24px; background: {{s.iconBg}}; display: flex; align-items: center; justify-content: center; flex: none">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{s.iconFg}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{s.d}}"></path></svg>
+        </span>
+        <span style="font-size: 24px; font-weight: 600">{{s.label}}</span>
+      </a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 1; min-width: 0; padding: 72px 64px 0 24px; box-sizing: border-box; display: flex; flex-direction: column">
+    <div style="font-size: 18px; font-weight: 700; letter-spacing: 3px; color: #8FC1FF">SETTINGS</div>
+    <h1 style="margin: 4px 0 0; font-size: 52px; font-weight: 700">Ticker</h1>
+    <div style="font-size: 24px; color: #B7BEC7; margin-top: 4px">Lit bubbles go in the ticker. OK turns one on or off; ↓ opens its options.</div>
+
+    <div style="display: flex; justify-content: space-between; margin-top: 40px">
+      <sc-for list="{{sources}}" as="b" hint-placeholder-count="7">
+        <div style="width: 176px; display: flex; flex-direction: column; align-items: center; gap: 10px">
+          <div style="width: 160px; height: 160px; border-radius: 80px; border: 8px solid {{b.ringColor}}; box-shadow: {{b.focus}}; box-sizing: border-box; display: flex; align-items: center; justify-content: center">
+            <div style="width: 128px; height: 128px; border-radius: 64px; background: {{b.disc}}; display: flex; align-items: center; justify-content: center">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="{{b.iconFg}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.d}}"></path></svg>
+            </div>
+          </div>
+          <div style="font-size: 24px; font-weight: 600; text-align: center">{{b.label}}</div>
+          <div style="font-size: 18px; font-weight: 600; color: {{b.stateColor}}; margin-top: -6px">{{b.state}}</div>
+        </div>
+      </sc-for>
+    </div>
+
+    <section style="margin-top: 32px; border-radius: 48px; background: #FFFFFF12; border: 1px solid #FFFFFF14; padding: 28px 40px; display: flex; flex-direction: column; gap: 18px">
+      <div style="display: flex; align-items: baseline; gap: 16px">
+        <h2 style="margin: 0; font-size: 32px; font-weight: 700">Live scores</h2>
+        <span style="font-size: 20px; color: #9CA3AE">options for the focused bubble</span>
+      </div>
+      <div style="display: flex; gap: 48px; align-items: center">
+        <div style="display: flex; align-items: center; gap: 16px">
+          <span style="width: 12px; height: 12px; border-radius: 6px; background: #FF6B6B; flex: none"></span>
+          <span style="font-size: 24px; font-weight: 600">Every game that's live right now</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px">
+          <span style="width: 12px; height: 12px; border-radius: 6px; background: #9CA3AE; flex: none"></span>
+          <span style="font-size: 24px; font-weight: 600">Finished games stay for 30 min, then drop off</span>
+        </div>
+      </div>
+      <div style="font-size: 21px; color: #9CA3AE">Nothing else to set. Turn the bubble off if you only want headlines.</div>
+    </section>
+
+    <div style="display: flex; gap: 14px; margin-top: 28px">
+      <sc-for list="{{general}}" as="x" hint-placeholder-count="4">
+        <div style="flex: 1; min-width: 0; height: 76px; border-radius: 38px; background: #FFFFFF12; border: 1px solid #FFFFFF14; display: flex; flex-direction: column; justify-content: center; padding: 0 30px; box-sizing: border-box">
+          <span style="font-size: 16px; font-weight: 700; letter-spacing: 2px; color: #9CA3AE">{{x.label}}</span>
+          <span style="font-size: 23px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{x.value}}</span>
+        </div>
+      </sc-for>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sec = (label, d, active, quit) => ({
+      label, d,
+      color: quit ? '#FF6B6B' : '#EEF1F4',
+      bg: active ? '#FFFFFF1F' : 'transparent',
+      border: active ? '#FFFFFF55' : 'transparent',
+      iconBg: active ? '#8FC1FF' : '#FFFFFF12',
+      iconFg: active ? '#10233D' : (quit ? '#FF6B6B' : '#B7BEC7')
+    });
+    const src = (label, d, on, count, focus) => ({
+      label, d,
+      ringColor: on ? '#8FC1FF' : '#FFFFFF2E',
+      disc: on ? '#3A4A63' : '#12151C',
+      iconFg: on ? '#EEF1F4' : '#9CA3AE',
+      state: on ? count : 'Off',
+      stateColor: on ? '#8FC1FF' : '#9CA3AE',
+      focus: focus ? '0 0 0 5px #2B313D, 0 0 0 9px #EEF1F4' : 'none'
+    });
+    const radio = (label, on) => ({ label, dot: on ? '#8FC1FF' : '#9CA3AE', fill: on ? '#8FC1FF' : 'transparent' });
+    const seg = (label, on) => ({ label, bg: on ? '#8FC1FF' : '#FFFFFF12', fg: on ? '#10233D' : '#B7BEC7' });
+    return {
+      sections: [
+        sec('Display', 'M3 5h18v12H3z M8 21h8 M12 17v4'),
+        sec('Playback', 'M8 5l11 7-11 7z'),
+        sec('Ticker', 'M3 8h18 M3 12h18 M3 16h12', true),
+        sec('Sports', 'M12 3a9 9 0 1 0 0.01 0 M3 12h18'),
+        sec('Accounts', 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M4 21c1-4 4-6 8-6s7 2 8 6'),
+        sec('Diagnostics', 'M3 12h4l3-8 4 16 3-8h4'),
+        sec('Quit tvdash', 'M12 3v9 M6.3 7a8 8 0 1 0 11.4 0', false, true)
+      ],
+      sources: [
+        src('Live scores', 'M12 3a9 9 0 1 0 0.01 0 M3 12h18 M12 3c3 3 3 15 0 18', true, '3 live now', true),
+        src('News', 'M4 5h13v14H4z M17 9h3v8a2 2 0 0 1-2 2 M7 9h7 M7 13h7', true, '8 stories'),
+        src('Kansas City', 'M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z M12 10.5a1.5 1.5 0 1 0 0.01 0', true, '4 stories'),
+        src('Your topics', 'M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z', false),
+        src('Sports', 'M4 20h16 M7 20V10 M17 20V10 M5 10h14l-7-6z', true, '6 stories'),
+        src('Entertainment', 'M4 8h16v12H4z M4 8l3-4 M10 8l3-4 M16 8l3-4', true, '5 stories'),
+        src('Tech', 'M7 7h10v10H7z M10 3v4 M14 3v4 M10 17v4 M14 17v4 M3 10h4 M3 14h4 M17 10h4 M17 14h4', false)
+      ],
+      general: [
+        { label: 'SHOW OVER', value: 'Streaming + Plex ›' },
+        { label: 'SKIP IN', value: 'Google Meet ›' },
+        { label: 'HEADLINES FROM', value: 'Last 6 hours ›' },
+        { label: 'SPEED', value: 'Normal ›' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

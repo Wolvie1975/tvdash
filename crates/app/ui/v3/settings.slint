@@ -2,7 +2,7 @@
 
 import { ListView } from "std-widgets.slint";
 import { Theme, UiTheme } from "../theme.slint";
-import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Nav, QuickSwitch, Server, SiteEditor, SleepState, SportsAlertsSettings, TvUi } from "../state.slint";
+import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Nav, QuickSwitch, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
 import { SleepChip } from "../shared/sleep.slint";
 import { V3Pill, V3Theme } from "theme.slint";
@@ -1101,324 +1101,55 @@ export component V3Settings inherits Rectangle {
         height: parent.height - 126px * TvUi.u;
         background: transparent;
 
-        // Left column: Followed teams (read-only)
+        // 7: Sports tab in the nav bar (OK toggles)
         Rectangle {
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 7;
             x: 0;
             y: 0;
-            width: 580px * TvUi.u;
-            height: parent.height;
+            width: 820px * TvUi.u;
+            height: 82px * TvUi.u;
             border-radius: 16px * TvUi.u;
             background: V3Theme.surface;
-            border-width: 1px;
-            border-color: V3Theme.border;
+            border-width: self.is-foc ? 3px : 1px;
+            border-color: self.is-foc ? V3Theme.focus-ring : V3Theme.border;
 
-            VerticalLayout {
-                padding: 20px * TvUi.u;
-                spacing: 12px * TvUi.u;
-
+            Text {
+                x: 22px * TvUi.u;
+                y: 18px * TvUi.u;
+                text: "Sports tab";
+                font-family: V3Theme.font;
+                font-size: 18px * TvUi.u;
+                font-weight: 700;
+                color: V3Theme.text-primary;
+            }
+            Text {
+                x: 22px * TvUi.u;
+                y: 46px * TvUi.u;
+                text: "Show Sports in the nav bar";
+                font-family: V3Theme.font;
+                font-size: 14px * TvUi.u;
+                color: V3Theme.text-secondary;
+            }
+            Rectangle {
+                x: parent.width - 146px * TvUi.u;
+                y: 22px * TvUi.u;
+                width: 124px * TvUi.u;
+                height: 38px * TvUi.u;
+                border-radius: 10px * TvUi.u;
+                background: SportsSettings.tab-visible ? V3Theme.accent : V3Theme.surface-raised;
                 Text {
-                    text: "Followed teams";
+                    text: SportsSettings.tab-visible ? "Shown" : "Hidden";
                     font-family: V3Theme.font;
-                    font-size: 20px * TvUi.u;
+                    font-size: 15px * TvUi.u;
                     font-weight: 700;
-                    color: V3Theme.text-primary;
-                }
-                Text {
-                    text: SportsAlertsSettings.follows-note;
-                    font-family: V3Theme.font;
-                    font-size: 14px * TvUi.u;
-                    color: SportsAlertsSettings.follows-error ? V3Theme.warn : V3Theme.text-secondary;
-                    wrap: word-wrap;
-                }
-
-                if SportsAlertsSettings.followed-teams.length == 0: Text {
-                    text: "No followed teams. Follow teams in MyNewsFeed.";
-                    font-family: V3Theme.font;
-                    font-size: 16px * TvUi.u;
-                    color: V3Theme.text-secondary;
-                    wrap: word-wrap;
-                }
-
-                ListView {
-                    vertical-stretch: 1;
-                    for t in SportsAlertsSettings.followed-teams: Rectangle {
-                        height: 60px * TvUi.u;
-                        border-radius: 12px * TvUi.u;
-                        background: transparent;
-
-                        HorizontalLayout {
-                            spacing: 14px * TvUi.u;
-                            padding-top: 6px * TvUi.u;
-                            padding-bottom: 6px * TvUi.u;
-
-                            Rectangle {
-                                width: 42px * TvUi.u;
-                                height: 42px * TvUi.u;
-                                border-radius: 10px * TvUi.u;
-                                background: t.color;
-                                Text {
-                                    text: t.initials;
-                                    color: #FFFFFF;
-                                    font-family: V3Theme.font;
-                                    font-size: 14px * TvUi.u;
-                                    font-weight: 900;
-                                    horizontal-alignment: center;
-                                    vertical-alignment: center;
-                                }
-                            }
-                            VerticalLayout {
-                                alignment: center;
-                                spacing: 2px * TvUi.u;
-                                Text {
-                                    text: t.name;
-                                    font-family: V3Theme.font;
-                                    font-size: 17px * TvUi.u;
-                                    font-weight: 700;
-                                    color: V3Theme.text-primary;
-                                    overflow: elide;
-                                }
-                                Text {
-                                    text: t.league-label;
-                                    font-family: V3Theme.font;
-                                    font-size: 14px * TvUi.u;
-                                    color: V3Theme.text-secondary;
-                                    overflow: elide;
-                                }
-                            }
-                        }
-                    }
+                    color: SportsSettings.tab-visible ? V3Theme.on-accent : V3Theme.text-primary;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
                 }
             }
-        }
-
-        // Right column: Alerts rules + Starred games
-        VerticalLayout {
-            x: 600px * TvUi.u;
-            y: 0;
-            width: parent.width - 600px * TvUi.u;
-            height: parent.height;
-            spacing: 16px * TvUi.u;
-
-            // Alerts rules card
-            Rectangle {
-                height: rules-col.preferred-height + 36px * TvUi.u;
-                border-radius: 16px * TvUi.u;
-                background: V3Theme.surface;
-                border-width: 1px;
-                border-color: V3Theme.border;
-
-                rules-col := VerticalLayout {
-                    padding: 18px * TvUi.u;
-                    spacing: 14px * TvUi.u;
-
-                    Text {
-                        text: "Alerts";
-                        font-family: V3Theme.font;
-                        font-size: 20px * TvUi.u;
-                        font-weight: 700;
-                        color: V3Theme.text-primary;
-                    }
-
-                    // Starting soon: Off | 5 | 10 | 15 | 30 min
-                    HorizontalLayout {
-                        spacing: 12px * TvUi.u;
-                        Text {
-                            text: "Starting soon";
-                            font-family: V3Theme.font;
-                            font-size: 16px * TvUi.u;
-                            font-weight: 600;
-                            color: V3Theme.text-primary;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        for opt[i] in [
-                            { m: 0, lbl: "Off" },
-                            { m: 5, lbl: "5" },
-                            { m: 10, lbl: "10" },
-                            { m: 15, lbl: "15" },
-                            { m: 30, lbl: "30 min" },
-                        ]: V3Pill {
-                            label: opt.lbl;
-                            active: SportsAlertsSettings.soon-minutes == opt.m;
-                            focused: !TvUi.bar-focused && TvUi.focused-tile == 7 + i;
-                            font-px: 15px;
-                            h-pad: 14px;
-                            pill-height: 36px;
-                            clicked => { SportsAlertsSettings.set-soon-minutes(opt.m); }
-                        }
-                    }
-
-                    // Final score: On | Off
-                    HorizontalLayout {
-                        spacing: 12px * TvUi.u;
-                        Text {
-                            text: "Final score";
-                            font-family: V3Theme.font;
-                            font-size: 16px * TvUi.u;
-                            font-weight: 600;
-                            color: V3Theme.text-primary;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        V3Pill {
-                            label: "On";
-                            active: SportsAlertsSettings.final-on;
-                            focused: !TvUi.bar-focused && TvUi.focused-tile == 12;
-                            font-px: 15px;
-                            h-pad: 16px;
-                            pill-height: 36px;
-                            clicked => { SportsAlertsSettings.set-final-on(true); }
-                        }
-                        V3Pill {
-                            label: "Off";
-                            active: !SportsAlertsSettings.final-on;
-                            focused: !TvUi.bar-focused && TvUi.focused-tile == 13;
-                            font-px: 15px;
-                            h-pad: 16px;
-                            pill-height: 36px;
-                            clicked => { SportsAlertsSettings.set-final-on(false); }
-                        }
-                    }
-
-                    // During video: Show | Hold
-                    HorizontalLayout {
-                        spacing: 12px * TvUi.u;
-                        Text {
-                            text: "During video";
-                            font-family: V3Theme.font;
-                            font-size: 16px * TvUi.u;
-                            font-weight: 600;
-                            color: V3Theme.text-primary;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        V3Pill {
-                            label: "Show";
-                            active: SportsAlertsSettings.during-video != "hold";
-                            focused: !TvUi.bar-focused && TvUi.focused-tile == 14;
-                            font-px: 15px;
-                            h-pad: 16px;
-                            pill-height: 36px;
-                            clicked => { SportsAlertsSettings.set-during-video("show"); }
-                        }
-                        V3Pill {
-                            label: "Hold";
-                            active: SportsAlertsSettings.during-video == "hold";
-                            focused: !TvUi.bar-focused && TvUi.focused-tile == 15;
-                            font-px: 15px;
-                            h-pad: 16px;
-                            pill-height: 36px;
-                            clicked => { SportsAlertsSettings.set-during-video("hold"); }
-                        }
-                    }
-
-                    // Sports tab in the nav bar: Show | Hide
-                    HorizontalLayout {
-                        spacing: 12px * TvUi.u;
-                        Text {
-                            text: "Sports tab";
-                            font-family: V3Theme.font;
-                            font-size: 16px * TvUi.u;
-                            font-weight: 600;
-                            color: V3Theme.text-primary;
-                            vertical-alignment: center;
-                            horizontal-stretch: 1;
-                        }
-                        V3Pill {
-                            label: "Show";
-                            active: SportsAlertsSettings.tab-visible;
-                            focused: !TvUi.bar-focused && TvUi.focused-tile == 16;
-                            font-px: 15px;
-                            h-pad: 16px;
-                            pill-height: 36px;
-                            clicked => { SportsAlertsSettings.set-tab-visible(true); }
-                        }
-                        V3Pill {
-                            label: "Hide";
-                            active: !SportsAlertsSettings.tab-visible;
-                            focused: !TvUi.bar-focused && TvUi.focused-tile == 17;
-                            font-px: 15px;
-                            h-pad: 16px;
-                            pill-height: 36px;
-                            clicked => { SportsAlertsSettings.set-tab-visible(false); }
-                        }
-                    }
-                }
-            }
-
-            // Starred games card
-            Rectangle {
-                vertical-stretch: 1;
-                border-radius: 16px * TvUi.u;
-                background: V3Theme.surface;
-                border-width: 1px;
-                border-color: V3Theme.border;
-
-                VerticalLayout {
-                    padding: 18px * TvUi.u;
-                    spacing: 10px * TvUi.u;
-
-                    Text {
-                        text: "Starred games";
-                        font-family: V3Theme.font;
-                        font-size: 20px * TvUi.u;
-                        font-weight: 700;
-                        color: V3Theme.text-primary;
-                    }
-
-                    if SportsAlertsSettings.starred-games.length == 0: Text {
-                        text: "No starred games. Star a game on Scoreboard to get alerts.";
-                        font-family: V3Theme.font;
-                        font-size: 15px * TvUi.u;
-                        color: V3Theme.text-secondary;
-                        wrap: word-wrap;
-                    }
-
-                    ListView {
-                        vertical-stretch: 1;
-                        for g[i] in SportsAlertsSettings.starred-games: Rectangle {
-                            height: 62px * TvUi.u;
-                            HorizontalLayout {
-                                spacing: 12px * TvUi.u;
-                                Text {
-                                    text: "★";
-                                    color: V3Theme.accent;
-                                    font-size: 20px * TvUi.u;
-                                    vertical-alignment: center;
-                                }
-                                VerticalLayout {
-                                    horizontal-stretch: 1;
-                                    alignment: center;
-                                    spacing: 2px * TvUi.u;
-                                    Text {
-                                        text: g.matchup;
-                                        font-family: V3Theme.font;
-                                        font-size: 16px * TvUi.u;
-                                        font-weight: 700;
-                                        color: V3Theme.text-primary;
-                                        overflow: elide;
-                                    }
-                                    Text {
-                                        text: g.meta;
-                                        font-family: V3Theme.font;
-                                        font-size: 14px * TvUi.u;
-                                        color: V3Theme.text-secondary;
-                                        overflow: elide;
-                                    }
-                                }
-                                V3Pill {
-                                    y: (parent.height - self.height) / 2;
-                                    label: "Unstar";
-                                    focused: !TvUi.bar-focused && TvUi.focused-tile == 18 + i;
-                                    font-px: 14px;
-                                    h-pad: 14px;
-                                    pill-height: 34px;
-                                    clicked => { SportsAlertsSettings.unstar-game(g.event-id); }
-                                }
-                            }
-                        }
-                    }
-                }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tile-activated(7); }
             }
         }
     }

@@ -8,7 +8,7 @@ use tvdash_core::{Command, models::SourceKind};
 use crate::{
     Accounts, Artwork, Browse, CollectionPageState, Dash, Display, LaptopWindow, Library, MoviePageState, Nav,
     Scoreboard, Server,
-    Setup, ShowPageState, SiteEditor, SleepState, Sports, SportsAlertState, SportsAlertsSettings, Watch, bridge,
+    Setup, ShowPageState, SiteEditor, SleepState, Sports, SportsSettings, Watch, bridge,
     watch_ui,
 };
 use tvdash_core::config::StreamingSite;
@@ -43,7 +43,6 @@ pub fn request_quit(cmd_tx: &UnboundedSender<Command>) {
 }
 
 pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
-    bridge::alerts::set_cmd_tx(cmd_tx.clone());
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     bridge::deck::wire(laptop, cmd_tx.clone());
     let send = move |cmd: Command| {
@@ -54,7 +53,8 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     wire_dash(laptop, send.clone());
     wire_site_editor(laptop, send.clone());
     wire_sleep(laptop, send.clone());
-    wire_sports_alert(laptop, send.clone());
+    wire_sports_settings(laptop, send.clone());
+    wire_ticker(laptop, send.clone());
     wire_weather_alert(laptop);
     wire_intro(laptop, send.clone());
 
@@ -100,17 +100,6 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
             s(Command::Play(item));
         }
     });
-    let (weak, s) = (laptop.as_weak(), send.clone());
-    home_state.on_open_game(move |event_id, date| {
-        if let Some(l) = weak.upgrade() {
-            crate::tv_nav::go_sports_game(&l, &event_id, &date);
-        }
-        s(Command::LoadScoreboard {
-            day: date.to_string(),
-            show: "all".into(),
-            final_only: false,
-        });
-    });
 
     let sports = laptop.global::<Sports>();
     let (weak, s) = (laptop.as_weak(), send.clone());
@@ -144,14 +133,6 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
             show: show.to_string(),
             final_only,
         });
-    });
-
-    let (weak, s) = (laptop.as_weak(), send.clone());
-    scoreboard.on_toggle_star(move |event_id| {
-        if let Some(l) = weak.upgrade() {
-            bridge::optimistic_toggle_star(&l, &event_id);
-        }
-        s(Command::ToggleStarGame(event_id.to_string()));
     });
 
     let weak = laptop.as_weak();
@@ -1490,84 +1471,21 @@ fn wire_sleep(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     });
 }
 
-fn wire_sports_alert(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
-    let al = laptop.global::<SportsAlertState>();
-    let weak = laptop.as_weak();
-    al.on_primary_clicked(move || {
-        if let Some(l) = weak.upgrade() {
-            bridge::alerts::on_primary(&l);
-        }
-    });
-    let weak = laptop.as_weak();
-    al.on_dismiss_clicked(move || {
-        if let Some(l) = weak.upgrade() {
-            bridge::alerts::on_dismiss(&l);
-        }
-    });
+fn wire_ticker(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
+    let ts = laptop.global::<crate::TickerState>();
+    let s = send.clone();
+    ts.on_toggle(move || s(Command::TickerSetHidden(None)));
+    ts.on_wrapped(move || send(Command::TickerLoopDone));
+}
 
-    let cfg_ui = laptop.global::<SportsAlertsSettings>();
-    let (weak, s) = (laptop.as_weak(), send.clone());
-    cfg_ui.on_set_soon_minutes(move |mins| {
-        if let Some(l) = weak.upgrade() {
-            let g = l.global::<SportsAlertsSettings>();
-            g.set_soon_minutes(mins);
-            s(Command::SetSportsAlertsConfig(tvdash_core::config::SportsAlertsConfig {
-                enabled: true,
-                soon_minutes: mins.max(0) as u32,
-                final_on: g.get_final_on(),
-                during_video: if g.get_during_video() == "hold" {
-                    tvdash_core::config::DuringVideo::Hold
-                } else {
-                    tvdash_core::config::DuringVideo::Show
-                },
-            }));
-        }
-    });
-    let (weak, s) = (laptop.as_weak(), send.clone());
-    cfg_ui.on_set_final_on(move |on| {
-        if let Some(l) = weak.upgrade() {
-            let g = l.global::<SportsAlertsSettings>();
-            g.set_final_on(on);
-            s(Command::SetSportsAlertsConfig(tvdash_core::config::SportsAlertsConfig {
-                enabled: true,
-                soon_minutes: g.get_soon_minutes().max(0) as u32,
-                final_on: on,
-                during_video: if g.get_during_video() == "hold" {
-                    tvdash_core::config::DuringVideo::Hold
-                } else {
-                    tvdash_core::config::DuringVideo::Show
-                },
-            }));
-        }
-    });
-    let (weak, s) = (laptop.as_weak(), send.clone());
-    cfg_ui.on_set_during_video(move |mode| {
-        if let Some(l) = weak.upgrade() {
-            let g = l.global::<SportsAlertsSettings>();
-            g.set_during_video(mode.clone());
-            s(Command::SetSportsAlertsConfig(tvdash_core::config::SportsAlertsConfig {
-                enabled: true,
-                soon_minutes: g.get_soon_minutes().max(0) as u32,
-                final_on: g.get_final_on(),
-                during_video: if mode.as_str() == "hold" {
-                    tvdash_core::config::DuringVideo::Hold
-                } else {
-                    tvdash_core::config::DuringVideo::Show
-                },
-            }));
-        }
-    });
-    let (weak, s) = (laptop.as_weak(), send.clone());
-    cfg_ui.on_set_tab_visible(move |on| {
+fn wire_sports_settings(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
+    let (weak, s) = (laptop.as_weak(), send);
+    laptop.global::<SportsSettings>().on_set_tab_visible(move |on| {
         if let Some(l) = weak.upgrade() {
             crate::tv_nav::set_sports_visible(&l, on);
             s(Command::SetSportsTabVisible(on));
         }
     });
-    let s = send.clone();
-    cfg_ui.on_unstar_game(move |eid| s(Command::UnstarGame(eid.to_string())));
-    let s = send;
-    cfg_ui.on_refresh_follows(move || s(Command::RefreshSportsFollows));
 }
 
 fn wire_intro(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {

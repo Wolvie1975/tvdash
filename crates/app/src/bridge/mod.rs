@@ -10,7 +10,6 @@
 //! - [`status`]: weather, location, Settings › Diagnostics
 
 mod accounts;
-pub mod alerts;
 mod ambient;
 pub use ambient::start_ambient;
 pub mod browse;
@@ -22,6 +21,7 @@ pub mod library;
 pub use library::{clear_browse_visit, ensure_collections_loaded, ensure_library_loaded, on_season_selected, request_browse};
 pub mod movie;
 mod status;
+pub mod ticker;
 pub mod weather_alerts;
 #[cfg(test)]
 mod tests;
@@ -50,23 +50,6 @@ pub use home::{
     up_next_item_by_key,
 };
 
-pub fn optimistic_toggle_star(laptop: &LaptopWindow, event_id: &str) {
-    STATE.with_borrow_mut(|s| {
-        let list = &mut s.sports_alerts.status.starred;
-        if let Some(pos) = list.iter().position(|g| g.event_id == event_id) {
-            list.remove(pos);
-        } else {
-            list.push(tvdash_core::events::StarredGameInfo {
-                event_id: event_id.to_owned(),
-                matchup: String::new(),
-                meta: String::new(),
-            });
-        }
-        if s.scoreboard_page.is_some() {
-            refresh_scoreboard(s, laptop);
-        }
-    });
-}
 pub use library::{
     clear_search, close_detail, missing_browse_posters, on_library_focus_changed, reorder_collection, select, selected,
     set_browse_letter, set_filter, set_media_tab, start_search, watching_now_item,
@@ -128,7 +111,6 @@ pub struct UiState {
     hero_item: Option<MediaItem>,
     up_next_items: Vec<MediaItem>,
     just_added_item: Option<MediaItem>,
-    next_game: Option<tvdash_core::events::NextGameDto>,
     /// Last weather and when it arrived; the last fetch error, if the latest fetch failed.
     weather: Option<(Weather, DateTime<Utc>)>,
     weather_err: Option<String>,
@@ -203,7 +185,6 @@ pub struct UiState {
     quick_switch_custom: Vec<String>,
     quick_switch_choices: Rc<VecModel<crate::QuickSwitchChoice>>,
     toast_timer: Option<Timer>,
-    sports_alerts: alerts::SportsAlertsUi,
     weather_alerts: weather_alerts::WeatherAlertsUi,
     movie: movie::MovieUi,
     charge: crate::leaf::ChargeState,
@@ -305,11 +286,6 @@ pub struct UiConfig {
 pub enum LastPlayed {
     Media(MediaItem),
     Site(usize),
-}
-
-/// Re-render Home's Next game card (after the Sports tab is shown or hidden).
-pub fn refresh_next_game(laptop: &LaptopWindow) {
-    STATE.with_borrow(|s| home::refresh_next_game(s, laptop));
 }
 
 pub fn set_last_played_site(laptop: &LaptopWindow, site_index: usize) {
@@ -596,16 +572,7 @@ pub async fn forward(
     mut rx: UnboundedReceiver<AppEvent>,
     laptop: Weak<LaptopWindow>,
     tv: Weak<TvWindow>,
-    alert_http_tx: tokio::sync::watch::Sender<Option<crate::home_cmd::AlertHttpState>>,
-    alert_status_tx: tokio::sync::watch::Sender<String>,
 ) {
-    {
-        let (l, t) = (laptop.clone(), tv.clone());
-        let _ = slint::invoke_from_event_loop(move || {
-            alerts::set_channels(alert_http_tx, alert_status_tx);
-            alerts::start_timer(l, t);
-        });
-    }
     while let Some(event) = rx.recv().await {
         let (laptop, tv) = (laptop.clone(), tv.clone());
         let delivered = slint::invoke_from_event_loop(move || {
@@ -933,9 +900,6 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             if s.scoreboard_page.is_some() {
                 refresh_scoreboard(s, laptop);
             }
-            if s.next_game.is_some() {
-                home::refresh_next_game(s, laptop);
-            }
         }
         AppEvent::EventsPasswordConfigured(configured) => {
             s.events_password_configured = configured;
@@ -979,17 +943,6 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
                 if snap.phase == "warn" {
                     sl.set_warn_focus(0);
                 }
-            }
-        }
-        AppEvent::SportsAlerts(list) => alerts::on_alerts(s, laptop, tv, list),
-        AppEvent::NextGame(dto) => home::on_next_game(s, laptop, dto),
-        AppEvent::SportsAlertsStatus(st) => {
-            alerts::on_status(s, laptop, st);
-            if s.scoreboard_page.is_some() {
-                refresh_scoreboard(s, laptop);
-            }
-            if s.next_game.is_some() {
-                home::refresh_next_game(s, laptop);
             }
         }
         AppEvent::Sites(sites) => {
@@ -1302,23 +1255,12 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
                 Some(r) => format!("#{r} {}", g.home_name),
                 None => g.home_name.clone(),
             };
-            let is_starred = s
-                .sports_alerts
-                .status
-                .starred
-                .iter()
-                .any(|st| st.event_id == g.event_id);
-            let is_following = s.sports_alerts.status.followed.iter().any(|f| {
-                f.league == g.league && (f.id == g.away_team_id || f.id == g.home_team_id)
-            });
             let focus_id = next_focus_id;
             next_focus_id += 1;
             rows.push(ScoreboardRowData {
                 kind: "game".into(),
                 focus_id,
                 event_id: g.event_id.as_str().into(),
-                is_starred,
-                is_following,
                 league_label: g.league_label.as_str().into(),
                 status: g.status.as_str().into(),
                 header_text: g.header_text.as_str().into(),
@@ -1364,24 +1306,10 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
     sb.set_rows(ModelRc::new(VecModel::from(rows)));
 
     // Build shared ScoreboardView (§10)
-    let starred_set: std::collections::HashSet<String> = s
-        .sports_alerts
-        .status
-        .starred
-        .iter()
-        .map(|st| st.event_id.clone())
-        .collect();
-    let follows_vec: Vec<(String, String)> = s
-        .sports_alerts
-        .status
-        .followed
-        .iter()
-        .map(|f| (f.league.clone(), f.id.clone()))
-        .collect();
     let tz = s.tz.unwrap_or(chrono_tz::America::Chicago);
     let now_local = chrono::Utc::now().with_timezone(&tz);
     let clock = s.clock.unwrap_or(tvdash_core::config::ClockFormat::H24);
-    let view = crate::scoreboard_view::build_view(page, &starred_set, &follows_vec, &page.show, now_local, clock);
+    let view = crate::scoreboard_view::build_view(page, &page.show, now_local, clock);
 
     let mut pill_id = 7i32; // 0..1 tabs, 2..6 controls, 7.. card pills
     let slint_groups: Vec<crate::ScoreGroup> = view
@@ -1392,8 +1320,6 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
                 .cards
                 .into_iter()
                 .map(|c| {
-                    let star_focus_id = pill_id;
-                    pill_id += 1;
                     let has_url = c.game_url.as_ref().is_some_and(|u| !u.is_empty());
                     let game_focus_id = if has_url {
                         let id = pill_id;
@@ -1438,10 +1364,7 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
                         away: to_side(c.away),
                         home: to_side(c.home),
                         meta: c.meta.into(),
-                        starred: c.starred,
-                        following: c.following,
                         game_url: c.game_url.unwrap_or_default().into(),
-                        star_focus_id,
                         game_focus_id,
                     }
                 })

@@ -1,9 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-12-08 (`v1.11.5` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-09 (`v1.12.0` on `feature/ticker`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.12.0` (`feature/ticker`, news & sports ticker) — built, installed & checked; ready to push & merge:**
+  - Ticker over Plex and over streaming apps (back pill + `guard.js`), HUD tile / pill button / F8 / `--ticker`, and **Settings › Sports & ticker** (source bubbles, panel, five capsules) in Classic, Orbit, Float and PS5. Sports follows and alerts removed. Spec and as-built notes: `docs/new concepts/ticker-build-spec.md`.
+  - Extension 1.3: after an update Brave can keep the old background worker; the pill then shows a **Reload needed** card (reload the extension in `brave://extensions` with Developer mode on, then F5). Seen and cleared once after installing the RPM.
+  - `releases/tvdash-1.12.0-1.x86_64.rpm` committed. Waiting on you: `git push`, then merge `feature/ticker` into `development`.
 
 - **`v1.11.5` (`development`, Float UI polish) — ready for tests, release build & commit:**
   - Float progress bars fill from the left; Quick/detail panel more transparent (~55%) and moved 30 px right.

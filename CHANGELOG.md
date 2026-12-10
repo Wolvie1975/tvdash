@@ -1,5 +1,16 @@
 # tvdash Changelog
 
+## v1.12.0 — 2026-12-09
+- **News & sports ticker (`crates/app/src/ticker.rs`, `crates/events/src/ticker.rs`, `[ticker]`):**
+  - A floating bar 12 px above the bottom while you watch full screen: live scores (every live game, then finals for 30 minutes; delayed and suspended games marked) mixed with headlines from News, Kansas City, Your topics, Sports, Entertainment and Tech. Times are Central Time; a CT clock sits at the right.
+  - **Over Plex** (`shared/ticker_bar.slint`, `TickerState`): mpv subtitles move up while it shows. **Over streaming apps** (back pill, `GET/POST /ticker`): new `guard.js` keeps sites' own full-screen mode from covering it; extension version 1.3.
+  - The pill notices when Brave is still running an old copy of the extension's background worker after an update (it asks `worker.js` for its version) and shows a card saying how to reload the extension.
+  - Hide or show it for the current video from the HUD's **Ticker** tile, the pill's **Ticker** button, **F8** (`[ticker] key`), or `tvdash --ticker toggle|show|hide|status`. It comes back for the next video unless the same series carries on within 15 minutes.
+  - Polls only while something it covers is playing; `lead_leagues` (college football and men's college basketball) go first when not every game fits in one loop.
+- **Settings › Sports & ticker (`shared/ticker_settings.slint`, `bridge/ticker.rs`):**
+  - The Sports section is now **Sports & ticker** in Classic, Orbit, Float and PS5: seven source bubbles with live counts, a panel with the focused source's newest headlines, and capsules for **Show over**, **Skip in** (pick streaming sites), **Headlines from**, **Speed** and the **Sports tab**. Changes save at once.
+- **Removed:** sports follows and sports alerts (Scoreboard's Conferences / Teams filters, Next Game on Home, the pill's alert card).
+
 ## v1.11.5 — 2026-12-08
 - **Float UI polish (`crates/app/ui/float/home.slint`, `collections.slint`, `show.slint`, `panel.slint`, `theme.slint`):**
   - Progress bars on Up Next tiles, Collections and Show episode rows now fill from the left edge instead of growing out from the centre.

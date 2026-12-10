@@ -1,4 +1,4 @@
-import { FloatFrost, SportsAlertsSettings, TvUi } from "../state.slint";
+import { FloatFrost, SportsSettings, TvUi } from "../state.slint";
 import { FloatTheme } from "theme.slint";
 
 // Centred bottom frosted pill nav (§1.3): Home · Apps · Information · Library · Collections · (Sports) · Settings.
@@ -44,7 +44,7 @@ export component FloatNav inherits Rectangle {
         height: 54px * TvUi.u;
         spacing: 4px * TvUi.u;
 
-        for tab in SportsAlertsSettings.tab-visible ? [
+        for tab in SportsSettings.tab-visible ? [
             { idx: 0, label: "Home" },
             { idx: 1, label: "Apps" },
             { idx: 7, label: "Information" },

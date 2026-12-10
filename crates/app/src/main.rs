@@ -27,7 +27,6 @@ mod intro;
 mod layout;
 mod intro_math;
 mod movie;
-mod next_game;
 mod orbit;
 mod portal;
 mod ps5;
@@ -36,9 +35,7 @@ mod scoreboard_view;
 mod setup;
 mod shell_tv;
 mod sleep;
-mod sports_alerts;
-mod sports_follows;
-mod sports_watch;
+mod ticker;
 mod tint;
 mod tv_nav;
 mod up_next;
@@ -67,9 +64,8 @@ Options:
   --home            Tell the running tvdash to go Home (stops what's on the TV);
                     bind it to a GNOME keyboard shortcut
   --sleep [ARG]     Control the sleep timer: MINUTES (1-480), end, now, off, or status (default)
-  --alert-test KIND Show a sample sports alert card: soon or final
+  --ticker [ARG]    Ticker over the video: toggle, show, hide (until the video ends), or status (default)
   --weather-test K  Inject a weather alert: takeover, card, advisory, or clear
-  --alerts [status] Print followed teams, starred count, and last poll status
   --email-test      Send one test email with the [email] settings in config.toml, and exit
   --check-keyring   Test GNOME Keyring read/write, list which secrets are set, and exit
   --set-secret KEY  Read a value from stdin and store it in the keyring, e.g.
@@ -86,9 +82,8 @@ struct Args {
     setup: bool,
     home: bool,
     sleep: Option<String>,
-    alert_test: Option<String>,
+    ticker: Option<String>,
     weather_test: Option<String>,
-    alerts_status: bool,
     layout: Option<tvdash_core::config::Layout>,
     check_keyring: bool,
     email_test: bool,
@@ -116,12 +111,15 @@ fn parse_args() -> anyhow::Result<Args> {
                 };
                 args.sleep = Some(next);
             }
-            "--alert-test" => {
-                let kind = argv.next().unwrap_or_else(|| "soon".into());
-                if !matches!(kind.as_str(), "soon" | "final") {
-                    bail!("--alert-test takes soon or final\n\n{USAGE}");
+            "--ticker" => {
+                let next = match argv.peek() {
+                    Some(v) if !v.starts_with('-') => argv.next().unwrap(),
+                    _ => "status".into(),
+                };
+                if !matches!(next.as_str(), "toggle" | "show" | "hide" | "status") {
+                    bail!("--ticker takes toggle, show, hide, or status\n\n{USAGE}");
                 }
-                args.alert_test = Some(kind);
+                args.ticker = Some(next);
             }
             "--weather-test" => {
                 let kind = argv.next().unwrap_or_else(|| "takeover".into());
@@ -129,17 +127,6 @@ fn parse_args() -> anyhow::Result<Args> {
                     bail!("--weather-test takes takeover, card, advisory, or clear\n\n{USAGE}");
                 }
                 args.weather_test = Some(kind);
-            }
-            "--alerts" => {
-                if let Some(v) = argv.peek()
-                    && !v.starts_with('-')
-                {
-                    let sub = argv.next().unwrap();
-                    if sub != "status" {
-                        bail!("--alerts takes status\n\n{USAGE}");
-                    }
-                }
-                args.alerts_status = true;
             }
             "--layout" => {
                 let v = argv.next().unwrap_or_default();
@@ -293,20 +280,16 @@ fn main() -> anyhow::Result<()> {
             Err(e) => Err(e).context("talking to the running tvdash"),
         };
     }
-    if args.alerts_status {
-        return match instance::send_reply(&socket, instance::Message::AlertsStatus) {
+    if let Some(arg) = args.ticker {
+        return match instance::send_reply(&socket, instance::Message::Ticker(arg.clone())) {
             Ok(Some(reply)) => {
+                if let Some(err) = reply.strip_prefix("error:") {
+                    bail!("{}", err.trim());
+                }
                 println!("{reply}");
                 Ok(())
             }
             Ok(None) => bail!("tvdash isn't running"),
-            Err(e) => Err(e).context("talking to the running tvdash"),
-        };
-    }
-    if let Some(kind) = args.alert_test {
-        return match instance::send(&socket, instance::Message::AlertTest(kind)) {
-            Ok(true) => Ok(()),
-            Ok(false) => bail!("tvdash isn't running"),
             Err(e) => Err(e).context("talking to the running tvdash"),
         };
     }
@@ -435,15 +418,7 @@ fn main() -> anyhow::Result<()> {
 
     // Background → UI events.
     let (event_tx, event_rx) = mpsc::unbounded_channel::<AppEvent>();
-    let (alert_http_tx, alert_http_rx) = tokio::sync::watch::channel(None);
-    let (alert_status_tx, alert_status_rx) = tokio::sync::watch::channel("Alerts: starting…".to_string());
-    runtime.spawn(bridge::forward(
-        event_rx,
-        laptop.as_weak(),
-        tv.as_weak(),
-        alert_http_tx,
-        alert_status_tx,
-    ));
+    runtime.spawn(bridge::forward(event_rx, laptop.as_weak(), tv.as_weak()));
     runtime.spawn(portal::watch_color_scheme(event_tx.clone()));
 
     // Header widgets (weather).
@@ -475,12 +450,20 @@ fn main() -> anyhow::Result<()> {
     controller.set_sleep_tx(sleep_http_tx);
     let (quick_http_tx, quick_http_rx) = tokio::sync::watch::channel(home_cmd::QuickHttpState::default());
     controller.set_quick_tx(quick_http_tx);
+    let (ticker_tx, ticker_rx) = tokio::sync::watch::channel(ticker::TickerFeed::default());
+    let (preview_tx, preview_rx) = tokio::sync::watch::channel(ticker::TickerPreview::default());
+    controller.set_ticker_tx(ticker_tx, preview_tx);
+    runtime.spawn(bridge::ticker::forward(ticker_rx.clone(), preview_rx, laptop.as_weak()));
     let (weather_http_tx, weather_http_rx) = tokio::sync::watch::channel(home_cmd::WeatherHttpState::default());
     bridge::weather_alerts::set_channel(weather_http_tx);
     bridge::weather_alerts::set_takeover_list(config.weather_alerts.takeover.clone());
     bridge::weather_alerts::start_timer(laptop.as_weak());
     runtime.spawn(controller.run(cmd_rx, internal_rx));
     callbacks::wire(&laptop, cmd_tx.clone());
+    let ticker_cmd = cmd_tx.clone();
+    bridge::ticker::init_settings(&laptop, config.ticker.clone(), move |c| {
+        let _ = ticker_cmd.send(c);
+    });
     laptop.global::<SleepState>().set_warn_before(config.sleep.warn_before.clone().into());
 
     tv_nav::init(&laptop, layout);
@@ -519,6 +502,7 @@ fn main() -> anyhow::Result<()> {
         let _rt = runtime.enter();
         let (tx, weak) = (cmd_tx.clone(), laptop.as_weak());
         let sleep_rx_sock = sleep_http_rx.clone();
+        let ticker_rx_sock = ticker_rx.clone();
         let listening = instance::listen(socket.clone(), move |m| match m {
             instance::Message::Ping => None,
             instance::Message::Home => {
@@ -560,11 +544,22 @@ fn main() -> anyhow::Result<()> {
                     _ => Some(format!("error: invalid sleep argument {other:?} (use 1-480, end, now, off, status)")),
                 },
             },
-            instance::Message::AlertTest(kind) => {
-                let _ = tx.send(Command::SportsAlertTest(kind));
-                None
+            instance::Message::Ticker(arg) => {
+                let hidden = match arg.as_str() {
+                    "toggle" => None,
+                    "hide" => Some(true),
+                    "show" => Some(false),
+                    "status" => return Some(ticker_rx_sock.borrow().status.clone()),
+                    other => return Some(format!("error: invalid ticker argument {other:?} (use toggle, show, hide, status)")),
+                };
+                let (now_hidden, active) = {
+                    let feed = ticker_rx_sock.borrow();
+                    (hidden.unwrap_or(!feed.hidden), feed.active)
+                };
+                let _ = tx.send(Command::TickerSetHidden(hidden));
+                let what = if now_hidden { "Hidden until this video ends" } else { "Shown" };
+                Some(if active { what.into() } else { format!("{what} (nothing the ticker covers is playing)") })
             }
-            instance::Message::AlertsStatus => Some(alert_status_rx.borrow().clone()),
             instance::Message::WeatherTest(kind) => {
                 let weak = weak.clone();
                 let _ = slint::invoke_from_event_loop(move || {
@@ -586,9 +581,9 @@ fn main() -> anyhow::Result<()> {
             cmd_tx.clone(),
             laptop.as_weak(),
             sleep_http_rx,
-            alert_http_rx,
             quick_http_rx,
             weather_http_rx,
+            ticker_rx.clone(),
         );
     }
 
