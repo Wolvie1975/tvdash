@@ -158,7 +158,6 @@ pub(super) fn on_poster(
     let evicted = s.posters.insert(key.clone(), img.clone());
     for k in &evicted {
         s.hues.remove(k);
-        s.paper_posters.remove(k);
     }
     s.forget_images(evicted, Vec::new(), Vec::new());
     let sp = laptop.global::<ShowPageState>();

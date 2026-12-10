@@ -1812,7 +1812,6 @@ pub(super) fn on_backdrop(
     let evicted = s.backdrops.insert(key.clone(), img.clone());
     for k in &evicted {
         s.backdrop_hues.remove(k);
-        s.paper_backdrops.remove(k);
     }
     s.forget_images(Vec::new(), evicted, Vec::new());
     super::home::refresh_tv_card(s, laptop);
