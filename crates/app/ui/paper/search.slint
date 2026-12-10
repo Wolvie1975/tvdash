@@ -69,7 +69,6 @@ export component PaperSearch inherits Rectangle {
             hovered => { TvUi.tile-hovered(39); }
             activated => {
                 Watch.only-now = !Watch.only-now;
-                Watch.toggle-only-now();
             }
         }
 
@@ -187,7 +186,7 @@ export component PaperSearch inherits Rectangle {
                         title-size: 28px * TvUi.u;
                         focused: !TvUi.bar-focused && TvUi.focused-tile == (root.res-base + i);
                         hovered => { TvUi.tile-hovered(root.res-base + i); }
-                        activated => { Watch.select-card(c.key); }
+                        activated => { Watch.select(c.key); }
                     }
                 }
             }
@@ -222,7 +221,7 @@ export component PaperSearch inherits Rectangle {
                         title-size: 28px * TvUi.u;
                         focused: !TvUi.bar-focused && TvUi.focused-tile == (root.res-base + root.lib-n + i);
                         hovered => { TvUi.tile-hovered(root.res-base + root.lib-n + i); }
-                        activated => { Watch.select-card(c.key); }
+                        activated => { Watch.select(c.key); }
                     }
                 }
             }
