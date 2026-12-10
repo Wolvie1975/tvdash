@@ -358,7 +358,7 @@ export component PaperSettings inherits Rectangle {
                     Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
                 }
 
-                // Weather location + units
+                // Weather location + units + search
                 Rectangle {
                     height: 92px * TvUi.u;
                     Text { x: 0; y: 16px * TvUi.u; text: "WEATHER"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
@@ -366,6 +366,75 @@ export component PaperSettings inherits Rectangle {
                     Text { x: 0; y: 24px * TvUi.u; width: parent.width; text: (Display.celsius ? "°C" : "°F") + " ⇄"; font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right; }
                     Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
                     TouchArea { mouse-cursor: pointer; clicked => { Display.celsius = !Display.celsius; Display.changed(); } }
+                }
+
+                // Weather location search
+                Rectangle {
+                    height: 68px * TvUi.u;
+                    Rectangle {
+                        x: 0;
+                        y: 10px * TvUi.u;
+                        width: parent.width - 170px * TvUi.u;
+                        height: 48px * TvUi.u;
+                        border-width: 2px * TvUi.u;
+                        border-color: PaperTheme.ink;
+                        background: PaperTheme.paper;
+
+                        wl-input := TextInput {
+                            x: 14px * TvUi.u;
+                            y: 0;
+                            width: parent.width - 28px * TvUi.u;
+                            height: parent.height;
+                            text <=> Display.place-query;
+                            font-family: PaperTheme.mono;
+                            font-size: 16px * TvUi.u;
+                            color: PaperTheme.ink;
+                            vertical-alignment: center;
+                            accepted => { Display.find-place(self.text); }
+                        }
+                        if wl-input.text == "": Text {
+                            x: 14px * TvUi.u;
+                            height: parent.height;
+                            text: "SEARCH CITY OR ZIP FOR WEATHER…";
+                            font-family: PaperTheme.mono;
+                            font-size: 15px * TvUi.u;
+                            color: PaperTheme.grey;
+                            vertical-alignment: center;
+                        }
+                    }
+                    PaperButton {
+                        x: parent.width - self.width;
+                        y: 10px * TvUi.u;
+                        height: 48px * TvUi.u;
+                        label: "SEARCH";
+                        primary: true;
+                        activated => { Display.find-place(wl-input.text); }
+                    }
+                }
+
+                if Display.place-searching: Text {
+                    text: "LOOKING IT UP…";
+                    font-family: PaperTheme.mono;
+                    font-size: 14px * TvUi.u;
+                    color: PaperTheme.red;
+                }
+                if !Display.place-searching && Display.place-message != "": Text {
+                    text: Display.place-message.to-uppercase();
+                    font-family: PaperTheme.mono;
+                    font-size: 14px * TvUi.u;
+                    color: PaperTheme.red;
+                    overflow: elide;
+                }
+                for p[pi] in Display.places: Rectangle {
+                    visible: pi < 4;
+                    height: pi < 4 ? 52px * TvUi.u : 0px;
+                    if pi < 4: Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        Text { x: 0; height: parent.height; text: p.to-uppercase(); font-family: PaperTheme.font; font-size: 26px * TvUi.u; font-weight: 600; color: PaperTheme.ink; vertical-alignment: center; overflow: elide; }
+                        Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                        TouchArea { mouse-cursor: pointer; clicked => { Display.pick-place(pi); } }
+                    }
                 }
             }
         }
@@ -502,19 +571,26 @@ export component PaperSettings inherits Rectangle {
             width: parent.width;
             height: parent.height;
             Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "WHAT'S NEW"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
-            VerticalLayout {
+            Rectangle {
                 x: 32px * TvUi.u;
                 y: 88px * TvUi.u;
                 width: parent.width - 64px * TvUi.u;
-                spacing: 14px * TvUi.u;
-                for entry[i] in Dash.changelog: Rectangle {
-                    visible: i < 4;
-                    height: i < 4 ? 136px * TvUi.u : 0px;
-                    if i < 4: VerticalLayout {
-                        spacing: 4px * TvUi.u;
-                        Text { text: entry.version.to-uppercase() + " · " + entry.date.to-uppercase(); font-family: PaperTheme.mono; font-size: 14px * TvUi.u; color: PaperTheme.red; }
-                        Text { text: entry.notes; font-family: PaperTheme.font; font-size: 22px * TvUi.u; font-weight: 400; color: PaperTheme.ink; wrap: word-wrap; max-height: 92px * TvUi.u; overflow: elide; }
-                        Rectangle { height: 2px * TvUi.u; background: PaperTheme.ink; }
+                height: parent.height - 104px * TvUi.u;
+                clip: true;
+
+                VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    spacing: 14px * TvUi.u;
+                    for entry[i] in Dash.changelog: Rectangle {
+                        visible: i < 3;
+                        height: i < 3 ? entry-col.preferred-height + 14px * TvUi.u : 0px;
+                        if i < 3: entry-col := VerticalLayout {
+                            spacing: 6px * TvUi.u;
+                            Text { text: entry.version.to-uppercase() + " · " + entry.date.to-uppercase(); font-family: PaperTheme.mono; font-size: 14px * TvUi.u; color: PaperTheme.red; }
+                            Text { text: entry.notes; font-family: PaperTheme.font; font-size: 20px * TvUi.u; font-weight: 400; color: PaperTheme.ink; wrap: word-wrap; max-height: 180px * TvUi.u; overflow: elide; }
+                            Rectangle { height: 2px * TvUi.u; background: PaperTheme.ink; }
+                        }
                     }
                 }
             }
