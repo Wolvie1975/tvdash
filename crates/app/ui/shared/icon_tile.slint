@@ -1,0 +1,87 @@
+import { Theme, UiTheme } from "../theme.slint";
+import { Icon } from "../icons.slint";
+import { TvUi } from "../state.slint";
+
+// Base tile with 6 px corners, 1.04x focus scale, deep shadow, and 4 px focus outline.
+component SharedTile inherits Rectangle {
+    in property <bool> focused: false;
+    in property <brush> fill: Theme.surface;
+    in property <length> base-width: 240px;
+    in property <length> base-height: 240px;
+    callback activated();
+    callback hovered();
+
+    width: root.base-width;
+    height: root.base-height;
+    background: transparent;
+
+    body := Rectangle {
+        // Cap focus expansion so large tiles (e.g. Hero) stay inside the 16 px gap and never overlap neighbors.
+        property <length> grow-w: root.focused ? min(root.base-width * 0.04, 10px * TvUi.u) : 0px;
+        property <length> grow-h: root.focused ? min(root.base-height * 0.04, 10px * TvUi.u) : 0px;
+
+        x: -self.grow-w / 2;
+        y: -self.grow-h / 2;
+        width: root.base-width + self.grow-w;
+        height: root.base-height + self.grow-h;
+        border-radius: 6px;
+        background: root.fill;
+        clip: true;
+        drop-shadow-blur: root.focused ? 60px : 0px;
+        drop-shadow-offset-y: root.focused ? 20px : 0px;
+        drop-shadow-color: #00000099;
+
+        animate width, height, x, y, drop-shadow-blur, drop-shadow-offset-y {
+            duration: 120ms;
+            easing: ease-out;
+        }
+
+        @children
+    }
+
+    // 4 px focus outline, drawn just outside the scaled tile.
+    Rectangle {
+        x: body.x - 4px;
+        y: body.y - 4px;
+        width: body.width + 8px;
+        height: body.height + 8px;
+        border-radius: 9px;
+        border-width: root.focused ? 4px : 0px;
+        border-color: Theme.mode == UiTheme.ku ? Theme.accent : Theme.text-primary;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        changed has-hover => {
+            if self.has-hover {
+                root.hovered();
+            }
+        }
+    }
+}
+
+export component IconTile inherits SharedTile {
+    in property <string> icon;
+    in property <string> label;
+    in property <color> ink: Theme.text-primary;
+
+    Icon {
+        x: 20px;
+        y: 20px;
+        size: 48px;
+        name: root.icon;
+        tint: root.ink;
+    }
+
+    Text {
+        x: 20px;
+        y: parent.height - self.preferred-height - 18px;
+        width: parent.width - 40px;
+        text: root.label;
+        font-size: 22px;
+        font-weight: 400;
+        color: root.ink;
+        overflow: elide;
+    }
+}

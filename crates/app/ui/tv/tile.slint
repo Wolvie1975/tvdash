@@ -254,27 +254,4 @@ export component ValueTile inherits Tile {
     }
 }
 
-export component IconTile inherits Tile {
-    in property <string> icon;
-    in property <string> label;
-    in property <color> ink: Theme.text-primary;
-
-    Icon {
-        x: 20px;
-        y: 20px;
-        size: 48px;
-        name: root.icon;
-        tint: root.ink;
-    }
-
-    Text {
-        x: 20px;
-        y: parent.height - self.preferred-height - 18px;
-        width: parent.width - 40px;
-        text: root.label;
-        font-size: 22px;
-        font-weight: 400;
-        color: root.ink;
-        overflow: elide;
-    }
-}
+export { IconTile } from "../shared/icon_tile.slint";
