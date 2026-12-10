@@ -523,11 +523,11 @@ fn first_run(l: &LaptopWindow, page: &str) {
         st("c", "Where to watch", "Set up", "found"),
     ]));
     fr.set_dashboards(model(vec![
-        DashboardChoice { id: "classic".into(), name: "Classic".into(), sub: "".into(), description: "Top tabs and a tile hub.".into(), current: true },
+        DashboardChoice { id: "metro".into(), name: "Metro".into(), sub: "".into(), description: "Big thin headings, square live tiles and one accent colour.".into(), current: true },
         DashboardChoice { id: "blades".into(), name: "Blades".into(), sub: "".into(), description: "Side blades with a wide centre panel.".into(), current: false },
         DashboardChoice { id: "orbit".into(), name: "Orbit".into(), sub: "".into(), description: "Full-bleed art with a pill nav and dial.".into(), current: false },
     ]));
-    fr.set_dash_pick("classic".into());
+    fr.set_dash_pick("metro".into());
     fr.set_faces(model(vec![
         ("digital".into(), "Digital".into()),
         ("chronograph".into(), "Chronograph".into()),

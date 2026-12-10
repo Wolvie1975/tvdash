@@ -796,7 +796,7 @@ export global FirstRun {
 
     // Look
     in property <[DashboardChoice]> dashboards;
-    in property <string> dash-pick: "classic";
+    in property <string> dash-pick: "metro";
     in property <[{ id: string, name: string }]> faces;
     in property <string> face-pick: "digital";
     in property <bool> windows;
@@ -832,8 +832,8 @@ export global Display {
     in property <string> place-message;     // "No place called …" / errors
     in property <[string]> places;          // matches to pick from
     in-out property <string> layout-setting: "auto"; // "auto" | "dual" | "tv"
-    in-out property <string> dashboard-ui: "classic"; // "classic" | "blades" | "ps5" | "orbit"
-    in property <string> dashboard-ui-label: "Classic · Top tabs · tile hub";
+    in-out property <string> dashboard-ui: "metro"; // "metro" | "blades" | "ps5" | "orbit" | "float"
+    in property <string> dashboard-ui-label: "Metro · Pivots · live tiles";
     in property <[DashboardChoice]> dashboard-choices;
     callback set-layout(bool);  // true = TV only
     callback set-layout-setting(string);

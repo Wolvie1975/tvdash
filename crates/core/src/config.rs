@@ -167,7 +167,7 @@ fn default_deck_ui_output() -> String {
 #[serde(rename_all = "lowercase")]
 pub enum DashboardUi {
     #[default]
-    Classic,
+    Metro,
     Blades,
     Ps5,
     Orbit,
@@ -177,7 +177,7 @@ pub enum DashboardUi {
 impl DashboardUi {
     /// Every UI this build can show, in picker order.
     pub const ALL: &'static [DashboardUi] = &[
-        DashboardUi::Classic,
+        DashboardUi::Metro,
         DashboardUi::Blades,
         DashboardUi::Ps5,
         DashboardUi::Orbit,
@@ -186,7 +186,7 @@ impl DashboardUi {
 
     pub fn as_str(self) -> &'static str {
         match self {
-            Self::Classic => "classic",
+            Self::Metro => "metro",
             Self::Blades => "blades",
             Self::Ps5 => "ps5",
             Self::Orbit => "orbit",
@@ -196,7 +196,7 @@ impl DashboardUi {
 
     pub fn name(self) -> &'static str {
         match self {
-            Self::Classic => "Classic",
+            Self::Metro => "Metro",
             Self::Blades => "Blades",
             Self::Ps5 => "PS5",
             Self::Orbit => "Orbit",
@@ -206,7 +206,7 @@ impl DashboardUi {
 
     pub fn sub(self) -> &'static str {
         match self {
-            Self::Classic => "Top tabs · tile hub",
+            Self::Metro => "Pivots · live tiles",
             Self::Blades => "Side tabs",
             Self::Ps5 => "Header tabs · app row",
             Self::Orbit => "Pill nav · dials · rings",
@@ -216,7 +216,7 @@ impl DashboardUi {
 
     pub fn description(self) -> &'static str {
         match self {
-            Self::Classic => "Flat tiles under big tabs. The original tvdash look.",
+            Self::Metro => "Big thin headings, square live tiles and one accent colour.",
             Self::Blades => "Your tabs as blades down each side, one wide panel in the middle.",
             Self::Ps5 => "Full-screen art, a row of apps and cards along the bottom.",
             Self::Orbit => "Round everything: dials, rings and a floating pill nav.",
@@ -226,16 +226,16 @@ impl DashboardUi {
 
     pub fn parse(s: &str) -> Self {
         match s {
+            "metro" | "classic" => Self::Metro,
             "blades" => Self::Blades,
             "ps5" => Self::Ps5,
             "orbit" => Self::Orbit,
             "float" => Self::Float,
-            "classic" => Self::Classic,
             other => {
                 if !other.is_empty() {
-                    tracing::warn!(dashboard_ui = %other, "unknown dashboard_ui; falling back to classic");
+                    tracing::warn!(dashboard_ui = %other, "unknown dashboard_ui; falling back to metro");
                 }
-                Self::Classic
+                Self::Metro
             }
         }
     }
@@ -243,17 +243,17 @@ impl DashboardUi {
     /// Settings cycle order.
     pub fn next(self) -> Self {
         match self {
-            Self::Classic => Self::Blades,
+            Self::Metro => Self::Blades,
             Self::Blades => Self::Ps5,
             Self::Ps5 => Self::Orbit,
             Self::Orbit => Self::Float,
-            Self::Float => Self::Classic,
+            Self::Float => Self::Metro,
         }
     }
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Classic => "Classic · top tabs",
+            Self::Metro => "Metro · pivots · live tiles",
             Self::Blades => "Blades · side tabs",
             Self::Ps5 => "PS5 · header tabs · app row",
             Self::Orbit => "Orbit · pill nav · dials · rings",
@@ -888,7 +888,7 @@ impl Default for DisplayConfig {
             night_mode: false,
             night_start: default_night_start(),
             night_end: default_night_end(),
-            dashboard_ui: DashboardUi::Classic,
+            dashboard_ui: DashboardUi::Metro,
             deck_ui_output: default_deck_ui_output(),
             deck_content_output: String::new(),
             deck_unplugged: crate::layout::DeckUnplugged::Pause,
@@ -1238,30 +1238,31 @@ mod tests {
     fn dashboard_ui_orbit_round_trips_and_cycles() {
         assert_eq!(DashboardUi::parse("orbit"), DashboardUi::Orbit);
         assert_eq!(DashboardUi::Orbit.as_str(), "orbit");
-        assert_eq!(DashboardUi::Classic.next(), DashboardUi::Blades);
+        assert_eq!(DashboardUi::Metro.next(), DashboardUi::Blades);
         assert_eq!(DashboardUi::Blades.next(), DashboardUi::Ps5);
         assert_eq!(DashboardUi::Ps5.next(), DashboardUi::Orbit);
         assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Float);
-        assert_eq!(DashboardUi::Float.next(), DashboardUi::Classic);
+        assert_eq!(DashboardUi::Float.next(), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
+        assert_eq!(DashboardUi::parse("classic"), DashboardUi::Metro);
 
         let mut c = Config::default();
-        c.display.dashboard_ui = DashboardUi::Float;
+        c.display.dashboard_ui = DashboardUi::Metro;
         let text = toml::to_string_pretty(&c).unwrap();
         let back: Config = toml::from_str(&text).unwrap();
-        assert_eq!(back.display.dashboard_ui, DashboardUi::Float);
+        assert_eq!(back.display.dashboard_ui, DashboardUi::Metro);
     }
 
     #[test]
     fn dashboard_ui_all_has_no_duplicates_and_round_trips() {
-        assert!(DashboardUi::ALL.contains(&DashboardUi::Classic));
+        assert!(DashboardUi::ALL.contains(&DashboardUi::Metro));
         for (i, &a) in DashboardUi::ALL.iter().enumerate() {
             assert_eq!(DashboardUi::parse(a.as_str()), a);
             for &b in &DashboardUi::ALL[i + 1..] {
                 assert_ne!(a, b);
             }
         }
-        assert_eq!(DashboardUi::parse("unknown-ui"), DashboardUi::Classic);
+        assert_eq!(DashboardUi::parse("unknown-ui"), DashboardUi::Metro);
     }
 
     #[test]

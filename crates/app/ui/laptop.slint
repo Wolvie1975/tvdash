@@ -13,7 +13,7 @@ import { WeatherWarning } from "shared/weather_warning.slint";
 import { DualPlayerBar } from "shared/dual_player_bar.slint";
 import { TickerSettings, WeatherAlertState, WeatherCardState } from "state.slint";
 // Resolved by build.rs: the real shell, or ui/stubs/* when its Cargo feature is off.
-import { TvShell } from "@shell-classic";
+import { MetroShell } from "@shell-metro";
 import { V3Theme } from "v3/theme.slint";
 import { V3Shell } from "@shell-blades";
 import { PsTheme } from "ps5/theme.slint";
@@ -24,8 +24,8 @@ import { FloatTheme } from "float/theme.slint";
 import { FloatShell } from "@shell-float";
 import { DeckShell } from "@shell-deck";
 
-// The main window. Renders Classic (TvShell), Blades (V3Shell), PS5 (Ps5Shell), Orbit (OrbitShell), or Float (FloatShell)
-// based on Display.dashboard-ui ("classic" | "blades" | "ps5" | "orbit" | "float").
+// The main window. Renders Metro (MetroShell), Blades (V3Shell), PS5 (Ps5Shell), Orbit (OrbitShell), or Float (FloatShell)
+// based on Display.dashboard-ui ("metro" | "blades" | "ps5" | "orbit" | "float").
 export component LaptopWindow inherits Window {
     title: "tvdash";
     background: FirstRun.active ? SetupTheme.bg
@@ -44,7 +44,7 @@ export component LaptopWindow inherits Window {
     min-width: 800px;
     min-height: 480px;
 
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float": TvShell { width: root.width; height: root.height; }
+    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float": MetroShell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "blades": V3Shell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }

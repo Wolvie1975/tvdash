@@ -1,0 +1,16 @@
+// Metro dashboard shell (Step 3 skeleton — fleshed out in Step 4+).
+import { TvUi } from "../state.slint";
+
+export component MetroShell inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: #000000;
+
+    Text {
+        x: 80px * TvUi.u;
+        y: 48px * TvUi.u;
+        text: "tvdash · metro";
+        font-size: 32px * TvUi.u;
+        color: #FFFFFF;
+    }
+}

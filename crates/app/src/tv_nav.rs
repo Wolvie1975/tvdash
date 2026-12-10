@@ -648,7 +648,7 @@ pub fn close_clock_face_picker(laptop: &LaptopWindow) {
         if matches!(s.shell.current(), Page::ClockFacePicker) {
             s.shell.back();
         }
-        if ui == "classic" || ui == "blades" {
+        if ui == "metro" || ui == "blades" {
             s.shell.focused_tile = 22;
         }
     });
@@ -658,7 +658,7 @@ pub fn close_clock_face_picker(laptop: &LaptopWindow) {
 pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
     laptop.global::<TvUi>().set_settings_tab("display".into());
     let picker_tile = match tvdash_core::config::DashboardUi::parse(&laptop.global::<Display>().get_dashboard_ui()) {
-        tvdash_core::config::DashboardUi::Classic => 13,
+        tvdash_core::config::DashboardUi::Metro => 0,
         tvdash_core::config::DashboardUi::Blades => 13,
         tvdash_core::config::DashboardUi::Ps5 => 0,
         // Orbit's Settings focus table only covers the left-rail categories (0 = Display).
@@ -1835,6 +1835,14 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "float" {
         return float_tile_rects(laptop, page);
     }
+    if ui == "metro" {
+        return metro_tile_rects(laptop, page);
+    }
+    debug_assert!(false, "unknown dashboard_ui: {ui}");
+    metro_tile_rects(laptop, page)
+}
+
+fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     let tv = laptop.global::<TvUi>();
     let dash = laptop.global::<Dash>();
     match page {
@@ -3751,7 +3759,7 @@ mod tests {
                 units: Units::Fahrenheit,
                 theme: ThemeMode::Dark,
                 layout_setting: tvdash_core::LayoutSetting::Auto,
-                dashboard_ui: tvdash_core::config::DashboardUi::Classic,
+                dashboard_ui: tvdash_core::config::DashboardUi::Metro,
                 tv_connected: true,
                 sites: ["YouTube TV", "YouTube", "Disney+", "Hulu", "Netflix"]
                     .into_iter()
