@@ -803,9 +803,18 @@ pub fn sync(laptop: &LaptopWindow) {
                     s.col_scroll = 0.0;
                 }
                 Page::Sports => {
-                    let sp = laptop.global::<Sports>();
-                    if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
-                        sp.invoke_load(sp.get_schedule(), 0);
+                    if laptop.global::<Display>().get_dashboard_ui() == "paper"
+                        && tv.get_sports_tab() != "competitions"
+                    {
+                        let sb = laptop.global::<Scoreboard>();
+                        if sb.get_groups().row_count() == 0 && !sb.get_loading() && sb.get_error().is_empty() {
+                            sb.invoke_load(sb.get_day(), sb.get_show(), sb.get_final_only());
+                        }
+                    } else {
+                        let sp = laptop.global::<Sports>();
+                        if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
+                            sp.invoke_load(sp.get_schedule(), 0);
+                        }
                     }
                 }
                 Page::Settings if tv.get_settings_tab() == "sites" => {
@@ -3663,8 +3672,16 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 let is_sb = tv.get_sports_tab() != "competitions";
                 if idx == 0 {
                     tv.set_sports_tab("scoreboard".into());
+                    let sb = laptop.global::<Scoreboard>();
+                    if sb.get_groups().row_count() == 0 && !sb.get_loading() && sb.get_error().is_empty() {
+                        sb.invoke_load(sb.get_day(), sb.get_show(), sb.get_final_only());
+                    }
                 } else if idx == 1 {
                     tv.set_sports_tab("competitions".into());
+                    let sp = laptop.global::<Sports>();
+                    if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
+                        sp.invoke_load(sp.get_schedule(), 0);
+                    }
                 } else if is_sb {
                     let sb = laptop.global::<Scoreboard>();
                     let cn = sb.get_choices().row_count().min(8);

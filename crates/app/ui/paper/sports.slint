@@ -42,7 +42,12 @@ export component PaperSports inherits Rectangle {
             checked: root.is-sb;
             focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
             hovered => { TvUi.tile-hovered(0); }
-            activated => { TvUi.sports-tab = "scoreboard"; }
+            activated => {
+                TvUi.sports-tab = "scoreboard";
+                if Scoreboard.groups.length == 0 && !Scoreboard.loading {
+                    Scoreboard.load(Scoreboard.day, Scoreboard.show, Scoreboard.final-only);
+                }
+            }
         }
         PaperMarker {
             x: 22px * TvUi.u;
@@ -53,7 +58,12 @@ export component PaperSports inherits Rectangle {
             checked: !root.is-sb;
             focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
             hovered => { TvUi.tile-hovered(1); }
-            activated => { TvUi.sports-tab = "competitions"; }
+            activated => {
+                TvUi.sports-tab = "competitions";
+                if Sports.rows.length == 0 && !Sports.loading {
+                    Sports.load(Sports.schedule, 0);
+                }
+            }
         }
 
         Rectangle { x: 22px * TvUi.u; y: 148px * TvUi.u; width: parent.width - 44px * TvUi.u; height: 2px * TvUi.u; background: PaperTheme.ink; }
