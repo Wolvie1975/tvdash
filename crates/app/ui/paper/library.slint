@@ -269,11 +269,11 @@ export component PaperLibrary inherits Rectangle {
             Text {
                 text: LibraryLanding.focus.title.to-uppercase();
                 font-family: PaperTheme.font;
-                font-size: 72px * TvUi.u;
+                font-size: LibraryLanding.focus.title.character-count > 22 ? 50px * TvUi.u : 64px * TvUi.u;
                 font-weight: 700;
                 color: PaperTheme.ink;
                 wrap: word-wrap;
-                max-height: 180px * TvUi.u;
+                max-height: 150px * TvUi.u;
                 overflow: elide;
             }
 
@@ -289,11 +289,11 @@ export component PaperLibrary inherits Rectangle {
             if LibraryLanding.focus.summary != "": Text {
                 text: LibraryLanding.focus.summary;
                 font-family: PaperTheme.font;
-                font-size: 26px * TvUi.u;
+                font-size: 24px * TvUi.u;
                 font-weight: 300;
                 color: PaperTheme.ink;
                 wrap: word-wrap;
-                max-height: 150px * TvUi.u;
+                max-height: 110px * TvUi.u;
                 overflow: elide;
             }
         }
