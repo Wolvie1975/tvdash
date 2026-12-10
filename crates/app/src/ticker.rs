@@ -52,6 +52,27 @@ pub struct TickerItem {
     pub meta: String,
     /// Delayed or suspended game: the meta is drawn in amber.
     pub warn: bool,
+    /// A game's two sides, away first; empty for headlines. The bars draw each team's logo (or its
+    /// code, while the logo isn't loaded or there is none) and score; `text` is the same in words.
+    pub teams: Vec<TickerTeam>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TickerTeam {
+    /// Made-up initials ("KAN"): shown when there's no logo.
+    pub code: String,
+    pub score: Option<String>,
+    pub logo_url: Option<String>,
+}
+
+impl TickerTeam {
+    fn new(name: &str, score: Option<&str>, logo_url: Option<&str>) -> Self {
+        Self {
+            code: team_initials(name),
+            score: score.map(str::trim).filter(|s| !s.is_empty()).map(str::to_string),
+            logo_url: logo_url.map(str::to_string),
+        }
+    }
 }
 
 impl TickerItem {
@@ -178,7 +199,11 @@ pub fn score_item(row: &ScoreRow) -> TickerItem {
         _ => upper_or(row.status_text.as_deref(), "FINAL"),
     };
     let warn = matches!(row.status.as_str(), "delayed" | "suspended");
-    TickerItem { kind: TickerKind::Score { live }, chip: league_short_name(&row.league), text, meta, warn }
+    let teams = vec![
+        TickerTeam::new(&row.away_name, row.away_score.as_deref(), row.away_logo_url.as_deref()),
+        TickerTeam::new(&row.home_name, row.home_score.as_deref(), row.home_logo_url.as_deref()),
+    ];
+    TickerItem { kind: TickerKind::Score { live }, chip: league_short_name(&row.league), text, meta, warn, teams }
 }
 
 fn section_chip(section: &str) -> &'static str {
@@ -229,6 +254,7 @@ pub fn headline_item(row: &HeadlineRow, section: &str, now_utc: NaiveDateTime) -
         text: clean_title(&row.title),
         meta: format!("{source} · {}", age(row.at_utc, now_utc)),
         warn: false,
+        teams: Vec::new(),
     }
 }
 
@@ -719,6 +745,8 @@ mod tests {
             home_name: "Kansas".into(),
             away_score: Some("61".into()),
             home_score: Some("68".into()),
+            away_logo_url: None,
+            home_logo_url: Some("https://a.espncdn.com/i/teamlogos/ncaa/500/2305.png".into()),
             starts_at_utc: None,
             scoreboard_date: NaiveDate::from_ymd_opt(2026, 12, 9).unwrap(),
             last_observed_at_utc: NaiveDateTime::default(),
@@ -733,6 +761,7 @@ mod tests {
             text: format!("{}{n}", if score { "s" } else { "h" }),
             meta: String::new(),
             warn: false,
+            teams: Vec::new(),
         }
     }
 
@@ -969,6 +998,17 @@ mod tests {
         let it = score_item(&r);
         assert_eq!((it.chip.as_str(), it.text.as_str(), it.meta.as_str()), ("NCAAB", "IS 61  KAN 68", "● 2ND 4:12"));
         assert_eq!(it.kind, TickerKind::Score { live: true });
+        assert_eq!(
+            it.teams,
+            vec![
+                TickerTeam { code: "IS".into(), score: Some("61".into()), logo_url: None },
+                TickerTeam {
+                    code: "KAN".into(),
+                    score: Some("68".into()),
+                    logo_url: Some("https://a.espncdn.com/i/teamlogos/ncaa/500/2305.png".into()),
+                },
+            ]
+        );
 
         r.status_text = Some("Halftime".into());
         assert_eq!(score_item(&r).meta, "● HALFTIME");

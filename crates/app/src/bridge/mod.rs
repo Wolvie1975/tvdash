@@ -892,8 +892,9 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             }
         }
         AppEvent::SportsLogo { url, image } => {
-            let evicted = s.sports_logos.insert(url, to_image(&image));
+            let evicted = s.sports_logos.insert(url.clone(), to_image(&image));
             s.forget_images(Vec::new(), Vec::new(), evicted);
+            ticker::logo_arrived(laptop, s, &url);
             if s.sports_page.is_some() {
                 refresh_sports(s, laptop);
             }

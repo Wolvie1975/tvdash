@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use chrono::Utc;
 use chrono_tz::America::Chicago;
-use slint::{ComponentHandle, Model, ModelRc, VecModel, Weak};
+use slint::{ComponentHandle, Image, Model, ModelRc, VecModel, Weak};
 use tokio::sync::watch;
 
 use tvdash_core::{Command, config::TickerConfig};
@@ -21,6 +21,8 @@ thread_local! {
     static CFG: RefCell<TickerConfig> = RefCell::new(TickerConfig::default());
     /// The latest Settings fetch.
     static PREVIEW: RefCell<TickerPreview> = RefCell::new(TickerPreview::default());
+    /// The items last given to `TickerState`, to redo them as team logos arrive.
+    static ITEMS: RefCell<Vec<TickerItem>> = const { RefCell::new(Vec::new()) };
 }
 
 /// Central Time without AM/PM, e.g. "9:14".
@@ -28,7 +30,18 @@ fn ct_clock() -> String {
     Utc::now().with_timezone(&Chicago).format("%-I:%M").to_string()
 }
 
-fn item_ui(item: &TickerItem) -> TickerItemUi {
+/// `logo` gives a team logo already in the sports logo cache.
+fn item_ui(item: &TickerItem, logo: &dyn Fn(&str) -> Option<Image>) -> TickerItemUi {
+    let side = |i: usize| {
+        let t = item.teams.get(i);
+        (
+            t.map(|t| t.code.as_str()).unwrap_or_default().into(),
+            t.and_then(|t| t.score.as_deref()).unwrap_or_default().into(),
+            t.and_then(|t| t.logo_url.as_deref()).and_then(logo).unwrap_or_default(),
+        )
+    };
+    let (away_code, away_score, away_logo) = side(0);
+    let (home_code, home_score, home_logo) = side(1);
     TickerItemUi {
         chip: item.chip.as_str().into(),
         chip_score: item.is_score(),
@@ -36,6 +49,33 @@ fn item_ui(item: &TickerItem) -> TickerItemUi {
         meta: item.meta.as_str().into(),
         meta_live: matches!(item.kind, TickerKind::Score { live: true }),
         meta_warn: item.warn,
+        teams: item.teams.len() == 2,
+        away_code,
+        away_score,
+        away_logo,
+        home_code,
+        home_score,
+        home_logo,
+    }
+}
+
+/// Give `TickerState` these items, with whatever team logos are cached now.
+fn set_items(l: &LaptopWindow, s: &super::UiState, items: Vec<TickerItem>) {
+    let logo = |url: &str| s.sports_logos.peek(&url.to_string()).cloned();
+    let rows: Vec<TickerItemUi> = items.iter().map(|i| item_ui(i, &logo)).collect();
+    // A new model each time: the bar keeps the old one until its loop scrolls out.
+    l.global::<TickerState>().set_items(ModelRc::new(VecModel::from(rows)));
+    ITEMS.with_borrow_mut(|v| *v = items);
+}
+
+/// A sports logo arrived (already in `s.sports_logos`): redo the items if one of them uses it. The
+/// bar shows it from its next loop.
+pub fn logo_arrived(l: &LaptopWindow, s: &super::UiState, url: &str) {
+    let items = ITEMS.with_borrow(|v| {
+        v.iter().any(|i| i.teams.iter().any(|t| t.logo_url.as_deref() == Some(url))).then(|| v.clone())
+    });
+    if let Some(items) = items {
+        set_items(l, s, items);
     }
 }
 
@@ -77,10 +117,8 @@ pub async fn forward(
             if ts.get_clock().as_str() != clock {
                 ts.set_clock(clock.into());
             }
-            // A new model each time: the bar keeps the old one until its loop scrolls out.
             if let Some(items) = items {
-                let rows: Vec<TickerItemUi> = items.iter().map(item_ui).collect();
-                ts.set_items(ModelRc::new(VecModel::from(rows)));
+                super::STATE.with_borrow(|s| set_items(&l, s, items));
             }
         });
         tokio::select! {
@@ -272,12 +310,29 @@ mod tests {
             text: "A 1  B 2".into(),
             meta: "● 2ND".into(),
             warn: false,
+            teams: Vec::new(),
         };
-        let ui = item_ui(&live);
-        assert!(ui.chip_score && ui.meta_live && !ui.meta_warn);
-        let head = TickerItem { kind: TickerKind::Headline, warn: false, ..live };
-        let ui = item_ui(&head);
+        let none = |_: &str| None;
+        let ui = item_ui(&live, &none);
+        assert!(ui.chip_score && ui.meta_live && !ui.meta_warn && !ui.teams);
+        let head = TickerItem { kind: TickerKind::Headline, warn: false, ..live.clone() };
+        let ui = item_ui(&head, &none);
         assert!(!ui.chip_score && !ui.meta_live);
+
+        let game = TickerItem {
+            teams: vec![
+                tk::TickerTeam { code: "IS".into(), score: Some("61".into()), logo_url: None },
+                tk::TickerTeam { code: "KAN".into(), score: Some("68".into()), logo_url: Some("k".into()) },
+            ],
+            ..live
+        };
+        let red = Image::from_rgba8(slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(2, 2));
+        let ui = item_ui(&game, &|u: &str| (u == "k").then(|| red.clone()));
+        assert!(ui.teams);
+        assert_eq!((ui.away_code.as_str(), ui.away_score.as_str()), ("IS", "61"));
+        assert_eq!((ui.home_code.as_str(), ui.home_score.as_str()), ("KAN", "68"));
+        assert_eq!(ui.away_logo.size().width, 0, "no logo URL: the code shows");
+        assert_eq!(ui.home_logo.size().width, 2);
     }
 
     #[test]

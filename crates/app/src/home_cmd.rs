@@ -78,6 +78,17 @@ pub struct TickerHttpItem {
     pub live: bool,
     /// Delayed or suspended: meta in amber.
     pub warn: bool,
+    /// A game's two sides, away first (empty for headlines): drawn as logo and score.
+    pub teams: Vec<TickerHttpTeam>,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize)]
+pub struct TickerHttpTeam {
+    /// Shown when there's no logo, or it won't load.
+    pub code: String,
+    pub score: String,
+    /// ESPN logo URL, or "".
+    pub logo: String,
 }
 
 impl TickerHttpState {
@@ -101,6 +112,15 @@ impl TickerHttpState {
                         meta: i.meta.clone(),
                         live: matches!(i.kind, crate::ticker::TickerKind::Score { live: true }),
                         warn: i.warn,
+                        teams: i
+                            .teams
+                            .iter()
+                            .map(|t| TickerHttpTeam {
+                                code: t.code.clone(),
+                                score: t.score.clone().unwrap_or_default(),
+                                logo: t.logo_url.clone().unwrap_or_default(),
+                            })
+                            .collect(),
                     })
                     .collect()
             } else {
@@ -675,6 +695,14 @@ mod tests {
                 text: "A 1  B 2".into(),
                 meta: "● 2ND".into(),
                 warn: false,
+                teams: vec![
+                    crate::ticker::TickerTeam { code: "A".into(), score: Some("1".into()), logo_url: None },
+                    crate::ticker::TickerTeam {
+                        code: "B".into(),
+                        score: Some("2".into()),
+                        logo_url: Some("https://a.espncdn.com/b.png".into()),
+                    },
+                ],
             }],
             ..TickerFeed::default()
         });
@@ -701,7 +729,8 @@ mod tests {
         let mut resp = String::new();
         c.read_to_string(&mut resp).await.unwrap();
         assert!(resp.starts_with("HTTP/1.1 200 OK"), "{resp}");
-        for part in [r#""show":true"#, r#""available":true"#, r#""site":"Netflix""#, r#""rev":7"#, r#""live":true"#, r#""key":"F8""#] {
+        for part in [r#""show":true"#, r#""available":true"#, r#""site":"Netflix""#, r#""rev":7"#, r#""live":true"#, r#""key":"F8""#,
+            r#""teams":[{"code":"A","score":"1","logo":""},{"code":"B","score":"2","logo":"https://a.espncdn.com/b.png"}]"#] {
             assert!(resp.contains(part), "{part} in {resp}");
         }
 

@@ -38,6 +38,9 @@ pub struct ScoreRow {
     pub home_name: String,
     pub away_score: Option<String>,
     pub home_score: Option<String>,
+    /// ESPN team logo (`AwayLogoUrl`, `HomeLogoUrl`); the ticker draws these instead of names.
+    pub away_logo_url: Option<String>,
+    pub home_logo_url: Option<String>,
     pub starts_at_utc: Option<NaiveDateTime>,
     pub scoreboard_date: NaiveDate,
     pub last_observed_at_utc: NaiveDateTime,
@@ -198,6 +201,11 @@ async fn with_timeout<T>(fut: impl Future<Output = Result<T, EventsError>>) -> R
 
 /// Live-like and final games from yesterday (CT) on, stuck rows dropped, ordered by league
 /// and start time.
+/// A logo URL worth fetching: trimmed, non-empty, http(s).
+fn logo_url(raw: Option<&str>) -> Option<String> {
+    raw.map(str::trim).filter(|u| u.starts_with("https://") || u.starts_with("http://")).map(str::to_string)
+}
+
 pub async fn fetch_scores(cfg: &EventsConfig, password: &str) -> Result<Vec<ScoreRow>, EventsError> {
     if password.trim().is_empty() {
         return Err(EventsError::MissingPassword);
@@ -210,7 +218,8 @@ pub async fn fetch_scores(cfg: &EventsConfig, password: &str) -> Result<Vec<Scor
                 r#"
 SELECT g.EventId, g.League, g.Sport, g.Status, g.StatusText, g.Period, g.DisplayClock,
        g.AwayName, g.HomeName, g.AwayScore, g.HomeScore,
-       g.StartsAtUtc, g.ScoreboardDate, g.LastObservedAtUtc, g.IsStale
+       g.StartsAtUtc, g.ScoreboardDate, g.LastObservedAtUtc, g.IsStale,
+       g.AwayLogoUrl, g.HomeLogoUrl
 FROM dbo.SportsScoreboard g
 WHERE g.Status IN ('live', 'delayed', 'suspended', 'final')
   AND g.ScoreboardDate >= @P1
@@ -241,6 +250,8 @@ ORDER BY g.League, g.StartsAtUtc
                 scoreboard_date: r.get::<NaiveDate, _>(12).unwrap_or(yesterday),
                 last_observed_at_utc: r.get::<NaiveDateTime, _>(13).unwrap_or_default(),
                 is_stale: r.get::<bool, _>(14).unwrap_or(false),
+                away_logo_url: logo_url(r.get::<&str, _>(15)),
+                home_logo_url: logo_url(r.get::<&str, _>(16)),
             })
             .filter(|row| !row.is_stuck(now_utc))
             .collect())
@@ -401,6 +412,8 @@ mod tests {
             home_name: "B".into(),
             away_score: None,
             home_score: None,
+            away_logo_url: None,
+            home_logo_url: None,
             starts_at_utc: None,
             scoreboard_date: now.date(),
             last_observed_at_utc: now - Duration::minutes(observed_min_ago),
@@ -488,5 +501,13 @@ mod tests {
         assert_eq!(s.len(), 1, "the sports copy was a duplicate");
         assert_eq!(s[0].1.len(), PER_SECTION);
         assert_eq!(s[0].1[0].title, "Same Story ");
+    }
+
+    #[test]
+    fn logo_url_keeps_only_web_addresses() {
+        assert_eq!(logo_url(Some(" https://a.espncdn.com/x.png ")).as_deref(), Some("https://a.espncdn.com/x.png"));
+        assert_eq!(logo_url(Some("")), None);
+        assert_eq!(logo_url(Some("file:///etc/passwd")), None);
+        assert_eq!(logo_url(None), None);
     }
 }

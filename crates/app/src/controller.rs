@@ -523,6 +523,15 @@ impl Controller {
                 Step::Internal(Internal::TickerScores { generation, result }) => {
                     let health = result.as_ref().map(|rows| format!("ticker: {} games", rows.len())).map_err(Clone::clone);
                     let lead = self.config.ticker.lead_leagues.clone();
+                    // Team logos for the bar over Plex, into the same cache as the scoreboard's.
+                    if let Ok(rows) = &result {
+                        let urls = rows
+                            .iter()
+                            .flat_map(|r| [r.away_logo_url.clone(), r.home_logo_url.clone()])
+                            .flatten()
+                            .collect();
+                        Self::spawn_sports_logos(urls, self.sports_logos_requested.clone(), self.events.clone());
+                    }
                     if self.ticker.on_scores(generation, result, &lead, std::time::Instant::now()) {
                         self.ticker_fetched(health);
                     }

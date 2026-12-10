@@ -9,6 +9,49 @@ import "../../../../assets/fonts/JetBrainsMono-Bold.ttf";
 import { Icon } from "../icons.slint";
 import { Dash, SleepState, TickerItemUi, TickerState, TvUi, WeatherAlertState } from "../state.slint";
 
+// One side of a game: the team's logo on a light disc (so dark logos show on the bar), or its code
+// until the logo loads (or when there's none), then the score.
+component TickerTeamView inherits HorizontalLayout {
+    in property <string> code;
+    in property <string> score;
+    in property <image> logo;
+    spacing: 10px * TvUi.u;
+    alignment: start;
+
+    if root.logo.width > 0: VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: 44px * TvUi.u;
+            height: 44px * TvUi.u;
+            border-radius: self.height / 2;
+            background: #D9DDE3;
+            Image {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                source: root.logo;
+                width: 32px * TvUi.u;
+                height: 32px * TvUi.u;
+                image-fit: contain;
+                image-rendering: smooth;
+            }
+        }
+    }
+    if root.logo.width == 0: Text {
+        text: root.code;
+        font-size: 26px * TvUi.u;
+        font-weight: 600;
+        color: #F2F4F7;
+        vertical-alignment: center;
+    }
+    if root.score != "": Text {
+        text: root.score;
+        font-size: 26px * TvUi.u;
+        font-weight: 700;
+        color: #F2F4F7;
+        vertical-alignment: center;
+    }
+}
+
 component TickerItemView inherits HorizontalLayout {
     in property <TickerItemUi> item;
     spacing: 14px * TvUi.u;
@@ -31,12 +74,18 @@ component TickerItemView inherits HorizontalLayout {
         }
     }
 
-    Text {
+    if !root.item.teams: Text {
         text: root.item.text;
         font-size: 26px * TvUi.u;
         font-weight: 600;
         color: #F2F4F7;
         vertical-alignment: center;
+    }
+    if root.item.teams: HorizontalLayout {
+        spacing: 22px * TvUi.u;
+        alignment: start;
+        TickerTeamView { code: root.item.away-code; score: root.item.away-score; logo: root.item.away-logo; }
+        TickerTeamView { code: root.item.home-code; score: root.item.home-score; logo: root.item.home-logo; }
     }
 
     if root.item.meta != "": Text {

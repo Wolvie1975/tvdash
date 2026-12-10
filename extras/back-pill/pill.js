@@ -473,6 +473,12 @@
       background: #252A31; color: #A3ABB6; }
     .tk-chip.score { background: rgba(245,165,36,.16); color: #F5A524; }
     .tk-text { font-size: 26px; font-weight: 600; color: #F2F4F7; }
+    .tk-game { display: flex; align-items: center; gap: 22px; }
+    .tk-team { display: flex; align-items: center; gap: 10px; font-size: 26px; color: #F2F4F7; }
+    .tk-team img { width: 44px; height: 44px; padding: 6px; box-sizing: border-box; border-radius: 22px;
+      background: #D9DDE3; object-fit: contain; display: block; }
+    .tk-team .c { font-weight: 600; }
+    .tk-team .s { font-weight: 700; }
     .tk-meta { font-size: 16px; font-weight: 800; letter-spacing: 1px; color: #A3ABB6; }
     .tk-meta.live { color: #FF4D5E; }
     .tk-meta.warn { color: #F5A524; }
@@ -491,10 +497,42 @@
     const chip = document.createElement('span');
     chip.className = it.score ? 'tk-chip score' : 'tk-chip';
     chip.textContent = it.chip || '';
-    const text = document.createElement('span');
-    text.className = 'tk-text';
-    text.textContent = it.text || '';
-    d.append(chip, text);
+    d.appendChild(chip);
+    if (Array.isArray(it.teams) && it.teams.length === 2) {
+      // A game: each side's logo (its code when there's none or it won't load), then the score.
+      const game = document.createElement('span');
+      game.className = 'tk-game';
+      for (const t of it.teams) {
+        const side = document.createElement('span');
+        side.className = 'tk-team';
+        const code = document.createElement('span');
+        code.className = 'c';
+        code.textContent = t.code || '';
+        if (t.logo) {
+          const img = document.createElement('img');
+          img.alt = t.code || '';
+          img.referrerPolicy = 'no-referrer';
+          img.src = t.logo;
+          img.addEventListener('error', () => img.replaceWith(code), { once: true });
+          side.appendChild(img);
+        } else {
+          side.appendChild(code);
+        }
+        if (t.score) {
+          const s = document.createElement('span');
+          s.className = 's';
+          s.textContent = t.score;
+          side.appendChild(s);
+        }
+        game.appendChild(side);
+      }
+      d.appendChild(game);
+    } else {
+      const text = document.createElement('span');
+      text.className = 'tk-text';
+      text.textContent = it.text || '';
+      d.appendChild(text);
+    }
     if (it.meta) {
       const meta = document.createElement('span');
       meta.className = 'tk-meta' + (it.live ? ' live' : it.warn ? ' warn' : '');

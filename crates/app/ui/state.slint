@@ -1484,6 +1484,14 @@ export struct TickerItemUi {
     meta: string,
     meta-live: bool,
     meta-warn: bool,
+    // A game: draw each side's logo (or code, while it has none) and score instead of `text`.
+    teams: bool,
+    away-code: string,
+    away-score: string,
+    away-logo: image,
+    home-code: string,
+    home-score: string,
+    home-logo: image,
 }
 
 // News and sports ticker over full-screen Plex video (shared/ticker_bar.slint).
