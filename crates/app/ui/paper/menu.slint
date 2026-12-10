@@ -32,9 +32,9 @@ export component PaperMenu inherits Rectangle {
     property <length> top-y: SportsSettings.tab-visible ? 22px * TvUi.u : 38px * TvUi.u;
 
     for item in (SportsSettings.tab-visible ? root.items-7 : root.items-6): PaperMarker {
-        x: (item.col == 0 ? 32px : item.col == 1 ? 211px : 509px) * TvUi.u;
+        x: (item.col == 0 ? 32px : item.col == 1 ? 228px : 518px) * TvUi.u;
         y: root.top-y + item.row * root.row-step;
-        width: (item.col == 0 ? 170px : item.col == 1 ? 290px : 260px) * TvUi.u;
+        width: (item.col == 0 ? 190px : item.col == 1 ? 284px : 260px) * TvUi.u;
         label: item.label;
         checked: root.eff-tab == item.idx;
         focused: TvUi.bar-focused && TvUi.focused-tile == item.idx;
