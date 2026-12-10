@@ -87,9 +87,9 @@ export component PaperHome inherits Rectangle {
 
             VerticalLayout {
                 x: 24px * TvUi.u;
-                y: 16px * TvUi.u;
-                width: root.has-item ? 660px * TvUi.u : parent.width - 48px * TvUi.u;
-                spacing: 4px * TvUi.u;
+                y: 14px * TvUi.u;
+                width: root.has-item ? 620px * TvUi.u : parent.width - 48px * TvUi.u;
+                spacing: 2px * TvUi.u;
 
                 Text {
                     text: root.has-item
@@ -104,7 +104,7 @@ export component PaperHome inherits Rectangle {
                 Text {
                     text: root.has-item ? HomeState.whats-on.title.to-uppercase() : "READY TO WATCH";
                     font-family: PaperTheme.font;
-                    font-size: 74px * TvUi.u;
+                    font-size: 64px * TvUi.u;
                     font-weight: 700;
                     color: PaperTheme.ink;
                     overflow: elide;
@@ -121,7 +121,7 @@ export component PaperHome inherits Rectangle {
 
             if root.has-item: HorizontalLayout {
                 x: parent.width - self.preferred-width - 24px * TvUi.u;
-                y: 66px * TvUi.u;
+                y: 56px * TvUi.u;
                 spacing: 14px * TvUi.u;
 
                 PaperButton {

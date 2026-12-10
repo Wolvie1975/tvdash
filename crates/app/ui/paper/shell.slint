@@ -121,9 +121,9 @@ export component PaperShell inherits Rectangle {
                     // Date in red (DEC 09) + AM/PM · weather under it
                     VerticalLayout {
                         x: clock-txt.x + clock-txt.preferred-width + 24px * TvUi.u;
-                        y: 42px * TvUi.u;
+                        y: 28px * TvUi.u;
                         width: parent.width - self.x - 16px * TvUi.u;
-                        spacing: 8px * TvUi.u;
+                        spacing: 4px * TvUi.u;
 
                         Text {
                             text: Dash.date-short;
@@ -135,7 +135,7 @@ export component PaperShell inherits Rectangle {
 
                         Text {
                             property <string> weather-str: Dash.weather-on
-                                ? (Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition : ""))
+                                ? (Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition.to-uppercase() : ""))
                                 : "";
                             text: (Dash.clock-ampm != "" && self.weather-str != "")
                                 ? (Dash.clock-ampm + " · " + self.weather-str)

@@ -15,7 +15,7 @@ export component PaperButton inherits Rectangle {
     callback hovered();
 
     height: 60px * TvUi.u;
-    min-width: label-txt.preferred-width + 60px * TvUi.u;
+    width: label-txt.preferred-width + 60px * TvUi.u;
     background: root.primary ? PaperTheme.red : PaperTheme.paper;
     border-width: root.primary ? (root.focused ? 3px * TvUi.u : 0px) : 3px * TvUi.u;
     border-color: root.focused ? PaperTheme.red : PaperTheme.ink;
@@ -23,7 +23,6 @@ export component PaperButton inherits Rectangle {
 
     label-txt := Text {
         x: 30px * TvUi.u;
-        width: parent.width - 60px * TvUi.u;
         height: parent.height;
         text: root.label;
         font-family: PaperTheme.font;
