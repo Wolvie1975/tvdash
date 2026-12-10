@@ -15,7 +15,9 @@ export component PaperApps inherits Rectangle {
     property <int> app-count: AppsPage.apps.length;
     property <int> foc-idx: (!TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < root.app-count)
         ? TvUi.focused-tile : 0;
-    property <int> page-rows: Math.floor(root.foc-idx / 10);
+    property <int> max-scroll-rows: Math.max(0, Math.ceil(root.app-count / 2) - 5);
+    in-out property <int> wheel-row: 0;
+    property <int> scroll-rows: Math.min(root.max-scroll-rows, Math.max(root.wheel-row, Math.floor(root.foc-idx / 2) - 4));
     property <bool> is-last-played: root.app-count > 0 && AppsPage.has-last-app
         && AppsPage.apps[root.foc-idx].id == AppsPage.last-app-id;
 
@@ -48,7 +50,7 @@ export component PaperApps inherits Rectangle {
             horizontal-alignment: right;
         }
 
-        // Two-column viewport (5 rows per column × 2 cols = 10 per page)
+        // Two-column viewport (5 rows per column × 2 cols = 10 visible, scrolls ↑↓)
         Rectangle {
             x: 32px * TvUi.u;
             y: 54px * TvUi.u;
@@ -56,10 +58,21 @@ export component PaperApps inherits Rectangle {
             height: 665px * TvUi.u;
             clip: true;
 
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0px {
+                        root.wheel-row = Math.min(root.max-scroll-rows, root.wheel-row + 1);
+                    } else if ev.delta-y > 0px {
+                        root.wheel-row = Math.max(0, root.wheel-row - 1);
+                    }
+                    accept
+                }
+            }
+
             for app[i] in AppsPage.apps: app-row := Rectangle {
                 property <int> g-col: Math.mod(i, 2);
                 property <int> g-row: Math.floor(i / 2);
-                property <int> rel-row: self.g-row - root.page-rows * 5;
+                property <int> rel-row: self.g-row - root.scroll-rows;
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == i;
 
                 visible: self.rel-row >= 0 && self.rel-row < 5;
