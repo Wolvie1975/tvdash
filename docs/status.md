@@ -1,9 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-12-09 (`v1.12.0` on `feature/ticker`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-09 (`v1.13.0` on `feature/ticker`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.13.0` (`feature/ticker`, ticker team logos + YouTube full-screen fix) — built, installed & checked; ready to push & merge:**
+  - Ticker scores show team logos on a light gray disc (both bars). `guard.js` skips YouTube, whose full-screen button the guard broke.
+  - The tvdash Brave profile had a second, manually loaded copy of the extension from `/usr/share/tvdash/back-pill` (old `guard.js`); removed in `brave://extensions`. Look there first if a pill change seems to have no effect.
+  - `releases/tvdash-1.13.0-1.x86_64.rpm` committed. Waiting on you: `git push`, then merge `feature/ticker` into `development`.
 
 - **`v1.12.0` (`feature/ticker`, news & sports ticker) — built, installed & checked; ready to push & merge:**
   - Ticker over Plex and over streaming apps (back pill + `guard.js`), HUD tile / pill button / F8 / `--ticker`, and **Settings › Sports & ticker** (source bubbles, panel, five capsules) in Classic, Orbit, Float and PS5. Sports follows and alerts removed. Spec and as-built notes: `docs/new concepts/ticker-build-spec.md`.
