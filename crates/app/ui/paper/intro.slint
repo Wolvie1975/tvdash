@@ -1,0 +1,189 @@
+import { Dash, HomeState, InfoState, PaperArt, TvUi } from "../state.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperCorner } from "corner.slint";
+import { PaperMenu } from "menu.slint";
+
+// Paper Startup Intro: P2 → P1 combo (board StartupP21, §8).
+// logo/hold (2100 ms): WEDNESDAY slams up from bottom, then the 3 px ink grid prints line by line.
+// reveal   (1450 ms): Clock & date stamp in, halftone still steps in (6 steps), text & corner fade in.
+export component PaperIntroLayer inherits Rectangle {
+    in property <int> eff-tab: 0;
+
+    width: 100%;
+    height: 100%;
+    background: PaperTheme.paper;
+
+    property <bool> started: Intro.stage != IntroStage.idle;
+    property <bool> revealing: Intro.revealing;
+    property <int> ht-step: Intro.instant ? 6 : 0;
+
+    Timer {
+        interval: 117ms;
+        running: root.revealing && !Intro.instant && root.ht-step < 6;
+        triggered => {
+            root.ht-step = Math.min(6, root.ht-step + 1);
+        }
+    }
+
+    canvas := Rectangle {
+        x: (parent.width - 1920px * TvUi.u) / 2;
+        y: (parent.height - 1080px * TvUi.u) / 2;
+        width: 1920px * TvUi.u;
+        height: 1080px * TvUi.u;
+        background: PaperTheme.paper;
+        clip: true;
+
+        // 1. Slam: WEDNESDAY rises from y +1080 → 0 (0.15 → 0.7 s)
+        Text {
+            property <length> dy: root.started ? 0px : 1080px * TvUi.u;
+            animate dy {
+                duration: Intro.instant ? 0ms : 550ms;
+                delay: Intro.instant ? 0ms : 150ms;
+                easing: cubic-bezier(0.2, 0.8, 0.2, 1);
+            }
+            x: (108px - 491px) * TvUi.u;
+            y: (539px - 80px) * TvUi.u + self.dy;
+            width: 982px * TvUi.u;
+            height: 160px * TvUi.u;
+            transform-rotation: -90deg;
+            text: Dash.weekday-upper;
+            font-family: PaperTheme.font;
+            font-size: 145px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: -2px * TvUi.u;
+            color: PaperTheme.ink;
+            horizontal-alignment: left;
+            vertical-alignment: center;
+        }
+
+        // 2. Rules print (0.75 → 2.1 s)
+        // Weekday rule at x 188
+        Rectangle {
+            x: 188px * TvUi.u;
+            y: 48px * TvUi.u;
+            width: 3px * TvUi.u;
+            height: root.started ? 982px * TvUi.u : 0px;
+            background: PaperTheme.ink;
+            animate height { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 750ms; easing: ease-out; }
+        }
+
+        // Grid container (x 216..1870, y 48..1030)
+        Rectangle {
+            x: 216px * TvUi.u;
+            y: 48px * TvUi.u;
+            width: 1654px * TvUi.u;
+            height: 982px * TvUi.u;
+
+            // Outer horizontals
+            Rectangle {
+                x: 0; y: 0; height: 3px * TvUi.u; background: PaperTheme.ink;
+                width: root.started ? parent.width : 0px;
+                animate width { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 850ms; easing: ease-out; }
+            }
+            Rectangle {
+                x: 0; y: parent.height - 3px * TvUi.u; height: 3px * TvUi.u; background: PaperTheme.ink;
+                width: root.started ? parent.width : 0px;
+                animate width { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 950ms; easing: ease-out; }
+            }
+            // Outer verticals
+            Rectangle {
+                x: 0; y: 0; width: 3px * TvUi.u; background: PaperTheme.ink;
+                height: root.started ? parent.height : 0px;
+                animate height { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 900ms; easing: ease-out; }
+            }
+            Rectangle {
+                x: parent.width - 3px * TvUi.u; y: 0; width: 3px * TvUi.u; background: PaperTheme.ink;
+                height: root.started ? parent.height : 0px;
+                animate height { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 1000ms; easing: ease-out; }
+            }
+
+            // Header bottom rule & split
+            Rectangle {
+                x: 0; y: 240px * TvUi.u - 3px * TvUi.u; height: 3px * TvUi.u; background: PaperTheme.ink;
+                width: root.started ? parent.width : 0px;
+                animate width { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 1100ms; easing: ease-out; }
+            }
+            Rectangle {
+                x: 827px * TvUi.u; y: 0; width: 3px * TvUi.u; background: PaperTheme.ink;
+                height: root.started ? 240px * TvUi.u : 0px;
+                animate height { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 1200ms; easing: ease-out; }
+            }
+
+            // Home body rules (y 488+240=728, vertical dividers)
+            Rectangle {
+                x: 0; y: 728px * TvUi.u; height: 3px * TvUi.u; background: PaperTheme.ink;
+                width: root.started ? parent.width : 0px;
+                animate width { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 1300ms; easing: ease-out; }
+            }
+            Rectangle {
+                x: 1104px * TvUi.u; y: 240px * TvUi.u; width: 3px * TvUi.u; background: PaperTheme.ink;
+                height: root.started ? 488px * TvUi.u : 0px;
+                animate height { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 1400ms; easing: ease-out; }
+            }
+
+            // 3. Clock stamp (reveal + 0ms..350ms)
+            clock-stamp := Text {
+                x: 26px * TvUi.u;
+                y: -14px * TvUi.u;
+                height: 250px * TvUi.u;
+                text: Dash.clock-hh + ":" + Dash.clock-mm;
+                font-family: PaperTheme.font;
+                font-size: 250px * TvUi.u;
+                font-weight: 700;
+                letter-spacing: -6px * TvUi.u;
+                color: PaperTheme.ink;
+                vertical-alignment: center;
+                opacity: root.revealing ? 1.0 : 0.0;
+                animate opacity { duration: Intro.instant ? 0ms : 350ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+            }
+
+            // 4. Date stamp (reveal + 250ms..600ms)
+            Text {
+                x: clock-stamp.x + clock-stamp.preferred-width + 24px * TvUi.u;
+                y: 42px * TvUi.u;
+                text: Dash.date-short;
+                font-family: PaperTheme.font;
+                font-size: 84px * TvUi.u;
+                font-weight: 700;
+                color: PaperTheme.red;
+                opacity: root.revealing ? 1.0 : 0.0;
+                animate opacity { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 250ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+            }
+
+            // 5. Menu fade-in (reveal + 550ms..950ms)
+            PaperMenu {
+                x: 827px * TvUi.u;
+                y: 0;
+                width: 827px * TvUi.u;
+                height: 240px * TvUi.u;
+                eff-tab: root.eff-tab;
+                opacity: root.revealing ? 1.0 : 0.0;
+                animate opacity { duration: Intro.instant ? 0ms : 400ms; delay: Intro.instant ? 0ms : 550ms; easing: ease-out; }
+            }
+
+            // 6. Halftone still steps in (6 steps, ~117ms each)
+            if HomeState.whats-on.has-item && PaperArt.has-hero-art: Image {
+                x: 0;
+                y: 240px * TvUi.u;
+                width: 1104px * TvUi.u;
+                height: 317px * TvUi.u;
+                source: PaperArt.hero-art;
+                image-fit: cover;
+                opacity: root.ht-step / 6.0;
+            }
+
+            // 7. Red corner stamp (reveal + 1050ms)
+            if HomeState.whats-on.has-item: PaperCorner {
+                x: 1104px * TvUi.u - self.width;
+                y: 240px * TvUi.u;
+                opacity: root.revealing ? 1.0 : 0.0;
+                animate opacity { duration: Intro.instant ? 0ms : 300ms; delay: Intro.instant ? 0ms : 1050ms; easing: ease-out; }
+            }
+        }
+    }
+
+    TouchArea {
+        clicked => { Intro.skip(); }
+    }
+}

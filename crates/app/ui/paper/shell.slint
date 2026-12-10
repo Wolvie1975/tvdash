@@ -1,5 +1,7 @@
 import { Dash, Library, TvUi } from "../state.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
 import { PaperTheme } from "theme.slint";
+import { PaperIntroLayer } from "intro.slint";
 import { PaperMenu } from "menu.slint";
 import { PaperHome } from "home.slint";
 import { PaperApps } from "apps.slint";
@@ -233,6 +235,8 @@ export component PaperShell inherits Rectangle {
     }
 
     if TvUi.ambient: ClockScreensaver { }
+
+    if Intro.stage != IntroStage.done: PaperIntroLayer { eff-tab: root.eff-tab; }
 
     keys := FocusScope {
         width: 0;
