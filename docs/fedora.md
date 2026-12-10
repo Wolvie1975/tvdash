@@ -16,12 +16,12 @@ From the repository root:
 git pull
 cargo build --release -j 2
 ./packaging/rpm.sh
-cp dist/tvdash-1.12.0-1.x86_64.rpm releases/
-sudo dnf upgrade ./releases/tvdash-1.12.0-1.x86_64.rpm
+cp dist/tvdash-1.13.0-1.x86_64.rpm releases/
+sudo dnf upgrade ./releases/tvdash-1.13.0-1.x86_64.rpm
 ```
 
 For a fresh install:
 
 ```bash
-sudo dnf install ./releases/tvdash-1.12.0-1.x86_64.rpm
+sudo dnf install ./releases/tvdash-1.13.0-1.x86_64.rpm
 ```

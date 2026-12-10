@@ -1,5 +1,11 @@
 # tvdash Changelog
 
+## v1.13.0 — 2026-12-09
+- **Team logos in the ticker (`crates/app/src/ticker.rs`, `bridge/ticker.rs`, `shared/ticker_bar.slint`, `extras/back-pill/pill.js`):**
+  - Scores show each team's ESPN logo (`SportsScoreboard.AwayLogoUrl` / `HomeLogoUrl`) on a light gray disc, then its score, instead of made-up initials. Every league has logos, college and soccer included.
+  - Over Plex, logos come through the Sports scoreboard's logo cache; a team shows its initials until its logo loads, and the logo appears from the next loop. Over streaming apps the pill loads them from ESPN and falls back to the initials if a logo won't load.
+- **Fix: full screen on YouTube (`extras/back-pill/guard.js`):** the ticker's full-screen guard made YouTube's full-screen button do nothing; `www.youtube.com` and `m.youtube.com` are now skipped. (If full screen still fails, check `brave://extensions` for a second, older copy of the extension loaded from `/usr/share/tvdash/back-pill` and remove it.)
+
 ## v1.12.0 — 2026-12-09
 - **News & sports ticker (`crates/app/src/ticker.rs`, `crates/events/src/ticker.rs`, `[ticker]`):**
   - A floating bar 12 px above the bottom while you watch full screen: live scores (every live game, then finals for 30 minutes; delayed and suspended games marked) mixed with headlines from News, Kansas City, Your topics, Sports, Entertainment and Tech. Times are Central Time; a CT clock sits at the right.
