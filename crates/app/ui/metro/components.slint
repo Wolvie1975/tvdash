@@ -5,11 +5,13 @@ import { TvUi } from "../state.slint";
 export component MetroFocusRing inherits Rectangle {
     in property <bool> active: false;
     in property <length> outset: 4px * TvUi.u;
+    in property <length> target-w: 0px;
+    in property <length> target-h: 0px;
 
     x: -root.outset;
     y: -root.outset;
-    width: parent.width + 2 * root.outset;
-    height: parent.height + 2 * root.outset;
+    width: root.target-w + 2 * root.outset;
+    height: root.target-h + 2 * root.outset;
     border-radius: 0px;
     border-width: root.active ? 4px * TvUi.u : 0px;
     border-color: MetroTheme.text;
@@ -74,6 +76,8 @@ export component MetroTile inherits Rectangle {
     MetroFocusRing {
         active: root.focused;
         outset: root.outset;
+        target-w: root.width;
+        target-h: root.height;
     }
 
     TouchArea {
@@ -113,6 +117,8 @@ export component MetroButton inherits Rectangle {
     MetroFocusRing {
         active: root.focused;
         outset: 6px * TvUi.u;
+        target-w: root.width;
+        target-h: root.height;
     }
 
     TouchArea {
@@ -150,6 +156,8 @@ export component MetroLink inherits Rectangle {
     MetroFocusRing {
         active: root.focused;
         outset: 4px * TvUi.u;
+        target-w: root.width;
+        target-h: root.height;
     }
 
     TouchArea {
@@ -294,6 +302,8 @@ export component MetroRow inherits Rectangle {
     MetroFocusRing {
         active: root.focused;
         outset: 6px * TvUi.u;
+        target-w: root.width;
+        target-h: root.height;
     }
 
     TouchArea {
