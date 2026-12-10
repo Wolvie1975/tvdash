@@ -1,0 +1,372 @@
+import { Scoreboard, ScoreTone, Sports, TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperButton } from "button.slint";
+import { PaperCorner } from "corner.slint";
+import { PaperMarker } from "marker.slint";
+
+// Paper Sports screen (board PaperSports, §6.9).
+// Left (x 0..276): VIEW (SCOREBOARD / COMPETITIONS) + LEAGUE / SCHEDULE markers + TIMES IN CT.
+// Right (x 276..1654): 3-column Scoreboard (LIVE / TONIGHT / FINAL) or Competitions schedule.
+export component PaperSports inherits Rectangle {
+    width: 1654px * TvUi.u;
+    height: 742px * TvUi.u;
+    background: PaperTheme.paper;
+
+    property <bool> is-sb: TvUi.sports-tab != "competitions";
+    property <int> choice-n: root.is-sb ? Math.min(Scoreboard.choices.length, 8) : Math.min(Sports.choices.length, 8);
+    property <int> game-base: 2 + root.choice-n;
+
+    // ── Left: VIEW & LEAGUE (x 0..276) ───────────────────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 276px * TvUi.u;
+        height: parent.height;
+
+        Text {
+            x: 22px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: "VIEW";
+            font-family: PaperTheme.mono;
+            font-size: 14px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        PaperMarker {
+            x: 22px * TvUi.u;
+            y: 48px * TvUi.u;
+            width: 230px * TvUi.u;
+            label: "SCOREBOARD";
+            font-size: 28px * TvUi.u;
+            checked: root.is-sb;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+            hovered => { TvUi.tile-hovered(0); }
+            activated => { TvUi.sports-tab = "scoreboard"; }
+        }
+        PaperMarker {
+            x: 22px * TvUi.u;
+            y: 92px * TvUi.u;
+            width: 230px * TvUi.u;
+            label: "COMPETITIONS";
+            font-size: 28px * TvUi.u;
+            checked: !root.is-sb;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+            hovered => { TvUi.tile-hovered(1); }
+            activated => { TvUi.sports-tab = "competitions"; }
+        }
+
+        Rectangle { x: 22px * TvUi.u; y: 148px * TvUi.u; width: parent.width - 44px * TvUi.u; height: 2px * TvUi.u; background: PaperTheme.ink; }
+
+        Text {
+            x: 22px * TvUi.u;
+            y: 164px * TvUi.u;
+            text: root.is-sb ? "LEAGUE" : "SCHEDULE";
+            font-family: PaperTheme.mono;
+            font-size: 14px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        if root.is-sb: VerticalLayout {
+            x: 22px * TvUi.u;
+            y: 194px * TvUi.u;
+            width: parent.width - 44px * TvUi.u;
+            spacing: 8px * TvUi.u;
+
+            for c[i] in Scoreboard.choices: Rectangle {
+                visible: i < 8;
+                height: i < 8 ? 38px * TvUi.u : 0px;
+                if i < 8: PaperMarker {
+                    width: parent.width;
+                    label: c.label.to-uppercase();
+                    font-size: 26px * TvUi.u;
+                    checked: Scoreboard.show == c.value;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == (2 + i);
+                    hovered => { TvUi.tile-hovered(2 + i); }
+                    activated => { Scoreboard.set-filter(c.value); }
+                }
+            }
+        }
+
+        if !root.is-sb: VerticalLayout {
+            x: 22px * TvUi.u;
+            y: 194px * TvUi.u;
+            width: parent.width - 44px * TvUi.u;
+            spacing: 8px * TvUi.u;
+
+            for c[i] in Sports.choices: Rectangle {
+                visible: i < 8;
+                height: i < 8 ? 38px * TvUi.u : 0px;
+                if i < 8: PaperMarker {
+                    width: parent.width;
+                    label: c.label.to-uppercase();
+                    font-size: 26px * TvUi.u;
+                    checked: Sports.schedule == c.id;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == (2 + i);
+                    hovered => { TvUi.tile-hovered(2 + i); }
+                    activated => { Sports.load(c.id, 0); }
+                }
+            }
+        }
+
+        Text {
+            x: 22px * TvUi.u;
+            y: parent.height - 34px * TvUi.u;
+            text: "TIMES IN CT";
+            font-family: PaperTheme.mono;
+            font-size: 13px * TvUi.u;
+            letter-spacing: 2px * TvUi.u;
+            color: PaperTheme.grey;
+        }
+    }
+
+    // Vertical divider at x 276 (screen x 492)
+    Rectangle { x: 276px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+
+    // ── Right: Scoreboard Columns (x 276..1654) ──────────────────────────────
+    if root.is-sb: Rectangle {
+        x: 276px * TvUi.u;
+        y: 0;
+        width: 1378px * TvUi.u;
+        height: parent.height;
+
+        if Scoreboard.groups.length == 0: Text {
+            width: parent.width;
+            height: parent.height;
+            text: Scoreboard.loading ? "LOADING SCORES…" : (Scoreboard.empty-message != "" ? Scoreboard.empty-message.to-uppercase() : "NO GAMES TODAY");
+            font-family: PaperTheme.font;
+            font-size: 42px * TvUi.u;
+            font-weight: 700;
+            color: PaperTheme.grey;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        if Scoreboard.groups.length > 0: HorizontalLayout {
+            for grp[gi] in Scoreboard.groups: Rectangle {
+                visible: grp.cards.length > 0;
+                horizontal-stretch: grp.cards.length > 0 ? 1 : 0;
+
+                // Column header
+                Text {
+                    x: 20px * TvUi.u;
+                    y: 16px * TvUi.u;
+                    text: grp.title.to-uppercase() + (grp.count != "" ? " · " + grp.count : "");
+                    font-family: PaperTheme.font;
+                    font-size: 40px * TvUi.u;
+                    font-weight: 700;
+                    color: grp.is-live ? PaperTheme.red : PaperTheme.ink;
+                }
+
+                Rectangle {
+                    x: 20px * TvUi.u;
+                    y: 72px * TvUi.u;
+                    width: parent.width - 40px * TvUi.u;
+                    height: 650px * TvUi.u;
+                    clip: true;
+
+                    VerticalLayout {
+                        spacing: 0px;
+                        for card[ci] in grp.cards: Rectangle {
+                            visible: ci < 4;
+                            height: ci < 4 ? 156px * TvUi.u : 0px;
+                            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == card.game-focus-id;
+                            property <bool> is-final: card.tone == ScoreTone.final || card.tone == ScoreTone.muted;
+
+                            if ci < 4: Rectangle {
+                                width: parent.width;
+                                height: parent.height;
+
+                                if parent.is-foc: PaperCorner {
+                                    x: parent.width - self.width;
+                                    y: 0;
+                                    size: 32px * TvUi.u;
+                                }
+
+                                // League + clock/status
+                                Text {
+                                    x: 0;
+                                    y: 10px * TvUi.u;
+                                    text: card.league.to-uppercase();
+                                    font-family: PaperTheme.mono;
+                                    font-size: 12px * TvUi.u;
+                                    letter-spacing: 2px * TvUi.u;
+                                    color: PaperTheme.grey;
+                                }
+                                Text {
+                                    x: 0;
+                                    y: 10px * TvUi.u;
+                                    width: parent.width - 28px * TvUi.u;
+                                    text: (card.tone == ScoreTone.live ? "● " : "") + card.status.to-uppercase();
+                                    font-family: PaperTheme.mono;
+                                    font-size: 13px * TvUi.u;
+                                    letter-spacing: 1.5px * TvUi.u;
+                                    color: card.tone == ScoreTone.live ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    horizontal-alignment: right;
+                                }
+
+                                // Away row
+                                Text {
+                                    x: 0;
+                                    y: 36px * TvUi.u;
+                                    width: parent.width - 90px * TvUi.u;
+                                    text: card.away.short.to-uppercase();
+                                    font-family: PaperTheme.font;
+                                    font-size: 30px * TvUi.u;
+                                    font-weight: 600;
+                                    color: parent.parent.is-foc ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    overflow: elide;
+                                }
+                                Text {
+                                    x: parent.width - 80px * TvUi.u;
+                                    y: 26px * TvUi.u;
+                                    width: 80px * TvUi.u;
+                                    text: card.away.total;
+                                    font-family: PaperTheme.font;
+                                    font-size: 50px * TvUi.u;
+                                    font-weight: 700;
+                                    color: parent.parent.is-foc ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    horizontal-alignment: right;
+                                }
+
+                                // Home row
+                                Text {
+                                    x: 0;
+                                    y: 88px * TvUi.u;
+                                    width: parent.width - 90px * TvUi.u;
+                                    text: card.home.short.to-uppercase();
+                                    font-family: PaperTheme.font;
+                                    font-size: 30px * TvUi.u;
+                                    font-weight: 600;
+                                    color: parent.parent.is-foc ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    overflow: elide;
+                                }
+                                Text {
+                                    x: parent.width - 80px * TvUi.u;
+                                    y: 78px * TvUi.u;
+                                    width: 80px * TvUi.u;
+                                    text: card.home.total;
+                                    font-family: PaperTheme.font;
+                                    font-size: 50px * TvUi.u;
+                                    font-weight: 700;
+                                    color: parent.parent.is-foc ? PaperTheme.red : (parent.parent.is-final ? PaperTheme.grey : PaperTheme.ink);
+                                    horizontal-alignment: right;
+                                }
+
+                                Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+
+                                TouchArea {
+                                    mouse-cursor: pointer;
+                                    pointer-event(ev) => {
+                                        if ev.kind == PointerEventKind.move { TvUi.tile-hovered(card.game-focus-id); }
+                                    }
+                                    clicked => {
+                                        if card.game-url != "" {
+                                            Scoreboard.open-url(card.away.full + " vs " + card.home.full, card.game-url);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if gi < Scoreboard.groups.length - 1: Rectangle {
+                    x: parent.width - 3px * TvUi.u;
+                    y: 0;
+                    width: 3px * TvUi.u;
+                    height: parent.height;
+                    background: PaperTheme.ink;
+                }
+            }
+        }
+    }
+
+    // ── Right: Competitions Schedule (x 276..1654) ───────────────────────────
+    if !root.is-sb: Rectangle {
+        x: 276px * TvUi.u;
+        y: 0;
+        width: 1378px * TvUi.u;
+        height: parent.height;
+
+        Text {
+            x: 24px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: Sports.schedule-label.to-uppercase();
+            font-family: PaperTheme.font;
+            font-size: 40px * TvUi.u;
+            font-weight: 700;
+            color: PaperTheme.ink;
+        }
+
+        Rectangle {
+            x: 24px * TvUi.u;
+            y: 74px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            height: 646px * TvUi.u;
+            clip: true;
+
+            VerticalLayout {
+                spacing: 0px;
+                for row[ri] in Sports.rows: Rectangle {
+                    visible: ri < 8;
+                    height: ri < 8 ? (row.is-header ? 42px * TvUi.u : 80px * TvUi.u) : 0px;
+
+                    if ri < 8 && row.is-header: Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: row.date-label.to-uppercase();
+                        font-family: PaperTheme.mono;
+                        font-size: 14px * TvUi.u;
+                        letter-spacing: 3px * TvUi.u;
+                        color: PaperTheme.red;
+                        vertical-alignment: bottom;
+                    }
+
+                    if ri < 8 && !row.is-header: Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+
+                        Text {
+                            x: 0;
+                            y: 12px * TvUi.u;
+                            text: row.away-name.to-uppercase() + " AT " + row.home-name.to-uppercase();
+                            font-family: PaperTheme.font;
+                            font-size: 30px * TvUi.u;
+                            font-weight: 600;
+                            color: PaperTheme.ink;
+                        }
+                        Text {
+                            x: 0;
+                            y: 48px * TvUi.u;
+                            text: row.time-text.to-uppercase() + (row.tv != "" ? " · TV: " + row.tv.to-uppercase() : "");
+                            font-family: PaperTheme.mono;
+                            font-size: 13px * TvUi.u;
+                            color: PaperTheme.grey;
+                        }
+
+                        HorizontalLayout {
+                            x: parent.width - self.preferred-width;
+                            y: 16px * TvUi.u;
+                            spacing: 8px * TvUi.u;
+                            if row.stream-url != "": PaperButton {
+                                height: 42px * TvUi.u;
+                                label: "STREAM";
+                                primary: true;
+                                activated => { Sports.open-url("Stream", row.stream-url); }
+                            }
+                            if row.stats-url != "": PaperButton {
+                                height: 42px * TvUi.u;
+                                label: "STATS";
+                                activated => { Sports.open-url("Live Stats", row.stats-url); }
+                            }
+                        }
+
+                        Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                    }
+                }
+            }
+        }
+    }
+}

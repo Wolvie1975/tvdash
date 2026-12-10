@@ -1188,6 +1188,74 @@ fn paper_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
+        Page::Sports => {
+            let tv = laptop.global::<TvUi>();
+            let is_sb = tv.get_sports_tab() != "competitions";
+            let mut rects = vec![
+                Rect { x: 238.0, y: 336.0, w: 230.0, h: 38.0 }, // 0: Scoreboard
+                Rect { x: 238.0, y: 380.0, w: 230.0, h: 38.0 }, // 1: Competitions
+            ];
+            if is_sb {
+                let sb = laptop.global::<Scoreboard>();
+                let cn = sb.get_choices().row_count().min(8);
+                for i in 0..cn {
+                    rects.push(Rect { x: 238.0, y: 482.0 + i as f32 * 46.0, w: 230.0, h: 38.0 });
+                }
+                let groups = sb.get_groups();
+                let mut col = 0usize;
+                for gi in 0..groups.row_count() {
+                    if let Some(grp) = groups.row_data(gi) {
+                        let cards = grp.cards;
+                        if cards.row_count() == 0 {
+                            continue;
+                        }
+                        for ci in 0..cards.row_count().min(4) {
+                            if let Some(c) = cards.row_data(ci) {
+                                let fid = c.game_focus_id.max(0) as usize;
+                                while rects.len() <= fid {
+                                    rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 });
+                                }
+                                rects[fid] = Rect {
+                                    x: 512.0 + col as f32 * 450.0,
+                                    y: 360.0 + ci as f32 * 156.0,
+                                    w: 410.0,
+                                    h: 150.0,
+                                };
+                            }
+                        }
+                        col += 1;
+                    }
+                }
+            } else {
+                let sp = laptop.global::<Sports>();
+                for i in 0..sp.get_choices().row_count().min(8) {
+                    rects.push(Rect { x: 238.0, y: 482.0 + i as f32 * 46.0, w: 230.0, h: 38.0 });
+                }
+            }
+            rects
+        }
+        Page::Search => {
+            let mut rects = Vec::with_capacity(52);
+            for ki in 0..36 {
+                let gx = (ki % 6) as f32;
+                let gy = (ki / 6) as f32;
+                rects.push(Rect { x: 242.0 + gx * 72.0, y: 428.0 + gy * 72.0, w: 64.0, h: 64.0 });
+            }
+            rects.push(Rect { x: 242.0, y: 876.0, w: 140.0, h: 60.0 }); // 36: Space
+            rects.push(Rect { x: 392.0, y: 876.0, w: 120.0, h: 60.0 }); // 37: Del
+            rects.push(Rect { x: 522.0, y: 876.0, w: 140.0, h: 60.0 }); // 38: Clear
+            rects.push(Rect { x: 1450.0, y: 332.0, w: 390.0, h: 40.0 }); // 39: Only now
+            let w = laptop.global::<Watch>();
+            let lib_n = w.get_library().row_count().min(6);
+            for i in 0..lib_n {
+                rects.push(Rect { x: 720.0, y: 456.0 + i as f32 * 88.0, w: 548.0, h: 88.0 });
+            }
+            let inc_n = w.get_included().row_count().min(6);
+            for i in 0..inc_n {
+                rects.push(Rect { x: 1298.0, y: 456.0 + i as f32 * 88.0, w: 548.0, h: 88.0 });
+            }
+            rects
+        }
         _ => vec![Rect { x: 216.0, y: 288.0, w: 200.0, h: 60.0 }],
     }
 }
@@ -3576,6 +3644,47 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
         }
         Page::Sports => {
+            if laptop.global::<Display>().get_dashboard_ui() == "paper" {
+                let is_sb = tv.get_sports_tab() != "competitions";
+                if idx == 0 {
+                    tv.set_sports_tab("scoreboard".into());
+                } else if idx == 1 {
+                    tv.set_sports_tab("competitions".into());
+                } else if is_sb {
+                    let sb = laptop.global::<Scoreboard>();
+                    let cn = sb.get_choices().row_count().min(8);
+                    if (2..2 + cn).contains(&idx) {
+                        if let Some(ch) = sb.get_choices().row_data(idx - 2) {
+                            sb.invoke_set_filter(ch.value);
+                        }
+                    } else {
+                        let groups = sb.get_groups();
+                        'p_outer: for gi in 0..groups.row_count() {
+                            if let Some(grp) = groups.row_data(gi) {
+                                let cards = grp.cards;
+                                for ci in 0..cards.row_count() {
+                                    if let Some(c) = cards.row_data(ci)
+                                        && c.game_focus_id == idx as i32
+                                        && !c.game_url.is_empty()
+                                    {
+                                        sb.invoke_open_url(
+                                            format!("{} vs {}", c.away.full, c.home.full).into(),
+                                            c.game_url,
+                                        );
+                                        break 'p_outer;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    let sp = laptop.global::<Sports>();
+                    if let Some(ch) = sp.get_choices().row_data(idx.saturating_sub(2)) {
+                        sp.invoke_load(ch.id, 0);
+                    }
+                }
+                return;
+            }
             if idx < 2 {
                 let next_tab = if idx == 1 { "scoreboard" } else { "competitions" };
                 tv.set_sports_tab(next_tab.into());

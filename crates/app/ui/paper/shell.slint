@@ -10,6 +10,8 @@ import { PaperMovie } from "movie.slint";
 import { PaperShow } from "show.slint";
 import { PaperCollections } from "collections.slint";
 import { PaperCollection } from "collection.slint";
+import { PaperSports } from "sports.slint";
+import { PaperSearch } from "search.slint";
 import { TvPlayerHud } from "../tv/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
@@ -188,6 +190,8 @@ export component PaperShell inherits Rectangle {
                 if TvUi.screen == "show": PaperShow { }
                 if TvUi.screen == "collections": PaperCollections { }
                 if TvUi.screen == "collection": PaperCollection { }
+                if TvUi.screen == "sports": PaperSports { }
+                if TvUi.screen == "search": PaperSearch { }
             }
 
             // Outer 3 px ink border drawn on top so inner rules meet cleanly

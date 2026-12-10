@@ -1,0 +1,231 @@
+import { TvUi, Watch } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperButton } from "button.slint";
+import { PaperMarker } from "marker.slint";
+import { PaperRow } from "row.slint";
+
+// Paper Search screen (§6.10).
+// Top: SEARCH ruled field (Oswald 54/600, red caret) + ONLY WHAT I CAN WATCH NOW marker.
+// Left: 6×6 on-screen keyboard + Space / Del / Clear (same Watch bindings as Orbit).
+// Right: Two-column ruled results (MOVIES & SHOWS, title + year).
+export component PaperSearch inherits Rectangle {
+    width: 1654px * TvUi.u;
+    height: 742px * TvUi.u;
+    background: PaperTheme.paper;
+
+    property <int> lib-n: Math.min(Watch.library.length, 6);
+    property <int> inc-n: Math.min(Watch.included.length, 6);
+    property <int> res-base: 40; // 0..35 keys, 36 space, 37 del, 38 clear, 39 only-now
+
+    // ── Top: Search Field (y 0..116) ─────────────────────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 116px * TvUi.u;
+
+        Text {
+            x: 26px * TvUi.u;
+            y: 14px * TvUi.u;
+            text: "SEARCH";
+            font-family: PaperTheme.mono;
+            font-size: 14px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        HorizontalLayout {
+            x: 26px * TvUi.u;
+            y: 36px * TvUi.u;
+            width: 1100px * TvUi.u;
+            height: 66px * TvUi.u;
+            spacing: 4px * TvUi.u;
+
+            Text {
+                text: Watch.query != "" ? Watch.query.to-uppercase() : "TYPE TO SEARCH MOVIES & SHOWS";
+                font-family: PaperTheme.font;
+                font-size: 52px * TvUi.u;
+                font-weight: 600;
+                color: Watch.query != "" ? PaperTheme.ink : PaperTheme.grey;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Rectangle {
+                width: 4px * TvUi.u;
+                height: 48px * TvUi.u;
+                y: 9px * TvUi.u;
+                background: PaperTheme.red;
+            }
+        }
+
+        PaperMarker {
+            x: parent.width - 420px * TvUi.u;
+            y: 44px * TvUi.u;
+            width: 390px * TvUi.u;
+            label: "ONLY WHAT I CAN WATCH NOW";
+            font-size: 26px * TvUi.u;
+            checked: Watch.only-now;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 39;
+            hovered => { TvUi.tile-hovered(39); }
+            activated => {
+                Watch.only-now = !Watch.only-now;
+                Watch.toggle-only-now();
+            }
+        }
+
+        Rectangle { x: 0; y: parent.height - 3px * TvUi.u; width: parent.width; height: 3px * TvUi.u; background: PaperTheme.ink; }
+    }
+
+    // ── Bottom Left: Keyboard (x 0..480, y 116..742) ─────────────────────────
+    Rectangle {
+        x: 0;
+        y: 116px * TvUi.u;
+        width: 480px * TvUi.u;
+        height: 626px * TvUi.u;
+
+        for ch[ki] in [
+            "A", "B", "C", "D", "E", "F",
+            "G", "H", "I", "J", "K", "L",
+            "M", "N", "O", "P", "Q", "R",
+            "S", "T", "U", "V", "W", "X",
+            "Y", "Z", "1", "2", "3", "4",
+            "5", "6", "7", "8", "9", "0",
+        ]: Rectangle {
+            property <int> gx: Math.mod(ki, 6);
+            property <int> gy: Math.floor(ki / 6);
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == ki;
+
+            x: (26px + self.gx * 72px) * TvUi.u;
+            y: (24px + self.gy * 72px) * TvUi.u;
+            width: 64px * TvUi.u;
+            height: 64px * TvUi.u;
+            background: self.is-foc ? PaperTheme.red : PaperTheme.paper;
+            border-width: 2px * TvUi.u;
+            border-color: self.is-foc ? PaperTheme.red : PaperTheme.ink;
+
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: ch;
+                font-family: PaperTheme.font;
+                font-size: 30px * TvUi.u;
+                font-weight: 700;
+                color: parent.is-foc ? PaperTheme.paper : PaperTheme.ink;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(ki); }
+                }
+                clicked => { TvUi.tile-activated(ki); }
+            }
+        }
+
+        HorizontalLayout {
+            x: 26px * TvUi.u;
+            y: 472px * TvUi.u;
+            spacing: 10px * TvUi.u;
+            PaperButton {
+                label: "SPACE";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 36;
+                hovered => { TvUi.tile-hovered(36); }
+                activated => { TvUi.tile-activated(36); }
+            }
+            PaperButton {
+                label: "DEL";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 37;
+                hovered => { TvUi.tile-hovered(37); }
+                activated => { TvUi.tile-activated(37); }
+            }
+            PaperButton {
+                label: "CLEAR";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 38;
+                hovered => { TvUi.tile-hovered(38); }
+                activated => { TvUi.tile-activated(38); }
+            }
+        }
+    }
+
+    Rectangle { x: 480px * TvUi.u; y: 116px * TvUi.u; width: 3px * TvUi.u; height: 626px * TvUi.u; background: PaperTheme.ink; }
+
+    // ── Bottom Right: Two-Column Results (x 480..1654, y 116..742) ───────────
+    Rectangle {
+        x: 480px * TvUi.u;
+        y: 116px * TvUi.u;
+        width: 1174px * TvUi.u;
+        height: 626px * TvUi.u;
+
+        // Column 1: IN YOUR LIBRARY
+        Rectangle {
+            x: 24px * TvUi.u;
+            y: 18px * TvUi.u;
+            width: 548px * TvUi.u;
+            height: 590px * TvUi.u;
+
+            Text {
+                text: "IN YOUR LIBRARY";
+                font-family: PaperTheme.mono;
+                font-size: 14px * TvUi.u;
+                letter-spacing: 3px * TvUi.u;
+                color: PaperTheme.red;
+            }
+
+            VerticalLayout {
+                y: 34px * TvUi.u;
+                width: parent.width;
+                for c[i] in Watch.library: Rectangle {
+                    visible: i < 6;
+                    height: i < 6 ? 88px * TvUi.u : 0px;
+                    if i < 6: PaperRow {
+                        width: parent.width;
+                        height: parent.height;
+                        title: c.title.to-uppercase();
+                        meta: c.meta.to-uppercase() + (c.line != "" ? " · " + c.line.to-uppercase() : "");
+                        title-size: 28px * TvUi.u;
+                        focused: !TvUi.bar-focused && TvUi.focused-tile == (root.res-base + i);
+                        hovered => { TvUi.tile-hovered(root.res-base + i); }
+                        activated => { Watch.select-card(c.key); }
+                    }
+                }
+            }
+        }
+
+        // Column 2: STREAMING / INCLUDED
+        Rectangle {
+            x: 602px * TvUi.u;
+            y: 18px * TvUi.u;
+            width: 548px * TvUi.u;
+            height: 590px * TvUi.u;
+
+            Text {
+                text: "STREAMING";
+                font-family: PaperTheme.mono;
+                font-size: 14px * TvUi.u;
+                letter-spacing: 3px * TvUi.u;
+                color: PaperTheme.ink;
+            }
+
+            VerticalLayout {
+                y: 34px * TvUi.u;
+                width: parent.width;
+                for c[i] in Watch.included: Rectangle {
+                    visible: i < 6;
+                    height: i < 6 ? 88px * TvUi.u : 0px;
+                    if i < 6: PaperRow {
+                        width: parent.width;
+                        height: parent.height;
+                        title: c.title.to-uppercase();
+                        meta: c.meta.to-uppercase() + (c.line != "" ? " · " + c.line.to-uppercase() : "");
+                        title-size: 28px * TvUi.u;
+                        focused: !TvUi.bar-focused && TvUi.focused-tile == (root.res-base + root.lib-n + i);
+                        hovered => { TvUi.tile-hovered(root.res-base + root.lib-n + i); }
+                        activated => { Watch.select-card(c.key); }
+                    }
+                }
+            }
+        }
+    }
+}
