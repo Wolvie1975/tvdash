@@ -1,0 +1,622 @@
+import { Accounts, ClockFace, Dash, Diagnostics, Display, FirstRun, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
+import { TickerSettingsPane } from "../shared/ticker_settings.slint";
+import { Theme, UiTheme } from "../theme.slint";
+import { Intro } from "../shared/intro.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSectionLabel, MetroToggle } from "components.slint";
+
+// Metro Settings (board MetroSettings, §9):
+// Left: 7 sections + quit tvdash at the bottom.
+// Right: active section's content (Display's 7 rows, Accounts, Sites, Sports & Ticker, Server, Diagnostics, What's new).
+export component MetroSettings inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    in-out property <bool> quit-dialog-open: false;
+    property <string> sec: TvUi.settings-tab == "" ? "display" : TvUi.settings-tab;
+
+    property <[{ id: string, name: string, sub: string }]> sections: [
+        { id: "display", name: "display", sub: "7 options" },
+        { id: "accounts", name: "accounts", sub: "Plex · Leaf · Weather · MyNewsFeed" },
+        { id: "sites", name: "streaming sites", sub: Accounts.sites.length + " apps" },
+        { id: "sports", name: "sports & ticker", sub: SportsSettings.tab-visible ? "Sports tab on" : "Sports tab off" },
+        { id: "server", name: "server", sub: Server.libraries.length + " libraries" },
+        { id: "diagnostics", name: "diagnostics", sub: "Logs · run setup again" },
+        { id: "changelog", name: "what's new", sub: "release notes" },
+    ];
+
+    // ── Left sections (x 80, y 224, w 540) ──────────────────────────────────
+    for s[idx] in root.sections: Rectangle {
+        property <bool> selected: root.sec == s.id;
+        x: 80px * TvUi.u;
+        y: (224 + idx * 86) * 1px * TvUi.u;
+        width: 540px * TvUi.u;
+        height: 74px * TvUi.u;
+        background: transparent;
+
+        if self.selected: Rectangle {
+            x: 0;
+            y: 4px * TvUi.u;
+            width: 6px * TvUi.u;
+            height: parent.height - 8px * TvUi.u;
+            background: MetroTheme.accent;
+        }
+
+        VerticalLayout {
+            x: 22px * TvUi.u;
+            y: (parent.height - self.preferred-height) / 2;
+            width: parent.width - 22px * TvUi.u;
+            spacing: 2px * TvUi.u;
+
+            Text {
+                text: s.name;
+                font-size: 38px * TvUi.u;
+                font-weight: 300;
+                color: root.sec == s.id ? MetroTheme.text : MetroTheme.dim;
+            }
+
+            Text {
+                text: s.sub;
+                font-size: 16px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.muted;
+                overflow: elide;
+            }
+        }
+
+        MetroFocusRing {
+            active: !TvUi.bar-focused && TvUi.focused-tile == idx;
+            outset: 4px * TvUi.u;
+            target-w: parent.width;
+            target-h: parent.height;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(idx); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(idx); } }
+        }
+    }
+
+    // Quit tvdash at bottom of left column (y 910)
+    Rectangle {
+        x: 80px * TvUi.u;
+        y: 910px * TvUi.u;
+        width: 540px * TvUi.u;
+        height: 86px * TvUi.u;
+        background: transparent;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: 1px * TvUi.u;
+            background: MetroTheme.rule;
+        }
+
+        VerticalLayout {
+            x: 22px * TvUi.u;
+            y: 14px * TvUi.u;
+            width: parent.width - 22px * TvUi.u;
+            spacing: 2px * TvUi.u;
+
+            Text {
+                text: "quit tvdash";
+                font-size: 38px * TvUi.u;
+                font-weight: 300;
+                color: MetroTheme.text;
+            }
+
+            Text {
+                text: "stops playback · closes Brave · asks first";
+                font-size: 16px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.muted;
+            }
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.quit-dialog-open = true; }
+        }
+    }
+
+    // ── Right content (x 710, y 224, w 1130) ────────────────────────────────
+    // 1. Display (the 7 options in §9 order)
+    if root.sec == "display": Rectangle {
+        x: 710px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1130px * TvUi.u;
+        height: 780px * TvUi.u;
+        background: transparent;
+
+        MetroSectionLabel {
+            x: 0;
+            y: 0;
+            text: "display";
+        }
+
+        // 7: Dashboard UI
+        MetroRow {
+            x: 0;
+            y: 62px * TvUi.u;
+            width: parent.width;
+            height: 82px * TvUi.u;
+            title: "dashboard ui";
+            meta: "Opens \"Choose a dashboard\"";
+            title-size: 32px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
+            activated => { TvUi.tile-activated(7); }
+            hovered => { TvUi.tile-hovered(7); }
+
+            Text {
+                x: 0;
+                y: 24px * TvUi.u;
+                width: parent.width;
+                horizontal-alignment: right;
+                text: Display.dashboard-ui + " ›";
+                font-size: 24px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.accent;
+            }
+        }
+
+        // 8: Theme (+ 4 accent squares inside)
+        MetroRow {
+            x: 0;
+            y: 158px * TvUi.u;
+            width: parent.width;
+            height: 82px * TvUi.u;
+            title: "theme";
+            meta: "Light · Dark · Follow time of day · accent";
+            title-size: 32px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 8;
+            activated => { TvUi.tile-activated(8); }
+            hovered => { TvUi.tile-hovered(8); }
+
+            HorizontalLayout {
+                x: parent.width - 360px * TvUi.u;
+                y: 20px * TvUi.u;
+                width: 360px * TvUi.u;
+                alignment: end;
+                spacing: 12px * TvUi.u;
+
+                Text {
+                    vertical-alignment: center;
+                    text: (Theme.light ? "light" : Theme.mode == UiTheme.aubergine ? "aubergine" : Theme.mode == UiTheme.ku ? "ku" : "dark") + " · " + Display.metro-accent;
+                    font-size: 22px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.accent;
+                }
+
+                for acc in [
+                    { id: "blue", col: #1BA1E2 },
+                    { id: "lime", col: #8CBF26 },
+                    { id: "orange", col: #F09609 },
+                    { id: "pink", col: #E671B8 },
+                ]: Rectangle {
+                    width: 28px * TvUi.u;
+                    height: 28px * TvUi.u;
+                    background: acc.col;
+                    border-width: Display.metro-accent == acc.id ? 3px * TvUi.u : 0px;
+                    border-color: MetroTheme.text;
+
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Display.set-metro-accent(acc.id); }
+                    }
+                }
+            }
+        }
+
+        // 9: Time format
+        MetroRow {
+            x: 0;
+            y: 254px * TvUi.u;
+            width: parent.width;
+            height: 82px * TvUi.u;
+            title: "time format";
+            meta: "12-hour · 24-hour";
+            title-size: 32px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 9;
+            activated => { TvUi.tile-activated(9); }
+            hovered => { TvUi.tile-hovered(9); }
+
+            Text {
+                x: 0;
+                y: 24px * TvUi.u;
+                width: parent.width;
+                horizontal-alignment: right;
+                text: Display.h12 ? "12-hour" : "24-hour";
+                font-size: 24px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.accent;
+            }
+        }
+
+        // 10: Screensaver clock face
+        MetroRow {
+            x: 0;
+            y: 350px * TvUi.u;
+            width: parent.width;
+            height: 82px * TvUi.u;
+            title: "screensaver clock face";
+            meta: "Instrument · Car dash · …";
+            title-size: 32px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 10;
+            activated => { TvUi.tile-activated(10); }
+            hovered => { TvUi.tile-hovered(10); }
+
+            Text {
+                x: 0;
+                y: 24px * TvUi.u;
+                width: parent.width;
+                horizontal-alignment: right;
+                text: ClockFace.face-label.to-lowercase() + " ›";
+                font-size: 24px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.accent;
+            }
+        }
+
+        // 11: Sleep warning
+        MetroRow {
+            x: 0;
+            y: 446px * TvUi.u;
+            width: parent.width;
+            height: 82px * TvUi.u;
+            title: "sleep warning";
+            meta: "Warns before the sleep timer ends (" + SleepState.warn-before + ")";
+            title-size: 32px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 11;
+            activated => { TvUi.tile-activated(11); }
+            hovered => { TvUi.tile-hovered(11); }
+
+            MetroToggle {
+                x: parent.width - self.width;
+                y: 24px * TvUi.u;
+                checked: SleepState.warn-before != "off";
+            }
+        }
+
+        // 12: Startup animation
+        MetroRow {
+            x: 0;
+            y: 542px * TvUi.u;
+            width: parent.width;
+            height: 82px * TvUi.u;
+            title: "startup animation";
+            meta: "Plays when tvdash opens";
+            title-size: 32px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 12;
+            activated => { TvUi.tile-activated(12); }
+            hovered => { TvUi.tile-hovered(12); }
+
+            MetroLink {
+                x: parent.width - 210px * TvUi.u;
+                y: 18px * TvUi.u;
+                label: "preview";
+                font-size: 22px * TvUi.u;
+                ink: MetroTheme.accent;
+                focused: false;
+                activated => { Intro.preview(); }
+            }
+
+            MetroToggle {
+                x: parent.width - self.width;
+                y: 24px * TvUi.u;
+                checked: Intro.enabled;
+            }
+        }
+
+        // 13: Display layout
+        MetroRow {
+            x: 0;
+            y: 638px * TvUi.u;
+            width: parent.width;
+            height: 82px * TvUi.u;
+            title: "display layout";
+            meta: "Auto · TV only · Two-screen";
+            title-size: 32px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 13;
+            activated => { TvUi.tile-activated(13); }
+            hovered => { TvUi.tile-hovered(13); }
+
+            Text {
+                x: 0;
+                y: 24px * TvUi.u;
+                width: parent.width;
+                horizontal-alignment: right;
+                text: Display.layout-setting == "tv" ? "tv only" : Display.layout-setting == "dual" ? "two-screen" : "auto · tv only";
+                font-size: 24px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.accent;
+            }
+        }
+    }
+
+    // 2. Accounts
+    if root.sec == "accounts": Rectangle {
+        x: 710px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1130px * TvUi.u;
+        height: 780px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        MetroSectionLabel {
+            x: 0;
+            y: 0;
+            text: "accounts";
+        }
+
+        for acc[idx] in Accounts.accounts: MetroRow {
+            x: 0;
+            y: (64 + idx * 88) * 1px * TvUi.u;
+            width: parent.width;
+            height: 78px * TvUi.u;
+            title: acc.name.to-lowercase();
+            meta: acc.status;
+            title-size: 30px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == (7 + idx);
+            activated => { TvUi.tile-activated(7 + idx); }
+            hovered => { TvUi.tile-hovered(7 + idx); }
+        }
+    }
+
+    // 3. Streaming sites
+    if root.sec == "sites": Rectangle {
+        x: 710px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1130px * TvUi.u;
+        height: 780px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        MetroSectionLabel {
+            x: 0;
+            y: 0;
+            text: "streaming sites";
+        }
+
+        HorizontalLayout {
+            x: 0;
+            y: 62px * TvUi.u;
+            spacing: 16px * TvUi.u;
+
+            MetroButton {
+                label: "add streaming site";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
+                activated => { TvUi.tile-activated(7); }
+                hovered => { TvUi.tile-hovered(7); }
+            }
+
+            MetroButton {
+                label: "clear recent apps";
+                focused: false;
+                activated => { TvUi.clear-recent(); }
+            }
+        }
+
+        for s[idx] in Accounts.sites: MetroRow {
+            x: mod(idx, 2) * 570px * TvUi.u;
+            y: (152 + Math.floor(idx / 2) * 82) * 1px * TvUi.u;
+            width: 540px * TvUi.u;
+            height: 72px * TvUi.u;
+            title: s.name;
+            meta: s.url;
+            title-size: 28px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == (8 + idx);
+            activated => { TvUi.tile-activated(8 + idx); }
+            hovered => { TvUi.tile-hovered(8 + idx); }
+        }
+    }
+
+    // 4. Sports & Ticker
+    if root.sec == "sports": Rectangle {
+        x: 710px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1130px * TvUi.u;
+        height: 780px * TvUi.u;
+        background: transparent;
+
+        MetroSectionLabel {
+            x: 0;
+            y: 0;
+            text: "sports & ticker";
+        }
+
+        TickerSettingsPane {
+            x: 0;
+            y: 62px * TvUi.u;
+            width: parent.width;
+            font: MetroTheme.font;
+            text: MetroTheme.text;
+            muted: MetroTheme.muted;
+            accent: MetroTheme.accent;
+            on-accent: #FFFFFF;
+            card: MetroTheme.tile-fallback;
+            card-border: MetroTheme.rule;
+            ring: MetroTheme.text;
+            radius: 0px;
+        }
+    }
+
+    // 5. Server
+    if root.sec == "server": Rectangle {
+        x: 710px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1130px * TvUi.u;
+        height: 780px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        MetroSectionLabel {
+            x: 0;
+            y: 0;
+            text: "server";
+        }
+
+        MetroButton {
+            x: 0;
+            y: 62px * TvUi.u;
+            label: "scan all libraries";
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
+            activated => { TvUi.tile-activated(7); }
+            hovered => { TvUi.tile-hovered(7); }
+        }
+
+        for lib[idx] in Server.libraries: MetroRow {
+            x: 0;
+            y: (152 + idx * 82) * 1px * TvUi.u;
+            width: parent.width;
+            height: 72px * TvUi.u;
+            title: lib.title.to-lowercase();
+            meta: lib.count + " items" + (lib.scanned != "" ? " · " + lib.scanned : "");
+            title-size: 30px * TvUi.u;
+            focused: false;
+        }
+    }
+
+    // 6. Diagnostics
+    if root.sec == "diagnostics": Rectangle {
+        x: 710px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1130px * TvUi.u;
+        height: 780px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        MetroSectionLabel {
+            x: 0;
+            y: 0;
+            text: "diagnostics";
+        }
+
+        if FirstRun.enabled: MetroButton {
+            x: 0;
+            y: 62px * TvUi.u;
+            label: "run setup again";
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
+            activated => { Accounts.run-setup(); }
+            hovered => { TvUi.tile-hovered(7); }
+        }
+
+        VerticalLayout {
+            x: 0;
+            y: 152px * TvUi.u;
+            width: parent.width;
+            spacing: 10px * TvUi.u;
+
+            for line in Diagnostics.paths: Text {
+                text: line;
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.sub;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    // 7. What's new
+    if root.sec == "changelog": Rectangle {
+        x: 710px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1130px * TvUi.u;
+        height: 780px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        MetroSectionLabel {
+            x: 0;
+            y: 0;
+            text: "what's new";
+        }
+
+        VerticalLayout {
+            x: 0;
+            y: 62px * TvUi.u;
+            width: parent.width;
+            spacing: 20px * TvUi.u;
+
+            for entry[idx] in Dash.changelog: VerticalLayout {
+                visible: idx < 3;
+                spacing: 6px * TvUi.u;
+
+                Text {
+                    text: entry.version + (entry.date != "" ? " · " + entry.date : "");
+                    font-size: 26px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.accent;
+                }
+
+                Text {
+                    text: entry.notes;
+                    font-size: 18px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.text;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    // ── Quit confirmation band (§9) ─────────────────────────────────────────
+    if root.quit-dialog-open: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000CC;
+
+        TouchArea {
+            clicked => { root.quit-dialog-open = false; }
+        }
+
+        Rectangle {
+            x: 0;
+            y: (parent.height - 360px * TvUi.u) / 2;
+            width: parent.width;
+            height: 360px * TvUi.u;
+            background: #000000;
+
+            TouchArea {}
+
+            Text {
+                x: 80px * TvUi.u;
+                y: 52px * TvUi.u;
+                text: "quit tvdash?";
+                font-size: 64px * TvUi.u;
+                font-weight: 300;
+                color: #FFFFFF;
+            }
+
+            Text {
+                x: 80px * TvUi.u;
+                y: 146px * TvUi.u;
+                text: "Stops playback and closes Brave.";
+                font-size: 24px * TvUi.u;
+                font-weight: 300;
+                color: #A0A0A0;
+            }
+
+            HorizontalLayout {
+                x: 80px * TvUi.u;
+                y: 236px * TvUi.u;
+                spacing: 20px * TvUi.u;
+
+                MetroButton {
+                    label: "cancel";
+                    primary: true;
+                    focused: true;
+                    activated => { root.quit-dialog-open = false; }
+                }
+
+                MetroButton {
+                    label: "quit";
+                    focused: false;
+                    activated => { Dash.quit(); }
+                }
+            }
+        }
+    }
+}

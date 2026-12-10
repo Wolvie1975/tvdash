@@ -2100,32 +2100,24 @@ fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         }
         Page::Search => {
             let mut rects = Vec::with_capacity(48);
-            // 0..35: 6x6 keyboard
             for i in 0..36 {
                 rects.push(Rect {
-                    x: 96.0 + (i % 6) as f32 * 86.0,
-                    y: 224.0 + (i / 6) as f32 * 84.0,
-                    w: 70.0,
-                    h: 70.0,
-                });
-            }
-            // 36..38: Space, Delete, Clear
-            for i in 0..3 {
-                rects.push(Rect {
-                    x: 96.0 + i as f32 * 172.0,
-                    y: 732.0,
-                    w: 156.0,
+                    x: 80.0 + (i % 6) as f32 * 76.0,
+                    y: 320.0 + (i / 6) as f32 * 76.0,
+                    w: 64.0,
                     h: 64.0,
                 });
             }
-            // 39..: 4-across results
+            rects.push(Rect { x: 80.0, y: 784.0, w: 140.0, h: 64.0 });
+            rects.push(Rect { x: 232.0, y: 784.0, w: 140.0, h: 64.0 });
+            rects.push(Rect { x: 384.0, y: 784.0, w: 140.0, h: 64.0 });
             let res_n = laptop.global::<Watch>().get_included().row_count().min(8);
             for i in 0..res_n {
                 rects.push(Rect {
-                    x: 660.0 + (i % 4) as f32 * 296.0,
-                    y: 180.0 + (i / 4) as f32 * 260.0,
-                    w: 280.0,
-                    h: 240.0,
+                    x: 720.0,
+                    y: 280.0 + i as f32 * 92.0,
+                    w: 1100.0,
+                    h: 80.0,
                 });
             }
             rects
@@ -2134,79 +2126,38 @@ fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
         Page::Settings => {
-            // 0..=6: SubTabs (Display, Accounts, Sites, Sports, Server, Diagnostics, What's new)
-            let mut rects = vec![
-                Rect { x: 96.0, y: 122.0, w: 100.0, h: 44.0 },
-                Rect { x: 232.0, y: 122.0, w: 128.0, h: 44.0 },
-                Rect { x: 396.0, y: 122.0, w: 72.0, h: 44.0 },
-                Rect { x: 504.0, y: 122.0, w: 216.0, h: 44.0 },
-                Rect { x: 756.0, y: 122.0, w: 92.0, h: 44.0 },
-                Rect { x: 884.0, y: 122.0, w: 152.0, h: 44.0 },
-                Rect { x: 1072.0, y: 122.0, w: 156.0, h: 44.0 },
-            ];
+            let mut rects: Vec<Rect> =
+                (0..7).map(|i| Rect { x: 80.0, y: 224.0 + i as f32 * 86.0, w: 540.0, h: 74.0 }).collect();
             match tv.get_settings_tab().as_str() {
                 "accounts" => {
-                    let list_y = if dash.get_cw_state() == "code" { 316.0 } else { 184.0 };
                     let n = laptop.global::<Accounts>().get_accounts().row_count();
                     for i in 0..n {
-                        rects.push(Rect {
-                            x: 96.0 + (i % 2) as f32 * 872.0,
-                            y: list_y + (i / 2) as f32 * 152.0,
-                            w: 856.0,
-                            h: 136.0,
-                        });
+                        rects.push(Rect { x: 710.0, y: 288.0 + i as f32 * 88.0, w: 1130.0, h: 78.0 });
                     }
                 }
                 "sites" => {
-                    rects.push(Rect { x: 1604.0, y: 180.0, w: 220.0, h: 52.0 });
+                    rects.push(Rect { x: 710.0, y: 286.0, w: 300.0, h: 64.0 });
                     let n = laptop.global::<Accounts>().get_sites().row_count();
                     for i in 0..n {
                         rects.push(Rect {
-                            x: 96.0 + (i % 2) as f32 * 888.0,
-                            y: 256.0 + (i / 2) as f32 * 144.0,
-                            w: 840.0,
-                            h: 128.0,
+                            x: 710.0 + (i % 2) as f32 * 570.0,
+                            y: 376.0 + (i / 2) as f32 * 82.0,
+                            w: 540.0,
+                            h: 72.0,
                         });
                     }
                 }
-                "server" => {
-                    rects.push(Rect { x: 1604.0, y: 180.0, w: 220.0, h: 52.0 });
+                "sports" => {
+                    rects.extend(ticker_settings_rects(710.0, 286.0, 1130.0));
                 }
-                "sports" => rects.extend(ticker_settings_rects(96.0, 184.0, 1728.0)),
-                "diagnostics" | "changelog" => {}
+                "server" | "diagnostics" => {
+                    rects.push(Rect { x: 710.0, y: 286.0, w: 300.0, h: 64.0 });
+                }
+                "changelog" => {}
                 _ => {
-                    rects.extend([
-                        Rect { x: 96.0, y: 374.0, w: 840.0, h: 66.0 },   // 7: Display layout
-                        Rect { x: 96.0, y: 296.0, w: 840.0, h: 66.0 },   // 8: Theme
-                        Rect { x: 96.0, y: 578.0, w: 840.0, h: 66.0 },   // 9: Temperature
-                        Rect { x: 96.0, y: 656.0, w: 840.0, h: 66.0 },   // 10: Clock
-                        Rect { x: 984.0, y: 736.0, w: 412.0, h: 76.0 },  // 11: Recent services
-                        Rect { x: 1412.0, y: 736.0, w: 412.0, h: 76.0 }, // 12: Application (Quit)
-                        Rect { x: 96.0, y: 218.0, w: 840.0, h: 66.0 },   // 13: Dashboard UI
-                        Rect { x: 96.0, y: 734.0, w: 840.0, h: 66.0 },   // 14: Sleep warning
-                    ]);
-                    let places_n = laptop.global::<Display>().get_places().row_count().min(4);
-                    for i in 0..places_n {
-                        rects.push(Rect {
-                            x: 984.0,
-                            y: 434.0 + i as f32 * 64.0,
-                            w: 840.0,
-                            h: 54.0,
-                        });
+                    for i in 0..7 {
+                        rects.push(Rect { x: 710.0, y: 286.0 + i as f32 * 96.0, w: 1130.0, h: 82.0 });
                     }
-                    for _ in places_n..4 {
-                        rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 });
-                    }
-                    rects.push(Rect { x: 96.0, y: 452.0, w: 644.0, h: 66.0 });  // 19: Startup animation
-                    rects.push(Rect { x: 752.0, y: 452.0, w: 184.0, h: 66.0 }); // 20: Preview startup animation
-                    rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
-                    rects.push(Rect { x: 96.0, y: 812.0, w: 644.0, h: 66.0 });  // 22: Screensaver clock
-                    rects.push(Rect { x: 752.0, y: 812.0, w: 184.0, h: 66.0 }); // 23: Preview screensaver
-                    rects.push(if crate::setup::ENABLED {
-                        Rect { x: 984.0, y: 830.0, w: 840.0, h: 66.0 } // 24: Run setup again
-                    } else {
-                        Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 } // 24: Run setup again (setup off)
-                    });
                 }
             }
             rects
@@ -3199,6 +3150,50 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     }
                 }
                 "diagnostics" | "changelog" => {}
+                _ if laptop.global::<Display>().get_dashboard_ui() == "metro" => {
+                    let disp = laptop.global::<Display>();
+                    match idx - 7 {
+                        0 => disp.invoke_open_dashboard_picker(),
+                        1 => {
+                            let next = match laptop.global::<crate::Theme>().get_mode() {
+                                UiTheme::Dark => UiTheme::Stone,
+                                UiTheme::Stone => UiTheme::Mist,
+                                UiTheme::Mist => UiTheme::Aubergine,
+                                UiTheme::Aubergine => UiTheme::Ku,
+                                UiTheme::Ku => UiTheme::Dark,
+                            };
+                            dash.invoke_set_theme(next);
+                        }
+                        2 => {
+                            disp.set_h12(!disp.get_h12());
+                            disp.invoke_changed();
+                        }
+                        3 => laptop.global::<crate::ClockFace>().invoke_open_picker(),
+                        4 => {
+                            let sl = laptop.global::<SleepState>();
+                            let next = match sl.get_warn_before().as_str() {
+                                "30s" => "60s",
+                                "60s" => "2m",
+                                _ => "30s",
+                            };
+                            sl.invoke_set_warn_before(next.into());
+                        }
+                        5 => {
+                            let intro = laptop.global::<crate::Intro>();
+                            intro.invoke_set_enabled(!intro.get_enabled());
+                        }
+                        6 => {
+                            let next = match disp.get_layout_setting().as_str() {
+                                "auto" => "dual",
+                                "dual" => "tv",
+                                _ => "auto",
+                            };
+                            disp.set_layout_setting(next.into());
+                            disp.invoke_set_layout_setting(next.into());
+                        }
+                        _ => {}
+                    }
+                }
                 _ => {
                     let disp = laptop.global::<Display>();
                     let item = idx - 7;
@@ -3279,7 +3274,13 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Sports => {
             if idx < 2 {
-                let next_tab = if idx == 1 { "scoreboard" } else { "competitions" };
+                let next_tab = if laptop.global::<Display>().get_dashboard_ui() == "metro" {
+                    if idx == 0 { "scoreboard" } else { "competitions" }
+                } else if idx == 1 {
+                    "scoreboard"
+                } else {
+                    "competitions"
+                };
                 tv.set_sports_tab(next_tab.into());
                 if next_tab == "scoreboard" {
                     let sb = laptop.global::<Scoreboard>();
