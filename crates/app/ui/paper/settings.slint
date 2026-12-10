@@ -585,7 +585,7 @@ export component PaperSettings inherits Rectangle {
                     for entry[i] in Dash.changelog: Rectangle {
                         visible: i < 3;
                         height: i < 3 ? entry-col.preferred-height + 14px * TvUi.u : 0px;
-                        if i < 3: entry-col := VerticalLayout {
+                        entry-col := VerticalLayout {
                             spacing: 6px * TvUi.u;
                             Text { text: entry.version.to-uppercase() + " · " + entry.date.to-uppercase(); font-family: PaperTheme.mono; font-size: 14px * TvUi.u; color: PaperTheme.red; }
                             Text { text: entry.notes; font-family: PaperTheme.font; font-size: 20px * TvUi.u; font-weight: 400; color: PaperTheme.ink; wrap: word-wrap; max-height: 180px * TvUi.u; overflow: elide; }
