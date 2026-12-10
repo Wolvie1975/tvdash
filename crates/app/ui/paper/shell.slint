@@ -193,7 +193,7 @@ export component PaperShell inherits Rectangle {
                 if TvUi.screen == "show": PaperShow { x: (parent.width - self.width) / 2; }
                 if TvUi.screen == "collections": PaperCollections { x: (parent.width - self.width) / 2; }
                 if TvUi.screen == "collection": PaperCollection { x: (parent.width - self.width) / 2; }
-                if TvUi.screen == "sports": PaperSports { x: (parent.width - self.width) / 2; }
+                if TvUi.screen == "sports": PaperSports { width: parent.width; height: parent.height; }
                 if TvUi.screen == "search": PaperSearch { x: (parent.width - self.width) / 2; }
                 if TvUi.screen == "settings": PaperSettings { x: (parent.width - self.width) / 2; }
             }

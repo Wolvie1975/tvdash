@@ -37,6 +37,7 @@ export component PaperMarker inherits Rectangle {
         }
 
         VerticalLayout {
+            horizontal-stretch: 1;
             alignment: center;
             spacing: 2px * TvUi.u;
             Text {
@@ -46,6 +47,7 @@ export component PaperMarker inherits Rectangle {
                 font-weight: (root.checked || root.focused) ? 600 : root.base-weight;
                 color: (root.checked || root.focused) ? PaperTheme.red : PaperTheme.ink;
                 vertical-alignment: center;
+                overflow: elide;
             }
             if root.sub != "": Text {
                 text: root.sub;
@@ -53,6 +55,7 @@ export component PaperMarker inherits Rectangle {
                 font-size: 13px * TvUi.u;
                 letter-spacing: 1px * TvUi.u;
                 color: root.focused ? PaperTheme.red : PaperTheme.grey;
+                overflow: elide;
             }
         }
     }

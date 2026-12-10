@@ -16,11 +16,11 @@ export component PaperSports inherits Rectangle {
     property <int> choice-n: root.is-sb ? Math.min(Scoreboard.choices.length, 8) : Math.min(Sports.choices.length, 8);
     property <int> game-base: 2 + root.choice-n;
 
-    // ── Left: VIEW & LEAGUE (x 0..276) ───────────────────────────────────────
+    // ── Left: VIEW & LEAGUE (x 0..300) ───────────────────────────────────────
     Rectangle {
         x: 0;
         y: 0;
-        width: 276px * TvUi.u;
+        width: 300px * TvUi.u;
         height: parent.height;
 
         Text {
@@ -71,7 +71,7 @@ export component PaperSports inherits Rectangle {
         if root.is-sb: VerticalLayout {
             x: 22px * TvUi.u;
             y: 194px * TvUi.u;
-            width: parent.width - 44px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
             spacing: 8px * TvUi.u;
 
             for c[i] in Scoreboard.choices: Rectangle {
@@ -80,7 +80,7 @@ export component PaperSports inherits Rectangle {
                 if i < 8: PaperMarker {
                     width: parent.width;
                     label: c.label.to-uppercase();
-                    font-size: 26px * TvUi.u;
+                    font-size: 24px * TvUi.u;
                     checked: Scoreboard.show == c.value;
                     focused: !TvUi.bar-focused && TvUi.focused-tile == (2 + i);
                     hovered => { TvUi.tile-hovered(2 + i); }
@@ -92,7 +92,7 @@ export component PaperSports inherits Rectangle {
         if !root.is-sb: VerticalLayout {
             x: 22px * TvUi.u;
             y: 194px * TvUi.u;
-            width: parent.width - 44px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
             spacing: 8px * TvUi.u;
 
             for c[i] in Sports.choices: Rectangle {
@@ -101,7 +101,7 @@ export component PaperSports inherits Rectangle {
                 if i < 8: PaperMarker {
                     width: parent.width;
                     label: c.label.to-uppercase();
-                    font-size: 26px * TvUi.u;
+                    font-size: 23px * TvUi.u;
                     checked: Sports.schedule == c.value;
                     focused: !TvUi.bar-focused && TvUi.focused-tile == (2 + i);
                     hovered => { TvUi.tile-hovered(2 + i); }
@@ -121,14 +121,14 @@ export component PaperSports inherits Rectangle {
         }
     }
 
-    // Vertical divider at x 276 (screen x 492)
-    Rectangle { x: 276px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+    // Vertical divider at x 300
+    Rectangle { x: 300px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
 
-    // ── Right: Scoreboard Columns (x 276..1654) ──────────────────────────────
+    // ── Right: Scoreboard Columns (x 300..root.width) ────────────────────────
     if root.is-sb: Rectangle {
-        x: 276px * TvUi.u;
+        x: 300px * TvUi.u;
         y: 0;
-        width: 1378px * TvUi.u;
+        width: parent.width - 300px * TvUi.u;
         height: parent.height;
 
         if Scoreboard.groups.length == 0: Text {
@@ -283,11 +283,11 @@ export component PaperSports inherits Rectangle {
         }
     }
 
-    // ── Right: Competitions Schedule (x 276..1654) ───────────────────────────
+    // ── Right: Competitions Schedule (x 300..root.width) ─────────────────────
     if !root.is-sb: Rectangle {
-        x: 276px * TvUi.u;
+        x: 300px * TvUi.u;
         y: 0;
-        width: 1378px * TvUi.u;
+        width: parent.width - 300px * TvUi.u;
         height: parent.height;
 
         Text {
