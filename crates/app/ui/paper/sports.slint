@@ -169,22 +169,23 @@ export component PaperSports inherits Rectangle {
                     color: grp.is-live ? PaperTheme.red : PaperTheme.ink;
                 }
 
-                Rectangle {
+                Flickable {
                     x: 20px * TvUi.u;
                     y: 72px * TvUi.u;
                     width: parent.width - 40px * TvUi.u;
                     height: 650px * TvUi.u;
-                    clip: true;
+                    viewport-width: self.width;
+                    viewport-height: sb-col.preferred-height;
 
-                    VerticalLayout {
+                    sb-col := VerticalLayout {
+                        width: parent.width;
                         spacing: 0px;
                         for card[ci] in grp.cards: sb-card := Rectangle {
-                            visible: ci < 4;
-                            height: ci < 4 ? 156px * TvUi.u : 0px;
+                            height: 156px * TvUi.u;
                             property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == card.game-focus-id;
                             property <bool> is-final: card.tone == ScoreTone.final || card.tone == ScoreTone.muted;
 
-                            if ci < 4: Rectangle {
+                            Rectangle {
                                 width: parent.width;
                                 height: parent.height;
 
@@ -310,20 +311,21 @@ export component PaperSports inherits Rectangle {
             color: PaperTheme.ink;
         }
 
-        Rectangle {
+        Flickable {
             x: 24px * TvUi.u;
             y: 74px * TvUi.u;
             width: parent.width - 48px * TvUi.u;
             height: 646px * TvUi.u;
-            clip: true;
+            viewport-width: self.width;
+            viewport-height: comp-col.preferred-height;
 
-            VerticalLayout {
+            comp-col := VerticalLayout {
+                width: parent.width;
                 spacing: 0px;
                 for row[ri] in Sports.rows: Rectangle {
-                    visible: ri < 8;
-                    height: ri < 8 ? (row.kind != "game" ? 42px * TvUi.u : 80px * TvUi.u) : 0px;
+                    height: row.kind != "game" ? 42px * TvUi.u : 80px * TvUi.u;
 
-                    if ri < 8 && row.kind != "game": Text {
+                    if row.kind != "game": Text {
                         width: parent.width;
                         height: parent.height;
                         text: row.header-text.to-uppercase();
@@ -334,7 +336,7 @@ export component PaperSports inherits Rectangle {
                         vertical-alignment: bottom;
                     }
 
-                    if ri < 8 && row.kind == "game": Rectangle {
+                    if row.kind == "game": Rectangle {
                         width: parent.width;
                         height: parent.height;
 
