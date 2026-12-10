@@ -664,6 +664,7 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
         // Orbit's Settings focus table only covers the left-rail categories (0 = Display).
         tvdash_core::config::DashboardUi::Orbit => 0,
         tvdash_core::config::DashboardUi::Float => 0,
+        tvdash_core::config::DashboardUi::Paper => 0,
     };
     STATE.with_borrow_mut(|s| {
         s.shell.switch_tab(Tab::Settings);
@@ -958,6 +959,11 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             rects
         }
     }
+}
+
+fn paper_tile_rects(_laptop: &LaptopWindow, _page: &Page) -> Vec<Rect> {
+    // Skeleton for Task 2; filled in per-screen in Tasks 4–9.
+    vec![Rect { x: 216.0, y: 288.0, w: 200.0, h: 60.0 }]
 }
 
 fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
@@ -1834,6 +1840,9 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     }
     if ui == "float" {
         return float_tile_rects(laptop, page);
+    }
+    if ui == "paper" {
+        return paper_tile_rects(laptop, page);
     }
     let tv = laptop.global::<TvUi>();
     let dash = laptop.global::<Dash>();

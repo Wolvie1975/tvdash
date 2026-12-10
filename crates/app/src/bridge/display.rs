@@ -16,6 +16,7 @@ pub fn enabled_uis() -> Vec<DashboardUi> {
             DashboardUi::Ps5 => cfg!(feature = "ui-ps5"),
             DashboardUi::Orbit => cfg!(feature = "ui-orbit"),
             DashboardUi::Float => cfg!(feature = "ui-float"),
+            DashboardUi::Paper => cfg!(feature = "ui-paper"),
         })
         .collect()
 }

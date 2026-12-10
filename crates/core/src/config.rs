@@ -172,6 +172,7 @@ pub enum DashboardUi {
     Ps5,
     Orbit,
     Float,
+    Paper,
 }
 
 impl DashboardUi {
@@ -182,6 +183,7 @@ impl DashboardUi {
         DashboardUi::Ps5,
         DashboardUi::Orbit,
         DashboardUi::Float,
+        DashboardUi::Paper,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -191,6 +193,7 @@ impl DashboardUi {
             Self::Ps5 => "ps5",
             Self::Orbit => "orbit",
             Self::Float => "float",
+            Self::Paper => "paper",
         }
     }
 
@@ -201,6 +204,7 @@ impl DashboardUi {
             Self::Ps5 => "PS5",
             Self::Orbit => "Orbit",
             Self::Float => "Float",
+            Self::Paper => "Paper",
         }
     }
 
@@ -211,6 +215,7 @@ impl DashboardUi {
             Self::Ps5 => "Header tabs · app row",
             Self::Orbit => "Pill nav · dials · rings",
             Self::Float => "Panels · Now Bar · pill nav",
+            Self::Paper => "Newsprint · big clock · markers",
         }
     }
 
@@ -221,6 +226,7 @@ impl DashboardUi {
             Self::Ps5 => "Full-screen art, a row of apps and cards along the bottom.",
             Self::Orbit => "Round everything: dials, rings and a floating pill nav.",
             Self::Float => "Graphite panels, Now Bar capsules and a frosted bottom pill nav.",
+            Self::Paper => "Black ink on warm paper, one red, a huge clock and the day printed down the side.",
         }
     }
 
@@ -230,6 +236,7 @@ impl DashboardUi {
             "ps5" => Self::Ps5,
             "orbit" => Self::Orbit,
             "float" => Self::Float,
+            "paper" => Self::Paper,
             "classic" => Self::Classic,
             other => {
                 if !other.is_empty() {
@@ -247,7 +254,8 @@ impl DashboardUi {
             Self::Blades => Self::Ps5,
             Self::Ps5 => Self::Orbit,
             Self::Orbit => Self::Float,
-            Self::Float => Self::Classic,
+            Self::Float => Self::Paper,
+            Self::Paper => Self::Classic,
         }
     }
 
@@ -258,6 +266,7 @@ impl DashboardUi {
             Self::Ps5 => "PS5 · header tabs · app row",
             Self::Orbit => "Orbit · pill nav · dials · rings",
             Self::Float => "Float · panels · Now Bar · pill nav",
+            Self::Paper => "Paper · newsprint · markers",
         }
     }
 }
@@ -1242,14 +1251,16 @@ mod tests {
         assert_eq!(DashboardUi::Blades.next(), DashboardUi::Ps5);
         assert_eq!(DashboardUi::Ps5.next(), DashboardUi::Orbit);
         assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Float);
-        assert_eq!(DashboardUi::Float.next(), DashboardUi::Classic);
+        assert_eq!(DashboardUi::Float.next(), DashboardUi::Paper);
+        assert_eq!(DashboardUi::Paper.next(), DashboardUi::Classic);
         assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
+        assert_eq!(DashboardUi::parse("paper"), DashboardUi::Paper);
 
         let mut c = Config::default();
-        c.display.dashboard_ui = DashboardUi::Float;
+        c.display.dashboard_ui = DashboardUi::Paper;
         let text = toml::to_string_pretty(&c).unwrap();
         let back: Config = toml::from_str(&text).unwrap();
-        assert_eq!(back.display.dashboard_ui, DashboardUi::Float);
+        assert_eq!(back.display.dashboard_ui, DashboardUi::Paper);
     }
 
     #[test]
