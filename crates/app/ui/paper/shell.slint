@@ -48,17 +48,17 @@ export component PaperShell inherits Rectangle {
         : TvUi.screen == "search" ? -1
         : 0;
 
-    // Center the 1920x1080 logical canvas when aspect differs
+    // Fill the full window width while keeping 1080p vertical proportions
     canvas := Rectangle {
-        x: (parent.width - 1920px * TvUi.u) / 2;
+        x: 0;
         y: (parent.height - 1080px * TvUi.u) / 2;
-        width: 1920px * TvUi.u;
+        width: parent.width;
         height: 1080px * TvUi.u;
         background: PaperTheme.paper;
 
         // Sideways weekday up the left edge, bottom-aligned with y 1030 (§4.2, §4.3)
         Text {
-            x: (108px - 491px) * TvUi.u;
+            x: (92px - 491px) * TvUi.u;
             y: (539px - 80px) * TvUi.u;
             width: 982px * TvUi.u;
             height: 160px * TvUi.u;
@@ -73,20 +73,20 @@ export component PaperShell inherits Rectangle {
             vertical-alignment: center;
         }
 
-        // 3 px vertical rule at x 188 from y 48 to y 1030
+        // 3 px vertical rule at x 172 from y 48 to y 1030
         Rectangle {
-            x: 188px * TvUi.u;
+            x: 172px * TvUi.u;
             y: 48px * TvUi.u;
             width: 3px * TvUi.u;
             height: 982px * TvUi.u;
             background: PaperTheme.ink;
         }
 
-        // Main ruled ink grid: x 216..1870 (w 1654), y 48..1030 (h 982)
+        // Main ruled ink grid: stretches from x 196 to parent.width - 24px
         grid := Rectangle {
-            x: 216px * TvUi.u;
+            x: 196px * TvUi.u;
             y: 48px * TvUi.u;
-            width: 1654px * TvUi.u;
+            width: max(1654px * TvUi.u, parent.width - 220px * TvUi.u);
             height: 982px * TvUi.u;
             background: PaperTheme.paper;
 
@@ -179,9 +179,9 @@ export component PaperShell inherits Rectangle {
 
             // Page content area (y 240..982, screen y 288..1030)
             Rectangle {
-                x: 0;
+                x: (parent.width - 1654px * TvUi.u) / 2;
                 y: 240px * TvUi.u;
-                width: parent.width;
+                width: 1654px * TvUi.u;
                 height: parent.height - 240px * TvUi.u;
 
                 if TvUi.screen == "home" || TvUi.screen == "": PaperHome { }

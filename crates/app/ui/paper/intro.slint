@@ -27,9 +27,9 @@ export component PaperIntroLayer inherits Rectangle {
     }
 
     canvas := Rectangle {
-        x: (parent.width - 1920px * TvUi.u) / 2;
+        x: 0;
         y: (parent.height - 1080px * TvUi.u) / 2;
-        width: 1920px * TvUi.u;
+        width: parent.width;
         height: 1080px * TvUi.u;
         background: PaperTheme.paper;
         clip: true;
@@ -42,7 +42,7 @@ export component PaperIntroLayer inherits Rectangle {
                 delay: Intro.instant ? 0ms : 150ms;
                 easing: cubic-bezier(0.2, 0.8, 0.2, 1);
             }
-            x: (108px - 491px) * TvUi.u;
+            x: (92px - 491px) * TvUi.u;
             y: (539px - 80px) * TvUi.u + self.dy;
             width: 982px * TvUi.u;
             height: 160px * TvUi.u;
@@ -58,9 +58,9 @@ export component PaperIntroLayer inherits Rectangle {
         }
 
         // 2. Rules print (0.75 → 2.1 s)
-        // Weekday rule at x 188
+        // Weekday rule at x 172
         Rectangle {
-            x: 188px * TvUi.u;
+            x: 172px * TvUi.u;
             y: 48px * TvUi.u;
             width: 3px * TvUi.u;
             height: root.started ? 982px * TvUi.u : 0px;
@@ -68,11 +68,11 @@ export component PaperIntroLayer inherits Rectangle {
             animate height { duration: Intro.instant ? 0ms : 350ms; delay: Intro.instant ? 0ms : 750ms; easing: ease-out; }
         }
 
-        // Grid container (x 216..1870, y 48..1030)
+        // Grid container (x 196..parent.width-24, y 48..1030)
         Rectangle {
-            x: 216px * TvUi.u;
+            x: 196px * TvUi.u;
             y: 48px * TvUi.u;
-            width: 1654px * TvUi.u;
+            width: max(1654px * TvUi.u, parent.width - 220px * TvUi.u);
             height: 982px * TvUi.u;
 
             // Outer horizontals
