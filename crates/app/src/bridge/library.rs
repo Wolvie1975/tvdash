@@ -284,7 +284,7 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
     let movies = lib.get_media_tab() == "movies";
     let is_tv = !movies;
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-    let is_orbit = ui == "orbit" || ui == "float";
+    let is_orbit = matches!(ui.as_str(), "orbit" | "float" | "paper");
     STATE.with_borrow_mut(|s| {
         let (letter, sort_str, genre) = if is_orbit {
             let idx = if movies { s.browse_letter_movies } else { s.browse_letter_tv };
@@ -1426,7 +1426,7 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
     }
 
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-    if ui == "orbit" || ui == "float" {
+    if matches!(ui.as_str(), "orbit" | "float" | "paper") {
         rebuild_orbit_rail(s, laptop, is_tv);
     }
 }
@@ -1670,15 +1670,22 @@ pub fn on_library_focus_changed(
         return;
     }
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-    if ui == "orbit" || ui == "float" {
+    if matches!(ui.as_str(), "orbit" | "float" | "paper") {
         let is_float = ui == "float";
+        let is_paper = ui == "paper";
         STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
             let ll = laptop.global::<LibraryLanding>();
             let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
             let grid_len = s.orbit_rail_items[shelf_idx].len();
             let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
-            let grid_base = if is_float { 4 + rail_cnt } else { orbit_bubble_base(&ll, is_tv, grid_len) };
+            let grid_base = if is_float {
+                4 + rail_cnt
+            } else if is_paper {
+                3 + rail_cnt + usize::from(ll.get_watching_now_count() > 0)
+            } else {
+                orbit_bubble_base(&ll, is_tv, grid_len)
+            };
             let t = tile_idx as usize;
             if t < grid_base {
                 return;
@@ -1701,12 +1708,18 @@ pub fn on_library_focus_changed(
         let to_prefetch: Vec<MediaItem> = STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
             let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-            if ui == "orbit" || ui == "float" {
+            if matches!(ui.as_str(), "orbit" | "float" | "paper") {
                 let ll = laptop.global::<LibraryLanding>();
                 let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
                 let items = &s.orbit_rail_items[shelf_idx];
                 let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
-                let grid_base = if ui == "float" { 4 + rail_cnt } else { orbit_bubble_base(&ll, is_tv, items.len()) };
+                let grid_base = if ui == "float" {
+                    4 + rail_cnt
+                } else if ui == "paper" {
+                    3 + rail_cnt + usize::from(ll.get_watching_now_count() > 0)
+                } else {
+                    orbit_bubble_base(&ll, is_tv, items.len())
+                };
                 let t = tile_idx as usize;
                 if t < grid_base {
                     return Vec::new();

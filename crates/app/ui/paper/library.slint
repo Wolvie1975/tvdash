@@ -14,6 +14,7 @@ export component PaperLibrary inherits Rectangle {
     height: 742px * TvUi.u;
     background: PaperTheme.paper;
 
+    property <length> ux: self.width / 1654;
     property <bool> is-movies: Library.media-tab == "movies";
     property <int> enabled-rail-count:
         (LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
@@ -33,13 +34,15 @@ export component PaperLibrary inherits Rectangle {
 
     property <int> focused-grid-idx: (!TvUi.bar-focused && TvUi.focused-tile >= root.grid-base && TvUi.focused-tile < root.detail-base)
         ? (TvUi.focused-tile - root.grid-base) : 0;
-    property <int> scroll-row: Math.max(0, Math.floor(root.focused-grid-idx / 4) - 1);
+    property <int> max-scroll-rows: Math.max(0, Math.ceil(root.grid-n / 4) - 2);
+    in-out property <int> wheel-row: 0;
+    property <int> scroll-row: Math.min(root.max-scroll-rows, Math.max(root.wheel-row, Math.floor(root.focused-grid-idx / 4) - 1));
 
     // ── Left: VIEW & SHELF (x 0..276) ────────────────────────────────────────
     Rectangle {
         x: 0;
         y: 0;
-        width: 276px * TvUi.u;
+        width: 276 * root.ux;
         height: parent.height;
 
         Text {
@@ -149,13 +152,13 @@ export component PaperLibrary inherits Rectangle {
     }
 
     // Vertical divider at x 276 (screen x 492)
-    Rectangle { x: 276px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+    Rectangle { x: 276 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
 
     // ── Center: 4-across Poster Grid (x 276..1104) ───────────────────────────
     Rectangle {
-        x: 276px * TvUi.u;
+        x: 276 * root.ux;
         y: 0;
-        width: 828px * TvUi.u;
+        width: 828 * root.ux;
         height: parent.height;
 
         Text {
@@ -180,13 +183,24 @@ export component PaperLibrary inherits Rectangle {
             horizontal-alignment: right;
         }
 
-        // Viewport (776 × 668)
+        // Viewport
         Rectangle {
             x: 26px * TvUi.u;
             y: 52px * TvUi.u;
-            width: 776px * TvUi.u;
+            width: parent.width - 52px * TvUi.u;
             height: 668px * TvUi.u;
             clip: true;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0px {
+                        root.wheel-row = Math.min(root.max-scroll-rows, root.wheel-row + 1);
+                    } else if ev.delta-y > 0px {
+                        root.wheel-row = Math.max(0, root.wheel-row - 1);
+                    }
+                    accept
+                }
+            }
 
             for item[i] in LibraryLanding.grid: Rectangle {
                 property <int> g-col: Math.mod(i, 4);
@@ -195,7 +209,7 @@ export component PaperLibrary inherits Rectangle {
                 property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.grid-base + i);
 
                 visible: self.rel-row >= 0 && self.rel-row < 2;
-                x: self.g-col * 198px * TvUi.u;
+                x: self.g-col * (parent.width * 0.25 + 5px * TvUi.u);
                 y: self.rel-row * 334px * TvUi.u;
                 width: 178px * TvUi.u;
                 height: 318px * TvUi.u;
@@ -219,13 +233,13 @@ export component PaperLibrary inherits Rectangle {
     }
 
     // Vertical divider at x 1104 (screen x 1320)
-    Rectangle { x: 1104px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+    Rectangle { x: 1104 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
 
-    // ── Right: Detail Box (x 1104..1654) ─────────────────────────────────────
+    // ── Right: Detail Box (x 1104..root.width) ───────────────────────────────
     Rectangle {
-        x: 1104px * TvUi.u;
+        x: 1104 * root.ux;
         y: 0;
-        width: 550px * TvUi.u;
+        width: 550 * root.ux;
         height: parent.height;
 
         Text {
@@ -249,6 +263,7 @@ export component PaperLibrary inherits Rectangle {
             x: 26px * TvUi.u;
             y: 54px * TvUi.u;
             width: parent.width - 52px * TvUi.u;
+            alignment: start;
             spacing: 12px * TvUi.u;
 
             Text {
