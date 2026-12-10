@@ -406,6 +406,7 @@ fn main() -> anyhow::Result<()> {
             theme: config.general.theme,
             layout_setting: config.display.layout,
             dashboard_ui,
+            metro_accent: config.display.metro_accent,
             tv_connected: decision.tv_connected,
             sites: config.streaming.clone(),
             browse_sort_tv: config.general.browse_sort_tv.clone(),

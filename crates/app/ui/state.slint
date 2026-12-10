@@ -834,10 +834,12 @@ export global Display {
     in-out property <string> layout-setting: "auto"; // "auto" | "dual" | "tv"
     in-out property <string> dashboard-ui: "metro"; // "metro" | "blades" | "ps5" | "orbit" | "float"
     in property <string> dashboard-ui-label: "Metro · Pivots · live tiles";
+    in-out property <string> metro-accent: "blue"; // "blue" | "lime" | "orange" | "pink"
     in property <[DashboardChoice]> dashboard-choices;
     callback set-layout(bool);  // true = TV only
     callback set-layout-setting(string);
     callback set-dashboard-ui(string);
+    callback set-metro-accent(string);
     callback choose-dashboard(string);
     callback open-dashboard-picker();
     callback find-place(string);

@@ -544,6 +544,7 @@ pub enum Command {
     SetLayoutSetting(crate::layout::LayoutSetting),
     /// User changed Settings › Display › Dashboard UI (`classic` | `blades`).
     SetDashboardUi(crate::config::DashboardUi),
+    SetMetroAccent(crate::config::MetroAccent),
     /// Remember the laptop theme picked in the header.
     SetTheme(crate::config::ThemeMode),
     /// Settings › Display: temperature units, clock format, seconds.

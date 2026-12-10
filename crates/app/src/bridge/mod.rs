@@ -275,6 +275,7 @@ pub struct UiConfig {
     pub theme: ThemeMode,
     pub layout_setting: tvdash_core::LayoutSetting,
     pub dashboard_ui: tvdash_core::config::DashboardUi,
+    pub metro_accent: tvdash_core::config::MetroAccent,
     pub tv_connected: bool,
     pub sites: Vec<StreamingSite>,
     pub browse_sort_tv: String,
@@ -391,6 +392,7 @@ pub fn init(laptop: &LaptopWindow, c: UiConfig) {
         let d = laptop.global::<Display>();
         d.set_layout_setting(c.layout_setting.as_str().into());
         display::refresh_dashboard_choices(laptop, c.dashboard_ui);
+        d.set_metro_accent(c.metro_accent.as_str().into());
         d.set_celsius(c.units == Units::Celsius);
         d.set_h12(c.clock == ClockFormat::H12);
         d.set_seconds(c.seconds);

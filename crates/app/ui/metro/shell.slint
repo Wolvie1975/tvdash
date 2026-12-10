@@ -1,16 +1,149 @@
-// Metro dashboard shell (Step 3 skeleton — fleshed out in Step 4+).
-import { TvUi } from "../state.slint";
+import { Dash, Display, InfoState, Library, MoviePageState, ShowPageState, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroPivot } from "pivot.slint";
+import { MetroBreadcrumb } from "components.slint";
+import { TvPlayerHud } from "../shared/player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
+import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
+import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 
+// Metro Dashboard shell (§6.3):
+// Owns brand line, cyclic pivot (or sub-page breadcrumb), active page,
+// full-screen video HUD, ticker, and screensaver.
 export component MetroShell inherits Rectangle {
     width: 100%;
     height: 100%;
-    background: #000000;
+    background: MetroTheme.bg;
 
-    Text {
+    property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
+    changed scale => { TvUi.u = self.scale; }
+    init => { TvUi.u = self.scale; }
+
+    property <int> focus-ticket: TvUi.focus-ticket;
+    changed focus-ticket => { keys.focus(); }
+
+    property <bool> is-subpage:
+        TvUi.screen == "movie"
+        || TvUi.screen == "show"
+        || TvUi.screen == "collection"
+        || TvUi.screen == "search"
+        || TvUi.screen == "dashboard_picker"
+        || TvUi.screen == "quick_switch_picker"
+        || TvUi.screen == "clock_face_picker";
+
+    property <bool> is-picker:
+        TvUi.screen == "dashboard_picker"
+        || TvUi.screen == "quick_switch_picker"
+        || TvUi.screen == "clock_face_picker";
+
+    property <int> eff-tab: TvUi.screen == "apps" ? 1
+        : TvUi.screen == "info" ? 7
+        : (TvUi.screen == "library" || TvUi.screen == "show" || TvUi.screen == "movie") ? 2
+        : (TvUi.screen == "collections" || TvUi.screen == "collection") ? 3
+        : TvUi.screen == "sports" ? 4
+        : (TvUi.screen == "settings" || root.is-picker) ? 5
+        : TvUi.screen == "search" ? -1
+        : 0;
+
+    property <string> clock-text: Dash.clock-hh + ":" + Dash.clock-mm + (Dash.clock-ampm != "" ? " " + Dash.clock-ampm.to-lowercase() : "");
+    property <string> header-right: TvUi.screen == "info"
+        ? (root.clock-text + (Dash.weekday != "" ? " · " + Dash.weekday.to-lowercase() : ""))
+        : (Dash.weather-on && Dash.weather-temp != "—"
+            ? (root.clock-text + " · " + Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition.to-lowercase() : ""))
+            : root.clock-text);
+
+    // Brand line & clock (top 48, left/right 80)
+    if !root.is-picker && !root.is-subpage: Text {
         x: 80px * TvUi.u;
         y: 48px * TvUi.u;
-        text: "tvdash · metro";
-        font-size: 32px * TvUi.u;
-        color: #FFFFFF;
+        text: "TVDASH";
+        font-size: 20px * TvUi.u;
+        font-weight: 600;
+        letter-spacing: 3px * TvUi.u;
+        color: MetroTheme.sub;
+    }
+
+    if !root.is-picker && root.is-subpage: MetroBreadcrumb {
+        x: 80px * TvUi.u;
+        y: 48px * TvUi.u;
+        label: TvUi.screen == "movie" ? "‹ TVDASH · LIBRARY · MOVIES"
+            : TvUi.screen == "show" ? "‹ TVDASH · LIBRARY · " + ShowPageState.title.to-uppercase()
+            : TvUi.screen == "collection" ? "‹ TVDASH · COLLECTIONS"
+            : "‹ TVDASH · SEARCH";
+        back => { TvUi.back-clicked(); }
+    }
+
+    if !root.is-picker: Text {
+        x: 80px * TvUi.u;
+        y: 46px * TvUi.u;
+        width: parent.width - 160px * TvUi.u;
+        horizontal-alignment: right;
+        text: root.header-right;
+        font-size: 22px * TvUi.u;
+        font-weight: 400;
+        color: MetroTheme.sub;
+    }
+
+    // Main section pivot (tab pages)
+    if !root.is-subpage: MetroPivot {
+        x: 80px * TvUi.u;
+        y: 78px * TvUi.u;
+        width: parent.width - 80px * TvUi.u;
+        active-tab: root.eff-tab;
+        bar-focused: TvUi.bar-focused;
+        focused-col: TvUi.col;
+    }
+
+    // Active page content placeholder (Steps 5-10 replace each screen)
+    if !root.is-picker: Text {
+        x: 80px * TvUi.u;
+        y: 260px * TvUi.u;
+        text: TvUi.screen == "" ? "home" : TvUi.screen;
+        font-size: 40px * TvUi.u;
+        font-weight: 300;
+        color: MetroTheme.accent;
+    }
+
+    // Shared pickers
+    if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
+
+    // Ticker bar
+    if !root.is-picker: TickerBar { }
+
+    // Full-screen video + HUD
+    if TvUi.video-on && TvUi.video-full: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000;
+
+        Image {
+            source: TvUi.video;
+            width: 100%;
+            height: 100%;
+            image-fit: contain;
+        }
+        TouchArea {
+            clicked => {
+                TvUi.hud-open = !TvUi.hud-open;
+                if TvUi.hud-open { TvUi.focused-tile = 1; }
+                TvUi.overlay();
+            }
+        }
+        TickerBar { }
+        if TvUi.hud-open: TvPlayerHud { }
+    }
+
+    if TvUi.ambient: ClockScreensaver { }
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if TvUi.key(event.text) { accept } else { reject }
+        }
     }
 }

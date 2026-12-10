@@ -145,9 +145,12 @@ pub struct DisplayConfig {
     /// End of night-mode hours in `HH:MM` 24-hour format (default `"07:00"`).
     #[serde(default = "default_night_end")]
     pub night_end: String,
-    /// Dashboard UI skin (`"classic"`, `"ps5"`, `"orbit"`, `"float"`).
+    /// Dashboard UI skin (`"metro"`, `"blades"`, `"ps5"`, `"orbit"`, `"float"`).
     #[serde(default)]
     pub dashboard_ui: DashboardUi,
+    /// Metro accent colour (`"blue"`, `"lime"`, `"orange"`, `"pink"`).
+    #[serde(default)]
+    pub metro_accent: MetroAccent,
     /// Connector name of the Steam Deck panel (`eDP-1`).
     #[serde(default = "default_deck_ui_output")]
     pub deck_ui_output: String,
@@ -258,6 +261,38 @@ impl DashboardUi {
             Self::Ps5 => "PS5 · header tabs · app row",
             Self::Orbit => "Orbit · pill nav · dials · rings",
             Self::Float => "Float · panels · Now Bar · pill nav",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MetroAccent {
+    #[default]
+    Blue,
+    Lime,
+    Orange,
+    Pink,
+}
+
+impl MetroAccent {
+    pub const ALL: &'static [MetroAccent] = &[Self::Blue, Self::Lime, Self::Orange, Self::Pink];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Blue => "blue",
+            Self::Lime => "lime",
+            Self::Orange => "orange",
+            Self::Pink => "pink",
+        }
+    }
+
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "lime" => Self::Lime,
+            "orange" => Self::Orange,
+            "pink" => Self::Pink,
+            _ => Self::Blue,
         }
     }
 }
@@ -889,6 +924,7 @@ impl Default for DisplayConfig {
             night_start: default_night_start(),
             night_end: default_night_end(),
             dashboard_ui: DashboardUi::Metro,
+            metro_accent: MetroAccent::Blue,
             deck_ui_output: default_deck_ui_output(),
             deck_content_output: String::new(),
             deck_unplugged: crate::layout::DeckUnplugged::Pause,

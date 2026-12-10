@@ -521,6 +521,18 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     });
 
     {
+        let weak_acc = laptop.as_weak();
+        let s_acc = send.clone();
+        laptop.global::<crate::Display>().on_set_metro_accent(move |a| {
+            let accent = tvdash_core::config::MetroAccent::parse(&a);
+            if let Some(l) = weak_acc.upgrade() {
+                l.global::<crate::Display>().set_metro_accent(accent.as_str().into());
+            }
+            s_acc(Command::SetMetroAccent(accent));
+        });
+    }
+
+    {
         let weak_qs = laptop.as_weak();
         let s_auto = send.clone();
         let s_tog = send.clone();

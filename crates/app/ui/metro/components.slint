@@ -1,0 +1,408 @@
+import { MetroTheme } from "theme.slint";
+import { TvUi } from "../state.slint";
+
+// 4 px square-corner focus outline drawn outside the element (§6.1).
+export component MetroFocusRing inherits Rectangle {
+    in property <bool> active: false;
+    in property <length> outset: 4px * TvUi.u;
+
+    x: -root.outset;
+    y: -root.outset;
+    width: parent.width + 2 * root.outset;
+    height: parent.height + 2 * root.outset;
+    border-radius: 0px;
+    border-width: root.active ? 4px * TvUi.u : 0px;
+    border-color: MetroTheme.text;
+    background: transparent;
+}
+
+// Square or wide tile: solid colour or art, bottom-left label, optional count top-right (§6.4).
+export component MetroTile inherits Rectangle {
+    in property <bool> focused: false;
+    in property <brush> fill: MetroTheme.tile-fallback;
+    in property <string> label;
+    in property <color> ink: #FFFFFF;
+    in property <string> count;
+    in property <image> art;
+    in property <bool> has-art: false;
+    in property <length> label-size: 16px * TvUi.u;
+    in property <length> outset: 4px * TvUi.u;
+
+    callback activated();
+    callback hovered();
+
+    background: transparent;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: root.fill;
+        clip: true;
+
+        if root.has-art: Image {
+            source: root.art;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+        }
+
+        @children
+
+        if root.count != "": Text {
+            x: 12px * TvUi.u;
+            y: 8px * TvUi.u;
+            width: parent.width - 24px * TvUi.u;
+            horizontal-alignment: right;
+            text: root.count;
+            font-size: 20px * TvUi.u;
+            font-weight: 600;
+            color: root.ink;
+        }
+
+        if root.label != "": Text {
+            x: 12px * TvUi.u;
+            y: parent.height - self.preferred-height - 10px * TvUi.u;
+            width: parent.width - 24px * TvUi.u;
+            text: root.label;
+            font-size: root.label-size;
+            font-weight: 400;
+            color: root.ink;
+            overflow: elide;
+        }
+    }
+
+    MetroFocusRing {
+        active: root.focused;
+        outset: root.outset;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        changed has-hover => {
+            if self.has-hover { root.hovered(); }
+        }
+    }
+}
+
+// Button: h 64, 3 px text border, label 26 / 400 lower case. Primary = text fill, bg ink (§6.4).
+export component MetroButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> focused: false;
+    in property <bool> square: false;
+
+    callback activated();
+    callback hovered();
+
+    height: 64px * TvUi.u;
+    width: root.square ? 64px * TvUi.u : max(120px * TvUi.u, txt.preferred-width + 80px * TvUi.u);
+    background: root.primary ? MetroTheme.text : transparent;
+    border-width: 3px * TvUi.u;
+    border-color: MetroTheme.text;
+
+    txt := Text {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        text: root.label;
+        font-size: 26px * TvUi.u;
+        font-weight: 400;
+        color: root.primary ? MetroTheme.bg : MetroTheme.text;
+    }
+
+    MetroFocusRing {
+        active: root.focused;
+        outset: 6px * TvUi.u;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        changed has-hover => {
+            if self.has-hover { root.hovered(); }
+        }
+    }
+}
+
+// Plain text link (34-40 / 300), focus = outline (§6.4).
+export component MetroLink inherits Rectangle {
+    in property <string> label;
+    in property <bool> focused: false;
+    in property <color> ink: MetroTheme.text;
+    in property <length> font-size: 40px * TvUi.u;
+
+    callback activated();
+    callback hovered();
+
+    width: txt.preferred-width + 12px * TvUi.u;
+    height: txt.preferred-height + 8px * TvUi.u;
+    background: transparent;
+
+    txt := Text {
+        x: 6px * TvUi.u;
+        y: 4px * TvUi.u;
+        text: root.label;
+        font-size: root.font-size;
+        font-weight: 300;
+        color: root.ink;
+    }
+
+    MetroFocusRing {
+        active: root.focused;
+        outset: 4px * TvUi.u;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        changed has-hover => {
+            if self.has-hover { root.hovered(); }
+        }
+    }
+}
+
+// Toggle: 84 x 34, 3 px border, knob = half width in accent on right when on, dim on left when off (§6.4).
+export component MetroToggle inherits Rectangle {
+    in property <bool> checked: false;
+
+    width: 84px * TvUi.u;
+    height: 34px * TvUi.u;
+    background: transparent;
+    border-width: 3px * TvUi.u;
+    border-color: MetroTheme.text;
+
+    Rectangle {
+        property <length> pad: 6px * TvUi.u;
+        property <length> knob-w: (parent.width - 2 * self.pad) / 2;
+        x: root.checked ? parent.width - self.pad - self.knob-w : self.pad;
+        y: self.pad;
+        width: self.knob-w;
+        height: parent.height - 2 * self.pad;
+        background: root.checked ? MetroTheme.accent : MetroTheme.dim;
+
+        animate x { duration: 140ms; easing: ease-out; }
+    }
+}
+
+// 6 px progress bar (§6.4).
+export component MetroProgress inherits Rectangle {
+    in property <float> value: 0.0;
+    in property <color> fill-color: MetroTheme.accent;
+    in property <color> track-color: MetroTheme.track;
+
+    height: 6px * TvUi.u;
+    background: root.track-color;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width * clamp(root.value, 0.0, 1.0);
+        height: parent.height;
+        background: root.fill-color;
+    }
+}
+
+// Section label: 40 / 300 accent, lower case (§6.2).
+export component MetroSectionLabel inherits Text {
+    font-size: 40px * TvUi.u;
+    font-weight: 300;
+    color: MetroTheme.accent;
+}
+
+// Sub-page breadcrumb: ‹ TVDASH · LIBRARY · SEVERANCE (§6.3).
+export component MetroBreadcrumb inherits Rectangle {
+    in property <string> label;
+    callback back();
+
+    height: 28px * TvUi.u;
+    width: txt.preferred-width;
+    background: transparent;
+
+    txt := Text {
+        x: 0;
+        y: 0;
+        text: root.label;
+        font-size: 20px * TvUi.u;
+        font-weight: 600;
+        letter-spacing: 3px * TvUi.u;
+        color: MetroTheme.sub;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.back(); }
+    }
+}
+
+// List row with optional square thumb, title 30-38 / 300, meta under, focus outline (§6.4).
+export component MetroRow inherits Rectangle {
+    in property <string> title;
+    in property <string> meta;
+    in property <image> thumb;
+    in property <bool> has-thumb: false;
+    in property <length> thumb-size: 0px;
+    in property <bool> focused: false;
+    in property <bool> dimmed: false;
+    in property <length> title-size: 34px * TvUi.u;
+
+    callback activated();
+    callback hovered();
+
+    background: transparent;
+
+    if root.thumb-size > 0px: Rectangle {
+        x: 0;
+        y: (parent.height - root.thumb-size) / 2;
+        width: root.thumb-size;
+        height: root.thumb-size;
+        background: MetroTheme.tile-fallback;
+        clip: true;
+
+        if root.has-thumb: Image {
+            source: root.thumb;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+        }
+    }
+
+    property <length> text-x: root.thumb-size > 0px ? root.thumb-size + 20px * TvUi.u : 0px;
+
+    VerticalLayout {
+        x: root.text-x;
+        y: (parent.height - self.preferred-height) / 2;
+        width: parent.width - root.text-x;
+        spacing: 4px * TvUi.u;
+
+        Text {
+            text: root.title;
+            font-size: root.title-size;
+            font-weight: 300;
+            color: root.dimmed ? MetroTheme.dim : MetroTheme.text;
+            overflow: elide;
+        }
+
+        if root.meta != "": Text {
+            text: root.meta;
+            font-size: 20px * TvUi.u;
+            font-weight: 400;
+            color: root.dimmed ? MetroTheme.dim : MetroTheme.sub;
+            overflow: elide;
+        }
+    }
+
+    MetroFocusRing {
+        active: root.focused;
+        outset: 6px * TvUi.u;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        changed has-hover => {
+            if self.has-hover { root.hovered(); }
+        }
+    }
+}
+
+// 2:3 poster, 0 radius, title 22 under it + optional meta, watched ✓, progress bar (§6.4).
+export component MetroPoster inherits Rectangle {
+    in property <image> poster;
+    in property <bool> has-poster: false;
+    in property <string> title;
+    in property <string> meta;
+    in property <bool> watched: false;
+    in property <float> progress: 0.0;
+    in property <bool> focused: false;
+    in property <length> poster-width: 183px * TvUi.u;
+    in property <length> poster-height: 275px * TvUi.u;
+
+    callback activated();
+    callback hovered();
+
+    width: root.poster-width;
+    height: root.poster-height + (root.title != "" ? 42px * TvUi.u : 0px) + (root.meta != "" ? 26px * TvUi.u : 0px);
+    background: transparent;
+
+    art-box := Rectangle {
+        x: 0;
+        y: 0;
+        width: root.poster-width;
+        height: root.poster-height;
+        background: MetroTheme.tile-fallback;
+        clip: true;
+
+        if root.has-poster: Image {
+            source: root.poster;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+        }
+
+        if root.watched: Rectangle {
+            x: parent.width - 32px * TvUi.u;
+            y: 8px * TvUi.u;
+            width: 24px * TvUi.u;
+            height: 24px * TvUi.u;
+            background: #000000B0;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                text: "✓";
+                font-size: 16px * TvUi.u;
+                font-weight: 600;
+                color: #FFFFFF;
+            }
+        }
+
+        if root.progress > 0.01 && !root.watched: MetroProgress {
+            x: 0;
+            y: parent.height - 6px * TvUi.u;
+            width: parent.width;
+            value: root.progress;
+        }
+    }
+
+    if root.title != "": Text {
+        x: 0;
+        y: root.poster-height + 8px * TvUi.u;
+        width: root.poster-width;
+        text: root.title;
+        font-size: 22px * TvUi.u;
+        font-weight: 400;
+        color: MetroTheme.text;
+        overflow: elide;
+    }
+
+    if root.meta != "": Text {
+        x: 0;
+        y: root.poster-height + 38px * TvUi.u;
+        width: root.poster-width;
+        text: root.meta;
+        font-size: 18px * TvUi.u;
+        font-weight: 400;
+        color: MetroTheme.sub;
+        overflow: elide;
+    }
+
+    // Focus ring wraps the poster art box (matching Metro boards)
+    Rectangle {
+        x: -6px * TvUi.u;
+        y: -6px * TvUi.u;
+        width: root.poster-width + 12px * TvUi.u;
+        height: root.poster-height + 12px * TvUi.u;
+        border-width: root.focused ? 4px * TvUi.u : 0px;
+        border-color: MetroTheme.text;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+        changed has-hover => {
+            if self.has-hover { root.hovered(); }
+        }
+    }
+}
