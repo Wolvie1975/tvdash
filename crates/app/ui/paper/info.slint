@@ -14,7 +14,7 @@ export component PaperInfo inherits Rectangle {
     background: PaperTheme.paper;
 
     property <length> ux: self.width / 1654;
-    property <length> days-w: InfoState.has-alert ? 1104 * root.ux : parent.width;
+    property <length> days-w: InfoState.has-alert ? 1104 * root.ux : root.width;
     property <int> day-count: Math.min(InfoState.days.length, 5);
     property <int> hour-count: Math.min(InfoState.hours.length, 8);
 
