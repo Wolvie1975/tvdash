@@ -15,18 +15,21 @@ export component PaperCollection inherits Rectangle {
 
     in-out property <bool> menu-open: false;
 
+    property <length> ux: self.width / 1654;
     property <bool> is-alpha: CollectionPageState.order == "alpha";
     property <int> item-count: CollectionPageState.items.length;
     property <int> item-base: 3; // 0: Play Next, 1: Play All, 2: ···
     property <int> foc-item: (!TvUi.bar-focused && TvUi.focused-tile >= root.item-base)
         ? (TvUi.focused-tile - root.item-base) : 0;
-    property <int> scroll-rows: Math.max(0, root.foc-item - 8);
+    property <int> max-scroll-rows: Math.max(0, root.item-count - 9);
+    in-out property <int> wheel-row: 0;
+    property <int> scroll-rows: Math.min(root.max-scroll-rows, Math.max(root.wheel-row, root.foc-item - 8));
 
-    // ── Left: Poster, Title & Play Buttons (x 0..552) ────────────────────────
+    // ── Left: Poster, Meta, Title & Play Buttons (x 0..552) ──────────────────
     Rectangle {
         x: 0;
         y: 0;
-        width: 552px * TvUi.u;
+        width: 552 * root.ux;
         height: parent.height;
 
         if !TvUi.bar-focused && TvUi.focused-tile < 2: PaperCorner {
@@ -98,59 +101,57 @@ export component PaperCollection inherits Rectangle {
             }
         }
 
+        // Beside the poster: COLLECTION label + counts + summary
         VerticalLayout {
             x: 240px * TvUi.u;
-            y: 180px * TvUi.u;
+            y: 66px * TvUi.u;
             width: parent.width - 264px * TvUi.u;
-            spacing: 4px * TvUi.u;
+            alignment: start;
+            spacing: 10px * TvUi.u;
 
-            Text {
-                text: CollectionPageState.title.to-uppercase();
-                font-family: PaperTheme.font;
-                font-size: 64px * TvUi.u;
-                font-weight: 700;
-                color: PaperTheme.ink;
-                wrap: word-wrap;
-                max-height: 160px * TvUi.u;
-                overflow: elide;
-            }
             Text {
                 text: "COLLECTION";
                 font-family: PaperTheme.mono;
                 font-size: 14px * TvUi.u;
                 letter-spacing: 3px * TvUi.u;
-                color: PaperTheme.grey;
+                color: PaperTheme.red;
             }
-        }
-
-        Rectangle { x: 24px * TvUi.u; y: 392px * TvUi.u; width: parent.width - 48px * TvUi.u; height: 2px * TvUi.u; background: PaperTheme.ink; }
-
-        VerticalLayout {
-            x: 24px * TvUi.u;
-            y: 410px * TvUi.u;
-            width: parent.width - 48px * TvUi.u;
-            spacing: 8px * TvUi.u;
-
             Text {
                 text: CollectionPageState.meta.to-uppercase()
-                    + (CollectionPageState.progress-text != "" ? " · " + CollectionPageState.progress-text.to-uppercase() : "");
+                    + (CollectionPageState.progress-text != "" ? "\n" + CollectionPageState.progress-text.to-uppercase() : "");
                 font-family: PaperTheme.mono;
                 font-size: 14px * TvUi.u;
                 letter-spacing: 1.5px * TvUi.u;
                 color: PaperTheme.ink;
-                overflow: elide;
+                wrap: word-wrap;
             }
-
             if CollectionPageState.summary != "": Text {
                 text: CollectionPageState.summary;
                 font-family: PaperTheme.font;
-                font-size: 24px * TvUi.u;
+                font-size: 22px * TvUi.u;
                 font-weight: 300;
-                color: PaperTheme.ink;
+                color: PaperTheme.grey;
                 wrap: word-wrap;
-                max-height: 150px * TvUi.u;
+                max-height: 200px * TvUi.u;
                 overflow: elide;
             }
+        }
+
+        Rectangle { x: 24px * TvUi.u; y: 386px * TvUi.u; width: parent.width - 48px * TvUi.u; height: 2px * TvUi.u; background: PaperTheme.ink; }
+
+        // Below the poster: full-width collection title
+        Text {
+            x: 24px * TvUi.u;
+            y: 404px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            text: CollectionPageState.title.to-uppercase();
+            font-family: PaperTheme.font;
+            font-size: 68px * TvUi.u;
+            font-weight: 700;
+            color: PaperTheme.ink;
+            wrap: word-wrap;
+            max-height: 220px * TvUi.u;
+            overflow: elide;
         }
 
         HorizontalLayout {
@@ -185,13 +186,13 @@ export component PaperCollection inherits Rectangle {
     }
 
     // Vertical divider at x 552 (screen x 768)
-    Rectangle { x: 552px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+    Rectangle { x: 552 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
 
-    // ── Right: Timeline (x 552..1654) ────────────────────────────────────────
+    // ── Right: Timeline (x 552..root.width) ──────────────────────────────────
     Rectangle {
-        x: 552px * TvUi.u;
+        x: 552 * root.ux;
         y: 0;
-        width: 1102px * TvUi.u;
+        width: 1102 * root.ux;
         height: parent.height;
 
         Text {
@@ -223,6 +224,17 @@ export component PaperCollection inherits Rectangle {
             width: parent.width - 56px * TvUi.u;
             height: 648px * TvUi.u;
             clip: true;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0px {
+                        root.wheel-row = Math.min(root.max-scroll-rows, root.wheel-row + 1);
+                    } else if ev.delta-y > 0px {
+                        root.wheel-row = Math.max(0, root.wheel-row - 1);
+                    }
+                    accept
+                }
+            }
 
             for item[i] in CollectionPageState.items: Rectangle {
                 property <int> rel-row: i - root.scroll-rows;
