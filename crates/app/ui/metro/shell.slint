@@ -2,6 +2,8 @@ import { Dash, Display, InfoState, Library, MoviePageState, ShowPageState, TvUi 
 import { MetroTheme } from "theme.slint";
 import { MetroPivot } from "pivot.slint";
 import { MetroHome } from "home.slint";
+import { MetroApps } from "apps.slint";
+import { MetroInfo } from "info.slint";
 import { MetroBreadcrumb } from "components.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
@@ -99,7 +101,9 @@ export component MetroShell inherits Rectangle {
 
     // Active pages
     if TvUi.screen == "home" || TvUi.screen == "": MetroHome { }
-    if !root.is-picker && TvUi.screen != "home" && TvUi.screen != "": Text {
+    if TvUi.screen == "apps": MetroApps { }
+    if TvUi.screen == "info": MetroInfo { }
+    if !root.is-picker && TvUi.screen != "home" && TvUi.screen != "" && TvUi.screen != "apps" && TvUi.screen != "info": Text {
         x: 80px * TvUi.u;
         y: 260px * TvUi.u;
         text: TvUi.screen;

@@ -1890,24 +1890,25 @@ fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             rects.push(Rect { x: 1512.0, y: links_y + 104.0, w: 328.0, h: 48.0 }); // 19: sleep timer
             rects
         }
-        Page::Information => Vec::new(),
+        Page::Information => vec![Rect { x: 1400.0, y: 656.0, w: 220.0, h: 64.0 }],
         Page::Apps => {
             let apps_page = laptop.global::<crate::AppsPage>();
             let n = apps_page.get_apps().row_count();
+            let rows_per_col = n.div_ceil(2).max(1);
             let mut rects: Vec<Rect> = (0..n)
                 .map(|i| {
-                    let col = (i % 4) as f32;
-                    let row = (i / 4) as f32;
+                    let col = if i < rows_per_col { 0.0 } else { 1.0 };
+                    let row = if i < rows_per_col { i } else { i - rows_per_col } as f32;
                     Rect {
-                        x: 96.0 + col * 328.0,
-                        y: 176.0 + row * 208.0,
-                        w: 308.0,
-                        h: 184.0,
+                        x: 80.0 + col * 590.0,
+                        y: 290.0 + row * 114.0,
+                        w: 530.0,
+                        h: 96.0,
                     }
                 })
                 .collect();
             if apps_page.get_has_last_app() {
-                rects.push(Rect { x: 1436.0, y: 176.0, w: 388.0, h: 224.0 });
+                rects.push(Rect { x: 1280.0, y: 290.0, w: 560.0, h: 300.0 });
             }
             rects
         }
@@ -2803,7 +2804,11 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 _ => {}
             }
         }
-        Page::Information => {}
+        Page::Information => {
+            if laptop.global::<Display>().get_dashboard_ui() == "metro" {
+                laptop.global::<crate::InfoState>().invoke_check_leaf();
+            }
+        }
         Page::Apps => {
             let apps_page = laptop.global::<crate::AppsPage>();
             let apps = apps_page.get_apps();

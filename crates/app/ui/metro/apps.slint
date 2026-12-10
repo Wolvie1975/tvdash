@@ -1,0 +1,158 @@
+import { AppsPage, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroFocusRing, MetroSectionLabel } from "components.slint";
+
+// Metro Apps (board MetroApps, §8.1):
+// Left: all apps A-Z in two columns (fill down, then across), plain 96x96 brand squares (no letters/logos).
+// Right: Last played tile + footnotes.
+export component MetroApps inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    property <int> count: AppsPage.apps.length;
+    property <int> rows-per-col: max(1, Math.ceil(root.count / 2));
+
+    // ── Left: all apps · a-z (x 80, y 228, w 1120) ─────────────────────────
+    MetroSectionLabel {
+        x: 80px * TvUi.u;
+        y: 228px * TvUi.u;
+        text: "all apps · a–z";
+    }
+
+    Rectangle {
+        x: 72px * TvUi.u;
+        y: 284px * TvUi.u;
+        width: 1136px * TvUi.u;
+        height: 740px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        for app[idx] in AppsPage.apps: Rectangle {
+            property <int> app-col: idx < root.rows-per-col ? 0 : 1;
+            property <int> app-row: idx < root.rows-per-col ? idx : idx - root.rows-per-col;
+            property <bool> is-last: AppsPage.has-last-app && app.id == AppsPage.last-app-id;
+
+            x: (8 + self.app-col * 590) * 1px * TvUi.u;
+            y: (6 + self.app-row * 114) * 1px * TvUi.u - TvUi.lib-scroll;
+            width: 530px * TvUi.u;
+            height: 96px * TvUi.u;
+            background: transparent;
+
+            // Plain 96x96 brand-colour square (no letter or logo)
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 96px * TvUi.u;
+                height: 96px * TvUi.u;
+                background: app.color;
+            }
+
+            VerticalLayout {
+                x: 116px * TvUi.u;
+                y: (parent.height - self.preferred-height) / 2;
+                width: parent.width - 116px * TvUi.u;
+                spacing: 4px * TvUi.u;
+
+                Text {
+                    text: app.name;
+                    font-size: 38px * TvUi.u;
+                    font-weight: 300;
+                    color: MetroTheme.text;
+                    overflow: elide;
+                }
+
+                if AppsPage.has-last-app && app.id == AppsPage.last-app-id && AppsPage.last-app-ago != "": Text {
+                    text: "last played · " + AppsPage.last-app-ago;
+                    font-size: 18px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.muted;
+                    overflow: elide;
+                }
+            }
+
+            MetroFocusRing {
+                active: !TvUi.bar-focused && TvUi.focused-tile == idx;
+                outset: 6px * TvUi.u;
+                target-w: parent.width;
+                target-h: parent.height;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tile-activated(idx); }
+                changed has-hover => { if self.has-hover { TvUi.tile-hovered(idx); } }
+            }
+        }
+    }
+
+    // ── Right: last played (x 1280, y 228, w 560) ───────────────────────────
+    MetroSectionLabel {
+        x: 1280px * TvUi.u;
+        y: 228px * TvUi.u;
+        text: "last played";
+    }
+
+    if AppsPage.has-last-app: Rectangle {
+        x: 1280px * TvUi.u;
+        y: 290px * TvUi.u;
+        width: 560px * TvUi.u;
+        height: 300px * TvUi.u;
+        background: AppsPage.last-app-bg;
+
+        Text {
+            x: 22px * TvUi.u;
+            y: 18px * TvUi.u;
+            width: parent.width - 44px * TvUi.u;
+            horizontal-alignment: right;
+            text: AppsPage.last-app-ago;
+            font-size: 18px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFFCC;
+        }
+
+        Text {
+            x: 22px * TvUi.u;
+            y: parent.height - self.preferred-height - 18px * TvUi.u;
+            text: AppsPage.last-app-name;
+            font-size: 22px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFF;
+        }
+
+        MetroFocusRing {
+            active: !TvUi.bar-focused && TvUi.focused-tile == root.count;
+            outset: 6px * TvUi.u;
+            target-w: parent.width;
+            target-h: parent.height;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(root.count); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(root.count); } }
+        }
+    }
+
+    Text {
+        x: 1280px * TvUi.u;
+        y: AppsPage.has-last-app ? 610px * TvUi.u : 290px * TvUi.u;
+        width: 560px * TvUi.u;
+        text: "Opens full screen on the TV. Press back to return to tvdash.";
+        font-size: 30px * TvUi.u;
+        font-weight: 300;
+        color: MetroTheme.text;
+        wrap: word-wrap;
+    }
+
+    Text {
+        x: 1280px * TvUi.u;
+        y: 990px * TvUi.u;
+        width: 560px * TvUi.u;
+        text: "Home shows your last apps automatically. Nothing to pin.";
+        font-size: 18px * TvUi.u;
+        font-weight: 400;
+        color: MetroTheme.muted;
+        wrap: word-wrap;
+    }
+}

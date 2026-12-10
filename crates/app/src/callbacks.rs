@@ -521,7 +521,18 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     });
 
     {
-        let weak_acc = laptop.as_weak();
+        {
+        let weak_leaf = laptop.as_weak();
+        let s_leaf = send.clone();
+        laptop.global::<crate::InfoState>().on_check_leaf(move || {
+            if let Some(l) = weak_leaf.upgrade() {
+                bridge::toast(&l, "Checking Leaf…");
+            }
+            s_leaf(Command::Refresh);
+        });
+    }
+
+    let weak_acc = laptop.as_weak();
         let s_acc = send.clone();
         laptop.global::<crate::Display>().on_set_metro_accent(move |a| {
             let accent = tvdash_core::config::MetroAccent::parse(&a);

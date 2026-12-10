@@ -1,0 +1,284 @@
+import { InfoState, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroButton, MetroSectionLabel } from "components.slint";
+
+// Metro Information (board MetroInfo, §8.2):
+// Now + 8-hour strip, 5 days, Leaf tile + check now button, and NWS advisory bar.
+export component MetroInfo inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    // ── Now (x 80, y 228, w 780) ────────────────────────────────────────────
+    MetroSectionLabel {
+        x: 80px * TvUi.u;
+        y: 228px * TvUi.u;
+        text: "now";
+    }
+
+    if InfoState.has-weather: Rectangle {
+        x: 80px * TvUi.u;
+        y: 282px * TvUi.u;
+        width: 780px * TvUi.u;
+        height: 240px * TvUi.u;
+        background: transparent;
+
+        temp-txt := Text {
+            x: 0;
+            y: 0;
+            text: InfoState.temp;
+            font-size: 200px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.text;
+        }
+
+        VerticalLayout {
+            x: temp-txt.preferred-width + 28px * TvUi.u;
+            y: 78px * TvUi.u;
+            width: parent.width - self.x;
+            spacing: 4px * TvUi.u;
+
+            Text {
+                text: InfoState.condition.to-lowercase();
+                font-size: 44px * TvUi.u;
+                font-weight: 300;
+                color: MetroTheme.text;
+                overflow: elide;
+            }
+
+            Text {
+                text: (InfoState.feels != "" ? InfoState.feels.to-lowercase() + " · " : "") + InfoState.today-range.to-lowercase();
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.sub;
+                overflow: elide;
+            }
+
+            if InfoState.wind != "" || InfoState.humidity != "": Text {
+                text: (InfoState.wind != "" ? InfoState.wind.to-lowercase() : "")
+                    + (InfoState.wind != "" && InfoState.humidity != "" ? " · " : "")
+                    + InfoState.humidity.to-lowercase();
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.sub;
+                overflow: elide;
+            }
+        }
+    }
+
+    if !InfoState.has-weather: Text {
+        x: 80px * TvUi.u;
+        y: 300px * TvUi.u;
+        text: "Set a weather location in Settings › Accounts.";
+        font-size: 28px * TvUi.u;
+        font-weight: 300;
+        color: MetroTheme.sub;
+    }
+
+    // ── Next 8 hours (x 80, y 780, 8 columns 97 apart) ──────────────────────
+    for h[idx] in InfoState.hours: Rectangle {
+        x: (80 + idx * 97) * 1px * TvUi.u;
+        y: 780px * TvUi.u;
+        width: 90px * TvUi.u;
+        height: 120px * TvUi.u;
+        visible: idx < 8;
+        background: transparent;
+
+        VerticalLayout {
+            spacing: 2px * TvUi.u;
+
+            Text {
+                text: h.label.to-lowercase();
+                font-size: 18px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.muted;
+            }
+
+            Text {
+                text: h.temp;
+                font-size: 40px * TvUi.u;
+                font-weight: 300;
+                color: MetroTheme.text;
+            }
+
+            if h.precip >= 30: Text {
+                text: "rain";
+                font-size: 16px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.accent;
+            }
+        }
+    }
+
+    // ── 5 days (x 920, y 228, w 420) ────────────────────────────────────────
+    MetroSectionLabel {
+        x: 920px * TvUi.u;
+        y: 228px * TvUi.u;
+        text: "5 days";
+    }
+
+    for d[idx] in InfoState.days: Rectangle {
+        x: 920px * TvUi.u;
+        y: (292 + idx * 102) * 1px * TvUi.u;
+        width: 420px * TvUi.u;
+        height: 90px * TvUi.u;
+        visible: idx < 5;
+        background: transparent;
+
+        Text {
+            x: 0;
+            y: 8px * TvUi.u;
+            text: d.label.to-lowercase();
+            font-size: 38px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.text;
+        }
+
+        Text {
+            x: 0;
+            y: 12px * TvUi.u;
+            width: parent.width;
+            horizontal-alignment: right;
+            text: d.hi + "  " + d.lo;
+            font-size: 34px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.text;
+        }
+
+        Rectangle {
+            x: 0;
+            y: parent.height - 1px * TvUi.u;
+            width: parent.width;
+            height: 1px * TvUi.u;
+            background: MetroTheme.rule;
+        }
+    }
+
+    // ── Leaf (x 1400, y 228, w 440) ─────────────────────────────────────────
+    MetroSectionLabel {
+        x: 1400px * TvUi.u;
+        y: 228px * TvUi.u;
+        text: "leaf";
+    }
+
+    Rectangle {
+        x: 1400px * TvUi.u;
+        y: 292px * TvUi.u;
+        width: 440px * TvUi.u;
+        height: 300px * TvUi.u;
+        background: InfoState.leaf-state == "off" || InfoState.leaf-state == "offline"
+            ? MetroTheme.tile-fallback
+            : MetroTheme.accent;
+
+        Text {
+            x: 22px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: InfoState.leaf-state == "charging" ? "charging"
+                : InfoState.leaf-state == "done" ? "charge complete"
+                : InfoState.leaf-state == "idle" ? "plugged in · idle"
+                : InfoState.leaf-state == "offline" ? "offline"
+                : "not set up";
+            font-size: 18px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFF;
+        }
+
+        Text {
+            x: 22px * TvUi.u;
+            y: 92px * TvUi.u;
+            text: InfoState.leaf-centre;
+            font-size: 112px * TvUi.u;
+            font-weight: 300;
+            color: #FFFFFF;
+        }
+
+        Rectangle {
+            x: 22px * TvUi.u;
+            y: 234px * TvUi.u;
+            width: parent.width - 44px * TvUi.u;
+            height: 8px * TvUi.u;
+            background: #FFFFFF59;
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width * clamp(InfoState.leaf-now, 0.0, 1.0);
+                height: parent.height;
+                background: #FFFFFF;
+            }
+        }
+
+        Text {
+            x: 22px * TvUi.u;
+            y: 254px * TvUi.u;
+            width: parent.width - 44px * TvUi.u;
+            text: InfoState.leaf-headline != "" ? InfoState.leaf-headline.to-lowercase() : InfoState.leaf-line2.to-lowercase();
+            font-size: 20px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFF;
+            overflow: elide;
+        }
+    }
+
+    Text {
+        x: 1400px * TvUi.u;
+        y: 608px * TvUi.u;
+        width: 440px * TvUi.u;
+        text: (InfoState.leaf-rate != "" ? InfoState.leaf-rate.to-lowercase() : "")
+            + (InfoState.leaf-rate != "" && InfoState.leaf-source != "" ? " · " : "")
+            + InfoState.leaf-source.to-lowercase();
+        font-size: 20px * TvUi.u;
+        font-weight: 400;
+        color: MetroTheme.sub;
+        overflow: elide;
+    }
+
+    MetroButton {
+        x: 1400px * TvUi.u;
+        y: 656px * TvUi.u;
+        label: "check now";
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+        activated => { TvUi.tile-activated(0); }
+        hovered => { TvUi.tile-hovered(0); }
+    }
+
+    // ── Advisory (x 80, y 951, w 1260, h 68) ────────────────────────────────
+    if InfoState.has-alert: Rectangle {
+        x: 80px * TvUi.u;
+        y: 951px * TvUi.u;
+        width: 1260px * TvUi.u;
+        height: 68px * TvUi.u;
+        background: MetroTheme.warn;
+
+        Text {
+            x: 24px * TvUi.u;
+            y: 22px * TvUi.u;
+            text: "advisory";
+            font-size: 18px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFF;
+        }
+
+        Text {
+            x: 120px * TvUi.u;
+            y: 12px * TvUi.u;
+            width: 820px * TvUi.u;
+            text: InfoState.alert-event.to-lowercase();
+            font-size: 34px * TvUi.u;
+            font-weight: 300;
+            color: #FFFFFF;
+            overflow: elide;
+        }
+
+        Text {
+            x: 24px * TvUi.u;
+            y: 22px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            horizontal-alignment: right;
+            text: InfoState.alert-until.to-lowercase();
+            font-size: 18px * TvUi.u;
+            font-weight: 400;
+            color: #FFFFFF;
+        }
+    }
+}
