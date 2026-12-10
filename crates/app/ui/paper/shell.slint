@@ -189,8 +189,8 @@ export component PaperShell inherits Rectangle {
                 if TvUi.screen == "info": PaperInfo { width: parent.width; height: parent.height; }
                 if TvUi.screen == "library" && !Library.browse-all: PaperLibrary { width: parent.width; height: parent.height; }
                 if TvUi.screen == "library" && Library.browse-all: PaperBrowse { x: (parent.width - self.width) / 2; }
-                if TvUi.screen == "movie": PaperMovie { x: (parent.width - self.width) / 2; }
-                if TvUi.screen == "show": PaperShow { x: (parent.width - self.width) / 2; }
+                if TvUi.screen == "movie": PaperMovie { width: parent.width; height: parent.height; }
+                if TvUi.screen == "show": PaperShow { width: parent.width; height: parent.height; }
                 if TvUi.screen == "collections": PaperCollections { width: parent.width; height: parent.height; }
                 if TvUi.screen == "collection": PaperCollection { width: parent.width; height: parent.height; }
                 if TvUi.screen == "sports": PaperSports { width: parent.width; height: parent.height; }

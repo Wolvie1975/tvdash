@@ -15,6 +15,7 @@ export component PaperShow inherits Rectangle {
     height: 742px * TvUi.u;
     background: PaperTheme.paper;
 
+    property <length> ux: self.width / 1654;
     property <bool> can-res: ShowPageState.can-resume;
     property <int> season-base: root.can-res ? 2 : 1; // 0: Resume/Play, 1: From start (if can-res)
     property <int> season-n: ShowPageState.seasons.length;
@@ -41,7 +42,7 @@ export component PaperShow inherits Rectangle {
     Rectangle {
         x: 0;
         y: 332px * TvUi.u;
-        width: 552px * TvUi.u;
+        width: 552 * root.ux;
         height: 410px * TvUi.u;
 
         Text {
@@ -135,13 +136,13 @@ export component PaperShow inherits Rectangle {
     }
 
     // Vertical divider at x 552 (screen x 768)
-    Rectangle { x: 552px * TvUi.u; y: 332px * TvUi.u; width: 3px * TvUi.u; height: 410px * TvUi.u; background: PaperTheme.ink; }
+    Rectangle { x: 552 * root.ux; y: 332px * TvUi.u; width: 3px * TvUi.u; height: 410px * TvUi.u; background: PaperTheme.ink; }
 
-    // ── Bottom Right: Two-column Episodes (x 552..1654, y 332..742) ──────────
+    // ── Bottom Right: Two-column Episodes (x 552..root.width, y 332..742) ────
     Rectangle {
-        x: 552px * TvUi.u;
+        x: 552 * root.ux;
         y: 332px * TvUi.u;
-        width: 1102px * TvUi.u;
+        width: 1102 * root.ux;
         height: 410px * TvUi.u;
 
         Text {

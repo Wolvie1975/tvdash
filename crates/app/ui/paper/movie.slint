@@ -15,6 +15,7 @@ export component PaperMovie inherits Rectangle {
     height: 742px * TvUi.u;
     background: PaperTheme.paper;
 
+    property <length> ux: self.width / 1654;
     property <bool> has-fs: MoviePageState.show-from-start;
     property <bool> has-tr: MoviePageState.has-trailer;
     property <bool> has-col: MoviePageState.in-collection;
@@ -45,7 +46,7 @@ export component PaperMovie inherits Rectangle {
     Rectangle {
         x: 0;
         y: 332px * TvUi.u;
-        width: 827px * TvUi.u;
+        width: 827 * root.ux;
         height: 410px * TvUi.u;
 
         if !TvUi.bar-focused && TvUi.focused-tile < root.tab-cast-idx: PaperCorner {
@@ -55,9 +56,10 @@ export component PaperMovie inherits Rectangle {
 
         VerticalLayout {
             x: 26px * TvUi.u;
-            y: 22px * TvUi.u;
-            width: 772px * TvUi.u;
-            spacing: 12px * TvUi.u;
+            y: 14px * TvUi.u;
+            width: parent.width - 52px * TvUi.u;
+            alignment: start;
+            spacing: 8px * TvUi.u;
 
             Text {
                 text: MoviePageState.meta-line.to-uppercase();
@@ -71,19 +73,19 @@ export component PaperMovie inherits Rectangle {
             if MoviePageState.summary != "": Text {
                 text: MoviePageState.summary;
                 font-family: PaperTheme.font;
-                font-size: 28px * TvUi.u;
+                font-size: 24px * TvUi.u;
                 font-weight: 300;
                 color: PaperTheme.ink;
                 wrap: word-wrap;
-                max-height: 82px * TvUi.u;
+                max-height: 76px * TvUi.u;
                 overflow: elide;
             }
 
             if MoviePageState.progress > 0.0: VerticalLayout {
-                spacing: 6px * TvUi.u;
+                spacing: 4px * TvUi.u;
                 PaperBar {
-                    width: 772px * TvUi.u;
-                    height: 22px * TvUi.u;
+                    width: parent.width;
+                    height: 16px * TvUi.u;
                     progress: MoviePageState.progress;
                 }
                 if MoviePageState.play-meta != "": Text {
@@ -163,13 +165,13 @@ export component PaperMovie inherits Rectangle {
     }
 
     // Vertical divider at x 827 (screen x 1043)
-    Rectangle { x: 827px * TvUi.u; y: 332px * TvUi.u; width: 3px * TvUi.u; height: 410px * TvUi.u; background: PaperTheme.ink; }
+    Rectangle { x: 827 * root.ux; y: 332px * TvUi.u; width: 3px * TvUi.u; height: 410px * TvUi.u; background: PaperTheme.ink; }
 
-    // ── Bottom Right: Cast & Crew / Trailer & Extras (x 827..1654) ───────────
+    // ── Bottom Right: Cast & Crew / Trailer & Extras (x 827..root.width) ─────
     Rectangle {
-        x: 827px * TvUi.u;
+        x: 827 * root.ux;
         y: 332px * TvUi.u;
-        width: 827px * TvUi.u;
+        width: 827 * root.ux;
         height: 410px * TvUi.u;
 
         HorizontalLayout {
