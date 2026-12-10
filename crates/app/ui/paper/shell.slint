@@ -195,7 +195,7 @@ export component PaperShell inherits Rectangle {
                 if TvUi.screen == "collection": PaperCollection { width: parent.width; height: parent.height; }
                 if TvUi.screen == "sports": PaperSports { width: parent.width; height: parent.height; }
                 if TvUi.screen == "search": PaperSearch { x: (parent.width - self.width) / 2; }
-                if TvUi.screen == "settings": PaperSettings { x: (parent.width - self.width) / 2; }
+                if TvUi.screen == "settings": PaperSettings { width: parent.width; height: parent.height; }
             }
 
             // Outer 3 px ink border drawn on top so inner rules meet cleanly

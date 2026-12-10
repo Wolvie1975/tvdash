@@ -47,13 +47,14 @@ export component PaperSettings inherits Rectangle {
     height: 742px * TvUi.u;
     background: PaperTheme.paper;
 
+    property <length> ux: self.width / 1654;
     property <string> tab: TvUi.settings-tab == "" ? "display" : TvUi.settings-tab;
 
     // ── Left: Sections (x 0..552) ────────────────────────────────────────────
     Rectangle {
         x: 0;
         y: 0;
-        width: 552px * TvUi.u;
+        width: 552 * root.ux;
         height: parent.height;
 
         Text {
@@ -68,9 +69,9 @@ export component PaperSettings inherits Rectangle {
 
         VerticalLayout {
             x: 24px * TvUi.u;
-            y: 52px * TvUi.u;
+            y: 50px * TvUi.u;
             width: parent.width - 48px * TvUi.u;
-            spacing: 12px * TvUi.u;
+            spacing: 14px * TvUi.u;
 
             for sec[i] in [
                 { key: "display", label: "DISPLAY", sub: "7 OPTIONS" },
@@ -83,7 +84,7 @@ export component PaperSettings inherits Rectangle {
             ]: PaperMarker {
                 label: sec.label;
                 sub: sec.sub;
-                font-size: 32px * TvUi.u;
+                font-size: 28px * TvUi.u;
                 checked: root.tab == sec.key;
                 focused: !TvUi.bar-focused && TvUi.focused-tile == i;
                 hovered => { TvUi.tile-hovered(i); }
@@ -125,13 +126,13 @@ export component PaperSettings inherits Rectangle {
     }
 
     // Vertical divider at x 552 (screen x 768)
-    Rectangle { x: 552px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+    Rectangle { x: 552 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
 
-    // ── Right: Content or Quit Dialog (x 552..1654) ──────────────────────────
+    // ── Right: Content or Quit Dialog (x 552..root.width) ────────────────────
     Rectangle {
-        x: 552px * TvUi.u;
+        x: 552 * root.ux;
         y: 0;
-        width: 1102px * TvUi.u;
+        width: 1102 * root.ux;
         height: parent.height;
 
         // ── Quit Confirmation (§7) ───────────────────────────────────────────

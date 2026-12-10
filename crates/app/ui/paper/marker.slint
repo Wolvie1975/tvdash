@@ -16,7 +16,7 @@ export component PaperMarker inherits Rectangle {
     callback activated();
     callback hovered();
 
-    height: max(root.square-size, root.font-size * 1.15);
+    height: max(root.square-size, content-col.preferred-height);
 
     HorizontalLayout {
         spacing: 14px * TvUi.u;
@@ -36,7 +36,7 @@ export component PaperMarker inherits Rectangle {
             }
         }
 
-        VerticalLayout {
+        content-col := VerticalLayout {
             horizontal-stretch: 1;
             alignment: center;
             spacing: 2px * TvUi.u;
