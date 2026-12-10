@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-09 (`v1.13.0` on `feature/ticker`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-10 (`v1.14.0` on `feature/paper-ui`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.14.0` (`feature/paper-ui`, Paper Dashboard UI) — live-checked; ready for release build & RPM:**
+  - Added the **Paper** Dashboard UI (`ui-paper` enabled by default), bundled Oswald & Roboto Mono fonts, pre-rendered black-on-paper halftone pipeline (`crates/app/src/paper/halftone.rs`), all Paper screens (Home, Apps with black-ink logos, Information, Library, Browse all, Movie, Show, Collections, Collection, Sports, Search, Settings + Quit), and P2 → P1 startup animation.
+  - Waiting on you: run release build (`cargo build --release -j 2` / `./packaging/rpm.sh`), install/upgrade the `.rpm`, then commit & `git push`.
 
 - **`v1.13.0` (`feature/ticker`, ticker team logos + YouTube full-screen fix) — built, installed & checked; ready to push & merge:**
   - Ticker scores show team logos on a light gray disc (both bars). `guard.js` skips YouTube, whose full-screen button the guard broke.
