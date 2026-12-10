@@ -1,0 +1,258 @@
+import { MoviePageState, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroButton, MetroFocusRing, MetroProgress, MetroRow, MetroSectionLabel, MetroSubPivot } from "components.slint";
+
+// Metro Movie page (board MetroMovie, §8.5):
+// Backdrop + 60% black overlay, item pivot (overview · cast & crew · extras), actions + collection tile.
+export component MetroMovie inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: MetroTheme.bg;
+
+    property <int> active-tab: MoviePageState.tab == "cast" ? 1 : MoviePageState.tab == "extras" ? 2 : 0;
+    property <string> extras-label: MoviePageState.extras.length > 0 ? ("extras · " + MoviePageState.extras.length) : "extras";
+    property <int> idx-from-start: 1;
+    property <int> idx-trailer: 1 + (MoviePageState.show-from-start ? 1 : 0);
+    property <int> idx-col: 1 + (MoviePageState.show-from-start ? 1 : 0) + (MoviePageState.has-trailer ? 1 : 0);
+    property <int> idx-more: root.idx-col + (MoviePageState.in-collection ? 1 : 0);
+
+    if MoviePageState.has-backdrop: Image {
+        source: MoviePageState.backdrop;
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+    }
+
+    if MoviePageState.has-backdrop: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #00000099;
+    }
+
+    if MoviePageState.has-backdrop: Rectangle {
+        x: 0;
+        y: parent.height * 0.45;
+        width: parent.width;
+        height: parent.height * 0.55;
+        background: @linear-gradient(180deg, #00000000 0%, #000000E6 100%);
+    }
+
+    // Item pivot (x 80, y 94)
+    MetroSubPivot {
+        x: 80px * TvUi.u;
+        y: 94px * TvUi.u;
+        items: ["overview", "cast & crew", root.extras-label];
+        current-index: root.active-tab;
+        focused-index: -1;
+        activated(idx) => {
+            MoviePageState.set-tab(idx == 1 ? "cast" : idx == 2 ? "extras" : "overview");
+        }
+    }
+
+    // ── Overview tab ────────────────────────────────────────────────────────
+    if root.active-tab == 0: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+
+        VerticalLayout {
+            x: 80px * TvUi.u;
+            y: 220px * TvUi.u;
+            width: 920px * TvUi.u;
+            spacing: 16px * TvUi.u;
+
+            Text {
+                text: MoviePageState.title;
+                font-size: 64px * TvUi.u;
+                font-weight: 300;
+                color: #FFFFFF;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+
+            if MoviePageState.meta-line != "": Text {
+                text: MoviePageState.meta-line;
+                font-size: 22px * TvUi.u;
+                font-weight: 400;
+                color: #CCCCCC;
+                overflow: elide;
+            }
+
+            if MoviePageState.summary != "": Text {
+                text: MoviePageState.summary;
+                font-size: 24px * TvUi.u;
+                font-weight: 300;
+                color: #FFFFFF;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+
+            if MoviePageState.progress > 0.01: VerticalLayout {
+                spacing: 8px * TvUi.u;
+
+                Text {
+                    text: MoviePageState.play-meta;
+                    font-size: 20px * TvUi.u;
+                    font-weight: 400;
+                    color: #CFEFFF;
+                }
+
+                MetroProgress {
+                    width: 600px * TvUi.u;
+                    value: MoviePageState.progress;
+                    track-color: #FFFFFF40;
+                }
+            }
+        }
+
+        // Right column: starring (first 4 cast rows)
+        MetroSectionLabel {
+            x: 1070px * TvUi.u;
+            y: 220px * TvUi.u;
+            text: "starring";
+        }
+
+        for person[idx] in MoviePageState.cast: MetroRow {
+            x: 1070px * TvUi.u;
+            y: (286 + idx * 82) * 1px * TvUi.u;
+            width: 770px * TvUi.u;
+            height: 68px * TvUi.u;
+            visible: idx < 4;
+            title: person.name;
+            meta: person.role;
+            thumb: person.photo;
+            has-thumb: person.has-photo;
+            thumb-size: 64px * TvUi.u;
+            title-size: 30px * TvUi.u;
+            focused: false;
+        }
+
+        // Bottom-left action buttons
+        HorizontalLayout {
+            x: 80px * TvUi.u;
+            y: 928px * TvUi.u;
+            spacing: 16px * TvUi.u;
+
+            MetroButton {
+                label: (MoviePageState.play-label != "" ? MoviePageState.play-label : "play").to-lowercase();
+                primary: true;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+                activated => { TvUi.tile-activated(0); }
+                hovered => { TvUi.tile-hovered(0); }
+            }
+
+            if MoviePageState.show-from-start: MetroButton {
+                label: "from start";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.idx-from-start;
+                activated => { TvUi.tile-activated(root.idx-from-start); }
+                hovered => { TvUi.tile-hovered(root.idx-from-start); }
+            }
+
+            if MoviePageState.has-trailer: MetroButton {
+                label: "trailer";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.idx-trailer;
+                activated => { TvUi.tile-activated(root.idx-trailer); }
+                hovered => { TvUi.tile-hovered(root.idx-trailer); }
+            }
+
+            MetroButton {
+                label: MoviePageState.watched ? "watched ✓" : "···";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.idx-more;
+                activated => { TvUi.tile-activated(root.idx-more); }
+                hovered => { TvUi.tile-hovered(root.idx-more); }
+            }
+        }
+
+        // Bottom-right collection tile (770 x 92)
+        if MoviePageState.in-collection: Rectangle {
+            x: 1070px * TvUi.u;
+            y: 912px * TvUi.u;
+            width: 770px * TvUi.u;
+            height: 92px * TvUi.u;
+            background: MetroTheme.accent;
+
+            Text {
+                x: 24px * TvUi.u;
+                y: 14px * TvUi.u;
+                text: "part of";
+                font-size: 16px * TvUi.u;
+                font-weight: 400;
+                color: #FFFFFFCC;
+            }
+
+            Text {
+                x: 24px * TvUi.u;
+                y: 38px * TvUi.u;
+                width: parent.width - 48px * TvUi.u;
+                text: MoviePageState.collection-title + " · " + MoviePageState.collection-total + " films";
+                font-size: 30px * TvUi.u;
+                font-weight: 300;
+                color: #FFFFFF;
+                overflow: elide;
+            }
+
+            MetroFocusRing {
+                active: !TvUi.bar-focused && TvUi.focused-tile == root.idx-col;
+                outset: 4px * TvUi.u;
+                target-w: parent.width;
+                target-h: parent.height;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tile-activated(root.idx-col); }
+                changed has-hover => { if self.has-hover { TvUi.tile-hovered(root.idx-col); } }
+            }
+        }
+    }
+
+    // ── Cast & crew tab ─────────────────────────────────────────────────────
+    if root.active-tab == 1: Rectangle {
+        x: 72px * TvUi.u;
+        y: 220px * TvUi.u;
+        width: 1776px * TvUi.u;
+        height: 800px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        for person[idx] in MoviePageState.cast: MetroRow {
+            x: (8 + mod(idx, 2) * 890) * 1px * TvUi.u;
+            y: (6 + Math.floor(idx / 2) * 88) * 1px * TvUi.u - TvUi.lib-scroll;
+            width: 850px * TvUi.u;
+            height: 72px * TvUi.u;
+            title: person.name;
+            meta: person.role;
+            thumb: person.photo;
+            has-thumb: person.has-photo;
+            thumb-size: 64px * TvUi.u;
+            title-size: 30px * TvUi.u;
+            focused: false;
+            activated => { MoviePageState.search-person(person.name); }
+        }
+    }
+
+    // ── Extras tab ──────────────────────────────────────────────────────────
+    if root.active-tab == 2: Rectangle {
+        x: 72px * TvUi.u;
+        y: 220px * TvUi.u;
+        width: 1776px * TvUi.u;
+        height: 800px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        for ex[idx] in MoviePageState.extras: MetroRow {
+            x: 8px * TvUi.u;
+            y: (6 + idx * 104) * 1px * TvUi.u - TvUi.lib-scroll;
+            width: 1100px * TvUi.u;
+            height: 88px * TvUi.u;
+            title: ex.title;
+            meta: ex.kind + (ex.duration != "" ? " · " + ex.duration : "");
+            thumb: ex.thumb;
+            has-thumb: ex.thumb.width > 0;
+            thumb-size: 80px * TvUi.u;
+            title-size: 30px * TvUi.u;
+            focused: false;
+            activated => { MoviePageState.play-extra(ex.key); }
+        }
+    }
+}

@@ -1,0 +1,251 @@
+import { Library, LibraryLanding, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroButton, MetroFocusRing, MetroLink, MetroPoster, MetroProgress, MetroSubPivot } from "components.slint";
+
+// Metro Library (boards MetroLibrary & MetroLibraryTV, §8.3):
+// Sub-pivot: movies · tv series · browse all (Movies default).
+// Shelf links on right; 6-across poster grid (or 3x2 numbered landscape for TV Start watching) + right detail panel.
+export component MetroLibrary inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    property <bool> is-movies: Library.media-tab != "tv";
+    property <bool> is-start-watching: !is-movies && LibraryLanding.rail-idx == 1;
+    property <int> shelf-base: 4;
+    property <int> shelf-count: LibraryLanding.rail.length;
+    property <int> grid-base: root.shelf-base + root.shelf-count;
+    property <int> grid-count: LibraryLanding.grid.length;
+    property <int> btn-base: root.grid-base + root.grid-count;
+    property <bool> has-from-start: LibraryLanding.focus.play-label == "Resume";
+
+    // Sub-pivot: movies · tv series · browse all (x 80, y 212)
+    MetroSubPivot {
+        x: 80px * TvUi.u;
+        y: 212px * TvUi.u;
+        items: ["movies", "tv series", "browse all"];
+        current-index: root.is-movies ? 0 : 1;
+        focused-index: !TvUi.bar-focused && TvUi.focused-tile < 3 ? TvUi.focused-tile : -1;
+        activated(idx) => { TvUi.tile-activated(idx); }
+        hovered(idx) => { TvUi.tile-hovered(idx); }
+    }
+
+    // Shelf links on the right of the sub-pivot row
+    HorizontalLayout {
+        x: 840px * TvUi.u;
+        y: 222px * TvUi.u;
+        width: 1000px * TvUi.u;
+        alignment: end;
+        spacing: 28px * TvUi.u;
+
+        for r[idx] in LibraryLanding.rail: MetroLink {
+            visible: r.enabled;
+            label: r.title.to-lowercase();
+            font-size: 26px * TvUi.u;
+            ink: idx == LibraryLanding.rail-idx ? MetroTheme.accent : MetroTheme.sub;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == (root.shelf-base + idx);
+            activated => { TvUi.tile-activated(root.shelf-base + idx); }
+            hovered => { TvUi.tile-hovered(root.shelf-base + idx); }
+        }
+    }
+
+    // ── Grid (x 72, y 292, w 1200, h 730) ────────────────────────────────────
+    Rectangle {
+        x: 72px * TvUi.u;
+        y: 292px * TvUi.u;
+        width: 1200px * TvUi.u;
+        height: 730px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        // Standard 6-across poster grid (Movies, TV Continue watching / Recently released)
+        if !root.is-start-watching: Rectangle {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+
+            for item[idx] in LibraryLanding.grid: MetroPoster {
+                x: (8 + mod(idx, 6) * 199) * 1px * TvUi.u;
+                y: (8 + Math.floor(idx / 6) * 344) * 1px * TvUi.u - TvUi.lib-scroll;
+                poster: item.poster;
+                has-poster: item.has-poster;
+                title: item.title;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == (root.grid-base + idx);
+                activated => { TvUi.tile-activated(root.grid-base + idx); }
+                hovered => { TvUi.tile-hovered(root.grid-base + idx); }
+            }
+        }
+
+        // TV Start watching: 6 numbered landscape tiles (3 x 2)
+        if root.is-start-watching: Rectangle {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+
+            for item[idx] in LibraryLanding.grid: Rectangle {
+                x: (8 + mod(idx, 3) * 396) * 1px * TvUi.u;
+                y: (8 + Math.floor(idx / 3) * 310) * 1px * TvUi.u - TvUi.lib-scroll;
+                width: 378px * TvUi.u;
+                height: 286px * TvUi.u;
+                visible: idx < 6;
+                background: transparent;
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: 214px * TvUi.u;
+                    background: MetroTheme.tile-fallback;
+                    clip: true;
+
+                    if item.has-poster: Image {
+                        source: item.poster;
+                        width: 100%;
+                        height: 100%;
+                        image-fit: cover;
+                    }
+
+                    Rectangle {
+                        width: 100%;
+                        height: 100%;
+                        background: @linear-gradient(180deg, #00000000 35%, #000000BF 100%);
+                    }
+
+                    Text {
+                        x: 16px * TvUi.u;
+                        y: parent.height - self.preferred-height - 8px * TvUi.u;
+                        text: (idx + 1);
+                        font-size: 64px * TvUi.u;
+                        font-weight: 300;
+                        color: #FFFFFF;
+                    }
+                }
+
+                Text {
+                    x: 0;
+                    y: 222px * TvUi.u;
+                    width: parent.width;
+                    text: item.title;
+                    font-size: 22px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.text;
+                    overflow: elide;
+                }
+
+                if item.meta != "": Text {
+                    x: 0;
+                    y: 252px * TvUi.u;
+                    width: parent.width;
+                    text: item.meta;
+                    font-size: 18px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.sub;
+                    overflow: elide;
+                }
+
+                Rectangle {
+                    x: -6px * TvUi.u;
+                    y: -6px * TvUi.u;
+                    width: parent.width + 12px * TvUi.u;
+                    height: 214px * TvUi.u + 12px * TvUi.u;
+                    border-width: !TvUi.bar-focused && TvUi.focused-tile == (root.grid-base + idx) ? 4px * TvUi.u : 0px;
+                    border-color: MetroTheme.text;
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { TvUi.tile-activated(root.grid-base + idx); }
+                    changed has-hover => { if self.has-hover { TvUi.tile-hovered(root.grid-base + idx); } }
+                }
+            }
+        }
+    }
+
+    // ── Detail panel (x 1320, y 298, w 520) ─────────────────────────────────
+    if root.grid-count > 0: Rectangle {
+        x: 1320px * TvUi.u;
+        y: 298px * TvUi.u;
+        width: 520px * TvUi.u;
+        height: 720px * TvUi.u;
+        background: transparent;
+
+        VerticalLayout {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            spacing: 12px * TvUi.u;
+
+            if LibraryLanding.focus.kicker != "": Text {
+                text: LibraryLanding.focus.kicker.to-lowercase();
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.accent;
+                overflow: elide;
+            }
+
+            Text {
+                text: LibraryLanding.focus.title;
+                font-size: 56px * TvUi.u;
+                font-weight: 300;
+                color: MetroTheme.text;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+
+            if LibraryLanding.focus.meta != "": Text {
+                text: LibraryLanding.focus.meta;
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.sub;
+                overflow: elide;
+            }
+
+            if LibraryLanding.focus.summary != "": Text {
+                text: LibraryLanding.focus.summary;
+                font-size: 24px * TvUi.u;
+                font-weight: 300;
+                color: MetroTheme.text;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+
+            if LibraryLanding.focus.sub-line != "": Text {
+                text: LibraryLanding.focus.sub-line;
+                font-size: 18px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.muted;
+                overflow: elide;
+            }
+        }
+
+        // Bottom action buttons
+        HorizontalLayout {
+            x: 0;
+            y: parent.height - 64px * TvUi.u;
+            spacing: 16px * TvUi.u;
+
+            MetroButton {
+                label: (LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "play").to-lowercase();
+                primary: true;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == root.btn-base;
+                activated => { TvUi.tile-activated(root.btn-base); }
+                hovered => { TvUi.tile-hovered(root.btn-base); }
+            }
+
+            if root.has-from-start: MetroButton {
+                label: "from start";
+                focused: !TvUi.bar-focused && TvUi.focused-tile == (root.btn-base + 1);
+                activated => { TvUi.tile-activated(root.btn-base + 1); }
+                hovered => { TvUi.tile-hovered(root.btn-base + 1); }
+            }
+
+            MetroButton {
+                label: "···";
+                square: true;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == (root.btn-base + (root.has-from-start ? 2 : 1));
+                activated => { TvUi.tile-activated(root.btn-base + (root.has-from-start ? 2 : 1)); }
+                hovered => { TvUi.tile-hovered(root.btn-base + (root.has-from-start ? 2 : 1)); }
+            }
+        }
+    }
+}

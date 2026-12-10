@@ -217,6 +217,59 @@ export component MetroSectionLabel inherits Text {
     color: MetroTheme.accent;
 }
 
+// Sub-pivot row: 52 / 300, current text with 4 px accent underline, others dim (§6.2).
+export component MetroSubPivot inherits Rectangle {
+    in property <[string]> items;
+    in property <int> current-index: 0;
+    in property <int> focused-index: -1;
+    callback activated(int);
+    callback hovered(int);
+
+    height: 76px * TvUi.u;
+    background: transparent;
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        spacing: 36px * TvUi.u;
+        alignment: start;
+
+        for label[idx] in root.items: Rectangle {
+            width: lbl.preferred-width;
+            height: 76px * TvUi.u;
+            background: transparent;
+
+            lbl := Text {
+                text: label;
+                font-size: 52px * TvUi.u;
+                font-weight: 300;
+                color: idx == root.current-index ? MetroTheme.text : MetroTheme.dim;
+            }
+
+            if idx == root.current-index: Rectangle {
+                x: 0;
+                y: 66px * TvUi.u;
+                width: lbl.preferred-width;
+                height: 4px * TvUi.u;
+                background: MetroTheme.accent;
+            }
+
+            MetroFocusRing {
+                active: idx == root.focused-index;
+                outset: 4px * TvUi.u;
+                target-w: lbl.preferred-width;
+                target-h: 64px * TvUi.u;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.activated(idx); }
+                changed has-hover => { if self.has-hover { root.hovered(idx); } }
+            }
+        }
+    }
+}
+
 // Sub-page breadcrumb: ‹ TVDASH · LIBRARY · SEVERANCE (§6.3).
 export component MetroBreadcrumb inherits Rectangle {
     in property <string> label;

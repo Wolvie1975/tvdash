@@ -1972,114 +1972,115 @@ fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         }
         Page::Library => {
             let lib = laptop.global::<Library>();
-            // 0..=3: Movies, TV Series, Browse all, Watching now pill
-            let mut rects = vec![
-                Rect { x: 96.0, y: 138.0, w: 112.0, h: 44.0 },
-                Rect { x: 244.0, y: 138.0, w: 140.0, h: 44.0 },
-                Rect { x: 416.0, y: 138.0, w: 160.0, h: 44.0 },
-                Rect { x: 600.0, y: 138.0, w: 220.0, h: 44.0 },
-            ];
             if lib.get_browse_all() {
+                let mut rects = vec![
+                    Rect { x: 80.0, y: 212.0, w: 160.0, h: 76.0 },  // 0: Movies
+                    Rect { x: 276.0, y: 212.0, w: 200.0, h: 76.0 }, // 1: TV Series
+                    Rect { x: 512.0, y: 212.0, w: 240.0, h: 76.0 }, // 2: Browse all
+                    Rect { x: 1620.0, y: 212.0, w: 220.0, h: 64.0 }, // 3: Back to library
+                ];
+                let br = laptop.global::<crate::Browse>();
+                let counts = br.get_letter_counts();
+                let offscreen = Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 };
                 for i in 0..28 {
-                    rects.push(Rect {
-                        x: 96.0 + i as f32 * 62.0,
-                        y: 196.0,
-                        w: 58.0,
-                        h: 44.0,
+                    let has = i == 0 || counts.row_data(i).unwrap_or(0) > 0;
+                    rects.push(if has {
+                        Rect {
+                            x: 80.0 + (i % 4) as f32 * 70.0,
+                            y: 310.0 + (i / 4) as f32 * 70.0,
+                            w: 64.0,
+                            h: 64.0,
+                        }
+                    } else {
+                        offscreen
                     });
                 }
-                let n = lib.get_browse_items().row_count();
+                let n = br.get_items().row_count();
                 for i in 0..n {
                     rects.push(Rect {
-                        x: 96.0 + (i % 8) as f32 * 218.0,
-                        y: 296.0 + (i / 8) as f32 * 316.0,
-                        w: 198.0,
-                        h: 300.0,
+                        x: 400.0 + (i % 2) as f32 * 736.0,
+                        y: 354.0 + (i / 2) as f32 * 86.0,
+                        w: 700.0,
+                        h: 74.0,
                     });
                 }
-            } else {
-                let lib_scroll = laptop.global::<TvUi>().get_lib_scroll();
-                let ll = laptop.global::<LibraryLanding>();
-                let s1_n = ll.get_shelf1().row_count().min(4);
-                let s2_n = ll.get_shelf2().row_count().min(6);
-                let s3_n = ll.get_shelf3().row_count().min(6);
-                for i in 0..s1_n {
+                return rects;
+            }
+            let ll = laptop.global::<LibraryLanding>();
+            let is_start = lib.get_media_tab() == "tv" && ll.get_rail_idx() == 1;
+            let mut rects = vec![
+                Rect { x: 80.0, y: 212.0, w: 160.0, h: 76.0 },  // 0: Movies
+                Rect { x: 276.0, y: 212.0, w: 200.0, h: 76.0 }, // 1: TV Series
+                Rect { x: 512.0, y: 212.0, w: 240.0, h: 76.0 }, // 2: Browse all
+                Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }, // 3: unused
+            ];
+            let rail = ll.get_rail();
+            let rail_n = rail.row_count();
+            for i in 0..rail_n {
+                if rail.row_data(i).map(|r| r.enabled).unwrap_or(false) {
+                    rects.push(Rect { x: 1000.0 + i as f32 * 260.0, y: 222.0, w: 240.0, h: 42.0 });
+                }
+            }
+            let grid_n = ll.get_grid().row_count();
+            for i in 0..grid_n {
+                if is_start {
                     rects.push(Rect {
-                        x: 96.0 + i as f32 * 436.0,
-                        y: 536.0 - lib_scroll,
-                        w: 420.0,
-                        h: 236.0,
+                        x: 80.0 + (i % 3) as f32 * 396.0,
+                        y: 300.0 + (i / 3) as f32 * 310.0,
+                        w: 378.0,
+                        h: 286.0,
                     });
-                }
-                let s2_y = if s1_n == 0 { 536.0 } else { 848.0 };
-                for i in 0..s2_n {
+                } else {
                     rects.push(Rect {
-                        x: 96.0 + i as f32 * 292.0,
-                        y: s2_y - lib_scroll,
-                        w: 284.0,
-                        h: 225.0,
+                        x: 80.0 + (i % 6) as f32 * 199.0,
+                        y: 300.0 + (i / 6) as f32 * 344.0,
+                        w: 183.0,
+                        h: 275.0,
                     });
                 }
-                let s3_y = s2_y + if s2_n > 0 { 301.0 } else { 0.0 };
-                for i in 0..s3_n {
-                    rects.push(Rect {
-                        x: 96.0 + i as f32 * 292.0,
-                        y: s3_y - lib_scroll,
-                        w: 284.0,
-                        h: 225.0,
-                    });
+            }
+            if grid_n > 0 {
+                let mut bx = 1320.0;
+                rects.push(Rect { x: bx, y: 954.0, w: 180.0, h: 64.0 }); // play/resume
+                bx += 196.0;
+                if ll.get_focus().play_label == "Resume" {
+                    rects.push(Rect { x: bx, y: 954.0, w: 180.0, h: 64.0 }); // from start
+                    bx += 196.0;
                 }
+                rects.push(Rect { x: bx, y: 954.0, w: 64.0, h: 64.0 }); // ···
             }
             rects
         }
-        Page::Movie => classic_movie_rects(laptop),
+        Page::Movie => {
+            let mp = laptop.global::<MoviePageState>();
+            let mut rects = vec![Rect { x: 80.0, y: 928.0, w: 200.0, h: 64.0 }]; // 0: Play/Resume
+            let mut bx = 296.0;
+            if mp.get_show_from_start() {
+                rects.push(Rect { x: bx, y: 928.0, w: 200.0, h: 64.0 });
+                bx += 216.0;
+            }
+            if mp.get_has_trailer() {
+                rects.push(Rect { x: bx, y: 928.0, w: 180.0, h: 64.0 });
+            }
+            if mp.get_in_collection() {
+                rects.push(Rect { x: 1070.0, y: 912.0, w: 770.0, h: 92.0 });
+            }
+            rects.push(Rect { x: 700.0, y: 928.0, w: 120.0, h: 64.0 }); // ···
+            rects
+        }
         Page::Show(_) => {
             let show = laptop.global::<ShowPageState>();
             let mut rects = vec![
-                Rect { x: 96.0, y: 452.0, w: 440.0, h: 120.0 },
-                Rect { x: 552.0, y: 452.0, w: 260.0, h: 120.0 },
+                Rect { x: 80.0, y: 928.0, w: 200.0, h: 64.0 },  // 0: Resume / Play
+                Rect { x: 296.0, y: 928.0, w: 200.0, h: 64.0 }, // 1: From start
             ];
             let season_n = show.get_seasons().row_count();
-            let tab_w = if season_n <= 6 {
-                170.0
-            } else if season_n <= 14 {
-                116.0
-            } else {
-                84.0
-            };
-            let gap = if season_n <= 6 { 28.0 } else { 12.0 };
             for i in 0..season_n {
-                rects.push(Rect {
-                    x: 96.0 + i as f32 * (tab_w + gap),
-                    y: 616.0,
-                    w: tab_w,
-                    h: 48.0,
-                });
+                rects.push(Rect { x: 80.0 + i as f32 * 220.0, y: 94.0, w: 180.0, h: 76.0 });
             }
             let ep_n = show.get_episodes().row_count();
             for i in 0..ep_n {
-                rects.push(Rect {
-                    x: 388.0 + (i % 3) as f32 * 484.0,
-                    y: 700.0 + (i / 3) as f32 * 380.0,
-                    w: 468.0,
-                    h: 344.0,
-                });
-            }
-            if !show.get_next_season_label().is_empty() {
-                rects.push(Rect {
-                    x: 388.0 + (ep_n % 3) as f32 * 484.0,
-                    y: 700.0 + (ep_n / 3) as f32 * 380.0,
-                    w: 468.0,
-                    h: 263.0,
-                });
-            }
-            if show.get_has_trailer() {
-                rects.push(Rect {
-                    x: 828.0,
-                    y: 452.0,
-                    w: 240.0,
-                    h: 120.0,
-                });
+                rects.push(Rect { x: 800.0, y: 220.0 + i as f32 * 64.0, w: 1040.0, h: 58.0 });
             }
             rects
         }
@@ -2854,9 +2855,11 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
             let is_tv = lib.get_media_tab() == "tv";
             if lib.get_browse_all() {
-                if laptop.global::<Display>().get_dashboard_ui() == "orbit" {
+                if matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "metro") {
                     let br = laptop.global::<crate::Browse>();
-                    if idx < 32 {
+                    if idx == 3 {
+                        lib.invoke_set_browse_all(false);
+                    } else if idx < 32 {
                         br.invoke_set_letter((idx - 4) as i32);
                     } else if let Some(item) = br.get_items().row_data(idx - 32) {
                         br.invoke_activate(item.key);
@@ -2875,6 +2878,34 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     lib.invoke_set_browse_letter(letter.into());
                 } else {
                     activate_library_selection(laptop, &lib, "browse", idx - 32);
+                }
+                return;
+            }
+
+            if laptop.global::<Display>().get_dashboard_ui() == "metro" {
+                let rail_n = ll.get_rail().iter().filter(|r| r.enabled).count();
+                let grid_base = 4 + rail_n;
+                let grid_n = ll.get_grid().row_count();
+                let btn_base = grid_base + grid_n;
+                if (4..grid_base).contains(&idx) {
+                    ll.invoke_rail_selected((idx - 4) as i32);
+                } else if (grid_base..btn_base).contains(&idx) {
+                    ll.invoke_grid_activated((idx - grid_base) as i32);
+                } else if idx >= btn_base && grid_n > 0 {
+                    let b = idx - btn_base;
+                    let key = ll.get_focus().rating_key;
+                    if !key.is_empty() {
+                        let has_from_start = ll.get_focus().play_label == "Resume";
+                        if b == 0 {
+                            lib.invoke_play_key(key, true);
+                        } else if b == 1 && has_from_start {
+                            lib.invoke_play_key(key, false);
+                        } else if is_tv {
+                            lib.invoke_open_show(key);
+                        } else {
+                            lib.invoke_open_movie(key);
+                        }
+                    }
                 }
                 return;
             }

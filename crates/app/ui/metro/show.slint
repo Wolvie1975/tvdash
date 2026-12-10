@@ -1,0 +1,206 @@
+import { ShowPageState, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroButton, MetroFocusRing, MetroProgress, MetroSectionLabel } from "components.slint";
+
+// Metro Show page (board MetroShow, §8.6):
+// Seasons as item pivot items; left column has title, meta, up next, buttons; right column has episode rows.
+export component MetroShow inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: MetroTheme.bg;
+
+    property <int> grid-base: 2 + ShowPageState.seasons.length;
+
+    if ShowPageState.has-backdrop: Image {
+        source: ShowPageState.backdrop;
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+        opacity: 0.35;
+    }
+
+    // Season pivot (x 80, y 94)
+    HorizontalLayout {
+        x: 80px * TvUi.u;
+        y: 94px * TvUi.u;
+        spacing: 36px * TvUi.u;
+
+        for s[idx] in ShowPageState.seasons: Rectangle {
+            property <bool> is-current: s.rating-key == ShowPageState.selected-season;
+            width: lbl.preferred-width;
+            height: 76px * TvUi.u;
+            background: transparent;
+
+            lbl := Text {
+                text: s.title.to-lowercase();
+                font-size: 52px * TvUi.u;
+                font-weight: 300;
+                color: is-current ? MetroTheme.text : MetroTheme.dim;
+            }
+
+            if is-current: Rectangle {
+                x: 0;
+                y: 66px * TvUi.u;
+                width: lbl.preferred-width;
+                height: 4px * TvUi.u;
+                background: MetroTheme.accent;
+            }
+
+            MetroFocusRing {
+                active: !TvUi.bar-focused && TvUi.focused-tile == (2 + idx);
+                outset: 4px * TvUi.u;
+                target-w: parent.width;
+                target-h: parent.height;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tile-activated(2 + idx); }
+                changed has-hover => { if self.has-hover { TvUi.tile-hovered(2 + idx); } }
+            }
+        }
+    }
+
+    // ── Left column (x 80, y 220, w 660) ────────────────────────────────────
+    VerticalLayout {
+        x: 80px * TvUi.u;
+        y: 220px * TvUi.u;
+        width: 660px * TvUi.u;
+        spacing: 14px * TvUi.u;
+
+        Text {
+            text: ShowPageState.title;
+            font-size: 64px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.text;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+
+        if ShowPageState.meta != "": Text {
+            text: ShowPageState.meta;
+            font-size: 20px * TvUi.u;
+            font-weight: 400;
+            color: MetroTheme.sub;
+            overflow: elide;
+        }
+
+        if ShowPageState.summary != "": Text {
+            text: ShowPageState.summary;
+            font-size: 22px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.text;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+
+        if ShowPageState.up-next != "": VerticalLayout {
+            spacing: 6px * TvUi.u;
+
+            Text {
+                text: "up next";
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.accent;
+            }
+
+            Text {
+                text: ShowPageState.up-next;
+                font-size: 30px * TvUi.u;
+                font-weight: 300;
+                color: MetroTheme.text;
+                overflow: elide;
+            }
+
+            if ShowPageState.up-next-progress > 0.01: MetroProgress {
+                width: 480px * TvUi.u;
+                value: ShowPageState.up-next-progress;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        x: 80px * TvUi.u;
+        y: 928px * TvUi.u;
+        spacing: 16px * TvUi.u;
+
+        MetroButton {
+            label: ShowPageState.can-resume ? "resume" : "play";
+            primary: true;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+            activated => { TvUi.tile-activated(0); }
+            hovered => { TvUi.tile-hovered(0); }
+        }
+
+        MetroButton {
+            label: "from start";
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+            activated => { TvUi.tile-activated(1); }
+            hovered => { TvUi.tile-hovered(1); }
+        }
+    }
+
+    // ── Right column: episode list (x 800, y 220, w 1040, h 790) ────────────
+    Rectangle {
+        x: 792px * TvUi.u;
+        y: 214px * TvUi.u;
+        width: 1056px * TvUi.u;
+        height: 800px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        for ep[idx] in ShowPageState.episodes: Rectangle {
+            x: 8px * TvUi.u;
+            y: (6 + idx * 64) * 1px * TvUi.u - TvUi.show-scroll;
+            width: 1040px * TvUi.u;
+            height: 58px * TvUi.u;
+            background: transparent;
+
+            Text {
+                x: 0;
+                y: 8px * TvUi.u;
+                width: 56px * TvUi.u;
+                text: ep.num;
+                font-size: 30px * TvUi.u;
+                font-weight: 300;
+                color: ep.watched ? MetroTheme.dim : MetroTheme.sub;
+            }
+
+            Text {
+                x: 64px * TvUi.u;
+                y: 8px * TvUi.u;
+                width: 720px * TvUi.u;
+                text: ep.title;
+                font-size: 30px * TvUi.u;
+                font-weight: 300;
+                color: ep.watched ? MetroTheme.dim : MetroTheme.text;
+                overflow: elide;
+            }
+
+            Text {
+                x: 790px * TvUi.u;
+                y: 16px * TvUi.u;
+                width: 240px * TvUi.u;
+                horizontal-alignment: right;
+                text: ep.watched ? "✓ watched" : ep.meta;
+                font-size: 18px * TvUi.u;
+                font-weight: 400;
+                color: !ep.watched && ep.progress > 0.01 ? MetroTheme.accent : MetroTheme.muted;
+                overflow: elide;
+            }
+
+            MetroFocusRing {
+                active: !TvUi.bar-focused && TvUi.focused-tile == (root.grid-base + idx);
+                outset: 4px * TvUi.u;
+                target-w: parent.width;
+                target-h: parent.height;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tile-activated(root.grid-base + idx); }
+                changed has-hover => { if self.has-hover { TvUi.tile-hovered(root.grid-base + idx); } }
+            }
+        }
+    }
+}

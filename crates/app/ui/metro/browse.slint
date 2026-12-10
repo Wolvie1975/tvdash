@@ -1,0 +1,146 @@
+import { Browse, Library, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSubPivot } from "components.slint";
+
+// Metro Browse all (boards MetroBrowse & MetroBrowseTV, §8.4):
+// Accent A-Z jump grid on left (4 across, 64x64) + two-column title list on right.
+export component MetroBrowse inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    property <bool> is-movies: Library.media-tab != "tv";
+    property <[string]> letters: [
+        "all", "#", "a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l",
+        "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"
+    ];
+
+    // Sub-pivot: movies · tv series · browse all
+    MetroSubPivot {
+        x: 80px * TvUi.u;
+        y: 212px * TvUi.u;
+        items: ["movies", "tv series", "browse all"];
+        current-index: 2;
+        focused-index: !TvUi.bar-focused && TvUi.focused-tile < 3 ? TvUi.focused-tile : -1;
+        activated(idx) => { TvUi.tile-activated(idx); }
+        hovered(idx) => { TvUi.tile-hovered(idx); }
+    }
+
+    // Header right: browsing · movies · tv series + back to library
+    HorizontalLayout {
+        x: 1020px * TvUi.u;
+        y: 212px * TvUi.u;
+        width: 820px * TvUi.u;
+        alignment: end;
+        spacing: 24px * TvUi.u;
+
+        Text {
+            vertical-alignment: center;
+            text: "browsing";
+            font-size: 26px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.sub;
+        }
+
+        MetroLink {
+            label: "movies";
+            font-size: 26px * TvUi.u;
+            ink: root.is-movies ? MetroTheme.accent : MetroTheme.sub;
+            focused: false;
+            activated => { TvUi.tile-activated(0); }
+        }
+
+        MetroLink {
+            label: "tv series";
+            font-size: 26px * TvUi.u;
+            ink: !root.is-movies ? MetroTheme.accent : MetroTheme.sub;
+            focused: false;
+            activated => { TvUi.tile-activated(1); }
+        }
+
+        MetroButton {
+            label: "back to library";
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
+            activated => { TvUi.tile-activated(3); }
+            hovered => { TvUi.tile-hovered(3); }
+        }
+    }
+
+    // ── Jump grid (x 80, y 310, 4 across 64x64, gap 6) ──────────────────────
+    for ch[idx] in root.letters: Rectangle {
+        property <bool> has-items: idx == 0 || (idx < Browse.letter-counts.length && Browse.letter-counts[idx] > 0);
+        property <bool> is-current: idx == Browse.letter;
+
+        x: (80 + mod(idx, 4) * 70) * 1px * TvUi.u;
+        y: (310 + Math.floor(idx / 4) * 70) * 1px * TvUi.u;
+        width: 64px * TvUi.u;
+        height: 64px * TvUi.u;
+        background: self.is-current ? MetroTheme.text
+            : self.has-items ? MetroTheme.accent
+            : MetroTheme.tile-fallback;
+
+        Text {
+            width: 100%;
+            height: 100%;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            text: ch;
+            font-size: 24px * TvUi.u;
+            font-weight: 300;
+            color: parent.is-current ? MetroTheme.accent
+                : parent.has-items ? #FFFFFF
+                : MetroTheme.dim;
+        }
+
+        MetroFocusRing {
+            active: !TvUi.bar-focused && TvUi.focused-tile == (4 + idx);
+            outset: 4px * TvUi.u;
+            target-w: parent.width;
+            target-h: parent.height;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            enabled: parent.has-items;
+            clicked => { TvUi.tile-activated(4 + idx); }
+            changed has-hover => { if self.has-hover && parent.has-items { TvUi.tile-hovered(4 + idx); } }
+        }
+    }
+
+    // ── Title list (x 400, y 310, w 1440) ───────────────────────────────────
+    Text {
+        x: 400px * TvUi.u;
+        y: 304px * TvUi.u;
+        width: 1440px * TvUi.u;
+        text: Browse.note != "" ? Browse.note.to-lowercase() : (Browse.items.length + " titles · scroll for more");
+        font-size: 22px * TvUi.u;
+        font-weight: 400;
+        color: MetroTheme.sub;
+        overflow: elide;
+    }
+
+    Rectangle {
+        x: 392px * TvUi.u;
+        y: 348px * TvUi.u;
+        width: 1456px * TvUi.u;
+        height: 676px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        for item[idx] in Browse.items: MetroRow {
+            x: (8 + mod(idx, 2) * 736) * 1px * TvUi.u;
+            y: (6 + Math.floor(idx / 2) * 86) * 1px * TvUi.u - TvUi.lib-scroll;
+            width: 700px * TvUi.u;
+            height: 74px * TvUi.u;
+            title: item.title;
+            meta: item.meta;
+            thumb: item.poster;
+            has-thumb: item.has-poster;
+            thumb-size: 52px * TvUi.u;
+            title-size: 26px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == (32 + idx);
+            activated => { TvUi.tile-activated(32 + idx); }
+            hovered => { TvUi.tile-hovered(32 + idx); }
+        }
+    }
+}
