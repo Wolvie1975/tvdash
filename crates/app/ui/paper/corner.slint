@@ -1,0 +1,18 @@
+import { TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+
+// Focus mark: red right triangle in the top-right corner (§4.4).
+// Default 46 × 46 px at 1080p; buttons pass size: 20px * TvUi.u.
+export component PaperCorner inherits Path {
+    in property <length> size: 46px * TvUi.u;
+    width: root.size;
+    height: root.size;
+    fill: PaperTheme.red;
+    viewbox-width: 1;
+    viewbox-height: 1;
+
+    MoveTo { x: 0; y: 0; }
+    LineTo { x: 1; y: 0; }
+    LineTo { x: 1; y: 1; }
+    Close { }
+}

@@ -1,5 +1,11 @@
 # tvdash Changelog
 
+## v1.14.0 — 2026-12-10
+- **Paper Dashboard UI (`ui-paper` enabled by default alongside Classic, PS5, Orbit, Float, and Deck):**
+  - Newsprint aesthetic: warm paper (`#EEE9DF`), black ink (`#141414`), one red (`#D7262B`), bundled Oswald and Roboto Mono fonts, sideways weekday printed down the left edge, 250 px header clock with red short date (`DEC 10`), square-marker menu, and ruled ink grid.
+  - Pre-rendered black-on-paper halftone renderer (`crates/app/src/paper/halftone.rs`) for posters, stills, and art bands with zero per-frame work.
+  - Full screen set (`crates/app/ui/paper/`): Home (`PaperCombo`), Apps (with black-ink app logos), Information (8-hour weather strip, 10-segment Leaf bar, 5-day forecast, red advisory), Library (Movies default, TV Series, Browse all A–Z), Movie, Show, Collections (3-poster stack with Plex poster in front), Collection (year gutter + `···` order/filter overlay), Sports (3-column Scoreboard + Competitions), Search, Settings + Quit confirmation, and P2 → P1 startup animation.
+
 ## v1.13.0 — 2026-12-09
 - **Team logos in the ticker (`crates/app/src/ticker.rs`, `bridge/ticker.rs`, `shared/ticker_bar.slint`, `extras/back-pill/pill.js`):**
   - Scores show each team's ESPN logo (`SportsScoreboard.AwayLogoUrl` / `HomeLogoUrl`) on a light gray disc, then its score, instead of made-up initials. Every league has logos, college and soccer included.

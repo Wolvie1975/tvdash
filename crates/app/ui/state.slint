@@ -80,7 +80,9 @@ export global Dash {
     in property <string> clock-year;
     in property <bool> show-seconds: false;
     in property <string> weekday;
+    in property <string> weekday-upper;
     in property <string> date-text;
+    in property <string> date-short;
     in property <bool> weather-on: false;
     in property <string> weather-temp: "—";
     in property <string> weather-detail;
@@ -202,9 +204,11 @@ export struct CollectionCardData {
     rating-key: string,
     title: string,
     detail: string,
+    child-count: int,
     progress: float,
     smart: bool,
     poster: image,
+    paper-poster: image,
     has-poster: bool,
 }
 
@@ -308,6 +312,7 @@ export struct BrowseItem {
     meta: string,
     status: string,
     poster: image,
+    paper-poster: image,
     has-poster: bool,
     ring-lit: string,
     ring-unlit: string,
@@ -358,6 +363,7 @@ export struct RailGridItem {
     title: string,
     meta: string,
     poster: image,
+    paper-poster: image,
     has-poster: bool,
     ring-lit: string,
     ring-unlit: string,
@@ -1400,6 +1406,7 @@ export global InfoState {
     // Home card
     in property <string> card-line;
     in property <string> card-leaf;
+    callback check-leaf();
 }
 
 export global FloatFrost {
@@ -1407,6 +1414,19 @@ export global FloatFrost {
     in property <image> frost-b;
     in property <bool> show-b: false;
     in property <bool> has-frost: false;
+}
+
+export global PaperArt {
+    in property <image> hero-art;
+    in property <bool> has-hero-art: false;
+    in property <image> apps-block;
+    in property <bool> has-apps-block: false;
+    in property <image> movie-art;
+    in property <bool> has-movie-art: false;
+    in property <image> show-art;
+    in property <bool> has-show-art: false;
+    in property <image> collection-poster;
+    in property <bool> has-collection-poster: false;
 }
 
 export global DeckUi {

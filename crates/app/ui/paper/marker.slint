@@ -1,0 +1,72 @@
+import { TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+
+// Square checkbox marker + label (§4.4).
+// Checked = filled red square; focused = red bold text.
+export component PaperMarker inherits Rectangle {
+    in property <string> label;
+    in property <string> sub;
+    in property <bool> checked: false;
+    in property <bool> focused: false;
+    in property <length> font-size: 44px * TvUi.u;
+    in property <length> square-size: 18px * TvUi.u;
+    in property <int> base-weight: 400;
+    in property <bool> interactive: true;
+
+    callback activated();
+    callback hovered();
+
+    height: max(root.square-size, content-col.preferred-height);
+
+    HorizontalLayout {
+        spacing: 14px * TvUi.u;
+        alignment: start;
+
+        // Vertically centered 18 px square
+        Rectangle {
+            width: root.square-size;
+            height: parent.height;
+            Rectangle {
+                y: (parent.height - root.square-size) / 2;
+                width: root.square-size;
+                height: root.square-size;
+                background: root.checked ? PaperTheme.red : transparent;
+                border-width: root.checked ? 0px : 2px * TvUi.u;
+                border-color: root.focused ? PaperTheme.red : PaperTheme.ink;
+            }
+        }
+
+        content-col := VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px * TvUi.u;
+            Text {
+                text: root.label;
+                font-family: PaperTheme.font;
+                font-size: root.font-size;
+                font-weight: (root.checked || root.focused) ? 600 : root.base-weight;
+                color: (root.checked || root.focused) ? PaperTheme.red : PaperTheme.ink;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            if root.sub != "": Text {
+                text: root.sub;
+                font-family: PaperTheme.mono;
+                font-size: 13px * TvUi.u;
+                letter-spacing: 1px * TvUi.u;
+                color: root.focused ? PaperTheme.red : PaperTheme.grey;
+                overflow: elide;
+            }
+        }
+    }
+
+    if root.interactive: TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.move {
+                root.hovered();
+            }
+        }
+        clicked => { root.activated(); }
+    }
+}

@@ -1,0 +1,38 @@
+import { TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+
+// Progress / charge bar (§4.4): 3 px ink border, ink fill.
+// When segments > 1 (e.g. 10 for Leaf), renders segmented blocks with 4 px gaps.
+export component PaperBar inherits Rectangle {
+    in property <float> progress: 0.0; // 0.0 .. 1.0
+    in property <int> segments: 1;
+    in property <color> fill-color: PaperTheme.ink;
+
+    border-width: 3px * TvUi.u;
+    border-color: PaperTheme.ink;
+    background: PaperTheme.paper;
+    clip: true;
+
+    property <float> clamped: max(0.0, min(1.0, root.progress));
+
+    if root.segments <= 1: Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width * root.clamped;
+        height: parent.height;
+        background: root.fill-color;
+    }
+
+    if root.segments > 1: HorizontalLayout {
+        padding: 4px * TvUi.u;
+        spacing: 4px * TvUi.u;
+        for idx in root.segments: Rectangle {
+            horizontal-stretch: 1;
+            height: parent.height - 8px * TvUi.u;
+            property <float> threshold: (idx + 0.5) / root.segments;
+            background: root.clamped >= self.threshold ? root.fill-color : transparent;
+            border-width: root.clamped >= self.threshold ? 0px : 1px * TvUi.u;
+            border-color: #14141428;
+        }
+    }
+}

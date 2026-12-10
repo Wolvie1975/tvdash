@@ -130,6 +130,9 @@ pub(super) fn on_poster(
             {
                 row.has_poster = true;
                 row.poster = img.clone();
+                if let Some(pp) = s.paper_posters.peek(&(SourceKind::Plex, key.1.clone())).cloned() {
+                    row.paper_poster = pp;
+                }
                 cols.set_row_data(i, row);
             }
         }
@@ -144,6 +147,14 @@ pub(super) fn on_poster(
         d.has_poster = true;
         lib.set_detail(d);
     }
+    let paper_poster = to_image(&crate::paper::halftone::render_halftone(
+        image,
+        180,
+        270,
+        crate::paper::halftone::POSTER_PITCH,
+        false,
+    ));
+    s.paper_posters.insert(key.clone(), paper_poster);
     let evicted = s.posters.insert(key.clone(), img.clone());
     for k in &evicted {
         s.hues.remove(k);
@@ -241,6 +252,16 @@ pub(super) fn refresh_tiles(s: &UiState, laptop: &LaptopWindow) {
     tv_ui.set_services(ModelRc::new(VecModel::from(tv_services)));
     tv_ui.set_home_services(ModelRc::new(VecModel::from(home_services)));
     let apps_page = laptop.global::<crate::AppsPage>();
+    let pa = laptop.global::<crate::PaperArt>();
+    if !pa.get_has_apps_block() {
+        pa.set_apps_block(super::to_image(&crate::paper::halftone::render_solid_grey_halftone(
+            490,
+            428,
+            crate::paper::halftone::POSTER_PITCH,
+            0.52,
+        )));
+        pa.set_has_apps_block(true);
+    }
     apps_page.set_apps(ModelRc::new(VecModel::from(crate::apps::apps_page_tiles(&s.sites, &s.logos))));
     if let Some(last) = s.recent.first().and_then(|r| {
         visible.iter().find(|(_, id, _)| *id == r.id).map(|(_, id, site)| (r, id, site))
@@ -561,6 +582,20 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     s.just_added_item = just_added;
 
     let hs = laptop.global::<crate::HomeState>();
+    let pa = laptop.global::<crate::PaperArt>();
+    if let Some(item) = &s.hero_item {
+        let key = (item.source, item.id.clone());
+        let ht = s
+            .paper_backdrops
+            .peek(&key)
+            .or_else(|| s.paper_posters.peek(&key))
+            .cloned();
+        pa.set_has_hero_art(ht.is_some());
+        pa.set_hero_art(ht.unwrap_or_default());
+    } else {
+        pa.set_has_hero_art(false);
+        pa.set_hero_art(slint::Image::default());
+    }
     hs.set_whats_on(whats_on);
     hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards)));
     hs.set_just_added(just_added_card);

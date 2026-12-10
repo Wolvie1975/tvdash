@@ -1,0 +1,248 @@
+import { Dash, Library, TvUi } from "../state.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperIntroLayer } from "intro.slint";
+import { PaperMenu } from "menu.slint";
+import { PaperHome } from "home.slint";
+import { PaperApps } from "apps.slint";
+import { PaperInfo } from "info.slint";
+import { PaperLibrary } from "library.slint";
+import { PaperBrowse } from "browse.slint";
+import { PaperMovie } from "movie.slint";
+import { PaperShow } from "show.slint";
+import { PaperCollections } from "collections.slint";
+import { PaperCollection } from "collection.slint";
+import { PaperSports } from "sports.slint";
+import { PaperSearch } from "search.slint";
+import { PaperSettings } from "settings.slint";
+import { TvPlayerHud } from "../tv/player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
+import { TvDashboardPicker } from "../tv/dashboard_picker.slint";
+import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
+
+// Paper Dashboard shell (§4.3):
+// - Sideways weekday printed up the left edge + 3 px rule at x 188
+// - Outer ruled box x 216..1870, y 48..1030 (3 px ink lines)
+// - Header row y 48..288 split at x 1043: big clock + red short date (left), marker menu (right)
+// - Page content area y 288..1030
+export component PaperShell inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: PaperTheme.paper;
+
+    property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
+    changed scale => { TvUi.u = self.scale; }
+    init => { TvUi.u = self.scale; }
+
+    property <int> focus-ticket: TvUi.focus-ticket;
+    changed focus-ticket => { keys.focus(); }
+
+    property <int> eff-tab: TvUi.screen == "apps" ? 1
+        : TvUi.screen == "info" ? 7
+        : (TvUi.screen == "library" || TvUi.screen == "show" || TvUi.screen == "movie") ? 2
+        : (TvUi.screen == "collections" || TvUi.screen == "collection") ? 3
+        : TvUi.screen == "sports" ? 4
+        : (TvUi.screen == "settings" || TvUi.screen == "dashboard_picker" || TvUi.screen == "quick_switch_picker" || TvUi.screen == "clock_face_picker") ? 5
+        : TvUi.screen == "search" ? -1
+        : 0;
+
+    // Fill the full window width while keeping 1080p vertical proportions
+    canvas := Rectangle {
+        x: 0;
+        y: (parent.height - 1080px * TvUi.u) / 2;
+        width: parent.width;
+        height: 1080px * TvUi.u;
+        background: PaperTheme.paper;
+
+        // Sideways weekday up the left edge, bottom-aligned with y 1030 (§4.2, §4.3)
+        Text {
+            x: (92px - 491px) * TvUi.u;
+            y: (539px - 80px) * TvUi.u;
+            width: 982px * TvUi.u;
+            height: 160px * TvUi.u;
+            transform-rotation: -90deg;
+            text: Dash.weekday-upper;
+            font-family: PaperTheme.font;
+            font-size: 145px * TvUi.u;
+            font-weight: 700;
+            letter-spacing: -2px * TvUi.u;
+            color: PaperTheme.ink;
+            horizontal-alignment: left;
+            vertical-alignment: center;
+        }
+
+        // 3 px vertical rule at x 172 from y 48 to y 1030
+        Rectangle {
+            x: 172px * TvUi.u;
+            y: 48px * TvUi.u;
+            width: 3px * TvUi.u;
+            height: 982px * TvUi.u;
+            background: PaperTheme.ink;
+        }
+
+        // Main ruled ink grid: stretches from x 196 to parent.width - 24px
+        grid := Rectangle {
+            x: 196px * TvUi.u;
+            y: 48px * TvUi.u;
+            width: max(1654px * TvUi.u, parent.width - 220px * TvUi.u);
+            height: 982px * TvUi.u;
+            background: PaperTheme.paper;
+
+            // Header row: y 0..240 (screen y 48..288)
+            header := Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: 240px * TvUi.u;
+
+                // Clock / date / weather box (left half of grid)
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width * 0.5;
+                    height: parent.height;
+
+                    // Huge clock: 250 px Oswald 700, letter-spacing -6
+                    clock-txt := Text {
+                        x: 18px * TvUi.u;
+                        y: -14px * TvUi.u;
+                        height: 250px * TvUi.u;
+                        text: Dash.clock-hh + ":" + Dash.clock-mm;
+                        font-family: PaperTheme.font;
+                        font-size: 250px * TvUi.u;
+                        font-weight: 700;
+                        letter-spacing: -6px * TvUi.u;
+                        color: PaperTheme.ink;
+                        vertical-alignment: center;
+                    }
+
+                    // Date in red (DEC 09) + AM/PM · weather under it
+                    VerticalLayout {
+                        x: clock-txt.x + clock-txt.preferred-width + 14px * TvUi.u;
+                        y: 26px * TvUi.u;
+                        width: parent.width - self.x - 16px * TvUi.u;
+                        spacing: 4px * TvUi.u;
+
+                        Text {
+                            text: Dash.date-short;
+                            font-family: PaperTheme.font;
+                            font-size: 80px * TvUi.u;
+                            font-weight: 700;
+                            color: PaperTheme.red;
+                        }
+
+                        Text {
+                            property <string> weather-str: Dash.weather-on
+                                ? (Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition.to-uppercase() : ""))
+                                : "";
+                            text: (Dash.clock-ampm != "" && self.weather-str != "")
+                                ? (Dash.clock-ampm + " · " + self.weather-str)
+                                : (Dash.clock-ampm != "" ? Dash.clock-ampm : self.weather-str);
+                            font-family: PaperTheme.mono;
+                            font-size: 18px * TvUi.u;
+                            letter-spacing: 2px * TvUi.u;
+                            color: PaperTheme.ink;
+                            overflow: elide;
+                        }
+                    }
+                }
+
+                // Vertical split at 50% of grid
+                Rectangle {
+                    x: parent.width * 0.5;
+                    y: 0;
+                    width: 3px * TvUi.u;
+                    height: parent.height;
+                    background: PaperTheme.ink;
+                }
+
+                // Menu box (right half of grid)
+                PaperMenu {
+                    x: parent.width * 0.5;
+                    y: 0;
+                    width: parent.width * 0.5;
+                    height: parent.height;
+                    eff-tab: root.eff-tab;
+                }
+
+                // Header bottom 3 px rule
+                Rectangle {
+                    x: 0;
+                    y: parent.height - 3px * TvUi.u;
+                    width: parent.width;
+                    height: 3px * TvUi.u;
+                    background: PaperTheme.ink;
+                }
+            }
+
+            // Page content area (y 240..982, screen y 288..1030)
+            Rectangle {
+                x: 0;
+                y: 240px * TvUi.u;
+                width: parent.width;
+                height: parent.height - 240px * TvUi.u;
+
+                if TvUi.screen == "home" || TvUi.screen == "": PaperHome { width: parent.width; height: parent.height; }
+                if TvUi.screen == "apps": PaperApps { width: parent.width; height: parent.height; }
+                if TvUi.screen == "info": PaperInfo { width: parent.width; height: parent.height; }
+                if TvUi.screen == "library" && !Library.browse-all: PaperLibrary { width: parent.width; height: parent.height; }
+                if TvUi.screen == "library" && Library.browse-all: PaperBrowse { width: parent.width; height: parent.height; }
+                if TvUi.screen == "movie": PaperMovie { width: parent.width; height: parent.height; }
+                if TvUi.screen == "show": PaperShow { width: parent.width; height: parent.height; }
+                if TvUi.screen == "collections": PaperCollections { width: parent.width; height: parent.height; }
+                if TvUi.screen == "collection": PaperCollection { width: parent.width; height: parent.height; }
+                if TvUi.screen == "sports": PaperSports { width: parent.width; height: parent.height; }
+                if TvUi.screen == "search": PaperSearch { x: (parent.width - self.width) / 2; }
+                if TvUi.screen == "settings": PaperSettings { width: parent.width; height: parent.height; }
+            }
+
+            // Outer 3 px ink border drawn on top so inner rules meet cleanly
+            Rectangle { x: 0; y: 0; width: parent.width; height: 3px * TvUi.u; background: PaperTheme.ink; }
+            Rectangle { x: 0; y: parent.height - 3px * TvUi.u; width: parent.width; height: 3px * TvUi.u; background: PaperTheme.ink; }
+            Rectangle { x: 0; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+            Rectangle { x: parent.width - 3px * TvUi.u; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+        }
+    }
+
+    // Shared pickers
+    if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
+
+    // Full-screen video + HUD
+    if TvUi.video-on && TvUi.video-full: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000;
+
+        Image {
+            source: TvUi.video;
+            width: 100%;
+            height: 100%;
+            image-fit: contain;
+        }
+        TouchArea {
+            clicked => {
+                TvUi.hud-open = !TvUi.hud-open;
+                if TvUi.hud-open { TvUi.focused-tile = 1; }
+                TvUi.overlay();
+            }
+        }
+        TickerBar { }
+        if TvUi.hud-open: TvPlayerHud { }
+    }
+
+    if TvUi.ambient: ClockScreensaver { }
+
+    if Intro.stage != IntroStage.done: PaperIntroLayer { eff-tab: root.eff-tab; }
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if TvUi.key(event.text) { accept } else { reject }
+        }
+    }
+}

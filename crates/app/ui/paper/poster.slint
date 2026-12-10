@@ -1,0 +1,75 @@
+import { TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperCorner } from "corner.slint";
+
+// Halftone poster (§4.4): 3 px ink border, title under it (Oswald 22 / 600).
+// Focus = red border + PaperCorner.
+export component PaperPoster inherits Rectangle {
+    in property <image> source;
+    in property <bool> has-art: false;
+    in property <string> title;
+    in property <bool> focused: false;
+    in property <length> poster-height: 268px * TvUi.u;
+
+    callback activated();
+    callback hovered();
+
+    frame := Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: root.poster-height;
+        background: PaperTheme.paper;
+        border-width: 3px * TvUi.u;
+        border-color: root.focused ? PaperTheme.red : PaperTheme.ink;
+        clip: true;
+
+        if root.has-art: Image {
+            source: root.source;
+            width: parent.width;
+            height: parent.height;
+            image-fit: cover;
+        }
+        if !root.has-art: Text {
+            width: parent.width - 16px * TvUi.u;
+            x: 8px * TvUi.u;
+            height: parent.height;
+            text: root.title;
+            font-family: PaperTheme.font;
+            font-size: 24px * TvUi.u;
+            font-weight: 700;
+            color: PaperTheme.ink;
+            wrap: word-wrap;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        if root.focused: PaperCorner {
+            x: parent.width - self.width;
+            y: 0;
+            size: 36px * TvUi.u;
+        }
+    }
+
+    if root.title != "": Text {
+        x: 0;
+        y: root.poster-height + 8px * TvUi.u;
+        width: parent.width;
+        text: root.title;
+        font-family: PaperTheme.font;
+        font-size: 22px * TvUi.u;
+        font-weight: 600;
+        color: root.focused ? PaperTheme.red : PaperTheme.ink;
+        overflow: elide;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.move {
+                root.hovered();
+            }
+        }
+        clicked => { root.activated(); }
+    }
+}
