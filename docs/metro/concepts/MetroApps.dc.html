@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Apps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px 0 60px 80px; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+    <span style="font-weight: 600; font-size: 20px; letter-spacing: 3px">TVDASH</span>
+    <span style="font-size: 22px; color: #A0A0A0">3:02 · 41° cloudy</span>
+  </div>
+
+  <!-- Pivot: current section first, the rest follow -->
+  <nav aria-label="Sections" style="display: flex; gap: 44px; white-space: nowrap; margin-top: 6px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+      <a href="#" style="{{t.style}}">{{t.label}}</a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 560px; column-gap: 80px; padding: 30px 80px 0 0; min-height: 0">
+
+    <!-- A-Z app list, two columns -->
+    <section aria-label="All apps A to Z" style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+      <div style="font-weight: 300; font-size: 40px; line-height: 1; color: {{accent}}">all apps · a–z</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: column; grid-template-rows: repeat(5, auto); column-gap: 60px; row-gap: 18px">
+        <sc-for list="{{apps}}" as="a" hint-placeholder-count="10">
+          <a href="#" style="{{a.row}}">
+            <span style="{{a.tile}}"></span>
+            <span style="display: flex; flex-direction: column; min-width: 0">
+              <span style="font-weight: 300; font-size: 38px; line-height: 1.1; white-space: nowrap">{{a.name}}</span>
+              <span style="font-size: 18px; color: #8C8C8C">{{a.note}}</span>
+            </span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Last played -->
+    <section aria-label="Last played" style="display: flex; flex-direction: column; gap: 18px">
+      <div style="font-weight: 300; font-size: 40px; line-height: 1; color: {{accent}}">last played</div>
+      <a href="#" style="height: 300px; background: #B20710; text-decoration: none; color: #FFFFFF; position: relative; display: block">
+        <span style="position: absolute; left: 22px; bottom: 18px; font-size: 22px">Netflix</span>
+        <span style="position: absolute; right: 22px; top: 18px; font-size: 18px; color: #FFD9DB">2 h ago</span>
+      </a>
+      <div style="font-weight: 300; font-size: 30px; line-height: 1.2">Opens full screen on the TV. Press back to return to tvdash.</div>
+      <div style="font-size: 18px; color: #8C8C8C; margin-top: auto">Home shows your last apps automatically. Nothing to pin.</div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#1BA1E2';
+    const tab = (label, on) => ({ label, style: 'text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: ' + (on ? '#FFFFFF' : '#4A4A4A') });
+    const data = [
+      ['a', 'Apple TV', '#333333', ''], ['c', 'Crunchyroll', '#F47521', ''], ['d', 'Disney+', '#113CCF', ''],
+      ['f', 'Fandango at Home', '#3A6BD6', 'rent or buy'], ['h', 'Hulu', '#1CB86C', ''],
+      ['n', 'Netflix', '#B20710', 'last played · 2 h ago'], ['p', 'Prime Video', '#1A98FF', ''], ['t', 'Tubi', '#7408FF', 'free'],
+      ['y', 'YouTube', '#C4302B', ''], ['', 'YouTube TV', '#E53935', 'live tv']
+    ];
+    const apps = data.map((d, i) => {
+      const focus = i === 5;
+      return {
+        name: d[1], note: d[3] || ' ',
+        row: 'display: flex; align-items: center; gap: 20px; text-decoration: none; color: #FFFFFF; height: 96px' + (focus ? '; outline: 4px solid #FFFFFF; outline-offset: 6px' : ''),
+        tile: 'width: 96px; height: 96px; flex: none; background: ' + d[2]
+      };
+    });
+    return {
+      accent,
+      tabs: [tab('apps', true), tab('info'), tab('library'), tab('collections'), tab('settings'), tab('home')],
+      apps
+    };
+  }
+}
+</script>
+</body>
+</html>

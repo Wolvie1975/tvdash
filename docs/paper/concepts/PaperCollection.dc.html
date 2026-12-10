@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Collection page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#141414}a:hover{color:#D7262B}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px; background: #EEE9DF; color: #141414; font-family: 'Oswald', sans-serif; display: flex; gap: 24px; overflow: hidden">
+
+  <!-- Tall vertical weekday -->
+  <div aria-hidden="true" style="width: 120px; flex: none; display: flex; align-items: flex-end; justify-content: center; border-right: 3px solid #141414; padding-right: 20px">
+    <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 104px; line-height: 0.9; letter-spacing: 4px">WEDNESDAY</span>
+  </div>
+
+  <!-- Ruled tile grid (ink shows through the gaps as rules) -->
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 236px minmax(0, 1fr); gap: 3px; background: #141414; border: 3px solid #141414; min-width: 0">
+
+    <!-- Clock + date/weather (from B) -->
+    <div style="grid-column: 1 / span 3; background: #EEE9DF; padding: 18px 26px 16px; display: flex; align-items: flex-end; gap: 30px">
+      <span style="font-weight: 700; font-size: 250px; line-height: 0.78; letter-spacing: -4px">3:02</span>
+      <div style="display: flex; flex-direction: column; line-height: 1; padding-bottom: 6px">
+        <span style="font-weight: 700; font-size: 72px; color: #D7262B">DEC 09</span>
+        <span style="font-family: 'Roboto Mono', monospace; font-size: 18px; padding-top: 10px">PM · 41°F CLOUDY</span>
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <nav aria-label="Sections" style="grid-column: 4 / span 3; background: #EEE9DF; padding: 18px 30px 22px; display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: start; align-content: end; column-gap: 56px; row-gap: 4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="{{t.dot}}"></span>{{t.label}}</a>
+      </sc-for>
+    </nav>
+
+    <!-- Collection: Plex poster + stats -->
+    <section aria-label="Alien collection" style="grid-column: 1 / span 2; position: relative; background: #EEE9DF; padding: 18px 26px 24px; display: flex; flex-direction: column; gap: 12px">
+      <a href="#" style="align-self: flex-start; font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px; text-decoration: none; color: #141414; border: 2px solid #141414; padding: 6px 12px">‹ COLLECTIONS</a>
+      <div style="display: flex; gap: 20px; align-items: flex-end">
+        <span role="img" aria-label="Alien collection poster from Plex, newsprint halftone" style="position: relative; width: 200px; height: 300px; flex: none; border: 3px solid #141414; box-sizing: border-box; background: radial-gradient(circle, rgba(20,20,20,0.5) 1.2px, transparent 1.7px) 0 0 / 6px 6px, linear-gradient(160deg, #E2DDD3, #6E6A63 60%, #2E2C29)"><span style="position: absolute; left: 0; bottom: 0; background: #D7262B; color: #FFFFFF; padding: 2px 8px; font-family: 'Roboto Mono', monospace; font-size: 12px; letter-spacing: 2px">PLEX POSTER</span></span>
+        <span style="display: flex; flex-direction: column"><span style="font-weight: 700; font-size: 100px; line-height: 0.85">ALIEN</span><span style="font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px; padding-top: 8px">COLLECTION</span></span>
+      </div>
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 15px; line-height: 1.6; border-top: 2px solid #141414; padding-top: 8px">8 FILMS · 1979 – 2024 · 3 WATCHED<br><span style="color: #D7262B">UP NEXT · ALIEN³ (1992)</span></div>
+      <div style="display: flex; gap: 10px; margin-top: auto">
+        <span style="height: 60px; padding: 0 28px; display: flex; align-items: center; background: #D7262B; color: #FFFFFF; font-weight: 500; font-size: 22px; letter-spacing: 2px">PLAY NEXT</span>
+        <span style="height: 60px; padding: 0 22px; display: flex; align-items: center; border: 3px solid #141414; box-sizing: border-box; font-weight: 500; font-size: 20px; letter-spacing: 2px">PLAY ALL IN ORDER</span>
+      </div>
+      <span aria-hidden="true" style="position: absolute; right: 0; top: 0; width: 0; height: 0; border-top: 40px solid #D7262B; border-left: 40px solid transparent"></span>
+    </section>
+
+    <!-- Films by decade: decade in the gutter, ruled entries beside it -->
+    <section aria-label="Films by decade" style="grid-column: 3 / span 4; background: #EEE9DF; padding: 18px 30px 22px; display: flex; flex-direction: column; gap: 6px; min-height: 0">
+      <div style="display: flex; justify-content: space-between; font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px; padding-bottom: 4px"><span>BY DECADE · OLDEST FIRST</span><span>8 FILMS ↑↓</span></div>
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="6">
+        <div style="display: grid; grid-template-columns: 150px minmax(0, 1fr); column-gap: 24px; border-top: 3px solid #141414; padding-top: 4px">
+          <span style="font-weight: 700; font-size: 44px; line-height: 1">{{g.decade}}</span>
+          <div style="display: flex; flex-direction: column">
+            <sc-for list="{{g.films}}" as="f" hint-placeholder-count="2">
+              <a href="#" style="{{f.row}}">
+                <span style="{{f.name}}">{{f.title}}</span>
+                <span style="font-family: 'Roboto Mono', monospace; font-size: 14px; margin-left: auto">{{f.meta}}</span>
+                <span style="{{f.mark}}"></span>
+              </a>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 14px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 40px; line-height: 1.25; letter-spacing: 1px; color: ' + (on ? '#D7262B' : '#141414') });
+    const films = [['1970s', 'ALIEN', '1979 · 1 H 57 M · ✓', 'W'], ['1980s', 'ALIENS', '1986 · 2 H 17 M · ✓', 'W'], ['1990s', 'ALIEN³', '1992 · 1 H 54 M · UP NEXT', 'N'], ['1990s', 'ALIEN RESURRECTION', '1997 · 1 H 49 M', ''],
+      ['2000s', 'ALIEN VS. PREDATOR', '2004 · 1 H 41 M', ''], ['2010s', 'PROMETHEUS', '2012 · 2 H 4 M · ✓', 'W'], ['2010s', 'ALIEN: COVENANT', '2017 · 2 H 2 M', ''], ['2020s', 'ALIEN: ROMULUS', '2024 · 1 H 59 M', '']];
+    const groups = [];
+    films.forEach((f) => {
+      let g = groups[groups.length - 1];
+      if (!g || g.decade !== f[0]) { g = { decade: f[0], films: [] }; groups.push(g); }
+      const next = f[3] === 'N', done = f[3] === 'W';
+      g.films.push({
+        title: f[1], meta: f[2],
+        row: 'display: flex; align-items: center; gap: 16px; height: 50px; text-decoration: none; color: ' + (next ? '#D7262B' : done ? '#77736C' : '#141414') + (g.films.length ? '; border-top: 1px solid #141414' : ''),
+        name: 'font-weight: ' + (next ? 700 : 500) + '; font-size: 30px; line-height: 1; white-space: nowrap',
+        mark: 'width: 14px; height: 14px; flex: none; border: 2px solid ' + (next ? '#D7262B; background: #D7262B' : done ? '#77736C; background: #77736C' : '#141414')
+      });
+    });
+    return {
+      tabs: [tab('HOME'), tab('APPS'), tab('INFO'), tab('LIBRARY'), tab('COLLECTIONS', true), tab('SETTINGS')],
+      groups
+    };
+  }
+}
+</script>
+</body>
+</html>

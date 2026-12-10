@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#141414}a:hover{color:#D7262B}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px; background: #EEE9DF; color: #141414; font-family: 'Oswald', sans-serif; display: flex; gap: 24px; overflow: hidden">
+
+  <!-- Tall vertical weekday -->
+  <div aria-hidden="true" style="width: 120px; flex: none; display: flex; align-items: flex-end; justify-content: center; border-right: 3px solid #141414; padding-right: 20px">
+    <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 104px; line-height: 0.9; letter-spacing: 4px">WEDNESDAY</span>
+  </div>
+
+  <!-- Ruled tile grid (ink shows through the gaps as rules) -->
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 236px minmax(0, 1fr); gap: 3px; background: #141414; border: 3px solid #141414; min-width: 0">
+
+    <!-- Clock + date/weather (from B) -->
+    <div style="grid-column: 1 / span 3; background: #EEE9DF; padding: 18px 26px 16px; display: flex; align-items: flex-end; gap: 30px">
+      <span style="font-weight: 700; font-size: 250px; line-height: 0.78; letter-spacing: -4px">3:02</span>
+      <div style="display: flex; flex-direction: column; line-height: 1; padding-bottom: 6px">
+        <span style="font-weight: 700; font-size: 72px; color: #D7262B">DEC 09</span>
+        <span style="font-family: 'Roboto Mono', monospace; font-size: 18px; padding-top: 10px">PM · 41°F CLOUDY</span>
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <nav aria-label="Sections" style="grid-column: 4 / span 3; background: #EEE9DF; padding: 18px 30px 22px; display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: start; align-content: end; column-gap: 56px; row-gap: 4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="{{t.dot}}"></span>{{t.label}}</a>
+      </sc-for>
+    </nav>
+
+    <!-- Sections -->
+    <section aria-label="Settings sections" style="grid-column: 1 / span 2; background: #EEE9DF; padding: 18px 26px 22px; display: flex; flex-direction: column; gap: 2px">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px; padding-bottom: 8px">SETTINGS</div>
+      <sc-for list="{{sections}}" as="x" hint-placeholder-count="7">
+        <a href="#" style="{{x.row}}">
+          <span style="{{x.dot}}"></span>
+          <span style="display: flex; flex-direction: column"><span style="{{x.nameStyle}}">{{x.name}}</span><span style="font-family: 'Roboto Mono', monospace; font-size: 12px; letter-spacing: 1px">{{x.sub}}</span></span>
+        </a>
+      </sc-for>
+      <a href="#" style="margin-top: auto; border: 3px solid #141414; padding: 10px 14px; text-decoration: none; color: #141414; display: flex; flex-direction: column">
+        <span style="font-weight: 700; font-size: 30px; line-height: 1.05">QUIT TVDASH</span>
+        <span style="font-family: 'Roboto Mono', monospace; font-size: 12px; letter-spacing: 1px">STOPS PLAYBACK · CLOSES BRAVE · ASKS FIRST</span>
+      </a>
+    </section>
+
+    <!-- Display options -->
+    <section aria-label="Display settings" style="grid-column: 3 / span 4; position: relative; background: #EEE9DF; padding: 18px 30px 22px; display: flex; flex-direction: column; min-height: 0">
+      <div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 10px"><span style="font-weight: 700; font-size: 56px; line-height: 0.95; color: #D7262B">DISPLAY</span><span style="font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px">7 OPTIONS</span></div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+        <a href="#" style="{{r.row}}">
+          <span style="display: flex; flex-direction: column; min-width: 0; flex: 1">
+            <span style="font-weight: 500; font-size: 30px; line-height: 1.05">{{r.name}}</span>
+            <span style="font-family: 'Roboto Mono', monospace; font-size: 13px; padding-top: 2px">{{r.help}}</span>
+          </span>
+          <span style="font-weight: 700; font-size: 26px; white-space: nowrap">{{r.value}}</span>
+          <span style="{{r.ctl}}">{{r.ctlText}}</span>
+          <span style="{{r.corner}}"></span>
+        </a>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 14px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 40px; line-height: 1.25; letter-spacing: 1px; color: ' + (on ? '#D7262B' : '#141414') });
+    const secs = [["Display", "7 options"], ["Accounts", "Plex · Leaf · Weather · MyNewsFeed"], ["Streaming sites", "10 apps"], ["Sports & Ticker", "Sports tab off · Ticker on"], ["Server", "2 libraries · idle"], ["Diagnostics", "Logs · run setup again"], ["What\'s new", "v1.11.5"]];
+    const sections = secs.map((x, i) => ({ name: x[0].toUpperCase(), sub: x[1].toUpperCase(),
+      dot: 'width: 14px; height: 14px; flex: none; border: 2px solid ' + (i === 0 ? '#D7262B; background: #D7262B' : '#141414'),
+      nameStyle: 'font-weight: ' + (i === 0 ? 700 : 500) + '; font-size: 30px; line-height: 1.05',
+      row: 'display: flex; align-items: center; gap: 14px; padding: 8px 0; border-top: 2px solid #141414; text-decoration: none; color: ' + (i === 0 ? '#D7262B' : '#141414') }));
+    const opts = [["Dashboard UI", "{ui}", "picker", "Opens “Choose a dashboard”"], ["Theme", "Dark", "value", "Light · Dark · Follow time of day"], ["Time format", "12-hour", "value", "12-hour · 24-hour"], ["Screensaver clock face", "Car dash", "picker", "Instrument · Car dash · …"], ["Sleep warning", "On", "toggle", "Warns 5 min before the sleep timer ends"], ["Startup animation", "On", "toggle", "Plays when tvdash opens"], ["Display layout", "Auto · TV only", "value", "Auto · TV only · Two-screen"]];
+    const rows = opts.map((o, i) => {
+      const toggle = o[2] === 'toggle', focus = i === 0;
+      return { name: o[0].toUpperCase(), help: o[3].toUpperCase(), value: o[1].replace('{ui}', 'Paper').toUpperCase(),
+        ctl: toggle ? 'height: 34px; padding: 0 12px; display: flex; align-items: center; background: #141414; color: #EEE9DF; font-family: Roboto Mono, monospace; font-size: 14px; letter-spacing: 2px' : 'width: 34px; text-align: center; font-weight: 700; font-size: 30px',
+        ctlText: toggle ? 'ON' : o[2] === 'picker' ? '›' : '⇄',
+        corner: focus ? 'position: absolute; right: 0; top: 0; width: 0; height: 0; border-top: 34px solid #D7262B; border-left: 34px solid transparent' : 'display: none',
+        row: 'position: relative; flex: 1; display: flex; align-items: center; gap: 20px; border-top: 2px solid #141414; text-decoration: none; color: ' + (focus ? '#D7262B; padding-right: 44px' : '#141414') };
+    });
+    return {
+      tabs: [tab('HOME'), tab('APPS'), tab('INFO'), tab('LIBRARY'), tab('COLLECTIONS'), tab('SETTINGS', true)],
+      sections, rows
+    };
+  }
+}
+</script>
+</body>
+</html>

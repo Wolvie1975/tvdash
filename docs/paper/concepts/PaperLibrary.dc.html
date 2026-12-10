@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#141414}a:hover{color:#D7262B}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px; background: #EEE9DF; color: #141414; font-family: 'Oswald', sans-serif; display: flex; gap: 24px; overflow: hidden">
+
+  <!-- Tall vertical weekday -->
+  <div aria-hidden="true" style="width: 120px; flex: none; display: flex; align-items: flex-end; justify-content: center; border-right: 3px solid #141414; padding-right: 20px">
+    <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 104px; line-height: 0.9; letter-spacing: 4px">WEDNESDAY</span>
+  </div>
+
+  <!-- Ruled tile grid (ink shows through the gaps as rules) -->
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 236px minmax(0, 1fr); gap: 3px; background: #141414; border: 3px solid #141414; min-width: 0">
+
+    <!-- Clock + date/weather (from B) -->
+    <div style="grid-column: 1 / span 3; background: #EEE9DF; padding: 18px 26px 16px; display: flex; align-items: flex-end; gap: 30px">
+      <span style="font-weight: 700; font-size: 250px; line-height: 0.78; letter-spacing: -4px">3:02</span>
+      <div style="display: flex; flex-direction: column; line-height: 1; padding-bottom: 6px">
+        <span style="font-weight: 700; font-size: 72px; color: #D7262B">DEC 09</span>
+        <span style="font-family: 'Roboto Mono', monospace; font-size: 18px; padding-top: 10px">PM · 41°F CLOUDY</span>
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <nav aria-label="Sections" style="grid-column: 4 / span 3; background: #EEE9DF; padding: 18px 30px 22px; display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: start; align-content: end; column-gap: 56px; row-gap: 4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="{{t.dot}}"></span>{{t.label}}</a>
+      </sc-for>
+    </nav>
+
+    <!-- Sub-tabs + shelves -->
+    <section aria-label="Library views" style="background: #EEE9DF; padding: 18px 24px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px; padding-bottom: 6px">VIEW</div>
+      <sc-for list="{{views}}" as="v" hint-placeholder-count="3">
+        <a href="#" style="{{v.style}}"><span style="{{v.dot}}"></span>{{v.label}}</a>
+      </sc-for>
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px; padding: 26px 0 6px">SHELF</div>
+      <sc-for list="{{shelves}}" as="v" hint-placeholder-count="3">
+        <a href="#" style="{{v.style}}"><span style="{{v.dot}}"></span>{{v.label}}</a>
+      </sc-for>
+      <a href="#" style="margin-top: auto; font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 2px; text-decoration: none; color: #141414; border-top: 2px solid #141414; padding-top: 10px">● WATCHING NOW</a>
+    </section>
+
+    <!-- Poster grid: halftone prints -->
+    <section aria-label="Recently added movies" style="grid-column: 2 / span 3; background: #EEE9DF; padding: 18px 26px 22px; display: flex; flex-direction: column; gap: 12px; min-height: 0">
+      <div style="display: flex; justify-content: space-between; font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px"><span>MOVIES · RECENTLY ADDED</span><span>8 OF 40 · ↑↓</span></div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px 18px">
+        <sc-for list="{{posters}}" as="p" hint-placeholder-count="8">
+          <a href="#" style="position: relative; display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: #141414; min-width: 0">
+            <span style="{{p.art}}"></span>
+            <span style="font-weight: 500; font-size: 20px; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.title}}</span>
+            <span style="{{p.corner}}"></span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Focused movie -->
+    <section aria-label="Focused movie" style="grid-column: 5 / span 2; background: #EEE9DF; padding: 18px 28px 26px; display: flex; flex-direction: column; gap: 12px">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px; color: #D7262B">NEW · ADDED TODAY</div>
+      <h1 style="margin: 0; font-weight: 700; font-size: 84px; line-height: 0.92">DUNE: PART TWO</h1>
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 15px">2024 · 2 H 46 M · PG-13 · 4K HDR10</div>
+      <p style="margin: 0; font-family: 'Oswald', sans-serif; font-weight: 300; font-size: 24px; line-height: 1.35">Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.</p>
+      <a href="#" style="font-family: 'Roboto Mono', monospace; font-size: 15px; text-decoration: none; color: #141414; border-top: 2px solid #141414; border-bottom: 2px solid #141414; padding: 8px 0">FILED IN · DUNE COLLECTION · 2 FILMS ↗</a>
+      <div style="display: flex; gap: 10px; margin-top: auto">
+        <span style="height: 60px; padding: 0 34px; display: flex; align-items: center; background: #D7262B; color: #FFFFFF; font-weight: 500; font-size: 24px; letter-spacing: 2px">PLAY</span>
+        <span style="height: 60px; padding: 0 24px; display: flex; align-items: center; border: 3px solid #141414; box-sizing: border-box; font-weight: 500; font-size: 22px; letter-spacing: 2px">TRAILER</span>
+        <span aria-label="More" style="height: 60px; width: 64px; display: flex; align-items: center; justify-content: center; border: 3px solid #141414; box-sizing: border-box; font-size: 22px">···</span>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 14px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 40px; line-height: 1.25; letter-spacing: 1px; color: ' + (on ? '#D7262B' : '#141414') });
+    const mark = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 12px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 26px; line-height: 1.3; color: ' + (on ? '#D7262B' : '#141414') });
+    const titles = ['DUNE: PART TWO', 'OPPENHEIMER', 'THE HOLDOVERS', 'GODZILLA MINUS ONE', 'PAST LIVES', 'FURIOSA', 'CIVIL WAR', 'THE FALL GUY'];
+    const tones = [['#C9C4BA', '#4E4A44'], ['#B9B4AA', '#3B3935'], ['#D2CDC3', '#66625B'], ['#A9A49A', '#2E2C29']];
+    const posters = titles.map((title, i) => ({
+      title,
+      art: 'aspect-ratio: 2 / 3; border: 3px solid ' + (i === 0 ? '#D7262B' : '#141414') + '; box-sizing: border-box; background: radial-gradient(circle, rgba(20,20,20,0.5) 1.2px, transparent 1.7px) 0 0 / 6px 6px, linear-gradient(160deg, ' + tones[i % 4][0] + ', ' + tones[i % 4][1] + ')',
+      corner: i === 0 ? 'position: absolute; right: 0; top: 0; width: 0; height: 0; border-top: 40px solid #D7262B; border-left: 40px solid transparent' : 'display: none'
+    }));
+    return {
+      tabs: [tab('HOME'), tab('APPS'), tab('INFO'), tab('LIBRARY', true), tab('COLLECTIONS'), tab('SETTINGS')],
+      views: [mark('MOVIES', true), mark('TV SERIES'), mark('BROWSE ALL A–Z')],
+      shelves: [mark('CONTINUE'), mark('RECENTLY ADDED', true), mark('RELEASED')],
+      posters
+    };
+  }
+}
+</script>
+</body>
+</html>

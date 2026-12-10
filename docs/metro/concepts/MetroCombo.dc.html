@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Pivot with tiles Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px 0 60px 80px; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <!-- App title + clock -->
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+    <span style="font-weight: 600; font-size: 20px; letter-spacing: 3px">TVDASH</span>
+    <span style="font-size: 22px; color: #A0A0A0">3:02 · 41° cloudy</span>
+  </div>
+
+  <!-- Pivot headers (B) -->
+  <nav aria-label="Sections" style="display: flex; gap: 44px; white-space: nowrap; margin-top: 6px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+      <a href="#" style="{{t.style}}">{{t.label}}</a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 1; display: grid; grid-template-columns: 820px 500px minmax(0, 1fr); column-gap: 56px; padding: 30px 80px 0 0; min-height: 0">
+
+    <!-- Left (A): What's On live tile + two wide tiles -->
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr) 230px; gap: 12px; min-height: 0">
+      <a href="#" style="grid-column: 1 / span 2; position: relative; overflow: hidden; text-decoration: none; color: #FFFFFF; background: linear-gradient(160deg, #6F818B 0%, #36464E 50%, #1C2326 100%); outline: 4px solid #FFFFFF; outline-offset: 4px">
+        <span style="position: absolute; left: 28px; top: 22px; font-size: 18px; letter-spacing: 1px">what's on</span>
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 28px 30px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.75) 100%)">
+          <div style="font-size: 20px; color: #CFEFFF">resume · 32 min left</div>
+          <div style="font-weight: 300; font-size: 64px; line-height: 1.05">Slow Horses</div>
+          <div style="font-size: 22px; color: #E0E0E0">S4 · E3 · Hello Goodbye</div>
+          <div style="height: 6px; background: rgba(255,255,255,0.3); margin-top: 18px"><div style="width: 46%; height: 100%; background: {{accent}}"></div></div>
+        </div>
+      </a>
+      <a href="#" style="background: {{accent}}; text-decoration: none; color: #FFFFFF; padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box">
+        <span style="font-size: 22px; line-height: 1.25">Cloudy, rain after 9 pm<br><span style="color: #DDF3FF">hi 46° · lo 33°</span></span>
+        <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-size: 16px">information</span><span style="font-weight: 300; font-size: 34px">leaf 68%</span></span>
+      </a>
+      <a href="#" style="background: linear-gradient(120deg, #C9874A, #5A2E14); text-decoration: none; color: #FFFFFF; padding: 16px 18px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box">
+        <span style="font-size: 16px">just added</span>
+        <span style="font-weight: 300; font-size: 34px; line-height: 1.1">Dune: Part Two</span>
+      </a>
+    </div>
+
+    <!-- Middle (B): up next list -->
+    <section aria-label="Up next" style="display: flex; flex-direction: column; gap: 22px">
+      <div style="font-weight: 300; font-size: 40px; line-height: 1; color: {{accent}}">up next</div>
+      <sc-for list="{{upNext}}" as="u" hint-placeholder-count="4">
+        <a href="#" style="display: flex; gap: 22px; align-items: center; text-decoration: none; color: #FFFFFF">
+          <span style="{{u.thumb}}"></span>
+          <span style="display: flex; flex-direction: column; min-width: 0">
+            <span style="font-weight: 300; font-size: 38px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{u.title}}</span>
+            <span style="font-size: 20px; color: #A0A0A0">{{u.meta}}</span>
+          </span>
+        </a>
+      </sc-for>
+    </section>
+
+    <!-- Right: apps + quick actions -->
+    <section style="display: flex; flex-direction: column; gap: 18px; min-width: 0">
+      <div style="font-weight: 300; font-size: 40px; line-height: 1; color: {{accent}}">apps</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{apps}}" as="a" hint-placeholder-count="9">
+          <a href="#" style="{{a.style}}">{{a.name}}</a>
+        </sc-for>
+      </div>
+      <!-- Sports live tile: count of live games; slides through each game; opens the Scoreboard. Shown only when Sports is turned on AND at least one game is live; hidden otherwise (no placeholder) -->
+      <a href="#" style="height: 150px; background: #A20025; text-decoration: none; color: #FFFFFF; padding: 12px 16px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden">
+        <span style="display: flex; align-items: baseline; gap: 14px"><span style="font-weight: 300; font-size: 64px; line-height: 1">3</span><span style="font-size: 20px; line-height: 1.2">games<br>live now</span></span>
+        <span style="display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid rgba(255,255,255,0.35); padding-top: 6px"><span style="font-size: 16px; white-space: nowrap">real madrid 1–1 man city · 67'</span><span style="font-size: 14px; opacity: 0.8">1/3</span></span>
+      </a>
+      <div style="display: flex; flex-direction: column; gap: 2px; margin-top: auto">
+        <a href="#" style="text-decoration: none; color: #FFFFFF; font-weight: 300; font-size: 34px">search</a>
+        <a href="#" style="text-decoration: none; color: #FFFFFF; font-weight: 300; font-size: 34px">screensaver</a>
+        <a href="#" style="text-decoration: none; color: #FFFFFF; font-weight: 300; font-size: 34px">sleep timer</a>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (label, on) => ({ label, style: 'text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: ' + (on ? '#FFFFFF' : '#4A4A4A') });
+    const up = [['The Bear', 'S3 · E6 · 18 min left', '#C9A46B', '#4A3A22'], ['Andor', 'S2 · E2 · next episode', '#7A8B8F', '#1E2628'], ['Blade Runner 2049', 'movie · 1 h 12 m left', '#D88A3D', '#3A1C10'], ['Shōgun', 'S1 · E8 · 41 min left', '#8C3B2E', '#1F1210']];
+    const upNext = up.map((u) => ({ title: u[0], meta: u[1], thumb: 'width: 112px; height: 112px; flex: none; background: linear-gradient(160deg, ' + u[2] + ', ' + u[3] + ')' }));
+    const app = (name, bg) => ({ name, style: 'aspect-ratio: 1; background: ' + bg + '; color: #FFFFFF; text-decoration: none; display: flex; align-items: flex-end; padding: 8px 10px; box-sizing: border-box; font-size: 14px; line-height: 1.15' });
+    return {
+      accent: this.props.accent ?? '#1BA1E2',
+      tabs: [tab('home', true), tab('apps'), tab('info'), tab('library'), tab('collections'), tab('settings')],
+      upNext,
+      apps: [app('YouTube TV', '#E53935'), app('Netflix', '#B20710'), app('Disney+', '#113CCF'), app('Apple TV', '#333333'), app('Prime Video', '#1A98FF'), app('Hulu', '#1CB86C'), app('YouTube', '#C4302B'), app('Crunchyroll', '#F47521'), app('all apps', '#333333')]
+    };
+  }
+}
+</script>
+</body>
+</html>

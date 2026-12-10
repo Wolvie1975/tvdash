@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Movie page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="position: relative; height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 26px; overflow: hidden">
+
+  <!-- Backdrop art as a blue duotone print behind the left half, fading into the sheet -->
+  <div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 1240px; height: 760px; background: radial-gradient(ellipse at 30% 40%, #8DB4E6 0%, #3E6EAF 45%, #17457E 80%); opacity: 0.75"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 1240px; height: 760px; background: linear-gradient(90deg, rgba(23,69,126,0.15) 0%, rgba(23,69,126,0.55) 55%, #17457E 100%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; top: 560px; width: 1240px; height: 200px; background: linear-gradient(180deg, rgba(23,69,126,0) 0%, #17457E 100%)"></div>
+
+  <header style="position: relative; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <a href="#" style="height: 48px; border: 2px solid #F2F7FF; display: flex; align-items: center; padding: 0 16px; text-decoration: none; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px">‹ LIBRARY</a>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #CFE0F7">SHEET 04.5 · MOVIE</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <div style="position: relative; flex: 1; display: grid; grid-template-columns: 760px minmax(0, 1fr); column-gap: 60px; min-height: 0">
+
+    <!-- Left: title block, progress, actions, see-also marker -->
+    <section style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+      <div style="font-size: 15px; letter-spacing: 3px; color: #CFE0F7">DETAIL · MOVIE · 2024 · PG-13 · 2 H 46 M</div>
+      <h1 style="margin: 0; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 104px; line-height: 0.92; letter-spacing: 1px">DUNE:<br>PART TWO</h1>
+      <div style="font-size: 16px; letter-spacing: 2px; color: #CFE0F7">SCI-FI · ADVENTURE · 4K HDR10 · ATMOS 7.1</div>
+      <p style="margin: 0; font-size: 18px; line-height: 1.55; color: #E3EEFB; max-width: 700px">Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family, and must choose between the love of his life and the fate of the universe.</p>
+
+      <!-- dimension line progress -->
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 6px">
+        <div style="display: grid; grid-template-columns: 48fr 52fr; align-items: center">
+          <div style="display: flex; align-items: center; gap: 8px"><span style="width: 2px; height: 18px; background: #F2F7FF"></span><span style="flex: 1; height: 3px; background: #F2F7FF"></span><span style="width: 2px; height: 18px; background: #F2F7FF"></span></div>
+          <div style="display: flex; align-items: center; gap: 8px; padding-left: 8px"><span style="flex: 1; border-top: 1px dashed #A9C6EE"></span><span style="width: 2px; height: 18px; background: #A9C6EE"></span></div>
+        </div>
+        <div style="display: flex; justify-content: space-between; font-size: 15px; letter-spacing: 1px"><span>1 H 20 M WATCHED</span><span style="color: #A9C6EE">1 H 26 M LEFT · ENDS 4:28 PM</span></div>
+      </div>
+
+      <div style="display: flex; gap: 12px; padding-top: 6px">
+        <button style="flex: 1.5; height: 64px; border: 0; background: #F2F7FF; color: #17457E; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 3px; outline: 2px dashed #F2F7FF; outline-offset: 6px">▶ RESUME</button>
+        <button style="flex: 1; height: 64px; border: 2px solid #F2F7FF; background: transparent; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px">FROM START</button>
+        <button style="flex: 1; height: 64px; border: 2px solid #F2F7FF; background: transparent; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px">TRAILER</button>
+        <button aria-label="More: mark as watched or unwatched" style="width: 70px; height: 64px; border: 2px solid #F2F7FF; background: transparent; color: #F2F7FF; font-size: 20px">···</button>
+      </div>
+
+      <!-- see-also section marker -> collection -->
+      <a href="#" style="margin-top: auto; display: flex; align-items: center; gap: 20px; text-decoration: none; color: #F2F7FF; border: 1px solid rgba(242,247,255,0.6); padding: 14px 18px">
+        <span style="width: 78px; height: 78px; flex: none; border-radius: 50%; border: 2px solid #F2F7FF; display: flex; flex-direction: column; overflow: hidden">
+          <span style="flex: 1; display: flex; align-items: center; justify-content: center; border-bottom: 2px solid #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px">2</span>
+          <span style="flex: 1; display: flex; align-items: center; justify-content: center; font-size: 14px">05</span>
+        </span>
+        <span style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">SEE ALSO · SHEET 05 · COLLECTIONS</span>
+          <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1px">DUNE COLLECTION · 2 FILMS ›</span>
+        </span>
+      </a>
+    </section>
+
+    <!-- Right: cast & crew schedule -->
+    <section aria-label="Cast and crew" style="display: flex; flex-direction: column; gap: 18px; min-width: 0">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 2px solid #F2F7FF; background: rgba(23,69,126,0.6)">
+        <a href="#" style="height: 54px; display: flex; align-items: center; justify-content: center; background: #F2F7FF; color: #17457E; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 2px">CAST &amp; CREW</a>
+        <a href="#" style="height: 54px; display: flex; align-items: center; justify-content: center; color: #F2F7FF; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 2px">TRAILER &amp; EXTRAS · 6</a>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 2px solid #F2F7FF; background: rgba(23,69,126,0.6)">
+        <sc-for list="{{crew}}" as="c" hint-placeholder-count="4">
+          <div style="{{c.cell}}">
+            <div style="font-size: 12px; letter-spacing: 2px; color: #A9C6EE">{{c.k}}</div>
+            <div style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 21px; letter-spacing: 1px; padding-top: 4px">{{c.v}}</div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px"><span>SCHEDULE C · CAST</span><span>C-01–C-10 · ↑↓</span></div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 2px solid #F2F7FF; background: rgba(23,69,126,0.6)">
+          <sc-for list="{{cast}}" as="c" hint-placeholder-count="10">
+            <a href="#" style="{{c.row}}">
+              <span style="width: 54px; height: 54px; flex: none; border-radius: 50%; border: 2px solid #F2F7FF; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px">{{c.ini}}</span>
+              <span style="display: flex; flex-direction: column; min-width: 0">
+                <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 1px; white-space: nowrap">{{c.name}}</span>
+                <span style="font-size: 14px; color: #CFE0F7; white-space: nowrap">AS {{c.role}}</span>
+              </span>
+            </a>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: rgba(23,69,126,0.6); color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const crewData = [['DIRECTED BY', 'D. VILLENEUVE'], ['WRITTEN BY', 'J. SPAIHTS ET AL.'], ['MUSIC', 'HANS ZIMMER'], ['STUDIO', 'LEGENDARY']];
+    const crew = crewData.map((d, i) => ({ k: d[0], v: d[1], cell: 'padding: 12px 16px; min-width: 0' + (i ? '; border-left: 1px solid rgba(242,247,255,0.45)' : '') }));
+    const castData = [
+      ['Timothée Chalamet', 'Paul Atreides'], ['Zendaya', 'Chani'], ['Rebecca Ferguson', 'Jessica'], ['Javier Bardem', 'Stilgar'],
+      ['Josh Brolin', 'Gurney Halleck'], ['Austin Butler', 'Feyd-Rautha'], ['Florence Pugh', 'Princess Irulan'], ['Dave Bautista', 'Rabban'],
+      ['Christopher Walken', 'Emperor'], ['Stellan Skarsgård', 'Baron Harkonnen']
+    ];
+    const cast = castData.map((d, i) => ({
+      name: d[0].toUpperCase(), role: d[1].toUpperCase(),
+      ini: d[0].split(' ').map((w) => w[0]).join('').slice(0, 2),
+      row: 'display: flex; align-items: center; gap: 16px; height: 76px; padding: 0 16px; text-decoration: none; color: #F2F7FF; min-width: 0; overflow: hidden' + (i % 2 ? '; border-left: 1px solid rgba(242,247,255,0.45)' : '') + (i > 1 ? '; border-top: 1px solid rgba(242,247,255,0.35)' : '')
+    }));
+    return {
+      tabs: [tab('01', 'HOME'), tab('02', 'APPS'), tab('03', 'INFO'), tab('04', 'LIBRARY', true), tab('05', 'COLLECTIONS'), tab('06', 'SETTINGS')],
+      crew, cast
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Browse all TV</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px 0 60px 80px; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+    <span style="font-weight: 600; font-size: 20px; letter-spacing: 3px">TVDASH</span>
+    <span style="font-size: 22px; color: #A0A0A0">3:02 · 41° cloudy</span>
+  </div>
+
+  <nav aria-label="Sections" style="display: flex; gap: 44px; white-space: nowrap; margin-top: 6px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+      <a href="#" style="{{t.style}}">{{t.label}}</a>
+    </sc-for>
+  </nav>
+
+  <!-- Sub-pivot: browse all, inside movies -->
+  <div style="display: flex; align-items: baseline; gap: 40px; margin-top: 8px; padding-right: 80px">
+    <a href="#" style="text-decoration: none; color: #5A5A5A; font-weight: 300; font-size: 48px">movies</a>
+    <a href="#" style="text-decoration: none; color: #5A5A5A; font-weight: 300; font-size: 48px">tv series</a>
+    <a href="#" style="text-decoration: none; color: #FFFFFF; font-weight: 300; font-size: 48px; box-shadow: inset 0 -4px 0 {{accent}}">browse all</a>
+    <span style="margin-left: auto; display: flex; align-items: baseline; gap: 26px; font-size: 22px">
+      <span style="color: #8C8C8C">browsing</span>
+      <a href="#" style="text-decoration: none; color: #8C8C8C">movies</a>
+      <a href="#" style="text-decoration: none; color: {{accent}}; font-weight: 600">tv series</a>
+      <a href="#" style="text-decoration: none; color: #FFFFFF; border: 2px solid #FFFFFF; padding: 4px 16px">‹ back to library</a>
+    </span>
+  </div>
+
+  <main style="flex: 1; display: grid; grid-template-columns: 360px minmax(0, 1fr); column-gap: 70px; padding: 26px 80px 0 0; min-height: 0">
+
+    <!-- Jump list: letter tiles -->
+    <section aria-label="Letters" style="display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 78px; gap: 8px; align-content: start">
+      <sc-for list="{{letters}}" as="l" hint-placeholder-count="28">
+        <a href="#" style="{{l.style}}">{{l.t}}</a>
+      </sc-for>
+    </section>
+
+    <!-- Titles under the letter -->
+    <section aria-label="TV series starting with d" style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+      <div style="display: flex; align-items: baseline; gap: 20px">
+        <span style="width: 64px; height: 64px; background: {{accent}}; display: flex; align-items: flex-end; padding: 0 0 4px 8px; box-sizing: border-box; font-weight: 300; font-size: 40px">d</span>
+        <span style="font-size: 22px; color: #8C8C8C">18 tv series · a–z · scroll for more</span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(6, auto); grid-auto-flow: column; column-gap: 50px; row-gap: 14px">
+        <sc-for list="{{titles}}" as="m" hint-placeholder-count="12">
+          <a href="#" style="{{m.row}}">
+            <span style="{{m.art}}"></span>
+            <span style="display: flex; flex-direction: column; min-width: 0">
+              <span style="font-weight: 300; font-size: 32px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{m.title}}</span>
+              <span style="font-size: 17px; color: #8C8C8C">{{m.meta}}</span>
+            </span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#1BA1E2';
+    const tab = (label, on) => ({ label, style: 'text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: ' + (on ? '#FFFFFF' : '#4A4A4A') });
+    const empty = ['q', 'x'];
+    const keys = ['all', '#'].concat('abcdefghijklmnopqrstuvwxyz'.split(''));
+    const letters = keys.map((t) => {
+      const on = t === 'd', off = empty.indexOf(t) >= 0;
+      return { t, style: 'display: flex; align-items: flex-end; padding: 0 0 4px 10px; text-decoration: none; font-weight: 300; font-size: ' + (t === 'all' ? 26 : 38) + 'px; background: ' + (on ? '#FFFFFF; color: #000000' : off ? '#1A1A1A; color: #4A4A4A' : accent + '; color: #FFFFFF') };
+    });
+    const tones = [['#C9A46B','#4A3A22'],['#D88A3D','#3A1C10'],['#8C9C8A','#2E3A2E'],['#7A8B8F','#1E2628'],['#B98A6E','#3E2A20'],['#A3956F','#3A3224']];
+    const data = [['Daredevil', '3 seasons · 39 episodes'], ['Dark', '3 seasons · 26 episodes'], ['Dark Matter', '1 season · 9 episodes'], ['Deadwood', '3 seasons · 36 episodes'], ['Derry Girls', '3 seasons · 19 episodes'], ['Detectorists', '3 seasons · 19 episodes'], ['Dexter', '8 seasons · 96 episodes'], ['Disenchantment', '5 seasons · 50 episodes'], ['Doctor Who', '13 seasons · 153 episodes'], ['Downton Abbey', '6 seasons · 52 episodes'], ['Dragon Ball Z', '9 seasons · 291 episodes'], ['Dune: Prophecy', '1 season · 6 episodes']];
+    const titles = data.map((d, i) => {
+      const t = tones[i % 6];
+      return { title: d[0], meta: d[1], art: 'width: 56px; height: 84px; flex: none; background: linear-gradient(165deg, ' + t[0] + ', ' + t[1] + ')', row: 'display: flex; align-items: center; gap: 18px; text-decoration: none; color: #FFFFFF' + (i === 1 ? '; outline: 4px solid #FFFFFF; outline-offset: 6px' : '') };
+    });
+    return {
+      accent,
+      tabs: [tab('library', true), tab('collections'), tab('settings'), tab('home'), tab('apps'), tab('info')],
+      letters, titles
+    };
+  }
+}
+</script>
+</body>
+</html>

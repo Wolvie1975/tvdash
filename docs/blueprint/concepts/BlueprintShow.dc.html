@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Show page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="position: relative; height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 22px; overflow: hidden">
+
+  <!-- Backdrop as a blue print behind the top half -->
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 520px; background: radial-gradient(ellipse at 75% 35%, #8DB4E6 0%, #3E6EAF 45%, #17457E 80%); opacity: 0.6"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 320px; height: 200px; background: linear-gradient(180deg, rgba(23,69,126,0) 0%, #17457E 100%)"></div>
+
+  <header style="position: relative; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <a href="#" style="height: 48px; border: 2px solid #F2F7FF; display: flex; align-items: center; padding: 0 16px; text-decoration: none; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px">‹ LIBRARY</a>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #CFE0F7">SHEET 04.6 · SHOW</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <div style="position: relative; flex: 1; display: grid; grid-template-columns: 380px minmax(0, 1fr); column-gap: 44px; min-height: 0">
+
+    <!-- Seasons: each with its own poster -->
+    <aside style="display: flex; flex-direction: column; gap: 14px">
+      <div style="font-size: 14px; letter-spacing: 2px; color: #CFE0F7">SCHEDULE S · SEASONS</div>
+      <sc-for list="{{seasons}}" as="s" hint-placeholder-count="2">
+        <a href="#" style="{{s.row}}">
+          <span style="{{s.poster}}"></span>
+          <span style="display: flex; flex-direction: column; gap: 4px">
+            <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 1px">{{s.name}}</span>
+            <span style="font-size: 14px">{{s.meta}}</span>
+            <span style="font-size: 14px">{{s.status}}</span>
+          </span>
+        </a>
+      </sc-for>
+      <a href="#" style="margin-top: auto; height: 52px; border: 1px dashed #A9C6EE; display: flex; align-items: center; justify-content: center; text-decoration: none; color: #CFE0F7; font-size: 15px; letter-spacing: 2px">TRAILER &amp; EXTRAS · 4 ›</a>
+    </aside>
+
+    <div style="display: flex; flex-direction: column; gap: 18px; min-width: 0">
+      <!-- Title block + up next -->
+      <div style="display: grid; grid-template-columns: minmax(0, 1fr) 520px; column-gap: 36px; align-items: end">
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <div style="font-size: 14px; letter-spacing: 3px; color: #CFE0F7">DETAIL · TV SERIES · 2022 – 2025 · TV-MA · 2 SEASONS</div>
+          <h1 style="margin: 0; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 104px; line-height: 0.9; letter-spacing: 2px">SEVERANCE</h1>
+          <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #E3EEFB">Employees at Lumon Industries undergo a procedure that splits their work memories from their personal lives.</p>
+        </div>
+        <div style="border: 2px solid #F2F7FF; background: rgba(23,69,126,0.75); padding: 14px 18px; display: flex; flex-direction: column; gap: 10px">
+          <div style="display: flex; justify-content: space-between; font-size: 13px; letter-spacing: 2px; color: #A9C6EE"><span>UP NEXT · E-04</span><span>22 MIN LEFT</span></div>
+          <div style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 1px">S2 · E4 · WOE'S HOLLOW</div>
+          <div style="display: grid; grid-template-columns: 58fr 42fr; align-items: center">
+            <div style="display: flex; align-items: center; gap: 6px"><span style="width: 2px; height: 14px; background: #F2F7FF"></span><span style="flex: 1; height: 3px; background: #F2F7FF"></span><span style="width: 2px; height: 14px; background: #F2F7FF"></span></div>
+            <div style="display: flex; align-items: center; gap: 6px; padding-left: 6px"><span style="flex: 1; border-top: 1px dashed #A9C6EE"></span><span style="width: 2px; height: 14px; background: #A9C6EE"></span></div>
+          </div>
+          <div style="display: flex; gap: 10px">
+            <a href="#" style="flex: 1.4; height: 56px; display: flex; align-items: center; justify-content: center; background: #F2F7FF; color: #17457E; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 3px; outline: 2px dashed #F2F7FF; outline-offset: 5px">▶ RESUME</a>
+            <a href="#" style="flex: 1; height: 56px; display: flex; align-items: center; justify-content: center; border: 2px solid #F2F7FF; color: #F2F7FF; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 2px">FROM START</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Episode register for the selected season -->
+      <section aria-label="Season 2 episodes" style="min-height: 0">
+        <div style="display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 8px"><span>REGISTER E · SEASON 2 · 10 EPISODES</span><span>↑↓</span></div>
+        <div style="border: 2px solid #F2F7FF">
+          <sc-for list="{{eps}}" as="e" hint-placeholder-count="10">
+            <a href="#" style="{{e.row}}">
+              <div style="padding: 0 14px; font-size: 15px">{{e.ref}}</div>
+              <div style="height: 100%; display: flex; align-items: center; padding: 0 16px; border-left: 1px solid rgba(242,247,255,0.35); font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 1px">{{e.title}}</div>
+              <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 14px">{{e.run}}</div>
+              <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 14px">{{e.status}}</div>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: rgba(23,69,126,0.6); color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const season = (name, meta, status, on, a, b) => ({
+      name, meta, status,
+      row: 'display: flex; gap: 16px; align-items: center; padding: 10px; text-decoration: none; border: 2px solid ' + (on ? '#F2F7FF; background: #F2F7FF; color: #17457E' : 'rgba(242,247,255,0.5); color: #F2F7FF'),
+      poster: 'width: 96px; height: 144px; flex: none; border: 2px solid ' + (on ? '#17457E' : '#F2F7FF') + '; background: linear-gradient(165deg, ' + a + ', ' + b + ')'
+    });
+    const titles = ['Hello, Ms. Cobel', 'Goodbye, Mrs. Selvig', 'Who Is Alive?', "Woe's Hollow", "Trojan's Horse", 'Attila', 'Chikhai Bardo', 'Sweet Vitriol', 'The After Hours', 'Cold Harbor'];
+    const runs = ['54 M', '49 M', '51 M', '52 M', '47 M', '50 M', '46 M', '43 M', '48 M', '76 M'];
+    const eps = titles.map((t, i) => {
+      const on = i === 3;
+      return {
+        ref: 'E-' + String(i + 1).padStart(2, '0'), title: t.toUpperCase(), run: runs[i],
+        status: i < 3 ? '✓ WATCHED' : on ? '▶ 22 MIN LEFT' : '—',
+        row: 'display: grid; grid-template-columns: 90px minmax(0, 1fr) 100px 190px; align-items: center; height: 46px; text-decoration: none; color: ' + (on ? '#17457E; background: #F2F7FF' : i < 3 ? '#A9C6EE' : '#F2F7FF') + (i ? '; border-top: 1px solid rgba(242,247,255,0.35)' : '')
+      };
+    });
+    return {
+      tabs: [tab('01', 'HOME'), tab('02', 'APPS'), tab('03', 'INFO'), tab('04', 'LIBRARY', true), tab('05', 'COLLECTIONS'), tab('06', 'SETTINGS')],
+      seasons: [season('SEASON 1', '2022 · 9 EPISODES', '✓ WATCHED', false, '#9DB8DA', '#284B78'), season('SEASON 2', '2025 · 10 EPISODES', '3 OF 10 WATCHED', true, '#7BA6DD', '#1E4479')],
+      eps
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper startup P2 slam then P1 press run</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes growy{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes slam{0%{transform:translateY(1080px)}70%{transform:translateY(-24px)}100%{transform:translateY(0)}}@keyframes stamp{0%{opacity:0;transform:scale(1.6)}70%{opacity:1;transform:scale(0.97)}100%{opacity:1;transform:scale(1)}}@keyframes dots{from{opacity:0}to{opacity:1}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #EEE9DF">
+  <sc-if value="{{show}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 165px; top: 48px; width: 3px; height: 984px; background: #141414; transform-origin: top; animation: growy 0.35s ease-in-out 0.75s both"></div>
+    <div style="position: absolute; left: 48px; top: 48px; width: 110px; height: 984px; display: flex; align-items: flex-end; justify-content: center; animation: slam 0.55s cubic-bezier(.2,.8,.2,1) 0.15s both"><span style="writing-mode: vertical-rl; transform: rotate(180deg); font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 104px; line-height: 0.9; letter-spacing: 4px; color: #141414">WEDNESDAY</span></div>
+    <div style="position: absolute; left: 192px; top: 48px; width: 1680px; height: 3px; background: #141414; transform-origin: left; animation: growx 0.35s ease-in-out 0.85s both"></div>
+    <div style="position: absolute; left: 192px; top: 1029px; width: 1680px; height: 3px; background: #141414; transform-origin: left; animation: growx 0.35s ease-in-out 0.95s both"></div>
+    <div style="position: absolute; left: 192px; top: 48px; width: 3px; height: 984px; background: #141414; transform-origin: top; animation: growy 0.35s ease-in-out 1.05s both"></div>
+    <div style="position: absolute; left: 1869px; top: 48px; width: 3px; height: 984px; background: #141414; transform-origin: top; animation: growy 0.35s ease-in-out 1.15s both"></div>
+    <div style="position: absolute; left: 192px; top: 284px; width: 1680px; height: 3px; background: #141414; transform-origin: left; animation: growx 0.35s ease-in-out 1.25s both"></div>
+    <div style="position: absolute; left: 192px; top: 772px; width: 1680px; height: 3px; background: #141414; transform-origin: left; animation: growx 0.35s ease-in-out 1.35s both"></div>
+    <div style="position: absolute; left: 1029px; top: 48px; width: 3px; height: 236px; background: #141414; transform-origin: top; animation: growy 0.35s ease-in-out 1.4500000000000002s both"></div>
+    <div style="position: absolute; left: 1308px; top: 287px; width: 3px; height: 485px; background: #141414; transform-origin: top; animation: growy 0.35s ease-in-out 1.55s both"></div>
+    <div style="position: absolute; left: 750px; top: 775px; width: 3px; height: 254px; background: #141414; transform-origin: top; animation: growy 0.35s ease-in-out 1.65s both"></div>
+    <div style="position: absolute; left: 1029px; top: 775px; width: 3px; height: 254px; background: #141414; transform-origin: top; animation: growy 0.35s ease-in-out 1.75s both"></div>
+    <div style="position: absolute; left: 1587px; top: 775px; width: 3px; height: 254px; background: #141414; transform-origin: top; animation: growy 0.35s ease-in-out 1.85s both"></div>
+    <div style="position: absolute; left: 218px; top: 74px; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 250px; line-height: 0.78; letter-spacing: -4px; color: #141414; transform-origin: left bottom; animation: stamp 0.35s ease-out 2.1s both">3:02</div>
+    <div style="position: absolute; left: 720px; top: 150px; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 72px; line-height: 1; color: #D7262B; transform-origin: left center; animation: stamp 0.35s ease-out 2.35s both">DEC 09</div>
+    <div style="position: absolute; left: 720px; top: 234px; font-family: 'Roboto Mono', monospace; font-size: 18px; color: #141414; animation: fade 0.4s ease-out 2.65s both">PM · 41°F CLOUDY</div>
+    <div style="position: absolute; left: 1062px; top: 104px; display: flex; align-items: center; gap: 14px; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 40px; color: #D7262B; animation: fade 0.4s ease-out 2.73s both"><span style="width: 14px; height: 14px; border: 2px solid #D7262B; background: #D7262B"></span>HOME</div>
+    <div style="position: absolute; left: 1062px; top: 156px; display: flex; align-items: center; gap: 14px; font-family: 'Oswald', sans-serif; font-weight: 400; font-size: 40px; color: #141414; animation: fade 0.4s ease-out 2.73s both"><span style="width: 14px; height: 14px; border: 2px solid #141414; background: transparent"></span>APPS</div>
+    <div style="position: absolute; left: 1062px; top: 208px; display: flex; align-items: center; gap: 14px; font-family: 'Oswald', sans-serif; font-weight: 400; font-size: 40px; color: #141414; animation: fade 0.4s ease-out 2.73s both"><span style="width: 14px; height: 14px; border: 2px solid #141414; background: transparent"></span>INFO</div>
+    <div style="position: absolute; left: 1282px; top: 104px; display: flex; align-items: center; gap: 14px; font-family: 'Oswald', sans-serif; font-weight: 400; font-size: 40px; color: #141414; animation: fade 0.4s ease-out 2.73s both"><span style="width: 14px; height: 14px; border: 2px solid #141414; background: transparent"></span>LIBRARY</div>
+    <div style="position: absolute; left: 1282px; top: 156px; display: flex; align-items: center; gap: 14px; font-family: 'Oswald', sans-serif; font-weight: 400; font-size: 40px; color: #141414; animation: fade 0.4s ease-out 2.73s both"><span style="width: 14px; height: 14px; border: 2px solid #141414; background: transparent"></span>COLLECTIONS</div>
+    <div style="position: absolute; left: 1282px; top: 208px; display: flex; align-items: center; gap: 14px; font-family: 'Oswald', sans-serif; font-weight: 400; font-size: 40px; color: #141414; animation: fade 0.4s ease-out 2.73s both"><span style="width: 14px; height: 14px; border: 2px solid #141414; background: transparent"></span>SETTINGS</div>
+    <div style="position: absolute; left: 195px; top: 287px; width: 1113px; height: 340px; background: radial-gradient(circle, rgba(20,20,20,0.55) 1.3px, transparent 1.8px) 0 0 / 6px 6px, linear-gradient(160deg, #B9B4AA 0%, #77736C 50%, #3B3935 100%); animation: dots 0.7s steps(6) 2.55s both"></div>
+    <div style="position: absolute; left: 195px; top: 627px; width: 1113px; height: 3px; background: #141414; animation: fade 0.4s ease-out 2.81s both"></div>
+    <div style="position: absolute; left: 221px; top: 650px; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 88px; line-height: 0.95; color: #141414; animation: fade 0.4s ease-out 2.81s both">SLOW HORSES</div>
+    <div style="position: absolute; left: 1068px; top: 676px; width: 200px; height: 60px; background: #D7262B; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 24px; letter-spacing: 2px; animation: fade 0.4s ease-out 2.8899999999999997s both">RESUME</div>
+    <div style="position: absolute; left: 1262px; top: 287px; width: 0; height: 0; border-top: 46px solid #D7262B; border-left: 46px solid transparent; transform-origin: top right; animation: stamp 0.3s ease-out 3.15s both"></div>
+    <div style="position: absolute; left: 1336px; top: 320px; width: 510px; border-top: 2px solid #141414; padding-top: 12px; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 34px; color: #141414; animation: fade 0.4s ease-out 2.8899999999999997s both">1&nbsp;&nbsp;THE BEAR</div>
+    <div style="position: absolute; left: 1336px; top: 426px; width: 510px; border-top: 2px solid #141414; padding-top: 12px; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 34px; color: #141414; animation: fade 0.4s ease-out 2.9299999999999997s both">2&nbsp;&nbsp;ANDOR</div>
+    <div style="position: absolute; left: 1336px; top: 532px; width: 510px; border-top: 2px solid #141414; padding-top: 12px; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 34px; color: #141414; animation: fade 0.4s ease-out 2.9699999999999998s both">3&nbsp;&nbsp;BLADE RUNNER 2049</div>
+    <div style="position: absolute; left: 1336px; top: 638px; width: 510px; border-top: 2px solid #141414; padding-top: 12px; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 34px; color: #141414; animation: fade 0.4s ease-out 3.01s both">4&nbsp;&nbsp;SHŌGUN</div>
+    <div style="position: absolute; left: 218px; top: 900px; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 32px; color: #141414; white-space: nowrap; animation: fade 0.4s ease-out 2.9699999999999998s both">RAIN AFTER 9 PM</div>
+    <div style="position: absolute; left: 776px; top: 900px; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 32px; color: #141414; white-space: nowrap; animation: fade 0.4s ease-out 2.9699999999999998s both">DUNE: PART TWO</div>
+    <div style="position: absolute; left: 1055px; top: 900px; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 32px; color: #141414; white-space: nowrap; animation: fade 0.4s ease-out 2.9699999999999998s both">YOUTUBE TV · NETFLIX</div>
+    <div style="position: absolute; left: 1612px; top: 900px; font-family: 'Oswald', sans-serif; font-weight: 500; font-size: 32px; color: #141414; white-space: nowrap; animation: fade 0.4s ease-out 2.9699999999999998s both">SEARCH</div>
+  </sc-if>
+  <div style="position: absolute; left: 24px; bottom: 18px; font-family: monospace; font-size: 16px; letter-spacing: 2px; color: #141414; opacity: 0.75">P2 → P1 · DAY SLAMS IN, THEN PRESS RUN · ≈3.5 S</div>
+  <button onClick="{{replay}}" style="position: absolute; right: 24px; bottom: 14px; height: 44px; padding: 0 20px; cursor: pointer; font-size: 18px; background: transparent; color: #141414; border: 3px solid #141414">↻ Replay</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.timer = setInterval(() => this.restart(), 7000); }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.again); }
+  restart() { this.setState({ show: false }); clearTimeout(this.again); this.again = setTimeout(() => this.setState({ show: true }), 60); }
+  renderVals() {
+    return { show: !(this.state && this.state.show === false), replay: () => this.restart() };
+  }
+}
+</script>
+</body>
+</html>

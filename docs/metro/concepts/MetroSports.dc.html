@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Sports</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px 0 60px 80px; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+    <span style="font-weight: 600; font-size: 20px; letter-spacing: 3px">TVDASH</span>
+    <span style="font-size: 22px; color: #A0A0A0">3:02 · 41° cloudy</span>
+  </div>
+
+  <nav aria-label="Sections" style="display: flex; gap: 44px; white-space: nowrap; margin-top: 6px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="7">
+      <a href="#" style="{{t.style}}">{{t.label}}</a>
+    </sc-for>
+  </nav>
+
+  <!-- Sub-pivot + league filter -->
+  <div style="display: flex; align-items: baseline; gap: 40px; margin-top: 8px; padding-right: 80px">
+    <a href="#" style="text-decoration: none; color: #FFFFFF; font-weight: 300; font-size: 48px; box-shadow: inset 0 -4px 0 {{accent}}">scoreboard</a>
+    <a href="#" style="text-decoration: none; color: #5A5A5A; font-weight: 300; font-size: 48px">competitions</a>
+    <span style="margin-left: auto; display: flex; gap: 26px; font-size: 22px">
+      <sc-for list="{{leagues}}" as="l" hint-placeholder-count="6"><a href="#" style="{{l.style}}">{{l.name}}</a></sc-for>
+    </span>
+  </div>
+
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 60px; padding: 26px 80px 0 0; min-height: 0">
+    <sc-for list="{{cols}}" as="c" hint-placeholder-count="3">
+      <section style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+        <div style="{{c.head}}">{{c.title}}</div>
+        <sc-for list="{{c.games}}" as="g" hint-placeholder-count="3">
+          <a href="#" style="{{g.box}}">
+            <span style="display: flex; justify-content: space-between; font-size: 17px; color: #A0A0A0"><span>{{g.lg}}</span><span style="{{g.st}}">{{g.status}}</span></span>
+            <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 300; font-size: 34px">{{g.away}}</span><span style="font-weight: 300; font-size: 40px">{{g.as}}</span></span>
+            <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 300; font-size: 34px">{{g.home}}</span><span style="font-weight: 300; font-size: 40px">{{g.hs}}</span></span>
+          </a>
+        </sc-for>
+      </section>
+    </sc-for>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#1BA1E2';
+    const tab = (label, on) => ({ label, style: 'text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: ' + (on ? '#FFFFFF' : '#4A4A4A') });
+    const league = (name, on) => ({ name, style: 'text-decoration: none; color: ' + (on ? accent + '; font-weight: 600' : '#8C8C8C') });
+    const game = (lg, away, as, home, hs, status, kind, focus) => ({ lg, away, as, home, hs, status,
+      st: kind === 'live' ? 'color: ' + accent + '; font-weight: 600' : '',
+      box: 'display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; text-decoration: none; color: ' + (kind === 'final' ? '#9A9A9A' : '#FFFFFF') + '; background: ' + (kind === 'live' ? '#141414' : 'transparent') + '; border-left: 6px solid ' + (kind === 'live' ? accent : '#2A2A2A') + (focus ? '; outline: 4px solid #FFFFFF; outline-offset: 4px' : '') });
+    const head = (on) => 'font-weight: 300; font-size: 40px; line-height: 1; color: ' + (on ? accent : '#FFFFFF');
+    return {
+      accent,
+      tabs: [tab('sports', true), tab('settings'), tab('home'), tab('apps'), tab('info'), tab('library'), tab('collections')],
+      leagues: [league('all', true), league('ucl'), league('nba'), league('nhl'), league('ncaab'), league('nfl')],
+      cols: [
+        { title: 'live · 3', head: head(true), games: [
+          game('champions league', 'Real Madrid', '1', 'Man City', '1', "● 67'", 'live', true), game('champions league', 'Bayern', '2', 'PSG', '0', "● 71'", 'live'), game('ncaa basketball', 'Duke', '54', 'Arizona', '49', '● 2h 11:20', 'live') ] },
+        { title: 'upcoming · tonight', head: head(false), games: [
+          game('nba', 'Celtics', '', 'Bucks', '', '7:00 pm', 'up'), game('nhl', 'Blackhawks', '', 'Wild', '', '7:00 pm', 'up'), game('nba', 'Warriors', '', 'Suns', '', '9:00 pm', 'up') ] },
+        { title: 'final · today', head: head(false), games: [
+          game('champions league', 'Juventus', '1', 'Barcelona', '2', 'ft', 'final'), game('ncaa basketball', 'Kansas', '78', 'Missouri', '70', 'final', 'final') ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
