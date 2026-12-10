@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint startup B3 sweep then B1 draft</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes draw{from{clip-path:inset(0 100% 100% 0)}to{clip-path:inset(0 0 0 0)}}@keyframes growx{from{transform:scaleX(0)}to{transform:scaleX(1)}}@keyframes growy{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes sweep{0%{transform:scaleX(0);opacity:1}45%{transform:scaleX(1);opacity:1}80%{opacity:1}100%{transform:scaleX(1);opacity:0}}@keyframes tick{0%,40%{opacity:0}50%,80%{opacity:1}100%{opacity:0}}@keyframes stamp{0%,25%{opacity:0;transform:translateX(-50%) scale(1.2)}45%,80%{opacity:1;transform:translateX(-50%) scale(1)}100%{opacity:0;transform:translateX(-50%) scale(1)}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #17457E">
+  <sc-if value="{{show}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; inset: 0; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; animation: fade 0.4s ease-out 0s both"></div>
+    <div style="position: absolute; left: 160px; top: 539px; width: 1600px; height: 3px; background: #F2F7FF; transform-origin: left; animation: sweep 1.9s ease-in-out 0.1s both"></div>
+    <div style="position: absolute; left: 160px; top: 516px; width: 3px; height: 50px; background: #F2F7FF; animation: tick 1.9s ease-out 0.1s both"></div>
+    <div style="position: absolute; left: 1757px; top: 516px; width: 3px; height: 50px; background: #F2F7FF; animation: tick 1.9s ease-out 0.1s both"></div>
+    <div style="position: absolute; left: 50%; top: 470px; padding: 0 24px; background: #17457E; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 56px; letter-spacing: 6px; color: #F2F7FF; white-space: nowrap; animation: stamp 1.9s ease-out 0.1s both">TVDASH · REV 1.12</div>
+    <div style="position: absolute; left: 40px; top: 40px; width: 1840px; height: 1000px; box-sizing: border-box; border: 2px solid #F2F7FF; ; animation: draw 0.7s ease-in-out 1.9000000000000001s both"></div>
+    <div style="position: absolute; left: 76px; top: 78px; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; line-height: 1; letter-spacing: 2px; color: #F2F7FF; white-space: nowrap; ; animation: fade 0.5s ease-out 3.5s both">TVDASH</div>
+    <div style="position: absolute; left: 76px; top: 148px; width: 1768px; height: 1px; background: #F2F7FF; transform-origin: left; animation: growx 0.5s ease-in-out 2.2s both"></div>
+    <div style="position: absolute; left: 900px; top: 76px; height: 48px; width: 128px; box-sizing: border-box; border: 2px solid #F2F7FF; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; background: #F2F7FF; color: #17457E; animation: draw 0.35s ease-in-out 2.4s both">01 HOME</div>
+    <div style="position: absolute; left: 1038px; top: 76px; height: 48px; width: 128px; box-sizing: border-box; border: 2px solid #F2F7FF; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; color: #F2F7FF; animation: draw 0.35s ease-in-out 2.48s both">02 APPS</div>
+    <div style="position: absolute; left: 1176px; top: 76px; height: 48px; width: 128px; box-sizing: border-box; border: 2px solid #F2F7FF; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; color: #F2F7FF; animation: draw 0.35s ease-in-out 2.56s both">03 INFO</div>
+    <div style="position: absolute; left: 1314px; top: 76px; height: 48px; width: 170px; box-sizing: border-box; border: 2px solid #F2F7FF; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; color: #F2F7FF; animation: draw 0.35s ease-in-out 2.6399999999999997s both">04 LIBRARY</div>
+    <div style="position: absolute; left: 1494px; top: 76px; height: 48px; width: 226px; box-sizing: border-box; border: 2px solid #F2F7FF; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; color: #F2F7FF; animation: draw 0.35s ease-in-out 2.7199999999999998s both">05 COLLECTIONS</div>
+    <div style="position: absolute; left: 1730px; top: 76px; height: 48px; width: 184px; box-sizing: border-box; border: 2px solid #F2F7FF; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; color: #F2F7FF; animation: draw 0.35s ease-in-out 2.8s both">06 SETTINGS</div>
+    <div style="position: absolute; left: 76px; top: 200px; width: 620px; height: 360px; box-sizing: border-box; border: 2px solid #F2F7FF; ; animation: draw 0.7s ease-in-out 2.12s both"></div>
+    <div style="position: absolute; left: 88px; top: 212px; width: 596px; height: 336px; background: linear-gradient(160deg, #6E9AD3 0%, #2E5FA0 50%, #12335F 100%); animation: fade 0.5s ease-out 3.62s both"></div>
+    <div style="position: absolute; left: 736px; top: 210px; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 76px; line-height: 1; letter-spacing: 2px; color: #F2F7FF; white-space: nowrap; ; animation: fade 0.5s ease-out 3.74s both">SLOW HORSES</div>
+    <div style="position: absolute; left: 736px; top: 300px; font-family: 'IBM Plex Mono', monospace; font-size: 19px; letter-spacing: 1px; color: #CFE0F7; animation: fade 0.5s ease-out 3.74s both">S04 · E03 — HELLO GOODBYE</div>
+    <div style="position: absolute; left: 736px; top: 470px; width: 420px; height: 64px; background: #F2F7FF; color: #17457E; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 3px; animation: fade 0.5s ease-out 3.86s both">▶ RESUME</div>
+    <div style="position: absolute; left: 76px; top: 620px; width: 1100px; height: 290px; box-sizing: border-box; border: 2px solid #F2F7FF; ; animation: draw 0.7s ease-in-out 2.3400000000000003s both"></div>
+    <div style="position: absolute; left: 78px; top: 678px; width: 1096px; height: 1px; background: rgba(242,247,255,0.4); transform-origin: left; animation: growx 0.5s ease-in-out 2.3000000000000003s both"></div>
+    <div style="position: absolute; left: 78px; top: 736px; width: 1096px; height: 1px; background: rgba(242,247,255,0.4); transform-origin: left; animation: growx 0.5s ease-in-out 2.4000000000000004s both"></div>
+    <div style="position: absolute; left: 78px; top: 794px; width: 1096px; height: 1px; background: rgba(242,247,255,0.4); transform-origin: left; animation: growx 0.5s ease-in-out 2.5s both"></div>
+    <div style="position: absolute; left: 78px; top: 852px; width: 1096px; height: 1px; background: rgba(242,247,255,0.4); transform-origin: left; animation: growx 0.5s ease-in-out 2.6s both"></div>
+    <div style="position: absolute; left: 200px; top: 694px; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; line-height: 1; letter-spacing: 2px; color: #F2F7FF; white-space: nowrap; ; animation: fade 0.5s ease-out 3.86s both">THE BEAR</div>
+    <div style="position: absolute; left: 200px; top: 752px; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; line-height: 1; letter-spacing: 2px; color: #F2F7FF; white-space: nowrap; ; animation: fade 0.5s ease-out 3.86s both">ANDOR</div>
+    <div style="position: absolute; left: 200px; top: 810px; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; line-height: 1; letter-spacing: 2px; color: #F2F7FF; white-space: nowrap; ; animation: fade 0.5s ease-out 3.86s both">BLADE RUNNER 2049</div>
+    <div style="position: absolute; left: 200px; top: 868px; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; line-height: 1; letter-spacing: 2px; color: #F2F7FF; white-space: nowrap; ; animation: fade 0.5s ease-out 3.86s both">SHŌGUN</div>
+    <div style="position: absolute; left: 1220px; top: 200px; width: 624px; height: 360px; box-sizing: border-box; border: 2px solid #F2F7FF; ; animation: draw 0.7s ease-in-out 2.56s both"></div>
+    <div style="position: absolute; left: 1240px; top: 222px; width: 284px; height: 64px; box-sizing: border-box; border: 2px solid #F2F7FF; border-width: 1px; animation: draw 0.7s ease-in-out 2.7800000000000002s both"></div>
+    <div style="position: absolute; left: 1540px; top: 222px; width: 284px; height: 64px; box-sizing: border-box; border: 2px solid #F2F7FF; border-width: 1px; animation: draw 0.7s ease-in-out 2.7800000000000002s both"></div>
+    <div style="position: absolute; left: 1240px; top: 304px; width: 284px; height: 64px; box-sizing: border-box; border: 2px solid #F2F7FF; border-width: 1px; animation: draw 0.7s ease-in-out 2.7800000000000002s both"></div>
+    <div style="position: absolute; left: 1540px; top: 304px; width: 284px; height: 64px; box-sizing: border-box; border: 2px solid #F2F7FF; border-width: 1px; animation: draw 0.7s ease-in-out 2.7800000000000002s both"></div>
+    <div style="position: absolute; left: 1240px; top: 386px; width: 284px; height: 64px; box-sizing: border-box; border: 2px solid #F2F7FF; border-width: 1px; animation: draw 0.7s ease-in-out 2.7800000000000002s both"></div>
+    <div style="position: absolute; left: 1540px; top: 386px; width: 284px; height: 64px; box-sizing: border-box; border: 2px solid #F2F7FF; border-width: 1px; animation: draw 0.7s ease-in-out 2.7800000000000002s both"></div>
+    <div style="position: absolute; left: 1240px; top: 468px; width: 284px; height: 64px; box-sizing: border-box; border: 2px solid #F2F7FF; border-width: 1px; animation: draw 0.7s ease-in-out 2.7800000000000002s both"></div>
+    <div style="position: absolute; left: 1540px; top: 468px; width: 284px; height: 64px; box-sizing: border-box; border: 2px solid #F2F7FF; border-width: 1px; animation: draw 0.7s ease-in-out 2.7800000000000002s both"></div>
+    <div style="position: absolute; left: 1220px; top: 620px; width: 624px; height: 290px; box-sizing: border-box; border: 2px solid #F2F7FF; animation: draw 0.7s ease-in-out 3.0s both"><div style="position: absolute; left: 0; right: 0; top: 96px; height: 1px; background: #F2F7FF"></div><div style="position: absolute; left: 312px; top: 0; bottom: 0; width: 1px; background: #F2F7FF"></div><div style="position: absolute; left: 16px; top: 14px; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 60px; color: #F2F7FF">3:02 PM</div><div style="position: absolute; left: 330px; top: 30px; font-family: 'IBM Plex Mono', monospace; font-size: 18px; color: #F2F7FF">WED 12.09.26<br>41°F CLOUDY</div></div>
+  </sc-if>
+  <div style="position: absolute; left: 24px; bottom: 18px; font-family: monospace; font-size: 16px; letter-spacing: 2px; color: #F2F7FF; opacity: 0.75">B3 → B1 · SWEEP, THEN DRAFT IT · ≈4.6 S</div>
+  <button onClick="{{replay}}" style="position: absolute; right: 24px; bottom: 14px; height: 44px; padding: 0 20px; cursor: pointer; font-size: 18px; background: transparent; color: #F2F7FF; border: 2px solid #F2F7FF">↻ Replay</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.timer = setInterval(() => this.restart(), 7000); }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.again); }
+  restart() { this.setState({ show: false }); clearTimeout(this.again); this.again = setTimeout(() => this.setState({ show: true }), 60); }
+  renderVals() {
+    return { show: !(this.state && this.state.show === false), replay: () => this.restart() };
+  }
+}
+</script>
+</body>
+</html>

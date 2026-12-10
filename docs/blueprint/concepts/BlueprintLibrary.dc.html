@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Library</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 26px">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; letter-spacing: 2px">TVDASH</span>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #A9C6EE">DRAWING SET · REV 1.12</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 280px 820px minmax(0, 1fr); column-gap: 44px; min-height: 0">
+
+    <!-- Left: sub-tabs + shelf index -->
+    <aside style="display: flex; flex-direction: column; gap: 24px; min-width: 0">
+      <div>
+        <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">VIEW</div>
+        <div style="display: flex; flex-direction: column; border: 2px solid #F2F7FF">
+          <a href="#" style="height: 54px; display: flex; align-items: center; padding: 0 16px; background: #F2F7FF; color: #17457E; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 2px">MOVIES</a>
+          <a href="#" style="height: 54px; display: flex; align-items: center; padding: 0 16px; border-top: 1px solid rgba(242,247,255,0.5); color: #F2F7FF; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 2px">TV SERIES</a>
+          <a href="#" style="height: 54px; display: flex; align-items: center; padding: 0 16px; border-top: 1px solid rgba(242,247,255,0.5); color: #F2F7FF; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 2px">BROWSE ALL A–Z</a>
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">SHELF</div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{shelves}}" as="s" hint-placeholder-count="3">
+            <a href="#" style="{{s.style}}"><span style="font-size: 14px; color: #A9C6EE; width: 34px">{{s.no}}</span>{{s.label}}</a>
+          </sc-for>
+        </div>
+      </div>
+      <a href="#" style="margin-top: auto; height: 50px; border: 1px dashed #A9C6EE; display: flex; align-items: center; justify-content: center; color: #CFE0F7; text-decoration: none; font-size: 15px; letter-spacing: 2px">● WATCHING NOW</a>
+    </aside>
+
+    <!-- Centre: elevation grid of posters -->
+    <section aria-label="Recently added movies" style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+      <div style="display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 2px; color: #A9C6EE"><span>ELEVATION 4.2 · RECENTLY ADDED</span><span>10 ITEMS · ↑↓</span></div>
+      <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px 16px">
+        <sc-for list="{{posters}}" as="p" hint-placeholder-count="10">
+          <a href="#" style="display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #F2F7FF">
+            <div style="{{p.frame}}">
+              <div style="{{p.art}}"></div>
+              <span style="position: absolute; left: 6px; top: 4px; font-size: 13px; color: #CFE0F7">{{p.grid}}</span>
+            </div>
+            <div style="font-family: 'Archivo Narrow', sans-serif; font-weight: 600; font-size: 18px; letter-spacing: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.title}}</div>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Right: detail of focused item -->
+    <section aria-label="Focused movie" style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+      <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE">DETAIL B1 · FOCUSED</div>
+      <h1 style="margin: 0; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 62px; line-height: 0.95; letter-spacing: 1px">DUNE: PART TWO</h1>
+      <p style="margin: 0; font-size: 16px; line-height: 1.55; color: #CFE0F7">Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.</p>
+      <div style="border: 2px solid #F2F7FF; display: grid; grid-template-columns: 150px minmax(0, 1fr); font-size: 16px">
+        <sc-for list="{{specs}}" as="r" hint-placeholder-count="5">
+          <div style="padding: 8px 14px; color: #A9C6EE; letter-spacing: 2px; font-size: 13px; border-bottom: 1px solid rgba(242,247,255,0.35); display: flex; align-items: center">{{r.k}}</div>
+          <div style="padding: 8px 14px; border-left: 1px solid rgba(242,247,255,0.35); border-bottom: 1px solid rgba(242,247,255,0.35)">{{r.v}}</div>
+        </sc-for>
+      </div>
+      <div style="display: flex; gap: 12px; margin-top: 4px">
+        <button style="flex: 1.4; height: 62px; border: 0; background: #F2F7FF; color: #17457E; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 3px; outline: 2px dashed #F2F7FF; outline-offset: 6px">▶ PLAY</button>
+        <button style="flex: 1; height: 62px; border: 2px solid #F2F7FF; background: transparent; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px">TRAILER</button>
+        <button aria-label="More" style="width: 66px; height: 62px; border: 2px solid #F2F7FF; background: transparent; color: #F2F7FF; font-size: 20px">···</button>
+      </div>
+      <a href="#" style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 2px solid #F2F7FF; text-decoration: none; color: #F2F7FF">
+        <div style="padding: 10px 16px; border-right: 1px solid rgba(242,247,255,0.5)">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">TIME</div>
+          <div style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 40px; line-height: 1.05">3:02 PM</div>
+        </div>
+        <div style="padding: 10px 16px">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">SHEET</div>
+          <div style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; padding-top: 6px">04 OF 06 · LIBRARY</div>
+        </div>
+      </a>
+    </section>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: transparent; color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const shelf = (no, label, on) => ({ no, label, style: 'height: 50px; display: flex; align-items: center; padding: 0 14px; text-decoration: none; color: #F2F7FF; font-family: Archivo Narrow, sans-serif; font-weight: 600; font-size: 20px; letter-spacing: 1px; border: ' + (on ? '2px solid #F2F7FF; background: rgba(242,247,255,0.12)' : '1px solid rgba(242,247,255,0.45)') });
+    const tones = [['#7BA6DD','#1E4479'],['#9DB8DA','#284B78'],['#5F8CC8','#10305A'],['#86A9D6','#1A3D6C'],['#6E98CF','#163A68']];
+    const titles = ['Dune: Part Two','Oppenheimer','The Holdovers','Godzilla Minus One','Past Lives','Furiosa','Civil War','The Fall Guy','Challengers','Alien: Romulus'];
+    const cols = 'ABCDE';
+    const posters = titles.map((title, i) => {
+      const focus = i === 0;
+      const t = tones[i % 5];
+      return {
+        title: title.toUpperCase(),
+        grid: cols[i % 5] + (i < 5 ? '1' : '2'),
+        frame: 'position: relative; aspect-ratio: 2 / 3; border: 2px solid ' + (focus ? '#F2F7FF' : 'rgba(242,247,255,0.6)') + '; padding: 6px; box-sizing: border-box' + (focus ? '; outline: 2px dashed #F2F7FF; outline-offset: 5px' : ''),
+        art: 'height: 100%; background: linear-gradient(165deg, ' + t[0] + ', ' + t[1] + ')'
+      };
+    });
+    return {
+      tabs: [tab('01', 'HOME'), tab('02', 'APPS'), tab('03', 'INFO'), tab('04', 'LIBRARY', true), tab('05', 'COLLECTIONS'), tab('06', 'SETTINGS')],
+      shelves: [shelf('4.1', 'CONTINUE WATCHING'), shelf('4.2', 'RECENTLY ADDED', true), shelf('4.3', 'RECENTLY RELEASED')],
+      posters,
+      specs: [
+        { k: 'YEAR', v: '2024' }, { k: 'RUNTIME', v: '2 H 46 M' }, { k: 'RATED', v: 'PG-13' },
+        { k: 'VIDEO', v: '4K · HDR10' }, { k: 'AUDIO', v: 'ATMOS 7.1' }, { k: 'COLLECTION', v: 'DUNE → 2 FILMS' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

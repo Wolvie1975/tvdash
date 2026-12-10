@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 26px">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; letter-spacing: 2px">TVDASH</span>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #A9C6EE">DRAWING SET · REV 1.12</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 460px minmax(0, 1fr); column-gap: 48px; min-height: 0">
+
+    <!-- Index of sections -->
+    <aside style="display: flex; flex-direction: column; gap: 12px">
+      <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE">INDEX · SETTINGS</div>
+      <div style="border: 2px solid #F2F7FF">
+        <sc-for list="{{sections}}" as="x" hint-placeholder-count="7">
+          <a href="#" style="{{x.row}}">
+            <span style="font-size: 14px; width: 54px">{{x.ref}}</span>
+            <span style="display: flex; flex-direction: column"><span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 1px">{{x.name}}</span><span style="font-size: 12px; letter-spacing: 1px; opacity: 0.8">{{x.sub}}</span></span>
+          </a>
+        </sc-for>
+      </div>
+      <a href="#" style="margin-top: auto; border: 2px dashed #F2F7FF; padding: 12px 16px; text-decoration: none; color: #F2F7FF; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 2px">✕ QUIT TVDASH</span>
+        <span style="font-size: 13px; letter-spacing: 1px; color: #CFE0F7">STOPS PLAYBACK · CLOSES BRAVE · ASKS FIRST</span>
+      </a>
+    </aside>
+
+    <!-- Schedule D: display options -->
+    <section aria-label="Display settings" style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">SCHEDULE S-01 · DISPLAY</span>
+        <span style="font-size: 15px; letter-spacing: 2px; color: #A9C6EE">7 OPTIONS</span>
+      </div>
+      <div style="border: 2px solid #F2F7FF">
+        <div style="display: grid; grid-template-columns: 90px minmax(0, 1fr) 260px 130px; font-size: 13px; letter-spacing: 2px; color: #A9C6EE; border-bottom: 1px solid rgba(242,247,255,0.6)">
+          <div style="padding: 10px 14px">REF</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">OPTION</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">SETTING</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">CONTROL</div>
+        </div>
+        <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+          <a href="#" style="{{r.row}}">
+            <div style="padding: 0 14px; font-size: 15px">{{r.ref}}</div>
+            <div style="height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; border-left: 1px solid rgba(242,247,255,0.35)"><span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1px">{{r.name}}</span><span style="font-size: 13px; opacity: 0.85">{{r.help}}</span></div>
+            <div style="height: 100%; display: flex; align-items: center; padding: 0 16px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 17px">{{r.value}}</div>
+            <div style="height: 100%; display: flex; align-items: center; justify-content: center; border-left: 1px solid rgba(242,247,255,0.35)"><span style="{{r.ctl}}">{{r.ctlText}}</span></div>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: transparent; color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const secs = [["Display", "7 options"], ["Accounts", "Plex · Leaf · Weather · MyNewsFeed"], ["Streaming sites", "10 apps"], ["Sports & Ticker", "Sports tab off · Ticker on"], ["Server", "2 libraries · idle"], ["Diagnostics", "Logs · run setup again"], ["What\'s new", "v1.11.5"]];
+    const sections = secs.map((x, i) => ({ ref: 'S-0' + (i + 1), name: x[0].toUpperCase(), sub: x[1].toUpperCase(),
+      row: 'display: flex; align-items: center; gap: 8px; height: 72px; padding: 0 14px; text-decoration: none; color: ' + (i === 0 ? '#17457E; background: #F2F7FF' : '#F2F7FF') + (i ? '; border-top: 1px solid rgba(242,247,255,0.35)' : '') }));
+    const opts = [["Dashboard UI", "{ui}", "picker", "Opens “Choose a dashboard”"], ["Theme", "Dark", "value", "Light · Dark · Follow time of day"], ["Time format", "12-hour", "value", "12-hour · 24-hour"], ["Screensaver clock face", "Car dash", "picker", "Instrument · Car dash · …"], ["Sleep warning", "On", "toggle", "Warns 5 min before the sleep timer ends"], ["Startup animation", "On", "toggle", "Plays when tvdash opens"], ["Display layout", "Auto · TV only", "value", "Auto · TV only · Two-screen"]];
+    const rows = opts.map((o, i) => {
+      const focus = i === 0, val = o[1].replace('{ui}', 'Blueprint');
+      const ctl = o[2] === 'toggle' ? 'width: 64px; height: 28px; box-sizing: border-box; border: 2px solid currentColor; display: flex; align-items: center; justify-content: flex-end; padding: 0 4px; font-size: 12px; letter-spacing: 1px' : 'font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 22px';
+      return { ref: 'S-01.' + (i + 1), name: o[0].toUpperCase(), help: o[3].toUpperCase(), value: val.toUpperCase(), ctl, ctlText: o[2] === 'toggle' ? '■ ON' : o[2] === 'picker' ? '›' : '‹ ›',
+        row: 'display: grid; grid-template-columns: 90px minmax(0, 1fr) 260px 130px; align-items: center; height: 78px; text-decoration: none; border-top: 1px solid rgba(242,247,255,0.35); color: ' + (focus ? '#17457E; background: #F2F7FF' : '#F2F7FF') };
+    });
+    return {
+      tabs: [tab('01', 'HOME'), tab('02', 'APPS'), tab('03', 'INFO'), tab('04', 'LIBRARY'), tab('05', 'COLLECTIONS'), tab('06', 'SETTINGS', true)],
+      sections, rows
+    };
+  }
+}
+</script>
+</body>
+</html>

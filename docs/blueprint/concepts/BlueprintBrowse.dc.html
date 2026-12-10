@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Browse all</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 26px">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; letter-spacing: 2px">TVDASH</span>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #A9C6EE">SHEET 04.3 · BROWSE ALL</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 320px minmax(0, 1fr); column-gap: 44px; min-height: 0">
+
+    <!-- Left: back, Movies/TV, letter key -->
+    <aside style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+      <a href="#" style="height: 52px; border: 2px solid #F2F7FF; display: flex; align-items: center; gap: 10px; padding: 0 16px; text-decoration: none; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px">‹ BACK TO LIBRARY</a>
+      <div>
+        <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">BROWSING</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 2px solid #F2F7FF">
+          <a href="#" style="height: 54px; display: flex; align-items: center; justify-content: center; background: #F2F7FF; color: #17457E; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 2px">MOVIES</a>
+          <a href="#" style="height: 54px; display: flex; align-items: center; justify-content: center; color: #F2F7FF; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 2px">TV SERIES</a>
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">KEY · A–Z</div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+          <sc-for list="{{letters}}" as="l" hint-placeholder-count="28">
+            <a href="#" style="{{l.style}}">{{l.t}}</a>
+          </sc-for>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right: drawing register + detail callout -->
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) 440px; column-gap: 40px; min-width: 0">
+
+      <section aria-label="Movies starting with D" style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+        <div style="display: flex; justify-content: space-between; align-items: baseline">
+          <div style="display: flex; align-items: baseline; gap: 18px">
+            <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">REGISTER D</span>
+            <span style="font-size: 16px; letter-spacing: 2px; color: #A9C6EE">MOVIES · 74 TITLES</span>
+          </div>
+          <span style="font-size: 15px; letter-spacing: 2px; color: #A9C6EE">D-01–D-09 · ↑↓</span>
+        </div>
+        <div style="border: 2px solid #F2F7FF">
+          <div style="display: grid; grid-template-columns: 84px 60px minmax(0, 1fr) 80px 120px 110px; font-size: 13px; letter-spacing: 2px; color: #A9C6EE; border-bottom: 1px solid rgba(242,247,255,0.6)">
+            <div style="padding: 10px 12px">REF</div><div style="padding: 10px 12px; border-left: 1px solid rgba(242,247,255,0.35)"></div><div style="padding: 10px 12px; border-left: 1px solid rgba(242,247,255,0.35)">TITLE</div><div style="padding: 10px 12px; border-left: 1px solid rgba(242,247,255,0.35)">YEAR</div><div style="padding: 10px 12px; border-left: 1px solid rgba(242,247,255,0.35)">RUNTIME</div><div style="padding: 10px 12px; border-left: 1px solid rgba(242,247,255,0.35)">VIDEO</div>
+          </div>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+            <a href="#" style="{{r.row}}">
+              <div style="padding: 0 12px; font-size: 16px">{{r.ref}}</div>
+              <div style="height: 100%; display: flex; align-items: center; justify-content: center; border-left: 1px solid rgba(242,247,255,0.35)"><div style="{{r.thumb}}"></div></div>
+              <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 1px; white-space: nowrap; overflow: hidden">{{r.title}}</div>
+              <div style="height: 100%; display: flex; align-items: center; padding: 0 12px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 16px">{{r.year}}</div>
+              <div style="height: 100%; display: flex; align-items: center; padding: 0 12px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 16px">{{r.run}}</div>
+              <div style="height: 100%; display: flex; align-items: center; padding: 0 12px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 16px">{{r.video}}</div>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+
+      <!-- Detail callout for the focused row -->
+      <section aria-label="Focused movie" style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+        <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE">DETAIL D-06 · FOCUSED</div>
+        <div style="display: grid; grid-template-columns: 300px 60px; column-gap: 14px; row-gap: 10px">
+          <div style="height: 450px; border: 2px solid #F2F7FF; padding: 8px; box-sizing: border-box; outline: 2px dashed #F2F7FF; outline-offset: 6px">
+            <div role="img" aria-label="Dune: Part Two poster, blue duotone" style="height: 100%; background: linear-gradient(165deg, #7BA6DD, #1E4479)"></div>
+          </div>
+          <!-- vertical dimension line = runtime -->
+          <div style="display: flex; flex-direction: column; align-items: center">
+            <span style="width: 18px; height: 2px; background: #F2F7FF"></span>
+            <span style="flex: 1; width: 2px; background: #F2F7FF"></span>
+            <span style="writing-mode: vertical-rl; font-size: 15px; letter-spacing: 2px; padding: 10px 0">2 H 46 M</span>
+            <span style="flex: 1; width: 2px; background: #F2F7FF"></span>
+            <span style="width: 18px; height: 2px; background: #F2F7FF"></span>
+          </div>
+          <!-- horizontal dimension line = year / rating -->
+          <div style="display: flex; align-items: center; gap: 10px; font-size: 15px; letter-spacing: 2px">
+            <span style="width: 2px; height: 18px; background: #F2F7FF"></span>
+            <span style="flex: 1; height: 2px; background: #F2F7FF"></span>
+            <span>2024 · PG-13</span>
+            <span style="flex: 1; height: 2px; background: #F2F7FF"></span>
+            <span style="width: 2px; height: 18px; background: #F2F7FF"></span>
+          </div>
+        </div>
+        <h1 style="margin: 4px 0 0; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; line-height: 1; letter-spacing: 1px">DUNE: PART TWO</h1>
+        <div style="font-size: 15px; color: #CFE0F7; letter-spacing: 1px">4K · HDR10 · ATMOS · ADDED TODAY</div>
+        <a href="#" style="margin-top: auto; height: 58px; display: flex; align-items: center; justify-content: center; background: #F2F7FF; color: #17457E; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 3px">OPEN MOVIE PAGE ›</a>
+      </section>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: transparent; color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const keys = ['ALL', '#'].concat('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''));
+    const letters = keys.map((t) => {
+      const on = t === 'D';
+      return { t, style: 'height: 52px; display: flex; align-items: center; justify-content: center; text-decoration: none; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: ' + (t === 'ALL' ? 18 : 24) + 'px; letter-spacing: 1px; border: ' + (on ? '2px solid #F2F7FF; background: #F2F7FF; color: #17457E; outline: 2px dashed #F2F7FF; outline-offset: 4px' : '1px solid rgba(242,247,255,0.5); color: #F2F7FF') };
+    });
+    const tones = [['#7BA6DD','#1E4479'],['#9DB8DA','#284B78'],['#5F8CC8','#10305A'],['#86A9D6','#1A3D6C'],['#6E98CF','#163A68'],['#93B2DB','#22487A'],['#6890C9','#132F57']];
+    const data = [
+      ['Dazed and Confused', '1993', '1 H 42 M', '1080P'], ['Die Hard', '1988', '2 H 12 M', '4K'], ['District 9', '2009', '1 H 52 M', '1080P'],
+      ['Django Unchained', '2012', '2 H 45 M', '4K'], ['Donnie Darko', '2001', '1 H 53 M', '1080P'], ['Dune: Part Two', '2024', '2 H 46 M', '4K'],
+      ['Dune (2021)', '2021', '2 H 35 M', '4K'], ['Dunkirk', '2017', '1 H 46 M', '4K'], ['Drive', '2011', '1 H 40 M', '1080P']
+    ];
+    const rows = data.map((d, i) => {
+      const focus = i === 5;
+      const t = tones[i % 7];
+      return {
+        ref: 'D-0' + (i + 1), title: d[0].toUpperCase(), year: d[1], run: d[2], video: d[3],
+        thumb: 'width: 36px; height: 54px; border: 1px solid #F2F7FF; background: linear-gradient(165deg, ' + t[0] + ', ' + t[1] + ')',
+        row: 'display: grid; grid-template-columns: 84px 60px minmax(0, 1fr) 80px 120px 110px; align-items: center; height: 68px; text-decoration: none; color: ' + (focus ? '#17457E; background: #F2F7FF' : '#F2F7FF') + '; border-top: 1px solid rgba(242,247,255,0.35)'
+      };
+    });
+    return {
+      tabs: [tab('01', 'HOME'), tab('02', 'APPS'), tab('03', 'INFO'), tab('04', 'LIBRARY', true), tab('05', 'COLLECTIONS'), tab('06', 'SETTINGS')],
+      letters,
+      rows
+    };
+  }
+}
+</script>
+</body>
+</html>

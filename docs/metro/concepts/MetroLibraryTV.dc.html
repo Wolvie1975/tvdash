@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Library TV</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px 0 60px 80px; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+    <span style="font-weight: 600; font-size: 20px; letter-spacing: 3px">TVDASH</span>
+    <span style="font-size: 22px; color: #A0A0A0">3:02 · 41° cloudy</span>
+  </div>
+
+  <nav aria-label="Sections" style="display: flex; gap: 44px; white-space: nowrap; margin-top: 6px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+      <a href="#" style="{{t.style}}">{{t.label}}</a>
+    </sc-for>
+  </nav>
+
+  <!-- Sub-pivot: movies (default) · tv series · browse all -->
+  <div style="display: flex; align-items: baseline; gap: 40px; margin-top: 8px">
+    <a href="#" style="text-decoration: none; color: #5A5A5A; font-weight: 300; font-size: 48px">movies</a>
+    <a href="#" style="text-decoration: none; color: #FFFFFF; font-weight: 300; font-size: 48px; box-shadow: inset 0 -4px 0 {{accent}}">tv series</a>
+    <a href="#" style="text-decoration: none; color: #5A5A5A; font-weight: 300; font-size: 48px">browse all</a>
+    <span style="margin-left: auto; padding-right: 80px; display: flex; gap: 28px; font-size: 22px">
+      <a href="#" style="text-decoration: none; color: #8C8C8C">continue watching</a>
+      <a href="#" style="text-decoration: none; color: {{accent}}; font-weight: 600">start watching</a>
+      <a href="#" style="text-decoration: none; color: #8C8C8C">recently released</a>
+    </span>
+  </div>
+
+  <main style="flex: 1; display: grid; grid-template-columns: 1180px minmax(0, 1fr); column-gap: 60px; padding: 24px 80px 0 0; min-height: 0">
+
+    <!-- Start watching: six numbered wide tiles -->
+    <section aria-label="Start watching" style="display: flex; flex-direction: column; gap: 14px">
+      <div style="font-size: 20px; color: #8C8C8C">6 shows you haven't started · new picks every monday</div>
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 16px">
+        <sc-for list="{{shows}}" as="p" hint-placeholder-count="6">
+          <a href="#" style="display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #FFFFFF; min-width: 0">
+            <span style="{{p.art}}"><span style="position: absolute; left: 14px; bottom: 4px; font-weight: 300; font-size: 96px; line-height: 1">{{p.no}}</span></span>
+            <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 300; font-size: 28px">{{p.title}}</span><span style="font-size: 18px; color: #8C8C8C">{{p.meta}}</span></span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Focused movie -->
+    <section aria-label="Focused show" style="display: flex; flex-direction: column; gap: 12px; min-width: 0">
+      <div style="font-size: 18px; color: {{accent}}">no. 1 · not started</div>
+      <h1 style="margin: 0; font-weight: 300; font-size: 64px; line-height: 1.05">The Expanse</h1>
+      <div style="font-size: 20px; color: #A0A0A0">2015 – 2022 · 6 seasons · 62 episodes · TV-14</div>
+      <p style="margin: 0; font-weight: 300; font-size: 24px; line-height: 1.45">A detective and a rogue ship's crew uncover a conspiracy that threatens Earth, Mars and the Belt.</p>
+      <div style="font-size: 20px; color: #A0A0A0">0 of 62 watched · Prime Video</div>
+      <div style="display: flex; gap: 14px; margin-top: auto">
+        <a href="#" style="height: 64px; padding: 0 44px; display: flex; align-items: center; background: #FFFFFF; color: #000000; text-decoration: none; font-size: 24px; font-weight: 600">play s1 e1</a>
+        <a href="#" style="height: 64px; padding: 0 32px; display: flex; align-items: center; border: 3px solid #FFFFFF; box-sizing: border-box; color: #FFFFFF; text-decoration: none; font-size: 24px">seasons</a>
+        <a href="#" aria-label="More" style="height: 64px; width: 72px; display: flex; align-items: center; justify-content: center; border: 3px solid #FFFFFF; box-sizing: border-box; color: #FFFFFF; text-decoration: none; font-size: 24px">···</a>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#1BA1E2';
+    const tab = (label, on) => ({ label, style: 'text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: ' + (on ? '#FFFFFF' : '#4A4A4A') });
+    const data = [['The Expanse', '6 seasons', '#C9A46B', '#4A3A22'], ['Severance', '2 seasons', '#8C9C8A', '#2E3A2E'], ['Dark', '3 seasons', '#7A8B8F', '#1E2628'], ['Arcane', '2 seasons', '#B98A6E', '#3E2A20'], ['Mr. Robot', '4 seasons', '#A3956F', '#3A3224'], ['Fargo', '5 seasons', '#D88A3D', '#3A1C10']];
+    const shows = data.map((d, i) => ({ no: String(i + 1), title: d[0], meta: d[1], art: 'position: relative; display: block; aspect-ratio: 16 / 9; background: linear-gradient(120deg, ' + d[2] + ', ' + d[3] + ')' + (i === 0 ? '; outline: 4px solid #FFFFFF; outline-offset: 4px' : '') }));
+    return {
+      accent,
+      tabs: [tab('library', true), tab('collections'), tab('settings'), tab('home'), tab('apps'), tab('info')],
+      shows
+    };
+  }
+}
+</script>
+</body>
+</html>

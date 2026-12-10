@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 26px">
+
+  <!-- Top: drawing name + sheet tabs -->
+  <header style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; letter-spacing: 2px">TVDASH</span>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #A9C6EE">DRAWING SET · REV 1.12</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 1100px minmax(0, 1fr); column-gap: 44px; min-height: 0">
+
+    <!-- Left: Detail 1 (What's On) + schedule (Up next) -->
+    <div style="display: flex; flex-direction: column; gap: 34px; min-width: 0">
+      <div style="display: grid; grid-template-columns: 620px minmax(0, 1fr); column-gap: 40px">
+        <figure style="margin: 0; display: flex; flex-direction: column; gap: 10px">
+          <div style="position: relative; height: 360px; border: 2px solid #F2F7FF; padding: 10px">
+            <div role="img" aria-label="Slow Horses still, blue duotone" style="height: 100%; background: linear-gradient(160deg, #6E9AD3 0%, #2E5FA0 50%, #12335F 100%)"></div>
+            <div style="position: absolute; left: -2px; top: -34px; font-size: 15px; letter-spacing: 2px; color: #A9C6EE">DETAIL 1 · NOW SHOWING · PLEX</div>
+          </div>
+          <!-- dimension line = progress -->
+          <div style="display: grid; grid-template-columns: 46fr 54fr; align-items: center; font-size: 15px; color: #A9C6EE">
+            <div style="display: flex; align-items: center; gap: 8px"><span style="width: 2px; height: 18px; background: #F2F7FF"></span><span style="flex: 1; height: 3px; background: #F2F7FF"></span><span style="width: 2px; height: 18px; background: #F2F7FF"></span></div>
+            <div style="display: flex; align-items: center; gap: 8px; padding-left: 8px"><span style="flex: 1; height: 1px; border-top: 1px dashed #A9C6EE"></span><span style="width: 2px; height: 18px; background: #A9C6EE"></span></div>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 16px; letter-spacing: 1px"><span>27:46 WATCHED</span><span style="color: #A9C6EE">32:14 REMAINING · ENDS 3:41 PM</span></div>
+        </figure>
+
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <h1 style="margin: 0; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 76px; line-height: 0.95; letter-spacing: 1px">SLOW HORSES</h1>
+          <div style="font-size: 19px; letter-spacing: 1px; color: #CFE0F7">S04 · E03 — HELLO GOODBYE</div>
+          <p style="margin: 0; font-size: 17px; line-height: 1.55; color: #CFE0F7">Lamb's crew chase a lead to a Brussels safe house while River goes off the books.</p>
+          <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE">1080P · 5.1 · 58 MIN</div>
+          <div style="display: flex; flex-direction: column; gap: 12px; margin-top: auto">
+            <button style="height: 64px; border: 0; background: #F2F7FF; color: #17457E; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 3px; outline: 2px dashed #F2F7FF; outline-offset: 6px">▶ RESUME</button>
+            <div style="display: flex; gap: 12px; margin-top: 6px">
+              <button style="flex: 1; height: 54px; border: 2px solid #F2F7FF; background: transparent; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 3px">FROM START</button>
+              <button aria-label="More" style="width: 70px; height: 54px; border: 2px solid #F2F7FF; background: transparent; color: #F2F7FF; font-size: 20px">···</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Up next as a schedule table -->
+      <section aria-label="Continue watching">
+        <div style="font-size: 15px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">SCHEDULE 2 · CONTINUE WATCHING</div>
+        <div style="border: 2px solid #F2F7FF">
+          <div style="display: grid; grid-template-columns: 70px minmax(0, 1fr) 260px 220px; font-size: 14px; letter-spacing: 2px; color: #A9C6EE; border-bottom: 1px solid rgba(242,247,255,0.6)">
+            <div style="padding: 10px 14px">NO.</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">TITLE</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">ITEM</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">PROGRESS</div>
+          </div>
+          <sc-for list="{{upNext}}" as="u" hint-placeholder-count="4">
+            <a href="#" style="{{u.row}}">
+              <div style="padding: 0 14px; font-size: 18px">{{u.no}}</div>
+              <div style="padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); height: 100%; display: flex; align-items: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1px">{{u.title}}</div>
+              <div style="padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); height: 100%; display: flex; align-items: center; font-size: 16px">{{u.meta}}</div>
+              <div style="padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); height: 100%; display: flex; align-items: center"><div style="flex: 1; height: 8px; border: 1px solid #F2F7FF"><div style="{{u.bar}}"></div></div></div>
+            </a>
+          </sc-for>
+        </div>
+      </section>
+    </div>
+
+    <!-- Right: apps legend, quick actions, title block -->
+    <aside style="display: flex; flex-direction: column; gap: 22px; min-width: 0">
+      <section aria-label="Recent apps">
+        <div style="font-size: 15px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">LEGEND · APPS</div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <sc-for list="{{apps}}" as="a" hint-placeholder-count="8">
+            <a href="#" style="height: 52px; border: 1px solid rgba(242,247,255,0.7); display: flex; align-items: center; gap: 12px; padding: 0 14px; text-decoration: none; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 600; font-size: 21px; letter-spacing: 1px">
+              <span style="font-family: 'IBM Plex Mono', monospace; font-size: 14px; color: #A9C6EE; width: 30px">{{a.code}}</span>{{a.name}}
+            </a>
+          </sc-for>
+        </div>
+      </section>
+
+      <div style="display: flex; gap: 10px">
+        <button style="flex: 1; height: 52px; border: 1px solid #F2F7FF; background: transparent; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 2px">SEARCH</button>
+        <button style="flex: 1; height: 52px; border: 1px solid #F2F7FF; background: transparent; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 2px">SCREENSAVER</button>
+        <button style="flex: 1; height: 52px; border: 1px solid #F2F7FF; background: transparent; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 2px">SLEEP</button>
+      </div>
+
+      <!-- Title block: clock, conditions, Leaf, just added -->
+      <a href="#" style="margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 2px solid #F2F7FF; text-decoration: none; color: #F2F7FF">
+        <div style="padding: 12px 16px; border-right: 1px solid rgba(242,247,255,0.5); border-bottom: 1px solid rgba(242,247,255,0.5)">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">TIME</div>
+          <div style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 52px; line-height: 1">3:02 PM</div>
+        </div>
+        <div style="padding: 12px 16px; border-bottom: 1px solid rgba(242,247,255,0.5)">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">DATE · TEMP</div>
+          <div style="font-size: 19px; padding-top: 6px">WED 12.09.26</div>
+          <div style="font-size: 19px">41°F CLOUDY</div>
+        </div>
+        <div style="padding: 12px 16px; border-right: 1px solid rgba(242,247,255,0.5); border-bottom: 1px solid rgba(242,247,255,0.5)">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">CONDITIONS</div>
+          <div style="font-size: 17px; padding-top: 6px; line-height: 1.35">RAIN AFTER 9 PM<br>HI 46 · LO 33</div>
+        </div>
+        <div style="padding: 12px 16px; border-bottom: 1px solid rgba(242,247,255,0.5)">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">LEAF</div>
+          <div style="display: flex; align-items: center; gap: 10px; padding-top: 6px">
+            <div style="width: 120px; height: 22px; border: 2px solid #F2F7FF; padding: 2px; box-sizing: border-box"><div style="width: 68%; height: 100%; background: #F2F7FF"></div></div>
+            <span style="font-size: 17px">68%</span>
+          </div>
+          <div style="font-size: 15px; color: #CFE0F7; padding-top: 4px">CHARGING → 6:30 AM</div>
+        </div>
+        <div style="padding: 12px 16px; border-right: 1px solid rgba(242,247,255,0.5)">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">JUST ADDED</div>
+          <div style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; padding-top: 4px">DUNE: PART TWO</div>
+        </div>
+        <div style="padding: 12px 16px">
+          <div style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">SHEET</div>
+          <div style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; padding-top: 4px">01 OF 06 · HOME</div>
+        </div>
+      </a>
+    </aside>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: transparent; color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const bar = (p) => 'width: ' + p + '%; height: 100%; background: #F2F7FF';
+    const row = 'display: grid; grid-template-columns: 70px minmax(0, 1fr) 260px 220px; align-items: center; height: 58px; text-decoration: none; color: #F2F7FF; border-top: 1px solid rgba(242,247,255,0.35)';
+    return {
+      tabs: [tab('01', 'HOME', true), tab('02', 'APPS'), tab('03', 'INFO'), tab('04', 'LIBRARY'), tab('05', 'COLLECTIONS'), tab('06', 'SETTINGS')],
+      upNext: [
+        { no: '2.1', title: 'THE BEAR', meta: 'S03 · E06 · 18 MIN', bar: bar(40), row },
+        { no: '2.2', title: 'ANDOR', meta: 'S02 · E02 · NEXT', bar: bar(0), row },
+        { no: '2.3', title: 'BLADE RUNNER 2049', meta: 'MOVIE · 1 H 12 M', bar: bar(55), row },
+        { no: '2.4', title: 'SHŌGUN', meta: 'S01 · E08 · 41 MIN', bar: bar(20), row }
+      ],
+      apps: [
+        { code: 'A1', name: 'YOUTUBE TV' }, { code: 'A2', name: 'NETFLIX' }, { code: 'A3', name: 'DISNEY+' },
+        { code: 'A4', name: 'APPLE TV' }, { code: 'A5', name: 'PRIME VIDEO' }, { code: 'A6', name: 'HULU' },
+        { code: 'A7', name: 'YOUTUBE' }, { code: '→', name: 'ALL APPS' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

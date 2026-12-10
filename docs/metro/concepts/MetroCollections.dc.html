@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Collections</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px 0 60px 80px; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+    <span style="font-weight: 600; font-size: 20px; letter-spacing: 3px">TVDASH</span>
+    <span style="font-size: 22px; color: #A0A0A0">3:02 · 41° cloudy</span>
+  </div>
+
+  <nav aria-label="Sections" style="display: flex; gap: 44px; white-space: nowrap; margin-top: 6px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+      <a href="#" style="{{t.style}}">{{t.label}}</a>
+    </sc-for>
+  </nav>
+
+  <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 6px 80px 0 0">
+    <span style="font-size: 22px; color: #8C8C8C">42 collections · a–z · posters from plex · scroll for more</span>
+    <span style="font-size: 22px"><span style="color: {{accent}}">alien</span> · 8 films · 1979 – 2024 · 3 watched · next: Alien³</span>
+  </div>
+
+  <!-- Collection tiles: the collection poster from Plex (its own art, or the mosaic Plex makes) -->
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 26px 16px; padding: 22px 80px 0 0; align-content: start; min-height: 0">
+    <sc-for list="{{cols}}" as="c" hint-placeholder-count="12">
+      <a href="#" style="display: flex; flex-direction: column; gap: 8px; text-decoration: none; color: #FFFFFF; min-width: 0">
+        <span style="{{c.tile}}">
+          <span aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 70%; background: linear-gradient(90deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0) 100%)"></span>
+          <span style="position: absolute; left: 8px; bottom: 12px; max-height: calc(100% - 24px); overflow: hidden; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; font-weight: 300; font-size: 28px; line-height: 1">{{c.name}}</span>
+          <span style="position: absolute; right: 0; bottom: 0; min-width: 52px; height: 52px; box-sizing: border-box; padding: 0 10px; background: {{accent}}; display: flex; align-items: flex-end; justify-content: flex-end; font-weight: 300; font-size: 34px; line-height: 1.1">{{c.n}}</span>
+        </span>
+              </a>
+    </sc-for>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#1BA1E2';
+    const tab = (label, on) => ({ label, style: 'text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: ' + (on ? '#FFFFFF' : '#4A4A4A') });
+    const tones = [['#C9A46B','#4A3A22'],['#D88A3D','#3A1C10'],['#8C9C8A','#2E3A2E'],['#7A8B8F','#1E2628'],['#B98A6E','#3E2A20'],['#A3956F','#3A3224'],['#8C3B2E','#1F1210']];
+    const data = [['Alien', '8'], ['Avatar', '2'], ['Back to the Future', '3'], ['Bourne', '5'], ['The Dark Knight', '3'], ['Despicable Me', '4'], ['Dune', '2'], ['Harry Potter', '8'],
+      ['Indiana Jones', '5'], ['John Wick', '4'], ['Jurassic Park', '7'], ['The Lord of the Rings', '3'], ['The Matrix', '4'], ['Mission: Impossible', '8'], ['Star Wars', '11'], ['Toy Story', '4']];
+    const cols = data.map((d, i) => {
+      const t = tones[i % 7];
+      return {
+        name: d[0], n: d[1],
+        tile: 'position: relative; display: block; aspect-ratio: 2 / 3; background: linear-gradient(165deg, ' + t[0] + ', ' + t[1] + ')' + (i === 0 ? '; outline: 4px solid #FFFFFF; outline-offset: 4px' : '')
+      };
+    });
+    return {
+      accent,
+      tabs: [tab('collections', true), tab('settings'), tab('home'), tab('apps'), tab('info'), tab('library')],
+      cols
+    };
+  }
+}
+</script>
+</body>
+</html>

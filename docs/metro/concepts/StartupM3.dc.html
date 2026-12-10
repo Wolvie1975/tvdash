@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro startup M3 Accent wipe</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes wipe{0%,55%{transform:translateX(0)}100%{transform:translateX(-100%)}}@keyframes word{0%{opacity:0;transform:translateX(60px)}25%,100%{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #000000">
+  <sc-if value="{{show}}" hint-placeholder-val="{{ true }}">
+    <div style="position: absolute; left: 80px; top: 48px; font-family: 'Open Sans', sans-serif; font-weight: 600; font-size: 20px; letter-spacing: 3px; color: #FFFFFF; ">TVDASH</div>
+    <div style="position: absolute; left: 80px; top: 70px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 104px; line-height: 1.15; color: #FFFFFF; white-space: nowrap; ">home</div>
+    <div style="position: absolute; left: 420px; top: 70px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 104px; line-height: 1.15; color: #4A4A4A; white-space: nowrap; ">apps</div>
+    <div style="position: absolute; left: 720px; top: 70px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 104px; line-height: 1.15; color: #4A4A4A; white-space: nowrap; ">info</div>
+    <div style="position: absolute; left: 980px; top: 70px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 104px; line-height: 1.15; color: #4A4A4A; white-space: nowrap; ">library</div>
+    <div style="position: absolute; left: 1390px; top: 70px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 104px; line-height: 1.15; color: #4A4A4A; white-space: nowrap; ">collections</div>
+    <div style="position: absolute; left: 80px; top: 236px; width: 820px; height: 520px; background: linear-gradient(160deg, #6F818B 0%, #36464E 50%, #1C2326 100%); color: #FFFFFF; font-family: 'Open Sans', sans-serif; "><span style="position: absolute; left: 28px; bottom: 34px; font-weight: 300; font-size: 64px">Slow Horses</span><span style="position: absolute; left: 28px; top: 22px; font-size: 18px">what's on</span></div>
+    <div style="position: absolute; left: 80px; top: 768px; width: 404px; height: 230px; background: #1BA1E2; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "><span style="position: absolute; left: 18px; top: 16px; font-size: 22px">Cloudy, rain after 9 pm</span><span style="position: absolute; right: 18px; bottom: 14px; font-weight: 300; font-size: 34px">leaf 68%</span></div>
+    <div style="position: absolute; left: 496px; top: 768px; width: 404px; height: 230px; background: linear-gradient(120deg, #C9874A, #5A2E14); color: #FFFFFF; font-family: 'Open Sans', sans-serif; "><span style="position: absolute; left: 18px; bottom: 16px; font-weight: 300; font-size: 34px">Dune: Part Two</span></div>
+    <div style="position: absolute; left: 956px; top: 300px; width: 112px; height: 112px; background: linear-gradient(160deg, #C9A46B, #4A3A22); color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1090px; top: 326px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 38px; color: #FFFFFF; white-space: nowrap; ">The Bear</div>
+    <div style="position: absolute; left: 956px; top: 434px; width: 112px; height: 112px; background: linear-gradient(160deg, #7A8B8F, #1E2628); color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1090px; top: 460px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 38px; color: #FFFFFF; white-space: nowrap; ">Andor</div>
+    <div style="position: absolute; left: 956px; top: 568px; width: 112px; height: 112px; background: linear-gradient(160deg, #D88A3D, #3A1C10); color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1090px; top: 594px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 38px; color: #FFFFFF; white-space: nowrap; ">Blade Runner 2049</div>
+    <div style="position: absolute; left: 956px; top: 702px; width: 112px; height: 112px; background: linear-gradient(160deg, #8C3B2E, #1F1210); color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1090px; top: 728px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 38px; color: #FFFFFF; white-space: nowrap; ">Shōgun</div>
+    <div style="position: absolute; left: 956px; top: 236px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 40px; color: #1BA1E2; ">up next</div>
+    <div style="position: absolute; left: 1512px; top: 300px; width: 104px; height: 104px; background: #E53935; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1624px; top: 300px; width: 104px; height: 104px; background: #B20710; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1736px; top: 300px; width: 104px; height: 104px; background: #113CCF; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1512px; top: 412px; width: 104px; height: 104px; background: #333333; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1624px; top: 412px; width: 104px; height: 104px; background: #1A98FF; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1736px; top: 412px; width: 104px; height: 104px; background: #1CB86C; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1512px; top: 524px; width: 104px; height: 104px; background: #C4302B; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1624px; top: 524px; width: 104px; height: 104px; background: #F47521; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1736px; top: 524px; width: 104px; height: 104px; background: #333333; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "></div>
+    <div style="position: absolute; left: 1512px; top: 652px; width: 328px; height: 150px; background: #A20025; color: #FFFFFF; font-family: 'Open Sans', sans-serif; "><span style="position: absolute; left: 16px; top: 10px; font-weight: 300; font-size: 64px">3</span><span style="position: absolute; left: 70px; top: 24px; font-size: 20px; line-height: 1.2">games<br>live now</span></div>
+    <div style="position: absolute; inset: 0; background: #1BA1E2; animation: wipe 2.2s cubic-bezier(.7,0,.3,1) 0.1s both">
+      <div style="position: absolute; left: 160px; top: 380px; font-family: 'Open Sans', sans-serif; font-weight: 300; font-size: 240px; line-height: 1; color: #FFFFFF; animation: word 2.2s ease-out 0.1s both">tvdash</div>
+    </div>
+  </sc-if>
+  <div style="position: absolute; left: 24px; bottom: 18px; font-family: monospace; font-size: 16px; letter-spacing: 2px; color: #FFFFFF; opacity: 0.75">M3 · ACCENT WIPE · ≈2.3 S</div>
+  <button onClick="{{replay}}" style="position: absolute; right: 24px; bottom: 14px; height: 44px; padding: 0 20px; cursor: pointer; font-size: 18px; background: transparent; color: #FFFFFF; border: 3px solid #FFFFFF">↻ Replay</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  componentDidMount() { this.timer = setInterval(() => this.restart(), 7000); }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.again); }
+  restart() { this.setState({ show: false }); clearTimeout(this.again); this.again = setTimeout(() => this.setState({ show: true }), 60); }
+  renderVals() {
+    return { show: !(this.state && this.state.show === false), replay: () => this.restart() };
+  }
+}
+</script>
+</body>
+</html>

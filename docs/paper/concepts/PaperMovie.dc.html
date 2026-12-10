@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Movie page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#141414}a:hover{color:#D7262B}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px; background: #EEE9DF; color: #141414; font-family: 'Oswald', sans-serif; display: flex; gap: 24px; overflow: hidden">
+
+  <!-- Tall vertical weekday -->
+  <div aria-hidden="true" style="width: 120px; flex: none; display: flex; align-items: flex-end; justify-content: center; border-right: 3px solid #141414; padding-right: 20px">
+    <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 104px; line-height: 0.9; letter-spacing: 4px">WEDNESDAY</span>
+  </div>
+
+  <!-- Ruled tile grid (ink shows through the gaps as rules) -->
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 236px 330px minmax(0, 1fr); gap: 3px; background: #141414; border: 3px solid #141414; min-width: 0">
+
+    <!-- Clock + date/weather (from B) -->
+    <div style="grid-column: 1 / span 3; background: #EEE9DF; padding: 18px 26px 16px; display: flex; align-items: flex-end; gap: 30px">
+      <span style="font-weight: 700; font-size: 250px; line-height: 0.78; letter-spacing: -4px">3:02</span>
+      <div style="display: flex; flex-direction: column; line-height: 1; padding-bottom: 6px">
+        <span style="font-weight: 700; font-size: 72px; color: #D7262B">DEC 09</span>
+        <span style="font-family: 'Roboto Mono', monospace; font-size: 18px; padding-top: 10px">PM · 41°F CLOUDY</span>
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <nav aria-label="Sections" style="grid-column: 4 / span 3; background: #EEE9DF; padding: 18px 30px 22px; display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: start; align-content: end; column-gap: 56px; row-gap: 4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="{{t.dot}}"></span>{{t.label}}</a>
+      </sc-for>
+    </nav>
+
+    <!-- Backdrop: halftone print across the page, headline over its bottom edge -->
+    <section aria-label="Dune: Part Two backdrop" style="grid-column: 1 / span 6; position: relative; overflow: hidden; background: radial-gradient(circle, rgba(20,20,20,0.55) 1.3px, transparent 1.8px) 0 0 / 6px 6px, linear-gradient(100deg, #D9D4CA 0%, #A9A49A 35%, #6E6A63 70%, #2E2C29 100%)">
+      <a href="#" style="position: absolute; left: 24px; top: 20px; background: #EEE9DF; padding: 6px 14px; text-decoration: none; color: #141414; font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px">‹ LIBRARY · MOVIES</a>
+      <span style="position: absolute; right: 24px; top: 20px; background: #D7262B; color: #FFFFFF; padding: 6px 14px; font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px">NEW · 4K HDR10 · ATMOS</span>
+      <h1 style="position: absolute; left: 0; bottom: 0; margin: 0; background: #EEE9DF; padding: 16px 30px 0 26px; font-weight: 700; font-size: 150px; line-height: 0.82; letter-spacing: -2px">DUNE: PART TWO</h1>
+    </section>
+
+    <!-- Details + actions -->
+    <section style="grid-column: 1 / span 3; position: relative; background: #EEE9DF; padding: 18px 26px 24px; display: flex; flex-direction: column; gap: 12px">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 2px">2024 · 2 H 46 M · PG-13 · SCI-FI · ADVENTURE</div>
+      <p style="margin: 0; font-weight: 300; font-size: 26px; line-height: 1.3">Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.</p>
+      <div>
+        <div style="height: 16px; border: 3px solid #141414"><div style="width: 48%; height: 100%; background: #141414"></div></div>
+        <div style="display: flex; justify-content: space-between; font-family: 'Roboto Mono', monospace; font-size: 14px; padding-top: 6px"><span>1 H 20 M WATCHED</span><span>1 H 26 M LEFT · ENDS 4:28 PM</span></div>
+      </div>
+      <div style="display: flex; gap: 10px; margin-top: auto">
+        <span style="height: 60px; padding: 0 34px; display: flex; align-items: center; background: #D7262B; color: #FFFFFF; font-weight: 500; font-size: 24px; letter-spacing: 2px">RESUME</span>
+        <span style="height: 60px; padding: 0 22px; display: flex; align-items: center; border: 3px solid #141414; box-sizing: border-box; font-weight: 500; font-size: 20px; letter-spacing: 2px">FROM START</span>
+        <span style="height: 60px; padding: 0 22px; display: flex; align-items: center; border: 3px solid #141414; box-sizing: border-box; font-weight: 500; font-size: 20px; letter-spacing: 2px">TRAILER</span>
+        <span aria-label="More: mark watched or unwatched" style="height: 60px; width: 60px; display: flex; align-items: center; justify-content: center; border: 3px solid #141414; box-sizing: border-box; font-size: 20px">···</span>
+      </div>
+      <a href="#" style="font-family: 'Roboto Mono', monospace; font-size: 15px; text-decoration: none; color: #141414; border-top: 2px solid #141414; padding-top: 10px">FILED IN · DUNE COLLECTION · 2 FILMS ↗</a>
+      <span aria-hidden="true" style="position: absolute; right: 0; top: 0; width: 0; height: 0; border-top: 40px solid #D7262B; border-left: 40px solid transparent"></span>
+    </section>
+
+    <!-- Cast & crew -->
+    <section aria-label="Cast and crew" style="grid-column: 4 / span 3; background: #EEE9DF; padding: 18px 26px 22px; display: flex; flex-direction: column; gap: 10px; min-height: 0">
+      <div style="display: flex; gap: 34px">
+        <sc-for list="{{views}}" as="v" hint-placeholder-count="2">
+          <a href="#" style="{{v.style}}"><span style="{{v.dot}}"></span>{{v.label}}</a>
+        </sc-for>
+      </div>
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 14px; border-top: 3px solid #141414; padding-top: 8px">DIRECTED · D. VILLENEUVE   MUSIC · HANS ZIMMER   STUDIO · LEGENDARY</div>
+      <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); grid-auto-flow: column; column-gap: 30px">
+        <sc-for list="{{cast}}" as="c" hint-placeholder-count="8">
+          <a href="#" style="display: flex; align-items: center; gap: 14px; border-top: 2px solid #141414; text-decoration: none; color: #141414; min-width: 0">
+            <span style="width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid #141414; box-sizing: border-box; background: radial-gradient(circle, rgba(20,20,20,0.5) 1px, transparent 1.5px) 0 0 / 4px 4px, #C9C4BA"></span>
+            <span style="display: flex; flex-direction: column; min-width: 0"><span style="font-weight: 500; font-size: 22px; line-height: 1.05; white-space: nowrap">{{c.name}}</span><span style="font-family: 'Roboto Mono', monospace; font-size: 13px">AS {{c.role}}</span></span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 14px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 40px; line-height: 1.25; letter-spacing: 1px; color: ' + (on ? '#D7262B' : '#141414') });
+    const mark = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 12px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 26px; line-height: 1.3; color: ' + (on ? '#D7262B' : '#141414') });
+    const cast = [['TIMOTHÉE CHALAMET', 'PAUL'], ['ZENDAYA', 'CHANI'], ['REBECCA FERGUSON', 'JESSICA'], ['JAVIER BARDEM', 'STILGAR'], ['JOSH BROLIN', 'GURNEY'], ['AUSTIN BUTLER', 'FEYD-RAUTHA'], ['FLORENCE PUGH', 'IRULAN'], ['DAVE BAUTISTA', 'RABBAN']].map((d) => ({ name: d[0], role: d[1] }));
+    return {
+      tabs: [tab('HOME'), tab('APPS'), tab('INFO'), tab('LIBRARY', true), tab('COLLECTIONS'), tab('SETTINGS')],
+      views: [mark('CAST & CREW', true), mark('TRAILER & EXTRAS · 6')],
+      cast
+    };
+  }
+}
+</script>
+</body>
+</html>

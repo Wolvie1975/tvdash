@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Show page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; overflow: hidden">
+
+  <!-- Backdrop, darkened -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(ellipse 700px 460px at 1450px 360px, #9FB6C4 0%, rgba(159,182,196,0) 70%), linear-gradient(170deg, #7C93A3 0%, #3F5664 45%, #17222A 80%, #070A0C 100%)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.8) 50%, rgba(0,0,0,0.45) 100%)"></div>
+
+  <div style="position: relative; height: 100%; box-sizing: border-box; padding: 48px 0 60px 80px; display: flex; flex-direction: column">
+    <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+      <a href="#" style="text-decoration: none; color: #FFFFFF; font-weight: 600; font-size: 20px; letter-spacing: 3px">‹ TVDASH · LIBRARY · SEVERANCE</a>
+      <span style="font-size: 22px; color: #C8C8C8">3:02 · 41° cloudy</span>
+    </div>
+
+    <!-- Item pivot: one header per season, overview and extras -->
+    <nav aria-label="Show page" style="display: flex; gap: 44px; white-space: nowrap; margin-top: 6px">
+      <a href="#" style="text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: #FFFFFF">season 2</a>
+      <a href="#" style="text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: #5A5A5A">season 1</a>
+      <a href="#" style="text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: #5A5A5A">overview</a>
+      <a href="#" style="text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: #5A5A5A">extras</a>
+    </nav>
+
+    <main style="flex: 1; display: grid; grid-template-columns: 640px minmax(0, 1fr); column-gap: 80px; padding: 20px 80px 0 0; min-height: 0">
+
+      <!-- Season poster + up next -->
+      <section style="display: flex; gap: 28px; align-items: flex-start">
+        <span style="width: 220px; height: 330px; flex: none; background: linear-gradient(165deg, #A9BCC8, #2E3F49)"></span>
+        <span style="display: flex; flex-direction: column; gap: 10px; min-width: 0">
+          <span style="font-weight: 300; font-size: 58px; line-height: 1">Severance</span>
+          <span style="font-size: 19px; color: #C8C8C8">2025 · 10 episodes · 3 watched · TV-MA</span>
+          <span style="font-size: 18px; color: {{accent}}; padding-top: 14px">up next · 22 min left</span>
+          <span style="font-weight: 300; font-size: 32px; line-height: 1.15">4 · Woe's Hollow</span>
+          <span style="height: 6px; background: rgba(255,255,255,0.25)"><span style="display: block; width: 58%; height: 100%; background: {{accent}}"></span></span>
+          <span style="display: flex; gap: 12px; padding-top: 10px">
+            <a href="#" style="height: 64px; padding: 0 40px; display: flex; align-items: center; background: #FFFFFF; color: #000000; text-decoration: none; font-size: 24px; font-weight: 600; outline: 4px solid #FFFFFF; outline-offset: 4px">resume</a>
+            <a href="#" aria-label="More" style="height: 64px; width: 72px; display: flex; align-items: center; justify-content: center; border: 3px solid #FFFFFF; box-sizing: border-box; color: #FFFFFF; text-decoration: none; font-size: 24px">···</a>
+          </span>
+        </span>
+      </section>
+
+      <!-- Episode list -->
+      <section aria-label="Season 2 episodes" style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+        <sc-for list="{{eps}}" as="e" hint-placeholder-count="10">
+          <a href="#" style="{{e.row}}">
+            <span style="width: 46px; font-weight: 300; font-size: 34px; line-height: 1">{{e.n}}</span>
+            <span style="flex: 1; font-weight: 300; font-size: 30px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{e.title}}</span>
+            <span style="{{e.st}}">{{e.status}}</span>
+          </a>
+        </sc-for>
+      </section>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#1BA1E2';
+    const titles = ['Hello, Ms. Cobel', 'Goodbye, Mrs. Selvig', 'Who Is Alive?', "Woe's Hollow", "Trojan's Horse", 'Attila', 'Chikhai Bardo', 'Sweet Vitriol', 'The After Hours', 'Cold Harbor'];
+    const runs = ['54 m', '49 m', '51 m', '52 m', '47 m', '50 m', '46 m', '43 m', '48 m', '76 m'];
+    const eps = titles.map((t, i) => {
+      const on = i === 3, done = i < 3;
+      return {
+        n: String(i + 1), title: t,
+        status: done ? '✓ watched' : on ? '22 m left' : runs[i],
+        st: 'font-size: 19px; color: ' + (on ? accent : '#8C8C8C'),
+        row: 'display: flex; align-items: center; gap: 20px; height: 52px; padding: 0 14px; text-decoration: none; color: ' + (done ? '#7A7A7A' : '#FFFFFF') + (on ? '; outline: 3px solid #FFFFFF; outline-offset: 2px; background: rgba(255,255,255,0.06)' : '')
+      };
+    });
+    return { accent, eps };
+  }
+}
+</script>
+</body>
+</html>

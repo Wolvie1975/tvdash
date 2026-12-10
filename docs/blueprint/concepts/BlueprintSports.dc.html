@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Sports</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 26px">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; letter-spacing: 2px">TVDASH</span>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #A9C6EE">DRAWING SET · REV 1.12</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: grid; grid-template-columns: 280px minmax(0, 1fr); column-gap: 44px; min-height: 0">
+
+    <!-- View + league key -->
+    <aside style="display: flex; flex-direction: column; gap: 22px">
+      <div>
+        <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">VIEW</div>
+        <div style="display: flex; flex-direction: column; border: 2px solid #F2F7FF">
+          <a href="#" style="height: 54px; display: flex; align-items: center; padding: 0 16px; background: #F2F7FF; color: #17457E; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 2px">SCOREBOARD</a>
+          <a href="#" style="height: 54px; display: flex; align-items: center; padding: 0 16px; border-top: 1px solid rgba(242,247,255,0.5); color: #F2F7FF; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px; letter-spacing: 2px">COMPETITIONS</a>
+        </div>
+      </div>
+      <div>
+        <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">LEAGUE KEY</div>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          <sc-for list="{{leagues}}" as="l" hint-placeholder-count="6">
+            <a href="#" style="{{l.style}}"><span style="font-size: 14px; color: #A9C6EE; width: 40px">{{l.code}}</span>{{l.name}}<span style="margin-left: auto; font-size: 14px">{{l.n}}</span></a>
+          </sc-for>
+        </div>
+      </div>
+      <div style="margin-top: auto; font-size: 13px; letter-spacing: 2px; color: #A9C6EE; line-height: 1.6">TIMES IN CT<br>FROM MYNEWSFEED DB</div>
+    </aside>
+
+    <!-- Schedules: live, upcoming, final -->
+    <section aria-label="Scoreboard" style="display: flex; flex-direction: column; gap: 18px; min-width: 0">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+        <div>
+          <div style="display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 8px"><span>{{g.title}}</span><span>{{g.note}}</span></div>
+          <div style="border: 2px solid #F2F7FF">
+            <sc-for list="{{g.games}}" as="r" hint-placeholder-count="3">
+              <a href="#" style="{{r.row}}">
+                <div style="padding: 0 14px; font-size: 15px">{{r.ref}}</div>
+                <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 15px; letter-spacing: 1px">{{r.lg}}</div>
+                <div style="height: 100%; display: flex; align-items: center; justify-content: flex-end; padding: 0 16px; border-left: 1px solid rgba(242,247,255,0.35); font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1px">{{r.away}}</div>
+                <div style="height: 100%; display: flex; align-items: center; justify-content: center; border-left: 1px solid rgba(242,247,255,0.35); font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 30px">{{r.score}}</div>
+                <div style="height: 100%; display: flex; align-items: center; padding: 0 16px; border-left: 1px solid rgba(242,247,255,0.35); font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1px">{{r.home}}</div>
+                <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 15px">{{r.status}}</div>
+              </a>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+    </section>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: transparent; color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const lg = (code, name, n, on) => ({ code, name, n, style: 'height: 46px; display: flex; align-items: center; padding: 0 14px; text-decoration: none; font-family: Archivo Narrow, sans-serif; font-weight: 600; font-size: 21px; letter-spacing: 1px; ' + (on ? 'border: 2px solid #F2F7FF; background: #F2F7FF; color: #17457E' : 'border: 1px solid rgba(242,247,255,0.45); color: #F2F7FF') });
+    const game = (ref, l, away, score, home, status, focus, dim) => ({ ref, lg: l, away, score, home, status,
+      row: 'display: grid; grid-template-columns: 80px 110px minmax(0, 1fr) 150px minmax(0, 1fr) 200px; align-items: center; height: 54px; text-decoration: none; color: ' + (focus ? '#17457E; background: #F2F7FF' : dim ? '#A9C6EE' : '#F2F7FF') + (ref.endsWith('1') ? '' : '; border-top: 1px solid rgba(242,247,255,0.35)') });
+    const groups = [
+      { title: 'SCHEDULE L · LIVE · 3', note: 'UPDATED 3:02 PM', games: [
+        game('L-1', 'UCL', 'REAL MADRID', '1 – 1', 'MAN CITY', "● 67'", true), game('L-2', 'UCL', 'BAYERN', '2 – 0', 'PSG', "● 71'"), game('L-3', 'NCAAB', 'DUKE', '54 – 49', 'ARIZONA', '● 2H 11:20') ] },
+      { title: 'SCHEDULE U · UPCOMING · 3', note: 'TONIGHT', games: [
+        game('U-1', 'NBA', 'CELTICS', '@', 'BUCKS', '7:00 PM'), game('U-2', 'NHL', 'BLACKHAWKS', '@', 'WILD', '7:00 PM'), game('U-3', 'NBA', 'WARRIORS', '@', 'SUNS', '9:00 PM') ] },
+      { title: 'SCHEDULE F · FINAL · 2', note: 'TODAY', games: [
+        game('F-1', 'UCL', 'JUVENTUS', '1 – 2', 'BARCELONA', 'FT', false, true), game('F-2', 'NCAAB', 'KANSAS', '78 – 70', 'MISSOURI', 'FINAL', false, true) ] }
+    ];
+    return {
+      tabs: [tab('01', 'HOME'), tab('02', 'APPS'), tab('03', 'INFO'), tab('04', 'LIBRARY'), tab('05', 'COLLECTIONS'), tab('06', 'SPORTS', true), tab('07', 'SETTINGS')],
+      leagues: [lg('ALL', 'ALL LEAGUES', '8', true), lg('L1', 'UCL', '3'), lg('L2', 'NBA', '2'), lg('L3', 'NHL', '1'), lg('L4', 'NCAAB', '2'), lg('L5', 'NFL', '0')],
+      groups
+    };
+  }
+}
+</script>
+</body>
+</html>

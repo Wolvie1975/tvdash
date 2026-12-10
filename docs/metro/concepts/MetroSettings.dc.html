@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px 0 60px 80px; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+    <span style="font-weight: 600; font-size: 20px; letter-spacing: 3px">TVDASH</span>
+    <span style="font-size: 22px; color: #A0A0A0">3:02 · 41° cloudy</span>
+  </div>
+
+  <nav aria-label="Sections" style="display: flex; gap: 44px; white-space: nowrap; margin-top: 6px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+      <a href="#" style="{{t.style}}">{{t.label}}</a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 1; display: grid; grid-template-columns: 560px minmax(0, 1fr); column-gap: 90px; padding: 24px 80px 0 0; min-height: 0">
+
+    <!-- Sections, as a system-settings list -->
+    <section aria-label="Settings sections" style="display: flex; flex-direction: column; gap: 14px">
+      <sc-for list="{{sections}}" as="x" hint-placeholder-count="7">
+        <a href="#" style="{{x.row}}">
+          <span style="font-weight: 300; font-size: 40px; line-height: 1.05">{{x.name}}</span>
+          <span style="font-size: 17px; color: #8C8C8C">{{x.sub}}</span>
+        </a>
+      </sc-for>
+      <a href="#" style="margin-top: auto; text-decoration: none; color: #FFFFFF; display: flex; flex-direction: column; border-top: 1px solid #333333; padding-top: 12px">
+        <span style="font-weight: 300; font-size: 40px; line-height: 1.05">quit tvdash</span>
+        <span style="font-size: 17px; color: #8C8C8C">stops playback · closes Brave · asks first</span>
+      </a>
+    </section>
+
+    <!-- Display options -->
+    <section aria-label="Display settings" style="display: flex; flex-direction: column; gap: 18px; min-width: 0">
+      <div style="font-weight: 300; font-size: 40px; line-height: 1; color: {{accent}}">display</div>
+      <sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+        <a href="#" style="{{r.row}}">
+          <span style="display: flex; flex-direction: column; min-width: 0">
+            <span style="font-weight: 300; font-size: 34px; line-height: 1.1">{{r.name}}</span>
+            <span style="font-size: 18px; color: {{accent}}">{{r.value}}</span>
+          </span>
+          <span style="{{r.ctl}}"><span style="{{r.knob}}"></span></span>
+        </a>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#1BA1E2';
+    const tab = (label, on) => ({ label, style: 'text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: ' + (on ? '#FFFFFF' : '#4A4A4A') });
+    const secs = [["Display", "7 options"], ["Accounts", "Plex · Leaf · Weather · MyNewsFeed"], ["Streaming sites", "10 apps"], ["Sports & Ticker", "Sports tab off · Ticker on"], ["Server", "2 libraries · idle"], ["Diagnostics", "Logs · run setup again"], ["What\'s new", "v1.11.5"]];
+    const sections = secs.map((x, i) => ({ name: x[0].toLowerCase(), sub: x[1], row: 'display: flex; flex-direction: column; text-decoration: none; color: ' + (i === 0 ? '#FFFFFF; border-left: 6px solid ' + accent + '; padding-left: 16px' : '#C8C8C8; padding-left: 22px') }));
+    const opts = [["Dashboard UI", "{ui}", "picker", "Opens “Choose a dashboard”"], ["Theme", "Dark", "value", "Light · Dark · Follow time of day"], ["Time format", "12-hour", "value", "12-hour · 24-hour"], ["Screensaver clock face", "Car dash", "picker", "Instrument · Car dash · …"], ["Sleep warning", "On", "toggle", "Warns 5 min before the sleep timer ends"], ["Startup animation", "On", "toggle", "Plays when tvdash opens"], ["Display layout", "Auto · TV only", "value", "Auto · TV only · Two-screen"]];
+    const rows = opts.map((o, i) => {
+      const toggle = o[2] === 'toggle';
+      return { name: o[0].toLowerCase(), value: o[1].replace('{ui}', 'Metro').toLowerCase() + (o[2] === 'picker' ? ' ›' : ''),
+        ctl: toggle ? 'width: 84px; height: 34px; flex: none; box-sizing: border-box; border: 3px solid #FFFFFF; padding: 3px; display: flex; justify-content: flex-end; background: transparent' : 'display: none',
+        knob: toggle ? 'display: block; width: 50%; height: 100%; background: ' + accent : 'display: none',
+        row: 'display: flex; align-items: center; justify-content: space-between; gap: 24px; text-decoration: none; color: #FFFFFF' + (i === 0 ? '; outline: 4px solid #FFFFFF; outline-offset: 8px' : '') };
+    });
+    return {
+      accent,
+      tabs: [tab('settings', true), tab('home'), tab('apps'), tab('info'), tab('library'), tab('collections')],
+      sections, rows
+    };
+  }
+}
+</script>
+</body>
+</html>

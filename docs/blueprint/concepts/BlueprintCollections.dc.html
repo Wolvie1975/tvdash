@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Collections</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 26px">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; letter-spacing: 2px">TVDASH</span>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #A9C6EE">DRAWING SET · REV 1.12</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 520px; column-gap: 48px; min-height: 0">
+
+    <!-- Schedule K: collections, A-Z -->
+    <section aria-label="Collections A to Z" style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">SCHEDULE K · COLLECTIONS</span>
+        <span style="font-size: 15px; letter-spacing: 2px; color: #A9C6EE">42 COLLECTIONS · A→Z · K-01–K-12 ↑↓</span>
+      </div>
+      <div style="border: 2px solid #F2F7FF">
+        <div style="display: grid; grid-template-columns: 90px 70px minmax(0, 1fr) 100px 170px 150px; font-size: 13px; letter-spacing: 2px; color: #A9C6EE; border-bottom: 1px solid rgba(242,247,255,0.6)">
+          <div style="padding: 10px 14px">REF</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)"></div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">COLLECTION</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">FILMS</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">YEARS</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">WATCHED</div>
+        </div>
+        <sc-for list="{{cols}}" as="c" hint-placeholder-count="12">
+          <a href="#" style="{{c.row}}">
+            <div style="padding: 0 14px; font-size: 15px">{{c.ref}}</div>
+            <div style="height: 100%; display: flex; align-items: center; justify-content: center; border-left: 1px solid rgba(242,247,255,0.35)"><span style="{{c.thumb}}"></span></div>
+            <div style="height: 100%; display: flex; align-items: center; padding: 0 16px; border-left: 1px solid rgba(242,247,255,0.35); font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 1px">{{c.name}}</div>
+            <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 15px">{{c.n}}</div>
+            <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 15px">{{c.years}}</div>
+            <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 15px">{{c.w}}</div>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Detail: focused collection as a stacked set -->
+    <section aria-label="Focused collection" style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+      <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE">DETAIL K-01 · FOCUSED SET</div>
+      <div style="position: relative; height: 330px">
+        <div style="position: absolute; left: 120px; top: 0; width: 190px; height: 285px; border: 2px solid rgba(242,247,255,0.6); padding: 6px; box-sizing: border-box"><div style="height: 100%; background: linear-gradient(165deg, #6890C9, #132F57)"></div></div>
+        <div style="position: absolute; left: 60px; top: 22px; width: 190px; height: 285px; border: 2px solid rgba(242,247,255,0.8); padding: 6px; box-sizing: border-box; background: #17457E"><div style="height: 100%; background: linear-gradient(165deg, #9DB8DA, #284B78)"></div></div>
+        <div style="position: absolute; left: 0; top: 44px; width: 190px; height: 285px; border: 2px solid #F2F7FF; padding: 6px; box-sizing: border-box; background: #17457E; outline: 2px dashed #F2F7FF; outline-offset: 6px"><div role="img" aria-label="Alien collection poster from Plex, blue duotone" style="position: relative; height: 100%; background: linear-gradient(165deg, #A9C9F0, #3E6EAF 55%, #17457E)"><span style="position: absolute; left: 0; bottom: 0; background: #F2F7FF; color: #17457E; padding: 2px 8px; font-size: 12px; letter-spacing: 2px">PLEX POSTER</span></div></div>
+        <div style="position: absolute; left: 340px; top: 44px; bottom: 0; display: flex; flex-direction: column; align-items: center">
+          <span style="width: 18px; height: 2px; background: #F2F7FF"></span><span style="flex: 1; width: 2px; background: #F2F7FF"></span>
+          <span style="writing-mode: vertical-rl; font-size: 14px; letter-spacing: 2px; padding: 8px 0">8 FILMS</span>
+          <span style="flex: 1; width: 2px; background: #F2F7FF"></span><span style="width: 18px; height: 2px; background: #F2F7FF"></span>
+        </div>
+      </div>
+      <div style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">FRONT · COLLECTION POSTER (PLEX) · BEHIND · FIRST 2 FILMS</div>
+      <h1 style="margin: 0; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 58px; line-height: 1; letter-spacing: 1px">ALIEN</h1>
+      <div style="border: 2px solid #F2F7FF; display: grid; grid-template-columns: 150px minmax(0, 1fr); font-size: 16px">
+        <div style="padding: 9px 14px; color: #A9C6EE; font-size: 13px; letter-spacing: 2px; border-bottom: 1px solid rgba(242,247,255,0.35)">SPAN</div><div style="padding: 9px 14px; border-left: 1px solid rgba(242,247,255,0.35); border-bottom: 1px solid rgba(242,247,255,0.35)">1979 – 2024</div>
+        <div style="padding: 9px 14px; color: #A9C6EE; font-size: 13px; letter-spacing: 2px; border-bottom: 1px solid rgba(242,247,255,0.35)">WATCHED</div><div style="padding: 9px 14px; border-left: 1px solid rgba(242,247,255,0.35); border-bottom: 1px solid rgba(242,247,255,0.35)">3 OF 8</div>
+        <div style="padding: 9px 14px; color: #A9C6EE; font-size: 13px; letter-spacing: 2px">NEXT</div><div style="padding: 9px 14px; border-left: 1px solid rgba(242,247,255,0.35)">ALIEN³ (1992)</div>
+      </div>
+      <a href="#" style="margin-top: auto; height: 62px; display: flex; align-items: center; justify-content: center; background: #F2F7FF; color: #17457E; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 3px">OPEN COLLECTION ›</a>
+    </section>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: transparent; color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const tones = [['#7BA6DD','#1E4479'],['#9DB8DA','#284B78'],['#5F8CC8','#10305A'],['#86A9D6','#1A3D6C'],['#6E98CF','#163A68'],['#93B2DB','#22487A']];
+    const data = [['Alien', '8', '1979 – 2024', '3 OF 8'], ['Back to the Future', '3', '1985 – 1990', '✓ ALL'], ['The Dark Knight', '3', '2005 – 2012', '✓ ALL'], ['Dune', '2', '2021 – 2024', '1 OF 2'],
+      ['Harry Potter', '8', '2001 – 2011', '✓ ALL'], ['Indiana Jones', '5', '1981 – 2023', '4 OF 5'], ['John Wick', '4', '2014 – 2023', '2 OF 4'], ['The Lord of the Rings', '3', '2001 – 2003', '✓ ALL'],
+      ['The Matrix', '4', '1999 – 2021', '3 OF 4'], ['Mission: Impossible', '8', '1996 – 2025', '6 OF 8'], ['Star Wars', '11', '1977 – 2019', '9 OF 11'], ['Toy Story', '4', '1995 – 2019', '✓ ALL']];
+    const cols = data.map((d, i) => {
+      const focus = i === 0, t = tones[i % 6];
+      return {
+        ref: 'K-' + String(i + 1).padStart(2, '0'), name: d[0].toUpperCase(), n: d[1], years: d[2], w: d[3],
+        thumb: 'width: 30px; height: 44px; border: 1px solid #F2F7FF; background: linear-gradient(165deg, ' + t[0] + ', ' + t[1] + ')',
+        row: 'display: grid; grid-template-columns: 90px 70px minmax(0, 1fr) 100px 170px 150px; align-items: center; height: 52px; text-decoration: none; border-top: 1px solid rgba(242,247,255,0.35); color: ' + (focus ? '#17457E; background: #F2F7FF' : '#F2F7FF')
+      };
+    });
+    return {
+      tabs: [tab('01', 'HOME'), tab('02', 'APPS'), tab('03', 'INFO'), tab('04', 'LIBRARY'), tab('05', 'COLLECTIONS', true), tab('06', 'SETTINGS')],
+      cols
+    };
+  }
+}
+</script>
+</body>
+</html>

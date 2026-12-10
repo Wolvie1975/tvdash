@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Sports</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#141414}a:hover{color:#D7262B}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px; background: #EEE9DF; color: #141414; font-family: 'Oswald', sans-serif; display: flex; gap: 24px; overflow: hidden">
+
+  <!-- Tall vertical weekday -->
+  <div aria-hidden="true" style="width: 120px; flex: none; display: flex; align-items: flex-end; justify-content: center; border-right: 3px solid #141414; padding-right: 20px">
+    <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 104px; line-height: 0.9; letter-spacing: 4px">WEDNESDAY</span>
+  </div>
+
+  <!-- Ruled tile grid (ink shows through the gaps as rules) -->
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 236px minmax(0, 1fr); gap: 3px; background: #141414; border: 3px solid #141414; min-width: 0">
+
+    <!-- Clock + date/weather (from B) -->
+    <div style="grid-column: 1 / span 3; background: #EEE9DF; padding: 18px 26px 16px; display: flex; align-items: flex-end; gap: 30px">
+      <span style="font-weight: 700; font-size: 250px; line-height: 0.78; letter-spacing: -4px">3:02</span>
+      <div style="display: flex; flex-direction: column; line-height: 1; padding-bottom: 6px">
+        <span style="font-weight: 700; font-size: 72px; color: #D7262B">DEC 09</span>
+        <span style="font-family: 'Roboto Mono', monospace; font-size: 18px; padding-top: 10px">PM · 41°F CLOUDY</span>
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <nav aria-label="Sections" style="grid-column: 4 / span 3; background: #EEE9DF; padding: 18px 30px 22px; display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: start; align-content: end; column-gap: 56px; row-gap: 4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="{{t.dot}}"></span>{{t.label}}</a>
+      </sc-for>
+    </nav>
+
+    <!-- View + league filter -->
+    <section aria-label="Sports filters" style="background: #EEE9DF; padding: 18px 24px; display: flex; flex-direction: column; gap: 6px">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px; padding-bottom: 6px">VIEW</div>
+      <sc-for list="{{views}}" as="v" hint-placeholder-count="2">
+        <a href="#" style="{{v.style}}"><span style="{{v.dot}}"></span>{{v.label}}</a>
+      </sc-for>
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 15px; letter-spacing: 3px; padding: 24px 0 6px">LEAGUE</div>
+      <sc-for list="{{leagues}}" as="v" hint-placeholder-count="6">
+        <a href="#" style="{{v.style}}"><span style="{{v.dot}}"></span>{{v.label}}</a>
+      </sc-for>
+      <div style="margin-top: auto; font-family: 'Roboto Mono', monospace; font-size: 13px; letter-spacing: 2px; border-top: 2px solid #141414; padding-top: 10px">TIMES IN CT</div>
+    </section>
+
+    <!-- Live / upcoming / final -->
+    <section aria-label="Scoreboard" style="grid-column: 2 / span 5; background: #EEE9DF; padding: 18px 30px 22px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 30px; min-height: 0">
+      <sc-for list="{{cols}}" as="c" hint-placeholder-count="3">
+        <div style="{{c.wrap}}">
+          <div style="{{c.head}}">{{c.title}}</div>
+          <sc-for list="{{c.games}}" as="g" hint-placeholder-count="3">
+            <a href="#" style="{{g.box}}">
+              <span style="display: flex; justify-content: space-between; font-family: 'Roboto Mono', monospace; font-size: 13px; letter-spacing: 2px"><span>{{g.lg}}</span><span style="{{g.st}}">{{g.status}}</span></span>
+              <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 500; font-size: 30px; line-height: 1.1">{{g.away}}</span><span style="font-weight: 700; font-size: 44px; line-height: 1">{{g.as}}</span></span>
+              <span style="display: flex; justify-content: space-between; align-items: baseline"><span style="font-weight: 500; font-size: 30px; line-height: 1.1">{{g.home}}</span><span style="font-weight: 700; font-size: 44px; line-height: 1">{{g.hs}}</span></span>
+              <span style="{{g.corner}}"></span>
+            </a>
+          </sc-for>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 14px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 40px; line-height: 1.25; letter-spacing: 1px; color: ' + (on ? '#D7262B' : '#141414') });
+    const mark = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 12px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 26px; line-height: 1.3; color: ' + (on ? '#D7262B' : '#141414') });
+    const game = (lg, away, as, home, hs, status, kind, focus) => ({ lg, away, as, home, hs, status,
+      st: kind === 'live' ? 'color: #D7262B; font-weight: 500' : '',
+      corner: focus ? 'position: absolute; right: 0; top: 0; width: 0; height: 0; border-top: 34px solid #D7262B; border-left: 34px solid transparent' : 'display: none',
+      box: 'position: relative; display: flex; flex-direction: column; gap: 4px; padding: 12px 0 14px; border-top: 2px solid #141414; text-decoration: none; color: ' + (kind === 'final' ? '#77736C' : '#141414') + (focus ? '; padding-right: 40px' : '') });
+    const head = (on) => 'font-weight: 700; font-size: 40px; line-height: 1; padding-bottom: 10px; color: ' + (on ? '#D7262B' : '#141414');
+    const wrap = (i) => 'display: flex; flex-direction: column; min-width: 0' + (i ? '; border-left: 3px solid #141414; padding-left: 28px' : '');
+    const cols = [
+      { title: 'LIVE · 3', head: head(true), wrap: wrap(0), games: [
+        game('CHAMPIONS LEAGUE', 'REAL MADRID', '1', 'MAN CITY', '1', "● 67'", 'live', true), game('CHAMPIONS LEAGUE', 'BAYERN', '2', 'PSG', '0', "● 71'", 'live'), game('NCAA BASKETBALL', 'DUKE', '54', 'ARIZONA', '49', '● 2H 11:20', 'live') ] },
+      { title: 'TONIGHT', head: head(false), wrap: wrap(1), games: [
+        game('NBA', 'CELTICS', '', 'BUCKS', '', '7:00 PM', 'up'), game('NHL', 'BLACKHAWKS', '', 'WILD', '', '7:00 PM', 'up'), game('NBA', 'WARRIORS', '', 'SUNS', '', '9:00 PM', 'up') ] },
+      { title: 'FINAL', head: head(false), wrap: wrap(2), games: [
+        game('CHAMPIONS LEAGUE', 'JUVENTUS', '1', 'BARCELONA', '2', 'FT', 'final'), game('NCAA BASKETBALL', 'KANSAS', '78', 'MISSOURI', '70', 'FINAL', 'final') ] }
+    ];
+    return {
+      tabs: [tab('HOME'), tab('APPS'), tab('INFO'), tab('LIBRARY'), tab('COLLECTIONS'), tab('SPORTS', true), tab('SETTINGS')],
+      views: [mark('SCOREBOARD', true), mark('COMPETITIONS')],
+      leagues: [mark('ALL', true), mark('UCL'), mark('NBA'), mark('NHL'), mark('NCAAB'), mark('NFL')],
+      cols
+    };
+  }
+}
+</script>
+</body>
+</html>

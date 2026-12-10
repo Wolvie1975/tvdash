@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Collection page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px 0 60px 80px; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+    <a href="#" style="text-decoration: none; color: #FFFFFF; font-weight: 600; font-size: 20px; letter-spacing: 3px">‹ TVDASH · COLLECTIONS</a>
+    <span style="font-size: 22px; color: #A0A0A0">3:02 · 41° cloudy</span>
+  </div>
+
+  <h1 style="margin: 6px 0 0; font-weight: 300; font-size: 104px; line-height: 1.15; white-space: nowrap">alien collection</h1>
+
+  <main style="flex: 1; display: grid; grid-template-columns: 560px minmax(0, 1fr); column-gap: 80px; padding: 20px 80px 0 0; min-height: 0">
+
+    <!-- Plex poster + stats -->
+    <section style="display: flex; gap: 26px; align-items: flex-start">
+      <span role="img" aria-label="Alien collection poster from Plex" style="position: relative; width: 240px; height: 360px; flex: none; background: linear-gradient(165deg, #9AA7AE, #3A464C 60%, #12171A)">
+        <span style="position: absolute; right: 0; bottom: 0; min-width: 56px; height: 56px; box-sizing: border-box; padding: 0 10px; background: {{accent}}; display: flex; align-items: flex-end; justify-content: flex-end; font-weight: 300; font-size: 36px; line-height: 1.1">8</span>
+      </span>
+      <span style="display: flex; flex-direction: column; gap: 6px; min-width: 0">
+        <span style="font-size: 20px; color: #A0A0A0">8 films · 1979 – 2024</span>
+        <span style="font-size: 20px; color: #A0A0A0">3 watched</span>
+        <span style="font-size: 18px; color: {{accent}}; padding-top: 18px">up next</span>
+        <span style="font-weight: 300; font-size: 36px; line-height: 1.1">Alien³</span>
+        <span style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px">
+          <a href="#" style="height: 62px; padding: 0 30px; display: flex; align-items: center; background: #FFFFFF; color: #000000; text-decoration: none; font-size: 24px; font-weight: 600">play next</a>
+          <a href="#" style="height: 62px; padding: 0 30px; display: flex; align-items: center; border: 3px solid #FFFFFF; box-sizing: border-box; color: #FFFFFF; text-decoration: none; font-size: 24px">play all in order</a>
+        </span>
+      </span>
+    </section>
+
+    <!-- Films grouped by decade -->
+    <section aria-label="Films by decade" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 50px; align-content: start; min-width: 0">
+      <sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <sc-for list="{{g.items}}" as="r" hint-placeholder-count="6">
+            <sc-if value="{{r.band}}" hint-placeholder-val="{{ false }}">
+              <span style="font-weight: 300; font-size: 34px; color: {{accent}}; padding-top: 8px">{{r.label}}</span>
+            </sc-if>
+            <sc-if value="{{r.film}}" hint-placeholder-val="{{ true }}">
+              <a href="#" style="{{r.row}}">
+                <span style="{{r.thumb}}"></span>
+                <span style="display: flex; flex-direction: column; min-width: 0">
+                  <span style="font-weight: 300; font-size: 30px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.title}}</span>
+                  <span style="font-size: 17px; color: #8C8C8C">{{r.meta}}</span>
+                </span>
+              </a>
+            </sc-if>
+          </sc-for>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#1BA1E2';
+    const tones = [['#C9A46B','#4A3A22'],['#D88A3D','#3A1C10'],['#8C9C8A','#2E3A2E'],['#7A8B8F','#1E2628'],['#B98A6E','#3E2A20'],['#A3956F','#3A3224']];
+    const films = [['1970s', 'Alien', '1979 · 1 h 57 m', 'W'], ['1980s', 'Aliens', '1986 · 2 h 17 m', 'W'], ['1990s', 'Alien³', '1992 · 1 h 54 m · up next', 'N'], ['1990s', 'Alien Resurrection', '1997 · 1 h 49 m', ''],
+      ['2000s', 'Alien vs. Predator', '2004 · 1 h 41 m', ''], ['2010s', 'Prometheus', '2012 · 2 h 4 m', 'W'], ['2010s', 'Alien: Covenant', '2017 · 2 h 2 m', ''], ['2020s', 'Alien: Romulus', '2024 · 1 h 59 m', '']];
+    const build = (list, offset) => {
+      const items = []; let last = '';
+      list.forEach((f, k) => {
+        if (f[0] !== last) { items.push({ band: true, film: false, label: f[0] }); last = f[0]; }
+        const i = k + offset, done = f[3] === 'W', next = f[3] === 'N', t = tones[i % 6];
+        items.push({ band: false, film: true, title: f[1], meta: (done ? '✓ watched · ' : '') + f[2],
+          thumb: 'width: 56px; height: 84px; flex: none; background: linear-gradient(165deg, ' + t[0] + ', ' + t[1] + ')' + (done ? '; opacity: 0.5' : ''),
+          row: 'display: flex; align-items: center; gap: 18px; text-decoration: none; color: ' + (done ? '#7A7A7A' : '#FFFFFF') + (next ? '; outline: 4px solid #FFFFFF; outline-offset: 6px' : '') });
+      });
+      return { items };
+    };
+    return { accent, groups: [build(films.slice(0, 4), 0), build(films.slice(4), 4)] };
+  }
+}
+</script>
+</body>
+</html>

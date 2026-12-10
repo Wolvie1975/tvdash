@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Information</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 22px">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; letter-spacing: 2px">TVDASH</span>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #A9C6EE">DRAWING SET · REV 1.12</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <!-- Twin dials -->
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px">
+
+    <!-- Detail W1: weather -->
+    <section aria-label="Weather now" style="border: 2px solid #F2F7FF; padding: 16px 22px; display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 28px; align-items: center">
+      <div style="grid-column: 1 / span 2; font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">DETAIL W1 · WEATHER · NOW</div>
+      <div style="position: relative; width: 300px; height: 300px">
+        <div style="position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(from 0deg, #F2F7FF 0deg 1deg, transparent 1deg 10deg); -webkit-mask: radial-gradient(circle, transparent 132px, #000 133px); mask: radial-gradient(circle, transparent 132px, #000 133px)"></div>
+        <div style="position: absolute; inset: 22px; border-radius: 50%; border: 2px solid #F2F7FF"></div>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+          <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 108px; line-height: 0.9">41°</span>
+          <span style="font-size: 16px; letter-spacing: 2px; color: #CFE0F7">CLOUDY</span>
+        </div>
+      </div>
+      <div style="border: 2px solid #F2F7FF; display: grid; grid-template-columns: 140px minmax(0, 1fr); font-size: 16px">
+        <sc-for list="{{wSpecs}}" as="r" hint-placeholder-count="5">
+          <div style="padding: 9px 12px; color: #A9C6EE; font-size: 13px; letter-spacing: 2px; border-bottom: 1px solid rgba(242,247,255,0.35)">{{r.k}}</div>
+          <div style="padding: 9px 12px; border-left: 1px solid rgba(242,247,255,0.35); border-bottom: 1px solid rgba(242,247,255,0.35)">{{r.v}}</div>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Detail L1: Leaf -->
+    <section aria-label="Leaf charging" style="border: 2px solid #F2F7FF; padding: 16px 22px; display: grid; grid-template-columns: 300px minmax(0, 1fr); column-gap: 28px; align-items: center">
+      <div style="grid-column: 1 / span 2; font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 10px">DETAIL L1 · LEAF · CHARGING</div>
+      <div style="position: relative; width: 300px; height: 300px">
+        <div style="position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(#F2F7FF 0deg 245deg, rgba(242,247,255,0.18) 245deg 360deg); -webkit-mask: radial-gradient(circle, transparent 126px, #000 127px); mask: radial-gradient(circle, transparent 126px, #000 127px)"></div>
+        <div style="position: absolute; inset: 34px; border-radius: 50%; border: 1px dashed #A9C6EE"></div>
+        <div style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center">
+          <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 108px; line-height: 0.9">68%</span>
+          <span style="font-size: 16px; letter-spacing: 2px; color: #CFE0F7">≈ 102 MI</span>
+        </div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <div style="border: 2px solid #F2F7FF; display: grid; grid-template-columns: 140px minmax(0, 1fr); font-size: 16px">
+          <sc-for list="{{lSpecs}}" as="r" hint-placeholder-count="4">
+            <div style="padding: 9px 12px; color: #A9C6EE; font-size: 13px; letter-spacing: 2px; border-bottom: 1px solid rgba(242,247,255,0.35)">{{r.k}}</div>
+            <div style="padding: 9px 12px; border-left: 1px solid rgba(242,247,255,0.35); border-bottom: 1px solid rgba(242,247,255,0.35)">{{r.v}}</div>
+          </sc-for>
+        </div>
+        <a href="#" style="height: 54px; display: flex; align-items: center; justify-content: center; border: 2px solid #F2F7FF; text-decoration: none; color: #F2F7FF; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; outline: 2px dashed #F2F7FF; outline-offset: 5px">CHECK NOW</a>
+      </div>
+    </section>
+  </div>
+
+  <!-- Elevation: next 8 hours + schedule: 5 days -->
+  <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 40px">
+    <section aria-label="Next 8 hours">
+      <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 8px">ELEVATION W2 · NEXT 8 HOURS · °F</div>
+      <div style="height: 150px; border-bottom: 2px solid #F2F7FF; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); column-gap: 10px; align-items: end">
+        <sc-for list="{{hours}}" as="h" hint-placeholder-count="8">
+          <div style="display: flex; flex-direction: column; align-items: center; gap: 6px">
+            <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px">{{h.t}}</span>
+            <span style="{{h.bar}}"></span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); column-gap: 10px; padding-top: 6px; font-size: 14px; text-align: center; color: #CFE0F7">
+        <sc-for list="{{hours}}" as="h" hint-placeholder-count="8"><span>{{h.h}}</span></sc-for>
+      </div>
+    </section>
+    <section aria-label="Five day forecast">
+      <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE; padding-bottom: 8px">SCHEDULE W3 · 5 DAYS</div>
+      <div style="border: 2px solid #F2F7FF; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr))">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+          <div style="{{d.cell}}">
+            <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 1px">{{d.d}}</span>
+            <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 36px">{{d.hi}}<span style="font-size: 22px; color: #A9C6EE"> / {{d.lo}}</span></span>
+            <span style="font-size: 13px; color: #CFE0F7">{{d.c}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+
+  <!-- Note: advisory -->
+  <div style="margin-top: auto; border: 2px dashed #F2F7FF; padding: 14px 20px; display: flex; align-items: center; gap: 20px">
+    <span style="width: 44px; height: 44px; flex: none; border-radius: 50%; border: 2px solid #F2F7FF; display: flex; align-items: center; justify-content: center; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 22px">!</span>
+    <span style="font-size: 13px; letter-spacing: 2px; color: #A9C6EE">NOTE 1</span>
+    <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1px">WINTER WEATHER ADVISORY · 9 PM – 6 AM</span>
+    <span style="font-size: 15px; color: #CFE0F7">LIGHT FREEZING DRIZZLE POSSIBLE · SLICK ROADS OVERNIGHT</span>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: transparent; color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const hrs = [['4P', 41], ['5P', 40], ['6P', 38], ['7P', 37], ['8P', 36], ['9P', 35, 1], ['10P', 34, 1], ['11P', 33, 1]];
+    const hours = hrs.map((h) => ({ h: h[0] + (h[2] ? ' · RAIN' : ''), t: h[1] + '°', bar: 'width: 100%; height: ' + ((h[1] - 28) * 7) + 'px; border: 2px solid #F2F7FF; border-bottom: 0; box-sizing: border-box' + (h[2] ? '; background: repeating-linear-gradient(135deg, rgba(242,247,255,0.5) 0 2px, transparent 2px 8px)' : '') }));
+    const dd = [['THU', '44°', '31°', 'RAIN AM'], ['FRI', '39°', '25°', 'CLOUDY'], ['SAT', '36°', '22°', 'SUNNY'], ['SUN', '42°', '28°', 'PARTLY'], ['MON', '47°', '33°', 'SUNNY']];
+    const days = dd.map((d, i) => ({ d: d[0], hi: d[1], lo: d[2], c: d[3], cell: 'padding: 12px 14px; display: flex; flex-direction: column; gap: 4px' + (i ? '; border-left: 1px solid rgba(242,247,255,0.45)' : '') }));
+    return {
+      tabs: [tab('01', 'HOME'), tab('02', 'APPS'), tab('03', 'INFO', true), tab('04', 'LIBRARY'), tab('05', 'COLLECTIONS'), tab('06', 'SETTINGS')],
+      wSpecs: [{ k: 'FEELS LIKE', v: '35°' }, { k: 'HI / LO', v: '46° / 33°' }, { k: 'WIND', v: 'N 12 MPH' }, { k: 'HUMIDITY', v: '78%' }, { k: 'SUNSET', v: '4:58 PM' }],
+      lSpecs: [{ k: 'RATE', v: '6.6 KW · LEVEL 2' }, { k: 'STOPS', v: '6:30 AM' }, { k: 'LAST CHECK', v: '2:51 PM' }, { k: 'NEXT CHECK', v: 'ANY TIME' }],
+      hours, days
+    };
+  }
+}
+</script>
+</body>
+</html>

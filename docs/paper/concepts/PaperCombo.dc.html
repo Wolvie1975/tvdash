@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Ruled grid with headline clock Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#141414}a:hover{color:#D7262B}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px; background: #EEE9DF; color: #141414; font-family: 'Oswald', sans-serif; display: flex; gap: 24px; overflow: hidden">
+
+  <!-- Tall vertical weekday -->
+  <div aria-hidden="true" style="width: 120px; flex: none; display: flex; align-items: flex-end; justify-content: center; border-right: 3px solid #141414; padding-right: 20px">
+    <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 104px; line-height: 0.9; letter-spacing: 4px">WEDNESDAY</span>
+  </div>
+
+  <!-- Ruled tile grid (ink shows through the gaps as rules) -->
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 236px repeat(2, minmax(0, 1fr)) 250px; gap: 3px; background: #141414; border: 3px solid #141414; min-width: 0">
+
+    <!-- Clock + date/weather (from B) -->
+    <div style="grid-column: 1 / span 3; background: #EEE9DF; padding: 18px 26px 16px; display: flex; align-items: flex-end; gap: 30px">
+      <span style="font-weight: 700; font-size: 250px; line-height: 0.78; letter-spacing: -4px">3:02</span>
+      <div style="display: flex; flex-direction: column; line-height: 1; padding-bottom: 6px">
+        <span style="font-weight: 700; font-size: 72px; color: #D7262B">DEC 09</span>
+        <span style="font-family: 'Roboto Mono', monospace; font-size: 18px; padding-top: 10px">PM · 41°F CLOUDY</span>
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <nav aria-label="Sections" style="grid-column: 4 / span 3; background: #EEE9DF; padding: 18px 30px 22px; display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: start; align-content: end; column-gap: 56px; row-gap: 4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="{{t.dot}}"></span>{{t.label}}</a>
+      </sc-for>
+    </nav>
+
+    <!-- What's On: newsprint picture tile -->
+    <a href="#" style="grid-column: 1 / span 4; grid-row: 2 / span 2; position: relative; background: #EEE9DF; text-decoration: none; color: #141414; display: flex; flex-direction: column">
+      <div role="img" aria-label="Slow Horses still, newsprint halftone" style="flex: 1; background: radial-gradient(circle, rgba(20,20,20,0.55) 1.3px, transparent 1.8px) 0 0 / 6px 6px, linear-gradient(160deg, #B9B4AA 0%, #77736C 50%, #3B3935 100%)"></div>
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 16px 26px 20px; border-top: 3px solid #141414">
+        <div style="min-width: 0">
+          <div style="font-family: 'Roboto Mono', monospace; font-size: 16px; letter-spacing: 3px; color: #D7262B">NOW SHOWING · PLEX</div>
+          <div style="font-weight: 700; font-size: 88px; line-height: 0.95">SLOW HORSES</div>
+          <div style="font-family: 'Roboto Mono', monospace; font-size: 18px; padding-top: 4px">S4 · E3 · HELLO GOODBYE · 32 MIN LEFT</div>
+        </div>
+        <div style="display: flex; gap: 10px; flex: none">
+          <span style="height: 60px; padding: 0 30px; display: flex; align-items: center; background: #D7262B; color: #FFFFFF; font-weight: 500; font-size: 24px; letter-spacing: 2px">RESUME</span>
+          <span style="height: 60px; padding: 0 24px; display: flex; align-items: center; border: 3px solid #141414; box-sizing: border-box; font-weight: 500; font-size: 22px; letter-spacing: 2px">FROM START</span>
+        </div>
+      </div>
+      <!-- accent corner = focus -->
+      <span aria-hidden="true" style="position: absolute; right: 0; top: 0; width: 0; height: 0; border-top: 46px solid #D7262B; border-left: 46px solid transparent"></span>
+    </a>
+
+    <!-- Up next -->
+    <section aria-label="Up next" style="grid-column: 5 / span 2; grid-row: 2 / span 2; background: #EEE9DF; padding: 16px 24px; display: flex; flex-direction: column">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 16px; letter-spacing: 3px; padding-bottom: 8px">UP NEXT</div>
+      <sc-for list="{{upNext}}" as="u" hint-placeholder-count="4">
+        <a href="#" style="display: flex; gap: 16px; align-items: baseline; padding: 14px 0; border-top: 2px solid #141414; text-decoration: none; color: #141414">
+          <span style="font-weight: 300; font-size: 40px; line-height: 1; width: 34px">{{u.no}}</span>
+          <span style="display: flex; flex-direction: column; min-width: 0">
+            <span style="font-weight: 500; font-size: 34px; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{u.title}}</span>
+            <span style="font-family: 'Roboto Mono', monospace; font-size: 15px; padding-top: 4px">{{u.meta}}</span>
+          </span>
+        </a>
+      </sc-for>
+    </section>
+
+    <!-- Information -->
+    <a href="#" style="grid-column: 1 / span 2; background: #EEE9DF; padding: 16px 24px; text-decoration: none; color: #141414; display: flex; flex-direction: column; justify-content: space-between">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 16px; letter-spacing: 3px">INFORMATION</div>
+      <div style="font-weight: 500; font-size: 40px; line-height: 1">RAIN AFTER 9 PM</div>
+      <div>
+        <div style="display: flex; justify-content: space-between; font-family: 'Roboto Mono', monospace; font-size: 15px; padding-bottom: 6px"><span>LEAF · CHARGING → 6:30 AM</span><span>68%</span></div>
+        <div style="height: 14px; border: 2px solid #141414"><div style="width: 68%; height: 100%; background: #141414"></div></div>
+      </div>
+    </a>
+
+    <!-- Just added -->
+    <a href="#" style="background: #EEE9DF; padding: 16px 22px; text-decoration: none; color: #141414; display: flex; flex-direction: column; justify-content: space-between">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 16px; letter-spacing: 3px; color: #D7262B">JUST ADDED</div>
+      <div style="font-weight: 700; font-size: 40px; line-height: 1">DUNE: PART TWO</div>
+    </a>
+
+    <!-- Apps -->
+    <section aria-label="Recent apps" style="grid-column: 4 / span 2; background: #EEE9DF; padding: 14px 22px; display: flex; flex-direction: column; gap: 8px">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 16px; letter-spacing: 3px">APPS</div>
+      <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 22px">
+        <sc-for list="{{apps}}" as="a" hint-placeholder-count="8">
+          <a href="#" style="display: flex; align-items: center; justify-content: space-between; border-top: 2px solid #141414; text-decoration: none; color: #141414; font-weight: 500; font-size: 22px">{{a.name}}<span style="font-family: 'Roboto Mono', monospace; font-size: 14px">↗</span></a>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Quick actions -->
+    <section aria-label="Quick actions" style="background: #EEE9DF; padding: 14px 22px; display: flex; flex-direction: column; justify-content: space-between">
+      <sc-for list="{{quick}}" as="q" hint-placeholder-count="4">
+        <a href="#" style="display: flex; align-items: center; gap: 12px; text-decoration: none; color: #141414; font-weight: 500; font-size: 24px; letter-spacing: 1px">
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="square"><path d="{{q.icon}}"></path></svg>{{q.name}}
+        </a>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 14px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 40px; line-height: 1.25; letter-spacing: 1px; color: ' + (on ? '#D7262B' : '#141414') });
+    return {
+      tabs: [tab('HOME', true), tab('APPS'), tab('INFO'), tab('LIBRARY'), tab('COLLECTIONS'), tab('SETTINGS')],
+      upNext: [
+        { no: '1', title: 'THE BEAR', meta: 'S3 · E6 · 18 MIN LEFT' },
+        { no: '2', title: 'ANDOR', meta: 'S2 · E2 · NEXT EPISODE' },
+        { no: '3', title: 'BLADE RUNNER 2049', meta: 'MOVIE · 1 H 12 M LEFT' },
+        { no: '4', title: 'SHŌGUN', meta: 'S1 · E8 · 41 MIN LEFT' }
+      ],
+      apps: ['YOUTUBE TV', 'NETFLIX', 'DISNEY+', 'APPLE TV', 'PRIME VIDEO', 'HULU', 'YOUTUBE', 'CRUNCHYROLL'].map((name) => ({ name })),
+      quick: [
+        { name: 'SEARCH', icon: 'M10 4a6 6 0 1 0 0 12a6 6 0 0 0 0-12zM15 15l5 5' },
+        { name: 'SCREENSAVER', icon: 'M3 5h18v12H3zM8 21h8' },
+        { name: 'SLEEP', icon: 'M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z' },
+        { name: 'ALL APPS', icon: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

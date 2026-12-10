@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Metro Information</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#DDDDDD}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px 0 60px 80px; background: #000000; color: #FFFFFF; font-family: 'Open Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+  <div style="display: flex; justify-content: space-between; align-items: center; padding-right: 80px">
+    <span style="font-weight: 600; font-size: 20px; letter-spacing: 3px">TVDASH</span>
+    <span style="font-size: 22px; color: #A0A0A0">3:02 · wednesday</span>
+  </div>
+
+  <nav aria-label="Sections" style="display: flex; gap: 44px; white-space: nowrap; margin-top: 6px">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+      <a href="#" style="{{t.style}}">{{t.label}}</a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 1; display: grid; grid-template-columns: 780px 420px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; column-gap: 60px; row-gap: 24px; padding: 26px 80px 0 0; min-height: 0">
+
+    <!-- Now + next 8 hours -->
+    <section aria-label="Weather now" style="display: flex; flex-direction: column; min-width: 0">
+      <div style="font-weight: 300; font-size: 40px; line-height: 1; color: {{accent}}">now</div>
+      <div style="display: flex; align-items: flex-end; gap: 30px">
+        <span style="font-weight: 300; font-size: 220px; line-height: 0.95; letter-spacing: -6px">41°</span>
+        <span style="display: flex; flex-direction: column; padding-bottom: 26px">
+          <span style="font-weight: 300; font-size: 44px; line-height: 1.1">cloudy</span>
+          <span style="font-size: 20px; color: #A0A0A0">feels 35° · hi 46° · lo 33°</span>
+          <span style="font-size: 20px; color: #A0A0A0">wind n 12 mph · sunset 4:58 pm</span>
+        </span>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); margin-top: auto">
+        <sc-for list="{{hours}}" as="h" hint-placeholder-count="8">
+          <div style="display: flex; flex-direction: column; gap: 2px">
+            <span style="font-size: 18px; color: #8C8C8C">{{h.h}}</span>
+            <span style="font-weight: 300; font-size: 40px; line-height: 1.1">{{h.t}}</span>
+            <span style="{{h.rain}}">{{h.r}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Five days -->
+    <section aria-label="Five day forecast" style="display: flex; flex-direction: column; gap: 14px">
+      <div style="font-weight: 300; font-size: 40px; line-height: 1; color: {{accent}}">5 days</div>
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="5">
+        <div style="display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid #262626; padding-bottom: 10px">
+          <span style="display: flex; flex-direction: column">
+            <span style="font-weight: 300; font-size: 38px; line-height: 1.1">{{d.d}}</span>
+            <span style="font-size: 17px; color: #8C8C8C">{{d.c}}</span>
+          </span>
+          <span style="font-weight: 300; font-size: 34px">{{d.hi}} <span style="color: #8C8C8C">{{d.lo}}</span></span>
+        </div>
+      </sc-for>
+    </section>
+
+    <!-- Leaf -->
+    <section aria-label="Leaf charging" style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+      <div style="font-weight: 300; font-size: 40px; line-height: 1; color: {{accent}}">leaf</div>
+      <div style="height: 300px; background: {{accent}}; padding: 18px 22px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between">
+        <span style="font-size: 18px">charging · level 2</span>
+        <span>
+          <span style="display: block; font-weight: 300; font-size: 120px; line-height: 1">68%</span>
+          <span style="display: block; height: 8px; background: rgba(255,255,255,0.35); margin-top: 10px"><span style="display: block; width: 68%; height: 100%; background: #FFFFFF"></span></span>
+          <span style="display: block; font-size: 20px; padding-top: 10px">≈ 102 mi · stops 6:30 am</span>
+        </span>
+      </div>
+      <div style="font-size: 20px; color: #A0A0A0; line-height: 1.6">6.6 kW · last check 2:51 pm</div>
+      <a href="#" style="align-self: flex-start; height: 60px; padding: 0 34px; display: flex; align-items: center; border: 3px solid #FFFFFF; text-decoration: none; color: #FFFFFF; font-size: 24px; outline: 4px solid #FFFFFF; outline-offset: 4px">check now</a>
+    </section>
+
+    <!-- Advisory -->
+    <a href="#" style="grid-column: 1 / span 2; background: #F09609; text-decoration: none; color: #FFFFFF; padding: 16px 24px; display: flex; align-items: baseline; gap: 24px">
+      <span style="font-size: 18px; flex: none">advisory</span>
+      <span style="font-weight: 300; font-size: 34px; line-height: 1.1">winter weather advisory · 9 pm – 6 am</span>
+      <span style="font-size: 18px; margin-left: auto; flex: none">slick roads overnight</span>
+    </a>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1BA1E2","options":["#1BA1E2","#8CBF26","#F09609","#E671B8"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#1BA1E2';
+    const tab = (label, on) => ({ label, style: 'text-decoration: none; font-weight: 300; font-size: 104px; line-height: 1.15; color: ' + (on ? '#FFFFFF' : '#4A4A4A') });
+    const hrs = [['4p', 41], ['5p', 40], ['6p', 38], ['7p', 37], ['8p', 36], ['9p', 35, 1], ['10p', 34, 1], ['11p', 33, 1]];
+    const hours = hrs.map((h) => ({ h: h[0], t: h[1] + '°', r: h[2] ? 'rain' : ' ', rain: 'font-size: 16px; color: ' + accent }));
+    const dd = [['thursday', '44°', '31°', 'rain in the morning'], ['friday', '39°', '25°', 'cloudy'], ['saturday', '36°', '22°', 'sunny'], ['sunday', '42°', '28°', 'partly cloudy'], ['monday', '47°', '33°', 'sunny']];
+    return {
+      accent,
+      tabs: [tab('info', true), tab('library'), tab('collections'), tab('settings'), tab('home'), tab('apps')],
+      hours,
+      days: dd.map((d) => ({ d: d[0], hi: d[1], lo: d[2], c: d[3] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

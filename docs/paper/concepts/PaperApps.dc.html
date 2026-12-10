@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paper Apps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#141414}a:hover{color:#D7262B}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 48px; background: #EEE9DF; color: #141414; font-family: 'Oswald', sans-serif; display: flex; gap: 24px; overflow: hidden">
+
+  <!-- Tall vertical weekday -->
+  <div aria-hidden="true" style="width: 120px; flex: none; display: flex; align-items: flex-end; justify-content: center; border-right: 3px solid #141414; padding-right: 20px">
+    <span style="writing-mode: vertical-rl; transform: rotate(180deg); font-weight: 700; font-size: 104px; line-height: 0.9; letter-spacing: 4px">WEDNESDAY</span>
+  </div>
+
+  <!-- Ruled tile grid (ink shows through the gaps as rules) -->
+  <main style="flex: 1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: 236px minmax(0, 1fr); gap: 3px; background: #141414; border: 3px solid #141414; min-width: 0">
+
+    <!-- Clock + date/weather (from B) -->
+    <div style="grid-column: 1 / span 3; background: #EEE9DF; padding: 18px 26px 16px; display: flex; align-items: flex-end; gap: 30px">
+      <span style="font-weight: 700; font-size: 250px; line-height: 0.78; letter-spacing: -4px">3:02</span>
+      <div style="display: flex; flex-direction: column; line-height: 1; padding-bottom: 6px">
+        <span style="font-weight: 700; font-size: 72px; color: #D7262B">DEC 09</span>
+        <span style="font-family: 'Roboto Mono', monospace; font-size: 18px; padding-top: 10px">PM · 41°F CLOUDY</span>
+      </div>
+    </div>
+
+    <!-- Sections -->
+    <nav aria-label="Sections" style="grid-column: 4 / span 3; background: #EEE9DF; padding: 18px 30px 22px; display: grid; grid-template-rows: repeat(3, auto); grid-auto-flow: column; justify-content: start; align-content: end; column-gap: 56px; row-gap: 4px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="{{t.dot}}"></span>{{t.label}}</a>
+      </sc-for>
+    </nav>
+
+    <!-- All apps, A-Z -->
+    <section aria-label="All apps A to Z" style="grid-column: 1 / span 4; background: #EEE9DF; padding: 18px 30px 24px; display: flex; flex-direction: column; gap: 10px; min-height: 0">
+      <div style="display: flex; justify-content: space-between; font-family: 'Roboto Mono', monospace; font-size: 16px; letter-spacing: 3px"><span>ALL APPS · A–Z</span><span>10 APPS</span></div>
+      <div style="flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, minmax(0, 1fr)); grid-auto-flow: column; column-gap: 44px">
+        <sc-for list="{{apps}}" as="a" hint-placeholder-count="10">
+          <a href="#" style="{{a.row}}">
+            <span style="display: flex; flex-direction: column; min-width: 0">
+              <span style="{{a.name}}">{{a.label}}</span>
+              <span style="font-family: 'Roboto Mono', monospace; font-size: 15px; padding-top: 4px">{{a.meta}}</span>
+            </span>
+            <span style="{{a.mark}}"></span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Last played -->
+    <a href="#" style="grid-column: 5 / span 2; position: relative; background: #EEE9DF; padding: 18px 28px 28px; text-decoration: none; color: #141414; display: flex; flex-direction: column; gap: 12px">
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 16px; letter-spacing: 3px; color: #D7262B">LAST PLAYED · 2 H AGO</div>
+      <div role="img" aria-label="Netflix, newsprint halftone panel" style="flex: 1; border: 3px solid #141414; background: radial-gradient(circle, rgba(20,20,20,0.55) 1.3px, transparent 1.8px) 0 0 / 6px 6px, linear-gradient(160deg, #B9B4AA 0%, #77736C 50%, #3B3935 100%)"></div>
+      <div style="font-weight: 700; font-size: 96px; line-height: 0.9">NETFLIX</div>
+      <div style="font-family: 'Roboto Mono', monospace; font-size: 16px; line-height: 1.5">OPENS FULL SCREEN ON THE TV.<br>BACK RETURNS TO TVDASH.</div>
+      <span style="align-self: flex-start; height: 60px; padding: 0 34px; display: flex; align-items: center; background: #D7262B; color: #FFFFFF; font-weight: 500; font-size: 24px; letter-spacing: 2px">OPEN</span>
+      <span aria-hidden="true" style="position: absolute; right: 0; top: 0; width: 0; height: 0; border-top: 46px solid #D7262B; border-left: 46px solid transparent"></span>
+    </a>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (label, on) => ({ label, dot: 'width: 14px; height: 14px; flex: none; background: ' + (on ? '#D7262B' : 'transparent') + '; border: 2px solid ' + (on ? '#D7262B' : '#141414'), style: 'display: flex; align-items: center; gap: 14px; text-decoration: none; font-weight: ' + (on ? 700 : 400) + '; font-size: 40px; line-height: 1.25; letter-spacing: 1px; color: ' + (on ? '#D7262B' : '#141414') });
+    const data = [['APPLE TV', 'STREAMING · 3 DAYS AGO'], ['CRUNCHYROLL', 'STREAMING · LAST WEEK'], ['DISNEY+', 'STREAMING · YESTERDAY'], ['FANDANGO AT HOME', 'RENT · BUY · 2 WEEKS AGO'], ['HULU', 'STREAMING · YESTERDAY'], ['NETFLIX', 'STREAMING · TODAY 12:58 PM'], ['PRIME VIDEO', 'STREAMING · 2 DAYS AGO'], ['TUBI', 'FREE · LAST MONTH'], ['YOUTUBE', 'VIDEO · TODAY 9:14 AM'], ['YOUTUBE TV', 'LIVE TV · YESTERDAY']];
+    const apps = data.map((d, i) => {
+      const on = i === 5;
+      return {
+        label: d[0], meta: d[1],
+        row: 'display: flex; align-items: center; justify-content: space-between; gap: 16px; border-top: 2px solid #141414; text-decoration: none; color: ' + (on ? '#D7262B' : '#141414'),
+        name: 'font-weight: ' + (on ? 700 : 500) + '; font-size: 48px; line-height: 1; white-space: nowrap',
+        mark: 'width: 16px; height: 16px; flex: none; border: 2px solid ' + (on ? '#D7262B; background: #D7262B' : '#141414')
+      };
+    });
+    return {
+      tabs: [tab('HOME'), tab('APPS', true), tab('INFO'), tab('LIBRARY'), tab('COLLECTIONS'), tab('SETTINGS')],
+      apps
+    };
+  }
+}
+</script>
+</body>
+</html>

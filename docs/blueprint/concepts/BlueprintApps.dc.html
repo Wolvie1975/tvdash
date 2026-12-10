@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blueprint Apps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Narrow:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#BFD8FF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; box-sizing: border-box; padding: 40px; background-color: #17457E; background-image: linear-gradient(rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px); background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; color: #F2F7FF; font-family: 'IBM Plex Mono', monospace; overflow: hidden">
+<div style="height: 100%; box-sizing: border-box; border: 2px solid rgba(242,247,255,0.85); outline: 1px solid rgba(242,247,255,0.4); outline-offset: 6px; padding: 30px 36px; display: flex; flex-direction: column; gap: 26px">
+
+  <header style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(242,247,255,0.5); padding-bottom: 20px">
+    <div style="display: flex; align-items: baseline; gap: 18px">
+      <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 46px; letter-spacing: 2px">TVDASH</span>
+      <span style="font-size: 16px; letter-spacing: 2px; color: #A9C6EE">DRAWING SET · REV 1.12</span>
+    </div>
+    <nav aria-label="Sections" style="display: flex; gap: 10px">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="6">
+        <a href="#" style="{{t.style}}"><span style="opacity: 0.7">{{t.no}}</span> {{t.label}}</a>
+      </sc-for>
+    </nav>
+  </header>
+
+  <div style="flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 520px; column-gap: 48px; min-height: 0">
+
+    <!-- Schedule A: all apps, A-Z -->
+    <section aria-label="All apps A to Z" style="display: flex; flex-direction: column; gap: 14px; min-width: 0">
+      <div style="display: flex; justify-content: space-between; align-items: baseline">
+        <span style="font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 44px; line-height: 1">SCHEDULE A · APPS</span>
+        <span style="font-size: 15px; letter-spacing: 2px; color: #A9C6EE">10 APPS · A→Z</span>
+      </div>
+      <div style="border: 2px solid #F2F7FF">
+        <div style="display: grid; grid-template-columns: 90px 80px minmax(0, 1fr) 220px 240px; font-size: 13px; letter-spacing: 2px; color: #A9C6EE; border-bottom: 1px solid rgba(242,247,255,0.6)">
+          <div style="padding: 10px 14px">CODE</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)"></div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">APP</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">TYPE</div><div style="padding: 10px 14px; border-left: 1px solid rgba(242,247,255,0.35)">LAST OPENED</div>
+        </div>
+        <sc-for list="{{apps}}" as="a" hint-placeholder-count="10">
+          <a href="#" style="{{a.row}}">
+            <div style="padding: 0 14px; font-size: 16px">{{a.code}}</div>
+            <div style="height: 100%; display: flex; align-items: center; justify-content: center; border-left: 1px solid rgba(242,247,255,0.35)"><span style="{{a.swatch}}"></span></div>
+            <div style="height: 100%; display: flex; align-items: center; padding: 0 16px; border-left: 1px solid rgba(242,247,255,0.35); font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 26px; letter-spacing: 1px">{{a.name}}</div>
+            <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 15px">{{a.kind}}</div>
+            <div style="height: 100%; display: flex; align-items: center; padding: 0 14px; border-left: 1px solid rgba(242,247,255,0.35); font-size: 15px">{{a.last}}</div>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Detail: focused app + last played -->
+    <section aria-label="Focused app" style="display: flex; flex-direction: column; gap: 16px; min-width: 0">
+      <div style="font-size: 14px; letter-spacing: 2px; color: #A9C6EE">DETAIL A6 · FOCUSED · LAST PLAYED</div>
+      <div style="display: grid; grid-template-columns: 420px 60px; column-gap: 14px; row-gap: 10px">
+        <div style="height: 260px; border: 2px solid #F2F7FF; padding: 8px; box-sizing: border-box; outline: 2px dashed #F2F7FF; outline-offset: 6px">
+          <div role="img" aria-label="Netflix brand colour" style="height: 100%; background: #B20710; display: flex; align-items: flex-end; padding: 14px 16px; box-sizing: border-box; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 2px">NETFLIX</div>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center">
+          <span style="width: 18px; height: 2px; background: #F2F7FF"></span>
+          <span style="flex: 1; width: 2px; background: #F2F7FF"></span>
+          <span style="writing-mode: vertical-rl; font-size: 14px; letter-spacing: 2px; padding: 8px 0">FULL SCREEN</span>
+          <span style="flex: 1; width: 2px; background: #F2F7FF"></span>
+          <span style="width: 18px; height: 2px; background: #F2F7FF"></span>
+        </div>
+      </div>
+      <h1 style="margin: 6px 0 0; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 58px; line-height: 1; letter-spacing: 1px">NETFLIX</h1>
+      <div style="border: 2px solid #F2F7FF; display: grid; grid-template-columns: 170px minmax(0, 1fr); font-size: 16px">
+        <div style="padding: 9px 14px; color: #A9C6EE; font-size: 13px; letter-spacing: 2px; border-bottom: 1px solid rgba(242,247,255,0.35)">LAST OPENED</div><div style="padding: 9px 14px; border-left: 1px solid rgba(242,247,255,0.35); border-bottom: 1px solid rgba(242,247,255,0.35)">TODAY · 12:58 PM</div>
+        <div style="padding: 9px 14px; color: #A9C6EE; font-size: 13px; letter-spacing: 2px; border-bottom: 1px solid rgba(242,247,255,0.35)">OPENS IN</div><div style="padding: 9px 14px; border-left: 1px solid rgba(242,247,255,0.35); border-bottom: 1px solid rgba(242,247,255,0.35)">BRAVE · FULL SCREEN</div>
+        <div style="padding: 9px 14px; color: #A9C6EE; font-size: 13px; letter-spacing: 2px">RETURN</div><div style="padding: 9px 14px; border-left: 1px solid rgba(242,247,255,0.35)">BACK PILL · F12</div>
+      </div>
+      <a href="#" style="margin-top: auto; height: 62px; display: flex; align-items: center; justify-content: center; background: #F2F7FF; color: #17457E; text-decoration: none; font-family: 'Archivo Narrow', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 3px">▶ OPEN NETFLIX</a>
+    </section>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (no, label, on) => ({ no, label, style: 'height: 48px; display: flex; align-items: center; gap: 8px; padding: 0 16px; font-family: Archivo Narrow, sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 2px; text-decoration: none; border: 2px solid #F2F7FF; ' + (on ? 'background: #F2F7FF; color: #17457E' : 'background: transparent; color: #F2F7FF; border-color: rgba(242,247,255,0.55)') });
+    const data = [
+      ['Apple TV', '#333333', 'STREAMING', '3 DAYS AGO'], ['Crunchyroll', '#F47521', 'STREAMING', 'LAST WEEK'], ['Disney+', '#113CCF', 'STREAMING', 'YESTERDAY'],
+      ['Fandango at Home', '#3A6BD6', 'RENT · BUY', '2 WEEKS AGO'], ['Hulu', '#1CB86C', 'STREAMING', 'YESTERDAY'], ['Netflix', '#B20710', 'STREAMING', 'TODAY 12:58 PM'],
+      ['Prime Video', '#1A98FF', 'STREAMING', '2 DAYS AGO'], ['Tubi', '#7408FF', 'FREE', 'LAST MONTH'], ['YouTube', '#C4302B', 'VIDEO', 'TODAY 9:14 AM'], ['YouTube TV', '#E53935', 'LIVE TV', 'YESTERDAY']
+    ];
+    const apps = data.map((d, i) => {
+      const focus = i === 5;
+      return {
+        code: 'A' + (i + 1), name: d[0].toUpperCase(), kind: d[2], last: d[3],
+        swatch: 'width: 40px; height: 40px; border: 1px solid #F2F7FF; background: ' + d[1],
+        row: 'display: grid; grid-template-columns: 90px 80px minmax(0, 1fr) 220px 240px; align-items: center; height: 60px; text-decoration: none; border-top: 1px solid rgba(242,247,255,0.35); color: ' + (focus ? '#17457E; background: #F2F7FF' : '#F2F7FF')
+      };
+    });
+    return {
+      tabs: [tab('01', 'HOME'), tab('02', 'APPS', true), tab('03', 'INFO'), tab('04', 'LIBRARY'), tab('05', 'COLLECTIONS'), tab('06', 'SETTINGS')],
+      apps
+    };
+  }
+}
+</script>
+</body>
+</html>
