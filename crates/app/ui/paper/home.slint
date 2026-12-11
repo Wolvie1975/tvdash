@@ -1,0 +1,470 @@
+import { Dash, HomeState, InfoState, PaperArt, SleepState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperButton } from "button.slint";
+import { PaperCorner } from "corner.slint";
+import { PaperBar } from "bar.slint";
+import { PaperRow } from "row.slint";
+
+// Paper Home screen (board PaperCombo, §5).
+// Mounted inside PaperShell's body area (1654 × 742 at 1080p, origin at screen x 216, y 288).
+export component PaperHome inherits Rectangle {
+    width: 1654px * TvUi.u;
+    height: 742px * TvUi.u;
+    background: PaperTheme.paper;
+
+    // Horizontal unit scales proportionally to fill the ruled grid width
+    property <length> ux: self.width / 1654;
+
+    property <bool> has-item: HomeState.whats-on.has-item;
+    property <bool> has-prog: root.has-item && HomeState.whats-on.progress > 0.0;
+    property <int> hero-btns: root.has-item ? (root.has-prog ? 2 : 1) : 0;
+    property <int> up-n: Math.min(HomeState.up-next.length, 4);
+    property <int> up-base: root.hero-btns;
+    property <int> info-idx: root.up-base + root.up-n;
+    property <bool> has-ja: HomeState.just-added.visible;
+    property <int> ja-idx: root.info-idx + 1;
+    property <int> apps-n: Math.min(HomeState.apps-bar.length, 8);
+    property <int> apps-base: root.ja-idx + (root.has-ja ? 1 : 0);
+    property <int> actions-base: root.apps-base + root.apps-n;
+
+    property <bool> leaf-show: InfoState.leaf-state != "off" && InfoState.leaf-state != "idle" && InfoState.leaf-state != "offline" && InfoState.card-leaf != "";
+
+    // ── Top Left: Now Showing (x 0..1104, y 0..488) ──────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 1104 * root.ux;
+        height: 488px * TvUi.u;
+
+        // Halftone still band (y 0..317)
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: 317px * TvUi.u;
+            background: PaperTheme.paper;
+            clip: true;
+
+            if root.has-item && PaperArt.has-hero-art: Image {
+                source: PaperArt.hero-art;
+                width: parent.width;
+                height: parent.height;
+                image-fit: cover;
+            }
+            if !root.has-item || !PaperArt.has-hero-art: Text {
+                width: parent.width - 48px * TvUi.u;
+                x: 24px * TvUi.u;
+                height: parent.height;
+                text: root.has-item ? HomeState.whats-on.title.to-uppercase() : "NOTHING PLAYING RIGHT NOW";
+                font-family: PaperTheme.font;
+                font-size: 48px * TvUi.u;
+                font-weight: 700;
+                color: PaperTheme.grey;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            if !TvUi.bar-focused && (TvUi.focused-tile == 0 || (root.has-prog && TvUi.focused-tile == 1)) && root.has-item: PaperCorner {
+                x: parent.width - self.width;
+                y: 0;
+            }
+
+            // Rule under still band
+            Rectangle {
+                x: 0;
+                y: parent.height - 3px * TvUi.u;
+                width: parent.width;
+                height: 3px * TvUi.u;
+                background: PaperTheme.ink;
+            }
+        }
+
+        // Metadata + action buttons (y 317..488)
+        Rectangle {
+            x: 0;
+            y: 317px * TvUi.u;
+            width: parent.width;
+            height: 171px * TvUi.u;
+
+            VerticalLayout {
+                x: 24px * TvUi.u;
+                y: 10px * TvUi.u;
+                width: root.has-item ? (parent.width - 420px * TvUi.u) : parent.width - 48px * TvUi.u;
+                spacing: 2px * TvUi.u;
+
+                Text {
+                    text: root.has-item
+                        ? ("NOW SHOWING · " + (HomeState.whats-on.source != "" ? HomeState.whats-on.source.to-uppercase() : "PLEX"))
+                        : "NOW SHOWING · IDLE";
+                    font-family: PaperTheme.mono;
+                    font-size: 15px * TvUi.u;
+                    letter-spacing: 4px * TvUi.u;
+                    color: PaperTheme.red;
+                    overflow: elide;
+                }
+                Text {
+                    text: root.has-item ? HomeState.whats-on.title.to-uppercase() : "READY TO WATCH";
+                    font-family: PaperTheme.font;
+                    font-size: 64px * TvUi.u;
+                    font-weight: 700;
+                    color: PaperTheme.ink;
+                    overflow: elide;
+                }
+                if root.has-item && HomeState.whats-on.subtitle != "": Text {
+                    text: HomeState.whats-on.subtitle.to-uppercase();
+                    font-family: PaperTheme.mono;
+                    font-size: 14px * TvUi.u;
+                    letter-spacing: 1px * TvUi.u;
+                    color: PaperTheme.ink;
+                    overflow: elide;
+                }
+            }
+
+            if root.has-item: HorizontalLayout {
+                x: parent.width - self.preferred-width - 24px * TvUi.u;
+                y: 56px * TvUi.u;
+                spacing: 14px * TvUi.u;
+
+                PaperButton {
+                    label: root.has-prog ? "RESUME" : "PLAY";
+                    primary: true;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+                    hovered => { TvUi.tile-hovered(0); }
+                    activated => { HomeState.activate-hero(); }
+                }
+
+                if root.has-prog: PaperButton {
+                    label: "FROM START";
+                    primary: false;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+                    hovered => { TvUi.tile-hovered(1); }
+                    activated => { Dash.transport("restart"); }
+                }
+            }
+        }
+    }
+
+    // Vertical divider at x 1104 (screen x 1320)
+    Rectangle {
+        x: 1104 * root.ux;
+        y: 0;
+        width: 3px * TvUi.u;
+        height: 488px * TvUi.u;
+        background: PaperTheme.ink;
+    }
+
+    // ── Top Right: Up Next (x 1104..1654, y 0..488) ─────────────────────────
+    Rectangle {
+        x: 1104 * root.ux;
+        y: 0;
+        width: 550 * root.ux;
+        height: 488px * TvUi.u;
+
+        Text {
+            x: 24px * TvUi.u;
+            y: 16px * TvUi.u;
+            text: "UP NEXT";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        VerticalLayout {
+            x: 24px * TvUi.u;
+            y: 48px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+
+            for item[i] in HomeState.up-next: Rectangle {
+                visible: i < 4;
+                height: i < 4 ? 106px * TvUi.u : 0px;
+
+                if i < 4: PaperRow {
+                    width: parent.width;
+                    height: parent.height;
+                    num: (i + 1);
+                    title: item.title.to-uppercase();
+                    meta: item.meta.to-uppercase();
+                    title-size: 32px * TvUi.u;
+                    num-size: 44px * TvUi.u;
+                    num-width: 40px * TvUi.u;
+                    show-marker: false;
+                    focused: !TvUi.bar-focused && TvUi.focused-tile == (root.up-base + i);
+                    hovered => { TvUi.tile-hovered(root.up-base + i); }
+                    activated => { HomeState.activate-up-next(item.key); }
+                }
+            }
+        }
+
+        if root.up-n == 0: Text {
+            x: 24px * TvUi.u;
+            y: 200px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            text: "NOTHING QUEUED";
+            font-family: PaperTheme.mono;
+            font-size: 16px * TvUi.u;
+            letter-spacing: 2px * TvUi.u;
+            color: PaperTheme.grey;
+        }
+    }
+
+    // Horizontal rule at y 488 (screen y 776)
+    Rectangle {
+        x: 0;
+        y: 488px * TvUi.u;
+        width: parent.width;
+        height: 3px * TvUi.u;
+        background: PaperTheme.ink;
+    }
+
+    // ── Bottom 1: Information (x 0..552, y 488..742) ─────────────────────────
+    Rectangle {
+        x: 0;
+        y: 488px * TvUi.u;
+        width: 552 * root.ux;
+        height: 254px * TvUi.u;
+
+        property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == root.info-idx;
+
+        Text {
+            x: 24px * TvUi.u;
+            y: 16px * TvUi.u;
+            text: "INFORMATION";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: self.is-foc ? PaperTheme.red : PaperTheme.ink;
+            property <bool> is-foc: parent.is-foc;
+        }
+
+        Text {
+            x: 24px * TvUi.u;
+            y: 48px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            text: InfoState.card-line != "" ? InfoState.card-line.to-uppercase() : "WEATHER & LEAF";
+            font-family: PaperTheme.font;
+            font-size: 42px * TvUi.u;
+            font-weight: 600;
+            color: parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+            wrap: word-wrap;
+            max-height: 110px * TvUi.u;
+            overflow: elide;
+        }
+
+        if root.leaf-show: VerticalLayout {
+            x: 24px * TvUi.u;
+            y: 168px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            spacing: 8px * TvUi.u;
+
+            Text {
+                text: InfoState.card-leaf.to-uppercase();
+                font-family: PaperTheme.mono;
+                font-size: 14px * TvUi.u;
+                letter-spacing: 1.5px * TvUi.u;
+                color: PaperTheme.ink;
+                overflow: elide;
+            }
+            PaperBar {
+                width: parent.width;
+                height: 20px * TvUi.u;
+                segments: 10;
+                progress: InfoState.leaf-now;
+            }
+        }
+
+        if self.is-foc: PaperCorner {
+            x: parent.width - self.width;
+            y: 0;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.info-idx); }
+            }
+            clicked => { TvUi.tab-clicked(7); }
+        }
+    }
+
+    // Vertical divider at x 552 (screen x 768)
+    Rectangle { x: 552 * root.ux; y: 488px * TvUi.u; width: 3px * TvUi.u; height: 254px * TvUi.u; background: PaperTheme.ink; }
+
+    // ── Bottom 2: Just Added (x 552..827, y 488..742) ────────────────────────
+    Rectangle {
+        x: 552 * root.ux;
+        y: 488px * TvUi.u;
+        width: 275 * root.ux;
+        height: 254px * TvUi.u;
+
+        property <bool> is-foc: root.has-ja && !TvUi.bar-focused && TvUi.focused-tile == root.ja-idx;
+
+        Text {
+            x: 20px * TvUi.u;
+            y: 16px * TvUi.u;
+            text: "JUST ADDED";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.red;
+        }
+
+        Text {
+            x: 20px * TvUi.u;
+            y: 112px * TvUi.u;
+            width: parent.width - 40px * TvUi.u;
+            height: 122px * TvUi.u;
+            text: root.has-ja ? HomeState.just-added.title.to-uppercase() : "NONE";
+            font-family: PaperTheme.font;
+            font-size: 40px * TvUi.u;
+            font-weight: 700;
+            color: !root.has-ja ? PaperTheme.grey : (parent.is-foc ? PaperTheme.red : PaperTheme.ink);
+            wrap: word-wrap;
+            vertical-alignment: bottom;
+            overflow: elide;
+        }
+
+        if self.is-foc: PaperCorner {
+            x: parent.width - self.width;
+            y: 0;
+        }
+
+        if root.has-ja: TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.ja-idx); }
+            }
+            clicked => { HomeState.activate-just-added(); }
+        }
+    }
+
+    // Vertical divider at x 827 (screen x 1043)
+    Rectangle { x: 827 * root.ux; y: 488px * TvUi.u; width: 3px * TvUi.u; height: 254px * TvUi.u; background: PaperTheme.ink; }
+
+    // ── Bottom 3: Apps (x 827..1379, y 488..742, 2 cols × 4 rows) ────────────
+    Rectangle {
+        x: 827 * root.ux;
+        y: 488px * TvUi.u;
+        width: 552 * root.ux;
+        height: 254px * TvUi.u;
+
+        Text {
+            x: 22px * TvUi.u;
+            y: 16px * TvUi.u;
+            text: "APPS";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        for app[i] in HomeState.apps-bar: Rectangle {
+            visible: i < 8;
+            property <int> g-col: Math.mod(i, 2);
+            property <int> g-row: Math.floor(i / 2);
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.apps-base + i);
+            x: 22px * TvUi.u + self.g-col * ((parent.width - 44px * TvUi.u) * 0.5);
+            y: (48px + self.g-row * 48px) * TvUi.u;
+            width: (parent.width - 64px * TvUi.u) * 0.5;
+            height: 46px * TvUi.u;
+
+            Text {
+                x: 0;
+                width: parent.width;
+                height: parent.height - 2px * TvUi.u;
+                text: app.name.to-uppercase() + " ↗";
+                font-family: PaperTheme.font;
+                font-size: 26px * TvUi.u;
+                font-weight: 600;
+                color: parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            Rectangle {
+                x: 0;
+                y: parent.height - 2px * TvUi.u;
+                width: parent.width;
+                height: 2px * TvUi.u;
+                background: parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.apps-base + i); }
+                }
+                clicked => { HomeState.launch-app(app.id); }
+            }
+        }
+    }
+
+    // Vertical divider at x 1379 (screen x 1595)
+    Rectangle { x: 1379 * root.ux; y: 488px * TvUi.u; width: 3px * TvUi.u; height: 254px * TvUi.u; background: PaperTheme.ink; }
+
+    // ── Bottom 4: Actions (x 1379..1654, y 488..742) ─────────────────────────
+    Rectangle {
+        x: 1379 * root.ux;
+        y: 488px * TvUi.u;
+        width: 275 * root.ux;
+        height: 254px * TvUi.u;
+
+        for act[i] in [
+            { label: "SEARCH", icon: "search" },
+            { label: "SCREENSAVER", icon: "screensaver" },
+            { label: "SLEEP", icon: "moon" },
+            { label: "ALL APPS", icon: "grid" },
+        ]: act-row := Rectangle {
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.actions-base + i);
+            x: 20px * TvUi.u;
+            y: (24px + i * 54px) * TvUi.u;
+            width: parent.width - 40px * TvUi.u;
+            height: 52px * TvUi.u;
+
+            HorizontalLayout {
+                spacing: 12px * TvUi.u;
+                alignment: start;
+
+                Rectangle {
+                    width: 22px * TvUi.u;
+                    height: parent.height;
+                    Icon {
+                        x: 0;
+                        y: (parent.height - 22px * TvUi.u) / 2;
+                        size: 22px * TvUi.u;
+                        name: act.icon;
+                        tint: act-row.is-foc ? PaperTheme.red : PaperTheme.ink;
+                    }
+                }
+                Text {
+                    text: act.label;
+                    font-family: PaperTheme.font;
+                    font-size: 26px * TvUi.u;
+                    font-weight: 600;
+                    color: act-row.is-foc ? PaperTheme.red : PaperTheme.ink;
+                    vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
+                x: 0;
+                y: parent.height - 2px * TvUi.u;
+                width: parent.width;
+                height: 2px * TvUi.u;
+                background: parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.actions-base + i); }
+                }
+                clicked => {
+                    TvUi.tile-activated(root.actions-base + i);
+                }
+            }
+        }
+    }
+}

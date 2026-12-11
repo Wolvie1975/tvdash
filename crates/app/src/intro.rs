@@ -22,6 +22,7 @@ pub enum Skin {
     Ps5,
     Orbit,
     Float,
+    Paper,
 }
 
 impl From<DashboardUi> for Skin {
@@ -32,6 +33,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Ps5 => Self::Ps5,
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
+            DashboardUi::Paper => Self::Paper,
         }
     }
 }
@@ -68,6 +70,7 @@ impl IntroGate {
             Skin::Ps5 => Duration::from_millis(2000),
             Skin::Orbit => Duration::from_millis(1800),
             Skin::Float => Duration::from_millis(2200),
+            Skin::Paper => Duration::from_millis(2100),
         }
     }
 
@@ -78,6 +81,7 @@ impl IntroGate {
             Skin::Ps5 => Duration::from_millis(2150),
             Skin::Orbit => Duration::from_millis(1900),
             Skin::Float => Duration::from_millis(1700),
+            Skin::Paper => Duration::from_millis(1450),
         }
     }
 

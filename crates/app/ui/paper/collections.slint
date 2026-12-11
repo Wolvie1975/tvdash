@@ -1,0 +1,289 @@
+import { Library, TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperButton } from "button.slint";
+import { PaperCorner } from "corner.slint";
+
+// Paper Collections screen (board PaperCollections, §6.7).
+// Left (x 0..1104): two-column ruled index with big film counts (6 rows per col, scrolls ↑↓).
+// Right (x 1104..1654): fixed-size 3-poster stack (Plex poster in front) + OPEN COLLECTION.
+export component PaperCollections inherits Rectangle {
+    width: 1654px * TvUi.u;
+    height: 742px * TvUi.u;
+    background: PaperTheme.paper;
+
+    property <length> ux: self.width / 1654;
+    property <int> col-count: Library.collections.length;
+    property <int> foc-idx: (!TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < root.col-count)
+        ? TvUi.focused-tile : 0;
+    property <int> max-scroll-rows: Math.max(0, Math.ceil(root.col-count / 2) - 6);
+    in-out property <int> wheel-row: 0;
+    property <int> scroll-rows: Math.min(root.max-scroll-rows, Math.max(root.wheel-row, Math.floor(root.foc-idx / 2) - 5));
+    property <int> sel-count: root.col-count > 0 ? Library.collections[root.foc-idx].child-count : 0;
+
+    // ── Left: Collections Index (x 0..1104) ──────────────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 1104 * root.ux;
+        height: parent.height;
+
+        Text {
+            x: 26px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: "COLLECTIONS · A–Z";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        Text {
+            x: 26px * TvUi.u;
+            y: 18px * TvUi.u;
+            width: parent.width - 52px * TvUi.u;
+            text: root.col-count + (root.col-count > 12 ? " · ↑↓" : "");
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 2px * TvUi.u;
+            color: PaperTheme.grey;
+            horizontal-alignment: right;
+        }
+
+        Rectangle {
+            x: 26px * TvUi.u;
+            y: 52px * TvUi.u;
+            width: parent.width - 52px * TvUi.u;
+            height: 666px * TvUi.u;
+            clip: true;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0px {
+                        root.wheel-row = Math.min(root.max-scroll-rows, root.wheel-row + 1);
+                    } else if ev.delta-y > 0px {
+                        root.wheel-row = Math.max(0, root.wheel-row - 1);
+                    }
+                    accept
+                }
+
+                for c[i] in Library.collections: col-row := Rectangle {
+                property <int> g-col: Math.mod(i, 2);
+                property <int> g-row: Math.floor(i / 2);
+                property <int> rel-row: self.g-row - root.scroll-rows;
+                property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == i;
+
+                visible: self.rel-row >= 0 && self.rel-row < 6;
+                x: self.g-col * (parent.width * 0.5 + 10px * TvUi.u);
+                y: self.rel-row * 111px * TvUi.u;
+                width: parent.width * 0.5 - 10px * TvUi.u;
+                height: 111px * TvUi.u;
+
+                Text {
+                    x: 0;
+                    y: 10px * TvUi.u;
+                    width: 104px * TvUi.u;
+                    height: parent.height - 20px * TvUi.u;
+                    text: c.child-count;
+                    font-family: PaperTheme.font;
+                    font-size: 62px * TvUi.u;
+                    font-weight: 700;
+                    color: parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                    vertical-alignment: center;
+                }
+
+                VerticalLayout {
+                    x: 112px * TvUi.u;
+                    y: 16px * TvUi.u;
+                    width: parent.width - 146px * TvUi.u;
+                    spacing: 4px * TvUi.u;
+
+                    Text {
+                        text: c.title.to-uppercase();
+                        font-family: PaperTheme.font;
+                        font-size: 32px * TvUi.u;
+                        font-weight: 600;
+                        color: col-row.is-foc ? PaperTheme.red : PaperTheme.ink;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: c.detail.to-uppercase();
+                        font-family: PaperTheme.mono;
+                        font-size: 13px * TvUi.u;
+                        letter-spacing: 1px * TvUi.u;
+                        color: col-row.is-foc ? PaperTheme.red : PaperTheme.grey;
+                        overflow: elide;
+                    }
+                }
+
+                Rectangle {
+                    x: parent.width - 18px * TvUi.u;
+                    y: (parent.height - 18px * TvUi.u) / 2;
+                    width: 18px * TvUi.u;
+                    height: 18px * TvUi.u;
+                    background: parent.is-foc ? PaperTheme.red : (c.progress >= 1.0 ? PaperTheme.grey : transparent);
+                    border-width: (parent.is-foc || c.progress >= 1.0) ? 0px : 2px * TvUi.u;
+                    border-color: PaperTheme.ink;
+                }
+
+                Rectangle {
+                    x: 0;
+                    y: parent.height - 2px * TvUi.u;
+                    width: parent.width;
+                    height: 2px * TvUi.u;
+                    background: parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    pointer-event(ev) => {
+                        if ev.kind == PointerEventKind.move { TvUi.tile-hovered(i); }
+                    }
+                    clicked => { Library.open-collection(c.rating-key); }
+                }
+            }
+            }
+        }
+    }
+
+    // Vertical divider at x 1104 (screen x 1320)
+    Rectangle { x: 1104 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+
+    // ── Right: 3-Poster Stack & Detail (x 1104..1654) ────────────────────────
+    Rectangle {
+        x: 1104 * root.ux;
+        y: 0;
+        width: 550 * root.ux;
+        height: parent.height;
+
+        Text {
+            x: 28px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: "COLLECTION · " + root.sel-count + " FILMS";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 3px * TvUi.u;
+            color: PaperTheme.red;
+        }
+
+        PaperCorner {
+            x: parent.width - self.width;
+            y: 0;
+        }
+
+        // Fixed-size 3-poster stack (§6.7)
+        Rectangle {
+            x: 28px * TvUi.u;
+            y: 72px * TvUi.u;
+            width: 340px * TvUi.u;
+            height: 270px * TvUi.u;
+
+            // Back film #2 (when >= 3 films)
+            if root.sel-count >= 3: Rectangle {
+                x: 150px * TvUi.u;
+                y: -24px * TvUi.u;
+                width: 170px * TvUi.u;
+                height: 255px * TvUi.u;
+                background: PaperTheme.paper;
+                border-width: 2px * TvUi.u;
+                border-color: PaperTheme.ink;
+            }
+
+            // Back film #1 (when >= 2 films)
+            if root.sel-count >= 2: Rectangle {
+                x: 75px * TvUi.u;
+                y: -12px * TvUi.u;
+                width: 170px * TvUi.u;
+                height: 255px * TvUi.u;
+                background: PaperTheme.paper;
+                border-width: 2px * TvUi.u;
+                border-color: PaperTheme.ink;
+            }
+
+            // Front: Plex collection poster (170 × 255, red border + red PLEX POSTER tag)
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: 170px * TvUi.u;
+                height: 255px * TvUi.u;
+                background: PaperTheme.paper;
+                border-width: 3px * TvUi.u;
+                border-color: PaperTheme.red;
+                clip: true;
+
+                if root.col-count > 0 && Library.collections[root.foc-idx].has-poster: Image {
+                    source: Library.collections[root.foc-idx].paper-poster;
+                    width: parent.width;
+                    height: parent.height;
+                    image-fit: cover;
+                }
+
+                Rectangle {
+                    x: 8px * TvUi.u;
+                    y: 8px * TvUi.u;
+                    width: tag-t.preferred-width + 12px * TvUi.u;
+                    height: 22px * TvUi.u;
+                    background: PaperTheme.red;
+                    tag-t := Text {
+                        x: 6px * TvUi.u;
+                        height: parent.height;
+                        text: "PLEX POSTER";
+                        font-family: PaperTheme.mono;
+                        font-size: 11px * TvUi.u;
+                        letter-spacing: 1.5px * TvUi.u;
+                        color: PaperTheme.paper;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+
+        Text {
+            x: 28px * TvUi.u;
+            y: 342px * TvUi.u;
+            width: 494px * TvUi.u;
+            text: "FRONT · COLLECTION POSTER (PLEX) · BEHIND · FIRST 2 FILMS";
+            font-family: PaperTheme.mono;
+            font-size: 11px * TvUi.u;
+            letter-spacing: 1px * TvUi.u;
+            color: PaperTheme.grey;
+            overflow: elide;
+        }
+
+        VerticalLayout {
+            x: 28px * TvUi.u;
+            y: 374px * TvUi.u;
+            width: parent.width - 56px * TvUi.u;
+            alignment: start;
+            spacing: 10px * TvUi.u;
+
+            Text {
+                text: root.col-count > 0 ? Library.collections[root.foc-idx].title.to-uppercase() : "";
+                font-family: PaperTheme.font;
+                font-size: 56px * TvUi.u;
+                font-weight: 700;
+                color: PaperTheme.ink;
+                wrap: word-wrap;
+                max-height: 150px * TvUi.u;
+                overflow: elide;
+            }
+
+            Text {
+                text: root.col-count > 0 ? Library.collections[root.foc-idx].detail.to-uppercase() : "";
+                font-family: PaperTheme.mono;
+                font-size: 14px * TvUi.u;
+                letter-spacing: 1.5px * TvUi.u;
+                color: PaperTheme.ink;
+                overflow: elide;
+            }
+        }
+
+        if root.col-count > 0: PaperButton {
+            x: 28px * TvUi.u;
+            y: 650px * TvUi.u;
+            label: "OPEN COLLECTION";
+            primary: true;
+            focused: !TvUi.bar-focused;
+            activated => { Library.open-collection(Library.collections[root.foc-idx].rating-key); }
+        }
+    }
+}

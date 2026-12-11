@@ -23,18 +23,22 @@ import { OrbitTheme } from "orbit/theme.slint";
 import { OrbitShell } from "@shell-orbit";
 import { FloatTheme } from "float/theme.slint";
 import { FloatShell } from "@shell-float";
+import { PaperTheme } from "paper/theme.slint";
+import { PaperShell } from "@shell-paper";
 import { DeckShell } from "@shell-deck";
 
-// The main window. Renders Metro (MetroShell), Blades (V3Shell), PS5 (Ps5Shell), Orbit (OrbitShell), or Float (FloatShell)
-// based on Display.dashboard-ui ("metro" | "blades" | "ps5" | "orbit" | "float").
+// The main window. Renders Metro (MetroShell), Blades (V3Shell), PS5 (Ps5Shell), Orbit (OrbitShell), Float (FloatShell), or Paper (PaperShell)
+// based on Display.dashboard-ui ("metro" | "blades" | "ps5" | "orbit" | "float" | "paper").
 export component LaptopWindow inherits Window {
     title: "tvdash";
     background: FirstRun.active ? SetupTheme.bg
+        : Display.dashboard-ui == "paper" ? PaperTheme.paper
         : Display.dashboard-ui == "float" ? FloatTheme.bg
         : Display.dashboard-ui == "orbit" ? OrbitTheme.bg
         : Display.dashboard-ui == "ps5" ? PsTheme.bg
         : Display.dashboard-ui == "blades" ? V3Theme.bg : MetroTheme.bg;
     default-font-family: FirstRun.active ? SetupTheme.font
+        : Display.dashboard-ui == "paper" ? PaperTheme.mono
         : Display.dashboard-ui == "float" ? FloatTheme.font
         : Display.dashboard-ui == "orbit" ? OrbitTheme.font
         : Display.dashboard-ui == "ps5" ? PsTheme.font
@@ -45,11 +49,12 @@ export component LaptopWindow inherits Window {
     min-width: 800px;
     min-height: 480px;
 
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float": MetroShell { width: root.width; height: root.height; }
+    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "paper": MetroShell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "blades": V3Shell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "float": FloatShell { width: root.width; height: root.height; }
+    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "paper": PaperShell { width: root.width; height: root.height; }
     if !FirstRun.active && DeckUi.active: DeckShell { width: root.width; height: root.height; }
     if FirstRun.active: SetupShell { width: root.width; height: root.height; }
 

@@ -1,0 +1,295 @@
+import { Browse, Library, TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperMarker } from "marker.slint";
+
+// Paper Browse all screen (boards PaperBrowse / PaperBrowseTV, §6.4).
+// Left (x 0..314): ‹ BACK TO LIBRARY tab + BROWSING MOVIES/TV markers + A–Z key grid.
+// Middle (x 314..444): Giant red letter + count + row range.
+// Right (x 444..1654): Two-column ruled list with 34×50 halftone thumbs + square markers.
+export component PaperBrowse inherits Rectangle {
+    width: 1654px * TvUi.u;
+    height: 742px * TvUi.u;
+    background: PaperTheme.paper;
+
+    property <length> ux: self.width / 1654;
+    property <bool> is-movies: Library.media-tab == "movies";
+    property <[string]> keys: [
+        "ALL", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J",
+        "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V",
+        "W", "X", "Y", "Z",
+    ];
+    property <int> item-count: Browse.items.length;
+    property <int> key-base: 3; // 0: Back, 1: Movies, 2: TV Series
+    property <int> list-base: root.key-base + 28;
+    property <int> foc-item: (!TvUi.bar-focused && TvUi.focused-tile >= root.list-base)
+        ? (TvUi.focused-tile - root.list-base) : 0;
+    property <int> max-scroll-rows: Math.max(0, Math.ceil(root.item-count / 2) - 11);
+    in-out property <int> wheel-row: 0;
+    property <int> scroll-rows: Math.min(root.max-scroll-rows, Math.max(root.wheel-row, Math.floor(root.foc-item / 2) - 9));
+
+    // ── Left: Back + Browsing + A–Z Key Grid (x 0..330) ──────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 330 * root.ux;
+        height: parent.height;
+
+        // ‹ BACK TO LIBRARY tab
+        Rectangle {
+            x: 20px * TvUi.u;
+            y: 16px * TvUi.u;
+            width: back-txt.preferred-width + 24px * TvUi.u;
+            height: 30px * TvUi.u;
+            background: (!TvUi.bar-focused && TvUi.focused-tile == 0) ? PaperTheme.red : PaperTheme.paper;
+            border-width: 1px * TvUi.u;
+            border-color: PaperTheme.ink;
+
+            back-txt := Text {
+                x: 12px * TvUi.u;
+                height: parent.height;
+                text: "‹ BACK TO LIBRARY";
+                font-family: PaperTheme.mono;
+                font-size: 14px * TvUi.u;
+                letter-spacing: 3px * TvUi.u;
+                color: (!TvUi.bar-focused && TvUi.focused-tile == 0) ? PaperTheme.paper : PaperTheme.ink;
+                vertical-alignment: center;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(0); }
+                }
+                clicked => { Library.set-browse-all(false); }
+            }
+        }
+
+        Text {
+            x: 20px * TvUi.u;
+            y: 64px * TvUi.u;
+            text: "BROWSING";
+            font-family: PaperTheme.mono;
+            font-size: 14px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        PaperMarker {
+            x: 20px * TvUi.u;
+            y: 90px * TvUi.u;
+            width: 260px * TvUi.u;
+            label: "MOVIES";
+            font-size: 28px * TvUi.u;
+            checked: root.is-movies;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+            hovered => { TvUi.tile-hovered(1); }
+            activated => {
+                Library.set-media-tab("movies");
+                Browse.set-library("movies");
+            }
+        }
+        PaperMarker {
+            x: 20px * TvUi.u;
+            y: 132px * TvUi.u;
+            width: 260px * TvUi.u;
+            label: "TV SERIES";
+            font-size: 28px * TvUi.u;
+            checked: !root.is-movies;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
+            hovered => { TvUi.tile-hovered(2); }
+            activated => {
+                Library.set-media-tab("tv");
+                Browse.set-library("tv");
+            }
+        }
+
+        Text {
+            x: 20px * TvUi.u;
+            y: 192px * TvUi.u;
+            text: "A–Z";
+            font-family: PaperTheme.mono;
+            font-size: 14px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        // 4-wide grid of 60×60 key boxes
+        for k[i] in root.keys: Rectangle {
+            property <int> g-col: Math.mod(i, 4);
+            property <int> g-row: Math.floor(i / 4);
+            property <bool> is-cur: Browse.letter == i;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.key-base + i);
+            x: (20px + self.g-col * 68px) * TvUi.u;
+            y: (220px + self.g-row * 68px) * TvUi.u;
+            width: 60px * TvUi.u;
+            height: 60px * TvUi.u;
+            background: self.is-cur ? PaperTheme.red : PaperTheme.paper;
+            border-width: self.is-foc ? 3px * TvUi.u : 2px * TvUi.u;
+            border-color: self.is-foc ? PaperTheme.red : PaperTheme.ink;
+
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: k;
+                font-family: PaperTheme.font;
+                font-size: 24px * TvUi.u;
+                font-weight: 700;
+                color: parent.is-cur ? PaperTheme.paper : (parent.is-foc ? PaperTheme.red : PaperTheme.ink);
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.key-base + i); }
+                }
+                clicked => { Browse.set-letter(i); }
+            }
+        }
+    }
+
+    // Vertical divider at x 330
+    Rectangle { x: 330 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+
+    // ── Middle: Giant Red Letter (x 330..460) ────────────────────────────────
+    Rectangle {
+        x: 330 * root.ux;
+        y: 0;
+        width: 130 * root.ux;
+        height: parent.height;
+
+        Text {
+            x: 8px * TvUi.u;
+            y: 16px * TvUi.u;
+            width: parent.width - 16px * TvUi.u;
+            text: root.keys[Math.max(0, Math.min(27, Browse.letter))];
+            font-family: PaperTheme.font;
+            font-size: Browse.letter == 0 ? 78px * TvUi.u : 176px * TvUi.u;
+            font-weight: 700;
+            color: PaperTheme.red;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            x: 10px * TvUi.u;
+            y: 230px * TvUi.u;
+            width: parent.width - 20px * TvUi.u;
+            text: root.item-count + "\n" + (root.is-movies ? "MOVIES" : "SHOWS") + "\nA–Z";
+            font-family: PaperTheme.mono;
+            font-size: 13px * TvUi.u;
+            letter-spacing: 1px * TvUi.u;
+            color: PaperTheme.ink;
+            horizontal-alignment: center;
+        }
+    }
+
+    // Vertical divider at x 460
+    Rectangle { x: 460 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+
+    // ── Right: Two-column Ruled List (x 460..root.width) ─────────────────────
+    Rectangle {
+        x: 460 * root.ux;
+        y: 0;
+        width: 1194 * root.ux;
+        height: parent.height;
+
+        Rectangle {
+            x: 24px * TvUi.u;
+            y: 20px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            height: 700px * TvUi.u;
+            clip: true;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0px {
+                        root.wheel-row = Math.min(root.max-scroll-rows, root.wheel-row + 1);
+                    } else if ev.delta-y > 0px {
+                        root.wheel-row = Math.max(0, root.wheel-row - 1);
+                    }
+                    accept
+                }
+
+                for item[i] in Browse.items: br-row := Rectangle {
+                property <int> g-col: Math.mod(i, 2);
+                property <int> g-row: Math.floor(i / 2);
+                property <int> rel-row: self.g-row - root.scroll-rows;
+                property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == (root.list-base + i);
+
+                    visible: self.rel-row >= 0 && self.rel-row < 11;
+                    x: self.g-col * (parent.width * 0.5 + 10px * TvUi.u);
+                    y: self.rel-row * 62px * TvUi.u;
+                    width: parent.width * 0.5 - 10px * TvUi.u;
+                    height: 60px * TvUi.u;
+
+                // 34 × 50 halftone thumb
+                Rectangle {
+                    x: 0;
+                    y: 4px * TvUi.u;
+                    width: 34px * TvUi.u;
+                    height: 50px * TvUi.u;
+                    border-width: 1px * TvUi.u;
+                    border-color: PaperTheme.ink;
+                    clip: true;
+                    if item.has-poster: Image {
+                        source: item.paper-poster;
+                        width: parent.width;
+                        height: parent.height;
+                        image-fit: cover;
+                    }
+                }
+
+                VerticalLayout {
+                    x: 46px * TvUi.u;
+                    y: 4px * TvUi.u;
+                    width: parent.width - 78px * TvUi.u;
+                    spacing: 2px * TvUi.u;
+
+                    Text {
+                        text: item.title.to-uppercase();
+                        font-family: PaperTheme.font;
+                        font-size: 26px * TvUi.u;
+                        font-weight: 600;
+                        color: br-row.is-foc ? PaperTheme.red : PaperTheme.ink;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: item.meta.to-uppercase();
+                        font-family: PaperTheme.mono;
+                        font-size: 13px * TvUi.u;
+                        color: br-row.is-foc ? PaperTheme.red : PaperTheme.grey;
+                        overflow: elide;
+                    }
+                }
+
+                Rectangle {
+                    x: parent.width - 18px * TvUi.u;
+                    y: 20px * TvUi.u;
+                    width: 18px * TvUi.u;
+                    height: 18px * TvUi.u;
+                    background: parent.is-foc ? PaperTheme.red : (item.watched ? PaperTheme.grey : transparent);
+                    border-width: (parent.is-foc || item.watched) ? 0px : 2px * TvUi.u;
+                    border-color: PaperTheme.ink;
+                }
+
+                Rectangle {
+                    x: 0;
+                    y: parent.height - 2px * TvUi.u;
+                    width: parent.width;
+                    height: 2px * TvUi.u;
+                    background: parent.is-foc ? PaperTheme.red : PaperTheme.ink;
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    pointer-event(ev) => {
+                        if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.list-base + i); }
+                    }
+                    clicked => { Browse.activate(item.key); }
+                }
+            }
+            }
+        }
+    }
+}

@@ -28,6 +28,7 @@ mod layout;
 mod intro_math;
 mod movie;
 mod orbit;
+mod paper;
 mod portal;
 mod ps5;
 mod recent;

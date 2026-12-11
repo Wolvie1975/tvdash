@@ -19,7 +19,9 @@ pub struct ClockText {
     pub date: String,
     /// "Wednesday" and "November 11" (laptop header, two lines).
     pub weekday: String,
+    pub weekday_upper: String,
     pub month_day: String,
+    pub short_date: String,
 }
 
 pub fn clock_text(now: NaiveDateTime, format: ClockFormat) -> ClockText {
@@ -31,6 +33,8 @@ pub fn clock_text(now: NaiveDateTime, format: ClockFormat) -> ClockText {
         ClockFormat::H12 => now.format("%p").to_string(),
         ClockFormat::H24 => String::new(),
     };
+    let weekday = now.format("%A").to_string();
+    let short_date = now.format("%b %d").to_string().to_uppercase();
     ClockText {
         hh: hh.to_string(),
         mm: now.format("%M").to_string(),
@@ -38,8 +42,10 @@ pub fn clock_text(now: NaiveDateTime, format: ClockFormat) -> ClockText {
         ampm,
         year: now.format("%Y").to_string(),
         date: now.format("%A, %B %-d").to_string(),
-        weekday: now.format("%A").to_string(),
+        weekday_upper: weekday.to_uppercase(),
+        weekday,
         month_day: now.format("%B %-d").to_string(),
+        short_date,
     }
 }
 
@@ -133,7 +139,9 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
             dash.set_clock_ampm(text.ampm.as_str().into());
             dash.set_clock_year(text.year.as_str().into());
             dash.set_weekday(text.weekday.as_str().into());
+            dash.set_weekday_upper(text.weekday_upper.as_str().into());
             dash.set_date_text(text.month_day.as_str().into());
+            dash.set_date_short(text.short_date.as_str().into());
         }
         if let Some(t) = tv.upgrade() {
             t.set_clock_hh(text.hh.as_str().into());
@@ -172,6 +180,7 @@ mod tests {
         assert_eq!((t.hh.as_str(), t.mm.as_str()), ("07", "04"));
         assert_eq!(t.date, "Wednesday, November 11");
         assert_eq!((t.weekday.as_str(), t.month_day.as_str()), ("Wednesday", "November 11"));
+        assert_eq!((t.weekday_upper.as_str(), t.short_date.as_str()), ("WEDNESDAY", "NOV 11"));
     }
 
     #[test]

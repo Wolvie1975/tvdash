@@ -1,6 +1,6 @@
 # tvdash Changelog
 
-## v1.14.0 — 2026-12-10
+## v1.15.0 — 2026-12-10
 - **Metro dashboard UI replaces Classic (`crates/app/ui/metro/`, `DashboardUi::Metro`):**
   - A new flat, typographic dashboard: a panorama of pages under a pivot header (home, apps, information, library, collections, sports, settings), Open Sans throughout, an accent colour from the Theme row, and an accent-wipe startup animation.
   - Home with live tiles (up next, weather, sports, information); Library, Browse all, Movie, Show, Collections and Collection pages; a Sports scoreboard and competitions list; Settings with a quit confirmation band.
@@ -10,6 +10,13 @@
   - Movie pages open on **overview**. The Show page dims its backdrop for readable text and shows the focused episode's thumbnail, title and summary on the left.
   - Fixed layouts that spread or drifted out of view: Browse header, Collections grid, Collection info, Movie overview, Sports scoreboard (day nav, league filter and score columns), Settings rows whose focus outline was cut off.
   - **Settings › Accounts:** edit each account's key in place, plus **weather** rows to switch °C / °F and search for your location.
+- Paper is in the dashboard picker alongside Metro, Blades, PS5, Orbit and Float; it follows Float in the Settings cycle.
+
+## v1.14.0 — 2026-12-10
+- **Paper Dashboard UI (`ui-paper` enabled by default alongside Classic, PS5, Orbit, Float, and Deck):**
+  - Newsprint aesthetic: warm paper (`#EEE9DF`), black ink (`#141414`), one red (`#D7262B`), bundled Oswald and Roboto Mono fonts, sideways weekday printed down the left edge, 250 px header clock with red short date (`DEC 10`), square-marker menu, and ruled ink grid.
+  - Pre-rendered black-on-paper halftone renderer (`crates/app/src/paper/halftone.rs`) for posters, stills, and art bands with zero per-frame work.
+  - Full screen set (`crates/app/ui/paper/`): Home (`PaperCombo`), Apps (with black-ink app logos), Information (8-hour weather strip, 10-segment Leaf bar, 5-day forecast, red advisory), Library (Movies default, TV Series, Browse all A–Z), Movie, Show, Collections (3-poster stack with Plex poster in front), Collection (year gutter + `···` order/filter overlay), Sports (3-column Scoreboard + Competitions), Search, Settings + Quit confirmation, and P2 → P1 startup animation.
 
 ## v1.13.0 — 2026-12-09
 - **Team logos in the ticker (`crates/app/src/ticker.rs`, `bridge/ticker.rs`, `shared/ticker_bar.slint`, `extras/back-pill/pill.js`):**

@@ -199,6 +199,14 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
         mp.set_backdrop(Image::default());
         mp.set_has_backdrop(false);
     }
+    let pa = laptop.global::<crate::PaperArt>();
+    if let Some(ht) = s.paper_backdrops.peek(&key).or_else(|| s.paper_posters.peek(&key)).cloned() {
+        pa.set_movie_art(ht);
+        pa.set_has_movie_art(true);
+    } else {
+        pa.set_movie_art(Image::default());
+        pa.set_has_movie_art(false);
+    }
     super::set_frost(s, laptop, Some(&key));
     let hue = s.backdrop_hues.get(&key).or_else(|| s.hues.get(&key)).copied().unwrap_or(tint::DEFAULT);
     let card = tint::card_tint(hue, s.effective_theme());
@@ -377,6 +385,15 @@ pub(super) fn on_backdrop(
         let mp = laptop.global::<MoviePageState>();
         mp.set_backdrop(to_image(image));
         mp.set_has_backdrop(true);
+        let pa = laptop.global::<crate::PaperArt>();
+        pa.set_movie_art(to_image(&crate::paper::halftone::render_halftone(
+            image,
+            1200,
+            340,
+            crate::paper::halftone::POSTER_PITCH,
+            true,
+        )));
+        pa.set_has_movie_art(true);
     }
 }
 

@@ -1,0 +1,599 @@
+import {
+    Accounts, ClockFace, Dash, Diagnostics, Display, Server, SiteEditor, SleepState,
+    SportsSettings, TickerSettings, TvUi,
+} from "../state.slint";
+import { Intro } from "../shared/intro.slint";
+import { Theme, UiTheme } from "../theme.slint";
+import { TickerSettingsPane } from "../shared/ticker_settings.slint";
+import { PaperTheme } from "theme.slint";
+import { PaperButton } from "button.slint";
+import { PaperCorner } from "corner.slint";
+import { PaperMarker } from "marker.slint";
+
+// Toggle box 44 × 34 (§7): ink fill with ON in paper mono when on; 3 px ink border with OFF when off.
+component PaperToggle inherits Rectangle {
+    in property <bool> checked: false;
+    callback toggled();
+
+    width: 52px * TvUi.u;
+    height: 34px * TvUi.u;
+    background: root.checked ? PaperTheme.ink : PaperTheme.paper;
+    border-width: root.checked ? 0px : 3px * TvUi.u;
+    border-color: PaperTheme.ink;
+
+    Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.checked ? "ON" : "OFF";
+        font-family: PaperTheme.mono;
+        font-size: 13px * TvUi.u;
+        font-weight: 500;
+        color: root.checked ? PaperTheme.paper : PaperTheme.ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+}
+
+// Paper Settings screen (board PaperSettings, §7).
+// Left (x 0..552): Section markers + QUIT TVDASH at bottom.
+// Right (x 552..1654): Section content (identical options to Metro/Blueprint/Float), or Quit dialog.
+export component PaperSettings inherits Rectangle {
+    width: 1654px * TvUi.u;
+    height: 742px * TvUi.u;
+    background: PaperTheme.paper;
+
+    property <length> ux: self.width / 1654;
+    property <string> tab: TvUi.settings-tab == "" ? "display" : TvUi.settings-tab;
+
+    // ── Left: Sections (x 0..552) ────────────────────────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 552 * root.ux;
+        height: parent.height;
+
+        Text {
+            x: 24px * TvUi.u;
+            y: 18px * TvUi.u;
+            text: "SETTINGS";
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+        }
+
+        VerticalLayout {
+            x: 24px * TvUi.u;
+            y: 50px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            spacing: 14px * TvUi.u;
+
+            for sec[i] in [
+                { key: "display", label: "DISPLAY", sub: "7 OPTIONS" },
+                { key: "accounts", label: "ACCOUNTS", sub: "PLEX · LEAF · WEATHER · MYNEWSFEED" },
+                { key: "sites", label: "STREAMING SITES", sub: Accounts.sites.length + " APPS" },
+                { key: "sports", label: "SPORTS & TICKER", sub: (SportsSettings.tab-visible ? "SPORTS ON" : "SPORTS OFF") + " · " + TickerSettings.show-over.to-uppercase() },
+                { key: "server", label: "SERVER", sub: Server.libraries.length + " LIBRARIES" },
+                { key: "diagnostics", label: "DIAGNOSTICS", sub: "LOGS · RUN SETUP AGAIN" },
+                { key: "changelog", label: "WHAT'S NEW", sub: Dash.changelog.length > 0 ? Dash.changelog[0].version.to-uppercase() : "RELEASE NOTES" },
+            ]: PaperMarker {
+                label: sec.label;
+                sub: sec.sub;
+                font-size: 28px * TvUi.u;
+                checked: root.tab == sec.key;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == i;
+                hovered => { TvUi.tile-hovered(i); }
+                activated => {
+                    TvUi.confirm-quit = false;
+                    TvUi.settings-tab = sec.key;
+                    if sec.key == "server" { Server.open(); }
+                }
+            }
+        }
+
+        // Bottom ruled QUIT TVDASH box
+        Rectangle {
+            x: 24px * TvUi.u;
+            y: parent.height - 96px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            height: 82px * TvUi.u;
+
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 7;
+
+            Rectangle { x: 0; y: 0; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+
+            PaperMarker {
+                x: 0;
+                y: 12px * TvUi.u;
+                width: parent.width;
+                label: "QUIT TVDASH";
+                sub: "STOPS PLAYBACK · CLOSES BRAVE · ASKS FIRST";
+                font-size: 32px * TvUi.u;
+                checked: TvUi.confirm-quit;
+                focused: parent.is-foc;
+                hovered => { TvUi.tile-hovered(7); }
+                activated => {
+                    TvUi.confirm-quit = true;
+                    TvUi.focused-tile = 0;
+                }
+            }
+        }
+    }
+
+    // Vertical divider at x 552 (screen x 768)
+    Rectangle { x: 552 * root.ux; y: 0; width: 3px * TvUi.u; height: parent.height; background: PaperTheme.ink; }
+
+    // ── Right: Content or Quit Dialog (x 552..root.width) ────────────────────
+    Rectangle {
+        x: 552 * root.ux;
+        y: 0;
+        width: 1102 * root.ux;
+        height: parent.height;
+
+        // ── Quit Confirmation (§7) ───────────────────────────────────────────
+        if TvUi.confirm-quit: Rectangle {
+            width: parent.width;
+            height: parent.height;
+
+            Text {
+                x: 40px * TvUi.u;
+                y: 120px * TvUi.u;
+                text: "QUIT TVDASH?";
+                font-family: PaperTheme.font;
+                font-size: 84px * TvUi.u;
+                font-weight: 700;
+                color: PaperTheme.red;
+            }
+            Text {
+                x: 40px * TvUi.u;
+                y: 232px * TvUi.u;
+                width: parent.width - 80px * TvUi.u;
+                text: "STOPS PLAYBACK ON THE TV AND CLOSES BRAVE.";
+                font-family: PaperTheme.mono;
+                font-size: 16px * TvUi.u;
+                letter-spacing: 2px * TvUi.u;
+                color: PaperTheme.ink;
+            }
+            HorizontalLayout {
+                x: 40px * TvUi.u;
+                y: 310px * TvUi.u;
+                spacing: 16px * TvUi.u;
+                PaperButton {
+                    label: "CANCEL";
+                    focused: TvUi.focused-tile == 0;
+                    hovered => { TvUi.tile-hovered(0); }
+                    activated => { TvUi.confirm-quit = false; }
+                }
+                PaperButton {
+                    label: "QUIT";
+                    primary: true;
+                    focused: TvUi.focused-tile == 1;
+                    hovered => { TvUi.tile-hovered(1); }
+                    activated => { Dash.quit(); }
+                }
+            }
+        }
+
+        // ── Display (7 options in order, §7) ─────────────────────────────────
+        if !TvUi.confirm-quit && root.tab == "display": Rectangle {
+            width: parent.width;
+            height: parent.height;
+
+            Text {
+                x: 32px * TvUi.u;
+                y: 18px * TvUi.u;
+                text: "DISPLAY";
+                font-family: PaperTheme.font;
+                font-size: 54px * TvUi.u;
+                font-weight: 700;
+                color: PaperTheme.red;
+            }
+            Text {
+                x: 32px * TvUi.u;
+                y: 34px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+                text: "7 OPTIONS";
+                font-family: PaperTheme.mono;
+                font-size: 15px * TvUi.u;
+                letter-spacing: 3px * TvUi.u;
+                color: PaperTheme.grey;
+                horizontal-alignment: right;
+            }
+
+            VerticalLayout {
+                x: 32px * TvUi.u;
+                y: 88px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+
+                // 1. DASHBOARD UI
+                Rectangle {
+                    height: 90px * TvUi.u;
+                    Text { x: 0; y: 18px * TvUi.u; text: "DASHBOARD UI"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 58px * TvUi.u; text: "OPENS \"CHOOSE A DASHBOARD\""; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    Text { x: 0; y: 24px * TvUi.u; width: parent.width; text: Display.dashboard-ui.to-uppercase() + " ›"; font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right; }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                    TouchArea { mouse-cursor: pointer; clicked => { Display.open-dashboard-picker(); } }
+                }
+
+                // 2. THEME
+                Rectangle {
+                    height: 90px * TvUi.u;
+                    Text { x: 0; y: 18px * TvUi.u; text: "THEME"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 58px * TvUi.u; text: "SHARED THEME FOR OTHER UIS (PAPER KEEPS ONE LOOK)"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    Text {
+                        x: 0; y: 24px * TvUi.u; width: parent.width;
+                        text: (Theme.mode == UiTheme.dark ? "ESPRESSO" : Theme.mode == UiTheme.aubergine ? "AUBERGINE" : Theme.mode == UiTheme.ku ? "GALAXY BLUE" : Theme.mode == UiTheme.stone ? "STONE" : "MIST") + " ⇄";
+                        font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right;
+                    }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Dash.set-theme(
+                                Theme.mode == UiTheme.dark ? UiTheme.aubergine
+                                : Theme.mode == UiTheme.aubergine ? UiTheme.ku
+                                : Theme.mode == UiTheme.ku ? UiTheme.stone
+                                : Theme.mode == UiTheme.stone ? UiTheme.mist
+                                : UiTheme.dark
+                            );
+                        }
+                    }
+                }
+
+                // 3. TIME FORMAT
+                Rectangle {
+                    height: 90px * TvUi.u;
+                    Text { x: 0; y: 18px * TvUi.u; text: "TIME FORMAT"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 58px * TvUi.u; text: "HEADER CLOCK AND SCHEDULES"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    Text { x: 0; y: 24px * TvUi.u; width: parent.width; text: (Display.h12 ? "12-HOUR" : "24-HOUR") + " ⇄"; font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right; }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                    TouchArea { mouse-cursor: pointer; clicked => { Display.h12 = !Display.h12; Display.changed(); } }
+                }
+
+                // 4. SCREENSAVER CLOCK FACE
+                Rectangle {
+                    height: 90px * TvUi.u;
+                    Text { x: 0; y: 18px * TvUi.u; text: "SCREENSAVER CLOCK FACE"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 58px * TvUi.u; text: "SHOWN WHEN TVDASH IS IDLE"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    Text { x: 0; y: 24px * TvUi.u; width: parent.width; text: ClockFace.face-label.to-uppercase() + " ›"; font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right; }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                    TouchArea { mouse-cursor: pointer; clicked => { ClockFace.open-picker(); } }
+                }
+
+                // 5. SLEEP WARNING
+                Rectangle {
+                    height: 90px * TvUi.u;
+                    Text { x: 0; y: 18px * TvUi.u; text: "SLEEP WARNING"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 58px * TvUi.u; text: "BEFORE THE SLEEP TIMER STOPS PLAYBACK"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    Text {
+                        x: 0; y: 24px * TvUi.u; width: parent.width;
+                        text: (SleepState.warn-before == "30s" ? "30 SEC" : SleepState.warn-before == "2m" ? "2 MIN" : "60 SEC") + " ⇄";
+                        font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right;
+                    }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            SleepState.set-warn-before(
+                                SleepState.warn-before == "30s" ? "60s"
+                                : SleepState.warn-before == "60s" ? "2m" : "30s"
+                            );
+                        }
+                    }
+                }
+
+                // 6. STARTUP ANIMATION
+                Rectangle {
+                    height: 90px * TvUi.u;
+                    Text { x: 0; y: 18px * TvUi.u; text: "STARTUP ANIMATION"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 58px * TvUi.u; text: "P2 → P1 INTRO ON LAUNCH"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    PaperButton {
+                        x: parent.width - self.width - 70px * TvUi.u;
+                        y: 16px * TvUi.u;
+                        height: 46px * TvUi.u;
+                        label: "PREVIEW";
+                        activated => { Intro.preview(); }
+                    }
+                    PaperToggle {
+                        x: parent.width - self.width;
+                        y: 24px * TvUi.u;
+                        checked: Intro.enabled;
+                        toggled => { Intro.set-enabled(!Intro.enabled); }
+                    }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                }
+
+                // 7. DISPLAY LAYOUT
+                Rectangle {
+                    height: 90px * TvUi.u;
+                    Text { x: 0; y: 18px * TvUi.u; text: "DISPLAY LAYOUT"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 58px * TvUi.u; text: "AUTO · DUAL SCREEN · TV ONLY"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    Text {
+                        x: 0; y: 24px * TvUi.u; width: parent.width;
+                        text: (Display.layout-setting == "dual" ? "DUAL SCREEN" : Display.layout-setting == "tv" ? "TV ONLY" : "AUTO") + " ⇄";
+                        font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right;
+                    }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            Display.set-layout-setting(
+                                Display.layout-setting == "auto" ? "dual"
+                                : Display.layout-setting == "dual" ? "tv" : "auto"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Accounts ─────────────────────────────────────────────────────────
+        if !TvUi.confirm-quit && root.tab == "accounts": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "ACCOUNTS"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
+
+            VerticalLayout {
+                x: 32px * TvUi.u;
+                y: 88px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+
+                for acc in Accounts.accounts: Rectangle {
+                    height: 92px * TvUi.u;
+                    Text { x: 0; y: 16px * TvUi.u; text: acc.name.to-uppercase(); font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 56px * TvUi.u; text: acc.detail.to-uppercase(); font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    PaperButton {
+                        x: parent.width - self.width;
+                        y: 16px * TvUi.u;
+                        height: 48px * TvUi.u;
+                        label: acc.primary != "" ? acc.primary.to-uppercase() : "CONFIGURE";
+                        primary: acc.state != "ok";
+                        activated => { Accounts.action(acc.id, acc.primary-id); }
+                    }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                }
+
+                // Weather location + units + search
+                Rectangle {
+                    height: 92px * TvUi.u;
+                    Text { x: 0; y: 16px * TvUi.u; text: "WEATHER"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 56px * TvUi.u; text: (Display.location-name != "" ? Display.location-name.to-uppercase() : "LOCATION NOT SET") + " · CLICK TO TOGGLE °F / °C"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    Text { x: 0; y: 24px * TvUi.u; width: parent.width; text: (Display.celsius ? "°C" : "°F") + " ⇄"; font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right; }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                    TouchArea { mouse-cursor: pointer; clicked => { Display.celsius = !Display.celsius; Display.changed(); } }
+                }
+
+                // Weather location search
+                Rectangle {
+                    height: 68px * TvUi.u;
+                    Rectangle {
+                        x: 0;
+                        y: 10px * TvUi.u;
+                        width: parent.width - 170px * TvUi.u;
+                        height: 48px * TvUi.u;
+                        border-width: 2px * TvUi.u;
+                        border-color: PaperTheme.ink;
+                        background: PaperTheme.paper;
+
+                        wl-input := TextInput {
+                            x: 14px * TvUi.u;
+                            y: 0;
+                            width: parent.width - 28px * TvUi.u;
+                            height: parent.height;
+                            text <=> Display.place-query;
+                            font-family: PaperTheme.mono;
+                            font-size: 16px * TvUi.u;
+                            color: PaperTheme.ink;
+                            vertical-alignment: center;
+                            accepted => { Display.find-place(self.text); }
+                        }
+                        if wl-input.text == "": Text {
+                            x: 14px * TvUi.u;
+                            height: parent.height;
+                            text: "SEARCH CITY OR ZIP FOR WEATHER…";
+                            font-family: PaperTheme.mono;
+                            font-size: 15px * TvUi.u;
+                            color: PaperTheme.grey;
+                            vertical-alignment: center;
+                        }
+                    }
+                    PaperButton {
+                        x: parent.width - self.width;
+                        y: 10px * TvUi.u;
+                        height: 48px * TvUi.u;
+                        label: "SEARCH";
+                        primary: true;
+                        activated => { Display.find-place(wl-input.text); }
+                    }
+                }
+
+                if Display.place-searching: Text {
+                    text: "LOOKING IT UP…";
+                    font-family: PaperTheme.mono;
+                    font-size: 14px * TvUi.u;
+                    color: PaperTheme.red;
+                }
+                if !Display.place-searching && Display.place-message != "": Text {
+                    text: Display.place-message.to-uppercase();
+                    font-family: PaperTheme.mono;
+                    font-size: 14px * TvUi.u;
+                    color: PaperTheme.red;
+                    overflow: elide;
+                }
+                for p[pi] in Display.places: Rectangle {
+                    visible: pi < 4;
+                    height: pi < 4 ? 52px * TvUi.u : 0px;
+                    if pi < 4: Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        Text { x: 0; height: parent.height; text: p.to-uppercase(); font-family: PaperTheme.font; font-size: 26px * TvUi.u; font-weight: 600; color: PaperTheme.ink; vertical-alignment: center; overflow: elide; }
+                        Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                        TouchArea { mouse-cursor: pointer; clicked => { Display.pick-place(pi); } }
+                    }
+                }
+            }
+        }
+
+        // ── Streaming Sites ──────────────────────────────────────────────────
+        if !TvUi.confirm-quit && root.tab == "sites": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "STREAMING SITES"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
+            PaperButton {
+                x: parent.width - self.width - 32px * TvUi.u;
+                y: 22px * TvUi.u;
+                height: 48px * TvUi.u;
+                label: "+ ADD SITE";
+                primary: true;
+                activated => { SiteEditor.add(); }
+            }
+
+            VerticalLayout {
+                x: 32px * TvUi.u;
+                y: 88px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+                for site[i] in Accounts.sites: Rectangle {
+                    visible: i < 7;
+                    height: i < 7 ? 76px * TvUi.u : 0px;
+                    if i < 7: Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        Text { x: 0; y: 12px * TvUi.u; text: site.name.to-uppercase(); font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                        Text { x: 0; y: 48px * TvUi.u; text: site.url; font-family: PaperTheme.mono; font-size: 12px * TvUi.u; color: PaperTheme.grey; overflow: elide; }
+                        Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                        TouchArea { mouse-cursor: pointer; clicked => { SiteEditor.edit(site.index); } }
+                    }
+                }
+            }
+
+            PaperButton {
+                x: 32px * TvUi.u;
+                y: parent.height - 82px * TvUi.u;
+                label: "CLEAR RECENT APPS";
+                activated => { TvUi.clear-recent(); }
+            }
+        }
+
+        // ── Sports & Ticker ──────────────────────────────────────────────────
+        if !TvUi.confirm-quit && root.tab == "sports": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "SPORTS & TICKER"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
+
+            Rectangle {
+                x: 32px * TvUi.u;
+                y: 88px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+                height: 82px * TvUi.u;
+                Text { x: 0; y: 14px * TvUi.u; text: "SHOW SPORTS TAB"; font-family: PaperTheme.font; font-size: 32px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                PaperToggle {
+                    x: parent.width - self.width;
+                    y: 20px * TvUi.u;
+                    checked: SportsSettings.tab-visible;
+                    toggled => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); }
+                }
+                Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+            }
+
+            TickerSettingsPane {
+                x: 32px * TvUi.u;
+                y: 182px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+                font: PaperTheme.font;
+                text: PaperTheme.ink;
+                muted: PaperTheme.grey;
+                accent: PaperTheme.red;
+                on-accent: PaperTheme.paper;
+                card: PaperTheme.paper;
+                card-border: PaperTheme.ink;
+                ring: PaperTheme.red;
+                radius: 0px;
+            }
+        }
+
+        // ── Server ───────────────────────────────────────────────────────────
+        if !TvUi.confirm-quit && root.tab == "server": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "SERVER"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
+            VerticalLayout {
+                x: 32px * TvUi.u;
+                y: 88px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+                for lib in Server.libraries: Rectangle {
+                    height: 80px * TvUi.u;
+                    Text { x: 0; y: 18px * TvUi.u; text: lib.title.to-uppercase() + " (" + lib.count + ")"; font-family: PaperTheme.font; font-size: 32px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
+                    Text { x: 0; y: 24px * TvUi.u; width: parent.width; text: lib.loading ? "SCANNING…" : lib.scanned.to-uppercase(); font-family: PaperTheme.mono; font-size: 14px * TvUi.u; color: PaperTheme.grey; horizontal-alignment: right; }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                }
+            }
+        }
+
+        // ── Diagnostics ──────────────────────────────────────────────────────
+        if !TvUi.confirm-quit && root.tab == "diagnostics": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "DIAGNOSTICS"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
+            VerticalLayout {
+                x: 32px * TvUi.u;
+                y: 88px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+                for row in Diagnostics.rows: Rectangle {
+                    height: 76px * TvUi.u;
+                    Text { x: 0; y: 14px * TvUi.u; text: row.name.to-uppercase(); font-family: PaperTheme.font; font-size: 28px * TvUi.u; font-weight: 600; color: row.state == "warn" ? PaperTheme.red : PaperTheme.ink; }
+                    Text { x: 0; y: 46px * TvUi.u; text: (row.last-error != "" ? row.last-error : row.last-ok).to-uppercase(); font-family: PaperTheme.mono; font-size: 12px * TvUi.u; color: PaperTheme.grey; overflow: elide; }
+                    Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
+                }
+                for p in Diagnostics.paths: Text {
+                    text: p;
+                    font-family: PaperTheme.mono;
+                    font-size: 13px * TvUi.u;
+                    color: PaperTheme.grey;
+                    overflow: elide;
+                }
+            }
+            PaperButton {
+                x: 32px * TvUi.u;
+                y: parent.height - 82px * TvUi.u;
+                label: "RUN SETUP AGAIN";
+                primary: true;
+                activated => { Accounts.run-setup(); }
+            }
+        }
+
+        // ── What's New ───────────────────────────────────────────────────────
+        if !TvUi.confirm-quit && root.tab == "changelog": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "WHAT'S NEW"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
+            Rectangle {
+                x: 32px * TvUi.u;
+                y: 88px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+                height: parent.height - 104px * TvUi.u;
+                clip: true;
+
+                VerticalLayout {
+                    width: parent.width;
+                    alignment: start;
+                    spacing: 14px * TvUi.u;
+                    for entry[i] in Dash.changelog: Rectangle {
+                        visible: i < 3;
+                        height: i < 3 ? entry-col.preferred-height + 14px * TvUi.u : 0px;
+                        entry-col := VerticalLayout {
+                            spacing: 6px * TvUi.u;
+                            Text { text: entry.version.to-uppercase() + " · " + entry.date.to-uppercase(); font-family: PaperTheme.mono; font-size: 14px * TvUi.u; color: PaperTheme.red; }
+                            Text { text: entry.notes; font-family: PaperTheme.font; font-size: 20px * TvUi.u; font-weight: 400; color: PaperTheme.ink; wrap: word-wrap; max-height: 180px * TvUi.u; overflow: elide; }
+                            Rectangle { height: 2px * TvUi.u; background: PaperTheme.ink; }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

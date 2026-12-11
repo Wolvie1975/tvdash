@@ -60,6 +60,8 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
 
     let home_state = laptop.global::<crate::HomeState>();
     let s = send.clone();
+    laptop.global::<crate::InfoState>().on_check_leaf(move || s(Command::Refresh));
+    let s = send.clone();
     home_state.on_launch_app(move |id| {
         if let Some(idx) = bridge::site_index_by_id(&id) {
             s(Command::OpenSite(idx));

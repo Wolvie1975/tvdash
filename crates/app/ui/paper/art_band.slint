@@ -1,0 +1,112 @@
+import { TvUi } from "../state.slint";
+import { PaperTheme } from "theme.slint";
+
+// Full-width halftone backdrop band (§4.4) with:
+// - Optional top-left breadcrumb tab ("‹ LIBRARY · MOVIES")
+// - Top-right red info tag ("NEW · 4K HDR10 · ATMOS")
+// - Headline overlapping the bottom-left edge on a paper patch
+export component PaperArtBand inherits Rectangle {
+    in property <image> backdrop;
+    in property <bool> has-art: false;
+    in property <string> breadcrumb;
+    in property <string> tag;
+    in property <string> headline;
+
+    callback breadcrumb-clicked();
+
+    background: PaperTheme.paper;
+
+    band := Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        clip: true;
+        background: PaperTheme.paper;
+
+        if root.has-art: Image {
+            source: root.backdrop;
+            width: parent.width;
+            height: parent.height;
+            image-fit: cover;
+        }
+    }
+
+    // Top-left paper breadcrumb tab
+    if root.breadcrumb != "": Rectangle {
+        x: 18px * TvUi.u;
+        y: 18px * TvUi.u;
+        width: crumb-txt.preferred-width + 24px * TvUi.u;
+        height: 30px * TvUi.u;
+        background: PaperTheme.paper;
+        border-width: 1px * TvUi.u;
+        border-color: PaperTheme.ink;
+
+        crumb-txt := Text {
+            x: 12px * TvUi.u;
+            height: parent.height;
+            text: root.breadcrumb;
+            font-family: PaperTheme.mono;
+            font-size: 15px * TvUi.u;
+            letter-spacing: 4px * TvUi.u;
+            color: PaperTheme.ink;
+            vertical-alignment: center;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.breadcrumb-clicked(); }
+        }
+    }
+
+    // Top-right red info tag
+    if root.tag != "": Rectangle {
+        x: parent.width - tag-txt.preferred-width - 42px * TvUi.u;
+        y: 18px * TvUi.u;
+        width: tag-txt.preferred-width + 24px * TvUi.u;
+        height: 30px * TvUi.u;
+        background: PaperTheme.red;
+
+        tag-txt := Text {
+            x: 12px * TvUi.u;
+            height: parent.height;
+            text: root.tag;
+            font-family: PaperTheme.mono;
+            font-size: 14px * TvUi.u;
+            letter-spacing: 3px * TvUi.u;
+            color: PaperTheme.paper;
+            vertical-alignment: center;
+        }
+    }
+
+    // Headline overlapping bottom-left on a paper patch (§9 Q3: shrink down to 96 px, max 2 lines)
+    if root.headline != "": Rectangle {
+        x: 0;
+        y: parent.height - self.height + 10px * TvUi.u;
+        width: min(parent.width - 40px * TvUi.u, headline-txt.preferred-width + 36px * TvUi.u);
+        height: headline-txt.preferred-height + 12px * TvUi.u;
+        background: PaperTheme.paper;
+
+        headline-txt := Text {
+            x: 24px * TvUi.u;
+            y: 4px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
+            text: root.headline;
+            font-family: PaperTheme.font;
+            font-size: root.headline.character-count > 22 ? 96px * TvUi.u : root.headline.character-count > 14 ? 120px * TvUi.u : 150px * TvUi.u;
+            font-weight: 700;
+            color: PaperTheme.ink;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+    }
+
+    // Bottom 3 px rule
+    Rectangle {
+        x: 0;
+        y: parent.height - 3px * TvUi.u;
+        width: parent.width;
+        height: 3px * TvUi.u;
+        background: PaperTheme.ink;
+    }
+}
