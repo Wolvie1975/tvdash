@@ -17,7 +17,7 @@ use std::{
 };
 
 use slint::{ComponentHandle, SharedString, platform::Key};
-use tracing::{info, warn};
+use tracing::{debug, info, warn};
 use tvdash_core::config::InputConfig;
 
 use crate::{Dash, LaptopWindow, TickerState, TvUi};
@@ -295,8 +295,9 @@ pub fn spawn(laptop: slint::Weak<LaptopWindow>, cfg: &InputConfig, on_home: impl
             {
                 let pad = gilrs.gamepad(ev.id);
                 match ev.event {
-                    gilrs::EventType::ButtonPressed(b, _) => {
-                        let b = PadButton::from(b);
+                    gilrs::EventType::ButtonPressed(raw, code) => {
+                        let b = PadButton::from(raw);
+                        debug!(?raw, ?code, mapped = ?b, "gamepad: button");
                         if b == PadButton::Mode {
                             on_home();
                         } else if dpad_dir(b).is_none() {
@@ -338,6 +339,7 @@ pub fn spawn(laptop: slint::Weak<LaptopWindow>, cfg: &InputConfig, on_home: impl
                 });
             }
             if let Some(d) = rep.update(held_dir(dpad, stick), Instant::now()) {
+                debug!(?d, from_dpad = dpad.is_some(), "gamepad: direction");
                 send(PadInput::Dir(d));
             }
         }
@@ -372,7 +374,7 @@ fn handle(l: &LaptopWindow, input: PadInput) {
             crate::bridge::toast(l, "Controller disconnected");
         }
         // While a streaming app is open, the site may read the pad itself (spec §5).
-        _ if crate::bridge::browser_open() => {}
+        _ if crate::bridge::browser_open() => debug!("gamepad: ignored, a streaming app is open"),
         PadInput::Dir(d) => act(l, PadAction::Key(d)),
         PadInput::Button(b) => {
             let video = tv.get_video_on() && tv.get_video_full();
@@ -387,7 +389,8 @@ fn act(l: &LaptopWindow, a: PadAction) {
     let tv = l.global::<TvUi>();
     let video = tv.get_video_on() && tv.get_video_full();
     let key = |k: Key| {
-        crate::tv_nav::key(l, SharedString::from(k).as_str());
+        let handled = crate::tv_nav::key(l, SharedString::from(k).as_str());
+        debug!(action = ?a, handled, "gamepad: key sent");
     };
     match a {
         PadAction::Key(Dir::Up) => key(Key::UpArrow),

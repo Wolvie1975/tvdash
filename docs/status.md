@@ -242,6 +242,7 @@ In the order agreed or planned (see [tv-only-plan.md](tv-only-plan.md) and
 
 1. **Skip intro:** wire Plex `intro` markers to the HUD/player skip-intro action.
 2. **Sports alerts redesign:** rethink how sports alerts work.
+3. **PS5 Home keyboard / remote / controller focus (low priority, found 2026-12-11):** only Resume, From start and the Information card are reachable (`ps5_tile_rects`, `Page::Home`, `tv_nav.rs` ~line 1579). The app row's highlight (`PsHome.focused-row-tile`) is mouse-only and its yellow box on What's On is just the default, and Up Next / Just Added aren't in the table (`focused-card` isn't bound in `ps5/shell.slint`). Fix: one table covering the app row (What's On, apps, All apps), hero buttons + Information card, and the Up Next / Just Added cards, with `activate_tile` doing what a click does. Not a gamepad bug: arrow keys behave the same.
 
 ## Things to check on the TV machine
 

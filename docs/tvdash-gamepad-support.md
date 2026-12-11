@@ -153,7 +153,8 @@ All UIs share one key path: `tv_nav::key` → the overlay checks → the video b
 | UI | Notes |
 |---|---|
 | Metro | Default UI; `"classic"` in config loads it |
-| PS5, Orbit | Nothing special |
+| PS5 | **Known gap (revisit later, low priority):** PS5 Home's focus table only reaches Resume, From start and the Information card; the app row and Up Next aren't reachable by keys or pad (mouse only). Same with the keyboard; tracked in `docs/status.md` › Next |
+| Orbit | Nothing special |
 | Float | The nav bar is at the **bottom**, so `tv_nav` doesn't move Down from the bar (Up leaves it). Stick/D-pad handle this the same as arrow keys |
 | Paper | Nothing special |
 | Blades | Only with `--features ui-blades`; same path |
