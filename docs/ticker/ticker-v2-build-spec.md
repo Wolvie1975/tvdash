@@ -13,6 +13,40 @@ Two changes in one branch:
 
 ---
 
+## Reference pictures
+
+The pictures are rendered from the canvas artboards; the `.dc.html` beside each one has the exact sizes and colours (inline styles). **Headlines and scores in them are sample data.** Take from each only what the table under it says.
+
+### Strip — concept B (`concepts/Slim.png`, `Slim.dc.html`)
+
+![Concept B: Strip — picture shrunk to 1920 × 1008, 72 px band below it](concepts/Slim.png)
+
+| Take from it | Don't take |
+|---|---|
+| The layout: picture in the top **1008 px**, a **72 px band** under it, full width, no rounding; the square accent block on the left; the clock cell with a divider on the right; mixed chips (league / NEWS) in one crawl | The sample progress bar and labels in the "video" area (they stand in for the site's own player). Chip, text and meta sizes: use v1's (same as Float) so both styles show the same thing |
+
+### Float — concept D, today (`concepts/Float.png`, `Float.dc.html`)
+
+![Concept D: Float — rounded bar 12 px above the bottom edge, over the full picture](concepts/Float.png)
+
+Already built (v1). Here for comparison: Strip must carry the **same items, chips and clock** as this bar, just laid out as a band.
+
+### Live preview — from Settings concept 2 (`concepts/SettingsPreview.png`, `SettingsPreview.dc.html`)
+
+![Settings concept 2: the LIVE PREVIEW panel at the top shows the real bar over a stand-in picture](concepts/SettingsPreview.png)
+
+| Take from it | Don't take |
+|---|---|
+| **Only the top panel:** a dark "picture" panel with the `LIVE PREVIEW` kicker and the ticker running along its bottom (§A5.1) | The two cards (Live scores, Headlines) and the bottom strip: Settings stays concept 3 (below). The "Teams I follow" wording: follows were removed in v1 |
+
+### Settings › Ticker — concept 3, today (`concepts/SettingsBubbles.png`, `SettingsBubbles.dc.html`)
+
+![Settings concept 3: source bubbles, the focused bubble's panel, capsules](concepts/SettingsBubbles.png)
+
+Already built (v1). v2 adds a **STYLE** capsule to the capsule row (§A5) and the **live preview panel under the capsules** (§A5.1).
+
+---
+
 ## 0. Decisions (Jason, 2026-12-11)
 
 | Topic | Decision |
