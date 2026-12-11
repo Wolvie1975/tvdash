@@ -579,6 +579,11 @@ fn main() -> anyhow::Result<()> {
         // Windows: F12 does the same as `tvdash --home` (Linux uses a GNOME shortcut).
         let (tx, weak) = (cmd_tx.clone(), laptop.as_weak());
         hotkey::start(move || go_home_from_key(&tx, weak.clone()));
+        // Game controllers drive the TV layout; Guide takes the same path as F12.
+        if layout == tvdash_core::Layout::Tv && config.input.gamepad {
+            let (tx, weak) = (cmd_tx.clone(), laptop.as_weak());
+            gamepad::spawn(laptop.as_weak(), &config.input, move || go_home_from_key(&tx, weak.clone()));
+        }
         home_cmd::serve_pill(
             home_cmd::PILL_PORT,
             cmd_tx.clone(),

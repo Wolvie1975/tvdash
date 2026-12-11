@@ -4026,6 +4026,13 @@ fn minimize_to_home(laptop: &LaptopWindow) {
     }
 }
 
+/// X / Y / Start on a game controller: the page's own secondary action, if it has one
+/// (gamepad spec §7a). Returns `false` when it doesn't, so the controller's default
+/// applies. No UI claims these yet; Blueprint will (detail sheet, etc.).
+pub fn secondary(_laptop: &LaptopWindow, _button: crate::gamepad::Secondary) -> bool {
+    false
+}
+
 pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if crate::intro::is_blocking_input(laptop) {
         crate::intro::skip(laptop);
@@ -4340,6 +4347,17 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
 
     if is_back(text) {
         return go_back(laptop);
+    }
+
+    // Page Up / Page Down: previous / next tab from anywhere (game controller LB / RB).
+    if is_key(text, Key::PageUp) || is_key(text, Key::PageDown) {
+        let next = is_key(text, Key::PageDown);
+        STATE.with_borrow_mut(|s| {
+            let tab = if next { s.shell.next_tab() } else { s.shell.prev_tab() };
+            s.shell.switch_tab(tab);
+        });
+        sync(laptop);
+        return true;
     }
 
     let is_float = laptop.global::<Display>().get_dashboard_ui() == "float";

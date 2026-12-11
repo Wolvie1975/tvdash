@@ -5,6 +5,13 @@ next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
 
+- **`v1.16.0` WIP (`feature/gamepad`, game controller support, spec `docs/tvdash-gamepad-support.md`):**
+  - Done: commit 1 (pure map / stick / repeat / Steam guard + `[input]` config; tests passed) and commit 2+3 (gilrs 0.11 reader thread, dispatch through `tv_nav::key`, Guide → F12 path, PageUp / PageDown tab keys, `bridge::browser_open()` app-in-front rule, connect / disconnect toasts, `TvUi.pad-kind` / `pad-name`, `tv_nav::secondary` stub).
+  - Commit 2 compiles (debug build 2026-12-11 11:47 includes it; gilrs 0.11 in `Cargo.lock`); not yet tested with a pad.
+  - Waiting on you: connect the DualShock 4 (USB, or Bluetooth: hold Share + PS, pair "Wireless Controller"); check `grep -A5 -i "wireless controller" /proc/bus/input/devices`; then `cargo test -j 2 -p tvdash -- --test-threads=1` and `cargo run -j 2 -- --windowed --layout tv 2>&1 | grep -i gamepad`, and the spec's §9 manual checks (Xbox + DS4).
+  - Note: the desktop is COSMIC, which also reads pads with gilrs (its `epoll failed: EINTR` journal errors are harmless and not tvdash's).
+  - After that: version bump to 1.16.0, CHANGELOG, release build.
+
 - **`v1.15.1` (`development`, Paper art in full colour, Metro dark-only, Classic config alias) — built & installed (RPM rebuilt 2026-12-11 10:13 after the first one held the old binary); ready to push:**
   - Paper content art (posters, stills, backdrops) shows as-is instead of halftone; `render_halftone` is kept but unused (Apps placeholder still uses the grey halftone block).
   - Paper smart crop (`paper/crop.rs`, `Slot::Hero` / `Slot::Band`): backdrops are cut to each slot's aspect around their detail; separate `paper_heroes` cache for the Home hero; Paper cover images use `vertical-alignment: top`.

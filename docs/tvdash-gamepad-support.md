@@ -140,7 +140,7 @@ gilrs reads the pad even while Brave has focus. That's how **Guide** brings you 
 
 **Rule:** while a streaming app is open on the TV, `gamepad.rs` forwards **only Guide** (back to tvdash) and drops every other button. Use whatever state `tv_nav` / the shell already uses to know an app is open (the same thing that shows the Back pill and makes F12 close it).
 
-**Code note (checked 2026-12-11):** that state lives in the controller, not on the UI thread: `ControllerState::streaming_opened`, sent to the UI as `AppEvent::Streaming`. The bridge needs to keep a copy (e.g. a flag in `UiState`) that `dispatch` can read.
+**Code note (corrected 2026-12-11):** use `UiState.browser` (set from `AppEvent::Browser(Option<site>)`), read through `bridge::browser_open()`. Not `streaming_opened`: that's the saved "recently opened" history.
 
 Later, if a site doesn't support controllers and you want tvdash to drive it, that's a per-app setting. Not v1.
 
@@ -333,4 +333,5 @@ Manual, with an Xbox pad and a DualSense if you have both:
 | 2026-12-11 | §7a: `pad-kind` / `pad-name` and the `secondary` hook for X / Y / Start, for Blueprint's controller-first design |
 | 2026-12-11 | Decisions: Guide stops Plex and goes Home; ignore Steam's virtual pad (`28de`); test with Xbox + DualSense; v1.16.0 on `feature/gamepad` after v1.15.1. Code notes: app-in-front state is `streaming_opened` in the controller; `go_home_from_key` is private in `main.rs` |
 | 2026-12-11 | Commit 1 built: `gamepad.rs` uses its own `PadButton` (gilrs names; the reader maps `gilrs::Button` to it in commit 2), so the pure code and its tests need no gilrs. X / Y / Start map to `PadAction::Secondary(..)`; `secondary_fallback(sec, video_playing)` gives Ticker (Y) / Hud (Start) when the page declines. D-pad goes through `dpad_dir` + `Repeater`, not `map_button`. `InputConfig` clamps through accessors (`deadzone()`, `repeat_delay()`, `repeat_rate()`), like `TickerConfig::max_age()` |
+| 2026-12-11 | Commit 2 (+3) built: gilrs 0.11 reader thread; Guide calls the F12 closure (`go_home_from_key`) from the reader thread, so it needn't move; app-in-front via `bridge::browser_open()`; PageUp / PageDown tab keys; `TvUi.pad-kind` / `pad-name`; `tv_nav::secondary` returns `false`. Toasts folded in. Triggers use gilrs' own press threshold (`ButtonPressed`) instead of a 0.5 check. Keyboard aliases `i` / `r` / `m` wait for Blueprint (they'd do nothing yet) |
 | 2026-12-11 | Per-UI check (§5a). Seek matches the HUD (−10 / +30). Tabs use the shell's `prev_tab` / `next_tab`. Y toggles the ticker instead of Quick switch, which lives in the Brave extension |

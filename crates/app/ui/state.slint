@@ -955,6 +955,9 @@ export global TvUi {
     in-out property <float> u: 1.0; // UI scale factor from 1920x1080 design units to window size
     in-out property <int> active-tab: 0; // 0 Home, 1 Apps, 2 Library, 3 Collections, 4 Sports, 5 Settings
     in-out property <bool> bar-focused: false;
+    // Game controller (gamepad.rs): "none" | "xbox" | "ps", for button prompts; name of the pad.
+    in-out property <string> pad-kind: "none";
+    in-out property <string> pad-name;
     in-out property <int> focused-tile: 1;
     in-out property <length> cw-scroll: 0px;
     in-out property <length> lib-scroll: 0px;

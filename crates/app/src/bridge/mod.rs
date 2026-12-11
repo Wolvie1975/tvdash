@@ -1448,6 +1448,11 @@ fn ago(t: DateTime<Utc>) -> String {
     }
 }
 
+/// Whether a streaming app (the browser) is open on the TV right now.
+pub fn browser_open() -> bool {
+    STATE.with_borrow(|s| s.browser.is_some())
+}
+
 pub fn toast(laptop: &LaptopWindow, msg: &str) {
     STATE.with_borrow_mut(|s| show_toast(s, laptop, msg.to_owned(), TOAST_FOR));
 }

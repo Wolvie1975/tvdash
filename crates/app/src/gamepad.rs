@@ -5,11 +5,22 @@
 //! button map, the stick deadzone, held-direction repeat and pad identification. They
 //! take the time as an argument, so tests need no clock and no controller.
 //!
-//! The reader thread (gilrs) and the dispatch onto the Slint event loop come in the next
-//! step; until then nothing calls into this module outside its tests.
-#![allow(dead_code)] // wired up by the reader thread (spec commit 2)
+//! [`spawn`] starts the reader thread: it reads every pad with gilrs (evdev, whatever
+//! window has focus), skips Steam's virtual pad, and hands buttons and held directions to
+//! the Slint event loop, where [`handle`] maps them and calls `tv_nav::key` with the same
+//! key text the remote sends. While a streaming app is open only Guide acts (spec §5).
 
-use std::time::{Duration, Instant};
+use std::{
+    collections::HashSet,
+    sync::Arc,
+    time::{Duration, Instant},
+};
+
+use slint::{ComponentHandle, SharedString, platform::Key};
+use tracing::{info, warn};
+use tvdash_core::config::InputConfig;
+
+use crate::{Dash, LaptopWindow, TickerState, TvUi};
 
 /// A nav direction.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -118,9 +129,6 @@ pub fn dpad_dir(button: PadButton) -> Option<Dir> {
     }
 }
 
-/// Analog triggers (LT / RT) count as pressed past this value, so a pull acts once.
-pub const TRIGGER_THRESHOLD: f32 = 0.5;
-
 /// Stick position → held direction. The larger axis wins (diagonals pick one direction)
 /// and must be past `deadzone`. gilrs' Y axis is +up.
 pub fn stick_dir(x: f32, y: f32, deadzone: f32) -> Option<Dir> {
@@ -206,6 +214,214 @@ pub fn is_ignored_pad(vendor: Option<u16>) -> bool {
 /// Button-prompt style for `TvUi.pad-kind`: "ps" for Sony pads, otherwise "xbox".
 pub fn pad_kind(vendor: Option<u16>) -> &'static str {
     if vendor == Some(VENDOR_SONY) { "ps" } else { "xbox" }
+}
+
+impl From<gilrs::Button> for PadButton {
+    fn from(b: gilrs::Button) -> Self {
+        use gilrs::Button as G;
+        match b {
+            G::South => Self::South,
+            G::East => Self::East,
+            G::West => Self::West,
+            G::North => Self::North,
+            G::LeftTrigger => Self::LeftTrigger,
+            G::RightTrigger => Self::RightTrigger,
+            G::LeftTrigger2 => Self::LeftTrigger2,
+            G::RightTrigger2 => Self::RightTrigger2,
+            G::Select => Self::Select,
+            G::Start => Self::Start,
+            G::Mode => Self::Mode,
+            G::LeftThumb => Self::LeftThumb,
+            G::RightThumb => Self::RightThumb,
+            G::DPadUp => Self::DPadUp,
+            G::DPadDown => Self::DPadDown,
+            G::DPadLeft => Self::DPadLeft,
+            G::DPadRight => Self::DPadRight,
+            _ => Self::Other,
+        }
+    }
+}
+
+/// What the reader thread hands to the UI thread.
+enum PadInput {
+    Button(PadButton),
+    Dir(Dir),
+    /// A pad connected (`toast` false for pads already there at start-up).
+    Connected { name: String, toast: bool, kind: &'static str, first_name: String },
+    /// A pad went away; `kind` / `first_name` describe the pads left ("none" if none).
+    Disconnected { kind: &'static str, first_name: String },
+}
+
+/// Start reading controllers (TV layout, `[input] gamepad = true`). `on_home` is the
+/// F12 / `tvdash --home` path; Guide calls it from this thread.
+pub fn spawn(laptop: slint::Weak<LaptopWindow>, cfg: &InputConfig, on_home: impl Fn() + Send + 'static) {
+    let deadzone = cfg.deadzone();
+    let (first, rate) = (cfg.repeat_delay(), cfg.repeat_rate());
+    let spawned = std::thread::Builder::new().name("gamepad".into()).spawn(move || {
+        let mut gilrs = match gilrs::Gilrs::new() {
+            Ok(g) => g,
+            Err(e) => {
+                warn!(error = %e, "gamepad: gilrs init failed; controller support off");
+                return;
+            }
+        };
+        let send = |input: PadInput| {
+            let weak = laptop.clone();
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(l) = weak.upgrade() {
+                    handle(&l, input);
+                }
+            });
+        };
+
+        // Pads already plugged in: no toast, but the UI learns what's connected.
+        let mut at_start: HashSet<gilrs::GamepadId> = HashSet::new();
+        for (id, pad) in gilrs.gamepads() {
+            if !is_ignored_pad(pad.vendor_id()) {
+                info!(name = pad.name(), "gamepad: connected at start-up");
+                at_start.insert(id);
+            }
+        }
+        if let Some((kind, name)) = first_pad(&gilrs) {
+            send(PadInput::Connected { name: name.clone(), toast: false, kind, first_name: name });
+        }
+
+        let mut rep = Repeater::new(first, rate);
+        loop {
+            // Wake at least every 30 ms so held directions can repeat.
+            // (Events from ignored pads fall through, so the repeat check below still runs.)
+            if let Some(ev) = gilrs.next_event_blocking(Some(Duration::from_millis(30)))
+                && !is_ignored_pad(gilrs.gamepad(ev.id).vendor_id())
+            {
+                let pad = gilrs.gamepad(ev.id);
+                match ev.event {
+                    gilrs::EventType::ButtonPressed(b, _) => {
+                        let b = PadButton::from(b);
+                        if b == PadButton::Mode {
+                            on_home();
+                        } else if dpad_dir(b).is_none() {
+                            send(PadInput::Button(b));
+                        }
+                    }
+                    gilrs::EventType::Connected => {
+                        let name = pad.name().to_owned();
+                        let toast = !at_start.remove(&ev.id);
+                        info!(name = %name, "gamepad: connected");
+                        let (kind, first_name) = first_pad(&gilrs).unwrap_or(("none", String::new()));
+                        send(PadInput::Connected { name, toast, kind, first_name });
+                    }
+                    gilrs::EventType::Disconnected => {
+                        info!(name = pad.name(), "gamepad: disconnected");
+                        at_start.remove(&ev.id);
+                        let (kind, first_name) = first_pad(&gilrs).unwrap_or(("none", String::new()));
+                        send(PadInput::Disconnected { kind, first_name });
+                    }
+                    _ => {}
+                }
+            }
+
+            // Held direction across all pads: D-pad first, then the left stick.
+            let mut dpad = None;
+            let mut stick = None;
+            for (_, pad) in gilrs.gamepads() {
+                if is_ignored_pad(pad.vendor_id()) {
+                    continue;
+                }
+                dpad = dpad.or_else(|| {
+                    [gilrs::Button::DPadUp, gilrs::Button::DPadDown, gilrs::Button::DPadLeft, gilrs::Button::DPadRight]
+                        .into_iter()
+                        .find(|&b| pad.is_pressed(b))
+                        .and_then(|b| dpad_dir(b.into()))
+                });
+                stick = stick.or_else(|| {
+                    stick_dir(pad.value(gilrs::Axis::LeftStickX), pad.value(gilrs::Axis::LeftStickY), deadzone)
+                });
+            }
+            if let Some(d) = rep.update(held_dir(dpad, stick), Instant::now()) {
+                send(PadInput::Dir(d));
+            }
+        }
+    });
+    if let Err(e) = spawned {
+        warn!(error = %e, "gamepad: couldn't start the reader thread");
+    }
+}
+
+/// Kind and name of the first connected pad we listen to.
+fn first_pad(gilrs: &gilrs::Gilrs) -> Option<(&'static str, String)> {
+    gilrs
+        .gamepads()
+        .find(|(_, p)| !is_ignored_pad(p.vendor_id()))
+        .map(|(_, p)| (pad_kind(p.vendor_id()), p.name().to_owned()))
+}
+
+/// On the UI thread: turn pad input into the remote's keys and actions.
+fn handle(l: &LaptopWindow, input: PadInput) {
+    let tv = l.global::<TvUi>();
+    match input {
+        PadInput::Connected { name, toast, kind, first_name } => {
+            tv.set_pad_kind(kind.into());
+            tv.set_pad_name(first_name.into());
+            if toast {
+                crate::bridge::toast(l, &format!("Controller connected · {name}"));
+            }
+        }
+        PadInput::Disconnected { kind, first_name } => {
+            tv.set_pad_kind(kind.into());
+            tv.set_pad_name(first_name.into());
+            crate::bridge::toast(l, "Controller disconnected");
+        }
+        // While a streaming app is open, the site may read the pad itself (spec §5).
+        _ if crate::bridge::browser_open() => {}
+        PadInput::Dir(d) => act(l, PadAction::Key(d)),
+        PadInput::Button(b) => {
+            let video = tv.get_video_on() && tv.get_video_full();
+            if let Some(a) = map_button(b, video) {
+                act(l, a);
+            }
+        }
+    }
+}
+
+fn act(l: &LaptopWindow, a: PadAction) {
+    let tv = l.global::<TvUi>();
+    let video = tv.get_video_on() && tv.get_video_full();
+    let key = |k: Key| {
+        crate::tv_nav::key(l, SharedString::from(k).as_str());
+    };
+    match a {
+        PadAction::Key(Dir::Up) => key(Key::UpArrow),
+        PadAction::Key(Dir::Down) => key(Key::DownArrow),
+        PadAction::Key(Dir::Left) => key(Key::LeftArrow),
+        PadAction::Key(Dir::Right) => key(Key::RightArrow),
+        PadAction::Ok => key(Key::Return),
+        PadAction::Back => key(Key::Escape),
+        PadAction::PrevTab => key(Key::PageUp),
+        PadAction::NextTab => key(Key::PageDown),
+        // Guide is handled on the reader thread (it may need to raise the window).
+        PadAction::Home => {}
+        PadAction::SeekBack => l.global::<Dash>().invoke_transport("back".into()),
+        PadAction::SeekFwd => l.global::<Dash>().invoke_transport("forward".into()),
+        PadAction::Ticker => {
+            let t = l.global::<TickerState>();
+            if t.get_available() {
+                t.invoke_toggle();
+            }
+        }
+        // Same as OK with the HUD closed.
+        PadAction::Hud => {
+            if !tv.get_hud_open() {
+                key(Key::Return);
+            }
+        }
+        PadAction::Secondary(s) => {
+            if !crate::tv_nav::secondary(l, s)
+                && let Some(f) = secondary_fallback(s, video)
+            {
+                act(l, f);
+            }
+        }
+    }
 }
 
 #[cfg(test)]
