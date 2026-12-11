@@ -51,6 +51,7 @@ export component PaperHome inherits Rectangle {
                 width: parent.width;
                 height: parent.height;
                 image-fit: cover;
+                vertical-alignment: top; // keep heads in frame when the slot crops
             }
             if !root.has-item || !PaperArt.has-hero-art: Text {
                 width: parent.width - 48px * TvUi.u;

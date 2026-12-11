@@ -1,5 +1,11 @@
 # tvdash Changelog
 
+## v1.15.1 — 2026-12-11
+- **Paper shows content art as-is:** posters, stills and backdrops (Home hero, Library, Browse all, Collections, Movie and Show bands) appear in full colour instead of through the black-on-paper halftone screen. Only the Apps placeholder block keeps the halftone.
+- **Paper art is cropped around the picture (`crates/app/src/paper/crop.rs`):** the wide Home hero and Movie / Show bands no longer cut off heads. Each backdrop is cropped for its slot around its detail (edges, skin tones, upper part of the frame); in the bands, the subject is kept out from under the headline. Paper art images also anchor to the top when a slot has to crop further.
+- **Metro is dark-only:** it no longer follows the Light / Dark / time-of-day theme (other UIs still do). Its Settings › Display **theme** row is now **accent**, and activating it cycles blue → lime → orange → pink.
+- **Fix:** configs that still say `dashboard_ui = "classic"` (written before v1.15.0) load as Metro instead of failing to parse.
+
 ## v1.15.0 — 2026-12-10
 - **Metro dashboard UI replaces Classic (`crates/app/ui/metro/`, `DashboardUi::Metro`):**
   - A new flat, typographic dashboard: a panorama of pages under a pivot header (home, apps, information, library, collections, sports, settings), Open Sans throughout, an accent colour from the Theme row, and an accent-wipe startup animation.

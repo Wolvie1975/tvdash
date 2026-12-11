@@ -1,6 +1,7 @@
 //! Pre-rendered black-on-paper halftone screen for Paper UI (§4.5).
-//! Converts posters, stills, and backdrops into crisp round ink (#141414) dots
-//! on warm paper (#EEE9DF) off the UI thread with zero per-frame work.
+//! Renders crisp round ink (#141414) dots on warm paper (#EEE9DF) with zero
+//! per-frame work. Content art (posters, stills, backdrops) is shown as-is
+//! since v1.15.x; only the Apps placeholder block still uses the screen.
 
 use image::imageops;
 use tvdash_core::models::RgbaImage;
@@ -14,6 +15,7 @@ pub const THUMB_PITCH: u32 = 3;
 /// Render `src` as a black-on-paper halftone image at `(target_w, target_h)`.
 /// - `pitch`: dot grid spacing in pixels (6 for posters/bands, 3 for small thumbs/avatars).
 /// - `left_to_right_falloff`: when true (art bands), applies a light-to-dark gradient from left to right.
+#[allow(dead_code)] // content art no longer goes through the screen; kept for tests / a future toggle
 pub fn render_halftone(
     src: &RgbaImage,
     target_w: u32,

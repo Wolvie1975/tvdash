@@ -386,13 +386,8 @@ pub(super) fn on_backdrop(
         mp.set_backdrop(to_image(image));
         mp.set_has_backdrop(true);
         let pa = laptop.global::<crate::PaperArt>();
-        pa.set_movie_art(to_image(&crate::paper::halftone::render_halftone(
-            image,
-            1200,
-            340,
-            crate::paper::halftone::POSTER_PITCH,
-            true,
-        )));
+        // Paper shows content art in full colour, cropped around its detail for the band.
+        pa.set_movie_art(to_image(&crate::paper::crop::smart_crop(image, crate::paper::crop::Slot::Band)));
         pa.set_has_movie_art(true);
     }
 }

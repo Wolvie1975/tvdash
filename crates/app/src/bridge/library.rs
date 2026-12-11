@@ -1812,13 +1812,10 @@ pub(super) fn on_backdrop(
     let hue = tint::poster_hue(image);
     let img = to_image(image);
     let frost_img = to_image(&crate::float::frost::blur_backdrop(image));
-    let paper_img = to_image(&crate::paper::halftone::render_halftone(
-        image,
-        1200,
-        340,
-        crate::paper::halftone::POSTER_PITCH,
-        true,
-    ));
+    // Paper shows content art in full colour, cropped around its detail for each slot.
+    use crate::paper::crop::{Slot, smart_crop};
+    let paper_img = to_image(&smart_crop(image, Slot::Band));
+    s.paper_heroes.insert(key.clone(), to_image(&smart_crop(image, Slot::Hero)));
     s.backdrop_hues.insert(key.clone(), hue);
     s.frost_backdrops.insert(key.clone(), frost_img);
     s.paper_backdrops.insert(key.clone(), paper_img);

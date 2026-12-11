@@ -170,6 +170,7 @@ export component PaperIntroLayer inherits Rectangle {
                 height: 317px * TvUi.u;
                 source: PaperArt.hero-art;
                 image-fit: cover;
+                vertical-alignment: top; // keep heads in frame when the slot crops
                 opacity: root.ht-step / 6.0;
             }
 

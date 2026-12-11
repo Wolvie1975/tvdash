@@ -1,9 +1,18 @@
 # tvdash: where things stand
 
-Last updated 2026-12-10 (`v1.15.0` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-11 (`v1.15.1` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.15.1` (`development`, Paper art in full colour, Metro dark-only, Classic config alias) — built & installed (RPM rebuilt 2026-12-11 10:13 after the first one held the old binary); ready to push:**
+  - Paper content art (posters, stills, backdrops) shows as-is instead of halftone; `render_halftone` is kept but unused (Apps placeholder still uses the grey halftone block).
+  - Paper smart crop (`paper/crop.rs`, `Slot::Hero` / `Slot::Band`): backdrops are cut to each slot's aspect around their detail; separate `paper_heroes` cache for the Home hero; Paper cover images use `vertical-alignment: top`.
+  - Metro is dark-only (`MetroTheme.light: false`); its Settings › Display row 8 is now **accent** and cycles the accent instead of the app theme.
+  - `DashboardUi::Metro` accepts `"classic"` so pre-1.15 configs load.
+  - `releases/tvdash-1.15.0-1.x86_64.rpm` and `releases/tvdash-1.15.1-1.x86_64.rpm` committed.
+  - Waiting on you: `git push`.
+  - Next: game controller support (`docs/tvdash-gamepad-support.md`) as v1.16.0 on `feature/gamepad`.
 
 - **`v1.15.0` (`feature/metro-ui` → `development`, Metro dashboard UI) — tested & live-checked in Metro; merged with Paper (v1.14.0); waiting on tests and the release build:**
   - Metro replaces Classic (steps 1–12), plus step 13 polish: wheel and focus scrolling, layout fixes, Show episode detail, Settings › Accounts key editor and weather location / units. Spec: `docs/metro/metro-build-spec.md`.
