@@ -1,5 +1,16 @@
 # tvdash Changelog
 
+## v1.14.0 — 2026-12-10
+- **Metro dashboard UI replaces Classic (`crates/app/ui/metro/`, `DashboardUi::Metro`):**
+  - A new flat, typographic dashboard: a panorama of pages under a pivot header (home, apps, information, library, collections, sports, settings), Open Sans throughout, an accent colour from the Theme row, and an accent-wipe startup animation.
+  - Home with live tiles (up next, weather, sports, information); Library, Browse all, Movie, Show, Collections and Collection pages; a Sports scoreboard and competitions list; Settings with a quit confirmation band.
+  - Classic's UI files and dead code are gone; configs that ask for Classic open Metro.
+- **Metro polish:**
+  - The mouse wheel scrolls every Metro page, and focus scrolls lists so the focused row stays in view (Browse, Show, Movie, Collections, Collection, Sports, Settings › Accounts).
+  - Movie pages open on **overview**. The Show page dims its backdrop for readable text and shows the focused episode's thumbnail, title and summary on the left.
+  - Fixed layouts that spread or drifted out of view: Browse header, Collections grid, Collection info, Movie overview, Sports scoreboard (day nav, league filter and score columns), Settings rows whose focus outline was cut off.
+  - **Settings › Accounts:** edit each account's key in place, plus **weather** rows to switch °C / °F and search for your location.
+
 ## v1.13.0 — 2026-12-09
 - **Team logos in the ticker (`crates/app/src/ticker.rs`, `bridge/ticker.rs`, `shared/ticker_bar.slint`, `extras/back-pill/pill.js`):**
   - Scores show each team's ESPN logo (`SportsScoreboard.AwayLogoUrl` / `HomeLogoUrl`) on a light gray disc, then its score, instead of made-up initials. Every league has logos, college and soccer included.

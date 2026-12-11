@@ -3,7 +3,7 @@ import { TickerSettingsPane } from "../shared/ticker_settings.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { Intro } from "../shared/intro.slint";
 import { MetroTheme } from "theme.slint";
-import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSectionLabel, MetroToggle } from "components.slint";
+import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSectionLabel, MetroTextBox, MetroToggle } from "components.slint";
 
 // Metro Settings (board MetroSettings, §9):
 // Left: 7 sections + quit tvdash at the bottom.
@@ -12,6 +12,11 @@ export component MetroSettings inherits Rectangle {
     width: 100%;
     height: 100%;
     background: transparent;
+
+    // The key editor holds the keyboard while open; when it closes (saved, cancelled, or
+    // closed by Rust) give the keyboard back to the TV key handler.
+    property <bool> key-editor-open: Accounts.editing != "";
+    changed key-editor-open => { if !self.key-editor-open { TvUi.focus-ticket += 1; } }
 
     in-out property <bool> quit-dialog-open: false;
     property <string> sec: TvUi.settings-tab == "" ? "display" : TvUi.settings-tab;
@@ -47,6 +52,7 @@ export component MetroSettings inherits Rectangle {
             x: 22px * TvUi.u;
             y: (parent.height - self.preferred-height) / 2;
             width: parent.width - 22px * TvUi.u;
+            height: self.preferred-height;
             spacing: 2px * TvUi.u;
 
             Text {
@@ -99,6 +105,7 @@ export component MetroSettings inherits Rectangle {
             x: 22px * TvUi.u;
             y: 14px * TvUi.u;
             width: parent.width - 22px * TvUi.u;
+            height: self.preferred-height;
             spacing: 2px * TvUi.u;
 
             Text {
@@ -139,6 +146,7 @@ export component MetroSettings inherits Rectangle {
 
         // 7: Dashboard UI
         MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: 62px * TvUi.u;
             width: parent.width;
@@ -164,6 +172,7 @@ export component MetroSettings inherits Rectangle {
 
         // 8: Theme (+ 4 accent squares inside)
         MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: 158px * TvUi.u;
             width: parent.width;
@@ -175,17 +184,20 @@ export component MetroSettings inherits Rectangle {
             activated => { TvUi.tile-activated(8); }
             hovered => { TvUi.tile-hovered(8); }
 
+            // Same line as the other rows' values (y 24, 24 px text, right edge), with the
+            // accent squares centred on that line.
             HorizontalLayout {
-                x: parent.width - 360px * TvUi.u;
-                y: 20px * TvUi.u;
-                width: 360px * TvUi.u;
+                x: parent.width - 560px * TvUi.u;
+                y: 24px * TvUi.u;
+                width: 560px * TvUi.u;
+                height: 34px * TvUi.u;
                 alignment: end;
                 spacing: 12px * TvUi.u;
 
                 Text {
                     vertical-alignment: center;
                     text: (Theme.light ? "light" : Theme.mode == UiTheme.aubergine ? "aubergine" : Theme.mode == UiTheme.ku ? "ku" : "dark") + " · " + Display.metro-accent;
-                    font-size: 22px * TvUi.u;
+                    font-size: 24px * TvUi.u;
                     font-weight: 400;
                     color: MetroTheme.accent;
                 }
@@ -197,10 +209,16 @@ export component MetroSettings inherits Rectangle {
                     { id: "pink", col: #E671B8 },
                 ]: Rectangle {
                     width: 28px * TvUi.u;
-                    height: 28px * TvUi.u;
-                    background: acc.col;
-                    border-width: Display.metro-accent == acc.id ? 3px * TvUi.u : 0px;
-                    border-color: MetroTheme.text;
+                    background: transparent;
+
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        width: 28px * TvUi.u;
+                        height: 28px * TvUi.u;
+                        background: acc.col;
+                        border-width: Display.metro-accent == acc.id ? 3px * TvUi.u : 0px;
+                        border-color: MetroTheme.text;
+                    }
 
                     TouchArea {
                         mouse-cursor: pointer;
@@ -212,6 +230,7 @@ export component MetroSettings inherits Rectangle {
 
         // 9: Time format
         MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: 254px * TvUi.u;
             width: parent.width;
@@ -237,6 +256,7 @@ export component MetroSettings inherits Rectangle {
 
         // 10: Screensaver clock face
         MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: 350px * TvUi.u;
             width: parent.width;
@@ -262,6 +282,7 @@ export component MetroSettings inherits Rectangle {
 
         // 11: Sleep warning
         MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: 446px * TvUi.u;
             width: parent.width;
@@ -282,6 +303,7 @@ export component MetroSettings inherits Rectangle {
 
         // 12: Startup animation
         MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: 542px * TvUi.u;
             width: parent.width;
@@ -294,10 +316,11 @@ export component MetroSettings inherits Rectangle {
             hovered => { TvUi.tile-hovered(12); }
 
             MetroLink {
-                x: parent.width - 210px * TvUi.u;
-                y: 18px * TvUi.u;
+                // 24 px left of the 84 px toggle, centred on the value line (y 24 + 17).
+                x: parent.width - 84px * TvUi.u - 24px * TvUi.u - self.width;
+                y: 41px * TvUi.u - self.height / 2;
                 label: "preview";
-                font-size: 22px * TvUi.u;
+                font-size: 24px * TvUi.u;
                 ink: MetroTheme.accent;
                 focused: false;
                 activated => { Intro.preview(); }
@@ -312,6 +335,7 @@ export component MetroSettings inherits Rectangle {
 
         // 13: Display layout
         MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: 638px * TvUi.u;
             width: parent.width;
@@ -338,11 +362,33 @@ export component MetroSettings inherits Rectangle {
 
     // 2. Accounts
     if root.sec == "accounts": Rectangle {
-        x: 710px * TvUi.u;
-        y: 224px * TvUi.u;
+        // Clip box larger than the content (20 px sides, 8 px top/bottom) so focus outlines
+        // (rows: 16 px sides, 6 px top/bottom) are not cut off; content stays at x 710, y 224.
+        x: 690px * TvUi.u;
+        y: 216px * TvUi.u;
+        width: 1170px * TvUi.u;
+        height: 796px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        // Content scrolls by TvUi.lib-scroll (remote focus / wheel). Layout, in content px
+        // (keep in step with tv_nav.rs metro_tile_rects "accounts"):
+        //   account rows 64 + i·88 (h 78)              tiles 7 .. 7+n-1
+        //   key editor   64 + n·88 (h 130, while Accounts.editing != "")
+        //   "weather"    w0 + 16, w0 = 64 + n·88 + editor
+        //   units        w0 + 80  (h 78)               tile 7+n
+        //   location     w0 + 168 (h 78)               tile 8+n
+        //   status line  w0 + 256 (h 44, while searching / a message)
+        //   matches      w0 + 256 + msg + i·64 (h 56)  tiles 9+n+i
+        content := Rectangle {
+        property <int> n: Accounts.accounts.length;
+        property <int> edit-h: Accounts.editing != "" ? 140 : 0;
+        property <int> w0: 64 + self.n * 88 + self.edit-h;
+        property <int> msg-h: Display.place-searching || Display.place-message != "" ? 44 : 0;
+        x: 20px * TvUi.u;
+        y: 8px * TvUi.u - TvUi.lib-scroll * TvUi.u;
         width: 1130px * TvUi.u;
         height: 780px * TvUi.u;
-        clip: true;
         background: transparent;
 
         MetroSectionLabel {
@@ -352,6 +398,7 @@ export component MetroSettings inherits Rectangle {
         }
 
         for acc[idx] in Accounts.accounts: MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: (64 + idx * 88) * 1px * TvUi.u;
             width: parent.width;
@@ -363,15 +410,159 @@ export component MetroSettings inherits Rectangle {
             activated => { TvUi.tile-activated(7 + idx); }
             hovered => { TvUi.tile-hovered(7 + idx); }
         }
+
+        // Key / password editor for the account being edited (OK on a row that needs one).
+        // Takes the keyboard when it opens; Enter saves, Esc cancels.
+        if Accounts.editing != "": Rectangle {
+            x: 0;
+            y: (64 + content.n * 88) * 1px * TvUi.u;
+            width: parent.width;
+            height: 130px * TvUi.u;
+            background: transparent;
+
+            Text {
+                x: 0;
+                y: 0;
+                text: "enter the key for " + Accounts.editing.to-lowercase() + " · enter saves · esc cancels";
+                font-size: 18px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.muted;
+            }
+
+            key-box := MetroTextBox {
+                x: 0;
+                y: 32px * TvUi.u;
+                width: parent.width - 360px * TvUi.u;
+                grab-on-show: true;
+                placeholder: "key or password";
+                accepted(v) => { Accounts.submit(Accounts.editing, v); }
+                cancelled => { Accounts.editing = ""; }
+            }
+
+            MetroButton {
+                x: parent.width - 344px * TvUi.u;
+                y: 28px * TvUi.u;
+                label: "save";
+                primary: true;
+                activated => { Accounts.submit(Accounts.editing, key-box.text); }
+            }
+
+            MetroButton {
+                x: parent.width - 168px * TvUi.u;
+                y: 28px * TvUi.u;
+                label: "cancel";
+                activated => { Accounts.editing = ""; TvUi.focus-ticket += 1; }
+            }
+
+            if Accounts.edit-error != "": Text {
+                x: 0;
+                y: 100px * TvUi.u;
+                text: Accounts.edit-error;
+                font-size: 18px * TvUi.u;
+                color: MetroTheme.live;
+            }
+        }
+
+        // ── Weather: units + location lookup (§9: Accounts holds Weather location + units)
+        MetroSectionLabel {
+            x: 0;
+            y: (content.w0 + 16) * 1px * TvUi.u;
+            text: "weather";
+        }
+
+        MetroRow {
+            ring-pad-x: 16px * TvUi.u;
+            x: 0;
+            y: (content.w0 + 80) * 1px * TvUi.u;
+            width: parent.width;
+            height: 78px * TvUi.u;
+            title: "units";
+            meta: "Fahrenheit · Celsius";
+            title-size: 30px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 7 + content.n;
+            activated => { TvUi.tile-activated(7 + content.n); }
+            hovered => { TvUi.tile-hovered(7 + content.n); }
+
+            Text {
+                x: 0;
+                y: 24px * TvUi.u;
+                width: parent.width;
+                horizontal-alignment: right;
+                text: Display.celsius ? "°c" : "°f";
+                font-size: 24px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.accent;
+            }
+        }
+
+        MetroRow {
+            ring-pad-x: 16px * TvUi.u;
+            x: 0;
+            y: (content.w0 + 168) * 1px * TvUi.u;
+            width: parent.width;
+            height: 78px * TvUi.u;
+            title: "location";
+            meta: Display.location-name != "" ? Display.location-name : "Not set · OK, then type a city and press Enter";
+            title-size: 30px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 8 + content.n && !place-box.editing;
+            activated => { TvUi.tile-activated(8 + content.n); }
+            hovered => { TvUi.tile-hovered(8 + content.n); }
+
+            place-box := MetroTextBox {
+                x: parent.width - self.width;
+                y: (parent.height - self.height) / 2;
+                width: 460px * TvUi.u;
+                text <=> Display.place-query;
+                placeholder: "search for a city…";
+                focus-request: TvUi.text-focus-request;
+                accepted(v) => { Display.find-place(v); }
+                cancelled => { }
+                hovered => { TvUi.tile-hovered(8 + content.n); }
+            }
+        }
+
+        if content.msg-h > 0: Text {
+            x: 0;
+            y: (content.w0 + 256 + 8) * 1px * TvUi.u;
+            text: Display.place-searching ? "looking it up…" : Display.place-message.to-lowercase();
+            font-size: 20px * TvUi.u;
+            font-weight: 400;
+            color: Display.place-searching ? MetroTheme.accent : MetroTheme.warn;
+            overflow: elide;
+        }
+
+        for p[i] in Display.places: MetroRow {
+            ring-pad-x: 16px * TvUi.u;
+            x: 0;
+            y: (content.w0 + 256 + content.msg-h + i * 64) * 1px * TvUi.u;
+            width: parent.width;
+            height: 56px * TvUi.u;
+            title: p;
+            meta: "";
+            title-size: 26px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 9 + content.n + i;
+            activated => { TvUi.tile-activated(9 + content.n + i); }
+            hovered => { TvUi.tile-hovered(9 + content.n + i); }
+        }
+        }
     }
 
     // 3. Streaming sites
     if root.sec == "sites": Rectangle {
-        x: 710px * TvUi.u;
-        y: 224px * TvUi.u;
+        // Clip box larger than the content (20 px sides, 8 px top/bottom) so focus outlines
+        // (rows: 16 px sides, 6 px top/bottom) are not cut off; content stays at x 710, y 224.
+        x: 690px * TvUi.u;
+        y: 216px * TvUi.u;
+        width: 1170px * TvUi.u;
+        height: 796px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        Rectangle {
+        x: 20px * TvUi.u;
+        y: 8px * TvUi.u;
         width: 1130px * TvUi.u;
         height: 780px * TvUi.u;
-        clip: true;
         background: transparent;
 
         MetroSectionLabel {
@@ -400,6 +591,7 @@ export component MetroSettings inherits Rectangle {
         }
 
         for s[idx] in Accounts.sites: MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: mod(idx, 2) * 570px * TvUi.u;
             y: (152 + Math.floor(idx / 2) * 82) * 1px * TvUi.u;
             width: 540px * TvUi.u;
@@ -410,6 +602,7 @@ export component MetroSettings inherits Rectangle {
             focused: !TvUi.bar-focused && TvUi.focused-tile == (8 + idx);
             activated => { TvUi.tile-activated(8 + idx); }
             hovered => { TvUi.tile-hovered(8 + idx); }
+        }
         }
     }
 
@@ -445,11 +638,20 @@ export component MetroSettings inherits Rectangle {
 
     // 5. Server
     if root.sec == "server": Rectangle {
-        x: 710px * TvUi.u;
-        y: 224px * TvUi.u;
+        // Clip box larger than the content (20 px sides, 8 px top/bottom) so focus outlines
+        // (rows: 16 px sides, 6 px top/bottom) are not cut off; content stays at x 710, y 224.
+        x: 690px * TvUi.u;
+        y: 216px * TvUi.u;
+        width: 1170px * TvUi.u;
+        height: 796px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        Rectangle {
+        x: 20px * TvUi.u;
+        y: 8px * TvUi.u;
         width: 1130px * TvUi.u;
         height: 780px * TvUi.u;
-        clip: true;
         background: transparent;
 
         MetroSectionLabel {
@@ -468,6 +670,7 @@ export component MetroSettings inherits Rectangle {
         }
 
         for lib[idx] in Server.libraries: MetroRow {
+            ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: (152 + idx * 82) * 1px * TvUi.u;
             width: parent.width;
@@ -477,15 +680,25 @@ export component MetroSettings inherits Rectangle {
             title-size: 30px * TvUi.u;
             focused: false;
         }
+        }
     }
 
     // 6. Diagnostics
     if root.sec == "diagnostics": Rectangle {
-        x: 710px * TvUi.u;
-        y: 224px * TvUi.u;
+        // Clip box larger than the content (20 px sides, 8 px top/bottom) so focus outlines
+        // (rows: 16 px sides, 6 px top/bottom) are not cut off; content stays at x 710, y 224.
+        x: 690px * TvUi.u;
+        y: 216px * TvUi.u;
+        width: 1170px * TvUi.u;
+        height: 796px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        Rectangle {
+        x: 20px * TvUi.u;
+        y: 8px * TvUi.u;
         width: 1130px * TvUi.u;
         height: 780px * TvUi.u;
-        clip: true;
         background: transparent;
 
         MetroSectionLabel {
@@ -503,10 +716,12 @@ export component MetroSettings inherits Rectangle {
             hovered => { TvUi.tile-hovered(7); }
         }
 
+        // Under the button when it is shown, else straight under the heading (as What's new).
         VerticalLayout {
             x: 0;
-            y: 152px * TvUi.u;
+            y: (FirstRun.enabled ? 152px : 62px) * TvUi.u;
             width: parent.width;
+            height: self.preferred-height;
             spacing: 10px * TvUi.u;
 
             for line in Diagnostics.paths: Text {
@@ -517,15 +732,25 @@ export component MetroSettings inherits Rectangle {
                 wrap: word-wrap;
             }
         }
+        }
     }
 
     // 7. What's new
     if root.sec == "changelog": Rectangle {
-        x: 710px * TvUi.u;
-        y: 224px * TvUi.u;
+        // Clip box larger than the content (20 px sides, 8 px top/bottom) so focus outlines
+        // (rows: 16 px sides, 6 px top/bottom) are not cut off; content stays at x 710, y 224.
+        x: 690px * TvUi.u;
+        y: 216px * TvUi.u;
+        width: 1170px * TvUi.u;
+        height: 796px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        Rectangle {
+        x: 20px * TvUi.u;
+        y: 8px * TvUi.u;
         width: 1130px * TvUi.u;
         height: 780px * TvUi.u;
-        clip: true;
         background: transparent;
 
         MetroSectionLabel {
@@ -538,6 +763,7 @@ export component MetroSettings inherits Rectangle {
             x: 0;
             y: 62px * TvUi.u;
             width: parent.width;
+            height: self.preferred-height;
             spacing: 20px * TvUi.u;
 
             for entry[idx] in Dash.changelog: VerticalLayout {
@@ -559,6 +785,7 @@ export component MetroSettings inherits Rectangle {
                     wrap: word-wrap;
                 }
             }
+        }
         }
     }
 

@@ -44,6 +44,7 @@ export component MetroMovie inherits Rectangle {
         items: ["overview", "cast & crew", root.extras-label];
         current-index: root.active-tab;
         focused-index: -1;
+        inactive-color: MoviePageState.has-backdrop ? #FFFFFF99 : MetroTheme.dim;
         activated(idx) => {
             MoviePageState.set-tab(idx == 1 ? "cast" : idx == 2 ? "extras" : "overview");
         }
@@ -55,52 +56,65 @@ export component MetroMovie inherits Rectangle {
         height: 100%;
         background: transparent;
 
-        VerticalLayout {
+        // Left column: y 220 → 904, ends above the buttons at 928; packed to the top.
+        Rectangle {
             x: 80px * TvUi.u;
             y: 220px * TvUi.u;
             width: 920px * TvUi.u;
-            spacing: 16px * TvUi.u;
+            height: 684px * TvUi.u;
+            clip: true;
+            background: transparent;
 
-            Text {
-                text: MoviePageState.title;
-                font-size: 64px * TvUi.u;
-                font-weight: 300;
-                color: #FFFFFF;
-                wrap: word-wrap;
-                overflow: elide;
-            }
-
-            if MoviePageState.meta-line != "": Text {
-                text: MoviePageState.meta-line;
-                font-size: 22px * TvUi.u;
-                font-weight: 400;
-                color: #CCCCCC;
-                overflow: elide;
-            }
-
-            if MoviePageState.summary != "": Text {
-                text: MoviePageState.summary;
-                font-size: 24px * TvUi.u;
-                font-weight: 300;
-                color: #FFFFFF;
-                wrap: word-wrap;
-                overflow: elide;
-            }
-
-            if MoviePageState.progress > 0.01: VerticalLayout {
-                spacing: 8px * TvUi.u;
+            VerticalLayout {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: parent.height;
+                alignment: start;
+                spacing: 16px * TvUi.u;
 
                 Text {
-                    text: MoviePageState.play-meta;
-                    font-size: 20px * TvUi.u;
-                    font-weight: 400;
-                    color: #CFEFFF;
+                    text: MoviePageState.title;
+                    font-size: 64px * TvUi.u;
+                    font-weight: 300;
+                    color: #FFFFFF;
+                    wrap: word-wrap;
+                    overflow: elide;
                 }
 
-                MetroProgress {
-                    width: 600px * TvUi.u;
-                    value: MoviePageState.progress;
-                    track-color: #FFFFFF40;
+                if MoviePageState.meta-line != "": Text {
+                    text: MoviePageState.meta-line;
+                    font-size: 22px * TvUi.u;
+                    font-weight: 400;
+                    color: #CCCCCC;
+                    overflow: elide;
+                }
+
+                if MoviePageState.summary != "": Text {
+                    text: MoviePageState.summary;
+                    max-height: 330px * TvUi.u;
+                    font-size: 24px * TvUi.u;
+                    font-weight: 300;
+                    color: #FFFFFF;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+
+                if MoviePageState.progress > 0.01: VerticalLayout {
+                    spacing: 8px * TvUi.u;
+
+                    Text {
+                        text: MoviePageState.play-meta;
+                        font-size: 20px * TvUi.u;
+                        font-weight: 400;
+                        color: #CFEFFF;
+                    }
+
+                    MetroProgress {
+                        width: 600px * TvUi.u;
+                        value: MoviePageState.progress;
+                        track-color: #FFFFFF40;
+                    }
                 }
             }
         }
@@ -131,6 +145,7 @@ export component MetroMovie inherits Rectangle {
         HorizontalLayout {
             x: 80px * TvUi.u;
             y: 928px * TvUi.u;
+            height: 64px * TvUi.u;
             spacing: 16px * TvUi.u;
 
             MetroButton {
@@ -217,7 +232,7 @@ export component MetroMovie inherits Rectangle {
 
         for person[idx] in MoviePageState.cast: MetroRow {
             x: (8 + mod(idx, 2) * 890) * 1px * TvUi.u;
-            y: (6 + Math.floor(idx / 2) * 88) * 1px * TvUi.u - TvUi.lib-scroll;
+            y: (6 + Math.floor(idx / 2) * 88) * 1px * TvUi.u - TvUi.show-scroll * TvUi.u;
             width: 850px * TvUi.u;
             height: 72px * TvUi.u;
             title: person.name;
@@ -242,7 +257,7 @@ export component MetroMovie inherits Rectangle {
 
         for ex[idx] in MoviePageState.extras: MetroRow {
             x: 8px * TvUi.u;
-            y: (6 + idx * 104) * 1px * TvUi.u - TvUi.lib-scroll;
+            y: (6 + idx * 104) * 1px * TvUi.u - TvUi.show-scroll * TvUi.u;
             width: 1100px * TvUi.u;
             height: 88px * TvUi.u;
             title: ex.title;

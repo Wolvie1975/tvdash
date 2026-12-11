@@ -27,6 +27,7 @@ export component MetroCollections inherits Rectangle {
         x: 760px * TvUi.u;
         y: 218px * TvUi.u;
         width: 1080px * TvUi.u;
+        height: 34px * TvUi.u;
         alignment: end;
         spacing: 28px * TvUi.u;
 
@@ -50,7 +51,8 @@ export component MetroCollections inherits Rectangle {
         }
     }
 
-    // 8-across poster grid (x 72, y 272, w 1776, h 750)
+    // 8-across poster grid filling x 80 → 1840: 206 × 309 posters, gap 16, row pitch 329
+    // (keep in step with metro_tile_rects / Collections scroll in tv_nav.rs)
     Rectangle {
         x: 72px * TvUi.u;
         y: 272px * TvUi.u;
@@ -60,10 +62,10 @@ export component MetroCollections inherits Rectangle {
         background: transparent;
 
         for col[idx] in Library.collections: Rectangle {
-            x: (8 + mod(idx, 8) * 197) * 1px * TvUi.u;
-            y: (8 + Math.floor(idx / 8) * 295) * 1px * TvUi.u - TvUi.col-scroll;
-            width: 183px * TvUi.u;
-            height: 275px * TvUi.u;
+            x: (8 + mod(idx, 8) * 222) * 1px * TvUi.u;
+            y: (8 + Math.floor(idx / 8) * 329) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
+            width: 206px * TvUi.u;
+            height: 309px * TvUi.u;
             background: MetroTheme.tile-fallback;
 
             Rectangle {
@@ -90,9 +92,11 @@ export component MetroCollections inherits Rectangle {
 
                 // Rotated collection name up the left edge
                 Text {
-                    x: -96px * TvUi.u;
-                    y: parent.height - 136px * TvUi.u;
-                    width: 240px * TvUi.u;
+                    // 280 × 30 box rotated about its centre (24, h − 152): runs up the
+                    // left edge from 12 px above the bottom.
+                    x: -116px * TvUi.u;
+                    y: parent.height - 167px * TvUi.u;
+                    width: 280px * TvUi.u;
                     height: 30px * TvUi.u;
                     transform-rotation: -90deg;
                     vertical-alignment: center;

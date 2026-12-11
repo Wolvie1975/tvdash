@@ -12,6 +12,8 @@ export component MetroApps inherits Rectangle {
 
     property <int> count: AppsPage.apps.length;
     property <int> rows-per-col: max(1, Math.ceil(root.count / 2));
+    property <bool> app-focused: !TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < root.count;
+    property <int> sel: root.app-focused ? TvUi.focused-tile : -1;
 
     // ── Left: all apps · a-z (x 80, y 228, w 1120) ─────────────────────────
     MetroSectionLabel {
@@ -34,7 +36,7 @@ export component MetroApps inherits Rectangle {
             property <bool> is-last: AppsPage.has-last-app && app.id == AppsPage.last-app-id;
 
             x: (8 + self.app-col * 590) * 1px * TvUi.u;
-            y: (6 + self.app-row * 114) * 1px * TvUi.u - TvUi.lib-scroll;
+            y: (6 + self.app-row * 114) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
             width: 530px * TvUi.u;
             height: 96px * TvUi.u;
             background: transparent;
@@ -46,12 +48,15 @@ export component MetroApps inherits Rectangle {
                 width: 96px * TvUi.u;
                 height: 96px * TvUi.u;
                 background: app.color;
+                border-width: 1px * TvUi.u;
+                border-color: MetroTheme.rule;
             }
 
             VerticalLayout {
                 x: 116px * TvUi.u;
                 y: (parent.height - self.preferred-height) / 2;
                 width: parent.width - 116px * TvUi.u;
+                height: self.preferred-height;
                 spacing: 4px * TvUi.u;
 
                 Text {
@@ -86,21 +91,41 @@ export component MetroApps inherits Rectangle {
         }
     }
 
-    // ── Right: last played (x 1280, y 228, w 560) ───────────────────────────
+    // ── Right: hovered/focused app logo or last played (x 1280, y 228, w 560) ─
     MetroSectionLabel {
         x: 1280px * TvUi.u;
         y: 228px * TvUi.u;
-        text: "last played";
+        text: root.sel >= 0 ? AppsPage.apps[root.sel].name.to-lowercase() : "last played";
     }
 
-    if AppsPage.has-last-app: Rectangle {
+    if root.sel >= 0 || AppsPage.has-last-app: Rectangle {
         x: 1280px * TvUi.u;
         y: 290px * TvUi.u;
         width: 560px * TvUi.u;
         height: 300px * TvUi.u;
-        background: AppsPage.last-app-bg;
+        background: root.sel >= 0 ? AppsPage.apps[root.sel].color : AppsPage.last-app-bg;
+        border-width: 1px * TvUi.u;
+        border-color: MetroTheme.rule;
 
-        Text {
+        if root.sel >= 0 && AppsPage.apps[root.sel].has-logo: Image {
+            source: AppsPage.apps[root.sel].logo;
+            x: (parent.width - 260px * TvUi.u) / 2;
+            y: (parent.height - 140px * TvUi.u) / 2 - 12px * TvUi.u;
+            width: 260px * TvUi.u;
+            height: 140px * TvUi.u;
+            image-fit: contain;
+        }
+
+        if root.sel < 0 && AppsPage.last-app-has-logo: Image {
+            source: AppsPage.last-app-logo;
+            x: (parent.width - 260px * TvUi.u) / 2;
+            y: (parent.height - 140px * TvUi.u) / 2 - 12px * TvUi.u;
+            width: 260px * TvUi.u;
+            height: 140px * TvUi.u;
+            image-fit: contain;
+        }
+
+        if (root.sel < 0 || (AppsPage.has-last-app && AppsPage.apps[root.sel].id == AppsPage.last-app-id)) && AppsPage.last-app-ago != "": Text {
             x: 22px * TvUi.u;
             y: 18px * TvUi.u;
             width: parent.width - 44px * TvUi.u;
@@ -108,16 +133,16 @@ export component MetroApps inherits Rectangle {
             text: AppsPage.last-app-ago;
             font-size: 18px * TvUi.u;
             font-weight: 400;
-            color: #FFFFFFCC;
+            color: root.sel >= 0 ? AppsPage.apps[root.sel].text-color : #FFFFFFCC;
         }
 
         Text {
             x: 22px * TvUi.u;
             y: parent.height - self.preferred-height - 18px * TvUi.u;
-            text: AppsPage.last-app-name;
+            text: root.sel >= 0 ? AppsPage.apps[root.sel].name : AppsPage.last-app-name;
             font-size: 22px * TvUi.u;
             font-weight: 400;
-            color: #FFFFFF;
+            color: root.sel >= 0 ? AppsPage.apps[root.sel].text-color : #FFFFFF;
         }
 
         MetroFocusRing {
@@ -136,7 +161,7 @@ export component MetroApps inherits Rectangle {
 
     Text {
         x: 1280px * TvUi.u;
-        y: AppsPage.has-last-app ? 610px * TvUi.u : 290px * TvUi.u;
+        y: (root.sel >= 0 || AppsPage.has-last-app) ? 610px * TvUi.u : 290px * TvUi.u;
         width: 560px * TvUi.u;
         text: "Opens full screen on the TV. Press back to return to tvdash.";
         font-size: 30px * TvUi.u;

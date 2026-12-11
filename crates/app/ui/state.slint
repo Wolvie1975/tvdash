@@ -979,7 +979,10 @@ export global TvUi {
     in-out property <bool> confirm-quit: false;
     // Settings › Layout shows the saved choice.
     in property <bool> layout-tv: true;
-    in property <int> focus-ticket;
+    // Bumped (by Rust, or by a page text box giving the keyboard back) to refocus the key handler.
+    in-out property <int> focus-ticket;
+    // Bumped by Rust to ask the current page to put keyboard focus in its text box.
+    in-out property <int> text-focus-request;
     // In-window video: the current frame, whether a video plays in the window,
     // and whether it fills the screen (Back shows Home over it, still playing).
     in property <image> video;

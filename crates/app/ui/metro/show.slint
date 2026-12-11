@@ -1,4 +1,4 @@
-import { ShowPageState, TvUi } from "../state.slint";
+import { EpisodeRowData, ShowPageState, TvUi } from "../state.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroFocusRing, MetroProgress, MetroSectionLabel } from "components.slint";
 
@@ -10,13 +10,26 @@ export component MetroShow inherits Rectangle {
     background: MetroTheme.bg;
 
     property <int> grid-base: 2 + ShowPageState.seasons.length;
+    // Focused / hovered episode (index into episodes, or -1).
+    property <int> ep-sel: !TvUi.bar-focused && TvUi.focused-tile >= root.grid-base
+        && TvUi.focused-tile < root.grid-base + ShowPageState.episodes.length
+        ? TvUi.focused-tile - root.grid-base : -1;
+    property <EpisodeRowData> sel-ep: root.ep-sel >= 0 ? ShowPageState.episodes[root.ep-sel] : ShowPageState.focused-episode;
+    // Over a backdrop the theme's dim grey disappears; use translucent white instead.
+    property <color> faded: ShowPageState.has-backdrop ? #FFFFFF80 : MetroTheme.dim;
 
     if ShowPageState.has-backdrop: Image {
         source: ShowPageState.backdrop;
         width: 100%;
         height: 100%;
         image-fit: cover;
-        opacity: 0.35;
+    }
+
+    // Scrim (as Movie, but heavier: text sits over the whole page)
+    if ShowPageState.has-backdrop: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000BF;
     }
 
     // Season pivot (x 80, y 94)
@@ -35,7 +48,7 @@ export component MetroShow inherits Rectangle {
                 text: s.title.to-lowercase();
                 font-size: 52px * TvUi.u;
                 font-weight: 300;
-                color: is-current ? MetroTheme.text : MetroTheme.dim;
+                color: is-current ? MetroTheme.text : ShowPageState.has-backdrop ? #FFFFFF99 : MetroTheme.dim;
             }
 
             if is-current: Rectangle {
@@ -61,60 +74,118 @@ export component MetroShow inherits Rectangle {
         }
     }
 
-    // ── Left column (x 80, y 220, w 660) ────────────────────────────────────
-    VerticalLayout {
+    // ── Left column (x 80, y 220, w 660, ends above the buttons at 928) ─────
+    Rectangle {
         x: 80px * TvUi.u;
         y: 220px * TvUi.u;
         width: 660px * TvUi.u;
-        spacing: 14px * TvUi.u;
+        height: 688px * TvUi.u;
+        clip: true;
+        background: transparent;
 
-        Text {
-            text: ShowPageState.title;
-            font-size: 64px * TvUi.u;
-            font-weight: 300;
-            color: MetroTheme.text;
-            wrap: word-wrap;
-            overflow: elide;
-        }
-
-        if ShowPageState.meta != "": Text {
-            text: ShowPageState.meta;
-            font-size: 20px * TvUi.u;
-            font-weight: 400;
-            color: MetroTheme.sub;
-            overflow: elide;
-        }
-
-        if ShowPageState.summary != "": Text {
-            text: ShowPageState.summary;
-            font-size: 22px * TvUi.u;
-            font-weight: 300;
-            color: MetroTheme.text;
-            wrap: word-wrap;
-            overflow: elide;
-        }
-
-        if ShowPageState.up-next != "": VerticalLayout {
-            spacing: 6px * TvUi.u;
+        VerticalLayout {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            alignment: start;
+            spacing: 14px * TvUi.u;
 
             Text {
-                text: "up next";
-                font-size: 20px * TvUi.u;
-                font-weight: 400;
-                color: MetroTheme.accent;
-            }
-
-            Text {
-                text: ShowPageState.up-next;
-                font-size: 30px * TvUi.u;
+                text: ShowPageState.title;
+                font-size: 64px * TvUi.u;
                 font-weight: 300;
                 color: MetroTheme.text;
+                wrap: word-wrap;
                 overflow: elide;
             }
 
-            if ShowPageState.up-next-progress > 0.01: MetroProgress {
-                width: 480px * TvUi.u;
-                value: ShowPageState.up-next-progress;
+            if ShowPageState.meta != "": Text {
+                text: ShowPageState.meta;
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.sub;
+                overflow: elide;
+            }
+
+            // Focused episode: thumb, number + title, meta, summary
+            if root.ep-sel >= 0: VerticalLayout {
+                spacing: 10px * TvUi.u;
+                padding-top: 18px * TvUi.u;
+
+                if root.sel-ep.has-thumb: Image {
+                    source: root.sel-ep.thumb;
+                    width: 320px * TvUi.u;
+                    height: 180px * TvUi.u;
+                    image-fit: cover;
+                }
+
+                Text {
+                    text: "episode " + root.sel-ep.num.to-lowercase();
+                    font-size: 20px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.accent;
+                }
+
+                Text {
+                    text: root.sel-ep.title;
+                    font-size: 34px * TvUi.u;
+                    font-weight: 300;
+                    color: MetroTheme.text;
+                    overflow: elide;
+                }
+
+                if root.sel-ep.meta != "" || root.sel-ep.watched: Text {
+                    text: root.sel-ep.watched ? (root.sel-ep.meta != "" ? root.sel-ep.meta + " · watched" : "watched") : root.sel-ep.meta;
+                    font-size: 20px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.sub;
+                    overflow: elide;
+                }
+
+                if root.sel-ep.summary != "": Text {
+                    text: root.sel-ep.summary;
+                    max-height: (root.sel-ep.has-thumb ? 120px : 300px) * TvUi.u;
+                    font-size: 22px * TvUi.u;
+                    font-weight: 300;
+                    color: MetroTheme.text;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+            }
+
+            if root.ep-sel < 0 && ShowPageState.summary != "": Text {
+                text: ShowPageState.summary;
+                max-height: 360px * TvUi.u;
+                font-size: 22px * TvUi.u;
+                font-weight: 300;
+                color: MetroTheme.text;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+
+            if root.ep-sel < 0 && ShowPageState.up-next != "": VerticalLayout {
+                spacing: 6px * TvUi.u;
+
+                Text {
+                    text: "up next";
+                    font-size: 20px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.accent;
+                }
+
+                Text {
+                    text: ShowPageState.up-next;
+                    font-size: 30px * TvUi.u;
+                    font-weight: 300;
+                    color: MetroTheme.text;
+                    overflow: elide;
+                }
+
+                if ShowPageState.up-next-progress > 0.01: MetroProgress {
+                    width: 480px * TvUi.u;
+                    value: ShowPageState.up-next-progress;
+                }
             }
         }
     }
@@ -151,7 +222,7 @@ export component MetroShow inherits Rectangle {
 
         for ep[idx] in ShowPageState.episodes: Rectangle {
             x: 8px * TvUi.u;
-            y: (6 + idx * 64) * 1px * TvUi.u - TvUi.show-scroll;
+            y: (6 + idx * 64) * 1px * TvUi.u - TvUi.show-scroll * TvUi.u;
             width: 1040px * TvUi.u;
             height: 58px * TvUi.u;
             background: transparent;
@@ -163,7 +234,7 @@ export component MetroShow inherits Rectangle {
                 text: ep.num;
                 font-size: 30px * TvUi.u;
                 font-weight: 300;
-                color: ep.watched ? MetroTheme.dim : MetroTheme.sub;
+                color: ep.watched ? root.faded : MetroTheme.sub;
             }
 
             Text {
@@ -173,7 +244,7 @@ export component MetroShow inherits Rectangle {
                 text: ep.title;
                 font-size: 30px * TvUi.u;
                 font-weight: 300;
-                color: ep.watched ? MetroTheme.dim : MetroTheme.text;
+                color: ep.watched ? root.faded : MetroTheme.text;
                 overflow: elide;
             }
 

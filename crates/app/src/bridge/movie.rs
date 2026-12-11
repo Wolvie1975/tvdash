@@ -88,7 +88,9 @@ pub fn reset_loading(laptop: &LaptopWindow, rating_key: &str) {
     mp.set_collection_watched(0);
     mp.set_collection_next("".into());
     mp.set_collection_poster(Image::default());
-    mp.set_tab("cast".into());
+    // Metro opens on its Overview tab; the other UIs have no overview tab and open on Cast.
+    let metro = laptop.global::<crate::Display>().get_dashboard_ui() == "metro";
+    mp.set_tab(if metro { "overview" } else { "cast" }.into());
     mp.set_cast_count("0".into());
     mp.set_loading(true);
 }

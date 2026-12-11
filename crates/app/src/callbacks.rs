@@ -605,6 +605,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     lib.on_set_media_tab(move |tab| {
         if let Some(l) = weak.upgrade() {
             bridge::clear_browse_visit();
+            crate::tv_nav::reset_lib_scroll(&l);
             bridge::set_media_tab(&l, &tab);
             reload_shelves(&l, &s);
             if l.global::<Library>().get_browse_all()

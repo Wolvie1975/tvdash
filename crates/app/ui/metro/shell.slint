@@ -68,46 +68,13 @@ export component MetroShell inherits Rectangle {
             ? (root.clock-text + " · " + Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition.to-lowercase() : ""))
             : root.clock-text);
 
-    // Brand line & clock (top 48, left/right 80)
-    if !root.is-picker && !root.is-subpage: Text {
-        x: 80px * TvUi.u;
-        y: 48px * TvUi.u;
-        text: "TVDASH";
-        font-size: 20px * TvUi.u;
-        font-weight: 600;
-        letter-spacing: 3px * TvUi.u;
-        color: MetroTheme.sub;
-    }
-
-    if !root.is-picker && root.is-subpage: MetroBreadcrumb {
-        x: 80px * TvUi.u;
-        y: 48px * TvUi.u;
-        label: TvUi.screen == "movie" ? "‹ TVDASH · LIBRARY · MOVIES"
-            : TvUi.screen == "show" ? "‹ TVDASH · LIBRARY · " + ShowPageState.title.to-uppercase()
-            : TvUi.screen == "collection" ? "‹ TVDASH · COLLECTIONS"
-            : "‹ TVDASH · SEARCH";
-        back => { TvUi.back-clicked(); }
-    }
-
-    if !root.is-picker: Text {
-        x: 80px * TvUi.u;
-        y: 46px * TvUi.u;
-        width: parent.width - 160px * TvUi.u;
-        horizontal-alignment: right;
-        text: root.header-right;
-        font-size: 22px * TvUi.u;
-        font-weight: 400;
-        color: MetroTheme.sub;
-    }
-
-    // Main section pivot (tab pages)
-    if !root.is-subpage: MetroPivot {
-        x: 80px * TvUi.u;
-        y: 78px * TvUi.u;
-        width: parent.width - 80px * TvUi.u;
-        active-tab: root.eff-tab;
-        bar-focused: TvUi.bar-focused;
-        focused-col: TvUi.col;
+    // Mouse wheel / trackpad scrolling for Metro pages (as Float). Behind the pages so
+    // their row TouchAreas still get hover/click; scroll events fall through to here.
+    TouchArea {
+        scroll-event(event) => {
+            TvUi.scroll-panorama(event.delta-y);
+            accept
+        }
     }
 
     // Active pages
@@ -130,6 +97,47 @@ export component MetroShell inherits Rectangle {
         font-size: 40px * TvUi.u;
         font-weight: 300;
         color: MetroTheme.accent;
+    }
+
+    // Main section pivot (tab pages) & brand/breadcrumb header (drawn above page backdrops)
+    if !root.is-subpage: MetroPivot {
+        x: 80px * TvUi.u;
+        y: 78px * TvUi.u;
+        width: parent.width - 80px * TvUi.u;
+        active-tab: root.eff-tab;
+        bar-focused: TvUi.bar-focused;
+        focused-col: TvUi.col;
+    }
+
+    if !root.is-picker && !root.is-subpage: Text {
+        x: 80px * TvUi.u;
+        y: 48px * TvUi.u;
+        text: "TVDASH";
+        font-size: 20px * TvUi.u;
+        font-weight: 600;
+        letter-spacing: 3px * TvUi.u;
+        color: MetroTheme.sub;
+    }
+
+    if !root.is-picker && root.is-subpage: MetroBreadcrumb {
+        x: 72px * TvUi.u;
+        y: 44px * TvUi.u;
+        label: TvUi.screen == "movie" ? "‹ TVDASH · LIBRARY · MOVIES"
+            : TvUi.screen == "show" ? "‹ TVDASH · LIBRARY · " + ShowPageState.title.to-uppercase()
+            : TvUi.screen == "collection" ? "‹ TVDASH · COLLECTIONS"
+            : "‹ TVDASH · SEARCH";
+        back => { TvUi.back-clicked(); }
+    }
+
+    if !root.is-picker: Text {
+        x: 80px * TvUi.u;
+        y: 46px * TvUi.u;
+        width: parent.width - 160px * TvUi.u;
+        horizontal-alignment: right;
+        text: root.header-right;
+        font-size: 22px * TvUi.u;
+        font-weight: 400;
+        color: MetroTheme.sub;
     }
 
     // Shared pickers

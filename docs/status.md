@@ -1,9 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-12-09 (`v1.13.0` on `feature/ticker`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-10 (`v1.14.0` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.14.0` (`feature/metro-ui` → `development`, Metro dashboard UI) — tested & live-checked in Metro; waiting on the release build:**
+  - Metro replaces Classic (steps 1–12), plus step 13 polish: wheel and focus scrolling, layout fixes, Show episode detail, Settings › Accounts key editor and weather location / units. Spec: `docs/metro/metro-build-spec.md`.
+  - Still open: Sports competitions three-column layout (§8.9), Collection decade headings, Leaf / MyNewsFeed account rows.
+  - Waiting on you: release build off `development` (`cargo build --release -j 2`, `./packaging/rpm.sh`, `cp dist/tvdash-1.14.0-1.x86_64.rpm releases/`), then `git push`.
 
 - **`v1.13.0` (`feature/ticker`, ticker team logos + YouTube full-screen fix) — built, installed & checked; ready to push & merge:**
   - Ticker scores show team logos on a light gray disc (both bars). `guard.js` skips YouTube, whose full-screen button the guard broke.

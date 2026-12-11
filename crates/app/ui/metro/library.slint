@@ -13,7 +13,10 @@ export component MetroLibrary inherits Rectangle {
     property <bool> is-movies: Library.media-tab != "tv";
     property <bool> is-start-watching: !is-movies && LibraryLanding.rail-idx == 1;
     property <int> shelf-base: 4;
-    property <int> shelf-count: LibraryLanding.rail.length;
+    property <int> shelf-count:
+        (LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
+        + (LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0)
+        + (LibraryLanding.rail.length > 2 && LibraryLanding.rail[2].enabled ? 1 : 0);
     property <int> grid-base: root.shelf-base + root.shelf-count;
     property <int> grid-count: LibraryLanding.grid.length;
     property <int> btn-base: root.grid-base + root.grid-count;
@@ -66,7 +69,7 @@ export component MetroLibrary inherits Rectangle {
 
             for item[idx] in LibraryLanding.grid: MetroPoster {
                 x: (8 + mod(idx, 6) * 199) * 1px * TvUi.u;
-                y: (8 + Math.floor(idx / 6) * 344) * 1px * TvUi.u - TvUi.lib-scroll;
+                y: (8 + Math.floor(idx / 6) * 344) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
                 poster: item.poster;
                 has-poster: item.has-poster;
                 title: item.title;
@@ -84,7 +87,7 @@ export component MetroLibrary inherits Rectangle {
 
             for item[idx] in LibraryLanding.grid: Rectangle {
                 x: (8 + mod(idx, 3) * 396) * 1px * TvUi.u;
-                y: (8 + Math.floor(idx / 3) * 310) * 1px * TvUi.u - TvUi.lib-scroll;
+                y: (8 + Math.floor(idx / 3) * 310) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
                 width: 378px * TvUi.u;
                 height: 286px * TvUi.u;
                 visible: idx < 6;
@@ -169,53 +172,66 @@ export component MetroLibrary inherits Rectangle {
         height: 720px * TvUi.u;
         background: transparent;
 
-        VerticalLayout {
+        Rectangle {
             x: 0;
             y: 0;
             width: parent.width;
-            spacing: 12px * TvUi.u;
+            height: parent.height - 118px * TvUi.u;
+            clip: true;
+            background: transparent;
 
-            if LibraryLanding.focus.kicker != "": Text {
-                text: LibraryLanding.focus.kicker.to-lowercase();
-                font-size: 20px * TvUi.u;
-                font-weight: 400;
-                color: MetroTheme.accent;
-                overflow: elide;
-            }
+            VerticalLayout {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: self.preferred-height;
+                spacing: 12px * TvUi.u;
 
-            Text {
-                text: LibraryLanding.focus.title;
-                font-size: 56px * TvUi.u;
-                font-weight: 300;
-                color: MetroTheme.text;
-                wrap: word-wrap;
-                overflow: elide;
-            }
+                if LibraryLanding.focus.kicker != "": Text {
+                    text: LibraryLanding.focus.kicker.to-lowercase();
+                    font-size: 20px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.accent;
+                    overflow: elide;
+                }
 
-            if LibraryLanding.focus.meta != "": Text {
-                text: LibraryLanding.focus.meta;
-                font-size: 20px * TvUi.u;
-                font-weight: 400;
-                color: MetroTheme.sub;
-                overflow: elide;
-            }
+                Text {
+                    text: LibraryLanding.focus.title;
+                    font-size: 52px * TvUi.u;
+                    font-weight: 300;
+                    color: MetroTheme.text;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
 
-            if LibraryLanding.focus.summary != "": Text {
-                text: LibraryLanding.focus.summary;
-                font-size: 24px * TvUi.u;
-                font-weight: 300;
-                color: MetroTheme.text;
-                wrap: word-wrap;
-                overflow: elide;
-            }
+                if LibraryLanding.focus.meta != "": Text {
+                    text: LibraryLanding.focus.meta;
+                    font-size: 20px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.sub;
+                    overflow: elide;
+                }
 
-            if LibraryLanding.focus.sub-line != "": Text {
-                text: LibraryLanding.focus.sub-line;
-                font-size: 18px * TvUi.u;
-                font-weight: 400;
-                color: MetroTheme.muted;
-                overflow: elide;
+                if LibraryLanding.focus.summary != "": Text {
+                    text: LibraryLanding.focus.summary;
+                    font-size: 22px * TvUi.u;
+                    font-weight: 300;
+                    color: MetroTheme.text;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
             }
+        }
+
+        if LibraryLanding.focus.sub-line != "": Text {
+            x: 0;
+            y: parent.height - 98px * TvUi.u;
+            width: parent.width;
+            text: LibraryLanding.focus.sub-line;
+            font-size: 18px * TvUi.u;
+            font-weight: 400;
+            color: MetroTheme.muted;
+            overflow: elide;
         }
 
         // Bottom action buttons

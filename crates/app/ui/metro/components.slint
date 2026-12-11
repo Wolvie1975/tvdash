@@ -5,12 +5,14 @@ import { TvUi } from "../state.slint";
 export component MetroFocusRing inherits Rectangle {
     in property <bool> active: false;
     in property <length> outset: 4px * TvUi.u;
+    // Horizontal gap; defaults to outset. Wider on full-width rows whose text starts at x 0.
+    in property <length> outset-x: root.outset;
     in property <length> target-w: 0px;
     in property <length> target-h: 0px;
 
-    x: -root.outset;
+    x: -root.outset-x;
     y: -root.outset;
-    width: root.target-w + 2 * root.outset;
+    width: root.target-w + 2 * root.outset-x;
     height: root.target-h + 2 * root.outset;
     border-radius: 0px;
     border-width: root.active ? 4px * TvUi.u : 0px;
@@ -222,6 +224,7 @@ export component MetroSubPivot inherits Rectangle {
     in property <[string]> items;
     in property <int> current-index: 0;
     in property <int> focused-index: -1;
+    in property <color> inactive-color: MetroTheme.dim;
     callback activated(int);
     callback hovered(int);
 
@@ -243,7 +246,7 @@ export component MetroSubPivot inherits Rectangle {
                 text: label;
                 font-size: 52px * TvUi.u;
                 font-weight: 300;
-                color: idx == root.current-index ? MetroTheme.text : MetroTheme.dim;
+                color: idx == root.current-index ? MetroTheme.text : root.inactive-color;
             }
 
             if idx == root.current-index: Rectangle {
@@ -275,21 +278,21 @@ export component MetroBreadcrumb inherits Rectangle {
     in property <string> label;
     callback back();
 
-    height: 28px * TvUi.u;
-    width: txt.preferred-width;
-    background: transparent;
+    height: 36px * TvUi.u;
+    width: txt.preferred-width + 16px * TvUi.u;
+    background: ta.has-hover ? #FFFFFF22 : transparent;
 
     txt := Text {
-        x: 0;
-        y: 0;
+        x: 8px * TvUi.u;
+        y: 4px * TvUi.u;
         text: root.label;
         font-size: 20px * TvUi.u;
         font-weight: 600;
         letter-spacing: 3px * TvUi.u;
-        color: MetroTheme.sub;
+        color: ta.has-hover ? #FFFFFF : MetroTheme.sub;
     }
 
-    TouchArea {
+    ta := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.back(); }
     }
@@ -305,6 +308,7 @@ export component MetroRow inherits Rectangle {
     in property <bool> focused: false;
     in property <bool> dimmed: false;
     in property <length> title-size: 34px * TvUi.u;
+    in property <length> ring-pad-x: 6px * TvUi.u;
 
     callback activated();
     callback hovered();
@@ -355,6 +359,7 @@ export component MetroRow inherits Rectangle {
     MetroFocusRing {
         active: root.focused;
         outset: 6px * TvUi.u;
+        outset-x: root.ring-pad-x;
         target-w: root.width;
         target-h: root.height;
     }
@@ -467,5 +472,86 @@ export component MetroPoster inherits Rectangle {
         changed has-hover => {
             if self.has-hover { root.hovered(); }
         }
+    }
+}
+
+// Single-line text box (3 px border, as the Search query box). Keyboard focus goes in on
+// click, on `focus-request` changing, or at once when `grab-on-show`. ↑ ↓ hand the keyboard
+// back to the TV key handler and move focus; Esc gives it back and calls `cancelled`.
+export component MetroTextBox inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> focused: false;
+    in property <int> focus-request: 0;
+    in property <bool> grab-on-show: false;
+    out property <bool> editing: input.has-focus;
+    callback accepted(string);
+    callback cancelled();
+    callback hovered();
+
+    height: 56px * TvUi.u;
+    background: transparent;
+    border-width: 3px * TvUi.u;
+    border-color: input.has-focus ? MetroTheme.accent : MetroTheme.text;
+
+    changed focus-request => { input.focus(); }
+    init => { if root.grab-on-show { input.focus(); } }
+
+    if input.text == "": Text {
+        x: 16px * TvUi.u;
+        width: parent.width - 32px * TvUi.u;
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.placeholder;
+        font-size: 24px * TvUi.u;
+        font-weight: 300;
+        color: MetroTheme.muted;
+        overflow: elide;
+    }
+
+    FocusScope {
+        x: 16px * TvUi.u;
+        width: parent.width - 32px * TvUi.u;
+        height: parent.height;
+
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape {
+                TvUi.focus-ticket += 1;
+                root.cancelled();
+                accept
+            } else if event.text == Key.UpArrow || event.text == Key.DownArrow {
+                TvUi.focus-ticket += 1;
+                TvUi.key(event.text);
+                accept
+            } else {
+                reject
+            }
+        }
+
+        input := TextInput {
+            width: 100%;
+            height: 100%;
+            text <=> root.text;
+            vertical-alignment: center;
+            font-size: 24px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.text;
+            single-line: true;
+            accepted => { root.accepted(self.text); }
+        }
+    }
+
+    TouchArea {
+        // Hover = focus outline; a click puts the cursor in (TextInput handles the click itself).
+        changed has-hover => { if self.has-hover { root.hovered(); } }
+        pointer-event(e) => { if e.kind == PointerEventKind.down { input.focus(); } }
+        mouse-cursor: MouseCursor.text;
+    }
+
+    MetroFocusRing {
+        active: root.focused && !input.has-focus;
+        outset: 6px * TvUi.u;
+        target-w: root.width;
+        target-h: root.height;
     }
 }

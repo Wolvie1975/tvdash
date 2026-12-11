@@ -31,6 +31,7 @@ export component MetroBrowse inherits Rectangle {
         x: 1020px * TvUi.u;
         y: 212px * TvUi.u;
         width: 820px * TvUi.u;
+        height: 64px * TvUi.u;
         alignment: end;
         spacing: 24px * TvUi.u;
 
@@ -47,7 +48,8 @@ export component MetroBrowse inherits Rectangle {
             font-size: 26px * TvUi.u;
             ink: root.is-movies ? MetroTheme.accent : MetroTheme.sub;
             focused: false;
-            activated => { TvUi.tile-activated(0); }
+            // Switch what Browse lists; stays on Browse (tile 0 would leave it).
+            activated => { if !root.is-movies { Library.set-media-tab("movies"); } }
         }
 
         MetroLink {
@@ -55,7 +57,7 @@ export component MetroBrowse inherits Rectangle {
             font-size: 26px * TvUi.u;
             ink: !root.is-movies ? MetroTheme.accent : MetroTheme.sub;
             focused: false;
-            activated => { TvUi.tile-activated(1); }
+            activated => { if root.is-movies { Library.set-media-tab("tv"); } }
         }
 
         MetroButton {
@@ -129,7 +131,7 @@ export component MetroBrowse inherits Rectangle {
 
         for item[idx] in Browse.items: MetroRow {
             x: (8 + mod(idx, 2) * 736) * 1px * TvUi.u;
-            y: (6 + Math.floor(idx / 2) * 86) * 1px * TvUi.u - TvUi.lib-scroll;
+            y: (6 + Math.floor(idx / 2) * 86) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
             width: 700px * TvUi.u;
             height: 74px * TvUi.u;
             title: item.title;

@@ -36,80 +36,88 @@ export component MetroHome inherits Rectangle {
             ? HomeState.whats-on.app-color
             : #1A1A1A;
 
-        if HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art: Image {
-            source: HomeState.whats-on.art;
+        Rectangle {
             width: 100%;
             height: 100%;
-            image-fit: cover;
-        }
+            clip: true;
+            background: transparent;
 
-        if HomeState.whats-on.has-item && HomeState.whats-on.is-app && HomeState.whats-on.app-has-logo: Image {
-            source: HomeState.whats-on.app-logo;
-            x: (parent.width - 240px * TvUi.u) / 2;
-            y: (parent.height - 140px * TvUi.u) / 2 - 40px * TvUi.u;
-            width: 240px * TvUi.u;
-            height: 140px * TvUi.u;
-            image-fit: contain;
-        }
+            if HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art: Image {
+                source: HomeState.whats-on.art;
+                width: 100%;
+                height: 100%;
+                image-fit: cover;
+            }
 
-        // Bottom fade
-        Rectangle {
-            x: 0;
-            y: parent.height * 0.35;
-            width: parent.width;
-            height: parent.height * 0.65;
-            background: @linear-gradient(180deg, #00000000 0%, #000000BF 100%);
-        }
+            if HomeState.whats-on.has-item && HomeState.whats-on.is-app && HomeState.whats-on.app-has-logo: Image {
+                source: HomeState.whats-on.app-logo;
+                x: (parent.width - 240px * TvUi.u) / 2;
+                y: (parent.height - 140px * TvUi.u) / 2 - 40px * TvUi.u;
+                width: 240px * TvUi.u;
+                height: 140px * TvUi.u;
+                image-fit: contain;
+            }
 
-        Text {
-            x: 28px * TvUi.u;
-            y: 22px * TvUi.u;
-            text: "what's on";
-            font-size: 18px * TvUi.u;
-            font-weight: 400;
-            letter-spacing: 1px * TvUi.u;
-            color: #FFFFFF;
-        }
-
-        VerticalLayout {
-            x: 28px * TvUi.u;
-            y: parent.height - self.preferred-height - 28px * TvUi.u;
-            width: parent.width - 56px * TvUi.u;
-            spacing: 4px * TvUi.u;
-
-            if HomeState.whats-on.status != "": Text {
-                text: HomeState.whats-on.status;
-                font-size: 20px * TvUi.u;
-                font-weight: 400;
-                color: #CFEFFF;
-                overflow: elide;
+            // Bottom fade
+            Rectangle {
+                x: 0;
+                y: parent.height * 0.35;
+                width: parent.width;
+                height: parent.height * 0.65;
+                background: @linear-gradient(180deg, #00000000 0%, #000000BF 100%);
             }
 
             Text {
-                text: HomeState.whats-on.has-item ? HomeState.whats-on.title : "Nothing playing";
-                font-size: 64px * TvUi.u;
-                font-weight: 300;
-                color: #FFFFFF;
-                overflow: elide;
-            }
-
-            if HomeState.whats-on.subtitle != "": Text {
-                text: HomeState.whats-on.subtitle;
-                font-size: 22px * TvUi.u;
+                x: 28px * TvUi.u;
+                y: 22px * TvUi.u;
+                text: "what's on";
+                font-size: 18px * TvUi.u;
                 font-weight: 400;
-                color: #E0E0E0;
-                overflow: elide;
+                letter-spacing: 1px * TvUi.u;
+                color: #FFFFFF;
             }
 
-            if HomeState.whats-on.has-item && HomeState.whats-on.progress >= 0.0: Rectangle {
-                height: 24px * TvUi.u;
-                background: transparent;
-                MetroProgress {
-                    x: 0;
-                    y: 18px * TvUi.u;
-                    width: parent.width;
-                    value: HomeState.whats-on.progress;
-                    track-color: #FFFFFF4D;
+            VerticalLayout {
+                x: 28px * TvUi.u;
+                y: parent.height - self.height - 26px * TvUi.u;
+                width: parent.width - 56px * TvUi.u;
+                height: self.preferred-height;
+                spacing: 4px * TvUi.u;
+
+                if HomeState.whats-on.status != "": Text {
+                    text: HomeState.whats-on.status;
+                    font-size: 20px * TvUi.u;
+                    font-weight: 400;
+                    color: #CFEFFF;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: HomeState.whats-on.has-item ? HomeState.whats-on.title : "Nothing playing";
+                    font-size: 64px * TvUi.u;
+                    font-weight: 300;
+                    color: #FFFFFF;
+                    overflow: elide;
+                }
+
+                if HomeState.whats-on.subtitle != "": Text {
+                    text: HomeState.whats-on.subtitle;
+                    font-size: 22px * TvUi.u;
+                    font-weight: 400;
+                    color: #E0E0E0;
+                    overflow: elide;
+                }
+
+                if HomeState.whats-on.has-item && HomeState.whats-on.progress >= 0.0: Rectangle {
+                    height: 24px * TvUi.u;
+                    background: transparent;
+                    MetroProgress {
+                        x: 0;
+                        y: 18px * TvUi.u;
+                        width: parent.width;
+                        value: HomeState.whats-on.progress;
+                        track-color: #FFFFFF4D;
+                    }
                 }
             }
         }
@@ -140,6 +148,7 @@ export component MetroHome inherits Rectangle {
             x: 18px * TvUi.u;
             y: 16px * TvUi.u;
             width: parent.width - 36px * TvUi.u;
+            height: self.preferred-height;
             spacing: 4px * TvUi.u;
 
             Text {

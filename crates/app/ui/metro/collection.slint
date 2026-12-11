@@ -63,6 +63,8 @@ export component MetroCollection inherits Rectangle {
         x: 344px * TvUi.u;
         y: 210px * TvUi.u;
         width: 310px * TvUi.u;
+        height: 360px * TvUi.u; // beside the poster; packed to the top
+        alignment: start;
         spacing: 12px * TvUi.u;
 
         if CollectionPageState.meta != "": Text {
@@ -81,8 +83,9 @@ export component MetroCollection inherits Rectangle {
             wrap: word-wrap;
         }
 
-        if CollectionPageState.up-next-key != "": VerticalLayout {
+        if CollectionPageState.up-next-key != "" && CollectionPageState.up-next-label != "": VerticalLayout {
             spacing: 4px * TvUi.u;
+            padding-top: 12px * TvUi.u;
 
             Text {
                 text: "up next";
@@ -145,12 +148,17 @@ export component MetroCollection inherits Rectangle {
         background: transparent;
 
         for item[idx] in CollectionPageState.items: MetroRow {
+            // "✓ watched · 1979 · <status>" without empty parts, dangling dots, or a second "watched".
+            property <string> w: item.watched ? "✓ watched" : "";
+            property <string> st: item.watched && item.status.to-lowercase() == "watched" ? "" : item.status;
             x: (8 + mod(idx, 2) * 575) * 1px * TvUi.u;
-            y: (6 + Math.floor(idx / 2) * 106) * 1px * TvUi.u - TvUi.col-scroll;
+            y: (6 + Math.floor(idx / 2) * 106) * 1px * TvUi.u - TvUi.col-scroll * TvUi.u;
             width: 545px * TvUi.u;
             height: 92px * TvUi.u;
             title: item.title;
-            meta: (item.watched ? "✓ watched · " : "") + (item.year != "" ? item.year + " · " : "") + item.status;
+            meta: self.w
+                + (self.w != "" && item.year != "" ? " · " : "") + item.year
+                + ((self.w != "" || item.year != "") && self.st != "" ? " · " : "") + self.st;
             thumb: item.poster;
             has-thumb: item.has-poster;
             thumb-size: 60px * TvUi.u;
