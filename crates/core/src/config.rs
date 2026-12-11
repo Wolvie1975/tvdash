@@ -42,6 +42,7 @@ pub struct Config {
     pub sleep: SleepConfig,
     pub sports: SportsConfig,
     pub ticker: TickerConfig,
+    pub input: InputConfig,
     pub startup: StartupConfig,
     pub weather_alerts: WeatherAlertsConfig,
     pub screensaver: ScreensaverConfig,
@@ -712,6 +713,43 @@ impl Default for SportsConfig {
     }
 }
 
+/// Game controllers (`[input]`): drive the TV layout with a pad (TV layout only).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct InputConfig {
+    /// Read game controllers. Off: the reader thread doesn't start.
+    pub gamepad: bool,
+    /// Left-stick deadzone on the larger axis, 0.1–0.9.
+    pub gamepad_deadzone: f32,
+    /// Milliseconds before a held direction repeats (100–2000).
+    pub gamepad_repeat_delay_ms: u64,
+    /// Milliseconds between repeats after that (30–1000).
+    pub gamepad_repeat_rate_ms: u64,
+}
+
+impl InputConfig {
+    /// Stick deadzone, clamped to 0.1–0.9 (0.5 if not a number).
+    pub fn deadzone(&self) -> f32 {
+        if self.gamepad_deadzone.is_finite() { self.gamepad_deadzone.clamp(0.1, 0.9) } else { 0.5 }
+    }
+
+    /// Wait before the first repeat of a held direction.
+    pub fn repeat_delay(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(self.gamepad_repeat_delay_ms.clamp(100, 2000))
+    }
+
+    /// Time between repeats after the first.
+    pub fn repeat_rate(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(self.gamepad_repeat_rate_ms.clamp(30, 1000))
+    }
+}
+
+impl Default for InputConfig {
+    fn default() -> Self {
+        Self { gamepad: true, gamepad_deadzone: 0.5, gamepad_repeat_delay_ms: 400, gamepad_repeat_rate_ms: 120 }
+    }
+}
+
 /// News and sports ticker over full-screen video (`[ticker]`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -885,6 +923,7 @@ impl Default for Config {
             sleep: SleepConfig::default(),
             sports: SportsConfig::default(),
             ticker: TickerConfig::default(),
+            input: InputConfig::default(),
             startup: StartupConfig::default(),
             weather_alerts: WeatherAlertsConfig::default(),
             screensaver: ScreensaverConfig::default(),
@@ -1197,6 +1236,29 @@ mod tests {
         assert_eq!(c.ticker.max_age(), 24);
         assert_eq!(c.ticker.key, "F8");
         assert_eq!(c.ticker.lead_leagues, ["college-football", "mens-college-basketball"]);
+    }
+
+    #[test]
+    fn input_defaults_and_clamping() {
+        let c: Config = toml::from_str("").unwrap();
+        assert_eq!(c.input, InputConfig::default());
+        assert!(c.input.gamepad);
+        assert_eq!(c.input.deadzone(), 0.5);
+        assert_eq!(c.input.repeat_delay(), std::time::Duration::from_millis(400));
+        assert_eq!(c.input.repeat_rate(), std::time::Duration::from_millis(120));
+
+        let c: Config = toml::from_str(
+            "[input]\ngamepad = false\ngamepad_deadzone = 2.0\ngamepad_repeat_delay_ms = 5\ngamepad_repeat_rate_ms = 99999\n",
+        )
+        .unwrap();
+        assert!(!c.input.gamepad);
+        assert_eq!(c.input.deadzone(), 0.9);
+        assert_eq!(c.input.repeat_delay(), std::time::Duration::from_millis(100));
+        assert_eq!(c.input.repeat_rate(), std::time::Duration::from_millis(1000));
+
+        let c: Config = toml::from_str("[input]\ngamepad_deadzone = 0.0\n").unwrap();
+        assert_eq!(c.input.deadzone(), 0.1);
+        assert_eq!(c.input.repeat_delay(), std::time::Duration::from_millis(400));
     }
 
     #[test]

@@ -17,6 +17,7 @@ mod displays;
 mod float;
 mod focus;
 mod format;
+mod gamepad;
 mod leaf;
 mod home_cmd;
 mod hotkey;
