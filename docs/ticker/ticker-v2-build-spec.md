@@ -8,7 +8,7 @@ Two changes in one branch:
 **Builds on:** `docs/ticker/ticker-build-spec.md` (v1, built). Everything there still applies unless this spec changes it.
 
 - **Concepts:** design canvas https://claude.ai/artifact/QxHxP1qWQfFTuRjKpRTpVg. Pictures and markup are in [`concepts/`](concepts/): **`Slim.png` / `Slim.dc.html` is Strip** (concept B), **`Float.png` / `Float.dc.html` is Float** (concept D). The playback-control buttons are described in §A4 (no artboard).
-- **Base:** `development` at `c96e9ba` (v1.15.1) or later. Branch: `feature/ticker-v2-edge`.
+- **Base:** branch `bugfix/paper-fix` (from `development` at `c96e9ba`, v1.15.1). This work goes on that branch, after its Paper fixes.
 - Sizes are px at **1920×1080**; scale with `TvUi.u` in Slint, CSS px in the extension.
 
 ---
@@ -52,13 +52,16 @@ Already built (v1). v2 adds a **STYLE** capsule to the capsule row (§A5) and th
 | Topic | Decision |
 |---|---|
 | Styles | **Float** (concept D, today's bar) and **Strip** (concept B: a 72 px band under the picture, which shrinks to make room) |
-| Where to switch | A **style button in the playback controls**, next to the existing Ticker on/off button: Plex player HUD **and** the Brave back pill. Also a **STYLE** capsule in Settings › Ticker. The yellow badge on the bar stays decorative |
+| Where to switch | A **style button in the playback controls**, next to the existing Ticker on/off button: Plex player HUD **and** the back pill (Brave on Linux, Edge on Windows). Also a **STYLE** capsule in Settings › Ticker. The yellow badge on the bar stays decorative |
 | What the switch changes | The saved setting `[ticker] style`. One style for every player; the HUD/pill button and the Settings capsule always agree |
 | Live preview | Settings › Ticker shows the real ticker in a preview panel under the capsules (from Settings concept 2), following every setting as you change it |
+| Settings layout | **Ticker becomes its own Settings section**, split from "Sports & ticker"; Sports keeps only the Show Sports tab toggle (§A5) |
 | Hide toggle | Unchanged: Ticker on/off (HUD tile 10, pill button, F8) hides and shows whichever style is set; it resets when the video or app ends |
 | Brave sites that won't shrink | They show **Float** instead, automatically, and the style button says so (§A3.3) |
 | Windows browser | **Edge always.** Brave is never picked on Windows, even for an old Brave-made profile. Fallback if Edge is somehow missing: Chrome |
 | Browser name in the UI | Every "Brave" in user-facing text becomes the real browser's name (Edge on Windows, Brave on Linux) |
+| Steam Deck UI | **Out of scope** for Part A: no Strip, no style button, no preview in Deck. Part B's browser-name text change still applies to Deck's Quit text |
+| Old Brave profile on Windows | Fine to start Edge on a fresh `browser-edge` profile and sign in to each app again (§B1.1) |
 
 ## 1. Find these first
 
@@ -72,12 +75,13 @@ Answer each row in the repo, write the answers into this table, and commit it wi
 | Q4 | How `pill.js` builds the ticker bar, its `.tk-btn` and the `/ticker` state it reads (`TickerHttpState` in `home_cmd.rs`) | `extras/back-pill/pill.js` ~line 445–630, `crates/app/src/home_cmd.rs` | _pending_ |
 | Q5 | Is the libmpv render size fixed at the window size, or does it follow the `Image` it's shown in? (Decides §A2's render-size step) | `crates/app/src/video.rs` | _pending_ |
 | Q6 | Every user-facing "Brave" string (Slint, Rust, JS, setup) | `rg -n '"[^"]*Brave' crates/app/ui crates/app/src extras --glob '!*test*'` | _pending_ |
-| Q7 | On a **Windows** machine with current Edge: does Edge still honour `--load-extension` for the back pill? | Launch tvdash on Windows, open any app, look for the pill (§B3) | _pending_ |
-| Q8 | Height of the Settings › Ticker pane at 1080p in each UI (for §A5.1's preview: needs ≥ 756 px) | each UI's `settings.slint` where `TickerSettingsPane` is mounted | _pending_ |
+| Q7 | On a **Windows** machine with current Edge: does Edge still honour `--load-extension` for the back pill? | Launch tvdash on Windows, open any app, look for the pill (§B3) | **Yes** (2026-12-11, Edge 158.0.4370.61): with only `--load-extension`, the back pill's `worker.js` service worker loads in a fresh profile. No `--disable-features` flag needed. B-3 is skipped |
+| Q8 | Height of the new Settings › Ticker section at 1080p in each UI, from the pane's top (for §A5.1's preview: 756 px for full size, 716 with the smaller options panel) | each UI's `settings.slint` where `TickerSettingsPane` is mounted | Partly known: Metro's section is 780 tall with the pane at y 62 → **718**; Paper's right panel is about 740 tall, pane at y 88 once split → **~650** (preview ≈ 130–140). Float, Orbit, PS5: _pending_ |
+| Q9 | How each UI lists its Settings sections (ids, labels, sub-lines, order) and how `tv_nav.rs` maps them to tiles and rects | each UI's `settings.slint` (`settings-tab`, Metro `sec`), `rg -n "settings" crates/app/src/tv_nav.rs` | _pending_ |
 
 ## Ground rules
 
-- Follow **`GEMINI.md`**: never run `cargo` yourself; hand test/build commands to Jason (`-j 2`, one crate at a time, lightest first). Dev loop with one UI (`--no-default-features --features ui-metro`). Test every UI before the PR.
+- Follow **`GEMINI.md`**, except that on this branch the agent **may run `cargo` itself** (Jason's OK, 2026-12-11): always `-j 2`, one crate at a time, lightest first, never `--workspace`. Dev loop with one UI (`--no-default-features --features ui-metro`). Test every UI before the PR.
 - Editing `extras/back-pill/` needs a browser restart to take effect.
 - One commit per section, in order. No refactors or `cargo fmt` outside touched lines. **Hover = focus** on every new control.
 - Windows-only code goes behind `#[cfg(windows)]` / `cfg!(windows)` as the existing browser code does; Linux behaviour must not change except the label in §B2.
@@ -143,7 +147,7 @@ body {
 
 ### A3.2 Checking it worked
 
-Some players size themselves to the screen (`100vh`, `screen.height`) and ignore `body`. After applying the stylesheet, and again 2 s later and on every `resize`:
+Some players size themselves to the screen (`100vh`, `screen.height`) and ignore `body`, and some only create their `<video>` after a few seconds. After applying the stylesheet, again 2 s later, on every `resize`, and whenever a `<video>` fires `playing` (listen in the capture phase on `document`, so late players are caught):
 
 ```js
 // The biggest playing video must end above the band (2 px slack).
@@ -168,7 +172,7 @@ If `ok` is false twice in a row, **remove the stylesheet, draw Float for this si
 
 Sits **next to the Ticker on/off button** in both places and does the same thing: flips `[ticker] style` between `float` and `strip`, saves the config, and redraws at once.
 
-| | Plex player HUD | Brave back pill |
+| | Plex player HUD | Back pill (streaming apps) |
 |---|---|---|
 | Where | New **tile 11**, right after tile 10 (Ticker) | New button left of `.tk-btn`, same style |
 | Shown when | `TickerState.available` (same as tile 10) | `available` from `/ticker` (same as `.tk-btn`) |
@@ -181,9 +185,19 @@ Sits **next to the Ticker on/off button** in both places and does the same thing
 - **Remote key:** none new. The arrow keys reach tile 11 in the HUD; in Brave the pill buttons are mouse targets (as `.tk-btn` is today).
 - No toast. The button label and the picture changing are the feedback.
 
-## A5. Settings › Ticker
+## A5. Settings › Ticker (its own section)
 
-Add a sixth capsule **STYLE** (`Float` / `Strip`, OK flips it) after SPEED, so the order is SHOW OVER · SKIP IN · HEADLINES FROM · SPEED · **STYLE** · SPORTS TAB. That makes the capsules `(width − 80) / 6` wide, 16 apart; update the geometry comment at the top of `ticker_settings.slint` and `tv_nav::ticker_settings_rects` (tiles 14–19). It reads and writes the same `[ticker] style`, so it always matches the HUD and pill buttons.
+**Split today's "Sports & ticker" Settings section into two sections** in Metro, PS5, Orbit, Float and Paper (Jason, 2026-12-11), so the ticker pane and its live preview get the whole section height:
+
+| Section | Contents |
+|---|---|
+| **Sports** (same place in the list as today's "Sports & ticker") | Just the **Show Sports tab** toggle, drawn as each UI's normal settings row (Paper already has this row). Sub-line in UIs that show one, e.g. Paper: `SPORTS TAB ON` / `OFF` |
+| **Ticker** (new, right after Sports) | `TickerSettingsPane` at the top of the section, then the live preview (§A5.1). Sub-line e.g. Paper: `FLOAT · STREAMING + PLEX` (style · show over) |
+
+- **Capsules:** SPORTS TAB leaves the pane (it's now the Sports section's row), and **STYLE** (`Float` / `Strip`, OK flips it) takes its place after SPEED: SHOW OVER · SKIP IN · HEADLINES FROM · SPEED · **STYLE**. Still five capsules, `(width − 64) / 5` wide, tiles 14–18, so `tv_nav::ticker_settings_rects` keeps its geometry; only tile 18's action changes. Update the comment at the top of `ticker_settings.slint` (it still says "Sports & ticker" and lists Classic).
+- STYLE reads and writes the same `[ticker] style`, so it always matches the HUD and pill buttons.
+- **Navigation:** add the new section id (e.g. `settings-tab == "ticker"`, Metro `sec == "ticker"`) wherever the section list, its tile ids and its focus rects live (`tv_nav.rs` and each UI's `settings.slint`); ↑ ↓ through the list reaches it, hover = focus, and Sports keeps working with one row. Find these first (Q9).
+- Sports section in PS5, which has no section titles: the one row at y 0.
 
 ## A5.1 Live preview (from Settings concept 2)
 
@@ -191,7 +205,7 @@ Settings › Ticker gets a **live preview** of the real ticker, as in `concepts/
 
 | Part | Spec |
 |---|---|
-| Where | A panel **under the capsules**, full pane width, height **200**, 24 px below them (y 556 in the pane's geometry). If the pane is shorter than 756 px at 1080p (Q8), shrink the options panel from 170 to 130 first; never let it scroll sideways |
+| Where | A panel **under the capsules**, full pane width, 24 px below them, filling the rest of the Ticker section: height `min(200, room)`, where room is what's left at 1080p (Q8). If room is under 200, shrink the options panel from 170 to 130 first, then let the preview shrink, **not below 130** (Paper is expected to land around there). Never scroll |
 | Frame | Radius as the UI's other panels; a dark "picture" fill (`#1E232D`) standing in for video; a small kicker top-left, 18 / 700 letter-spacing 3, muted: `LIVE PREVIEW` |
 | Contents | The **real** ticker, not a picture of one: the same `TickerBar` component and the same loop the player uses, crawling at the chosen speed. **Float:** the rounded bar 12 px above the panel's bottom, inset 24. **Strip:** the band along the panel's bottom edge, full width, with the "picture" area above it ending where the band starts |
 | Follows the settings | Instantly, without leaving the page: turning a source bubble on or off rebuilds the loop (the counts and the preview change together); STYLE switches Float ↔ Strip; SPEED changes the crawl speed; SHOW OVER = Off dims the preview to 40 % with the line "The ticker is off" |
@@ -200,7 +214,7 @@ Settings › Ticker gets a **live preview** of the real ticker, as in `concepts/
 | Focus | Not focusable (display only), so the remote's ↓ from the capsules goes nowhere new |
 | Cost | The crawl runs only while Settings › Ticker is on screen (the component isn't instantiated otherwise), at the same 30 fps cap as v1 §7.3 |
 
-Implementation note: give `TickerBar` an `in property <bool> preview` (draw inside its parent's box instead of the full screen, ignore `TickerState.visible` / `hidden` / HUD rules) and an `in property <bool> strip` override, so the same component serves the player and the preview. In Classic, PS5, Orbit, Float, Metro and Paper the preview sits in the shared `ticker_settings.slint`, so it appears in every UI at once.
+Implementation note: give `TickerBar` an `in property <bool> preview` (draw inside its parent's box instead of the full screen, ignore `TickerState.visible` / `hidden` / HUD rules) and an `in property <bool> strip` override, so the same component serves the player and the preview. In PS5, Orbit, Float, Metro and Paper the preview sits in the shared `ticker_settings.slint`, so it appears in every UI at once.
 
 ## A6. Commits (Part A)
 
@@ -210,7 +224,7 @@ Implementation note: give `TickerBar` an `in property <bool> preview` (draw insi
 | A-2 | `Ticker: Strip over Plex` | §A2 in Metro, PS5, Orbit, Float and Paper shells; `sub-margin-y` rule; Q5 render size |
 | A-3 | `Ticker: Strip over streaming apps` | §A3 in `pill.js` (stylesheet, band, check, fallback) |
 | A-4 | `Ticker: style button in the playback controls` | §A4 HUD tile 11 + icons + `tv_nav.rs`, pill button |
-| A-5 | `Settings: ticker STYLE capsule and live preview` | §A5 and §A5.1 |
+| A-5 | `Settings: Ticker section, STYLE capsule and live preview` | §A5 (split Sports / Ticker, STYLE replaces SPORTS TAB) and §A5.1 |
 
 ## A7. Manual checks (report in the PR)
 
@@ -219,7 +233,7 @@ Implementation note: give `TickerBar` an `in property <bool> preview` (draw insi
 3. **Hidden + style:** with the ticker hidden, the style button is dimmed but still switches; showing the ticker uses the new style.
 4. **Brave, Strip** on YouTube TV, Netflix, Hulu, Disney+, Prime Video, Apple TV, Tubi, Crunchyroll, Fandango at Home and YouTube: for each, record **shrinks / falls back to Float**, and that the player's own controls still work. Sites that fall back show `Strip · not here`.
 5. **Performance** (v1 §7.3) for Strip as well as Float: Plex 4K HEVC and YouTube best quality, ticker on vs off, ≤ 0.1 % extra dropped frames.
-6. All five UIs (Metro, PS5, Orbit, Float, Paper): HUD tile 11 reachable by arrows and hover; STYLE capsule reachable; nothing clipped at 1080p, 1440p or 4K.
+6. All five UIs (Metro, PS5, Orbit, Float, Paper): HUD tile 11 reachable by arrows and hover; Settings lists **Sports** and **Ticker** as separate sections, both reachable; the Sports tab toggle still works from Sports; STYLE capsule reachable; nothing clipped at 1080p, 1440p or 4K.
 7. **Live preview:** in Settings › Ticker, the preview crawls with real items; turning a bubble off removes its items from the preview; STYLE flips it between Float and Strip; SPEED changes it; SHOW OVER Off dims it. Leaving the page stops it (no SQL or CPU use afterwards).
 
 ---
@@ -264,6 +278,8 @@ Every user-facing "Brave" (Q6) uses the real name from `tvdash_player::browser::
 
 ## B3. The back pill in Edge (Q7)
 
+**Answered (Q7): Edge 158 loads it, so B-3 is not built.** Kept below in case a later Edge drops the flag.
+
 Newer branded Chrome builds ignore `--load-extension`; Edge may too. Check on Windows (Q7):
 
 - **If Edge loads it:** nothing to do.
@@ -278,7 +294,7 @@ Newer branded Chrome builds ignore `--load-extension`; Edge may too. Check on Wi
 |---|---|---|
 | B-1 | `Windows: always use Edge for streaming apps` | §B1 + §B1.1 + tests |
 | B-2 | `UI: name the real browser` | §B2 in every UI |
-| B-3 | `Windows: Edge extension setup step` | §B3, **only if** Q7 says Edge ignores `--load-extension` |
+| ~~B-3~~ | ~~`Windows: Edge extension setup step`~~ | **Skipped:** Q7 found Edge 158 loads the pill by flag |
 
 ## B5. Manual checks
 
@@ -312,3 +328,4 @@ Tests for Jason (`GEMINI.md` order): `cargo test -j 2 -p tvdash-core`, `cargo te
 | Date | Change |
 |---|---|
 | 2026-12-11 | Spec written. Decided: Strip (concept B) alongside Float (concept D); style button in the playback controls (HUD tile 11 + pill), plus a STYLE capsule; one style for all players; Brave sites that won't shrink fall back to Float; a live preview (from Settings concept 2) under the capsules in Settings › Ticker; Windows always uses Edge (Chrome fallback, Brave never), with a separate Edge profile if the old one was Brave's; UI names the real browser |
+| 2026-12-11 | Review answers: build on `bugfix/paper-fix`; Steam Deck UI out of scope for Part A; the agent may run cargo (`-j 2`, per crate); Q7 answered (Edge 158 loads the pill by flag, B-3 skipped); fresh Edge profile and re-sign-in accepted; Strip check also runs on `<video>` `playing`; Classic dropped from §A5.1; Ticker gets its own Settings section (Sports keeps the Sports tab toggle; STYLE replaces SPORTS TAB as capsule 5); preview shrinks to fit, not below 130 |
