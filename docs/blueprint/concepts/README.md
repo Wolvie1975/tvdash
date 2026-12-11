@@ -2,11 +2,12 @@
 
 The design canvas these come from: https://claude.ai/artifact/UvukvM4dDzbzDCyiYd5Q1F (page **Blueprint**)
 
-Each screen has a **`.png` picture** (1920 × 1080) and a **`.dc.html` file**, the markup of one 1920 × 1080 artboard. The `.dc.html` files are written for the design canvas, so they don't open as plain web pages: look at the `.png`, and read the markup for layout, sizes and colours: the styles are inline, and the sample data is in the `renderVals()` block at the bottom of each file. **Titles, scores, weather, times and dates in them are sample data.** Every board here is the **chosen** design for its screen.
+Each screen has a **`.png` picture** (1920 × 1080) and a **`.dc.html` file**, the markup of one 1920 × 1080 artboard. The `.dc.html` files are written for the design canvas, so they don't open as plain web pages: look at the `.png`, and read the markup for layout, sizes and colours: the styles are inline, and the sample data is in the `renderVals()` block at the bottom of each file. **Titles, scores, weather, times and dates in them are sample data.** Every board here is the **chosen** design for its screen, except `Blueprint.dc.html`, which `BlueprintControllerHome.dc.html` replaces for Home.
 
 | File | Screen | Concept | Spec |
 |---|---|---|---|
-| `Blueprint.dc.html` / `Blueprint.png` | Home | Detail 1 still + dimension-line progress, hero, Schedule 2 register, app legend, title block | §5 |
+| `BlueprintControllerHome.dc.html` (no `.png` yet) | **Home (controller-first, 2026-12-11; replaces `Blueprint` for Home)** | Section markers on the hero buttons, LB / RB on the tabs, LT / RT on the progress line, title block with the controller legend, key plan and D-pad routes. From https://claude.ai/artifact/AeQhsgHGaofVKz7RKPbgKr | §4.7, §5 |
+| `Blueprint.dc.html` / `Blueprint.png` | Home (original, superseded) | Detail 1 still + dimension-line progress, hero, Schedule 2 register, app legend, title block | §5 (before 2026-12-11) |
 | `BlueprintApps.dc.html` / `BlueprintApps.png` | Apps | Schedule A register + focused app detail | §6.1 |
 | `BlueprintInfo.dc.html` / `BlueprintInfo.png` | Information | Weather dial, Leaf ring, 8-hour elevation bars (hatched when rain), 5-day schedule, advisory note | §6.2 |
 | `BlueprintLibrary.dc.html` / `BlueprintLibrary.png` | Library · Movies | View / shelf boxes (Movies default), 5-across posters with cell tags, detail table, title block | §6.3 |

@@ -4,6 +4,10 @@
 
 Blueprint is a **new UI** beside Metro, PS5, Orbit and Float. It replaces nothing.
 
+**Blueprint is the controller-first UI** (2026-12-11). Its drawing conventions double as controller prompts: split-circle **section markers** carry the button that triggers an action, **LB / RB** sit at the ends of the sheet tabs, **LT / RT** label the ends of the progress dimension line, and Home's title block holds a **controller legend** and a **key plan** showing where focus is. It still works fully by remote, mouse and keyboard (§4.7).
+
+- **Controller Home:** design canvas https://claude.ai/artifact/AeQhsgHGaofVKz7RKPbgKr, board **A · Blueprint (controller) — Home**, copied here as [`concepts/BlueprintControllerHome.dc.html`](concepts/BlueprintControllerHome.dc.html). It **replaces the original `Blueprint` board** for Home (§5). All other screens keep their original boards plus the §4.7 rules.
+- **Depends on:** the controller spec [`../tvdash-gamepad-support.md`](../tvdash-gamepad-support.md). Blueprint needs it for the pad itself, the `PageUp` / `PageDown` tab keys and the pad-kind / secondary-button additions in §4.7.
 - **Concepts:** design canvas https://claude.ai/artifact/UvukvM4dDzbzDCyiYd5Q1F, page **Blueprint**. The markup of every Blueprint artboard is copied into [`concepts/`](concepts/) with a `.png` picture of each, and [`concepts/README.md`](concepts/README.md) says which screen each one is. Titles, scores, weather and times in the concepts are sample data.
 - **Base:** `development` **after the Metro spec has landed** ([`../metro/metro-build-spec.md`](../metro/metro-build-spec.md) Part A: Classic removed, shared HUD and picker in `ui/shared/`, `DashboardUi::Metro`). Branch: `feature/blueprint-ui`.
 - Sizes are px at **1920×1080**. Scale with `TvUi.u`. For any size this spec doesn't give, **read the board's markup** (`concepts/*.dc.html`): every element is inline-styled in px at 1920×1080.
@@ -27,6 +31,9 @@ Blueprint is a **new UI** beside Metro, PS5, Orbit and Float. It replaces nothin
 | Startup | **B3 → B1 combo** (board `StartupB31`, §8): B3's dimension-line sweep, then B1's line-work drawing in |
 | Scrolling | **Vertical only.** Registers scroll ↑ ↓; nothing scrolls sideways |
 | Hover | **Hover = focus** on every target; hover moves focus, click = OK |
+| Controller | **Controller-first** (§4.7): section markers on actions, LB/RB on the tabs, LT/RT on progress, controller legend + key plan in Home's title block |
+| Controller glyphs | Letters **A B X Y** for Xbox / generic pads; **✕ ○ □ △** when a DualSense / DS4 is connected (*default*) |
+| No controller connected | Markers and the legend are **hidden**; the title block shows its non-controller cells (§5) (*default*) |
 | Follows / alerts | Gone app-wide (ticker spec Part B) |
 | Time zone | **Central Time** everywhere |
 
@@ -152,7 +159,7 @@ The `REV` in the sheet label is the app's **major.minor** version (F2), not hard
 |---|---|
 | Background | `paper` + grid, full window |
 | Sheet frame | Border 2 px `ink-85` inset 40; outline 1 px `ink-40` at 6 px outside it. Content padding inside the border 30 / 36 |
-| Header | `TVDASH` + sheet label left; **sheet tabs** right (h 52, padding 0 18, 1 px `ink` border, gap 10). Current tab: `ink` fill, `on-ink` text. A 1 px `ink-50` rule under the header |
+| Header | `TVDASH` + sheet label left; **sheet tabs** right (h 52, padding 0 18, 1 px `ink` border, gap 10). Current tab: `ink` fill, `on-ink` text. A 1 px `ink-50` rule under the header. With a controller connected, an **`LB` ◄** glyph sits left of the first tab and **► `RB`** right of the last (rounded-rect glyph, §4.7; arrows Plex Mono 13 `label`) |
 | Sheet label per page | Home/Apps/Info/Library/Collections/Settings/Sports: `DRAWING SET · REV x.y`. Sub-pages: `SHEET 04.3 · BROWSE ALL`, `SHEET 04.5 · MOVIE`, `SHEET 04.6 · SHOW`, `SHEET 05.1 · COLLECTION` |
 | Sub-pages | A **back box** replaces the wordmark: `‹ LIBRARY` / `‹ COLLECTIONS` (h 52, 2 px border). The sheet tabs stay, with the parent tab current |
 | Title block | On Home and Library, a **title block** bottom-right (see boards): a 2 px-bordered table with `TIME 3:02 PM`, `SHEET 04 OF 06 · LIBRARY` (and on Home date/temp, conditions, Leaf, Just added) |
@@ -189,20 +196,72 @@ Every poster, still and backdrop is shown as a **blue duotone** so it sits in th
 | `DimensionLine`, `DashedRect` | §4.4 |
 | `BpPoster` | Duotone poster + frame + a cell tag top-left (`A1`, `B1` … column letter + row number) and the title under it (upper case, 18 / 700) |
 | `SlotList` | Shared fixed-slot vertical list (focus stays in view, hold-↓ accelerates) |
+| `BpGlyph` | A controller button glyph: 30 px circle (face buttons, `≡`, `⌂`) or rounded rect radius 6 (`LB RB LT RT`), 2 px `ink` border, Archivo Narrow 15 / 700. Shows letters or PlayStation shapes from `TvUi.pad-kind` (§4.7) |
+| `BpMarker` | **Section marker**: a 46 px circle (40 px on secondary buttons), 2 px border, split by a 2 px horizontal line. Top half = the button (`BpGlyph` text, Archivo Narrow 17 / 700); bottom half = where it goes or what it does (`OK`, `0:00`, `04.6`; Plex Mono 11, `label`). On a filled (primary) button it inverts: `ink` fill, `on-ink` text and lines. Hidden when `pad-kind == "none"` |
+| `BpKeyPlan` | A small map of the current sheet: one 1 px `ink-50` box per focus zone, the zone holding focus filled `ink`. Zones and their rects come from the page's focus table (§4.7) |
+
+### 4.7 Controller-first rules (every page)
+
+**Data from the controller code** (added with [`../tvdash-gamepad-support.md`](../tvdash-gamepad-support.md) §7a):
+
+| Addition | Spec |
+|---|---|
+| `TvUi.pad-kind` | `in property <string>`: `"none"` · `"xbox"` · `"ps"`. Set by `gamepad.rs` on connect / disconnect from the gilrs gamepad name / vendor (`054c` = Sony → `"ps"`; anything else → `"xbox"`). `"none"` when no pad is connected |
+| `TvUi.pad-name` | e.g. `XBOX WIRELESS`, shown upper case in Home's footer cell |
+| Secondary buttons | The pad's **X**, **Y** and **≡ (Start/Menu)** call `tv_nav::secondary(laptop, Secondary::X / Y / Menu) -> bool` **before** the gamepad spec's default mapping. A page that has nothing for that button returns `false` and the default applies (Y → ticker during video, Start → HUD during video). Keyboard aliases so the remote/keyboard can reach them too: **X = `i`**, **Y = `r`**, **≡ = `m`** (*default*) |
+| LB / RB | The gamepad spec's `PageUp` / `PageDown` (previous / next sheet tab) |
+| LT / RT | The gamepad spec's seek (−10 s / +30 s) while video plays. On Home they **also** seek the now-showing Plex item if it's paused in the background (*default*: no, only during playback; the labels on Home describe what they do in the player) |
+
+**What each button does in Blueprint:**
+
+| Button | Meaning everywhere | Marker bottom text |
+|---|---|---|
+| A | Open / play the focused thing | `OK` |
+| B | Back, up one sheet (Home → tabs) | — (no marker; it's in the legend) |
+| X | Open the **detail sheet** of the focused item: Show page / Movie page / Collection page; on Apps, nothing | the target sheet number (`04.5`, `04.6`, `05.1`) |
+| Y | **From start** on anything resumable; on a register row with nothing to resume, nothing | `0:00` |
+| ≡ | Menu: Search + All apps (a `BpCallout` `NOTE · MENU` with two rows) | — |
+| ⌂ Guide | Back to tvdash from any app (gamepad spec) | — |
+
+**Section markers (`BpMarker`)** go on every primary and secondary button that has a button shortcut: Home (§5), Movie page (**▶ RESUME** A·OK, **FROM START** Y·0:00, **TRAILER** — no marker), Show page **UP NEXT** box (A·OK, Y·0:00), Library detail (**▶ PLAY** A·OK; on a part-watched item **FROM START** Y·0:00; **X·04.5 / 04.6** on the detail callout's title row), Collection page (**▶ PLAY NEXT** A·OK). Register rows don't carry markers; the column-head line says `D-PAD ↑↓ · A PLAYS` (or `A OPENS`) right-aligned.
+
+**Progress dimension lines** (Home, Movie, Show up next): with a pad, the left end reads `LT ◄ 10 S · 27:46 WATCHED` and the right end `32:14 LEFT · 30 S ► RT` (glyphs as `BpGlyph` 24 px). Without one, the original text (`27:46 WATCHED` / `32:14 REMAINING · ENDS 3:41 PM`).
+
+**Key plan zones:** every Blueprint page's focus table (`blueprint_tile_rects`) also exports its **zones** (a zone = a group of rects that ↑↓←→ moves within: tabs, detail, hero buttons, register, legend …) as `[{x, y, w, h}]` in sheet-relative 0–1 coordinates, plus the index of the zone holding focus. `BpKeyPlan` draws them. Only Home and Library show a key plan (in their title blocks).
+
+**D-pad routes cell:** the four lines `↑ …  ↓ …  → …  ← …` come from the same focus table: for the focused zone, the name of the zone each direction lands in (`SHEET TABS`, `SCHEDULE 2`, `LEGEND · APPS`, `DETAIL 1`), or `—`. Computed in Rust whenever focus changes.
+
+**Focus look is unchanged** (§0): rows fill white, buttons get the dashed outline. Hover = focus still applies; markers are not separate targets.
+
+**Mouse / air mouse stays fully supported.** Nothing in Blueprint is controller-only:
+
+| Controller action | Mouse equivalent |
+|---|---|
+| A | Click (hover = focus, click = OK, as today) |
+| B | The existing Back paths (`‹ LIBRARY` back boxes, Esc / Back key on the air mouse) |
+| X (detail sheet) | Click the **SHOW PAGE / MOVIE PAGE** button; on a register row or poster, **right-click** = X (*default*) |
+| Y (from start) | Click **FROM START** |
+| LB / RB | Click a sheet tab; the `LB ◄` / `► RB` glyphs are also clickable (previous / next tab) |
+| LT / RT | The HUD's ⏪ / ⏩ tiles |
+| ≡ menu | The **`≡ MENU · ALL APPS`** label above the apps legend is a real button (secondary style, hover = dashed focus outline) that opens the same menu |
+
+Markers and the legend are hidden when no pad is connected, so a mouse-only user sees the plain Blueprint buttons.
 
 ---
 
-## 5. Home (board `Blueprint`)
+## 5. Home (board **A · Blueprint (controller) — Home**, `concepts/BlueprintControllerHome.dc.html`)
 
 | Area | Spec |
 |---|---|
-| **Detail 1 · Now showing** (x 78, w 620) | Label `DETAIL 1 · NOW SHOWING · PLEX`; the duotone still 620 × 384 in a frame; under it a **progress dimension line** with `27:46 WATCHED` left and `32:14 REMAINING · ENDS 3:41 PM` right |
-| Hero (x 738, w 440) | Title 72–80 / 700 (2 lines max), `S04 · E03 — HELLO GOODBYE`, 2-line summary, `1080P · 5.1 · 58 MIN`; **▶ RESUME** (primary, full width, focused) · **FROM START** · **···** |
-| **Schedule 2 · Continue watching** (x 78, w 1100) | `BpRegister` with columns `NO. · TITLE · ITEM · PROGRESS`: 4 rows (`2.1 THE BEAR · S03 · E06 · 18 MIN · ▭▭▭`), progress as a small bar box (190 × 10, 1 px border, solid fill) |
-| **Legend · Apps** (x 1222, w 620) | 2 × 4 boxes h 54: `A1 YOUTUBE TV` … `A7 YOUTUBE` and `→ ALL APPS` (from `HomeState.apps-bar`); then **SEARCH · SCREENSAVER · SLEEP** boxes (h 52) |
-| **Title block** (x 1222, y 738, 620 × 270) | 2 × 3 cells: `TIME 3:02 PM` (Archivo 54) · `DATE · TEMP WED 12.09.26 / 41°F CLOUDY` · `CONDITIONS RAIN AFTER 9 PM / HI 46 · LO 33` · `LEAF ▭ 68% / CHARGING → 6:30 AM` · `JUST ADDED DUNE: PART TWO` · `SHEET 01 OF 06 · HOME`. Leaf cell hidden content (`—`) when Leaf is off; Just added is focusable (OK → its page) |
+| Header | Sheet label `DRAWING SET · REV x.y`, plus ` · CONTROLLER` when `pad-kind != "none"`. Tabs with `LB ◄` / `► RB` (§4.3) |
+| **Detail 1 · Now showing** (x 78, y 160, w 620) | Label `DETAIL 1 · NOW SHOWING · PLEX`; the duotone still **620 × 330** in a frame; under it the **progress dimension line** with the LT / RT labels (§4.7) |
+| **Section A–A · Episode** (hero, x 738, y 160, w 440, h 450) | Label `SECTION A–A · EPISODE`; title Archivo 78 / 700 (2 lines max); `S02 · E05 — LOW TIDE` (Plex Mono 17); 2-line summary; then at the bottom: **▶ RESUME** (primary, h 58, focused, `BpMarker` A·OK inverted at its right end) and below it two secondary buttons side by side (h 54): **FROM START** (Y·0:00) · **SHOW PAGE** (X·04.6; **MOVIE PAGE** X·04.5 for a movie). The `···` button is gone: its items live in the ≡ menu and on the detail sheet |
+| **Schedule 2 · Continue watching** (x 78, y 640, w 1100) | `BpRegister` `NO. · TITLE · ITEM · PROGRESS`, 4 rows h 56; right of the label `D-PAD ↑↓ · A PLAYS`. X on a row → its detail sheet; Y → from start |
+| **Legend · Apps** (x 1222, y 160, w 620) | **2 × 3** boxes h 52 (`A1 YOUTUBE TV` … `A6`), from `HomeState.apps-bar`. Right of the label a **`≡ MENU · ALL APPS`** button (focusable and clickable, §4.7; reads `MENU · ALL APPS` with no pad). **SEARCH · SCREENSAVER · SLEEP** boxes are removed from Home: Search and All apps are in the ≡ menu; Screensaver and Sleep stay reachable from Settings and the HUD |
+| **Title block** (x 1222, y 380, 620 × 630) | A 2-column table, rows 118 / auto / 230 / 64: **TIME** (Archivo 54) · **DATE · TEMP · LEAF** (`THU 12.11.26 · 41°F`, `LEAF 78% · → 11:20 PM`, Leaf line `—` when Leaf is off) / **LEGEND · CONTROLLER SYMBOLS** across both columns, 8 entries in 2 columns: `A OPEN · PLAY`, `B BACK · UP ONE SHEET`, `X DETAIL SHEET`, `Y FROM START`, `LB RB PREV · NEXT SHEET`, `LT RT −10 S · +30 S`, `≡ SEARCH · ALL APPS`, `⌂ HOME FROM ANY APP` / **KEY PLAN · YOU ARE HERE** (`BpKeyPlan`) · **D-PAD ROUTES FROM HERE** / footer `SHEET 01 OF 06 · HOME` left, `CONTROLLER 1 · XBOX WIRELESS` right |
+| No controller | Legend row → the original cells `CONDITIONS RAIN AFTER 9 PM / HI 46 · LO 33` and `JUST ADDED …` (focusable, OK → its page); key plan and routes stay (they help remote users too); footer right is empty |
 
-Focus: **RESUME** default · → across FROM START / ··· → into the app legend · ↓ from the hero → the register (↑ ↓ rows) · ↓ from the legend → SEARCH / SCREENSAVER / SLEEP → JUST ADDED. OK on an app launches + `push_recent`.
+Focus: **RESUME** default · ↓ → FROM START / SHOW PAGE · ↓ → Schedule 2 (↑ ↓ rows) · → from the hero → the app legend · ← from the hero → Detail 1 (OK = resume, same as RESUME) · ↑ from the top of any zone → sheet tabs. OK on an app launches + `push_recent`.
 
 ## 6. Pages
 
@@ -369,6 +428,11 @@ Skin::Blueprint => (Duration::from_millis(2000), Duration::from_millis(2450)), /
 | 2 | Duotone for app brand colours on Apps | **No** — brand squares keep their colours (as on the board) |
 | 3 | `REV` number | App **major.minor** (F2) |
 | 4 | Grid on 1440p / 4K | Tiled image if F1 allows, else one PNG per resolution |
+| 5 | Show markers and the legend with no controller? | **No**, hidden; the key plan and routes stay |
+| 6 | Keyboard aliases for X / Y / ≡ | **`i` / `r` / `m`** |
+| 7 | LT / RT on Home with nothing playing | **Do nothing**; the labels describe the player |
+| 8 | Controller key plan on pages other than Home / Library | **No** (title blocks only exist there) |
+| 9 | Right-click on a row / poster = X (detail sheet) | **Yes** |
 
 ---
 
@@ -377,14 +441,15 @@ Skin::Blueprint => (Duration::from_millis(2000), Duration::from_millis(2450)), /
 1. **Find-first table** (§1.1), committed.
 2. **Plumbing** (§2–§3): `DashboardUi::Blueprint` + tests · `ui-blueprint` feature + stub · build.rs · laptop.slint · `enabled_uis()` · pickers + first-run card · `Skin::Blueprint` · `blueprint_tile_rects()` skeleton.
 3. **Foundation** (§4): tokens, fonts, shell (frame, tabs, title block), drawing helpers (grid, `DashedRect`, `DimensionLine`, hatch), duotone pre-render, components.
-4. **Home** (§5).
-5. **Apps, Information** (§6.1–6.2).
-6. **Library, Browse all, Movie, Show** (§6.3–6.6).
-7. **Collections, Collection page** (§6.7–6.8).
-8. **Sports, Search** (§6.9–6.10).
-9. **Settings + Quit** (§7).
-10. **Startup** (§8).
-11. **Polish & release:** focus map for every page, hover = focus on every target, hold-arrow test on every register and grid, 1080p / 1440p / 4K (grid and dashes stay crisp), toasts / Sleep warning / Up Next modal / ticker readable over every page; tests lightest first (`cargo test -j 2 -p tvdash-core`, `cargo test -j 2 -p tvdash-widgets`, `cargo test -j 2 -p tvdash -- --test-threads=1`); live test `cargo run -j 2 -p tvdash --no-default-features --features ui-blueprint -- --windowed --layout tv`, then default features; **minor** version bump in `Cargo.toml`, `CHANGELOG.md`, `docs/fedora-install.txt`, `docs/status.md`, `releases/README.md`. Jason runs the release build and RPM (`GEMINI.md`). Don't run cargo yourself; give Jason the commands.
+4. **Controller plumbing** (§4.7): needs the gamepad spec's commits 1–2 first. `TvUi.pad-kind` / `pad-name`, `tv_nav::secondary` + the `i` / `r` / `m` aliases, focus-zone export for the key plan and routes, `BpGlyph`, `BpMarker`, `BpKeyPlan`. Tests: `secondary` returns `false` on pages without an action; zone index follows focus; routes text for Home's default focus = `SHEET TABS / FROM START · SHOW PAGE / LEGEND · APPS / DETAIL 1`.
+5. **Home** (§5).
+6. **Apps, Information** (§6.1–6.2).
+7. **Library, Browse all, Movie, Show** (§6.3–6.6), with the §4.7 markers.
+8. **Collections, Collection page** (§6.7–6.8).
+9. **Sports, Search** (§6.9–6.10).
+10. **Settings + Quit** (§7).
+11. **Startup** (§8).
+12. **Polish & release:** a full pass with **only a controller** (Xbox, then DualSense for the glyph swap), then with only the remote; focus map for every page, hover = focus on every target, hold-arrow test on every register and grid, 1080p / 1440p / 4K (grid and dashes stay crisp), toasts / Sleep warning / Up Next modal / ticker readable over every page; tests lightest first (`cargo test -j 2 -p tvdash-core`, `cargo test -j 2 -p tvdash-widgets`, `cargo test -j 2 -p tvdash -- --test-threads=1`); live test `cargo run -j 2 -p tvdash --no-default-features --features ui-blueprint -- --windowed --layout tv`, then default features; **minor** version bump in `Cargo.toml`, `CHANGELOG.md`, `docs/fedora-install.txt`, `docs/status.md`, `releases/README.md`. Jason runs the release build and RPM (`GEMINI.md`). Don't run cargo yourself; give Jason the commands.
 
 ## 11. Done when
 
@@ -397,6 +462,10 @@ Skin::Blueprint => (Duration::from_millis(2000), Duration::from_millis(2450)), /
 - [ ] Every hoverable element shows its focus look on hover; hover + click behaves like focus + OK; nothing scrolls sideways.
 - [ ] The B3 → B1 intro plays with the §8 timings, holds only while loading, and PREVIEW replays it.
 - [ ] Looks right at 1080p, 1440p and 4K; works by remote alone.
+- [ ] Works by controller alone: LB / RB change sheets, X opens detail sheets, Y starts from the beginning, ≡ opens the menu, LT / RT seek in the player.
+- [ ] Markers and the legend appear when a pad connects and disappear when it disconnects; glyphs switch to ✕ ○ □ △ for a DualSense.
+- [ ] Home's key plan and D-pad routes follow focus.
+- [ ] Works by mouse alone: every controller action has a clickable equivalent (§4.7), including the ≡ menu and right-click for detail sheets.
 
 ---
 
@@ -405,3 +474,4 @@ Skin::Blueprint => (Duration::from_millis(2000), Duration::from_millis(2450)), /
 | Date | Change |
 |---|---|
 | 2026-12-10 | Spec created from the Blueprint canvas page: new UI, sheet tabs + registers, Browse all as a register, 3-poster stack with the Plex poster, same Settings options as Metro and Paper, B3 → B1 intro |
+| 2026-12-11 | **Blueprint becomes the controller-first UI.** New §4.7 (pad kind, secondary buttons X / Y / ≡ with keyboard aliases, section markers, LT / RT on progress, key plan, D-pad routes, mouse equivalents); `BpGlyph`, `BpMarker`, `BpKeyPlan`; Home redone from the controller board (title block holds the controller legend + key plan; `···` and the Search / Screensaver / Sleep boxes removed; apps legend 2 × 3); new task 4 and done-when items. Depends on `../tvdash-gamepad-support.md` |

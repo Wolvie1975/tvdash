@@ -42,9 +42,9 @@ gilrs names in brackets. "Key" means the key the remote / keyboard path already 
 | Left stick | `LeftStickX/Y` | Arrow keys (deadzone + repeat, §3) |
 | A / Cross | `South` | OK (Enter) |
 | B / Circle | `East` | Back (Escape) |
-| X / Square | `West` | — (free; see open questions) |
-| Y / Triangle | `North` | During full-screen video: toggle the ticker (same as `[ticker] key`, default F8). Elsewhere: nothing |
-| Start / Options | `Start` | While video plays: open the player HUD (same as OK with the HUD closed). Elsewhere: nothing |
+| X / Square | `West` | `tv_nav::secondary(X)` (§7a); nothing if the page has no X action |
+| Y / Triangle | `North` | `tv_nav::secondary(Y)` first (§7a); otherwise, during full-screen video: toggle the ticker (same as `[ticker] key`, default F8) |
+| Start / Options | `Start` | `tv_nav::secondary(Menu)` first (§7a); otherwise, while video plays: open the player HUD (same as OK with the HUD closed) |
 | View / Create | `Select` | — |
 | Guide / Xbox / PS | `Mode` | **Back to tvdash** (same path as F12 / `tvdash --home`) |
 | LB / L1 | `LeftTrigger` | Previous tab |
@@ -214,6 +214,13 @@ The entry point is `pub fn key(laptop: &LaptopWindow, text: &str) -> bool` in `t
 - resets the idle timer (`key()` sets `last_key`),
 - respects every overlay that takes all keys (weather takeover, Quick switch, sleep picker).
 
+### 7a. For UIs that use the controller directly (Blueprint)
+
+Blueprint (`docs/blueprint/blueprint-build-spec.md` §4.7) shows button prompts, so it needs two small additions. Other UIs ignore both.
+
+- **`TvUi.pad-kind`** (`"none"` · `"xbox"` · `"ps"`) and **`TvUi.pad-name`**: set in `dispatch`-style `invoke_from_event_loop` calls on `Connected` / `Disconnected`. Sony vendor id `054c` → `"ps"`, anything else → `"xbox"`, no pads left → `"none"`.
+- **`tv_nav::secondary(laptop, Secondary::X | Y | Menu) -> bool`**: X, Y and Start call this first. If it returns `false` (the page has no such action, or the UI isn't Blueprint) the default mapping in §2 applies. Keyboard aliases `i` / `r` / `m` call the same function, so the remote and keyboard can reach those actions too.
+
 **Build note:** gilrs uses udev on Linux. If the build fails on `libudev`, run `sudo dnf install systemd-devel`.
 
 **Permissions:** on Fedora, logind gives the logged-in user access to joystick devices (`uaccess`), so no udev rule should be needed. Check with `evtest` first.
@@ -248,6 +255,7 @@ Adds [input] gamepad settings. Nothing reads a controller yet.
 - `gamepad::spawn` (§7), started from `main.rs` only for the TV layout when `input.gamepad` is on.
 - `dispatch` through the existing key path, the app-in-front rule (§5), and Guide → the F12 / `--home` path.
 - Add the `PageUp` / `PageDown` tab keys to `tv_nav::key` (§2).
+- `TvUi.pad-kind` / `pad-name` and the `tv_nav::secondary` hook (§7a), returning `false` everywhere until Blueprint lands.
 
 ```
 Gamepad: drive the TV layout with a controller
@@ -297,7 +305,7 @@ Manual, with an Xbox pad and a DualSense if you have both:
 
 | # | Question | Default |
 |---|---|---|
-| 1 | What should X / Square do? | **Nothing in v1**. Candidates: Search, or Play/Pause during video |
+| 1 | What should X / Square do? | **Blueprint: detail sheet** via `secondary` (§7a); nothing in other UIs |
 | 1b | Quick switch from the pad while in Brave | **Not in v1** (overlay is inside the extension) |
 | 2 | Let pad buttons through to a streaming app that doesn't read controllers itself? | **No** (Guide only) |
 | 3 | Settings row (commit 4) in v1? | **No**, config only |
@@ -312,4 +320,5 @@ Manual, with an Xbox pad and a DualSense if you have both:
 |---|---|
 | 2026-12-10 | First version: gilrs reader, button map, stick repeat, app-in-front rule, toasts, optional Settings row |
 | 2026-12-11 | UI list checked against `development` (b645ac1, v1.15.0): Classic → Metro, added Float and Paper; real `tv_nav::key` signature and `LaptopWindow` type |
+| 2026-12-11 | §7a: `pad-kind` / `pad-name` and the `secondary` hook for X / Y / Start, for Blueprint's controller-first design |
 | 2026-12-11 | Per-UI check (§5a). Seek matches the HUD (−10 / +30). Tabs use the shell's `prev_tab` / `next_tab`. Y toggles the ticker instead of Quick switch, which lives in the Brave extension |
