@@ -1,0 +1,101 @@
+import { MetroTheme } from "theme.slint";
+import { SportsSettings, TvUi } from "../state.slint";
+
+export struct PivotItem {
+    id: int,
+    label: string,
+}
+
+// Cyclic section pivot: current section first in white, others follow in dim grey, running off the right edge (§6.3).
+export component MetroPivot inherits Rectangle {
+    in property <int> active-tab: 0; // 0 home, 1 apps, 7 info, 2 library, 3 collections, 4 sports, 5 settings
+    in property <bool> bar-focused: false;
+    in property <int> focused-col: 0;
+
+    height: 120px * TvUi.u;
+    background: transparent;
+
+    property <[PivotItem]> items: SportsSettings.tab-visible ? (
+        root.active-tab == 1 ? [
+            { id: 1, label: "apps" }, { id: 7, label: "info" }, { id: 2, label: "library" },
+            { id: 3, label: "collections" }, { id: 4, label: "sports" }, { id: 5, label: "settings" }, { id: 0, label: "home" },
+        ] : root.active-tab == 7 ? [
+            { id: 7, label: "info" }, { id: 2, label: "library" }, { id: 3, label: "collections" },
+            { id: 4, label: "sports" }, { id: 5, label: "settings" }, { id: 0, label: "home" }, { id: 1, label: "apps" },
+        ] : root.active-tab == 2 ? [
+            { id: 2, label: "library" }, { id: 3, label: "collections" }, { id: 4, label: "sports" },
+            { id: 5, label: "settings" }, { id: 0, label: "home" }, { id: 1, label: "apps" }, { id: 7, label: "info" },
+        ] : root.active-tab == 3 ? [
+            { id: 3, label: "collections" }, { id: 4, label: "sports" }, { id: 5, label: "settings" },
+            { id: 0, label: "home" }, { id: 1, label: "apps" }, { id: 7, label: "info" }, { id: 2, label: "library" },
+        ] : root.active-tab == 4 ? [
+            { id: 4, label: "sports" }, { id: 5, label: "settings" }, { id: 0, label: "home" },
+            { id: 1, label: "apps" }, { id: 7, label: "info" }, { id: 2, label: "library" }, { id: 3, label: "collections" },
+        ] : root.active-tab == 5 ? [
+            { id: 5, label: "settings" }, { id: 0, label: "home" }, { id: 1, label: "apps" },
+            { id: 7, label: "info" }, { id: 2, label: "library" }, { id: 3, label: "collections" }, { id: 4, label: "sports" },
+        ] : [
+            { id: 0, label: "home" }, { id: 1, label: "apps" }, { id: 7, label: "info" },
+            { id: 2, label: "library" }, { id: 3, label: "collections" }, { id: 4, label: "sports" }, { id: 5, label: "settings" },
+        ]
+    ) : (
+        root.active-tab == 1 ? [
+            { id: 1, label: "apps" }, { id: 7, label: "info" }, { id: 2, label: "library" },
+            { id: 3, label: "collections" }, { id: 5, label: "settings" }, { id: 0, label: "home" },
+        ] : root.active-tab == 7 ? [
+            { id: 7, label: "info" }, { id: 2, label: "library" }, { id: 3, label: "collections" },
+            { id: 5, label: "settings" }, { id: 0, label: "home" }, { id: 1, label: "apps" },
+        ] : root.active-tab == 2 ? [
+            { id: 2, label: "library" }, { id: 3, label: "collections" }, { id: 5, label: "settings" },
+            { id: 0, label: "home" }, { id: 1, label: "apps" }, { id: 7, label: "info" },
+        ] : root.active-tab == 3 ? [
+            { id: 3, label: "collections" }, { id: 5, label: "settings" }, { id: 0, label: "home" },
+            { id: 1, label: "apps" }, { id: 7, label: "info" }, { id: 2, label: "library" },
+        ] : root.active-tab == 5 ? [
+            { id: 5, label: "settings" }, { id: 0, label: "home" }, { id: 1, label: "apps" },
+            { id: 7, label: "info" }, { id: 2, label: "library" }, { id: 3, label: "collections" },
+        ] : [
+            { id: 0, label: "home" }, { id: 1, label: "apps" }, { id: 7, label: "info" },
+            { id: 2, label: "library" }, { id: 3, label: "collections" }, { id: 5, label: "settings" },
+        ]
+    );
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        spacing: 44px * TvUi.u;
+        alignment: start;
+
+        for item[idx] in root.items: Rectangle {
+            property <bool> is-current: idx == 0;
+            property <bool> is-focused: root.bar-focused && is-current;
+
+            width: lbl.preferred-width;
+            height: 120px * TvUi.u;
+            background: transparent;
+
+            lbl := Text {
+                x: 0;
+                y: 0;
+                text: item.label;
+                font-size: 104px * TvUi.u;
+                font-weight: 300;
+                color: is-current ? MetroTheme.text : MetroTheme.dim;
+            }
+
+            if is-focused: Rectangle {
+                x: -6px * TvUi.u;
+                y: 6px * TvUi.u;
+                width: lbl.preferred-width + 12px * TvUi.u;
+                height: lbl.preferred-height - 8px * TvUi.u;
+                border-width: 4px * TvUi.u;
+                border-color: MetroTheme.text;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tab-clicked(item.id); }
+            }
+        }
+    }
+}

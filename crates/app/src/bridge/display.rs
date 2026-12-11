@@ -11,7 +11,7 @@ pub fn enabled_uis() -> Vec<DashboardUi> {
         .iter()
         .copied()
         .filter(|ui| match ui {
-            DashboardUi::Classic => cfg!(feature = "ui-classic"),
+            DashboardUi::Metro => cfg!(feature = "ui-metro"),
             DashboardUi::Blades => cfg!(feature = "ui-blades"),
             DashboardUi::Ps5 => cfg!(feature = "ui-ps5"),
             DashboardUi::Orbit => cfg!(feature = "ui-orbit"),
@@ -23,7 +23,7 @@ pub fn enabled_uis() -> Vec<DashboardUi> {
 /// `ui` if it's compiled in, otherwise the first UI that is.
 pub fn usable_ui(ui: DashboardUi) -> DashboardUi {
     let enabled = enabled_uis();
-    if enabled.contains(&ui) { ui } else { enabled.first().copied().unwrap_or(DashboardUi::Classic) }
+    if enabled.contains(&ui) { ui } else { enabled.first().copied().unwrap_or(DashboardUi::Metro) }
 }
 
 pub fn dashboard_ui_label(ui: DashboardUi) -> String {

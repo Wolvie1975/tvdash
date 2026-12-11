@@ -1,0 +1,172 @@
+import { CollectionPageState, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroButton, MetroRow } from "components.slint";
+
+// Metro Collection page (board MetroCollection, §8.8):
+// Left: poster + count block, meta, up next, play next / order / hide watched buttons.
+// Right: two-column film list with release years on every movie.
+export component MetroCollection inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: MetroTheme.bg;
+
+    // Collection title (x 80, y 94)
+    Text {
+        x: 80px * TvUi.u;
+        y: 94px * TvUi.u;
+        width: 1760px * TvUi.u;
+        text: CollectionPageState.title.to-lowercase() + " collection";
+        font-size: 64px * TvUi.u;
+        font-weight: 300;
+        color: MetroTheme.text;
+        overflow: elide;
+    }
+
+    // ── Left column (x 80, y 210, w 560) ────────────────────────────────────
+    Rectangle {
+        x: 80px * TvUi.u;
+        y: 210px * TvUi.u;
+        width: 240px * TvUi.u;
+        height: 360px * TvUi.u;
+        background: MetroTheme.tile-fallback;
+        clip: true;
+
+        if CollectionPageState.has-poster: Image {
+            source: CollectionPageState.poster;
+            width: 100%;
+            height: 100%;
+            image-fit: cover;
+        }
+
+        // 56 x 56 accent count block bottom-right
+        Rectangle {
+            x: parent.width - 56px * TvUi.u;
+            y: parent.height - 56px * TvUi.u;
+            width: 56px * TvUi.u;
+            height: 56px * TvUi.u;
+            background: MetroTheme.accent;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                text: CollectionPageState.items.length;
+                font-size: 24px * TvUi.u;
+                font-weight: 600;
+                color: #FFFFFF;
+            }
+        }
+    }
+
+    VerticalLayout {
+        x: 344px * TvUi.u;
+        y: 210px * TvUi.u;
+        width: 310px * TvUi.u;
+        height: 360px * TvUi.u; // beside the poster; packed to the top
+        alignment: start;
+        spacing: 12px * TvUi.u;
+
+        if CollectionPageState.meta != "": Text {
+            text: CollectionPageState.meta;
+            font-size: 20px * TvUi.u;
+            font-weight: 400;
+            color: MetroTheme.sub;
+            wrap: word-wrap;
+        }
+
+        if CollectionPageState.progress-text != "": Text {
+            text: CollectionPageState.progress-text;
+            font-size: 20px * TvUi.u;
+            font-weight: 400;
+            color: MetroTheme.sub;
+            wrap: word-wrap;
+        }
+
+        if CollectionPageState.up-next-key != "" && CollectionPageState.up-next-label != "": VerticalLayout {
+            spacing: 4px * TvUi.u;
+            padding-top: 12px * TvUi.u;
+
+            Text {
+                text: "up next";
+                font-size: 20px * TvUi.u;
+                font-weight: 400;
+                color: MetroTheme.accent;
+            }
+
+            Text {
+                text: CollectionPageState.up-next-label;
+                font-size: 32px * TvUi.u;
+                font-weight: 300;
+                color: MetroTheme.text;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+        }
+    }
+
+    MetroButton {
+        x: 80px * TvUi.u;
+        y: 600px * TvUi.u;
+        width: 240px * TvUi.u;
+        label: "play next";
+        primary: true;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
+        activated => { TvUi.tile-activated(0); }
+        hovered => { TvUi.tile-hovered(0); }
+    }
+
+    MetroButton {
+        x: 80px * TvUi.u;
+        y: 680px * TvUi.u;
+        width: 240px * TvUi.u;
+        label: CollectionPageState.order == "release" ? "order: year"
+            : CollectionPageState.order == "alpha" ? "order: a–z"
+            : "order: default";
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
+        activated => { TvUi.tile-activated(1); }
+        hovered => { TvUi.tile-hovered(1); }
+    }
+
+    MetroButton {
+        x: 336px * TvUi.u;
+        y: 680px * TvUi.u;
+        width: 240px * TvUi.u;
+        label: CollectionPageState.hide-watched ? "show watched" : "hide watched";
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
+        activated => { TvUi.tile-activated(2); }
+        hovered => { TvUi.tile-hovered(2); }
+    }
+
+    // ── Right column: two-column film list (x 712, y 204, w 1136, h 810) ────
+    Rectangle {
+        x: 712px * TvUi.u;
+        y: 204px * TvUi.u;
+        width: 1136px * TvUi.u;
+        height: 810px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        for item[idx] in CollectionPageState.items: MetroRow {
+            // "✓ watched · 1979 · <status>" without empty parts, dangling dots, or a second "watched".
+            property <string> w: item.watched ? "✓ watched" : "";
+            property <string> st: item.watched && item.status.to-lowercase() == "watched" ? "" : item.status;
+            x: (8 + mod(idx, 2) * 575) * 1px * TvUi.u;
+            y: (6 + Math.floor(idx / 2) * 106) * 1px * TvUi.u - TvUi.col-scroll * TvUi.u;
+            width: 545px * TvUi.u;
+            height: 92px * TvUi.u;
+            title: item.title;
+            meta: self.w
+                + (self.w != "" && item.year != "" ? " · " : "") + item.year
+                + ((self.w != "" || item.year != "") && self.st != "" ? " · " : "") + self.st;
+            thumb: item.poster;
+            has-thumb: item.has-poster;
+            thumb-size: 60px * TvUi.u;
+            title-size: 30px * TvUi.u;
+            dimmed: item.watched;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == (3 + idx);
+            activated => { TvUi.tile-activated(3 + idx); }
+            hovered => { TvUi.tile-hovered(3 + idx); }
+        }
+    }
+}

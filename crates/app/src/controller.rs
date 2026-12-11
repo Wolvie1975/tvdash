@@ -961,6 +961,7 @@ impl Controller {
             Command::ClearBrowserProfile => self.clear_browser_profile().await,
             Command::SetTheme(mode) => self.update_config(|c| c.general.theme = mode),
             Command::SetDashboardUi(ui) => self.update_config(|c| c.display.dashboard_ui = ui),
+            Command::SetMetroAccent(accent) => self.update_config(|c| c.display.metro_accent = accent),
             Command::FindPlace(query) => {
                 let events = self.events.clone();
                 tokio::spawn(async move {
@@ -2350,6 +2351,9 @@ impl Controller {
 
     fn refresh(&self) {
         self.poll_sessions();
+        if self.config.sports.show_tab {
+            self.load_scoreboard(String::new(), "all".into(), false);
+        }
         for source in self.sources() {
             let events = self.events.clone();
             let requested = self.posters_requested.clone();

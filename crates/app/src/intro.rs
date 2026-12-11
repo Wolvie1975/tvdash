@@ -17,7 +17,7 @@ const ORBIT_BADGE: (f32, f32, f32) = (1768.0, 102.0, 144.0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Skin {
-    Tiles,
+    Metro,
     Blades,
     Ps5,
     Orbit,
@@ -27,7 +27,7 @@ pub enum Skin {
 impl From<DashboardUi> for Skin {
     fn from(ui: DashboardUi) -> Self {
         match ui {
-            DashboardUi::Classic => Self::Tiles,
+            DashboardUi::Metro => Self::Metro,
             DashboardUi::Blades => Self::Blades,
             DashboardUi::Ps5 => Self::Ps5,
             DashboardUi::Orbit => Self::Orbit,
@@ -63,7 +63,7 @@ impl IntroGate {
 
     pub fn logo_len(&self) -> Duration {
         match self.skin {
-            Skin::Tiles => Duration::from_millis(2400),
+            Skin::Metro => Duration::from_millis(1300),
             Skin::Blades => Duration::from_millis(1600),
             Skin::Ps5 => Duration::from_millis(2000),
             Skin::Orbit => Duration::from_millis(1800),
@@ -73,7 +73,7 @@ impl IntroGate {
 
     pub fn reveal_len(&self) -> Duration {
         match self.skin {
-            Skin::Tiles => Duration::from_millis(1300),
+            Skin::Metro => Duration::from_millis(1000),
             Skin::Blades => Duration::from_millis(2000),
             Skin::Ps5 => Duration::from_millis(2150),
             Skin::Orbit => Duration::from_millis(1900),
@@ -364,7 +364,7 @@ mod tests {
 
     #[test]
     fn reveal_waits_for_both_logo_and_data() {
-        let mut g = IntroGate::new(Skin::Tiles);
+        let mut g = IntroGate::new(Skin::Metro);
         assert_eq!(g.next_stage(), None);
 
         g.data_ready = true;
@@ -390,7 +390,7 @@ mod tests {
 
     #[test]
     fn skip_before_data_goes_to_hold() {
-        let mut g = IntroGate::new(Skin::Tiles);
+        let mut g = IntroGate::new(Skin::Metro);
         // Simulate skip: logo_done = true while data_ready = false
         g.logo_done = true;
         assert_eq!(g.next_stage(), Some(IntroStage::Hold));
@@ -398,9 +398,9 @@ mod tests {
 
     #[test]
     fn lengths_match_spec() {
-        let tiles = IntroGate::new(Skin::Tiles);
-        assert_eq!(tiles.logo_len(), Duration::from_millis(2400));
-        assert_eq!(tiles.reveal_len(), Duration::from_millis(1300));
+        let metro = IntroGate::new(Skin::Metro);
+        assert_eq!(metro.logo_len(), Duration::from_millis(1300));
+        assert_eq!(metro.reveal_len(), Duration::from_millis(1000));
 
         let blades = IntroGate::new(Skin::Blades);
         assert_eq!(blades.logo_len(), Duration::from_millis(1600));

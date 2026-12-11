@@ -1,0 +1,319 @@
+import { Scoreboard, ScoreTone, Sports, TvUi } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroButton, MetroFocusRing, MetroLink, MetroSectionLabel, MetroSubPivot } from "components.slint";
+
+// Metro Sports (board MetroSports, §8.9):
+// Sub-pivot: scoreboard · competitions.
+// Scoreboard: league filter + 3 columns (live / upcoming / final) with 1px game boxes.
+// Competitions: schedule filter + school schedule rows.
+export component MetroSports inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    property <bool> is-scoreboard: TvUi.sports-tab == "scoreboard";
+
+    // Sub-pivot: scoreboard · competitions (x 80, y 212)
+    MetroSubPivot {
+        x: 80px * TvUi.u;
+        y: 212px * TvUi.u;
+        items: ["scoreboard", "competitions"];
+        current-index: root.is-scoreboard ? 0 : 1;
+        focused-index: !TvUi.bar-focused && TvUi.focused-tile < 2 ? TvUi.focused-tile : -1;
+        activated(idx) => { TvUi.tile-activated(idx); }
+        hovered(idx) => { TvUi.tile-hovered(idx); }
+    }
+
+
+    // Day nav + refresh: right end of the sub-pivot row (tiles 2, 3, 6).
+    // Positions are mirrored in tv_nav.rs metro_tile_rects (Page::Sports).
+    if root.is-scoreboard: HorizontalLayout {
+        x: 1000px * TvUi.u;
+        y: 226px * TvUi.u;
+        width: 840px * TvUi.u;
+        height: 44px * TvUi.u;
+        alignment: end;
+        spacing: 22px * TvUi.u;
+
+        MetroLink {
+            label: "‹";
+            font-size: 26px * TvUi.u;
+            ink: MetroTheme.text;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
+            activated => { TvUi.tile-activated(2); }
+            hovered => { TvUi.tile-hovered(2); }
+        }
+
+        Text {
+            vertical-alignment: center;
+            text: Scoreboard.day-label.to-lowercase();
+            font-size: 22px * TvUi.u;
+            font-weight: 400;
+            color: MetroTheme.sub;
+        }
+
+        MetroLink {
+            label: "›";
+            font-size: 26px * TvUi.u;
+            ink: MetroTheme.text;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
+            activated => { TvUi.tile-activated(3); }
+            hovered => { TvUi.tile-hovered(3); }
+        }
+
+        MetroLink {
+            label: "refresh";
+            font-size: 22px * TvUi.u;
+            ink: MetroTheme.sub;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 6;
+            activated => { TvUi.tile-activated(6); }
+            hovered => { TvUi.tile-hovered(6); }
+        }
+    }
+
+    // League filter: its own line under the sub-pivot (too many leagues to share the row).
+    // With the remote it is one stop (tile 5): OK cycles to the next league; the current
+    // one carries the focus outline.
+    if root.is-scoreboard: HorizontalLayout {
+        x: 80px * TvUi.u;
+        y: 300px * TvUi.u;
+        width: 1760px * TvUi.u;
+        height: 40px * TvUi.u;
+        alignment: start;
+        spacing: 22px * TvUi.u;
+
+        for ch[idx] in Scoreboard.choices: MetroLink {
+            label: ch.label.to-lowercase();
+            font-size: 24px * TvUi.u;
+            ink: ch.value == Scoreboard.show ? MetroTheme.accent : MetroTheme.sub;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 5 && ch.value == Scoreboard.show;
+            activated => { Scoreboard.set-filter(ch.value); }
+            hovered => { TvUi.tile-hovered(5); }
+        }
+    }
+
+    // ── Scoreboard columns (x 80, y 360, w 1760, h 660) ─────────────────────
+    // Columns 560 wide, gap 40; header 54 + 12; cards 110 + 12. All columns scroll
+    // together by TvUi.lib-scroll. Keep in step with tv_nav.rs (rects, scroll).
+    if root.is-scoreboard: Rectangle {
+        x: 80px * TvUi.u;
+        y: 360px * TvUi.u;
+        width: 1760px * TvUi.u;
+        height: 660px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        if Scoreboard.loading: Text {
+            x: 0;
+            y: 0;
+            text: "loading scoreboard…";
+            font-size: 30px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.sub;
+        }
+
+        if !Scoreboard.loading && Scoreboard.groups.length == 0: Text {
+            x: 0;
+            y: 0;
+            text: Scoreboard.empty-message != "" ? Scoreboard.empty-message.to-lowercase() : "no games today";
+            font-size: 30px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.sub;
+        }
+
+        for grp[gi] in Scoreboard.groups: VerticalLayout {
+            x: gi * 600px * TvUi.u;
+            y: -TvUi.lib-scroll * TvUi.u;
+            width: 560px * TvUi.u;
+            height: self.preferred-height;
+            spacing: 12px * TvUi.u;
+
+            Text {
+                height: 54px * TvUi.u;
+                text: grp.title.to-lowercase() + (grp.count != "" ? " · " + grp.count.to-lowercase() : "");
+                font-size: 40px * TvUi.u;
+                font-weight: 300;
+                color: grp.is-live ? MetroTheme.live : MetroTheme.accent;
+                overflow: elide;
+            }
+
+            for c in grp.cards: card := Rectangle {
+                property <bool> is-final: c.tone == ScoreTone.final;
+                // Upcoming cards carry "Away/Home" (or "Team") in place of scores: don't show them.
+                property <bool> show-scores: c.tone != ScoreTone.upcoming;
+                width: 560px * TvUi.u;
+                height: 110px * TvUi.u;
+                border-width: 1px * TvUi.u;
+                border-color: grp.is-live ? #FFFFFF66 : MetroTheme.rule;
+                background: transparent;
+
+                // League + clock/status
+                Text {
+                    x: 16px * TvUi.u;
+                    y: 10px * TvUi.u;
+                    width: 360px * TvUi.u;
+                    text: c.league.to-lowercase();
+                    font-size: 16px * TvUi.u;
+                    font-weight: 400;
+                    color: MetroTheme.muted;
+                    overflow: elide;
+                }
+
+                Text {
+                    x: 16px * TvUi.u;
+                    y: 10px * TvUi.u;
+                    width: parent.width - 32px * TvUi.u;
+                    horizontal-alignment: right;
+                    text: c.status.to-lowercase();
+                    font-size: 16px * TvUi.u;
+                    font-weight: 400;
+                    color: grp.is-live ? MetroTheme.live : MetroTheme.sub;
+                }
+
+                // Away row
+                Text {
+                    x: 16px * TvUi.u;
+                    y: 36px * TvUi.u;
+                    width: 440px * TvUi.u;
+                    text: (c.away.rank != "" ? c.away.rank + " " : "") + c.away.short;
+                    font-size: 26px * TvUi.u;
+                    font-weight: 300;
+                    color: card.is-final || grp.is-postponed ? MetroTheme.sub : MetroTheme.text;
+                    overflow: elide;
+                }
+
+                if card.show-scores: Text {
+                    x: 16px * TvUi.u;
+                    y: 36px * TvUi.u;
+                    width: parent.width - 32px * TvUi.u;
+                    horizontal-alignment: right;
+                    text: c.away.total;
+                    font-size: 26px * TvUi.u;
+                    font-weight: 400;
+                    color: card.is-final ? MetroTheme.sub : MetroTheme.text;
+                }
+
+                // Home row
+                Text {
+                    x: 16px * TvUi.u;
+                    y: 70px * TvUi.u;
+                    width: 440px * TvUi.u;
+                    text: (c.home.rank != "" ? c.home.rank + " " : "") + c.home.short;
+                    font-size: 26px * TvUi.u;
+                    font-weight: 300;
+                    color: card.is-final || grp.is-postponed ? MetroTheme.sub : MetroTheme.text;
+                    overflow: elide;
+                }
+
+                if card.show-scores: Text {
+                    x: 16px * TvUi.u;
+                    y: 70px * TvUi.u;
+                    width: parent.width - 32px * TvUi.u;
+                    horizontal-alignment: right;
+                    text: c.home.total;
+                    font-size: 26px * TvUi.u;
+                    font-weight: 400;
+                    color: card.is-final ? MetroTheme.sub : MetroTheme.text;
+                }
+
+                MetroFocusRing {
+                    active: !TvUi.bar-focused && c.game-focus-id > 0 && TvUi.focused-tile == c.game-focus-id;
+                    outset: 4px * TvUi.u;
+                    target-w: parent.width;
+                    target-h: parent.height;
+                }
+
+                TouchArea {
+                    mouse-cursor: c.game-focus-id > 0 ? MouseCursor.pointer : MouseCursor.default;
+                    clicked => {
+                        if c.game-focus-id > 0 { TvUi.tile-activated(c.game-focus-id); }
+                    }
+                    changed has-hover => {
+                        if self.has-hover && c.game-focus-id > 0 { TvUi.tile-hovered(c.game-focus-id); }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Competitions view (x 80, y 298, w 1760, h 720) ──────────────────────
+    if !root.is-scoreboard: Rectangle {
+        x: 80px * TvUi.u;
+        y: 298px * TvUi.u;
+        width: 1760px * TvUi.u;
+        height: 720px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        if Sports.loading: Text {
+            text: "loading schedule…";
+            font-size: 30px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.sub;
+        }
+
+        // Natural height, scrolled by TvUi.lib-scroll (wheel; tv_nav.rs scroll_panorama).
+        // Row heights 64 (game) / 44 (header) + spacing 10 — keep in step with tv_nav.rs.
+        VerticalLayout {
+            x: 0;
+            y: -TvUi.lib-scroll * TvUi.u;
+            width: parent.width;
+            height: self.preferred-height;
+            spacing: 10px * TvUi.u;
+
+            for row[idx] in Sports.rows: Rectangle {
+                height: row.kind == "game" ? 64px * TvUi.u : 44px * TvUi.u;
+                background: transparent;
+
+                if row.kind != "game": Text {
+                    x: 0;
+                    y: 6px * TvUi.u;
+                    text: row.header-text.to-lowercase();
+                    font-size: 28px * TvUi.u;
+                    font-weight: 300;
+                    color: MetroTheme.accent;
+                }
+
+                if row.kind == "game": HorizontalLayout {
+                    spacing: 24px * TvUi.u;
+
+                    Text {
+                        width: 220px * TvUi.u;
+                        vertical-alignment: center;
+                        text: row.sport.to-lowercase();
+                        font-size: 20px * TvUi.u;
+                        color: MetroTheme.sub;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        width: 680px * TvUi.u;
+                        vertical-alignment: center;
+                        text: row.away-name + (row.is-neutral ? " vs " : " @ ") + row.home-name;
+                        font-size: 28px * TvUi.u;
+                        font-weight: 300;
+                        color: MetroTheme.text;
+                        overflow: elide;
+                    }
+
+                    Text {
+                        width: 260px * TvUi.u;
+                        vertical-alignment: center;
+                        text: row.time-text.to-lowercase();
+                        font-size: 20px * TvUi.u;
+                        color: MetroTheme.sub;
+                    }
+
+                    Text {
+                        width: 200px * TvUi.u;
+                        vertical-alignment: center;
+                        text: row.tv;
+                        font-size: 18px * TvUi.u;
+                        color: MetroTheme.muted;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}

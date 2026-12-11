@@ -796,7 +796,7 @@ export global FirstRun {
 
     // Look
     in property <[DashboardChoice]> dashboards;
-    in property <string> dash-pick: "classic";
+    in property <string> dash-pick: "metro";
     in property <[{ id: string, name: string }]> faces;
     in property <string> face-pick: "digital";
     in property <bool> windows;
@@ -832,12 +832,14 @@ export global Display {
     in property <string> place-message;     // "No place called …" / errors
     in property <[string]> places;          // matches to pick from
     in-out property <string> layout-setting: "auto"; // "auto" | "dual" | "tv"
-    in-out property <string> dashboard-ui: "classic"; // "classic" | "blades" | "ps5" | "orbit"
-    in property <string> dashboard-ui-label: "Classic · Top tabs · tile hub";
+    in-out property <string> dashboard-ui: "metro"; // "metro" | "blades" | "ps5" | "orbit" | "float"
+    in property <string> dashboard-ui-label: "Metro · Pivots · live tiles";
+    in-out property <string> metro-accent: "blue"; // "blue" | "lime" | "orange" | "pink"
     in property <[DashboardChoice]> dashboard-choices;
     callback set-layout(bool);  // true = TV only
     callback set-layout-setting(string);
     callback set-dashboard-ui(string);
+    callback set-metro-accent(string);
     callback choose-dashboard(string);
     callback open-dashboard-picker();
     callback find-place(string);
@@ -977,7 +979,10 @@ export global TvUi {
     in-out property <bool> confirm-quit: false;
     // Settings › Layout shows the saved choice.
     in property <bool> layout-tv: true;
-    in property <int> focus-ticket;
+    // Bumped (by Rust, or by a page text box giving the keyboard back) to refocus the key handler.
+    in-out property <int> focus-ticket;
+    // Bumped by Rust to ask the current page to put keyboard focus in its text box.
+    in-out property <int> text-focus-request;
     // In-window video: the current frame, whether a video plays in the window,
     // and whether it fills the screen (Back shows Home over it, still playing).
     in property <image> video;
@@ -1200,6 +1205,7 @@ export global Scoreboard {
     in property <[ScoreboardRowData]> rows;
     in property <int> first-game-index: -1;
     in property <[ScoreGroup]> groups;
+    in property <[string]> live-lines;
     callback load(string, string, bool);
     callback prev-day-clicked();
     callback next-day-clicked();
@@ -1400,6 +1406,7 @@ export global InfoState {
     // Home card
     in property <string> card-line;
     in property <string> card-leaf;
+    callback check-leaf();
 }
 
 export global FloatFrost {

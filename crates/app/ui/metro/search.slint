@@ -1,0 +1,156 @@
+import { TvUi, Watch } from "../state.slint";
+import { MetroTheme } from "theme.slint";
+import { MetroButton, MetroFocusRing, MetroRow, MetroSectionLabel } from "components.slint";
+
+// Metro Search (§8.10):
+// 3 px white-bordered query box, 6x6 on-screen keyboard + space/del/clear, and grouped results.
+export component MetroSearch inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: MetroTheme.bg;
+
+    property <[string]> keys: [
+        "a", "b", "c", "d", "e", "f",
+        "g", "h", "i", "j", "k", "l",
+        "m", "n", "o", "p", "q", "r",
+        "s", "t", "u", "v", "w", "x",
+        "y", "z", "1", "2", "3", "4",
+        "5", "6", "7", "8", "9", "0",
+    ];
+
+    Text {
+        x: 80px * TvUi.u;
+        y: 78px * TvUi.u;
+        text: "search";
+        font-size: 104px * TvUi.u;
+        font-weight: 300;
+        color: MetroTheme.text;
+    }
+
+    // Query box (x 80, y 224, w 560, h 68)
+    Rectangle {
+        x: 80px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 560px * TvUi.u;
+        height: 68px * TvUi.u;
+        border-width: 3px * TvUi.u;
+        border-color: MetroTheme.text;
+        background: transparent;
+
+        Text {
+            x: 18px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
+            height: parent.height;
+            vertical-alignment: center;
+            text: Watch.query != "" ? Watch.query : "type to search…";
+            font-size: 34px * TvUi.u;
+            font-weight: 300;
+            color: Watch.query != "" ? MetroTheme.text : MetroTheme.muted;
+            overflow: elide;
+        }
+    }
+
+    // 6x6 keyboard (x 80, y 320, 64x64, gap 12)
+    for ch[idx] in root.keys: Rectangle {
+        x: (80 + mod(idx, 6) * 76) * 1px * TvUi.u;
+        y: (320 + Math.floor(idx / 6) * 76) * 1px * TvUi.u;
+        width: 64px * TvUi.u;
+        height: 64px * TvUi.u;
+        background: MetroTheme.tile-fallback;
+
+        Text {
+            width: 100%;
+            height: 100%;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            text: ch;
+            font-size: 28px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.text;
+        }
+
+        MetroFocusRing {
+            active: !TvUi.bar-focused && TvUi.focused-tile == idx;
+            outset: 4px * TvUi.u;
+            target-w: parent.width;
+            target-h: parent.height;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(idx); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(idx); } }
+        }
+    }
+
+    // 36..38: space, del, clear
+    MetroButton {
+        x: 80px * TvUi.u;
+        y: 784px * TvUi.u;
+        width: 140px * TvUi.u;
+        label: "space";
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 36;
+        activated => { TvUi.tile-activated(36); }
+        hovered => { TvUi.tile-hovered(36); }
+    }
+
+    MetroButton {
+        x: 232px * TvUi.u;
+        y: 784px * TvUi.u;
+        width: 140px * TvUi.u;
+        label: "del";
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 37;
+        activated => { TvUi.tile-activated(37); }
+        hovered => { TvUi.tile-hovered(37); }
+    }
+
+    MetroButton {
+        x: 384px * TvUi.u;
+        y: 784px * TvUi.u;
+        width: 140px * TvUi.u;
+        label: "clear";
+        focused: !TvUi.bar-focused && TvUi.focused-tile == 38;
+        activated => { TvUi.tile-activated(38); }
+        hovered => { TvUi.tile-hovered(38); }
+    }
+
+    // ── Right: results (x 720, y 224, w 1120, h 790) ────────────────────────
+    Rectangle {
+        x: 720px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1120px * TvUi.u;
+        height: 790px * TvUi.u;
+        clip: true;
+        background: transparent;
+
+        if Watch.included.length == 0 && Watch.library.length == 0: Text {
+            text: Watch.searching ? "searching…" : (Watch.message != "" ? Watch.message.to-lowercase() : "search movies and tv series");
+            font-size: 30px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.sub;
+        }
+
+        if Watch.included.length > 0: VerticalLayout {
+            spacing: 12px * TvUi.u;
+
+            MetroSectionLabel {
+                text: "results";
+            }
+
+            for item[idx] in Watch.included: MetroRow {
+                height: 80px * TvUi.u;
+                width: 1100px * TvUi.u;
+                visible: idx < 8;
+                title: item.title;
+                meta: item.meta != "" ? (item.meta + " · " + item.line) : item.line;
+                thumb: item.poster;
+                has-thumb: item.has-poster;
+                thumb-size: 56px * TvUi.u;
+                title-size: 30px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == (39 + idx);
+                activated => { TvUi.tile-activated(39 + idx); }
+                hovered => { TvUi.tile-hovered(39 + idx); }
+            }
+        }
+    }
+}

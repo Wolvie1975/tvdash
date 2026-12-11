@@ -1,0 +1,27 @@
+import "../../../../assets/fonts/OpenSans.ttf";
+import { Theme } from "../theme.slint";
+import { Display } from "../state.slint";
+
+// Visual tokens for the Metro Dashboard UI (§6.1).
+export global MetroTheme {
+    out property <string> font: "Open Sans";
+    out property <bool> light: Theme.light;
+
+    out property <color> bg: light ? #FFFFFF : #000000;
+    out property <color> text: light ? #000000 : #FFFFFF;
+    out property <color> sub: light ? #5A5A5A : #A0A0A0;
+    out property <color> muted: light ? #737373 : #8C8C8C;
+    out property <color> dim: light ? #C8C8C8 : #4A4A4A;
+    out property <color> rule: light ? #E0E0E0 : #262626;
+
+    out property <color> accent:
+        Display.metro-accent == "lime" ? #8CBF26
+        : Display.metro-accent == "orange" ? #F09609
+        : Display.metro-accent == "pink" ? #E671B8
+        : #1BA1E2;
+
+    out property <color> live: #A20025;
+    out property <color> warn: #F09609;
+    out property <color> track: light ? #00000026 : #FFFFFF33;
+    out property <color> tile-fallback: light ? #E6E6E6 : #1A1A1A;
+}
