@@ -29,6 +29,10 @@ This spec lets you drive the **TV layout** with a game controller: Xbox, DualSen
 | During Plex playback (mpv) | All buttons go to tvdash, as the remote does. mpv doesn't read gamepads itself (`input-gamepad` is off by default) |
 | Feedback | Toasts: "Controller connected · {name}" / "Controller disconnected" |
 | Settings UI | **None in v1.** Config only. An optional Settings row is in commit 4 |
+| Guide during Plex playback | **Stops playback and goes Home**, exactly like F12 / `tvdash --home` (decided 2026-12-11) |
+| Steam running alongside | **Ignore Steam's virtual pad** (vendor id `28de`) so presses don't count twice; Steam sometimes runs on the TV box (decided 2026-12-11) |
+| Test pads | Xbox (USB / Bluetooth) and DualSense / DS4 |
+| Release | **v1.16.0** on `feature/gamepad`, branched off `development` after v1.15.1 ships |
 
 ---
 
@@ -136,6 +140,8 @@ gilrs reads the pad even while Brave has focus. That's how **Guide** brings you 
 
 **Rule:** while a streaming app is open on the TV, `gamepad.rs` forwards **only Guide** (back to tvdash) and drops every other button. Use whatever state `tv_nav` / the shell already uses to know an app is open (the same thing that shows the Back pill and makes F12 close it).
 
+**Code note (checked 2026-12-11):** that state lives in the controller, not on the UI thread: `ControllerState::streaming_opened`, sent to the UI as `AppEvent::Streaming`. The bridge needs to keep a copy (e.g. a flag in `UiState`) that `dispatch` can read.
+
 Later, if a site doesn't support controllers and you want tvdash to drive it, that's a per-app setting. Not v1.
 
 ---
@@ -199,7 +205,8 @@ fn dispatch(laptop: &slint::Weak<crate::LaptopWindow>, a: PadAction) {
     let _ = slint::invoke_from_event_loop(move || {
         if let Some(l) = weak.upgrade() {
             // if an app is in front and a != Home → return (§5)
-            // Home → same function F12 / `tvdash --home` calls
+            // Home → same function F12 / `tvdash --home` calls (`go_home_from_key` in main.rs:
+            //        private today and needs the command sender; move it somewhere shared, e.g. home_cmd.rs)
             // SeekBack / SeekFwd → l.global::<Dash>().invoke_transport("back" / "forward")
             // Ticker → the ticker key string (TickerState.key, default F8)
             // everything else → crate::tv_nav::key(&l, <the key string for a>)
@@ -221,6 +228,8 @@ Blueprint (`docs/blueprint/blueprint-build-spec.md` §4.7) shows button prompts,
 - **`TvUi.pad-kind`** (`"none"` · `"xbox"` · `"ps"`) and **`TvUi.pad-name`**: set in `dispatch`-style `invoke_from_event_loop` calls on `Connected` / `Disconnected`. Sony vendor id `054c` → `"ps"`, anything else → `"xbox"`, no pads left → `"none"`.
 - **`tv_nav::secondary(laptop, Secondary::X | Y | Menu) -> bool`**: X, Y and Start call this first. If it returns `false` (the page has no such action, or the UI isn't Blueprint) the default mapping in §2 applies. Keyboard aliases `i` / `r` / `m` call the same function, so the remote and keyboard can reach those actions too.
 
+**Steam guard:** skip every gamepad whose vendor id is `28de` (Valve; Steam Input's virtual pad and the Steam Controller), in events, held-direction polling and the connect toasts.
+
 **Build note:** gilrs uses udev on Linux. If the build fails on `libudev`, run `sudo dnf install systemd-devel`.
 
 **Permissions:** on Fedora, logind gives the logged-in user access to joystick devices (`uaccess`), so no udev rule should be needed. Check with `evtest` first.
@@ -239,6 +248,7 @@ Tests:
 - [ ] `stick_dir`: inside the deadzone → `None`; (0.9, 0.2) → Right; (0.1, −0.8) → Down (gilrs Y is +up); diagonal picks the larger axis.
 - [ ] `Repeater`: new direction fires at once; nothing at 399 ms; fires at 400 ms, then 520, 640; changing direction fires at once and restarts the wait; `None` resets.
 - [ ] Config: missing `[input]` → defaults; deadzone 2.0 → clamped to 0.9.
+- [ ] Steam guard: `is_ignored_pad(0x28de)` → true; Microsoft `045e` and Sony `054c` → false.
 
 ```
 Gamepad: button map, stick deadzone and repeat
@@ -321,4 +331,5 @@ Manual, with an Xbox pad and a DualSense if you have both:
 | 2026-12-10 | First version: gilrs reader, button map, stick repeat, app-in-front rule, toasts, optional Settings row |
 | 2026-12-11 | UI list checked against `development` (b645ac1, v1.15.0): Classic → Metro, added Float and Paper; real `tv_nav::key` signature and `LaptopWindow` type |
 | 2026-12-11 | §7a: `pad-kind` / `pad-name` and the `secondary` hook for X / Y / Start, for Blueprint's controller-first design |
+| 2026-12-11 | Decisions: Guide stops Plex and goes Home; ignore Steam's virtual pad (`28de`); test with Xbox + DualSense; v1.16.0 on `feature/gamepad` after v1.15.1. Code notes: app-in-front state is `streaming_opened` in the controller; `go_home_from_key` is private in `main.rs` |
 | 2026-12-11 | Per-UI check (§5a). Seek matches the HUD (−10 / +30). Tabs use the shell's `prev_tab` / `next_tab`. Y toggles the ticker instead of Quick switch, which lives in the Brave extension |
