@@ -1,6 +1,5 @@
 import { Accounts, ClockFace, Dash, Diagnostics, Display, FirstRun, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
 import { TickerSettingsPane } from "../shared/ticker_settings.slint";
-import { Theme, UiTheme } from "../theme.slint";
 import { Intro } from "../shared/intro.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSectionLabel, MetroTextBox, MetroToggle } from "components.slint";
@@ -170,15 +169,15 @@ export component MetroSettings inherits Rectangle {
             }
         }
 
-        // 8: Theme (+ 4 accent squares inside)
+        // 8: Accent (Metro is dark-only; 4 accent squares inside)
         MetroRow {
             ring-pad-x: 16px * TvUi.u;
             x: 0;
             y: 158px * TvUi.u;
             width: parent.width;
             height: 82px * TvUi.u;
-            title: "theme";
-            meta: "Light · Dark · Follow time of day · accent";
+            title: "accent";
+            meta: "Blue · Lime · Orange · Pink";
             title-size: 32px * TvUi.u;
             focused: !TvUi.bar-focused && TvUi.focused-tile == 8;
             activated => { TvUi.tile-activated(8); }
@@ -196,7 +195,7 @@ export component MetroSettings inherits Rectangle {
 
                 Text {
                     vertical-alignment: center;
-                    text: (Theme.light ? "light" : Theme.mode == UiTheme.aubergine ? "aubergine" : Theme.mode == UiTheme.ku ? "ku" : "dark") + " · " + Display.metro-accent;
+                    text: Display.metro-accent;
                     font-size: 24px * TvUi.u;
                     font-weight: 400;
                     color: MetroTheme.accent;

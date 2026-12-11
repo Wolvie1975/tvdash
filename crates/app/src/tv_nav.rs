@@ -3742,14 +3742,14 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     match idx - 7 {
                         0 => disp.invoke_open_dashboard_picker(),
                         1 => {
-                            let next = match laptop.global::<crate::Theme>().get_mode() {
-                                UiTheme::Dark => UiTheme::Stone,
-                                UiTheme::Stone => UiTheme::Mist,
-                                UiTheme::Mist => UiTheme::Aubergine,
-                                UiTheme::Aubergine => UiTheme::Ku,
-                                UiTheme::Ku => UiTheme::Dark,
+                            // Metro is dark-only: its row cycles the accent, not the app theme.
+                            let next = match disp.get_metro_accent().as_str() {
+                                "blue" => "lime",
+                                "lime" => "orange",
+                                "orange" => "pink",
+                                _ => "blue",
                             };
-                            dash.invoke_set_theme(next);
+                            disp.invoke_set_metro_accent(next.into());
                         }
                         2 => {
                             disp.set_h12(!disp.get_h12());

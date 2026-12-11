@@ -147,14 +147,8 @@ pub(super) fn on_poster(
         d.has_poster = true;
         lib.set_detail(d);
     }
-    let paper_poster = to_image(&crate::paper::halftone::render_halftone(
-        image,
-        180,
-        270,
-        crate::paper::halftone::POSTER_PITCH,
-        false,
-    ));
-    s.paper_posters.insert(key.clone(), paper_poster);
+    // Paper shows content art as-is (full colour); the slot's image-fit: cover crops it.
+    s.paper_posters.insert(key.clone(), img.clone());
     let evicted = s.posters.insert(key.clone(), img.clone());
     for k in &evicted {
         s.hues.remove(k);
@@ -586,7 +580,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     if let Some(item) = &s.hero_item {
         let key = (item.source, item.id.clone());
         let ht = s
-            .paper_backdrops
+            .paper_heroes
             .peek(&key)
             .or_else(|| s.paper_posters.peek(&key))
             .cloned();

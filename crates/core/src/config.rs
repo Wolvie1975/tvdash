@@ -170,6 +170,8 @@ fn default_deck_ui_output() -> String {
 #[serde(rename_all = "lowercase")]
 pub enum DashboardUi {
     #[default]
+    // Configs written before v1.15.0 say "classic"; Metro replaced Classic.
+    #[serde(alias = "classic")]
     Metro,
     Blades,
     Ps5,
@@ -1300,6 +1302,10 @@ mod tests {
             let back: Config = toml::from_str(&text).unwrap();
             assert_eq!(back.display.dashboard_ui, ui);
         }
+
+        // A pre-1.15 config file still loads, as Metro.
+        let old: Config = toml::from_str("[display]\ndashboard_ui = \"classic\"\n").unwrap();
+        assert_eq!(old.display.dashboard_ui, DashboardUi::Metro);
     }
 
     #[test]

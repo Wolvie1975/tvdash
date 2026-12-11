@@ -1,11 +1,11 @@
 import "../../../../assets/fonts/OpenSans.ttf";
-import { Theme } from "../theme.slint";
 import { Display } from "../state.slint";
 
 // Visual tokens for the Metro Dashboard UI (§6.1).
 export global MetroTheme {
     out property <string> font: "Open Sans";
-    out property <bool> light: Theme.light;
+    // Metro is dark-only (v1.15.1): it ignores the app-wide Light / Dark / time-of-day theme.
+    out property <bool> light: false;
 
     out property <color> bg: light ? #FFFFFF : #000000;
     out property <color> text: light ? #000000 : #FFFFFF;
