@@ -1,4 +1,4 @@
-import { HomeState, Library, LibraryLanding, MoviePageState, ShowPageState, TvUi } from "../state.slint";
+import { HomeState, Library, LibraryLanding, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { FloatTheme } from "theme.slint";
 import { FloatNav } from "nav.slint";
@@ -126,8 +126,12 @@ export component FloatShell inherits Rectangle {
 
         Image {
             source: TvUi.video;
-            width: 100%;
-            height: 100%;
+            x: 0;
+            y: 0;
+            width: parent.width;
+            // Strip: top-aligned above the ticker's band.
+            height: TickerState.reserve ? parent.height - 72px * TvUi.u : parent.height;
+            animate height { duration: 200ms; easing: ease-in-out; }
             image-fit: contain;
         }
         TouchArea {

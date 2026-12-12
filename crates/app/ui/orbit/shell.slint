@@ -1,4 +1,4 @@
-import { CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, SportsSettings, TvUi } from "../state.slint";
+import { CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, SportsSettings, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroRise, IntroStage } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
 import { Icon } from "../icons.slint";
@@ -307,8 +307,12 @@ export component OrbitShell inherits Rectangle {
         background: #000000;
         Image {
             source: TvUi.video;
+            x: 0;
+            y: 0;
             width: parent.width;
-            height: parent.height;
+            // Strip: top-aligned above the ticker's band.
+            height: TickerState.reserve ? parent.height - 72px * TvUi.u : parent.height;
+            animate height { duration: 200ms; easing: ease-in-out; }
             image-fit: contain;
         }
         TouchArea {

@@ -1,4 +1,4 @@
-import { Dash, Library, TvUi } from "../state.slint";
+import { Dash, Library, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { PaperTheme } from "theme.slint";
 import { PaperIntroLayer } from "intro.slint";
@@ -219,8 +219,12 @@ export component PaperShell inherits Rectangle {
 
         Image {
             source: TvUi.video;
-            width: 100%;
-            height: 100%;
+            x: 0;
+            y: 0;
+            width: parent.width;
+            // Strip: top-aligned above the ticker's band.
+            height: TickerState.reserve ? parent.height - 72px * TvUi.u : parent.height;
+            animate height { duration: 200ms; easing: ease-in-out; }
             image-fit: contain;
         }
         TouchArea {

@@ -255,9 +255,16 @@ impl Video {
             return;
         }
         let size = laptop.window().size();
+        // Strip: the picture sits above the ticker's band, so render it that much shorter
+        // instead of letting the Image scale a full-height frame down a second time.
+        let band = if laptop.global::<crate::TickerState>().get_reserve() {
+            strip_band_px(ui.get_u(), laptop.window().scale_factor())
+        } else {
+            0
+        };
         self.render_frame(
             size.width.max(1) as i32,
-            size.height.max(1) as i32,
+            (size.height as i32 - band).max(1),
             |img| ui.set_video(img),
             || ui.set_video(slint::Image::default()),
         );
@@ -308,6 +315,12 @@ impl Video {
     }
 }
 
+/// The Strip ticker's band height in physical pixels: 72 design px × the UI scale × the
+/// window's scale factor (matches `72px * TvUi.u` in the shells).
+fn strip_band_px(u: f32, scale_factor: f32) -> i32 {
+    (72.0 * u * scale_factor).round() as i32
+}
+
 fn drop_target(gl: &glow::Context, target: &mut Option<Target>) {
     if let Some(old) = target.take() {
         // SAFETY: GL context current; these objects are ours.
@@ -356,5 +369,18 @@ unsafe fn create_target(gl: &glow::Context, w: i32, h: i32) -> Result<Target, St
             return Err(format!("framebuffer incomplete (0x{status:x})"));
         }
         Ok(Target { texture, fbo, w, h })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::strip_band_px;
+
+    #[test]
+    fn strip_band_follows_ui_scale_and_dpi() {
+        assert_eq!(strip_band_px(1.0, 1.0), 72); // 1080p at 100%
+        assert_eq!(strip_band_px(2.0, 1.0), 144); // 4K at 100%
+        assert_eq!(strip_band_px(0.5, 2.0), 72); // 1080p panel at 200%
+        assert_eq!(strip_band_px(1.0 / 1.5, 1.5), 72); // 1080p at 150%
     }
 }

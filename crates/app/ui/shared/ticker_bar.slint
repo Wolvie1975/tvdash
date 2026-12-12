@@ -1,5 +1,7 @@
-// News and sports ticker over full-screen Plex video (Concept D: a rounded floating bar 12 px
-// above the bottom edge). Mounted in each shell's video block, after the video and before the HUD.
+// News and sports ticker over full-screen Plex video. Float (concept D): a rounded bar 12 px above
+// the bottom edge, over the picture. Strip (concept B): a 72 px band under a picture the shell has
+// shrunk by that much (TickerState.reserve). Mounted in each shell's video block, after the video
+// and before the HUD.
 //
 // The crawl runs in Slint (animation-tick), with no per-frame Rust. The bar keeps the loop it's
 // showing and picks up TickerState.items only when that loop has scrolled fully out, so new data
@@ -106,14 +108,133 @@ component TickerRow inherits HorizontalLayout {
     for it in root.items: TickerItemView { item: it; }
 }
 
+// Crawl: two copies of the row, scrolling right to left. Fills its parent; the parent clips.
+component TickerCrawl inherits Rectangle {
+    clip: true;
+
+    // The loop on screen; replaced at the wrap.
+    property <[TickerItemUi]> showing;
+    property <duration> start;
+    // In pixels: one row (at least the crawl's width) and how far the crawl has moved.
+    property <float> row-px: max(row-a.preferred-width, self.width) / 1px;
+    property <float> travelled-px: (animation-tick() - self.start) / 1s * TickerState.speed * TvUi.u;
+    property <int> lap: self.row-px > 0 ? floor(self.travelled-px / self.row-px) : 0;
+    // Strip keeps its band up before the first loop arrives: take that loop as soon as it does.
+    property <int> latest-count: TickerState.items.length;
+
+    init => {
+        self.showing = TickerState.items;
+        self.start = animation-tick();
+    }
+
+    changed lap => {
+        if self.lap > 0 {
+            // The loop scrolled out: start the latest one at x = 0, where the old one ended.
+            self.showing = TickerState.items;
+            self.start = animation-tick();
+            TickerState.wrapped();
+        }
+    }
+
+    changed latest-count => {
+        if self.showing.length == 0 && self.latest-count > 0 {
+            self.showing = TickerState.items;
+            self.start = animation-tick();
+        }
+    }
+
+    row-a := TickerRow {
+        x: -mod(root.travelled-px, root.row-px) * 1px;
+        y: 0;
+        height: parent.height;
+        width: self.preferred-width;
+        items: root.showing;
+    }
+
+    TickerRow {
+        x: row-a.x + root.row-px * 1px;
+        y: 0;
+        height: parent.height;
+        width: self.preferred-width;
+        items: root.showing;
+    }
+}
+
+// Float (concept D) or Strip (concept B), from `[ticker] style`.
 export component TickerBar inherits Rectangle {
     width: 100%;
     height: 100%;
     background: transparent;
 
-    // Anything that covers the bottom of the picture hides the bar until it closes.
-    property <bool> shown: TickerState.on && !TvUi.hud-open && !Dash.next-ep-open
+    // Float: anything that covers the bottom of the picture hides the bar until it closes.
+    property <bool> shown: TickerState.on && !TickerState.strip && !TvUi.hud-open && !Dash.next-ep-open
         && !(SleepState.phase == "warn" && !SleepState.held) && !WeatherAlertState.visible;
+
+    // Strip: the band fills the 72 px the picture gave up (TickerState.reserve), so it stays up
+    // under the HUD and the alerts, and with no items yet (badge and clock only).
+    if TickerState.reserve: Rectangle {
+        x: 0;
+        y: parent.height - self.height;
+        width: parent.width;
+        height: 72px * TvUi.u;
+        background: #0B0D10;
+        clip: true;
+
+        property <float> fade: 0;
+        opacity: self.fade;
+        animate opacity { duration: 200ms; easing: ease-in-out; }
+        init => { self.fade = 1; }
+
+        // Top line
+        Rectangle {
+            y: 0;
+            height: 2px * TvUi.u;
+            background: #FFFFFF1A;
+        }
+
+        TickerCrawl {
+            x: 72px * TvUi.u + 20px * TvUi.u;
+            width: strip-clock.x - self.x - 20px * TvUi.u;
+            height: parent.height;
+        }
+
+        // Badge: a square accent block
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 72px * TvUi.u;
+            height: 72px * TvUi.u;
+            background: #F5A524;
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                name: "tv";
+                size: 32px * TvUi.u;
+                line: 2.4px * TvUi.u;
+                tint: #1A1200;
+            }
+        }
+
+        // Clock cell, with a divider on its left
+        strip-clock := Rectangle {
+            x: parent.width - self.width;
+            y: 0;
+            width: 160px * TvUi.u;
+            height: parent.height;
+            Rectangle {
+                x: 0;
+                width: 2px * TvUi.u;
+                background: #FFFFFF14;
+            }
+            Text {
+                text: TickerState.clock;
+                font-family: "JetBrains Mono";
+                font-size: 22px * TvUi.u;
+                font-weight: 700;
+                color: #F2F4F7;
+            }
+        }
+    }
 
     if root.shown: Rectangle {
         x: 64px * TvUi.u;
@@ -166,50 +287,10 @@ export component TickerBar inherits Rectangle {
             }
         }
 
-        // Crawl: two copies of the row, scrolling right to left.
-        crawl := Rectangle {
+        TickerCrawl {
             x: 78px * TvUi.u;
             width: clock.x - self.x - 20px * TvUi.u;
             height: parent.height;
-            clip: true;
-
-            // The loop on screen; replaced at the wrap.
-            property <[TickerItemUi]> showing;
-            property <duration> start;
-            // In pixels: one row (at least the crawl's width) and how far the crawl has moved.
-            property <float> row-px: max(row-a.preferred-width, self.width) / 1px;
-            property <float> travelled-px: (animation-tick() - self.start) / 1s * TickerState.speed * TvUi.u;
-            property <int> lap: self.row-px > 0 ? floor(self.travelled-px / self.row-px) : 0;
-
-            init => {
-                self.showing = TickerState.items;
-                self.start = animation-tick();
-            }
-
-            changed lap => {
-                if self.lap > 0 {
-                    // The loop scrolled out: start the latest one at x = 0, where the old one ended.
-                    self.showing = TickerState.items;
-                    self.start = animation-tick();
-                    TickerState.wrapped();
-                }
-            }
-
-            row-a := TickerRow {
-                x: -mod(crawl.travelled-px, crawl.row-px) * 1px;
-                y: 0;
-                height: parent.height;
-                width: self.preferred-width;
-                items: crawl.showing;
-            }
-
-            TickerRow {
-                x: row-a.x + crawl.row-px * 1px;
-                y: 0;
-                height: parent.height;
-                width: self.preferred-width;
-                items: crawl.showing;
-            }
         }
     }
 }
