@@ -87,24 +87,60 @@ impl BrowserKind {
     }
 }
 
-/// The browser to run for `[browser] binary`. `auto` (or empty) on Windows picks
-/// Edge (always installed; PlayReady allows 4K), then Brave, then Chrome, except
-/// that a profile Brave already uses stays on Brave so its sign-ins aren't lost.
-/// On Windows the Linux default `brave-browser` also means `auto`.
-/// Elsewhere `auto` is `brave-browser`.
-pub fn resolve_binary(configured: &str, profile: &Path) -> String {
+/// The browser to run for `[browser] binary`. On Windows, `auto` (or empty, or the Linux
+/// default `brave-browser` copied over) is Edge (always installed; PlayReady allows 4K), then
+/// Chrome, and never Brave: newer Brave builds keep stale copies of the back pill's worker.
+/// A path or `.exe` name typed in is used as given. Elsewhere `auto` is `brave-browser`.
+pub fn resolve_binary(configured: &str) -> String {
+    resolve_with(configured, cfg!(windows), find_windows_browser)
+}
+
+/// [`resolve_binary`] with the platform and the Edge/Chrome search passed in (for tests).
+fn resolve_with(configured: &str, windows: bool, find: impl FnOnce() -> Option<PathBuf>) -> String {
     let configured = configured.trim();
     let auto = configured.is_empty() || configured.eq_ignore_ascii_case("auto");
-    #[cfg(windows)]
-    if auto || configured == "brave-browser" {
-        if let Some(found) = find_windows_browser(is_brave_profile(profile)) {
+    if windows && (auto || configured == "brave-browser") {
+        if let Some(found) = find() {
             return found.to_string_lossy().into_owned();
         }
-        warn!("no Edge, Brave or Chrome found; set [browser] binary in config.toml");
+        warn!("no Edge or Chrome found; set [browser] binary in config.toml");
         return "msedge.exe".into();
     }
-    let _ = profile;
-    if auto { "brave-browser".into() } else { configured.to_owned() }
+    if auto {
+        return "brave-browser".into();
+    }
+    if windows && is_brave(configured) {
+        warn!(binary = configured, "tvdash on Windows is meant to use Edge; [browser] binary points at Brave");
+    }
+    configured.to_owned()
+}
+
+/// The profile folder to give `binary`. A profile Brave created stays Brave's: any other browser
+/// gets the sibling `<profile>-edge` instead (the Brave one is left alone), so after the move to
+/// Edge each app is signed in to once more.
+pub fn effective_profile(binary: &str, profile: &Path) -> PathBuf {
+    let other = sibling_profile(binary, profile, is_brave_profile(profile));
+    if other != profile {
+        static LOGGED: std::sync::Once = std::sync::Once::new();
+        LOGGED.call_once(|| {
+            info!(
+                brave = %profile.display(),
+                using = %other.display(),
+                "Brave profile found; {} uses another one instead (sign in to each app once)",
+                display_name(binary)
+            );
+        });
+    }
+    other
+}
+
+fn sibling_profile(binary: &str, profile: &Path, made_by_brave: bool) -> PathBuf {
+    if !made_by_brave || is_brave(binary) {
+        return profile.to_path_buf();
+    }
+    let mut name = profile.file_name().map(|n| n.to_os_string()).unwrap_or_else(|| "browser".into());
+    name.push("-edge");
+    profile.with_file_name(name)
 }
 
 /// Whether Brave created this profile (its `Local State` has a top-level `brave` key).
@@ -116,23 +152,22 @@ fn local_state_is_brave(local_state: &str) -> bool {
     serde_json::from_str::<serde_json::Value>(local_state).is_ok_and(|v| v.get("brave").is_some())
 }
 
-/// Edge first, then Brave, then Chrome; Brave first when `prefer_brave` (an
-/// existing Brave profile). Edge is looked up in App Paths, then Program Files.
+/// Edge (App Paths, then Program Files), then Chrome.
 #[cfg(windows)]
-fn find_windows_browser(prefer_brave: bool) -> Option<PathBuf> {
+fn find_windows_browser() -> Option<PathBuf> {
     let roots: Vec<PathBuf> = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"]
         .iter()
         .filter_map(|v| std::env::var_os(v).map(PathBuf::from))
         .collect();
     let find = |app: &str| roots.iter().map(|root| root.join(app)).find(|p| p.is_file());
-    let edge = || app_path("msedge.exe").or_else(|| find(r"Microsoft\Edge\Application\msedge.exe"));
-    let brave = || find(r"BraveSoftware\Brave-Browser\Application\brave.exe");
-    let chrome = || find(r"Google\Chrome\Application\chrome.exe");
-    if prefer_brave {
-        brave().or_else(edge).or_else(chrome)
-    } else {
-        edge().or_else(brave).or_else(chrome)
-    }
+    app_path("msedge.exe")
+        .or_else(|| find(r"Microsoft\Edge\Application\msedge.exe"))
+        .or_else(|| find(r"Google\Chrome\Application\chrome.exe"))
+}
+
+#[cfg(not(windows))]
+fn find_windows_browser() -> Option<PathBuf> {
+    None
 }
 
 /// `HKLM` / `HKCU` `…\CurrentVersion\App Paths\<exe>` (default value).
@@ -217,6 +252,12 @@ pub fn build_args(opts: &BrowserOptions, url: &str) -> Vec<String> {
             ];
             if let Some(ext_dir) = back_pill_extension_dir() {
                 a.push(format!("--load-extension={}", ext_dir.display()));
+                // Edge 158 switches unpacked extensions off unless developer mode is on
+                // (DISABLE_UNSUPPORTED_DEVELOPER_EXTENSION), once its feature rollout reaches the
+                // profile: the back pill would load but never run.
+                if display_name(&opts.binary) == "Edge" {
+                    a.push("--disable-features=msTieUnpackedExtensionsToDevMode".into());
+                }
             }
             if opts.fullscreen {
                 a.push("--start-fullscreen".into());
@@ -364,6 +405,32 @@ impl Browser {
         Some(Self { child: None, pgid: Some(pid), started: Instant::now(), detached: false, site })
     }
 
+    /// The browser process that owns `profile` now, if it's running. Chromium marks the owner with
+    /// a hidden `Chrome_MessageWindow` titled with the profile path (its single-instance lock);
+    /// Edge too. Used when the launched process exits at once: Edge does that on a new profile and
+    /// carries on in a fresh process.
+    #[cfg(windows)]
+    pub fn profile_owner(profile: &Path) -> Option<i32> {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowThreadProcessId, HWND_MESSAGE};
+        let class: Vec<u16> = "Chrome_MessageWindow".encode_utf16().chain(Some(0)).collect();
+        let title: Vec<u16> = profile.as_os_str().to_string_lossy().encode_utf16().chain(Some(0)).collect();
+        // SAFETY: both strings are NUL-terminated and outlive the calls; pid is a valid out pointer.
+        unsafe {
+            let hwnd = FindWindowExW(HWND_MESSAGE, std::ptr::null_mut(), class.as_ptr(), title.as_ptr());
+            if hwnd.is_null() {
+                return None;
+            }
+            let mut pid = 0u32;
+            GetWindowThreadProcessId(hwnd, &mut pid);
+            (pid != 0).then_some(pid as i32)
+        }
+    }
+
+    #[cfg(not(windows))]
+    pub fn profile_owner(_profile: &Path) -> Option<i32> {
+        None
+    }
+
     pub fn pid(&self) -> Option<i32> {
         self.pgid
     }
@@ -481,10 +548,48 @@ mod tests {
 
     #[test]
     fn resolves_explicit_binary_unchanged() {
-        let p = Path::new("/nonexistent-profile");
-        assert_eq!(resolve_binary("/opt/vivaldi/vivaldi", p), "/opt/vivaldi/vivaldi");
+        assert_eq!(resolve_binary("/opt/vivaldi/vivaldi"), "/opt/vivaldi/vivaldi");
         #[cfg(not(windows))]
-        assert_eq!(resolve_binary("auto", p), "brave-browser");
+        assert_eq!(resolve_binary("auto"), "brave-browser");
+    }
+
+    #[test]
+    fn windows_auto_is_edge_or_chrome_never_brave() {
+        let edge = || Some(PathBuf::from(r"C:\Edge\msedge.exe"));
+        let none = || None;
+        for configured in ["auto", "", " AUTO ", "brave-browser"] {
+            assert_eq!(resolve_with(configured, true, edge), r"C:\Edge\msedge.exe", "{configured:?}");
+            assert_eq!(resolve_with(configured, true, none), "msedge.exe", "{configured:?}");
+        }
+        // Typed in: used as given, Brave included (with a warning).
+        let brave = r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe";
+        assert_eq!(resolve_with(brave, true, edge), brave);
+        assert_eq!(resolve_with("chrome.exe", true, edge), "chrome.exe");
+        // Linux is unchanged.
+        assert_eq!(resolve_with("auto", false, edge), "brave-browser");
+        assert_eq!(resolve_with("brave-browser", false, edge), "brave-browser");
+    }
+
+    #[test]
+    fn brave_profile_gets_a_sibling_for_other_browsers() {
+        let p = Path::new("/home/x/AppData/Local/tvdash/browser");
+        let edge = r"C:\Edge\msedge.exe";
+        assert_eq!(sibling_profile(edge, p, true), Path::new("/home/x/AppData/Local/tvdash/browser-edge"));
+        assert_eq!(sibling_profile("chrome.exe", p, true), Path::new("/home/x/AppData/Local/tvdash/browser-edge"));
+        assert_eq!(sibling_profile(edge, p, false), p);
+        assert_eq!(sibling_profile("brave.exe", p, true), p);
+        // No profile yet: nothing to move away from.
+        assert_eq!(effective_profile(edge, Path::new("/nonexistent-profile")), Path::new("/nonexistent-profile"));
+    }
+
+    #[test]
+    fn effective_profile_reads_local_state() {
+        let dir = std::env::temp_dir().join(format!("tvdash-brave-profile-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("Local State"), r#"{"brave":{},"browser":{}}"#).unwrap();
+        let got = effective_profile("msedge.exe", &dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(got.file_name().unwrap().to_str().unwrap(), format!("tvdash-brave-profile-{}-edge", std::process::id()));
     }
 
     #[test]
@@ -495,6 +600,16 @@ mod tests {
         assert!(a.contains(&"--start-fullscreen".to_string()), "{a:?}");
         assert!(a.contains(&"--app=https://www.netflix.com".to_string()), "{a:?}");
         assert!(a.iter().any(|x| x.starts_with("--user-data-dir=")), "{a:?}");
+    }
+
+    #[test]
+    fn edge_keeps_the_back_pill_enabled() {
+        // Only when the pill is found (tests run from the crate dir, so look for it the same way).
+        let edge = build_args(&opts(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"), "https://x");
+        let chrome = build_args(&opts("google-chrome"), "https://x");
+        let flag = "--disable-features=msTieUnpackedExtensionsToDevMode".to_string();
+        assert!(!chrome.contains(&flag), "{chrome:?}");
+        assert_eq!(edge.contains(&flag), edge.iter().any(|x| x.starts_with("--load-extension=")), "{edge:?}");
     }
 
     #[test]

@@ -83,9 +83,11 @@ A config copied from Fedora works, but set these again:
   (the log's `available monitor` lines list them). Left at the Linux names, tvdash picks
   the built-in panel for the laptop and the other output for the TV by itself: it asks
   Windows which outputs are internal.
-- `[browser] binary`: `auto` (the Windows default) picks Edge, then Brave, then Chrome. A tvdash
-  profile that Brave already uses stays on Brave, so its streaming sign-ins carry over.
-  The Linux default `brave-browser` also means `auto` on Windows.
+- `[browser] binary`: `auto` (the Windows default) picks Edge, then Chrome, never Brave.
+  The Linux default `brave-browser` also means `auto` on Windows. A path you type in is used
+  as given (the log warns if it's Brave).
+- If the tvdash profile was made by Brave, Edge leaves it alone and uses
+  `~/AppData/Local/tvdash/browser-edge` instead: sign in to each streaming app once more.
 - `[browser] profile_dir`: `~/AppData/Local/tvdash/browser`.
 
 ## What's different
@@ -94,8 +96,9 @@ A config copied from Fedora works, but set these again:
 - **Screen stays on** during playback through a display-required power request.
 - **Closing the browser:** `taskkill /PID` (Chrome saves cookies and sign-ins on it), then
   `taskkill /F /T` for anything left after 5 s.
-- **Back-to-tvdash pill:** loaded with `--load-extension`. Brave honours it; Google Chrome
-  137+ ignores it, and Edge may too. If the pill doesn't show in Edge, load it once from
+- **Back-to-tvdash pill:** loaded with `--load-extension`. Edge 158 honours it, but only with
+  `--disable-features=msTieUnpackedExtensionsToDevMode` (tvdash adds it), or it switches the pill off
+  after a profile's first start. Google Chrome 137+ ignores the flag, and a later Edge may too. If the pill doesn't show in Edge, load it once from
   `edge://extensions` › Developer mode › Load unpacked › the `back-pill` folder next to `tvdash.exe`.
 - **F12:** tvdash registers F12 as a global hotkey (`RegisterHotKey`); it does what `tvdash --home`
   does. If another program already owns F12, the log says so.
