@@ -1,5 +1,18 @@
 # tvdash Changelog
 
+## v1.16.0 — 2026-12-12
+- **Ticker: Strip style (`[ticker] style = "float" | "strip"`):**
+  - **Strip** shrinks the full-screen picture to the top 1008 px and draws a 72 px band under it (square badge, the same crawl, a 160 px clock cell). **Float** is the floating bar from v1.12.
+  - Over Plex, libmpv renders at the shorter height; the picture only resizes on hide, style switch or video end, never when the HUD opens.
+  - Over streaming apps the back pill shrinks the page instead (extension 1.4). A site whose player won't fit above the band falls back to Float until restart, and the pill says **Strip · not here**.
+- **Ticker: style button in the playback controls:** the Plex HUD drops the −10s and +30s tiles (scrub the bar, or ← / → with the HUD closed) and gains a **Style** tile after Ticker. The back pill gets the same button. Both work while the ticker is hidden.
+- **Settings › Ticker is its own section** in Metro, PS5, Orbit, Float, Paper and Blades. **Sports** keeps only the Show Sports tab toggle. The **STYLE** capsule replaces SPORTS TAB, and a **live preview** under the capsules follows every setting at once.
+- **Windows: always Edge.** `[browser] binary = "auto"` picks Edge, then Chrome, never Brave. A profile Brave made is left alone, and Edge uses `<profile>-edge`. Edge is launched so it keeps the back pill on, and tvdash follows Edge's relaunched process so F12 still closes it.
+- **The UI names the real browser** (Edge on Windows, Brave on Linux) in Settings, the Quit dialog and Apps. The pill's reload card links the right `://extensions` page.
+- **Back pill: each version loads from its own folder** (`back-pill/<version>` next to the profile), so the browser can't keep running an old copy's background worker after an update.
+- **One screen:** tvdash runs on the TV only (or Control Deck on a Steam Deck). `layout = "dual"` loads as TV only, and Dual leaves Settings and first-run setup. Metro's extra ticker outside the video is gone.
+- **Fixes:** Paper's Settings › Accounts scrolls inside its frame when weather search results run long. Paper's Quit → confirm works by remote.
+
 ## v1.15.1 — 2026-12-11
 - **Paper shows content art as-is:** posters, stills and backdrops (Home hero, Library, Browse all, Collections, Movie and Show bands) appear in full colour instead of through the black-on-paper halftone screen. Only the Apps placeholder block keeps the halftone.
 - **Paper art is cropped around the picture (`crates/app/src/paper/crop.rs`):** the wide Home hero and Movie / Show bands no longer cut off heads. Each backdrop is cropped for its slot around its detail (edges, skin tones, upper part of the frame); in the bands, the subject is kept out from under the headline. Paper art images also anchor to the top when a slot has to crop further.

@@ -72,6 +72,8 @@ export struct TrackOption {
 }
 
 export global Dash {
+    // The browser streaming apps open in ("Edge" on Windows, "Brave" on Linux).
+    in property <string> browser-name: "Brave";
     // Header
     in property <string> clock-hh: "--";
     in property <string> clock-mm: "--";
@@ -837,7 +839,7 @@ export global Display {
     in property <bool> place-searching;
     in property <string> place-message;     // "No place called …" / errors
     in property <[string]> places;          // matches to pick from
-    in-out property <string> layout-setting: "auto"; // "auto" | "dual" | "tv"
+    in-out property <string> layout-setting: "auto"; // "auto" | "tv" | "deck" (two screens is switched off)
     in-out property <string> dashboard-ui: "metro"; // "metro" | "blades" | "ps5" | "orbit" | "float"
     in property <string> dashboard-ui-label: "Metro · Pivots · live tiles";
     in-out property <string> metro-accent: "blue"; // "blue" | "lime" | "orange" | "pink"
@@ -956,6 +958,9 @@ export global TvUi {
     in-out property <int> active-tab: 0; // 0 Home, 1 Apps, 2 Library, 3 Collections, 4 Sports, 5 Settings
     in-out property <bool> bar-focused: false;
     in-out property <int> focused-tile: 1;
+    // Settings: tiles 0..settings-first are the section list; each section's own controls start
+    // here. Same value as tv_nav::SETTINGS_FIRST (a test checks).
+    out property <int> settings-first: 8;
     in-out property <length> cw-scroll: 0px;
     in-out property <length> lib-scroll: 0px;
     in-out property <length> show-scroll: 0px;
@@ -1528,6 +1533,11 @@ export global TickerState {
     in property <bool> available: false;
     // Hidden for this video (the HUD tile's label).
     in property <bool> hidden: false;
+    // `[ticker] style` is Strip: a band under a shrunk picture, not the floating bar.
+    in property <bool> strip: false;
+    // Strip over this Plex video and not hidden: the picture gives the band its 72 px. Doesn't
+    // follow the HUD, so opening it never resizes the picture.
+    in property <bool> reserve: false;
     // The latest loop. The bar picks it up when the current loop has scrolled out.
     in property <[TickerItemUi]> items;
     // Crawl speed, px/s at 1080p.
@@ -1540,6 +1550,8 @@ export global TickerState {
     callback wrapped();
     // HUD tile and remote key: hide or show until the video ends.
     callback toggle();
+    // HUD style tile: switch Float ↔ Strip and save it.
+    callback toggle-style();
 }
 
 // One headline (or topic) in the Settings › Sports & ticker panel.
@@ -1576,6 +1588,13 @@ export global TickerSettings {
     in property <string> skip: "Nothing";
     in property <string> age: "Last 6 hours";
     in property <string> speed: "Normal";
+    // STYLE capsule: "Float" | "Strip".
+    in property <string> style: "Float";
+    // Live preview: the loop the bar would show with these settings, its speed (px/s at 1080p)
+    // and style.
+    in property <[TickerItemUi]> preview-items;
+    in property <float> preview-speed: 120;
+    in property <bool> strip: false;
     // SKIP IN picker (mounted in laptop.slint).
     in property <bool> skip-open: false;
     in property <[TickerSkipUi]> skip-sites;
@@ -1590,4 +1609,5 @@ export global TickerSettings {
     callback toggle-skip(string);
     callback cycle-age();
     callback cycle-speed();
+    callback toggle-style();
 }

@@ -4,6 +4,7 @@ import { ListView } from "std-widgets.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { Accounts, FirstRun, ClockFace, Dash, Diagnostics, Display, Nav, QuickSwitch, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
 import { Intro } from "../shared/intro.slint";
+import { TickerSettingsPane } from "../shared/ticker_settings.slint";
 import { SleepChip } from "../shared/sleep.slint";
 import { V3Pill, V3Theme } from "theme.slint";
 
@@ -51,15 +52,16 @@ export component V3Settings inherits Rectangle {
         }
     }
 
-    // ── Left sub-navigation (0..6) ───────────────────────────────────────────
+    // ── Left sub-navigation (0..settings-first) ──────────────────────────────
     for tab[i] in [
         { id: 0, key: "display", label: "Display" },
         { id: 1, key: "accounts", label: "Accounts" },
         { id: 2, key: "sites", label: "Sites" },
         { id: 3, key: "sports", label: "Sports" },
-        { id: 4, key: "server", label: "Server" },
-        { id: 5, key: "diagnostics", label: "Diagnostics" },
-        { id: 6, key: "changelog", label: "What's new" },
+        { id: 4, key: "ticker", label: "Ticker" },
+        { id: 5, key: "server", label: "Server" },
+        { id: 6, key: "diagnostics", label: "Diagnostics" },
+        { id: 7, key: "changelog", label: "What's new" },
     ]: Rectangle {
         property <bool> active: TvUi.settings-tab == tab.key || (TvUi.settings-tab == "" && tab.key == "display");
         property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == tab.id;
@@ -99,7 +101,7 @@ export component V3Settings inherits Rectangle {
         // Middle settings column (tiles 6..9 + Weather location)
         // 7: Layout
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 7;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first;
             x: 0;
             y: 0;
             width: 820px * TvUi.u;
@@ -145,13 +147,13 @@ export component V3Settings inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(7); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first); }
             }
         }
 
         // 8: Theme (Dark | Stone | Mist)
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 8;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 1;
             x: 0;
             y: 94px * TvUi.u;
             width: 820px * TvUi.u;
@@ -215,7 +217,7 @@ export component V3Settings inherits Rectangle {
 
         // 9: Temperature (°F | °C)
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 9;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 2;
             x: 0;
             y: 188px * TvUi.u;
             width: 820px * TvUi.u;
@@ -267,7 +269,7 @@ export component V3Settings inherits Rectangle {
 
         // 10: Clock (12h | 24h)
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 10;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 3;
             x: 0;
             y: 282px * TvUi.u;
             width: 820px * TvUi.u;
@@ -319,7 +321,7 @@ export component V3Settings inherits Rectangle {
 
         // 14: Sleep warning (30s | 60s | 2m)
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 14;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 7;
             x: 0;
             y: 376px * TvUi.u;
             width: 820px * TvUi.u;
@@ -446,8 +448,8 @@ export component V3Settings inherits Rectangle {
             height: 46px * TvUi.u;
             border-radius: 12px * TvUi.u;
             background: V3Theme.surface;
-            border-width: (!TvUi.bar-focused && TvUi.focused-tile == 15 + i) ? 3px : 1px;
-            border-color: (!TvUi.bar-focused && TvUi.focused-tile == 15 + i) ? V3Theme.focus-ring : V3Theme.border;
+            border-width: (!TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 8 + i) ? 3px : 1px;
+            border-color: (!TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 8 + i) ? V3Theme.focus-ring : V3Theme.border;
             Text {
                 x: 18px * TvUi.u;
                 text: p;
@@ -517,7 +519,7 @@ export component V3Settings inherits Rectangle {
 
         // 11: Clear recent services
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 11;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 4;
             x: 852px * TvUi.u;
             y: 168px * TvUi.u;
             width: parent.width - 852px * TvUi.u;
@@ -537,13 +539,13 @@ export component V3Settings inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(11); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first + 4); }
             }
         }
 
         // 12: Quit tvdash
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 12;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 5;
             x: 852px * TvUi.u;
             y: 236px * TvUi.u;
             width: parent.width - 852px * TvUi.u;
@@ -563,13 +565,13 @@ export component V3Settings inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(12); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first + 5); }
             }
         }
 
         // 19: Startup animation (On | Off)
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 19;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 12;
             x: 852px * TvUi.u;
             y: 516px * TvUi.u;
             width: parent.width - 852px * TvUi.u;
@@ -598,13 +600,13 @@ export component V3Settings inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(19); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first + 12); }
             }
         }
 
         // 20: Preview startup animation
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 20;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 13;
             x: 852px * TvUi.u;
             y: 584px * TvUi.u;
             width: parent.width - 852px * TvUi.u;
@@ -624,13 +626,13 @@ export component V3Settings inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(20); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first + 13); }
             }
         }
 
         // 22: Screensaver clock
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 22;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 15;
             x: 852px * TvUi.u;
             y: 652px * TvUi.u;
             width: parent.width - 852px * TvUi.u;
@@ -659,13 +661,13 @@ export component V3Settings inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(22); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first + 15); }
             }
         }
 
         // 23: Preview screensaver
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 23;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 16;
             x: 852px * TvUi.u;
             y: 720px * TvUi.u;
             width: parent.width - 852px * TvUi.u;
@@ -685,13 +687,13 @@ export component V3Settings inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(23); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first + 16); }
             }
         }
 
         // 24: Run setup again (hidden while setup is off)
         if FirstRun.enabled: Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 24;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 17;
             x: 852px * TvUi.u;
             y: 788px * TvUi.u;
             width: parent.width - 852px * TvUi.u;
@@ -711,7 +713,7 @@ export component V3Settings inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(24); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first + 17); }
             }
         }
     }
@@ -725,7 +727,7 @@ export component V3Settings inherits Rectangle {
         background: transparent;
 
         for a[i] in Accounts.accounts: Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 7 + i;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + i;
             x: Math.mod(i, 2) * 610px * TvUi.u;
             y: Math.floor(i / 2) * 144px * TvUi.u;
             width: 590px * TvUi.u;
@@ -737,7 +739,7 @@ export component V3Settings inherits Rectangle {
 
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(7 + i); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first + i); }
             }
 
             HorizontalLayout {
@@ -1014,8 +1016,8 @@ export component V3Settings inherits Rectangle {
                     height: 56px * TvUi.u;
                     border-radius: 14px * TvUi.u;
                     background: V3Theme.surface;
-                    border-width: (!TvUi.bar-focused && TvUi.focused-tile == 8 + i) ? 3px : 1px;
-                    border-color: (!TvUi.bar-focused && TvUi.focused-tile == 8 + i) ? V3Theme.focus-ring : V3Theme.border;
+                    border-width: (!TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 1 + i) ? 3px : 1px;
+                    border-color: (!TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 1 + i) ? V3Theme.focus-ring : V3Theme.border;
                     opacity: site.hidden ? 0.55 : 1.0;
 
                     HorizontalLayout {
@@ -1101,9 +1103,9 @@ export component V3Settings inherits Rectangle {
         height: parent.height - 126px * TvUi.u;
         background: transparent;
 
-        // 7: Sports tab in the nav bar (OK toggles)
+        // settings-first: Sports tab in the nav bar (OK toggles)
         Rectangle {
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 7;
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first;
             x: 0;
             y: 0;
             width: 820px * TvUi.u;
@@ -1149,9 +1151,23 @@ export component V3Settings inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(7); }
+                clicked => { TvUi.tile-activated(TvUi.settings-first); }
             }
         }
+    }
+
+    // ── Ticker sub-tab (tv_nav: origin 316, 106, compact) ────────────────────
+    if TvUi.settings-tab == "ticker": TickerSettingsPane {
+        x: 316px * TvUi.u;
+        y: 106px * TvUi.u;
+        width: 1232px * TvUi.u;
+        height: parent.height - 126px * TvUi.u;
+        compact: true;
+        font: V3Theme.font;
+        text: V3Theme.text-primary;
+        accent: V3Theme.accent;
+        ring: V3Theme.focus-ring;
+        radius: 12px * TvUi.u;
     }
 
     // ── Server sub-tab ───────────────────────────────────────────────────────

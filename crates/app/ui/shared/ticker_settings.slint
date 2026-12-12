@@ -1,12 +1,15 @@
-// Settings › Sports & ticker: source bubbles, the focused source's panel, and five capsules.
-// Shared by Classic, Orbit, Float and PS5; each passes its theme colors. The geometry is fixed so
-// tv_nav::ticker_settings_rects can mirror it:
-//   line at y 0 · bubbles (tiles 7–13) at y 48, 140 px, centered in width/7 slots ·
-//   panel at y 266, h 170 · capsules (tiles 14–18) at y 456, h 76, (width − 64)/5 wide, 16 apart.
+// Settings › Ticker: source bubbles, the focused source's panel, five capsules and a live preview.
+// Shared by Metro, PS5, Orbit, Float and Paper; each passes its theme colors. The geometry is fixed
+// so tv_nav::ticker_settings_rects can mirror it (F = TvUi.settings-first):
+//   line at y 0 · bubbles (tiles F..F+6) at y 48, 140 px, centered in width/7 slots ·
+//   panel at y 266, h 170 (130 when `compact`) · capsules (tiles F+7..F+11) 20 px under it, h 76,
+//   (width − 64)/5 wide, 16 apart · live preview 24 px under the capsules, filling the rest of
+//   the pane's height, at most 200 px (not focusable).
 
 import { Icon } from "../icons.slint";
 import { Theme } from "../theme.slint";
-import { SportsSettings, TickerSettings, TickerSourceUi, TvUi } from "../state.slint";
+import { TickerSettings, TickerSourceUi, TvUi } from "../state.slint";
+import { TickerBar } from "ticker_bar.slint";
 
 export component TickerSettingsPane inherits Rectangle {
     in property <string> font: Theme.font;
@@ -18,16 +21,22 @@ export component TickerSettingsPane inherits Rectangle {
     in property <color> card-border: Theme.border;
     in property <color> ring: Theme.text-primary;
     in property <length> radius: 20px * TvUi.u;
+    // The smaller source panel (130 instead of 170), for UIs with less room for the preview.
+    in property <bool> compact: false;
+    // Off where the remote doesn't reach the pane (Paper): its tile ids mean other things there.
+    in property <bool> remote-focus: true;
 
-    height: 532px * TvUi.u;
+    // Full size: the controls, the 24 px gap and a 200 px preview.
+    height: 756px * TvUi.u;
     background: transparent;
 
+    property <int> first: TvUi.settings-first;
     // The panel describes the focused bubble, or the last one focused.
     property <int> ft: TvUi.focused-tile;
     property <int> panel: 0;
     changed ft => {
-        if root.ft >= 7 && root.ft <= 13 {
-            root.panel = root.ft - 7;
+        if root.remote-focus && root.ft >= root.first && root.ft <= root.first + 6 {
+            root.panel = root.ft - root.first;
         }
     }
     init => { TickerSettings.opened(); }
@@ -35,8 +44,13 @@ export component TickerSettingsPane inherits Rectangle {
     property <length> slot: root.width / 7;
     property <length> b: 140px * TvUi.u;
     property <length> cw: (root.width - 64px * TvUi.u) / 5;
+    property <length> panel-h: (root.compact ? 130px : 170px) * TvUi.u;
+    property <length> caps-y: 266px * TvUi.u + root.panel-h + 20px * TvUi.u;
+    property <length> preview-y: root.caps-y + 76px * TvUi.u + 24px * TvUi.u;
+    property <length> preview-h: min(200px * TvUi.u, root.height - root.preview-y);
     // SHOW OVER is Off: the sources stay readable and changeable, just dimmed.
     property <bool> dim: TickerSettings.show-over == "Off";
+    property <bool> remote: root.remote-focus && !TvUi.bar-focused;
 
     Text {
         x: 0;
@@ -50,7 +64,7 @@ export component TickerSettingsPane inherits Rectangle {
     }
 
     for s[i] in TickerSettings.sources: Rectangle {
-        property <bool> foc: (!TvUi.bar-focused && TvUi.focused-tile == 7 + i) || src-ta.has-hover;
+        property <bool> foc: (root.remote && TvUi.focused-tile == root.first + i) || src-ta.has-hover;
         opacity: root.dim ? 0.55 : 1.0;
         x: i * root.slot;
         y: 40px * TvUi.u;
@@ -106,19 +120,36 @@ export component TickerSettingsPane inherits Rectangle {
 
         src-ta := TouchArea {
             mouse-cursor: pointer;
-            clicked => { TvUi.tile-activated(7 + i); }
-            changed has-hover => { if self.has-hover { TvUi.tile-hovered(7 + i); } }
+            clicked => {
+                if root.remote-focus {
+                    TvUi.tile-activated(root.first + i);
+                } else {
+                    root.panel = i;
+                    TickerSettings.toggle-source(s.id);
+                }
+            }
+            changed has-hover => {
+                if self.has-hover {
+                    if root.remote-focus {
+                        TvUi.tile-hovered(root.first + i);
+                    } else {
+                        root.panel = i;
+                    }
+                }
+            }
         }
     }
 
     // ── Panel: the focused source ──────────────────────────────────────────
     if TickerSettings.sources.length > root.panel: pnl := Rectangle {
         property <TickerSourceUi> src: TickerSettings.sources[root.panel];
+        // Compact: two headlines instead of three.
+        property <int> rows: root.compact ? 2 : 3;
         opacity: root.dim ? 0.55 : 1.0;
         x: 0;
         y: 266px * TvUi.u;
         width: root.width;
-        height: 170px * TvUi.u;
+        height: root.panel-h;
         border-radius: root.radius;
         background: root.card;
         border-width: 1px;
@@ -146,6 +177,7 @@ export component TickerSettingsPane inherits Rectangle {
             overflow: elide;
         }
         for h[j] in pnl.src.heads: Rectangle {
+            visible: j < pnl.rows;
             x: 28px * TvUi.u;
             y: (82 + j * 28) * 1px * TvUi.u;
             width: parent.width - 56px * TvUi.u;
@@ -175,17 +207,17 @@ export component TickerSettingsPane inherits Rectangle {
         }
     }
 
-    // ── Capsules (tiles 14–18) ─────────────────────────────────────────────
+    // ── Capsules (tiles F+7..F+11) ─────────────────────────────────────────
     for c[i] in [
         { label: "SHOW OVER", value: TickerSettings.show-over },
         { label: "SKIP IN", value: TickerSettings.skip },
         { label: "HEADLINES FROM", value: TickerSettings.age },
         { label: "SPEED", value: TickerSettings.speed },
-        { label: "SPORTS TAB", value: SportsSettings.tab-visible ? "Shown" : "Hidden" },
+        { label: "STYLE", value: TickerSettings.style },
     ]: Rectangle {
-        property <bool> foc: (!TvUi.bar-focused && TvUi.focused-tile == 14 + i) || cap-ta.has-hover;
+        property <bool> foc: (root.remote && TvUi.focused-tile == root.first + 7 + i) || cap-ta.has-hover;
         x: i * (root.cw + 16px * TvUi.u);
-        y: 456px * TvUi.u;
+        y: root.caps-y;
         width: root.cw;
         height: 76px * TvUi.u;
         border-radius: self.height / 2;
@@ -220,8 +252,70 @@ export component TickerSettingsPane inherits Rectangle {
 
         cap-ta := TouchArea {
             mouse-cursor: pointer;
-            clicked => { TvUi.tile-activated(14 + i); }
-            changed has-hover => { if self.has-hover { TvUi.tile-hovered(14 + i); } }
+            clicked => {
+                if root.remote-focus {
+                    TvUi.tile-activated(root.first + 7 + i);
+                } else if i == 0 {
+                    TickerSettings.cycle-show-over();
+                } else if i == 1 {
+                    TickerSettings.open-skip();
+                } else if i == 2 {
+                    TickerSettings.cycle-age();
+                } else if i == 3 {
+                    TickerSettings.cycle-speed();
+                } else {
+                    TickerSettings.toggle-style();
+                }
+            }
+            changed has-hover => { if self.has-hover && root.remote-focus { TvUi.tile-hovered(root.first + 7 + i); } }
+        }
+    }
+
+    // ── Live preview: the real bar over a stand-in picture (display only) ──
+    if root.preview-h >= 100px * TvUi.u: Rectangle {
+        x: 0;
+        y: root.preview-y;
+        width: root.width;
+        height: root.preview-h;
+        border-radius: root.radius;
+        background: #1E232D;
+        clip: true;
+
+        Rectangle {
+            opacity: root.dim ? 0.4 : 1.0;
+
+            Text {
+                x: 24px * TvUi.u;
+                y: 18px * TvUi.u;
+                text: "LIVE PREVIEW";
+                font-family: root.font;
+                font-size: 18px * TvUi.u;
+                font-weight: 700;
+                letter-spacing: 3px * TvUi.u;
+                color: #A3ABB6;
+            }
+
+            TickerBar {
+                preview: true;
+                strip: TickerSettings.strip;
+                items: TickerSettings.preview-items;
+                speed: TickerSettings.preview-speed;
+                empty-text: "Nothing to show yet";
+            }
+        }
+
+        if root.dim: Text {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height - 84px * TvUi.u;
+            text: "The ticker is off";
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-family: root.font;
+            font-size: 24px * TvUi.u;
+            font-weight: 700;
+            color: #F2F4F7;
         }
     }
 }

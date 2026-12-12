@@ -68,7 +68,7 @@ export component FloatQuitDialog inherits Rectangle {
 
             Text {
                 text: HomeState.whats-on.has-item
-                    ? (HomeState.whats-on.title + " stops and your place is saved to Plex. Brave closes too.")
+                    ? (HomeState.whats-on.title + " stops and your place is saved to Plex. " + Dash.browser-name + " closes too.")
                     : "Nothing is playing.";
                 font-family: FloatTheme.font;
                 font-size: 18px * TvUi.u;

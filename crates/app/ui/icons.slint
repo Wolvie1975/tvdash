@@ -2,7 +2,7 @@
 
 export component Icon inherits Path {
     // "tv" | "gear" | "back-arrow" | "chevron" | "back" | "forward" | "pause" | "play" | "stop" | "moon" | "sun" | "plus"
-    // | "search" | "library" | "expand" | "sparkle" | "power" | "user" | "grid" | "server" | "target" | "ticker" | "ball" | "news" | "pin" | "star" | "stadium" | "clapper" | "chip" | weather: "clear" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm"
+    // | "search" | "library" | "expand" | "sparkle" | "power" | "user" | "grid" | "server" | "target" | "ticker" | "ticker-float" | "ticker-strip" | "ball" | "news" | "pin" | "star" | "stadium" | "clapper" | "chip" | weather: "clear" | "partly" | "cloud" | "fog" | "rain" | "snow" | "storm"
     in property <string> name;
     in property <color> tint: white;
     in property <length> size: 24px;
@@ -34,6 +34,9 @@ export component Icon inherits Path {
         : name == "back-arrow" ? "M15 5l-7 7 7 7"
         : name == "chevron" ? "M9 5l7 7-7 7"
         : name == "ticker" ? "M4 7h16 M4 12h16 M4 17h10"
+        // Ticker styles: Float (a short bar inside the screen, near its bottom), Strip (a bar under it)
+        : name == "ticker-float" ? "M4 4h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M7.5 14.5h9"
+        : name == "ticker-strip" ? "M4 3h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M3 19.5h18"
         : name == "ball" ? "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0z M12 3v18 M3.5 9h17 M3.5 15h17"
         : name == "news" ? "M4 5h13v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z M17 9h3v9a2 2 0 0 1-2 2 M7 9h7 M7 13h7 M7 16h4"
         : name == "pin" ? "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z M14.5 9.5a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0z"

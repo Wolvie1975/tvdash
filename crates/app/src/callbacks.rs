@@ -433,9 +433,9 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
 
     let weak = laptop.as_weak();
     laptop.global::<crate::Display>().on_set_layout(move |tv| {
-        if let Some(l) = weak.upgrade() {
-            let layout = if tv { tvdash_core::config::Layout::Tv } else { tvdash_core::config::Layout::Dual };
-            crate::displays::switch_layout(&l, layout);
+        // Two screens is switched off (tvdash_core::layout): only a switch to TV only does anything.
+        if tv && let Some(l) = weak.upgrade() {
+            crate::displays::switch_layout(&l, tvdash_core::config::Layout::Tv);
         }
     });
 
@@ -1501,6 +1501,8 @@ fn wire_ticker(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) 
     let ts = laptop.global::<crate::TickerState>();
     let s = send.clone();
     ts.on_toggle(move || s(Command::TickerSetHidden(None)));
+    let s = send.clone();
+    ts.on_toggle_style(move || s(Command::TickerFlipStyle));
     ts.on_wrapped(move || send(Command::TickerLoopDone));
 }
 

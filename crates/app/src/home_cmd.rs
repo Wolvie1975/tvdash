@@ -64,6 +64,10 @@ pub struct TickerHttpState {
     pub key: String,
     /// Crawl speed, px/s at 1080p.
     pub speed: f32,
+    /// `[ticker] style`: "float" | "strip".
+    pub style: &'static str,
+    /// False when this site's player was found not to shrink for Strip (draw Float instead).
+    pub strip_ok: bool,
     /// Changes whenever `items` does.
     pub rev: u64,
     pub items: Vec<TickerHttpItem>,
@@ -101,6 +105,8 @@ impl TickerHttpState {
             site: feed.site.clone(),
             key: feed.key.clone(),
             speed: feed.speed,
+            style: if feed.strip { "strip" } else { "float" },
+            strip_ok: feed.strip_ok,
             rev: feed.rev,
             items: if available {
                 feed.items
@@ -428,14 +434,23 @@ async fn handle_conn(
         #[derive(serde::Deserialize)]
         struct Req {
             action: String,
+            #[serde(default)]
+            site: String,
         }
-        let cmd = match serde_json::from_slice::<Req>(&req_body).map(|r| r.action) {
-            Ok(a) if a == "toggle" => Some(Command::TickerSetHidden(None)),
-            Ok(a) if a == "hide" => Some(Command::TickerSetHidden(Some(true))),
-            Ok(a) if a == "show" => Some(Command::TickerSetHidden(Some(false))),
-            // The crawl scrolled one loop out: move the score rotation on.
-            Ok(a) if a == "loop" => Some(Command::TickerLoopDone),
-            _ => None,
+        let cmd = match serde_json::from_slice::<Req>(&req_body) {
+            Ok(r) => match r.action.as_str() {
+                "toggle" => Some(Command::TickerSetHidden(None)),
+                "hide" => Some(Command::TickerSetHidden(Some(true))),
+                "show" => Some(Command::TickerSetHidden(Some(false))),
+                // The crawl scrolled one loop out: move the score rotation on.
+                "loop" => Some(Command::TickerLoopDone),
+                // The pill's style button: Float ↔ Strip, saved.
+                "style" => Some(Command::TickerFlipStyle),
+                // This site's player didn't shrink for Strip: Float there for this run.
+                "strip_unsupported" if !r.site.trim().is_empty() => Some(Command::TickerStripUnsupported(r.site)),
+                _ => None,
+            },
+            Err(_) => None,
         };
         match cmd {
             Some(c) => {
@@ -685,6 +700,7 @@ mod tests {
         let (_ticker_tx, ticker_rx) = watch::channel(TickerFeed {
             active: true,
             over: "streaming",
+            strip_ok: true,
             site: "Netflix".into(),
             key: "F8".into(),
             speed: 120.0,
@@ -729,13 +745,19 @@ mod tests {
         let mut resp = String::new();
         c.read_to_string(&mut resp).await.unwrap();
         assert!(resp.starts_with("HTTP/1.1 200 OK"), "{resp}");
-        for part in [r#""show":true"#, r#""available":true"#, r#""site":"Netflix""#, r#""rev":7"#, r#""live":true"#, r#""key":"F8""#,
+        for part in [r#""show":true"#, r#""available":true"#, r#""site":"Netflix""#, r#""rev":7"#, r#""live":true"#, r#""key":"F8""#, r#""style":"float""#, r#""strip_ok":true"#,
             r#""teams":[{"code":"A","score":"1","logo":""},{"code":"B","score":"2","logo":"https://a.espncdn.com/b.png"}]"#] {
             assert!(resp.contains(part), "{part} in {resp}");
         }
 
-        for (action, ok) in [("toggle", true), ("loop", true), ("explode", false)] {
-            let body = format!(r#"{{"action":"{action}"}}"#);
+        for (body, ok) in [
+            (r#"{"action":"toggle"}"#, true),
+            (r#"{"action":"loop"}"#, true),
+            (r#"{"action":"explode"}"#, false),
+            (r#"{"action":"style"}"#, true),
+            (r#"{"action":"strip_unsupported","site":"Netflix"}"#, true),
+            (r#"{"action":"strip_unsupported"}"#, false),
+        ] {
             let mut c = TcpStream::connect(addr).await.unwrap();
             c.write_all(
                 format!("POST /ticker HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: {}\r\n\r\n{body}", body.len())
@@ -745,12 +767,16 @@ mod tests {
             .unwrap();
             let mut resp = String::new();
             c.read_to_string(&mut resp).await.unwrap();
-            assert_eq!(resp.starts_with("HTTP/1.1 204"), ok, "{action}: {resp}");
+            assert_eq!(resp.starts_with("HTTP/1.1 204"), ok, "{body}: {resp}");
         }
         let first = tokio::time::timeout(Duration::from_secs(1), rx.recv()).await.unwrap().unwrap();
         assert!(matches!(first, Command::TickerSetHidden(None)));
         let second = tokio::time::timeout(Duration::from_secs(1), rx.recv()).await.unwrap().unwrap();
         assert!(matches!(second, Command::TickerLoopDone));
+        let third = tokio::time::timeout(Duration::from_secs(1), rx.recv()).await.unwrap().unwrap();
+        assert!(matches!(third, Command::TickerFlipStyle));
+        let fourth = tokio::time::timeout(Duration::from_secs(1), rx.recv()).await.unwrap().unwrap();
+        assert!(matches!(fourth, Command::TickerStripUnsupported(ref s) if s == "Netflix"));
         assert!(rx.try_recv().is_err());
     }
 
