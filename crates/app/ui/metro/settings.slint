@@ -115,7 +115,7 @@ export component MetroSettings inherits Rectangle {
             }
 
             Text {
-                text: "stops playback · closes Brave · asks first";
+                text: "stops playback · closes " + Dash.browser-name + " · asks first";
                 font-size: 16px * TvUi.u;
                 font-weight: 400;
                 color: MetroTheme.muted;
@@ -819,7 +819,7 @@ export component MetroSettings inherits Rectangle {
             Text {
                 x: 80px * TvUi.u;
                 y: 146px * TvUi.u;
-                text: "Stops playback and closes Brave.";
+                text: "Stops playback and closes " + Dash.browser-name + ".";
                 font-size: 24px * TvUi.u;
                 font-weight: 300;
                 color: #A0A0A0;

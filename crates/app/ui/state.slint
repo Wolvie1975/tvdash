@@ -72,6 +72,8 @@ export struct TrackOption {
 }
 
 export global Dash {
+    // The browser streaming apps open in ("Edge" on Windows, "Brave" on Linux).
+    in property <string> browser-name: "Brave";
     // Header
     in property <string> clock-hh: "--";
     in property <string> clock-mm: "--";

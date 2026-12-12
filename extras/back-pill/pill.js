@@ -759,8 +759,8 @@
   stale.innerHTML = `
     <div class="k">TVDASH EXTENSION</div>
     <div class="h">Reload needed</div>
-    <div class="b">Brave is still running an older part of this extension, so the ticker and other new
-      features won't work. Open <b>brave://extensions</b>, turn on Developer mode, reload
+    <div class="b">The browser is still running an older part of this extension, so the ticker and other new
+      features won't work. Open <b>${/\bEdg\//.test(navigator.userAgent) ? 'edge' : 'brave'}://extensions</b>, turn on Developer mode, reload
       <b>tvdash — Back to tvdash</b>, then press F5 here.</div>
     <div class="v"></div>
     <div class="row"><button class="pri">Got it</button></div>`;

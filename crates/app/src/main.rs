@@ -414,6 +414,9 @@ fn main() -> anyhow::Result<()> {
             browse_sort_movies: config.general.browse_sort_movies.clone(),
         },
     );
+    laptop.global::<Dash>().set_browser_name(
+        tvdash_player::browser::display_name(&tvdash_player::browser::resolve_binary(&config.browser.binary)).into(),
+    );
     bridge::set_night_config(&laptop, config.display.clone());
     bridge::set_recent_services(&laptop, config.tv.recent.clone());
     laptop.global::<Setup>().set_jellyfin_url(config.jellyfin.server_url.as_str().into());

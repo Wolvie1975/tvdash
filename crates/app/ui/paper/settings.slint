@@ -112,7 +112,7 @@ export component PaperSettings inherits Rectangle {
                 y: 12px * TvUi.u;
                 width: parent.width;
                 label: "QUIT TVDASH";
-                sub: "STOPS PLAYBACK · CLOSES BRAVE · ASKS FIRST";
+                sub: "STOPS PLAYBACK · CLOSES " + Dash.browser-name.to-uppercase() + " · ASKS FIRST";
                 font-size: 32px * TvUi.u;
                 checked: TvUi.confirm-quit;
                 focused: parent.is-foc;
@@ -153,7 +153,7 @@ export component PaperSettings inherits Rectangle {
                 x: 40px * TvUi.u;
                 y: 232px * TvUi.u;
                 width: parent.width - 80px * TvUi.u;
-                text: "STOPS PLAYBACK ON THE TV AND CLOSES BRAVE.";
+                text: "STOPS PLAYBACK ON THE TV AND CLOSES " + Dash.browser-name.to-uppercase() + ".";
                 font-family: PaperTheme.mono;
                 font-size: 16px * TvUi.u;
                 letter-spacing: 2px * TvUi.u;
