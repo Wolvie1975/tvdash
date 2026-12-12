@@ -312,10 +312,10 @@ export component PaperSettings inherits Rectangle {
                 Rectangle {
                     height: 90px * TvUi.u;
                     Text { x: 0; y: 18px * TvUi.u; text: "DISPLAY LAYOUT"; font-family: PaperTheme.font; font-size: 34px * TvUi.u; font-weight: 600; color: PaperTheme.ink; }
-                    Text { x: 0; y: 58px * TvUi.u; text: "AUTO · DUAL SCREEN · TV ONLY"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
+                    Text { x: 0; y: 58px * TvUi.u; text: "AUTO · TV ONLY"; font-family: PaperTheme.mono; font-size: 13px * TvUi.u; color: PaperTheme.grey; }
                     Text {
                         x: 0; y: 24px * TvUi.u; width: parent.width;
-                        text: (Display.layout-setting == "dual" ? "DUAL SCREEN" : Display.layout-setting == "tv" ? "TV ONLY" : "AUTO") + " ⇄";
+                        text: (Display.layout-setting == "tv" ? "TV ONLY" : "AUTO") + " ⇄";
                         font-family: PaperTheme.font; font-size: 30px * TvUi.u; font-weight: 600; color: PaperTheme.ink; horizontal-alignment: right;
                     }
                     Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
@@ -323,8 +323,7 @@ export component PaperSettings inherits Rectangle {
                         mouse-cursor: pointer;
                         clicked => {
                             Display.set-layout-setting(
-                                Display.layout-setting == "auto" ? "dual"
-                                : Display.layout-setting == "dual" ? "tv" : "auto"
+                                Display.layout-setting == "auto" ? "tv" : "auto"
                             );
                         }
                     }

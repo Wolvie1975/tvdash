@@ -228,15 +228,15 @@ export component OrbitSettings inherits Rectangle {
                 width: parent.width;
                 row-height: 74px * TvUi.u;
                 activated => {
-                    Display.set-layout-setting(Display.layout-setting == "auto" ? "dual" : Display.layout-setting == "dual" ? "tv" : "auto");
+                    Display.set-layout-setting(Display.layout-setting == "auto" ? "tv" : "auto");
                 }
                 Text { x: 28px * TvUi.u; text: "Display layout"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
                 OrbitPill {
                     x: parent.width - self.width - 20px * TvUi.u;
                     y: 14px * TvUi.u;
-                    label: (Display.layout-setting == "dual" ? "Dual screen" : Display.layout-setting == "tv" ? "TV only" : "Automatic") + " ›";
+                    label: (Display.layout-setting == "tv" ? "TV only" : "Automatic") + " ›";
                     activated => {
-                        Display.set-layout-setting(Display.layout-setting == "auto" ? "dual" : Display.layout-setting == "dual" ? "tv" : "auto");
+                        Display.set-layout-setting(Display.layout-setting == "auto" ? "tv" : "auto");
                     }
                 }
             }

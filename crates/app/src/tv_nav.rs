@@ -3771,8 +3771,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         }
                         6 => {
                             let next = match disp.get_layout_setting().as_str() {
-                                "auto" => "dual",
-                                "dual" => "tv",
+                                "auto" => "tv",
                                 _ => "auto",
                             };
                             disp.set_layout_setting(next.into());
@@ -3790,8 +3789,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     match item {
                         0 => {
                             let next = match disp.get_layout_setting().as_str() {
-                                "auto" => "dual",
-                                "dual" => "tv",
+                                "auto" => "tv",
                                 _ => "auto",
                             };
                             disp.set_layout_setting(next.into());

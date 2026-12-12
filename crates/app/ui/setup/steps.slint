@@ -131,9 +131,7 @@ export component SetupStepPage inherits Rectangle {
             spacing: 16px * TvUi.u;
             alignment: start;
             SetupButton { cid: "layout:auto"; label: "Automatic"; selected: FirstRun.layout-setting == "auto"; }
-            SetupButton { cid: "layout:tv"; label: "TV only"; selected: FirstRun.layout-setting == "tv"; }
-            SetupButton { cid: "layout:dual"; label: "Computer + TV"; selected: FirstRun.layout-setting == "dual"; }
-        }
+            SetupButton { cid: "layout:tv"; label: "TV only"; selected: FirstRun.layout-setting == "tv"; }        }
         if FirstRun.outputs.length > 1: Label { x: 0; y: root.top + 364px * TvUi.u; text: "Which screen is the TV?"; }
         if FirstRun.outputs.length > 1: HorizontalLayout {
             y: root.top + 404px * TvUi.u;

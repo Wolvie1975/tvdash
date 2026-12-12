@@ -60,7 +60,7 @@ Usage: tvdash [OPTIONS]
 
 Options:
   --windowed        Don't go full screen (development on a single display)
-  --layout tv|dual  Override [display] layout for this run
+  --layout tv|deck  Override [display] layout for this run
   --setup           Show first-run setup for this run (it's off otherwise)
   --home            Tell the running tvdash to go Home (stops what's on the TV);
                     bind it to a GNOME keyboard shortcut
@@ -133,7 +133,7 @@ fn parse_args() -> anyhow::Result<Args> {
                 let v = argv.next().unwrap_or_default();
                 args.layout = Some(
                     tvdash_core::config::Layout::parse(&v)
-                        .ok_or_else(|| anyhow::anyhow!("--layout takes tv or dual\n\n{USAGE}"))?,
+                        .ok_or_else(|| anyhow::anyhow!("--layout takes tv or deck\n\n{USAGE}"))?,
                 );
             }
             "--check-keyring" => args.check_keyring = true,

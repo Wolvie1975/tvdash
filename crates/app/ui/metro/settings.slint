@@ -340,7 +340,7 @@ export component MetroSettings inherits Rectangle {
             width: parent.width;
             height: 82px * TvUi.u;
             title: "display layout";
-            meta: "Auto · TV only · Two-screen";
+            meta: "Auto · TV only";
             title-size: 32px * TvUi.u;
             focused: !TvUi.bar-focused && TvUi.focused-tile == 13;
             activated => { TvUi.tile-activated(13); }
@@ -351,7 +351,7 @@ export component MetroSettings inherits Rectangle {
                 y: 24px * TvUi.u;
                 width: parent.width;
                 horizontal-alignment: right;
-                text: Display.layout-setting == "tv" ? "tv only" : Display.layout-setting == "dual" ? "two-screen" : "auto · tv only";
+                text: Display.layout-setting == "tv" ? "tv only" : "auto · tv only";
                 font-size: 24px * TvUi.u;
                 font-weight: 400;
                 color: MetroTheme.accent;

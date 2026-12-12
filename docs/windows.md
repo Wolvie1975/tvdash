@@ -103,4 +103,4 @@ A config copied from Fedora works, but set these again:
 
 ## Not done yet
 
-- Testing two screens (laptop + TV) and streaming sites on Windows.
+- Testing streaming sites on Windows. (Two screens, laptop + TV, is switched off: tvdash runs on the TV only.)

@@ -116,9 +116,9 @@ export component DeckSettings inherits Rectangle {
                         DeckPaperSegment {
                             width: 300px * DeckUi.u;
                             y: 7px * DeckUi.u;
-                            labels: ["AUTO", "DUAL", "TV", "DECK"];
-                            selected: Display.layout-setting == "auto" ? 0 : Display.layout-setting == "dual" ? 1 : Display.layout-setting == "tv" ? 2 : 3;
-                            activated(i) => { Display.set-layout-setting(i == 0 ? "auto" : i == 1 ? "dual" : i == 2 ? "tv" : "deck"); }
+                            labels: ["AUTO", "TV", "DECK"];
+                            selected: Display.layout-setting == "auto" ? 0 : Display.layout-setting == "tv" ? 1 : 2;
+                            activated(i) => { Display.set-layout-setting(i == 0 ? "auto" : i == 1 ? "tv" : "deck"); }
                         }
                     }
                     Rectangle { height: 1px; background: DeckTheme.paper-line; }

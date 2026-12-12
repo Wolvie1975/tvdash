@@ -499,13 +499,13 @@ export component FloatSettings inherits Rectangle {
                             background: r-lay-ta.has-hover ? #FFFFFF10 : transparent;
                             r-lay-ta := TouchArea {
                                 mouse-cursor: pointer;
-                                clicked => { Display.set-layout-setting(Display.layout-setting == "auto" ? "dual" : Display.layout-setting == "dual" ? "tv" : "auto"); }
+                                clicked => { Display.set-layout-setting(Display.layout-setting == "auto" ? "tv" : "auto"); }
                             }
                             Text { x: 28px * TvUi.u; height: parent.height; text: "Display layout"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
                             Text {
                                 x: parent.width - self.preferred-width - 28px * TvUi.u;
                                 height: parent.height;
-                                text: (Display.layout-setting == "dual" ? "Dual screen" : Display.layout-setting == "tv" ? "TV only" : "Automatic") + " ›";
+                                text: (Display.layout-setting == "tv" ? "TV only" : "Automatic") + " ›";
                                 font-family: FloatTheme.font;
                                 font-size: 18px * TvUi.u;
                                 font-weight: 600;

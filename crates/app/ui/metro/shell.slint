@@ -145,9 +145,6 @@ export component MetroShell inherits Rectangle {
     if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
     if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
 
-    // Ticker bar
-    if !root.is-picker: TickerBar { }
-
     // Full-screen video + HUD
     if TvUi.video-on && TvUi.video-full: Rectangle {
         width: 100%;

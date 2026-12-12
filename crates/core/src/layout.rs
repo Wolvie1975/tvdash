@@ -1,4 +1,8 @@
-//! Pure layout decision logic (auto / dual / tv) from active display outputs.
+//! Pure layout decision logic (auto / tv / deck) from active display outputs.
+//!
+//! The two-screen layout (laptop dashboard + TV) is switched off: tvdash runs on one screen, the
+//! TV. `Layout::Dual` and its window code stay for a later second-screen feature, but nothing
+//! picks it: an old `layout = "dual"` loads as TV only.
 
 use serde::{Deserialize, Serialize};
 
@@ -6,10 +10,10 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Layout {
-    /// Laptop dashboard + TV playback window.
-    #[default]
+    /// Laptop dashboard + TV playback window. Switched off: never chosen (see the module doc).
     Dual,
     /// One full-screen 10-foot window on the TV, driven by remote or keyboard.
+    #[default]
     Tv,
     /// Steam Deck Control Deck: UI on the Deck panel, content on the external monitor.
     Deck,
@@ -18,8 +22,8 @@ pub enum Layout {
 impl Layout {
     pub fn parse(s: &str) -> Option<Self> {
         match s {
-            "dual" => Some(Self::Dual),
-            "tv" => Some(Self::Tv),
+            // Two screens is switched off: an old "dual" means TV only.
+            "tv" | "dual" => Some(Self::Tv),
             "deck" => Some(Self::Deck),
             _ => None,
         }
@@ -38,12 +42,11 @@ impl Layout {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LayoutSetting {
-    /// Pick Dual, Tv, or Deck based on DMI and which screens are currently on.
+    /// Tv, or Deck on a Steam Deck with its monitor connected.
     Auto,
-    /// Always use two screens (laptop dashboard + TV).
-    Dual,
-    /// Always use the 10-foot TV-only shell.
+    /// Always use the 10-foot TV-only shell. Also what an old `layout = "dual"` loads as.
     #[default]
+    #[serde(alias = "dual")]
     Tv,
     /// Always use the Steam Deck Control Deck layout.
     Deck,
@@ -53,8 +56,7 @@ impl LayoutSetting {
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "auto" => Some(Self::Auto),
-            "dual" => Some(Self::Dual),
-            "tv" => Some(Self::Tv),
+            "tv" | "dual" => Some(Self::Tv),
             "deck" => Some(Self::Deck),
             _ => None,
         }
@@ -63,7 +65,6 @@ impl LayoutSetting {
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Auto => "auto",
-            Self::Dual => "dual",
             Self::Tv => "tv",
             Self::Deck => "deck",
         }
@@ -184,18 +185,11 @@ pub fn decide(
         );
     }
     let tv = tv_exact || tv_fallback.is_some();
-    let laptop = active_outputs
-        .iter()
-        .any(|o| o == laptop_output || is_internal(o));
 
+    // One screen only: Auto is TV only (the Steam Deck case is decided in `decide_layout`).
     let layout = match setting {
-        LayoutSetting::Dual => Layout::Dual,
-        LayoutSetting::Tv => Layout::Tv,
+        LayoutSetting::Tv | LayoutSetting::Auto => Layout::Tv,
         LayoutSetting::Deck => Layout::Deck,
-        LayoutSetting::Auto => match (tv, laptop) {
-            (true, false) => Layout::Tv,
-            _ => Layout::Dual,
-        },
     };
     Decision {
         layout,
@@ -243,27 +237,24 @@ mod tests {
     #[test]
     fn auto_cases() {
         let d = |o| decide(LayoutSetting::Auto, &s(o), "HDMI-A-1", "eDP-1");
-        assert_eq!(d(&["HDMI-A-1", "eDP-1"]), Decision { layout: Layout::Dual, tv_connected: true });
+        // Two screens is switched off: Auto is always TV only.
+        assert_eq!(d(&["HDMI-A-1", "eDP-1"]), Decision { layout: Layout::Tv, tv_connected: true });
         assert_eq!(d(&["HDMI-A-1"]), Decision { layout: Layout::Tv, tv_connected: true });
-        assert_eq!(d(&["eDP-1"]), Decision { layout: Layout::Dual, tv_connected: false });
-        assert_eq!(d(&[]), Decision { layout: Layout::Dual, tv_connected: false });
+        assert_eq!(d(&["eDP-1"]), Decision { layout: Layout::Tv, tv_connected: false });
+        assert_eq!(d(&[]), Decision { layout: Layout::Tv, tv_connected: false });
     }
 
     #[test]
     fn fallback_treats_other_external_output_as_tv() {
         let d = |o| decide(LayoutSetting::Auto, &s(o), "HDMI-A-1", "eDP-1");
-        assert_eq!(d(&["DP-2", "eDP-1"]), Decision { layout: Layout::Dual, tv_connected: true });
+        assert_eq!(d(&["DP-2", "eDP-1"]), Decision { layout: Layout::Tv, tv_connected: true });
         assert_eq!(d(&["DP-2"]), Decision { layout: Layout::Tv, tv_connected: true });
         // Another internal panel name shouldn't be mistaken for a TV.
-        assert_eq!(d(&["eDP-2"]), Decision { layout: Layout::Dual, tv_connected: false });
+        assert_eq!(d(&["eDP-2"]), Decision { layout: Layout::Tv, tv_connected: false });
     }
 
     #[test]
     fn forced_settings_override_outputs() {
-        assert_eq!(
-            decide(LayoutSetting::Dual, &s(&["HDMI-A-1"]), "HDMI-A-1", "eDP-1"),
-            Decision { layout: Layout::Dual, tv_connected: true }
-        );
         assert_eq!(
             decide(LayoutSetting::Tv, &s(&["eDP-1"]), "HDMI-A-1", "eDP-1"),
             Decision { layout: Layout::Tv, tv_connected: false }
@@ -290,15 +281,15 @@ mod tests {
             decide_layout(Some(&oled), &s(&["eDP-1", "HDMI-A-1"]), LayoutSetting::Auto, "HDMI-A-1", "eDP-1", "eDP-1"),
             Decision { layout: Layout::Deck, tv_connected: true }
         );
-        // Valve + only 1 output -> falls back to Dual/Tv
+        // Valve + only 1 output -> falls back to TV only
         assert_eq!(
             decide_layout(Some(&valve), &s(&["eDP-1"]), LayoutSetting::Auto, "HDMI-A-1", "eDP-1", "eDP-1"),
-            Decision { layout: Layout::Dual, tv_connected: false }
+            Decision { layout: Layout::Tv, tv_connected: false }
         );
-        // Non-Valve + 2 outputs -> Dual
+        // Non-Valve + 2 outputs -> TV only (two screens is switched off)
         assert_eq!(
             decide_layout(Some(&laptop), &s(&["eDP-1", "DP-1"]), LayoutSetting::Auto, "HDMI-A-1", "eDP-1", "eDP-1"),
-            Decision { layout: Layout::Dual, tv_connected: true }
+            Decision { layout: Layout::Tv, tv_connected: true }
         );
         // Forced Deck regardless of DMI/outputs
         assert_eq!(
@@ -314,5 +305,18 @@ mod tests {
             resolve_deck_content_output(&s(&["eDP-1", "DP-1", "HDMI-A-1"]), "eDP-1", "HDMI-A-1"),
             Some("HDMI-A-1")
         );
+    }
+
+    #[test]
+    fn old_dual_setting_loads_as_tv_only() {
+        assert_eq!(LayoutSetting::parse("dual"), Some(LayoutSetting::Tv));
+        assert_eq!(Layout::parse("dual"), Some(Layout::Tv));
+        #[derive(Deserialize)]
+        struct D {
+            layout: LayoutSetting,
+        }
+        let d: D = toml::from_str("layout = \"dual\"").unwrap();
+        assert_eq!(d.layout, LayoutSetting::Tv);
+        assert_eq!(LayoutSetting::Tv.as_str(), "tv");
     }
 }

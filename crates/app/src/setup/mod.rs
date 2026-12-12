@@ -387,7 +387,7 @@ fn rows(laptop: &LaptopWindow, r: &Run) -> Vec<Vec<String>> {
     };
     let mut rows = match page {
         StepId::Screens => {
-            let mut v = vec![s(&["layout:auto", "layout:tv", "layout:dual"])];
+            let mut v = vec![s(&["layout:auto", "layout:tv"])];
             let outs: Vec<String> = fr.get_outputs().iter().map(|o| format!("out:{o}")).collect();
             if outs.len() > 1 {
                 v.push(outs);
@@ -838,7 +838,6 @@ fn activate(laptop: &LaptopWindow, id: &str) {
 fn layout_text(setting: &str) -> &'static str {
     match setting {
         "tv" => "TV only",
-        "dual" => "Computer + TV",
         _ => "Automatic",
     }
 }
