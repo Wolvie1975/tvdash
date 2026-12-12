@@ -4291,8 +4291,8 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             return true;
         }
         if tv.get_hud_open() {
-            // Tile 10 (Ticker) is there only while the ticker covers this video.
-            let last = if ticker.get_available() { 10 } else { 9 };
+            // Tiles 8 (Ticker) and 9 (Style) are there only while the ticker covers this video.
+            let last = if ticker.get_available() { 9 } else { 7 };
             let cur = tv.get_focused_tile().clamp(0, last);
             match decode_dir(text) {
                 Some(Dir::Left) => {
@@ -4308,27 +4308,31 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             if is_ok(text) {
                 let dash = laptop.global::<Dash>();
                 match cur {
-                    0 => dash.invoke_transport("back".into()),
-                    1 => dash.invoke_transport("play-pause".into()),
-                    2 => dash.invoke_transport("forward".into()),
-                    3 => {
+                    0 => dash.invoke_transport("play-pause".into()),
+                    1 => {
                         dash.invoke_transport("stop".into());
                         tv.set_hud_open(false);
                         tv.set_video_full(false);
                     }
-                    4 => minimize_to_home(laptop),
-                    5 => dash.invoke_transport("sub".into()),
-                    6 => dash.invoke_transport("audio".into()),
-                    7 => laptop.global::<SleepState>().invoke_open_picker(),
-                    8 => dash.invoke_transport("next-ep".into()),
-                    9 => dash.invoke_transport("restart".into()),
-                    10 => ticker.invoke_toggle(),
+                    2 => minimize_to_home(laptop),
+                    3 => dash.invoke_transport("sub".into()),
+                    4 => dash.invoke_transport("audio".into()),
+                    5 => laptop.global::<SleepState>().invoke_open_picker(),
+                    6 => dash.invoke_transport("next-ep".into()),
+                    7 => dash.invoke_transport("restart".into()),
+                    8 => ticker.invoke_toggle(),
+                    9 => ticker.invoke_toggle_style(),
                     _ => {}
                 }
                 return true;
             }
+        } else if let Some(dir @ (Dir::Left | Dir::Right)) = decode_dir(text) {
+            // The HUD has no -10s / +30s tiles: with it closed, ← and → jump instead.
+            let dash = laptop.global::<Dash>();
+            dash.invoke_transport(if dir == Dir::Left { "back" } else { "forward" }.into());
+            return true;
         } else if is_ok(text) {
-            tv.set_focused_tile(1);
+            tv.set_focused_tile(0);
             tv.set_hud_open(true);
             tv.invoke_overlay();
             return true;
@@ -4578,15 +4582,39 @@ mod tests {
         activate_tile(&l, 0);
         assert_eq!(tv.get_settings_tab(), "display");
 
-        // Full-screen video HUD: OK opens HUD (emits Overlay), Right -> +30s, OK dispatches Seek(30)
+        // Full-screen video: with the HUD closed, ← / → jump -10 s / +30 s.
         tv.set_video_on(true);
         tv.set_video_full(true);
+        assert!(key(&l, &SharedString::from(Key::LeftArrow)));
+        assert!(key(&l, &SharedString::from(Key::RightArrow)));
+        assert!(!tv.get_hud_open());
+        // OK opens the HUD on Play/Pause (emits Overlay); Right -> Stop, Left -> back to Play/Pause,
+        // and the row stops at From start (7) while the ticker isn't covering the video.
         assert!(key(&l, "\n"));
         assert!(tv.get_hud_open());
+        assert_eq!(tv.get_focused_tile(), 0);
         assert!(key(&l, &SharedString::from(Key::RightArrow)));
+        assert_eq!(tv.get_focused_tile(), 1);
+        assert!(key(&l, &SharedString::from(Key::LeftArrow)));
+        assert_eq!(tv.get_focused_tile(), 0);
+        for _ in 0..12 {
+            key(&l, &SharedString::from(Key::RightArrow));
+        }
+        assert_eq!(tv.get_focused_tile(), 7);
         assert!(key(&l, "\n"));
         let cmds: Vec<Command> = std::iter::from_fn(|| rx.recv_timeout(Duration::from_millis(150)).ok()).collect();
-        assert!(cmds.iter().any(|c| matches!(c, Command::Overlay)), "expected Overlay in {cmds:?}");
+        assert!(cmds.iter().any(|c| matches!(c, Command::Seek(-10))), "expected Seek(-10) in {cmds:?}");
         assert!(cmds.iter().any(|c| matches!(c, Command::Seek(30))), "expected Seek(30) in {cmds:?}");
+        assert!(cmds.iter().any(|c| matches!(c, Command::Overlay)), "expected Overlay in {cmds:?}");
+        assert!(cmds.iter().any(|c| matches!(c, Command::SeekTo(0))), "expected SeekTo(0) in {cmds:?}");
+        // With the ticker over the video, the row reaches Style (9), and OK there flips the style.
+        l.global::<crate::TickerState>().set_available(true);
+        for _ in 0..4 {
+            key(&l, &SharedString::from(Key::RightArrow));
+        }
+        assert_eq!(tv.get_focused_tile(), 9);
+        assert!(key(&l, "\n"));
+        let cmds: Vec<Command> = std::iter::from_fn(|| rx.recv_timeout(Duration::from_millis(150)).ok()).collect();
+        assert!(cmds.iter().any(|c| matches!(c, Command::TickerFlipStyle)), "expected TickerFlipStyle in {cmds:?}");
     }
 }

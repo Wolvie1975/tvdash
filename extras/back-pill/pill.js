@@ -12,11 +12,14 @@
     </style>
     <button aria-label="Back to tvdash">← Back to tvdash <kbd>F12</kbd></button>
     <button class="sw-btn" aria-label="Quick switch" hidden>Switch <kbd>F9</kbd></button>
-    <button class="tk-btn" aria-label="Ticker" hidden><span class="tk-l">Ticker on</span> <kbd>F8</kbd></button>`;
+    <button class="tk-btn" aria-label="Ticker" hidden><span class="tk-l">Ticker on</span> <kbd>F8</kbd></button>
+    <button class="st-btn" aria-label="Ticker style" hidden><svg viewBox="0 0 24 24" width="28" height="28" fill="none"
+      stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d=""/></svg><span class="st-l">Float</span></button>`;
   document.documentElement.appendChild(host);
   const btn = root.querySelector('button');
   const swBtn = root.querySelector('.sw-btn');
   const tkBtn = root.querySelector('.tk-btn');
+  const stBtn = root.querySelector('.st-btn');
   let t;
   // The pill is showing (mouse moved): the site's own controls are too, so the ticker steps aside
   // until 3 s after the pill hides.
@@ -24,7 +27,7 @@
   const show = () => {
     btn.style.opacity = '1';
     btn.style.pointerEvents = 'auto';
-    for (const b of [swBtn, tkBtn]) {
+    for (const b of [swBtn, tkBtn, stBtn]) {
       if (!b.hidden) {
         b.style.opacity = '1';
         b.style.pointerEvents = 'auto';
@@ -32,7 +35,7 @@
     }
     clearTimeout(t);
     t = setTimeout(() => {
-      for (const b of [btn, swBtn, tkBtn]) {
+      for (const b of [btn, swBtn, tkBtn, stBtn]) {
         b.style.opacity = '0';
         b.style.pointerEvents = 'none';
       }
@@ -457,6 +460,9 @@
     button.tk-btn { right: 640px; }
     button.tk-btn[hidden] { display: none; }
     button.tk-btn.off { color: #A3ABB6; }
+    button.st-btn { padding: 0 24px 0 18px; gap: 12px; }
+    button.st-btn[hidden] { display: none; }
+    button.st-btn.off { color: #A3ABB6; }
     .tk[hidden] { display: none; }
     .tk { position: fixed; left: 64px; right: 64px; bottom: 12px; height: 68px; z-index: 2147483646; box-sizing: border-box;
       display: flex; align-items: center; gap: 20px; padding: 0 10px; border-radius: 34px; overflow: hidden;
@@ -643,20 +649,31 @@
     tk.classList.toggle('paused', blocked);
   };
 
+  // Same icons as the HUD's Style tile (icons.slint ticker-float / ticker-strip).
+  const ST_ICON = {
+    float: 'M4 4h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M7.5 14.5h9',
+    strip: 'M4 3h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M3 19.5h18',
+  };
+
   const tkDrawButton = () => {
     const st = tkState;
-    tkBtn.hidden = !st?.available;
+    tkBtn.hidden = stBtn.hidden = !st?.available;
     if (tkBtn.hidden) return;
     tkBtn.style.right = swBtn.hidden ? '420px' : '640px';
     tkBtn.querySelector('.tk-l').textContent = st.hidden ? 'Ticker off' : 'Ticker on';
     tkBtn.classList.toggle('off', !!st.hidden);
     tkBtn.querySelector('kbd').textContent = st.key || 'F8';
-    if (btn.style.opacity !== '0') {
-      tkBtn.style.opacity = '1';
-      tkBtn.style.pointerEvents = 'auto';
-    } else {
-      tkBtn.style.opacity = '0';
-      tkBtn.style.pointerEvents = 'none';
+    // Style: left of the Ticker button. Strip on a site whose player won't shrink says so.
+    const strip = st.style === 'strip';
+    const notHere = strip && (st.strip_ok === false || stripGaveUp);
+    stBtn.querySelector('path').setAttribute('d', strip ? ST_ICON.strip : ST_ICON.float);
+    stBtn.querySelector('.st-l').textContent = strip ? (notHere ? 'Strip · not here' : 'Strip') : 'Float';
+    stBtn.classList.toggle('off', !!st.hidden || notHere);
+    stBtn.style.right = `${parseInt(tkBtn.style.right, 10) + tkBtn.offsetWidth + 16}px`;
+    for (const b of [tkBtn, stBtn]) {
+      const on = btn.style.opacity !== '0';
+      b.style.opacity = on ? '1' : '0';
+      b.style.pointerEvents = on ? 'auto' : 'none';
     }
   };
 
@@ -704,6 +721,13 @@
     setTimeout(pollTicker, 400);
   };
   tkBtn.addEventListener('click', toggleTicker);
+
+  // Flip Float ↔ Strip (saved by tvdash); redraw at once, then take tvdash's answer.
+  stBtn.addEventListener('click', () => {
+    chrome.runtime.sendMessage({ t: 'ticker', action: 'style' });
+    if (tkState) tkApply({ ...tkState, style: tkState.style === 'strip' ? 'float' : 'strip' });
+    setTimeout(pollTicker, 400);
+  });
 
   window.addEventListener('keydown', (e) => {
     if (!tkState?.available || e.key !== (tkState.key || 'F8')) return;

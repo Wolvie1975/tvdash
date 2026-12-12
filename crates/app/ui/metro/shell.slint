@@ -164,7 +164,7 @@ export component MetroShell inherits Rectangle {
         TouchArea {
             clicked => {
                 TvUi.hud-open = !TvUi.hud-open;
-                if TvUi.hud-open { TvUi.focused-tile = 1; }
+                if TvUi.hud-open { TvUi.focused-tile = 0; }
                 TvUi.overlay();
             }
         }
