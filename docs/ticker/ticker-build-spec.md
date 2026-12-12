@@ -512,6 +512,7 @@ SELECT League, Status, StatusText, Period, DisplayClock FROM dbo.SportsScoreboar
 
 | Date | Change |
 |---|---|
+| 2026-12-12 | **Ticker v2** (v1.16.0): Strip style, style button, Settings › Ticker as its own section with a live preview. See `docs/ticker/ticker-v2-build-spec.md` |
 | 2026-12-09 d | **Playback performance** (§7.3): transform-only animation in Brave, Slint crawl capped at 30 fps, dropped-frame and CPU measurements (on vs off) required in the PR, ≤ 0.1 % extra drops to pass |
 | 2026-12-09 c | Jason picked **Settings concept 3, Source bubbles** (§0, §6 rewritten) and confirmed **floating bar D**. Concept pictures (`.png`) added to `concepts/` |
 | 2026-12-09 b | **Central Time everywhere** (§0, §4.0): clock, ages, windows and dates in CT; the database's UTC values are converted on read |
