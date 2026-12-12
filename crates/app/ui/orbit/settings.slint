@@ -36,7 +36,8 @@ export component OrbitSettings inherits Rectangle {
             { id: "display", icon: "tv", name: "Display" },
             { id: "accounts", icon: "user", name: "Accounts" },
             { id: "sites", icon: "grid", name: "Sites" },
-            { id: "sports", icon: "target", name: "Sports & ticker" },
+            { id: "sports", icon: "target", name: "Sports" },
+            { id: "ticker", icon: "ticker", name: "Ticker" },
             { id: "server", icon: "server", name: "Server" },
             { id: "diagnostics", icon: "gear", name: "Diagnostics" },
             { id: "changelog", icon: "sparkle", name: "What's new" },
@@ -559,11 +560,29 @@ export component OrbitSettings inherits Rectangle {
             }
         }
 
-        // Title at y 0, the pane at y 72 (tv_nav: Orbit origin 560, 252).
+        // Title at y 0, the row at y 72 (tv_nav: Orbit origin 560, 252; tile settings-first).
         if TvUi.settings-tab == "sports": Rectangle {
             width: parent.width;
+            height: 72px * TvUi.u + 74px * TvUi.u;
+            Text { x: 0; y: 0; text: "Sports"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            OrbitRow {
+                x: 0;
+                y: 72px * TvUi.u;
+                width: parent.width;
+                row-height: 74px * TvUi.u;
+                focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first;
+                activated => { TvUi.tile-activated(TvUi.settings-first); }
+                hovered => { TvUi.tile-hovered(TvUi.settings-first); }
+                Text { x: 28px * TvUi.u; text: "Show Sports tab"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                OrbitToggle { x: parent.width - self.width - 20px * TvUi.u; y: 12px * TvUi.u; checked: SportsSettings.tab-visible; toggled => { TvUi.tile-activated(TvUi.settings-first); } }
+            }
+        }
+
+        // Title at y 0, the pane at y 72 (tv_nav: Orbit origin 560, 252).
+        if TvUi.settings-tab == "ticker": Rectangle {
+            width: parent.width;
             height: 72px * TvUi.u + pane.height;
-            Text { x: 0; y: 0; text: "Sports & ticker"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
+            Text { x: 0; y: 0; text: "Ticker"; font-family: OrbitTheme.font; font-size: 44px * TvUi.u; font-weight: 700; color: OrbitTheme.text; }
             pane := TickerSettingsPane {
                 x: 0;
                 y: 72px * TvUi.u;

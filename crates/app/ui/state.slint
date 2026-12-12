@@ -958,6 +958,9 @@ export global TvUi {
     in-out property <int> active-tab: 0; // 0 Home, 1 Apps, 2 Library, 3 Collections, 4 Sports, 5 Settings
     in-out property <bool> bar-focused: false;
     in-out property <int> focused-tile: 1;
+    // Settings: tiles 0..settings-first are the section list; each section's own controls start
+    // here. Same value as tv_nav::SETTINGS_FIRST (a test checks).
+    out property <int> settings-first: 8;
     in-out property <length> cw-scroll: 0px;
     in-out property <length> lib-scroll: 0px;
     in-out property <length> show-scroll: 0px;
@@ -1585,6 +1588,13 @@ export global TickerSettings {
     in property <string> skip: "Nothing";
     in property <string> age: "Last 6 hours";
     in property <string> speed: "Normal";
+    // STYLE capsule: "Float" | "Strip".
+    in property <string> style: "Float";
+    // Live preview: the loop the bar would show with these settings, its speed (px/s at 1080p)
+    // and style.
+    in property <[TickerItemUi]> preview-items;
+    in property <float> preview-speed: 120;
+    in property <bool> strip: false;
     // SKIP IN picker (mounted in laptop.slint).
     in property <bool> skip-open: false;
     in property <[TickerSkipUi]> skip-sites;
@@ -1599,4 +1609,5 @@ export global TickerSettings {
     callback toggle-skip(string);
     callback cycle-age();
     callback cycle-speed();
+    callback toggle-style();
 }

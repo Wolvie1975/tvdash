@@ -1,5 +1,6 @@
 //! Ticker feed → `TickerState` (the bar over Plex video), plus its Central Time clock; and
-//! Settings › Sports & ticker (`TickerSettings`): its bubbles, panel, capsules and SKIP IN picker.
+//! Settings › Ticker (`TickerSettings`): its bubbles, panel, capsules, live preview and SKIP IN
+//! picker.
 
 use std::cell::RefCell;
 use std::time::Duration;
@@ -23,6 +24,8 @@ thread_local! {
     static PREVIEW: RefCell<TickerPreview> = RefCell::new(TickerPreview::default());
     /// The items last given to `TickerState`, to redo them as team logos arrive.
     static ITEMS: RefCell<Vec<TickerItem>> = const { RefCell::new(Vec::new()) };
+    /// The loop last given to Settings' live preview (`None`: not given yet).
+    static PREVIEW_LOOP: RefCell<Option<Vec<TickerItem>>> = const { RefCell::new(None) };
 }
 
 /// Central Time without AM/PM, e.g. "9:14".
@@ -71,12 +74,23 @@ fn set_items(l: &LaptopWindow, s: &super::UiState, items: Vec<TickerItem>) {
 /// A sports logo arrived (already in `s.sports_logos`): redo the items if one of them uses it. The
 /// bar shows it from its next loop.
 pub fn logo_arrived(l: &LaptopWindow, s: &super::UiState, url: &str) {
-    let items = ITEMS.with_borrow(|v| {
-        v.iter().any(|i| i.teams.iter().any(|t| t.logo_url.as_deref() == Some(url))).then(|| v.clone())
-    });
+    let uses = |v: &[TickerItem]| v.iter().any(|i| i.teams.iter().any(|t| t.logo_url.as_deref() == Some(url)));
+    let items = ITEMS.with_borrow(|v| uses(v).then(|| v.clone()));
     if let Some(items) = items {
         set_items(l, s, items);
     }
+    let preview = PREVIEW_LOOP.with_borrow(|v| v.as_deref().is_some_and(uses).then(|| v.clone().unwrap_or_default()));
+    if let Some(items) = preview {
+        set_preview_items(l, Some(s), &items);
+    }
+}
+
+/// Give Settings' live preview this loop, with whatever team logos are cached (none when `s` is
+/// busy elsewhere). A new model restarts the preview's crawl.
+fn set_preview_items(l: &LaptopWindow, s: Option<&super::UiState>, items: &[TickerItem]) {
+    let logo = |url: &str| s.and_then(|s| s.sports_logos.peek(&url.to_string()).cloned());
+    let rows: Vec<TickerItemUi> = items.iter().map(|i| item_ui(i, &logo)).collect();
+    l.global::<TickerSettings>().set_preview_items(ModelRc::new(VecModel::from(rows)));
 }
 
 /// Copy each new feed into `TickerState`, and keep the clock current; render each new Settings
@@ -223,7 +237,7 @@ fn skip_sites(laptop: &LaptopWindow, cfg: &TickerConfig) -> Vec<TickerSkipUi> {
         .collect()
 }
 
-/// Draw Settings › Sports & ticker from `CFG` and `PREVIEW`.
+/// Draw Settings › Ticker from `CFG` and `PREVIEW`.
 fn render_settings(laptop: &LaptopWindow) {
     let ts = laptop.global::<TickerSettings>();
     CFG.with_borrow(|cfg| {
@@ -236,13 +250,31 @@ fn render_settings(laptop: &LaptopWindow) {
         ts.set_skip(tk::skip_label(cfg).into());
         ts.set_age(format!("Last {} hours", cfg.max_age()).into());
         ts.set_speed(tk::speed_label(cfg).into());
+        ts.set_style(if cfg.is_strip() { "Strip" } else { "Float" }.into());
+        ts.set_strip(cfg.is_strip());
+        ts.set_preview_speed(cfg.speed_px());
+        // The preview's loop: only a changed loop restarts its crawl.
+        let lp = PREVIEW.with_borrow(|pv| pv.loop_for(cfg));
+        let changed = PREVIEW_LOOP.with_borrow_mut(|last| {
+            let changed = last.as_ref() != Some(&lp);
+            if changed {
+                *last = Some(lp.clone());
+            }
+            changed
+        });
+        if changed {
+            super::STATE.with(|st| match st.try_borrow() {
+                Ok(s) => set_preview_items(laptop, Some(&s), &lp),
+                Err(_) => set_preview_items(laptop, None, &lp),
+            });
+        }
         if ts.get_skip_open() {
             ts.set_skip_sites(ModelRc::new(VecModel::from(skip_sites(laptop, cfg))));
         }
     });
 }
 
-/// Hook up Settings › Sports & ticker. `cfg` is `[ticker]` from config.toml.
+/// Hook up Settings › Ticker. `cfg` is `[ticker]` from config.toml.
 pub fn init_settings(laptop: &LaptopWindow, cfg: TickerConfig, send: impl Fn(Command) + Clone + 'static) {
     CFG.with_borrow_mut(|c| *c = cfg);
     render_settings(laptop);
@@ -290,6 +322,11 @@ pub fn init_settings(laptop: &LaptopWindow, cfg: TickerConfig, send: impl Fn(Com
     let (w, s) = (laptop.as_weak(), send.clone());
     ts.on_cycle_speed(move || edit(&w, &s, |c| {
         tk::cycle_speed(c);
+        true
+    }));
+    let (w, s) = (laptop.as_weak(), send.clone());
+    ts.on_toggle_style(move || edit(&w, &s, |c| {
+        c.flip_style();
         true
     }));
     let (w, s) = (laptop.as_weak(), send);

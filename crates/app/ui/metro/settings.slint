@@ -1,12 +1,12 @@
-import { Accounts, ClockFace, Dash, Diagnostics, Display, FirstRun, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
+import { Accounts, ClockFace, Dash, Diagnostics, Display, FirstRun, Server, SiteEditor, SleepState, SportsSettings, TickerSettings, TvUi } from "../state.slint";
 import { TickerSettingsPane } from "../shared/ticker_settings.slint";
 import { Intro } from "../shared/intro.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSectionLabel, MetroTextBox, MetroToggle } from "components.slint";
 
 // Metro Settings (board MetroSettings, §9):
-// Left: 7 sections + quit tvdash at the bottom.
-// Right: active section's content (Display's 7 rows, Accounts, Sites, Sports & Ticker, Server, Diagnostics, What's new).
+// Left: 8 sections + quit tvdash at the bottom.
+// Right: active section's content (Display's 7 rows, Accounts, Sites, Sports, Ticker, Server, Diagnostics, What's new).
 export component MetroSettings inherits Rectangle {
     width: 100%;
     height: 100%;
@@ -24,7 +24,8 @@ export component MetroSettings inherits Rectangle {
         { id: "display", name: "display", sub: "7 options" },
         { id: "accounts", name: "accounts", sub: "Plex · Leaf · Weather · MyNewsFeed" },
         { id: "sites", name: "streaming sites", sub: Accounts.sites.length + " apps" },
-        { id: "sports", name: "sports & ticker", sub: SportsSettings.tab-visible ? "Sports tab on" : "Sports tab off" },
+        { id: "sports", name: "sports", sub: SportsSettings.tab-visible ? "Sports tab on" : "Sports tab off" },
+        { id: "ticker", name: "ticker", sub: TickerSettings.style + " · " + TickerSettings.show-over },
         { id: "server", name: "server", sub: Server.libraries.length + " libraries" },
         { id: "diagnostics", name: "diagnostics", sub: "Logs · run setup again" },
         { id: "changelog", name: "what's new", sub: "release notes" },
@@ -143,7 +144,7 @@ export component MetroSettings inherits Rectangle {
             text: "display";
         }
 
-        // 7: Dashboard UI
+        // first: Dashboard UI
         MetroRow {
             ring-pad-x: 16px * TvUi.u;
             x: 0;
@@ -153,9 +154,9 @@ export component MetroSettings inherits Rectangle {
             title: "dashboard ui";
             meta: "Opens \"Choose a dashboard\"";
             title-size: 32px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
-            activated => { TvUi.tile-activated(7); }
-            hovered => { TvUi.tile-hovered(7); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first;
+            activated => { TvUi.tile-activated(TvUi.settings-first); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first); }
 
             Text {
                 x: 0;
@@ -169,7 +170,7 @@ export component MetroSettings inherits Rectangle {
             }
         }
 
-        // 8: Accent (Metro is dark-only; 4 accent squares inside)
+        // first+1: Accent (Metro is dark-only; 4 accent squares inside)
         MetroRow {
             ring-pad-x: 16px * TvUi.u;
             x: 0;
@@ -179,9 +180,9 @@ export component MetroSettings inherits Rectangle {
             title: "accent";
             meta: "Blue · Lime · Orange · Pink";
             title-size: 32px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 8;
-            activated => { TvUi.tile-activated(8); }
-            hovered => { TvUi.tile-hovered(8); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 1;
+            activated => { TvUi.tile-activated(TvUi.settings-first + 1); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + 1); }
 
             // Same line as the other rows' values (y 24, 24 px text, right edge), with the
             // accent squares centred on that line.
@@ -227,7 +228,7 @@ export component MetroSettings inherits Rectangle {
             }
         }
 
-        // 9: Time format
+        // first+2: Time format
         MetroRow {
             ring-pad-x: 16px * TvUi.u;
             x: 0;
@@ -237,9 +238,9 @@ export component MetroSettings inherits Rectangle {
             title: "time format";
             meta: "12-hour · 24-hour";
             title-size: 32px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 9;
-            activated => { TvUi.tile-activated(9); }
-            hovered => { TvUi.tile-hovered(9); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 2;
+            activated => { TvUi.tile-activated(TvUi.settings-first + 2); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + 2); }
 
             Text {
                 x: 0;
@@ -253,7 +254,7 @@ export component MetroSettings inherits Rectangle {
             }
         }
 
-        // 10: Screensaver clock face
+        // first+3: Screensaver clock face
         MetroRow {
             ring-pad-x: 16px * TvUi.u;
             x: 0;
@@ -263,9 +264,9 @@ export component MetroSettings inherits Rectangle {
             title: "screensaver clock face";
             meta: "Instrument · Car dash · …";
             title-size: 32px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 10;
-            activated => { TvUi.tile-activated(10); }
-            hovered => { TvUi.tile-hovered(10); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 3;
+            activated => { TvUi.tile-activated(TvUi.settings-first + 3); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + 3); }
 
             Text {
                 x: 0;
@@ -279,7 +280,7 @@ export component MetroSettings inherits Rectangle {
             }
         }
 
-        // 11: Sleep warning
+        // first+4: Sleep warning
         MetroRow {
             ring-pad-x: 16px * TvUi.u;
             x: 0;
@@ -289,9 +290,9 @@ export component MetroSettings inherits Rectangle {
             title: "sleep warning";
             meta: "Warns before the sleep timer ends (" + SleepState.warn-before + ")";
             title-size: 32px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 11;
-            activated => { TvUi.tile-activated(11); }
-            hovered => { TvUi.tile-hovered(11); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 4;
+            activated => { TvUi.tile-activated(TvUi.settings-first + 4); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + 4); }
 
             MetroToggle {
                 x: parent.width - self.width;
@@ -300,7 +301,7 @@ export component MetroSettings inherits Rectangle {
             }
         }
 
-        // 12: Startup animation
+        // first+5: Startup animation
         MetroRow {
             ring-pad-x: 16px * TvUi.u;
             x: 0;
@@ -310,9 +311,9 @@ export component MetroSettings inherits Rectangle {
             title: "startup animation";
             meta: "Plays when tvdash opens";
             title-size: 32px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 12;
-            activated => { TvUi.tile-activated(12); }
-            hovered => { TvUi.tile-hovered(12); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 5;
+            activated => { TvUi.tile-activated(TvUi.settings-first + 5); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + 5); }
 
             MetroLink {
                 // 24 px left of the 84 px toggle, centred on the value line (y 24 + 17).
@@ -332,7 +333,7 @@ export component MetroSettings inherits Rectangle {
             }
         }
 
-        // 13: Display layout
+        // first+6: Display layout
         MetroRow {
             ring-pad-x: 16px * TvUi.u;
             x: 0;
@@ -342,9 +343,9 @@ export component MetroSettings inherits Rectangle {
             title: "display layout";
             meta: "Auto · TV only";
             title-size: 32px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 13;
-            activated => { TvUi.tile-activated(13); }
-            hovered => { TvUi.tile-hovered(13); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 6;
+            activated => { TvUi.tile-activated(TvUi.settings-first + 6); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + 6); }
 
             Text {
                 x: 0;
@@ -372,13 +373,13 @@ export component MetroSettings inherits Rectangle {
 
         // Content scrolls by TvUi.lib-scroll (remote focus / wheel). Layout, in content px
         // (keep in step with tv_nav.rs metro_tile_rects "accounts"):
-        //   account rows 64 + i·88 (h 78)              tiles 7 .. 7+n-1
+        //   account rows 64 + i·88 (h 78)              tiles F .. F+n-1 (F = TvUi.settings-first)
         //   key editor   64 + n·88 (h 130, while Accounts.editing != "")
         //   "weather"    w0 + 16, w0 = 64 + n·88 + editor
-        //   units        w0 + 80  (h 78)               tile 7+n
-        //   location     w0 + 168 (h 78)               tile 8+n
+        //   units        w0 + 80  (h 78)               tile F+n
+        //   location     w0 + 168 (h 78)               tile F+n+1
         //   status line  w0 + 256 (h 44, while searching / a message)
-        //   matches      w0 + 256 + msg + i·64 (h 56)  tiles 9+n+i
+        //   matches      w0 + 256 + msg + i·64 (h 56)  tiles F+n+2+i
         content := Rectangle {
         property <int> n: Accounts.accounts.length;
         property <int> edit-h: Accounts.editing != "" ? 140 : 0;
@@ -405,9 +406,9 @@ export component MetroSettings inherits Rectangle {
             title: acc.name.to-lowercase();
             meta: acc.status;
             title-size: 30px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == (7 + idx);
-            activated => { TvUi.tile-activated(7 + idx); }
-            hovered => { TvUi.tile-hovered(7 + idx); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == (TvUi.settings-first + idx);
+            activated => { TvUi.tile-activated(TvUi.settings-first + idx); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + idx); }
         }
 
         // Key / password editor for the account being edited (OK on a row that needs one).
@@ -478,9 +479,9 @@ export component MetroSettings inherits Rectangle {
             title: "units";
             meta: "Fahrenheit · Celsius";
             title-size: 30px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 7 + content.n;
-            activated => { TvUi.tile-activated(7 + content.n); }
-            hovered => { TvUi.tile-hovered(7 + content.n); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + content.n;
+            activated => { TvUi.tile-activated(TvUi.settings-first + content.n); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + content.n); }
 
             Text {
                 x: 0;
@@ -503,9 +504,9 @@ export component MetroSettings inherits Rectangle {
             title: "location";
             meta: Display.location-name != "" ? Display.location-name : "Not set · OK, then type a city and press Enter";
             title-size: 30px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 8 + content.n && !place-box.editing;
-            activated => { TvUi.tile-activated(8 + content.n); }
-            hovered => { TvUi.tile-hovered(8 + content.n); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 1 + content.n && !place-box.editing;
+            activated => { TvUi.tile-activated(TvUi.settings-first + 1 + content.n); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + 1 + content.n); }
 
             place-box := MetroTextBox {
                 x: parent.width - self.width;
@@ -516,7 +517,7 @@ export component MetroSettings inherits Rectangle {
                 focus-request: TvUi.text-focus-request;
                 accepted(v) => { Display.find-place(v); }
                 cancelled => { }
-                hovered => { TvUi.tile-hovered(8 + content.n); }
+                hovered => { TvUi.tile-hovered(TvUi.settings-first + 1 + content.n); }
             }
         }
 
@@ -539,9 +540,9 @@ export component MetroSettings inherits Rectangle {
             title: p;
             meta: "";
             title-size: 26px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 9 + content.n + i;
-            activated => { TvUi.tile-activated(9 + content.n + i); }
-            hovered => { TvUi.tile-hovered(9 + content.n + i); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first + 2 + content.n + i;
+            activated => { TvUi.tile-activated(TvUi.settings-first + 2 + content.n + i); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + 2 + content.n + i); }
         }
         }
     }
@@ -577,9 +578,9 @@ export component MetroSettings inherits Rectangle {
 
             MetroButton {
                 label: "add streaming site";
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
-                activated => { TvUi.tile-activated(7); }
-                hovered => { TvUi.tile-hovered(7); }
+                focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first;
+                activated => { TvUi.tile-activated(TvUi.settings-first); }
+                hovered => { TvUi.tile-hovered(TvUi.settings-first); }
             }
 
             MetroButton {
@@ -598,14 +599,14 @@ export component MetroSettings inherits Rectangle {
             title: s.name;
             meta: s.url;
             title-size: 28px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == (8 + idx);
-            activated => { TvUi.tile-activated(8 + idx); }
-            hovered => { TvUi.tile-hovered(8 + idx); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == (TvUi.settings-first + 1 + idx);
+            activated => { TvUi.tile-activated(TvUi.settings-first + 1 + idx); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first + 1 + idx); }
         }
         }
     }
 
-    // 4. Sports & Ticker
+    // 4. Sports: the one row (tile settings-first)
     if root.sec == "sports": Rectangle {
         x: 710px * TvUi.u;
         y: 224px * TvUi.u;
@@ -616,13 +617,50 @@ export component MetroSettings inherits Rectangle {
         MetroSectionLabel {
             x: 0;
             y: 0;
-            text: "sports & ticker";
+            text: "sports";
+        }
+
+        MetroRow {
+            ring-pad-x: 16px * TvUi.u;
+            x: 0;
+            y: 62px * TvUi.u;
+            width: parent.width;
+            height: 82px * TvUi.u;
+            title: "show sports tab";
+            meta: "The Sports page in the top bar";
+            title-size: 32px * TvUi.u;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first;
+            activated => { TvUi.tile-activated(TvUi.settings-first); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first); }
+
+            MetroToggle {
+                x: parent.width - self.width;
+                y: 24px * TvUi.u;
+                checked: SportsSettings.tab-visible;
+            }
+        }
+    }
+
+    // 5. Ticker: the pane and its live preview (compact panel, so the preview fits in 780)
+    if root.sec == "ticker": Rectangle {
+        x: 710px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1130px * TvUi.u;
+        height: 780px * TvUi.u;
+        background: transparent;
+
+        MetroSectionLabel {
+            x: 0;
+            y: 0;
+            text: "ticker";
         }
 
         TickerSettingsPane {
             x: 0;
             y: 62px * TvUi.u;
             width: parent.width;
+            height: parent.height - 62px * TvUi.u;
+            compact: true;
             font: MetroTheme.font;
             text: MetroTheme.text;
             muted: MetroTheme.muted;
@@ -635,7 +673,7 @@ export component MetroSettings inherits Rectangle {
         }
     }
 
-    // 5. Server
+    // 6. Server
     if root.sec == "server": Rectangle {
         // Clip box larger than the content (20 px sides, 8 px top/bottom) so focus outlines
         // (rows: 16 px sides, 6 px top/bottom) are not cut off; content stays at x 710, y 224.
@@ -663,9 +701,9 @@ export component MetroSettings inherits Rectangle {
             x: 0;
             y: 62px * TvUi.u;
             label: "scan all libraries";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
-            activated => { TvUi.tile-activated(7); }
-            hovered => { TvUi.tile-hovered(7); }
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first;
+            activated => { TvUi.tile-activated(TvUi.settings-first); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first); }
         }
 
         for lib[idx] in Server.libraries: MetroRow {
@@ -682,7 +720,7 @@ export component MetroSettings inherits Rectangle {
         }
     }
 
-    // 6. Diagnostics
+    // 7. Diagnostics
     if root.sec == "diagnostics": Rectangle {
         // Clip box larger than the content (20 px sides, 8 px top/bottom) so focus outlines
         // (rows: 16 px sides, 6 px top/bottom) are not cut off; content stays at x 710, y 224.
@@ -710,9 +748,9 @@ export component MetroSettings inherits Rectangle {
             x: 0;
             y: 62px * TvUi.u;
             label: "run setup again";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 7;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first;
             activated => { Accounts.run-setup(); }
-            hovered => { TvUi.tile-hovered(7); }
+            hovered => { TvUi.tile-hovered(TvUi.settings-first); }
         }
 
         // Under the button when it is shown, else straight under the heading (as What's new).
@@ -734,7 +772,7 @@ export component MetroSettings inherits Rectangle {
         }
     }
 
-    // 7. What's new
+    // 8. What's new
     if root.sec == "changelog": Rectangle {
         // Clip box larger than the content (20 px sides, 8 px top/bottom) so focus outlines
         // (rows: 16 px sides, 6 px top/bottom) are not cut off; content stays at x 710, y 224.

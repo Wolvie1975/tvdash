@@ -110,6 +110,13 @@ component TickerRow inherits HorizontalLayout {
 
 // Crawl: two copies of the row, scrolling right to left. Fills its parent; the parent clips.
 component TickerCrawl inherits Rectangle {
+    // The newest loop, and the speed in px/s at 1080p.
+    in property <[TickerItemUi]> latest: TickerState.items;
+    in property <float> speed: TickerState.speed;
+    // Settings' live preview: take each new loop at once, and don't report wraps to Rust.
+    in property <bool> preview: false;
+    // Shown while there's nothing to crawl.
+    in property <string> empty-text;
     clip: true;
 
     // The loop on screen; replaced at the wrap.
@@ -117,30 +124,50 @@ component TickerCrawl inherits Rectangle {
     property <duration> start;
     // In pixels: one row (at least the crawl's width) and how far the crawl has moved.
     property <float> row-px: max(row-a.preferred-width, self.width) / 1px;
-    property <float> travelled-px: (animation-tick() - self.start) / 1s * TickerState.speed * TvUi.u;
+    property <float> travelled-px: (animation-tick() - self.start) / 1s * root.speed * TvUi.u;
     property <int> lap: self.row-px > 0 ? floor(self.travelled-px / self.row-px) : 0;
     // Strip keeps its band up before the first loop arrives: take that loop as soon as it does.
-    property <int> latest-count: TickerState.items.length;
+    property <int> latest-count: self.latest.length;
 
     init => {
-        self.showing = TickerState.items;
+        self.showing = self.latest;
         self.start = animation-tick();
     }
 
     changed lap => {
         if self.lap > 0 {
             // The loop scrolled out: start the latest one at x = 0, where the old one ended.
-            self.showing = TickerState.items;
+            self.showing = self.latest;
             self.start = animation-tick();
-            TickerState.wrapped();
+            if !self.preview {
+                TickerState.wrapped();
+            }
         }
     }
 
     changed latest-count => {
         if self.showing.length == 0 && self.latest-count > 0 {
-            self.showing = TickerState.items;
+            self.showing = self.latest;
             self.start = animation-tick();
         }
+    }
+
+    // The preview follows Settings at once: a new loop restarts the crawl.
+    changed latest => {
+        if self.preview {
+            self.showing = self.latest;
+            self.start = animation-tick();
+        }
+    }
+
+    if root.showing.length == 0 && root.empty-text != "": Text {
+        x: 0;
+        height: parent.height;
+        text: root.empty-text;
+        font-size: 22px * TvUi.u;
+        font-weight: 600;
+        color: #A3ABB6;
+        vertical-alignment: center;
     }
 
     row-a := TickerRow {
@@ -166,13 +193,21 @@ export component TickerBar inherits Rectangle {
     height: 100%;
     background: transparent;
 
+    // Settings › Ticker's live preview: draw in this box whatever the player is doing, in the
+    // style, items and speed given here.
+    in property <bool> preview: false;
+    in property <bool> strip: TickerState.strip;
+    in property <[TickerItemUi]> items: TickerState.items;
+    in property <float> speed: TickerState.speed;
+    in property <string> empty-text;
+
     // Float: anything that covers the bottom of the picture hides the bar until it closes.
     property <bool> shown: TickerState.on && !TickerState.strip && !TvUi.hud-open && !Dash.next-ep-open
         && !(SleepState.phase == "warn" && !SleepState.held) && !WeatherAlertState.visible;
 
     // Strip: the band fills the 72 px the picture gave up (TickerState.reserve), so it stays up
     // under the HUD and the alerts, and with no items yet (badge and clock only).
-    if TickerState.reserve: Rectangle {
+    if root.preview ? root.strip : TickerState.reserve: Rectangle {
         x: 0;
         y: parent.height - self.height;
         width: parent.width;
@@ -196,6 +231,10 @@ export component TickerBar inherits Rectangle {
             x: 72px * TvUi.u + 20px * TvUi.u;
             width: strip-clock.x - self.x - 20px * TvUi.u;
             height: parent.height;
+            latest: root.items;
+            speed: root.speed;
+            preview: root.preview;
+            empty-text: root.empty-text;
         }
 
         // Badge: a square accent block
@@ -236,10 +275,10 @@ export component TickerBar inherits Rectangle {
         }
     }
 
-    if root.shown: Rectangle {
-        x: 64px * TvUi.u;
+    if root.preview ? !root.strip : root.shown: Rectangle {
+        x: (root.preview ? 24px : 64px) * TvUi.u;
         y: parent.height - self.height - 12px * TvUi.u;
-        width: parent.width - 128px * TvUi.u;
+        width: parent.width - 2 * self.x;
         height: 68px * TvUi.u;
         border-radius: 34px * TvUi.u;
         background: #0B0D10DB;
@@ -291,6 +330,10 @@ export component TickerBar inherits Rectangle {
             x: 78px * TvUi.u;
             width: clock.x - self.x - 20px * TvUi.u;
             height: parent.height;
+            latest: root.items;
+            speed: root.speed;
+            preview: root.preview;
+            empty-text: root.empty-text;
         }
     }
 }

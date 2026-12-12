@@ -77,7 +77,8 @@ export component PaperSettings inherits Rectangle {
                 { key: "display", label: "DISPLAY", sub: "7 OPTIONS" },
                 { key: "accounts", label: "ACCOUNTS", sub: "PLEX · LEAF · WEATHER · MYNEWSFEED" },
                 { key: "sites", label: "STREAMING SITES", sub: Accounts.sites.length + " APPS" },
-                { key: "sports", label: "SPORTS & TICKER", sub: (SportsSettings.tab-visible ? "SPORTS ON" : "SPORTS OFF") + " · " + TickerSettings.show-over.to-uppercase() },
+                { key: "sports", label: "SPORTS", sub: SportsSettings.tab-visible ? "SPORTS TAB ON" : "SPORTS TAB OFF" },
+                { key: "ticker", label: "TICKER", sub: TickerSettings.style.to-uppercase() + " · " + TickerSettings.show-over.to-uppercase() },
                 { key: "server", label: "SERVER", sub: Server.libraries.length + " LIBRARIES" },
                 { key: "diagnostics", label: "DIAGNOSTICS", sub: "LOGS · RUN SETUP AGAIN" },
                 { key: "changelog", label: "WHAT'S NEW", sub: Dash.changelog.length > 0 ? Dash.changelog[0].version.to-uppercase() : "RELEASE NOTES" },
@@ -103,7 +104,8 @@ export component PaperSettings inherits Rectangle {
             width: parent.width - 48px * TvUi.u;
             height: 82px * TvUi.u;
 
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 7;
+            // Tile settings-first: right after the section markers.
+            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first;
 
             Rectangle { x: 0; y: 0; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
 
@@ -116,7 +118,7 @@ export component PaperSettings inherits Rectangle {
                 font-size: 32px * TvUi.u;
                 checked: TvUi.confirm-quit;
                 focused: parent.is-foc;
-                hovered => { TvUi.tile-hovered(7); }
+                hovered => { TvUi.tile-hovered(TvUi.settings-first); }
                 activated => {
                     TvUi.confirm-quit = true;
                     TvUi.focused-tile = 0;
@@ -493,11 +495,11 @@ export component PaperSettings inherits Rectangle {
             }
         }
 
-        // ── Sports & Ticker ──────────────────────────────────────────────────
+        // ── Sports ───────────────────────────────────────────────────────────
         if !TvUi.confirm-quit && root.tab == "sports": Rectangle {
             width: parent.width;
             height: parent.height;
-            Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "SPORTS & TICKER"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
+            Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "SPORTS"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
 
             Rectangle {
                 x: 32px * TvUi.u;
@@ -513,11 +515,21 @@ export component PaperSettings inherits Rectangle {
                 }
                 Rectangle { x: 0; y: parent.height - 2px * TvUi.u; width: parent.width; height: 2px * TvUi.u; background: PaperTheme.ink; }
             }
+        }
+
+        // ── Ticker: the pane and its live preview (compact, ~134 px preview) ─
+        if !TvUi.confirm-quit && root.tab == "ticker": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Text { x: 32px * TvUi.u; y: 18px * TvUi.u; text: "TICKER"; font-family: PaperTheme.font; font-size: 54px * TvUi.u; font-weight: 700; color: PaperTheme.red; }
 
             TickerSettingsPane {
                 x: 32px * TvUi.u;
-                y: 182px * TvUi.u;
+                y: 88px * TvUi.u;
                 width: parent.width - 64px * TvUi.u;
+                height: parent.height - 92px * TvUi.u;
+                compact: true;
+                remote-focus: false;
                 font: PaperTheme.font;
                 text: PaperTheme.ink;
                 muted: PaperTheme.grey;

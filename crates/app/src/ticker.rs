@@ -315,10 +315,25 @@ pub struct TickerPreview {
     pub sections: Vec<(&'static str, usize, Vec<(String, String)>)>,
     /// Each topic's terms, e.g. "chiefs, mahomes". Empty: Your topics isn't set up.
     pub topics: Vec<String>,
+    /// For the live preview: the live-like games as items, sorted like the bar's.
+    pub scores: Vec<TickerItem>,
+    /// For the live preview: per section (Settings order), up to the bar's cap of items.
+    pub heads: Vec<(&'static str, Vec<TickerItem>)>,
 }
 
 impl TickerPreview {
-    pub fn from_fetch(p: tvdash_events::ticker::Preview, now_utc: NaiveDateTime) -> Self {
+    pub fn from_fetch(p: tvdash_events::ticker::Preview, now_utc: NaiveDateTime, lead: &[String]) -> Self {
+        let heads = p
+            .sections
+            .iter()
+            .map(|(name, rows)| {
+                let items =
+                    rows.iter().take(tvdash_events::ticker::PER_SECTION).map(|r| headline_item(r, name, now_utc)).collect();
+                (*name, items)
+            })
+            .collect();
+        let live: Vec<ScoreRow> = p.scores.iter().filter(|r| r.is_live_like()).cloned().collect();
+        let scores = sort_scores(live, lead).iter().map(score_item).collect();
         let sections = TickerConfig::SECTIONS
             .iter()
             .map(|&name| {
@@ -340,7 +355,22 @@ impl TickerPreview {
             live: p.scores.iter().filter(|r| r.is_live_like()).count(),
             sections,
             topics: p.topics.iter().map(|t| t.terms.join(", ")).collect(),
+            scores,
+            heads,
         }
+    }
+
+    /// The live preview's loop for these settings: the sources that are on, built the way the
+    /// bar builds its own.
+    pub fn loop_for(&self, cfg: &TickerConfig) -> Vec<TickerItem> {
+        let scores: &[TickerItem] = if cfg.scores { &self.scores } else { &[] };
+        let heads: Vec<Vec<TickerItem>> = self
+            .heads
+            .iter()
+            .filter(|(name, _)| cfg.sections.iter().any(|s| s == name))
+            .map(|(_, items)| items.clone())
+            .collect();
+        build_loop(scores, 0, &heads).0
     }
 
     /// Story count for a section.
@@ -852,7 +882,7 @@ mod tests {
             sections: vec![("news", (0..8).map(|i| head(&format!("Story {i}"))).collect())],
             topics: vec![TopicRow::new("chiefs, mahomes", "", None)],
         };
-        let pv = TickerPreview::from_fetch(p, now);
+        let pv = TickerPreview::from_fetch(p, now, &[]);
         assert!(pv.loaded);
         assert_eq!(pv.live, 2);
         assert_eq!(pv.count("news"), 8);
@@ -862,6 +892,17 @@ mod tests {
         assert_eq!(news[0], ("Story 0".to_string(), "STAR · 0M".to_string()));
         assert_eq!(pv.topics, ["chiefs, mahomes"]);
         assert_eq!(pv.sections.len(), 6);
+
+        // The live preview's loop: live games and capped headlines, only from sources that are on.
+        assert_eq!(pv.scores.len(), 2);
+        let mut cfg = TickerConfig { scores: true, sections: vec!["news".into()], ..TickerConfig::default() };
+        let lp = pv.loop_for(&cfg);
+        assert_eq!(lp.iter().filter(|i| i.is_score()).count(), 2);
+        assert_eq!(lp.iter().filter(|i| !i.is_score()).count(), tvdash_events::ticker::PER_SECTION);
+        cfg.scores = false;
+        assert!(pv.loop_for(&cfg).iter().all(|i| !i.is_score()));
+        cfg.sections.clear();
+        assert!(pv.loop_for(&cfg).is_empty());
     }
 
     #[test]

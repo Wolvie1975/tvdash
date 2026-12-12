@@ -537,8 +537,23 @@ impl Controller {
                     }
                 }
                 Step::Internal(Internal::TickerPreview(result)) => {
+                    // Team logos for Settings' live preview, into the bar's cache.
+                    if let Ok(p) = &result {
+                        let urls = p
+                            .scores
+                            .iter()
+                            .filter(|r| r.is_live_like())
+                            .flat_map(|r| [r.away_logo_url.clone(), r.home_logo_url.clone()])
+                            .flatten()
+                            .collect();
+                        Self::spawn_sports_logos(urls, self.sports_logos_requested.clone(), self.events.clone());
+                    }
                     let preview = match result {
-                        Ok(p) => crate::ticker::TickerPreview::from_fetch(p, chrono::Utc::now().naive_utc()),
+                        Ok(p) => crate::ticker::TickerPreview::from_fetch(
+                            p,
+                            chrono::Utc::now().naive_utc(),
+                            &self.config.ticker.lead_leagues,
+                        ),
                         Err(e) => {
                             warn!(error = %e, "ticker settings fetch failed");
                             crate::ticker::TickerPreview { error: Some(e), ..Default::default() }

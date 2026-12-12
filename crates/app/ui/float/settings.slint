@@ -40,7 +40,7 @@ component FloatToggle inherits Rectangle {
 }
 
 // Float Settings (§9):
-// Left FloatPanel (x 110, y 50, 500 x 880, radius 48): 7 coloured 54px icons + Quit tvdash
+// Left FloatPanel (x 110, y 50, 500 x 880, radius 48): 8 coloured 54px icons + Quit tvdash
 // Right content (x 660, y 60, w 1150): section title 48/700 + grouped frost cards (radius 40)
 export component FloatSettings inherits Rectangle {
     in property <bool> has-backdrop: false;
@@ -75,15 +75,16 @@ export component FloatSettings inherits Rectangle {
                 { id: "display", icon: "tv", name: "Display", col: #3E7BFA },
                 { id: "accounts", icon: "user", name: "Accounts", col: #2FA36B },
                 { id: "sites", icon: "grid", name: "Sites", col: #E0822F },
-                { id: "sports", icon: "target", name: "Sports & ticker", col: #D9483B },
+                { id: "sports", icon: "target", name: "Sports", col: #D9483B },
+                { id: "ticker", icon: "ticker", name: "Ticker", col: #C9A227 },
                 { id: "server", icon: "server", name: "Server", col: #7A5AD9 },
                 { id: "diagnostics", icon: "gear", name: "Diagnostics", col: #22999B },
                 { id: "changelog", icon: "sparkle", name: "What's new", col: #6B7280 },
             ]: sec-row := Rectangle {
                 property <bool> is-sel: TvUi.settings-tab == item.id || (item.id == "display" && TvUi.settings-tab == "");
                 property <bool> is-foc: self.is-sel || sec-ta.has-hover;
-                height: 76px * TvUi.u;
-                border-radius: 38px * TvUi.u;
+                height: 70px * TvUi.u;
+                border-radius: 35px * TvUi.u;
                 background: self.is-sel ? FloatTheme.accent
                     : sec-ta.has-hover ? #FFFFFF18
                     : transparent;
@@ -92,7 +93,7 @@ export component FloatSettings inherits Rectangle {
 
                 Rectangle {
                     x: 11px * TvUi.u;
-                    y: 11px * TvUi.u;
+                    y: 8px * TvUi.u;
                     width: 54px * TvUi.u;
                     height: 54px * TvUi.u;
                     border-radius: 27px * TvUi.u;
@@ -795,11 +796,42 @@ export component FloatSettings inherits Rectangle {
             }
 
             // ── Sports ─────────────────────────────────────────────────
-            // Title at y 0, the pane at y 80 (tv_nav: Float origin 672, 140).
+            // Title at y 0, the row at y 80 (tv_nav: Float origin 672, 140; tile settings-first).
             if TvUi.settings-tab == "sports": Rectangle {
                 width: parent.width;
+                height: 80px * TvUi.u + 96px * TvUi.u;
+                Text { x: 0; y: 0; text: "Sports"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                Rectangle {
+                    property <bool> foc: (!TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first) || sp-ta.has-hover;
+                    x: 0;
+                    y: 80px * TvUi.u;
+                    width: parent.width;
+                    height: 96px * TvUi.u;
+                    border-radius: 40px * TvUi.u;
+                    background: FloatTheme.frost;
+                    border-width: self.foc ? 3px * TvUi.u : 1px;
+                    border-color: self.foc ? FloatTheme.accent : FloatTheme.frost-border;
+                    Text { x: 28px * TvUi.u; height: parent.height; text: "Show Sports tab"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
+                    sp-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { TvUi.tile-activated(TvUi.settings-first); }
+                        changed has-hover => { if self.has-hover { TvUi.tile-hovered(TvUi.settings-first); } }
+                    }
+                    FloatToggle {
+                        x: parent.width - self.width - 28px * TvUi.u;
+                        y: (parent.height - self.height) / 2;
+                        checked: SportsSettings.tab-visible;
+                        toggled => { TvUi.tile-activated(TvUi.settings-first); }
+                    }
+                }
+            }
+
+            // ── Ticker ─────────────────────────────────────────────────
+            // Title at y 0, the pane at y 80 (tv_nav: Float origin 672, 140).
+            if TvUi.settings-tab == "ticker": Rectangle {
+                width: parent.width;
                 height: 80px * TvUi.u + pane.height;
-                Text { x: 0; y: 0; text: "Sports & ticker"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                Text { x: 0; y: 0; text: "Ticker"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
                 pane := TickerSettingsPane {
                     x: 0;
                     y: 80px * TvUi.u;
