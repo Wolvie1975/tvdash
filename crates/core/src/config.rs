@@ -734,9 +734,22 @@ pub struct TickerConfig {
     pub lead_leagues: Vec<String>,
     /// `KeyboardEvent.key` value that toggles the ticker while watching.
     pub key: String,
+    /// "float" (concept D, the floating bar) | "strip" (concept B, a band under a shrunk picture).
+    /// Anything else means "float".
+    pub style: String,
 }
 
 impl TickerConfig {
+    /// The Strip style: a band under the picture, which shrinks to make room.
+    pub fn is_strip(&self) -> bool {
+        self.style == "strip"
+    }
+
+    /// Switch between Float and Strip (an unknown value counts as Float).
+    pub fn flip_style(&mut self) {
+        self.style = if self.is_strip() { "float" } else { "strip" }.into();
+    }
+
     /// Every section, in Settings order.
     pub const SECTIONS: [&'static str; 6] = ["news", "kansas-city", "topics", "sports", "entertainment", "tech"];
 
@@ -767,6 +780,7 @@ impl Default for TickerConfig {
             topics_profile: String::new(),
             lead_leagues: vec!["college-football".into(), "mens-college-basketball".into()],
             key: "F8".into(),
+            style: "float".into(),
         }
     }
 }
@@ -1197,6 +1211,23 @@ mod tests {
         assert_eq!(c.ticker.max_age(), 24);
         assert_eq!(c.ticker.key, "F8");
         assert_eq!(c.ticker.lead_leagues, ["college-football", "mens-college-basketball"]);
+    }
+
+    #[test]
+    fn ticker_style() {
+        // Default is Float (today's bar); configs from before v2 load as Float.
+        let c: Config = toml::from_str("[ticker]\nspeed = \"fast\"\n").unwrap();
+        assert_eq!(c.ticker.style, "float");
+        assert!(!c.ticker.is_strip());
+        let c: Config = toml::from_str("[ticker]\nstyle = \"strip\"\n").unwrap();
+        assert!(c.ticker.is_strip());
+        // Unknown values fall back to Float, and flipping from one gives Strip.
+        let mut t: TickerConfig = toml::from_str("style = \"banner\"\n").unwrap();
+        assert!(!t.is_strip());
+        t.flip_style();
+        assert_eq!(t.style, "strip");
+        t.flip_style();
+        assert_eq!(t.style, "float");
     }
 
     #[test]

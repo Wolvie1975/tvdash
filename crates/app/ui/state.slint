@@ -1528,6 +1528,11 @@ export global TickerState {
     in property <bool> available: false;
     // Hidden for this video (the HUD tile's label).
     in property <bool> hidden: false;
+    // `[ticker] style` is Strip: a band under a shrunk picture, not the floating bar.
+    in property <bool> strip: false;
+    // Strip over this Plex video and not hidden: the picture gives the band its 72 px. Doesn't
+    // follow the HUD, so opening it never resizes the picture.
+    in property <bool> reserve: false;
     // The latest loop. The bar picks it up when the current loop has scrolled out.
     in property <[TickerItemUi]> items;
     // Crawl speed, px/s at 1080p.
@@ -1540,6 +1545,8 @@ export global TickerState {
     callback wrapped();
     // HUD tile and remote key: hide or show until the video ends.
     callback toggle();
+    // HUD style tile: switch Float ↔ Strip and save it.
+    callback toggle-style();
 }
 
 // One headline (or topic) in the Settings › Sports & ticker panel.

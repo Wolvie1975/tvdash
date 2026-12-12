@@ -605,6 +605,12 @@ pub enum Command {
     TickerSetHidden(Option<bool>),
     /// Ticker: the crawl scrolled one loop fully out; move the score rotation on.
     TickerLoopDone,
+    /// Ticker: switch `[ticker] style` between Float and Strip, and save it (HUD tile, back pill
+    /// button, Settings › Ticker › STYLE).
+    TickerFlipStyle,
+    /// Ticker: the back pill found this streaming site's player won't shrink for Strip, so it
+    /// shows Float there for the rest of this run.
+    TickerStripUnsupported(String),
     /// Settings › Sports & ticker changed `[ticker]`: save it and apply it.
     SetTicker(crate::config::TickerConfig),
     /// Settings › Sports & ticker opened (or changed): fetch counts and headlines for it once.

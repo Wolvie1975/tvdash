@@ -1160,6 +1160,19 @@ impl Controller {
                 self.ticker.loop_done();
                 self.publish_ticker();
             }
+            Command::TickerFlipStyle => {
+                self.update_config(|c| c.ticker.flip_style());
+                info!(style = %self.config.ticker.style, "ticker style");
+                // The feed carries the style to the bar, the back pill and Settings' copy of
+                // `[ticker]` (bridge::ticker::forward).
+                self.publish_ticker();
+            }
+            Command::TickerStripUnsupported(site) => {
+                if self.ticker.mark_strip_unsupported(&site) {
+                    info!(site = %site, "Strip doesn't fit this site's player; showing Float there");
+                    self.publish_ticker();
+                }
+            }
             Command::SetTicker(cfg) => {
                 self.update_config(|c| c.ticker = cfg);
                 // Fetch again now: the sections, the age or Live scores may have changed.
@@ -3154,8 +3167,9 @@ impl Controller {
 
     fn publish_ticker(&mut self) {
         let feed = self.ticker.feed(&self.config.ticker);
-        // Subtitles clear the bar while it shows over Plex.
-        let margin = if feed.visible() && feed.over == "plex" {
+        // Subtitles clear the floating bar while it shows over Plex. Strip needs no raise: the
+        // subtitles are part of the shrunk picture, above the band.
+        let margin = if feed.visible() && feed.over == "plex" && !feed.strip {
             crate::ticker::SUB_MARGIN_RAISED
         } else {
             crate::ticker::SUB_MARGIN

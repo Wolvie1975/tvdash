@@ -112,6 +112,21 @@ pub async fn forward(
             ts.set_available(over_plex);
             ts.set_on(over_plex && feed.visible());
             ts.set_hidden(feed.hidden);
+            ts.set_strip(feed.strip);
+            ts.set_reserve(feed.reserve());
+            // The style can change outside Settings (HUD tile, back pill): keep Settings' copy of
+            // `[ticker]` in step, so its next save doesn't put the old style back.
+            let style = if feed.strip { "strip" } else { "float" };
+            let changed = CFG.with_borrow_mut(|c| {
+                let old = c.is_strip();
+                if old != feed.strip {
+                    c.style = style.into();
+                }
+                old != feed.strip
+            });
+            if changed {
+                render_settings(&l);
+            }
             ts.set_speed(feed.speed);
             ts.set_key(feed.key.as_str().into());
             if ts.get_clock().as_str() != clock {

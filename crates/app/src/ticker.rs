@@ -509,6 +509,10 @@ pub struct TickerFeed {
     pub hidden: bool,
     /// "plex" | "streaming" | "".
     pub over: &'static str,
+    /// `[ticker] style` is Strip (a band under a shrunk picture) rather than Float.
+    pub strip: bool,
+    /// Strip works over this site (false once the back pill reported its player won't shrink).
+    pub strip_ok: bool,
     /// The streaming site's name, when over streaming.
     pub site: String,
     /// `[ticker] key`.
@@ -525,6 +529,13 @@ pub struct TickerFeed {
 impl TickerFeed {
     pub fn visible(&self) -> bool {
         self.active && !self.hidden && !self.items.is_empty()
+    }
+
+    /// Strip over Plex: the picture gives the band its 72 px. True even before the first items
+    /// arrive and while the HUD is open, so the picture doesn't jump; only hiding the ticker,
+    /// switching style or the video ending gives the room back.
+    pub fn reserve(&self) -> bool {
+        self.active && self.over == "plex" && self.strip && !self.hidden
     }
 }
 
@@ -559,6 +570,9 @@ pub struct Ticker {
     pub last_error: Option<String>,
     /// The last error written to the log, so each one is logged once.
     pub logged_error: Option<String>,
+    /// Streaming sites whose player wouldn't shrink for Strip (the back pill reported them). They
+    /// get Float instead. This run only; not saved.
+    strip_unsupported: std::collections::BTreeSet<String>,
 }
 
 impl Ticker {
@@ -680,6 +694,16 @@ impl Ticker {
         self.session.hidden
     }
 
+    /// The back pill found that `site`'s player ignores the Strip shrink. Returns true if it's new.
+    pub fn mark_strip_unsupported(&mut self, site: &str) -> bool {
+        let site = site.trim();
+        !site.is_empty() && self.strip_unsupported.insert(site.to_lowercase())
+    }
+
+    fn strip_ok(&self, site: &str) -> bool {
+        !self.strip_unsupported.contains(&site.trim().to_lowercase())
+    }
+
     fn rebuild(&mut self) {
         let (items, next) = build_loop(&self.scores, self.cursor, &self.headlines);
         self.next_cursor = next;
@@ -712,10 +736,16 @@ impl Ticker {
         if self.active && let Some(e) = &self.last_error {
             status.push_str(&format!(" · last fetch failed: {e}"));
         }
+        let strip_ok = self.strip_ok(&site);
+        if self.active && cfg.is_strip() && !strip_ok {
+            status.push_str(" · Strip not supported here, showing Float");
+        }
         TickerFeed {
             active: self.active,
             hidden: self.session.hidden,
             over: if self.active { over } else { "" },
+            strip: cfg.is_strip(),
+            strip_ok,
             site: if self.active { site } else { String::new() },
             key: cfg.key.clone(),
             speed: cfg.speed_px(),
@@ -1156,5 +1186,46 @@ mod tests {
         // The list shrank below the cursor: wrap instead of panicking.
         let (l, _) = build_loop(&items(20, true), 35, &[items(20, false)]);
         assert_eq!(l[0].text, format!("s{}", 35 % 20 + 1));
+    }
+
+    #[test]
+    fn strip_reserve_truth_table() {
+        let strip = TickerConfig { style: "strip".into(), ..TickerConfig::default() };
+        let float = TickerConfig::default();
+        let mut t = Ticker::default();
+        let t0 = Instant::now();
+        // Nothing playing: no room kept.
+        assert!(!t.feed(&strip).reserve());
+        t.update(plex("Bluey"), true, t0);
+        // Strip over Plex keeps the band even before any items arrive.
+        assert!(t.feed(&strip).items.is_empty());
+        assert!(t.feed(&strip).reserve());
+        assert!(!t.feed(&float).reserve(), "Float never shrinks the picture");
+        t.set_hidden(Some(true));
+        assert!(!t.feed(&strip).reserve(), "hidden gives the room back");
+        t.set_hidden(Some(false));
+        // Over a streaming site the back pill shrinks the page itself; nothing to reserve here.
+        t.update(Playing::Site("Netflix".into()), true, t0);
+        assert!(!t.feed(&strip).reserve());
+        // Not covered (Show over = Off, or a skipped app).
+        t.update(plex("Bluey"), false, t0);
+        assert!(!t.feed(&strip).reserve());
+    }
+
+    #[test]
+    fn strip_unsupported_sites_fall_back_for_this_run() {
+        let strip = TickerConfig { style: "strip".into(), ..TickerConfig::default() };
+        let mut t = Ticker::default();
+        t.update(Playing::Site("Netflix".into()), true, Instant::now());
+        assert!(t.feed(&strip).strip_ok);
+        assert!(t.mark_strip_unsupported("Netflix"));
+        assert!(!t.mark_strip_unsupported(" netflix "), "already known");
+        assert!(!t.mark_strip_unsupported(""));
+        let f = t.feed(&strip);
+        assert!(f.strip && !f.strip_ok);
+        assert!(f.status.contains("Strip not supported here"));
+        // Another site is unaffected.
+        t.update(Playing::Site("Hulu".into()), true, Instant::now());
+        assert!(t.feed(&strip).strip_ok);
     }
 }

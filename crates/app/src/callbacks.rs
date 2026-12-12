@@ -1501,6 +1501,8 @@ fn wire_ticker(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) 
     let ts = laptop.global::<crate::TickerState>();
     let s = send.clone();
     ts.on_toggle(move || s(Command::TickerSetHidden(None)));
+    let s = send.clone();
+    ts.on_toggle_style(move || s(Command::TickerFlipStyle));
     ts.on_wrapped(move || send(Command::TickerLoopDone));
 }
 

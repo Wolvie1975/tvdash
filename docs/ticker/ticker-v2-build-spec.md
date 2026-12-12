@@ -182,7 +182,7 @@ Sits **next to the Ticker on/off button** in both places and does the same thing
 | When the ticker is hidden | Still works, dimmed (`Theme.text-secondary`), so you can choose a style before showing it | same |
 | Action | `TickerState.toggle_style()` → `ticker::set_style()` | `POST /ticker {"action":"style"}` |
 
-- **HUD room (Q2):** tile 10 is at x 1564, w 132, and the row must not clip at 1080p. Make tiles 10 and 11 **120 px** wide each with the row's normal 16 px gap; if that still runs past the panel, take the difference from tiles 8 (Next ep) and 9 (From start) evenly. Update the HUD rects in `tv_nav.rs` so ← → reach tile 11 and hover sets `focused-tile = 11`.
+- **HUD room (Q2), decided 2026-12-11:** there's no room for a twelfth tile, so **the -10s and +30s tiles are removed** (Jason scrubs instead: the progress bar stays draggable, and ← / → with the HUD closed still jump −10 s / +30 s). The row becomes, left to right: **0 Play/Pause · 1 Stop · 2 Home · 3 Subtitles · 4 Audio · 5 Sleep · 6 Next ep · 7 From start · 8 Ticker · 9 Style**, all at their current widths (Ticker and Style 132), 16 apart from x 32; it ends at x 1572 of the panel's 1696. Renumber everywhere the HUD uses tile indexes: `tv_nav.rs` (← → range, OK dispatch, "OK opens the HUD on Play/Pause"), the shells' click-to-open (`focused-tile = 1` → `0`), the track-menu focus (Subtitles 3, Audio 4) and the tests. The tile numbers in the rest of this section (10 Ticker, 11 Style) mean these new 8 and 9.
 - **Remote key:** none new. The arrow keys reach tile 11 in the HUD; in Brave the pill buttons are mouse targets (as `.tk-btn` is today).
 - No toast. The button label and the picture changing are the feedback.
 
