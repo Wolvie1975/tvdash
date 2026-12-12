@@ -238,6 +238,40 @@ fn strip_verbatim(p: PathBuf) -> PathBuf {
 }
 
 pub fn build_args(opts: &BrowserOptions, url: &str) -> Vec<String> {
+    build_args_with(opts, url, back_pill_extension_dir())
+}
+
+/// Chromium (Brave, Edge) never registers an unpacked extension's service worker again once it
+/// has one, even when the extension's version and files change and the browser restarts: the
+/// old worker keeps running, and the pill shows its "Reload needed" card. So each pill version is
+/// loaded from its own copy, `<profile_dir's folder>/back-pill/<version>`, a path (and so an
+/// extension id) the browser hasn't seen. The copy is refreshed on every launch (so content-script
+/// edits show at once) and other versions' copies are removed.
+pub fn prepare_back_pill(src: &Path, profile: &Path) -> std::io::Result<PathBuf> {
+    let manifest = std::fs::read_to_string(src.join("manifest.json"))?;
+    let version = serde_json::from_str::<serde_json::Value>(&manifest)
+        .ok()
+        .and_then(|v| v.get("version")?.as_str().map(str::to_owned))
+        .filter(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '.'))
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::InvalidData, "back pill manifest has no version"))?;
+    let base = profile.parent().unwrap_or(profile).join("back-pill");
+    let dest = base.join(&version);
+    std::fs::create_dir_all(&dest)?;
+    for entry in std::fs::read_dir(src)? {
+        let entry = entry?;
+        if entry.file_type()?.is_file() {
+            std::fs::copy(entry.path(), dest.join(entry.file_name()))?;
+        }
+    }
+    for old in std::fs::read_dir(&base)?.flatten() {
+        if old.file_name() != version.as_str() {
+            let _ = std::fs::remove_dir_all(old.path());
+        }
+    }
+    Ok(std::fs::canonicalize(&dest).map(strip_verbatim).unwrap_or(dest))
+}
+
+fn build_args_with(opts: &BrowserOptions, url: &str, back_pill: Option<PathBuf>) -> Vec<String> {
     let profile = opts.profile_dir.display();
     match BrowserKind::detect(&opts.binary) {
         BrowserKind::Chromium => {
@@ -250,7 +284,7 @@ pub fn build_args(opts: &BrowserOptions, url: &str) -> Vec<String> {
                 "--autoplay-policy=no-user-gesture-required".into(),
                 "--class=tvdash-browser".into(),
             ];
-            if let Some(ext_dir) = back_pill_extension_dir() {
+            if let Some(ext_dir) = back_pill {
                 a.push(format!("--load-extension={}", ext_dir.display()));
                 // Edge 158 switches unpacked extensions off unless developer mode is on
                 // (DISABLE_UNSUPPORTED_DEVELOPER_EXTENSION), once its feature rollout reaches the
@@ -383,7 +417,14 @@ impl Browser {
         std::fs::create_dir_all(&opts.profile_dir)
             .map_err(|source| BrowserError::Profile { path: opts.profile_dir.clone(), source })?;
         let mut cmd = Command::new(&opts.binary);
-        cmd.args(build_args(opts, url)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
+        let back_pill = back_pill_extension_dir().map(|src| match prepare_back_pill(&src, &opts.profile_dir) {
+            Ok(copy) => copy,
+            Err(e) => {
+                warn!(error = %e, from = %src.display(), "couldn't copy the back pill; loading it in place");
+                src
+            }
+        });
+        cmd.args(build_args_with(opts, url, back_pill)).stdin(Stdio::null()).stdout(Stdio::null()).stderr(Stdio::null());
         proc::own_group(&mut cmd);
         let child = cmd
             .kill_on_drop(true)
@@ -600,6 +641,27 @@ mod tests {
         assert!(a.contains(&"--start-fullscreen".to_string()), "{a:?}");
         assert!(a.contains(&"--app=https://www.netflix.com".to_string()), "{a:?}");
         assert!(a.iter().any(|x| x.starts_with("--user-data-dir=")), "{a:?}");
+    }
+
+    #[test]
+    fn back_pill_copied_per_version() {
+        let root = std::env::temp_dir().join(format!("tvdash-pill-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let src = root.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("manifest.json"), r#"{"version":"1.4"}"#).unwrap();
+        std::fs::write(src.join("worker.js"), "v14").unwrap();
+        let profile = root.join("browser-edge");
+        std::fs::create_dir_all(root.join("back-pill").join("1.3")).unwrap();
+        let got = prepare_back_pill(&src, &profile).unwrap();
+        let worker = std::fs::read_to_string(got.join("worker.js")).unwrap();
+        let old_gone = !root.join("back-pill").join("1.3").exists();
+        let bad = std::fs::write(src.join("manifest.json"), r#"{"version":"../x"}"#).map(|_| prepare_back_pill(&src, &profile));
+        let _ = std::fs::remove_dir_all(&root);
+        assert!(got.ends_with(Path::new("back-pill").join("1.4")), "{got:?}");
+        assert_eq!(worker, "v14");
+        assert!(old_gone);
+        assert!(bad.unwrap().is_err());
     }
 
     #[test]
