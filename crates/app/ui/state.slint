@@ -1440,6 +1440,12 @@ export global PaperArt {
     in property <bool> has-collection-poster: false;
 }
 
+// An app with its "2 h ago" ("" when it has no history).
+export struct GnomeApp {
+    app: AppTile,
+    ago: string,
+}
+
 // GNOME shell chrome (docs/gnome/gnome-build-spec.md §4.3): the dash and the workspace rail are
 // focus tiles appended after each page's own tiles, from `dash-base` and `rail-base`.
 export global GnomeNav {
@@ -1455,8 +1461,14 @@ export global GnomeNav {
     in property <string> date-line;
     // Home's What's On item has a detail page: "show" (an episode or series), "movie", or "".
     in property <string> hero-page;
+    // Apps › Last used + Recent: the dash's apps, each with "2 h ago" ("" for a random fill).
+    in property <[GnomeApp]> recent-apps;
+    // First visible row of the page's scrolling list (Apps A–Z). Rust keeps focus in view.
+    in-out property <int> list-first: 0;
     // Mouse wheel over the rail: +1 = one workspace down, -1 = up.
     callback rail-step(int);
+    // Mouse wheel over a page list: +1 = one row down, -1 = up.
+    callback list-scroll(int);
 }
 
 export global DeckUi {

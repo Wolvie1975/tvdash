@@ -133,6 +133,12 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
             gnome_step_ws(&l, delta.signum(), false);
         }
     });
+    let weak = laptop.as_weak();
+    laptop.global::<crate::GnomeNav>().on_list_scroll(move |delta| {
+        if let Some(l) = weak.upgrade() {
+            gnome_list_scroll(&l, delta.signum());
+        }
+    });
 
     let weak = laptop.as_weak();
     laptop.global::<TvUi>().on_scroll_panorama(move |delta| {
@@ -915,8 +921,102 @@ fn gnome_is_chrome_page(page: &Page) -> bool {
 fn gnome_page_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     match page {
         Page::Home => gnome_home_rects(&gnome_home_layout(laptop)),
+        Page::Apps => {
+            let nav = laptop.global::<crate::GnomeNav>();
+            gnome_apps_rects(
+                laptop.global::<crate::AppsPage>().get_apps().row_count(),
+                nav.get_list_first().max(0) as usize,
+                nav.get_recent_apps().row_count(),
+            )
+        }
+        // Check now, pinned to the bottom of the Leaf window (gnome/info.slint).
+        Page::Information if laptop.global::<crate::InfoState>().get_leaf_state() != "off" => {
+            vec![Rect { x: 916.0, y: 954.0, w: 190.0, h: 54.0 }]
+        }
         // Search is removed in GNOME for now (§6.10).
         _ => Vec::new(),
+    }
+}
+
+/// Apps A–Z rows on screen at once (gnome/apps.slint `visible-rows`).
+const GNOME_APPS_VISIBLE: usize = 10;
+
+/// Apps (§6.1): A–Z rows `0..n` (from `first`, GNOME_APPS_VISIBLE at a time), then Open and up to
+/// three Recent rows when there is a last-used app (`recent` = the dash's apps, last used first).
+/// Rows out of view, past the one just above and below, get an empty rect far away, so arrows
+/// never land on them (gnome_key treats an empty rect as a dead end).
+fn gnome_apps_rects(n: usize, first: usize, recent: usize) -> Vec<Rect> {
+    let mut rects: Vec<Rect> = (0..n)
+        .map(|i| {
+            let k = i as f32 - first as f32;
+            if k < -1.0 || k > GNOME_APPS_VISIBLE as f32 {
+                let y = if k < 0.0 { -100_000.0 } else { 100_000.0 };
+                Rect { x: 184.0, y, w: 0.0, h: 0.0 }
+            } else {
+                Rect { x: 184.0, y: 168.0 + k * 84.0, w: 792.0, h: 84.0 }
+            }
+        })
+        .collect();
+    if recent > 0 {
+        rects.push(Rect { x: 1048.0, y: 448.0, w: 132.0, h: 54.0 }); // Open
+        for j in 0..(recent - 1).min(3) {
+            rects.push(Rect { x: 1040.0, y: 578.0 + j as f32 * 80.0, w: 528.0, h: 80.0 });
+        }
+    }
+    rects
+}
+
+/// Apps: → from the list goes to Open; ← from the right column back to the list's top visible row.
+fn gnome_apps_nav(n: usize, first: usize, has_last: bool, from: usize, dir: Dir) -> Option<usize> {
+    match dir {
+        Dir::Right if has_last && from < n => Some(n),
+        Dir::Left if n > 0 && from >= n => Some(first.min(n - 1)),
+        _ => None,
+    }
+}
+
+/// The first visible A–Z row that keeps `focused` in view.
+fn gnome_list_first(n: usize, first: usize, focused: usize) -> usize {
+    let max_first = n.saturating_sub(GNOME_APPS_VISIBLE);
+    let mut first = first.min(max_first);
+    if focused < n {
+        if focused < first {
+            first = focused;
+        } else if focused >= first + GNOME_APPS_VISIBLE {
+            first = focused + 1 - GNOME_APPS_VISIBLE;
+        }
+    }
+    first
+}
+
+/// The wheel over the A–Z list: scroll a row, pulling a focused row along so it stays in view.
+fn gnome_list_scroll(laptop: &LaptopWindow, delta: i32) {
+    if laptop.global::<Display>().get_dashboard_ui() != "gnome" {
+        return;
+    }
+    let n = laptop.global::<crate::AppsPage>().get_apps().row_count();
+    let nav = laptop.global::<crate::GnomeNav>();
+    let max_first = n.saturating_sub(GNOME_APPS_VISIBLE) as i32;
+    let first = (nav.get_list_first() + delta).clamp(0, max_first) as usize;
+    nav.set_list_first(first as i32);
+    STATE.with_borrow_mut(|s| {
+        if matches!(s.shell.current(), Page::Apps) && s.shell.focused_tile < n {
+            s.shell.focused_tile = s.shell.focused_tile.clamp(first, first + GNOME_APPS_VISIBLE - 1);
+        }
+    });
+    sync(laptop);
+}
+
+fn gnome_activate_apps(laptop: &LaptopWindow, idx: usize) {
+    let apps = laptop.global::<crate::AppsPage>().get_apps();
+    let n = apps.row_count();
+    let id = if idx < n {
+        apps.row_data(idx).map(|a| a.id)
+    } else {
+        laptop.global::<crate::GnomeNav>().get_recent_apps().row_data(idx - n).map(|r| r.app.id)
+    };
+    if let Some(id) = id {
+        laptop.global::<crate::HomeState>().invoke_launch_app(id);
     }
 }
 
@@ -1071,6 +1171,13 @@ fn gnome_sync(laptop: &LaptopWindow) {
         nav.set_rail_tabs(slint::ModelRc::new(slint::VecModel::from(tab_ids)));
     }
     nav.set_current_ws(tabs.iter().position(|t| *t == ws).unwrap_or(0) as i32);
+    if matches!(page, Page::Apps) {
+        // Keep the focused A–Z row in view.
+        let n = laptop.global::<crate::AppsPage>().get_apps().row_count();
+        let focused = STATE.with_borrow(|s| s.shell.focused_tile);
+        let first = gnome_list_first(n, nav.get_list_first().max(0) as usize, focused);
+        nav.set_list_first(first as i32);
+    }
 }
 
 /// Move `delta` workspaces along the rail (▲ ▼ on the rail, PageUp / PageDown, the wheel).
@@ -1197,6 +1304,12 @@ fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
     if let Some(dir) = decode_dir(text) {
         let over = match page {
             Page::Home if from < page_n => gnome_home_nav(&gnome_home_layout(laptop), from, dir),
+            Page::Apps if from < page_n => {
+                let n = laptop.global::<crate::AppsPage>().get_apps().row_count();
+                let nav = laptop.global::<crate::GnomeNav>();
+                let first = nav.get_list_first().max(0) as usize;
+                gnome_apps_nav(n, first, nav.get_recent_apps().row_count() > 0, from, dir)
+            }
             _ => None,
         };
         if let Some(next) = over {
@@ -1204,9 +1317,13 @@ fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
             sync(laptop);
             return Some(true);
         }
-        // GNOME has no tab bar: an arrow with nowhere to go does nothing.
-        if focus::next(&gnome_tile_rects(laptop, &page), from, dir).is_none() {
-            return Some(true);
+        // GNOME has no tab bar: an arrow with nowhere to go (or only onto a list row far out of
+        // view) does nothing.
+        let rects = gnome_tile_rects(laptop, &page);
+        match focus::next(&rects, from, dir) {
+            None => return Some(true),
+            Some(i) if rects[i].w <= 0.0 => return Some(true),
+            _ => {}
         }
     }
     None
@@ -3451,9 +3568,18 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
     if gnome_activate_chrome(laptop, idx) {
         return;
     }
-    if laptop.global::<Display>().get_dashboard_ui() == "gnome" && matches!(page, Page::Home) {
-        gnome_activate_home(laptop, idx);
-        return;
+    if laptop.global::<Display>().get_dashboard_ui() == "gnome" {
+        match page {
+            Page::Home => return gnome_activate_home(laptop, idx),
+            Page::Apps => return gnome_activate_apps(laptop, idx),
+            Page::Information => {
+                if idx == 0 {
+                    laptop.global::<crate::InfoState>().invoke_check_leaf();
+                }
+                return;
+            }
+            _ => {}
+        }
     }
     let tv = laptop.global::<TvUi>();
     let dash = laptop.global::<Dash>();
@@ -5098,6 +5224,32 @@ mod tests {
         let idle = GnomeHomeLayout { hero: vec![], up_n: 2 };
         assert_eq!(gnome_home_rects(&idle).len(), 3);
         assert_eq!(gnome_home_nav(&idle, 1, Dir::Left), None);
+    }
+
+    #[test]
+    fn gnome_apps_list_scrolls_and_wires() {
+        // 14 apps from row 2: rows 1..=12 are reachable (one past each edge); the rest are empty.
+        let rects = gnome_apps_rects(14, 2, 4);
+        assert_eq!(rects.len(), 14 + 1 + 3);
+        assert_eq!(rects[2].y, 168.0);
+        assert!(rects[1].w > 0.0 && rects[12].w > 0.0);
+        assert!(rects[0].w == 0.0 && rects[13].w == 0.0);
+        // ↓ from the bottom visible row reaches the next one.
+        assert_eq!(focus::next(&rects, 11, Dir::Down), Some(12));
+        // Focus stays in view.
+        assert_eq!(gnome_list_first(14, 2, 12), 3);
+        assert_eq!(gnome_list_first(14, 2, 1), 1);
+        assert_eq!(gnome_list_first(14, 9, 13), 4); // clamped to n - visible
+        assert_eq!(gnome_list_first(14, 3, 15), 3); // Open / Recent don't scroll the list
+        assert_eq!(gnome_list_first(6, 3, 0), 0);
+        // → to Open, ← back to the top visible row.
+        assert_eq!(gnome_apps_nav(14, 2, true, 5, Dir::Right), Some(14));
+        assert_eq!(gnome_apps_nav(14, 2, true, 16, Dir::Left), Some(2));
+        assert_eq!(gnome_apps_nav(14, 2, false, 5, Dir::Right), None);
+        // No history: no Open or Recent tiles.
+        assert_eq!(gnome_apps_rects(3, 0, 0).len(), 3);
+        // One recent app: Open, no Recent rows.
+        assert_eq!(gnome_apps_rects(3, 0, 1).len(), 4);
     }
 
     #[test]
