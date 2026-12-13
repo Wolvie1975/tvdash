@@ -382,8 +382,10 @@ Focus: Dashboard UI pill · arrows across the grid · ↑ from the top row → t
 
 ```rust
 // src/intro.rs
-Skin::Gnome => (Duration::from_millis(2100), Duration::from_millis(3200)), // logo_len (logo + dots), reveal_len (sweep + bars + windows)
+Skin::Gnome => (Duration::from_millis(1500), Duration::from_millis(3800)), // logo_len (logo + dots, up to the hold point), reveal_len (logo fade-out 1.5 → 2.1 s, rail, sweep, bars, windows → 5.3 s)
 ```
+
+The `IntroGate` already holds between `logo` and `reveal` until Home data is ready, so ending `logo_len` at 1.5 s gives the §8 pause for free. The intro layer draws reveal times relative to 1.5 s.
 
 - Movement is `x` / `y`, `opacity` and `scale` only.
 - With the Sports tab on, the sweep passes Sports too (same total time).

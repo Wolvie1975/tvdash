@@ -145,7 +145,7 @@ pub struct DisplayConfig {
     /// End of night-mode hours in `HH:MM` 24-hour format (default `"07:00"`).
     #[serde(default = "default_night_end")]
     pub night_end: String,
-    /// Dashboard UI skin (`"metro"`, `"blades"`, `"ps5"`, `"orbit"`, `"float"`).
+    /// Dashboard UI skin (`"metro"`, `"blades"`, `"ps5"`, `"orbit"`, `"float"`, `"paper"`, `"gnome"`).
     #[serde(default)]
     pub dashboard_ui: DashboardUi,
     /// Metro accent colour (`"blue"`, `"lime"`, `"orange"`, `"pink"`).
@@ -178,6 +178,7 @@ pub enum DashboardUi {
     Orbit,
     Float,
     Paper,
+    Gnome,
 }
 
 impl DashboardUi {
@@ -189,6 +190,7 @@ impl DashboardUi {
         DashboardUi::Orbit,
         DashboardUi::Float,
         DashboardUi::Paper,
+        DashboardUi::Gnome,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -199,6 +201,7 @@ impl DashboardUi {
             Self::Orbit => "orbit",
             Self::Float => "float",
             Self::Paper => "paper",
+            Self::Gnome => "gnome",
         }
     }
 
@@ -210,6 +213,7 @@ impl DashboardUi {
             Self::Orbit => "Orbit",
             Self::Float => "Float",
             Self::Paper => "Paper",
+            Self::Gnome => "GNOME",
         }
     }
 
@@ -221,6 +225,7 @@ impl DashboardUi {
             Self::Orbit => "Pill nav · dials · rings",
             Self::Float => "Panels · Now Bar · pill nav",
             Self::Paper => "Newsprint · big clock · markers",
+            Self::Gnome => "Workspaces · dash · windows",
         }
     }
 
@@ -232,6 +237,7 @@ impl DashboardUi {
             Self::Orbit => "Round everything: dials, rings and a floating pill nav.",
             Self::Float => "Graphite panels, Now Bar capsules and a frosted bottom pill nav.",
             Self::Paper => "Black ink on warm paper, one red, a huge clock and the day printed down the side.",
+            Self::Gnome => "Each section is a workspace: a dash on the left, workspace thumbnails on the right, tiled windows in between.",
         }
     }
 
@@ -243,6 +249,7 @@ impl DashboardUi {
             "orbit" => Self::Orbit,
             "float" => Self::Float,
             "paper" => Self::Paper,
+            "gnome" => Self::Gnome,
             other => {
                 if !other.is_empty() {
                     tracing::warn!(dashboard_ui = %other, "unknown dashboard_ui; falling back to metro");
@@ -260,7 +267,8 @@ impl DashboardUi {
             Self::Ps5 => Self::Orbit,
             Self::Orbit => Self::Float,
             Self::Float => Self::Paper,
-            Self::Paper => Self::Metro,
+            Self::Paper => Self::Gnome,
+            Self::Gnome => Self::Metro,
         }
     }
 
@@ -272,6 +280,7 @@ impl DashboardUi {
             Self::Orbit => "Orbit · pill nav · dials · rings",
             Self::Float => "Float · panels · Now Bar · pill nav",
             Self::Paper => "Paper · newsprint · markers",
+            Self::Gnome => "GNOME · workspaces · dash · windows",
         }
     }
 }
@@ -1322,12 +1331,15 @@ mod tests {
         assert_eq!(DashboardUi::Ps5.next(), DashboardUi::Orbit);
         assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Float);
         assert_eq!(DashboardUi::Float.next(), DashboardUi::Paper);
-        assert_eq!(DashboardUi::Paper.next(), DashboardUi::Metro);
+        assert_eq!(DashboardUi::Paper.next(), DashboardUi::Gnome);
+        assert_eq!(DashboardUi::Gnome.next(), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
         assert_eq!(DashboardUi::parse("paper"), DashboardUi::Paper);
+        assert_eq!(DashboardUi::parse("gnome"), DashboardUi::Gnome);
+        assert_eq!(DashboardUi::Gnome.as_str(), "gnome");
         assert_eq!(DashboardUi::parse("classic"), DashboardUi::Metro);
 
-        for ui in [DashboardUi::Metro, DashboardUi::Paper] {
+        for ui in [DashboardUi::Metro, DashboardUi::Paper, DashboardUi::Gnome] {
             let mut c = Config::default();
             c.display.dashboard_ui = ui;
             let text = toml::to_string_pretty(&c).unwrap();
@@ -1350,6 +1362,16 @@ mod tests {
             }
         }
         assert_eq!(DashboardUi::parse("unknown-ui"), DashboardUi::Metro);
+
+        // next() visits every variant once, then comes back to Metro.
+        let mut seen = vec![DashboardUi::Metro];
+        let mut ui = DashboardUi::Metro.next();
+        while ui != DashboardUi::Metro {
+            assert!(!seen.contains(&ui));
+            seen.push(ui);
+            ui = ui.next();
+        }
+        assert_eq!(seen.len(), DashboardUi::ALL.len());
     }
 
     #[test]

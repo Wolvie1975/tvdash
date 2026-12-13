@@ -1,0 +1,91 @@
+import { TickerState, TvUi } from "../state.slint";
+import { GnomeTheme } from "theme.slint";
+import { TvPlayerHud } from "../shared/player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
+import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
+import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
+
+// GNOME Dashboard shell (docs/gnome/gnome-build-spec.md §4.3).
+// Every section is a workspace: top bar (y 0 → 52), dash (x 0 → 132), workspace rail
+// (x 1620 → 1920) and the content area (x 160 → 1592, y 80 → 1052) in between.
+export component GnomeShell inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: GnomeTheme.bg;
+
+    property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
+    changed scale => { TvUi.u = self.scale; }
+    init => { TvUi.u = self.scale; }
+
+    property <int> focus-ticket: TvUi.focus-ticket;
+    changed focus-ticket => { keys.focus(); }
+
+    // Desktop wallpaper (§4.5).
+    Rectangle {
+        background: GnomeTheme.wallpaper-base;
+        Rectangle {
+            background: @radial-gradient(circle, GnomeTheme.glow-blue 0%, transparent 50%);
+            x: parent.width * 0.4 - self.width / 2;
+            y: parent.height * 0.2 - self.height / 2;
+            width: parent.width * 1.2;
+            height: self.width;
+        }
+        Rectangle {
+            background: @radial-gradient(circle, GnomeTheme.glow-orange 0%, transparent 30%);
+            x: parent.width * 0.7 - self.width / 2;
+            y: parent.height * 0.9 - self.height / 2;
+            width: parent.width * 1.2;
+            height: self.width;
+        }
+    }
+
+    // Top bar placeholder until §4.3 is built.
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: GnomeTheme.bar-h * TvUi.u;
+        background: GnomeTheme.bar;
+    }
+
+    if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
+
+    if TvUi.video-on && TvUi.video-full: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000;
+
+        Image {
+            source: TvUi.video;
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: TickerState.reserve ? parent.height - 72px * TvUi.u : parent.height;
+            animate height { duration: 200ms; easing: ease-in-out; }
+            image-fit: contain;
+        }
+        TouchArea {
+            clicked => {
+                TvUi.hud-open = !TvUi.hud-open;
+                if TvUi.hud-open { TvUi.focused-tile = 0; }
+                TvUi.overlay();
+            }
+        }
+        TickerBar { }
+        if TvUi.hud-open: TvPlayerHud { }
+    }
+
+    if TvUi.ambient: ClockScreensaver { }
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if TvUi.key(event.text) { accept } else { reject }
+        }
+    }
+}

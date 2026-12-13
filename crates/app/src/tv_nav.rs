@@ -686,6 +686,8 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
         tvdash_core::config::DashboardUi::Orbit => 0,
         tvdash_core::config::DashboardUi::Float => 0,
         tvdash_core::config::DashboardUi::Paper => 0,
+        // GNOME Settings: 0 = the Dashboard UI pill (§7).
+        tvdash_core::config::DashboardUi::Gnome => 0,
     };
     STATE.with_borrow_mut(|s| {
         s.shell.switch_tab(Tab::Settings);
@@ -866,6 +868,18 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     if tv.get_screen() == "collections" {
         crate::bridge::ensure_collections_loaded(laptop);
+    }
+}
+
+/// GNOME focus rects (docs/gnome/gnome-build-spec.md). Pages are filled in as they are built;
+/// until then a page has no focus targets.
+fn gnome_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
+    match page {
+        Page::DashboardPicker => dashboard_picker_rects(laptop),
+        Page::QuickSwitchPicker => quick_switch_rects(laptop),
+        Page::ClockFacePicker => clock_face_rects(),
+        // Search is removed in GNOME for now (§6.10).
+        _ => Vec::new(),
     }
 }
 
@@ -2184,6 +2198,9 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     }
     if ui == "paper" {
         return paper_tile_rects(laptop, page);
+    }
+    if ui == "gnome" {
+        return gnome_tile_rects(laptop, page);
     }
     if ui == "metro" {
         return metro_tile_rects(laptop, page);

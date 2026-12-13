@@ -1,0 +1,57 @@
+import "../../../../assets/fonts/Inter-Light.ttf";
+import "../../../../assets/fonts/Inter-Regular.ttf";
+import "../../../../assets/fonts/Inter-Medium.ttf";
+import "../../../../assets/fonts/Inter-SemiBold.ttf";
+
+// GNOME dashboard UI tokens (docs/gnome/gnome-build-spec.md §4.1): dark Adwaita.
+export global GnomeTheme {
+    // Desktop wallpaper (§4.5): a 170° linear base plus two radial glows, drawn in the shell.
+    out property <brush> wallpaper-base: @linear-gradient(170deg, #1B2440 0%, #121829 60%, #0B0F1A 100%);
+    out property <color> glow-blue: #3584E480;   // radial at (40%, 20%)
+    out property <color> glow-orange: #E661004D; // radial at (70%, 90%)
+    out property <color> bg: #0E1220;            // window background behind the shell
+
+    out property <color> bar: #000000;
+    out property <color> panel: #00000080;
+    out property <color> window: #222226;
+    out property <color> headerbar: #2E2E32;
+    out property <color> sidebar: #2A2A2E;
+    out property <color> raised: #38383E;
+    out property <color> dash-tool: #3A3A40;
+    out property <color> button: #45454C;
+    out property <color> row-rule: #3A3A40;
+
+    out property <color> text: #FFFFFF;
+    out property <color> text-2: #C8C8CE;
+    out property <color> text-3: #A8A8AE;
+
+    out property <color> accent: #3584E4;
+    out property <color> accent-light: #99C1F1;
+    out property <color> accent-select: #3584E44D; // selected rows: accent at 30%
+    out property <color> green: #57E389;
+    out property <color> green-light: #8FF0A4;
+    out property <color> live: #F66151;
+    out property <color> live-light: #F8B4AC;
+    out property <color> amber-fill: #E5A50A38;   // 22%
+    out property <color> amber-border: #E5A50A8C; // 55%
+    out property <color> amber-icon: #F8E45C;
+    out property <color> sheet: #1C1C20F2;        // 95%
+    out property <color> shadow: #00000080;
+
+    // Corners (§4.1)
+    out property <length> r-window: 14px;
+    out property <length> r-sheet: 24px;
+    out property <length> r-list: 12px;
+    out property <length> r-poster: 10px;
+
+    // Layout at 1920 × 1080 (§0): top bar, dash, rail, content area.
+    out property <length> bar-h: 52px;
+    out property <length> dash-w: 132px;
+    out property <length> rail-x: 1620px;
+    out property <length> content-x: 160px;
+    out property <length> content-y: 80px;
+    out property <length> content-w: 1432px;
+    out property <length> content-h: 972px;
+
+    out property <string> font: "Inter";
+}
