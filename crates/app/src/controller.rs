@@ -537,8 +537,23 @@ impl Controller {
                     }
                 }
                 Step::Internal(Internal::TickerPreview(result)) => {
+                    // Team logos for Settings' live preview, into the bar's cache.
+                    if let Ok(p) = &result {
+                        let urls = p
+                            .scores
+                            .iter()
+                            .filter(|r| r.is_live_like())
+                            .flat_map(|r| [r.away_logo_url.clone(), r.home_logo_url.clone()])
+                            .flatten()
+                            .collect();
+                        Self::spawn_sports_logos(urls, self.sports_logos_requested.clone(), self.events.clone());
+                    }
                     let preview = match result {
-                        Ok(p) => crate::ticker::TickerPreview::from_fetch(p, chrono::Utc::now().naive_utc()),
+                        Ok(p) => crate::ticker::TickerPreview::from_fetch(
+                            p,
+                            chrono::Utc::now().naive_utc(),
+                            &self.config.ticker.lead_leagues,
+                        ),
                         Err(e) => {
                             warn!(error = %e, "ticker settings fetch failed");
                             crate::ticker::TickerPreview { error: Some(e), ..Default::default() }
@@ -1009,7 +1024,6 @@ impl Controller {
                 self.update_config(|c| c.display.layout = setting);
                 let name = match setting {
                     tvdash_core::LayoutSetting::Auto => "Automatic",
-                    tvdash_core::LayoutSetting::Dual => "two screens",
                     tvdash_core::LayoutSetting::Tv => "TV only",
                     tvdash_core::LayoutSetting::Deck => "Control Deck",
                 };
@@ -1160,6 +1174,19 @@ impl Controller {
             Command::TickerLoopDone => {
                 self.ticker.loop_done();
                 self.publish_ticker();
+            }
+            Command::TickerFlipStyle => {
+                self.update_config(|c| c.ticker.flip_style());
+                info!(style = %self.config.ticker.style, "ticker style");
+                // The feed carries the style to the bar, the back pill and Settings' copy of
+                // `[ticker]` (bridge::ticker::forward).
+                self.publish_ticker();
+            }
+            Command::TickerStripUnsupported(site) => {
+                if self.ticker.mark_strip_unsupported(&site) {
+                    info!(site = %site, "Strip doesn't fit this site's player; showing Float there");
+                    self.publish_ticker();
+                }
             }
             Command::SetTicker(cfg) => {
                 self.update_config(|c| c.ticker = cfg);
@@ -2198,9 +2225,15 @@ impl Controller {
         self.sign_in.insert(kind, task);
     }
 
+    /// The profile folder the streaming browser actually uses: `[browser] profile_dir`, or its
+    /// `-edge` sibling when Brave made that one and the browser is now Edge or Chrome.
+    fn browser_profile(&self, binary: &str) -> std::path::PathBuf {
+        tvdash_player::browser::effective_profile(binary, &expand_home(&self.config.browser.profile_dir))
+    }
+
     async fn clear_browser_profile(&mut self) {
         self.close_browser().await;
-        let dir = expand_home(&self.config.browser.profile_dir);
+        let dir = self.browser_profile(&tvdash_player::browser::resolve_binary(&self.config.browser.binary));
         let home = directories::BaseDirs::new().map(|b| b.home_dir().to_path_buf());
         if !safe_to_delete(&dir, home.as_deref()) {
             error!(dir = %dir.display(), "refusing to delete suspicious browser profile path");
@@ -2917,12 +2950,10 @@ impl Controller {
     }
 
     fn browser_options(&self) -> BrowserOptions {
+        let binary = tvdash_player::browser::resolve_binary(&self.config.browser.binary);
         BrowserOptions {
-            binary: tvdash_player::browser::resolve_binary(
-                &self.config.browser.binary,
-                &expand_home(&self.config.browser.profile_dir),
-            ),
-            profile_dir: expand_home(&self.config.browser.profile_dir),
+            profile_dir: self.browser_profile(&binary),
+            binary,
             use_xwayland: self.config.browser.use_xwayland,
             geometry: self.browser_geometry(),
             fullscreen: !self.windowed,
@@ -2983,6 +3014,15 @@ impl Controller {
 
     async fn on_browser_exited(&mut self) {
         let Some(b) = self.browser.take() else { return };
+        if b.exited_immediately()
+            && let Some(next) = self.follow_restarted_browser(&b.site).await
+        {
+            info!(site = %b.site, pid = ?next.pid(), "browser restarted itself; following its new process");
+            b.detach();
+            self.browser = Some(next);
+            self.save_runtime_state();
+            return;
+        }
         self.save_runtime_state();
         self.update_inhibit().await;
         self.emit(AppEvent::Browser(None));
@@ -2994,6 +3034,26 @@ impl Controller {
             info!(site = %b.site, "browser closed on the TV");
         }
         drop(b); // signals any helpers left in its process group
+    }
+
+    /// Edge exits right after launch on a new profile and carries on in a fresh process (and a
+    /// browser that handed the URL to its own running copy looks the same). Find the process that
+    /// owns tvdash's profile, waiting up to 5 s for it to appear.
+    async fn follow_restarted_browser(&self, site: &str) -> Option<Browser> {
+        if !cfg!(windows) {
+            return None; // no owner lookup there
+        }
+        let binary = tvdash_player::browser::resolve_binary(&self.config.browser.binary);
+        let profile = self.browser_profile(&binary);
+        for _ in 0..20 {
+            if let Some(pid) = Browser::profile_owner(&profile)
+                && let Some(b) = Browser::reconnect(pid, site.to_owned())
+            {
+                return Some(b);
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(250)).await;
+        }
+        None
     }
 
     async fn stop_playback(&mut self) {
@@ -3155,8 +3215,9 @@ impl Controller {
 
     fn publish_ticker(&mut self) {
         let feed = self.ticker.feed(&self.config.ticker);
-        // Subtitles clear the bar while it shows over Plex.
-        let margin = if feed.visible() && feed.over == "plex" {
+        // Subtitles clear the floating bar while it shows over Plex. Strip needs no raise: the
+        // subtitles are part of the shrunk picture, above the band.
+        let margin = if feed.visible() && feed.over == "plex" && !feed.strip {
             crate::ticker::SUB_MARGIN_RAISED
         } else {
             crate::ticker::SUB_MARGIN

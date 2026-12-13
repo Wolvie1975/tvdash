@@ -12,11 +12,14 @@
     </style>
     <button aria-label="Back to tvdash">← Back to tvdash <kbd>F12</kbd></button>
     <button class="sw-btn" aria-label="Quick switch" hidden>Switch <kbd>F9</kbd></button>
-    <button class="tk-btn" aria-label="Ticker" hidden><span class="tk-l">Ticker on</span> <kbd>F8</kbd></button>`;
+    <button class="tk-btn" aria-label="Ticker" hidden><span class="tk-l">Ticker on</span> <kbd>F8</kbd></button>
+    <button class="st-btn" aria-label="Ticker style" hidden><svg viewBox="0 0 24 24" width="28" height="28" fill="none"
+      stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d=""/></svg><span class="st-l">Float</span></button>`;
   document.documentElement.appendChild(host);
   const btn = root.querySelector('button');
   const swBtn = root.querySelector('.sw-btn');
   const tkBtn = root.querySelector('.tk-btn');
+  const stBtn = root.querySelector('.st-btn');
   let t;
   // The pill is showing (mouse moved): the site's own controls are too, so the ticker steps aside
   // until 3 s after the pill hides.
@@ -24,7 +27,7 @@
   const show = () => {
     btn.style.opacity = '1';
     btn.style.pointerEvents = 'auto';
-    for (const b of [swBtn, tkBtn]) {
+    for (const b of [swBtn, tkBtn, stBtn]) {
       if (!b.hidden) {
         b.style.opacity = '1';
         b.style.pointerEvents = 'auto';
@@ -32,7 +35,7 @@
     }
     clearTimeout(t);
     t = setTimeout(() => {
-      for (const b of [btn, swBtn, tkBtn]) {
+      for (const b of [btn, swBtn, tkBtn, stBtn]) {
         b.style.opacity = '0';
         b.style.pointerEvents = 'none';
       }
@@ -442,7 +445,8 @@
   setInterval(pollWeather, 3000);
   pollWeather();
 
-  // News and sports ticker over streaming apps (Concept D, same look as over Plex)
+  // News and sports ticker over streaming apps, same look as over Plex: Float (concept D) or Strip
+  // (concept B, a band under the page, which is shrunk to make room).
   const tk = document.createElement('div');
   tk.className = 'tk';
   tk.hidden = true;
@@ -456,6 +460,9 @@
     button.tk-btn { right: 640px; }
     button.tk-btn[hidden] { display: none; }
     button.tk-btn.off { color: #A3ABB6; }
+    button.st-btn { padding: 0 24px 0 18px; gap: 12px; }
+    button.st-btn[hidden] { display: none; }
+    button.st-btn.off { color: #A3ABB6; }
     .tk[hidden] { display: none; }
     .tk { position: fixed; left: 64px; right: 64px; bottom: 12px; height: 68px; z-index: 2147483646; box-sizing: border-box;
       display: flex; align-items: center; gap: 20px; padding: 0 10px; border-radius: 34px; overflow: hidden;
@@ -484,12 +491,67 @@
     .tk-meta.warn { color: #F5A524; }
     .tk-clock { flex: 0 0 auto; height: 48px; padding: 0 18px; border-radius: 24px; background: #1C2026; color: #F2F4F7;
       display: flex; align-items: center; font: 700 22px 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
-    @keyframes tk-crawl { from { transform: translateX(0); } to { transform: translateX(var(--tk-shift)); } }`;
+    @keyframes tk-crawl { from { transform: translateX(0); } to { transform: translateX(var(--tk-shift)); } }
+    .tk.strip { left: 0; right: 0; bottom: 0; height: 72px; padding: 0; border: 0; border-radius: 0; background: #0B0D10; }
+    .tk.strip::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgba(255,255,255,.10); }
+    .tk.strip .tk-badge { flex: 0 0 72px; height: 72px; border-radius: 0; position: relative; z-index: 1; }
+    .tk.strip .tk-badge svg { width: 32px; height: 32px; }
+    .tk.strip .tk-clock { flex: 0 0 160px; height: 72px; padding: 0; border-radius: 0; background: transparent;
+      justify-content: center; box-sizing: border-box; border-left: 2px solid rgba(255,255,255,.08); }`;
 
   const tkTrack = tk.querySelector('.tk-track');
   const tkCrawl = tk.querySelector('.tk-crawl');
   const tkClock = tk.querySelector('.tk-clock');
-  let tkState = null, tkRev = null, tkPending = null;
+  let tkState = null, tkRev = null, tkPending = null, tkEmpty = false;
+
+  // Strip: the page gets the top of the screen, the band the bottom 72 px. The band is in this
+  // shadow root on <html>, outside <body>, so the shrink doesn't move it.
+  const STRIP_H = 72;
+  const stripCss = document.createElement('style');
+  stripCss.id = 'tvdash-strip';
+  stripCss.textContent = `
+    html, body { overflow: hidden !important; }
+    body { position: fixed !important; inset: 0 0 ${STRIP_H}px 0 !important; height: auto !important;
+      transform: translateZ(0) !important; }`;
+  // stripGaveUp: this site's player ignored the shrink, so it gets Float until the page reloads
+  // (tvdash also answers strip_ok: false for it until it restarts).
+  let stripOn = false, stripMisses = 0, stripGaveUp = false, stripT = null;
+
+  // The biggest video must end above the band (2 px slack). Players that size to the screen
+  // (100vh, screen.height) or appear late fail this.
+  const stripFits = () => {
+    const v = [...document.querySelectorAll('video')].sort((a, b) =>
+      (b.clientWidth * b.clientHeight) - (a.clientWidth * a.clientHeight))[0];
+    return !v || v.getBoundingClientRect().bottom <= innerHeight - STRIP_H + 2;
+  };
+
+  const stripCheck = () => {
+    if (!stripOn) return;
+    if (stripFits()) { stripMisses = 0; return; }
+    if (++stripMisses < 2) return;
+    stripGaveUp = true;
+    stripSet(false);
+    chrome.runtime.sendMessage({ t: 'ticker', action: 'strip_unsupported', site: tkState?.site || location.hostname });
+    setTimeout(pollTicker, 400);
+  };
+
+  const stripSet = (on) => {
+    if (on === stripOn) return;
+    stripOn = on;
+    clearTimeout(stripT);
+    if (on) {
+      document.documentElement.appendChild(stripCss);
+      stripMisses = 0;
+      // Once the page has laid out again, and once more when slow players have caught up.
+      requestAnimationFrame(() => requestAnimationFrame(stripCheck));
+      stripT = setTimeout(stripCheck, 2000);
+    } else {
+      stripCss.remove();
+    }
+  };
+  addEventListener('resize', stripCheck, { passive: true });
+  // Capture phase: 'playing' doesn't bubble, and late players are caught too.
+  document.addEventListener('playing', stripCheck, true);
 
   const tkItem = (it) => {
     const d = document.createElement('div');
@@ -544,6 +606,7 @@
 
   // Two copies of the row; the animation moves one row's width, then starts over (a seamless loop).
   const tkStart = (items) => {
+    tkEmpty = !items.length;
     tkTrack.style.animation = 'none';
     tkTrack.replaceChildren();
     const row = document.createElement('div');
@@ -586,36 +649,62 @@
     tk.classList.toggle('paused', blocked);
   };
 
+  // Same icons as the HUD's Style tile (icons.slint ticker-float / ticker-strip).
+  const ST_ICON = {
+    float: 'M4 4h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M7.5 14.5h9',
+    strip: 'M4 3h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M3 19.5h18',
+  };
+
   const tkDrawButton = () => {
     const st = tkState;
-    tkBtn.hidden = !st?.available;
+    tkBtn.hidden = stBtn.hidden = !st?.available;
     if (tkBtn.hidden) return;
     tkBtn.style.right = swBtn.hidden ? '420px' : '640px';
     tkBtn.querySelector('.tk-l').textContent = st.hidden ? 'Ticker off' : 'Ticker on';
     tkBtn.classList.toggle('off', !!st.hidden);
     tkBtn.querySelector('kbd').textContent = st.key || 'F8';
-    if (btn.style.opacity !== '0') {
-      tkBtn.style.opacity = '1';
-      tkBtn.style.pointerEvents = 'auto';
-    } else {
-      tkBtn.style.opacity = '0';
-      tkBtn.style.pointerEvents = 'none';
+    // Style: left of the Ticker button. Strip on a site whose player won't shrink says so.
+    const strip = st.style === 'strip';
+    const notHere = strip && (st.strip_ok === false || stripGaveUp);
+    stBtn.querySelector('path').setAttribute('d', strip ? ST_ICON.strip : ST_ICON.float);
+    stBtn.querySelector('.st-l').textContent = strip ? (notHere ? 'Strip · not here' : 'Strip') : 'Float';
+    stBtn.classList.toggle('off', !!st.hidden || notHere);
+    stBtn.style.right = `${parseInt(tkBtn.style.right, 10) + tkBtn.offsetWidth + 16}px`;
+    for (const b of [tkBtn, stBtn]) {
+      const on = btn.style.opacity !== '0';
+      b.style.opacity = on ? '1' : '0';
+      b.style.pointerEvents = on ? 'auto' : 'none';
     }
   };
 
   const tkApply = (st) => {
     tkState = st || null;
     tkDrawButton();
-    if (!st?.show || !st.items?.length) { tkStop(); return; }
+    // Strip keeps the page shrunk (and the band up, badge and clock only) before the first loop
+    // arrives and while the band steps aside, so the picture doesn't jump.
+    const strip = !!st?.available && !st.hidden && st.style === 'strip' && st.strip_ok !== false && !stripGaveUp;
+    stripSet(strip);
+    const restyled = strip !== tk.classList.contains('strip');
+    tk.classList.toggle('strip', strip);
+    const items = st?.items || [];
+    if (!strip && (!st?.show || !items.length)) { tkStop(); return; }
     if (tk.hidden) {
       tk.hidden = false;
       tkRev = st.rev;
       tkPending = null;
-      tkStart(st.items);
+      tkStart(items);
+    } else if (st.rev !== tkRev && tkEmpty && items.length) {
+      tkRev = st.rev;
+      tkPending = null;
+      tkStart(items);
     } else if (st.rev !== tkRev) {
       // Never swap mid-loop: the new items start when this loop has scrolled out.
       tkRev = st.rev;
-      tkPending = st.items;
+      tkPending = items;
+    } else if (restyled) {
+      // The crawl's width changed: lay the row out again.
+      tkStart(tkPending || items);
+      tkPending = null;
     }
     tkVis();
   };
@@ -632,6 +721,13 @@
     setTimeout(pollTicker, 400);
   };
   tkBtn.addEventListener('click', toggleTicker);
+
+  // Flip Float ↔ Strip (saved by tvdash); redraw at once, then take tvdash's answer.
+  stBtn.addEventListener('click', () => {
+    chrome.runtime.sendMessage({ t: 'ticker', action: 'style' });
+    if (tkState) tkApply({ ...tkState, style: tkState.style === 'strip' ? 'float' : 'strip' });
+    setTimeout(pollTicker, 400);
+  });
 
   window.addEventListener('keydown', (e) => {
     if (!tkState?.available || e.key !== (tkState.key || 'F8')) return;
@@ -663,8 +759,8 @@
   stale.innerHTML = `
     <div class="k">TVDASH EXTENSION</div>
     <div class="h">Reload needed</div>
-    <div class="b">Brave is still running an older part of this extension, so the ticker and other new
-      features won't work. Open <b>brave://extensions</b>, turn on Developer mode, reload
+    <div class="b">The browser is still running an older part of this extension, so the ticker and other new
+      features won't work. Open <b>${/\bEdg\//.test(navigator.userAgent) ? 'edge' : 'brave'}://extensions</b>, turn on Developer mode, reload
       <b>tvdash — Back to tvdash</b>, then press F5 here.</div>
     <div class="v"></div>
     <div class="row"><button class="pri">Got it</button></div>`;

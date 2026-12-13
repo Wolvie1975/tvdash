@@ -90,8 +90,9 @@ Logging: stderr and `~/.local/state/tvdash/tvdash.log` (the previous run's is ke
 
 ## TV-only layout (in progress)
 
-Everything on the TV, no laptop panel: switch with Settings › Display › **Layout** (TV only /
-Two screens; it switches right away and is remembered), or try it once with `tvdash --layout tv`. One full-screen 10-foot window with a side rail: Home (On the TV / Up
+Everything on the TV, no laptop panel. This is now the only layout: the two-screen layout
+(laptop dashboard + TV) is switched off, and an old `layout = "dual"` opens as TV only.
+Settings › Display › **Layout** offers Auto and TV only (and Control Deck on a Steam Deck). One full-screen 10-foot window with a side rail: Home (On the TV / Up
 next, Continue Watching, your services), Library, Services and Settings, driven by arrows,
 Enter (OK) and Esc/Backspace (Back). After 5 quiet minutes on Home it shows an ambient clock.
 
@@ -107,7 +108,7 @@ Plex and Jellyfin videos play **inside the tvdash window** (through libmpv, from
 
 On Home the card has **Pause**, **Full screen** (back to the video) and **Stop**. Without
 libmpv, or if the window can't draw video (the log says why), videos open in mpv's own
-window as in the two-screen layout. Set `MPV_LOG=v` to see mpv's own log in tvdash's.
+window instead. Set `MPV_LOG=v` to see mpv's own log in tvdash's.
 
 To get Home back while a streaming site has the screen, bind a GNOME keyboard shortcut
 (Settings › Keyboard › Custom Shortcuts) to `tvdash --home`. It closes the browser (or

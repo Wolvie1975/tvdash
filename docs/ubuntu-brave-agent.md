@@ -16,7 +16,7 @@ don't open, and the browser check says Brave is missing.
     (`crates/core/src/config.rs`, the `binary:` default).
 - **Resolution:** `resolve_binary()` in `crates/player/src/browser.rs`.
   - On Linux, `auto` (or empty) just becomes `brave-browser`. Nothing is searched.
-  - Only Windows searches for Edge, then Brave, then Chrome (`find_windows_browser`).
+  - Only Windows searches, for Edge, then Chrome (`find_windows_browser`), never Brave.
 - **Presence check:** `find_program()` in `crates/app/src/setup/scan.rs`.
   - It looks next to the tvdash binary, then in each `PATH` directory.
   - It calls `dir.join(name).with_extension("")`, which strips anything after the last

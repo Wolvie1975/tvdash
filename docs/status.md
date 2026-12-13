@@ -1,9 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-12-11 (`v1.15.1` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-12 (`v1.16.0` on `bugfix/paper-fix`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.16.0` (`bugfix/paper-fix`, Ticker v2 + Windows Edge) — built & unit-tested; waiting on your live test:**
+  - Ticker **Strip** style over Plex and streaming apps, the **Style** button in the HUD and the pill, and **Settings › Ticker** as its own section (STYLE capsule, live preview) in Metro, PS5, Orbit, Float, Paper and Blades. Settings content tiles start at `tv_nav::SETTINGS_FIRST` = 8 (`TvUi.settings-first`). Spec: `docs/ticker/ticker-v2-build-spec.md`.
+  - Windows always uses Edge (Chrome fallback, separate `-edge` profile next to an old Brave one); the UI names the real browser. One screen only (Dual removed).
+  - Waiting on you: live test (spec §A7, §B5), then release build, `git push` and merge into `development`.
 
 - **`v1.15.1` (`development`, Paper art in full colour, Metro dark-only, Classic config alias) — built & installed (RPM rebuilt 2026-12-11 10:13 after the first one held the old binary); ready to push:**
   - Paper content art (posters, stills, backdrops) shows as-is instead of halftone; `render_halftone` is kept but unused (Apps placeholder still uses the grey halftone block).
@@ -30,7 +35,7 @@ next, and the practical details that aren't obvious from the code.
   - `releases/tvdash-1.13.0-1.x86_64.rpm` committed. Waiting on you: `git push`, then merge `feature/ticker` into `development`.
 
 - **`v1.12.0` (`feature/ticker`, news & sports ticker) — built, installed & checked; ready to push & merge:**
-  - Ticker over Plex and over streaming apps (back pill + `guard.js`), HUD tile / pill button / F8 / `--ticker`, and **Settings › Sports & ticker** (source bubbles, panel, five capsules) in Classic, Orbit, Float and PS5. Sports follows and alerts removed. Spec and as-built notes: `docs/new concepts/ticker-build-spec.md`.
+  - Ticker over Plex and over streaming apps (back pill + `guard.js`), HUD tile / pill button / F8 / `--ticker`, and **Settings › Sports & ticker** (source bubbles, panel, five capsules) in Classic, Orbit, Float and PS5 (split into Sports and Ticker sections in v1.16.0). Sports follows and alerts removed. Spec and as-built notes: `docs/new concepts/ticker-build-spec.md`.
   - Extension 1.3: after an update Brave can keep the old background worker; the pill then shows a **Reload needed** card (reload the extension in `brave://extensions` with Developer mode on, then F5). Seen and cleared once after installing the RPM.
   - `releases/tvdash-1.12.0-1.x86_64.rpm` committed. Waiting on you: `git push`, then merge `feature/ticker` into `development`.
 

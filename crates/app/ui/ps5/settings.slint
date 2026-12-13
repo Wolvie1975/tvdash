@@ -37,7 +37,8 @@ export component PsSettings inherits Rectangle {
             { id: "display", name: "Display" },
             { id: "accounts", name: "Accounts" },
             { id: "sites", name: "Sites" },
-            { id: "sports", name: "Sports & ticker" },
+            { id: "sports", name: "Sports" },
+            { id: "ticker", name: "Ticker" },
             { id: "server", name: "Server" },
             { id: "diagnostics", name: "Diagnostics" },
             { id: "changelog", name: "What's new" },
@@ -324,9 +325,35 @@ export component PsSettings inherits Rectangle {
             }
         }
 
-        // ── Sports ───────────────────────────────────────────────────────────
+        // ── Sports: one row at y 0 (tile settings-first) ─────────────────────
+        if TvUi.settings-tab == "sports": Rectangle {
+            property <bool> foc: (!TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first) || sp-ta.has-hover;
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: 76px * TvUi.u;
+            border-radius: 18px * TvUi.u;
+            background: PsTheme.card;
+            border-width: self.foc ? 2.5px * TvUi.u : 1px;
+            border-color: self.foc ? PsTheme.highlight : PsTheme.card-border;
+            Text { x: 24px * TvUi.u; y: 14px * TvUi.u; text: "Show Sports tab"; font-family: PsTheme.font; font-size: 22px * TvUi.u; font-weight: 600; color: PsTheme.text; }
+            Text { x: 24px * TvUi.u; y: 44px * TvUi.u; text: SportsSettings.tab-visible ? "Sports is in the top bar" : "Sports is hidden from the top bar"; font-family: PsTheme.font; font-size: 15px * TvUi.u; color: PsTheme.muted; }
+            sp-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tile-activated(TvUi.settings-first); }
+                changed has-hover => { if self.has-hover { TvUi.tile-hovered(TvUi.settings-first); } }
+            }
+            PsToggle {
+                x: parent.width - self.width - 24px * TvUi.u;
+                y: (parent.height - self.height) / 2;
+                checked: SportsSettings.tab-visible;
+                toggled => { TvUi.tile-activated(TvUi.settings-first); }
+            }
+        }
+
+        // ── Ticker ───────────────────────────────────────────────────────────
         // No title, like PS5's other sections (tv_nav: PS5 origin 540, 150).
-        if TvUi.settings-tab == "sports": TickerSettingsPane {
+        if TvUi.settings-tab == "ticker": TickerSettingsPane {
             x: 0;
             y: 0;
             width: parent.width;

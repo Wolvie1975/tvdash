@@ -98,7 +98,7 @@ export component FloatApps inherits Rectangle {
         }
 
         Text {
-            text: (AppsPage.has-last-app && AppsPage.last-app-id == AppsPage.apps[root.sel].id ? "Last opened · " : "") + "opens full screen in Brave";
+            text: (AppsPage.has-last-app && AppsPage.last-app-id == AppsPage.apps[root.sel].id ? "Last opened · " : "") + "opens full screen in " + Dash.browser-name;
             font-family: FloatTheme.font;
             font-size: 20px * TvUi.u;
             color: FloatTheme.sub;

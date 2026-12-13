@@ -315,10 +315,25 @@ pub struct TickerPreview {
     pub sections: Vec<(&'static str, usize, Vec<(String, String)>)>,
     /// Each topic's terms, e.g. "chiefs, mahomes". Empty: Your topics isn't set up.
     pub topics: Vec<String>,
+    /// For the live preview: the live-like games as items, sorted like the bar's.
+    pub scores: Vec<TickerItem>,
+    /// For the live preview: per section (Settings order), up to the bar's cap of items.
+    pub heads: Vec<(&'static str, Vec<TickerItem>)>,
 }
 
 impl TickerPreview {
-    pub fn from_fetch(p: tvdash_events::ticker::Preview, now_utc: NaiveDateTime) -> Self {
+    pub fn from_fetch(p: tvdash_events::ticker::Preview, now_utc: NaiveDateTime, lead: &[String]) -> Self {
+        let heads = p
+            .sections
+            .iter()
+            .map(|(name, rows)| {
+                let items =
+                    rows.iter().take(tvdash_events::ticker::PER_SECTION).map(|r| headline_item(r, name, now_utc)).collect();
+                (*name, items)
+            })
+            .collect();
+        let live: Vec<ScoreRow> = p.scores.iter().filter(|r| r.is_live_like()).cloned().collect();
+        let scores = sort_scores(live, lead).iter().map(score_item).collect();
         let sections = TickerConfig::SECTIONS
             .iter()
             .map(|&name| {
@@ -340,7 +355,22 @@ impl TickerPreview {
             live: p.scores.iter().filter(|r| r.is_live_like()).count(),
             sections,
             topics: p.topics.iter().map(|t| t.terms.join(", ")).collect(),
+            scores,
+            heads,
         }
+    }
+
+    /// The live preview's loop for these settings: the sources that are on, built the way the
+    /// bar builds its own.
+    pub fn loop_for(&self, cfg: &TickerConfig) -> Vec<TickerItem> {
+        let scores: &[TickerItem] = if cfg.scores { &self.scores } else { &[] };
+        let heads: Vec<Vec<TickerItem>> = self
+            .heads
+            .iter()
+            .filter(|(name, _)| cfg.sections.iter().any(|s| s == name))
+            .map(|(_, items)| items.clone())
+            .collect();
+        build_loop(scores, 0, &heads).0
     }
 
     /// Story count for a section.
@@ -509,6 +539,10 @@ pub struct TickerFeed {
     pub hidden: bool,
     /// "plex" | "streaming" | "".
     pub over: &'static str,
+    /// `[ticker] style` is Strip (a band under a shrunk picture) rather than Float.
+    pub strip: bool,
+    /// Strip works over this site (false once the back pill reported its player won't shrink).
+    pub strip_ok: bool,
     /// The streaming site's name, when over streaming.
     pub site: String,
     /// `[ticker] key`.
@@ -525,6 +559,13 @@ pub struct TickerFeed {
 impl TickerFeed {
     pub fn visible(&self) -> bool {
         self.active && !self.hidden && !self.items.is_empty()
+    }
+
+    /// Strip over Plex: the picture gives the band its 72 px. True even before the first items
+    /// arrive and while the HUD is open, so the picture doesn't jump; only hiding the ticker,
+    /// switching style or the video ending gives the room back.
+    pub fn reserve(&self) -> bool {
+        self.active && self.over == "plex" && self.strip && !self.hidden
     }
 }
 
@@ -559,6 +600,9 @@ pub struct Ticker {
     pub last_error: Option<String>,
     /// The last error written to the log, so each one is logged once.
     pub logged_error: Option<String>,
+    /// Streaming sites whose player wouldn't shrink for Strip (the back pill reported them). They
+    /// get Float instead. This run only; not saved.
+    strip_unsupported: std::collections::BTreeSet<String>,
 }
 
 impl Ticker {
@@ -680,6 +724,16 @@ impl Ticker {
         self.session.hidden
     }
 
+    /// The back pill found that `site`'s player ignores the Strip shrink. Returns true if it's new.
+    pub fn mark_strip_unsupported(&mut self, site: &str) -> bool {
+        let site = site.trim();
+        !site.is_empty() && self.strip_unsupported.insert(site.to_lowercase())
+    }
+
+    fn strip_ok(&self, site: &str) -> bool {
+        !self.strip_unsupported.contains(&site.trim().to_lowercase())
+    }
+
     fn rebuild(&mut self) {
         let (items, next) = build_loop(&self.scores, self.cursor, &self.headlines);
         self.next_cursor = next;
@@ -712,10 +766,16 @@ impl Ticker {
         if self.active && let Some(e) = &self.last_error {
             status.push_str(&format!(" · last fetch failed: {e}"));
         }
+        let strip_ok = self.strip_ok(&site);
+        if self.active && cfg.is_strip() && !strip_ok {
+            status.push_str(" · Strip not supported here, showing Float");
+        }
         TickerFeed {
             active: self.active,
             hidden: self.session.hidden,
             over: if self.active { over } else { "" },
+            strip: cfg.is_strip(),
+            strip_ok,
             site: if self.active { site } else { String::new() },
             key: cfg.key.clone(),
             speed: cfg.speed_px(),
@@ -822,7 +882,7 @@ mod tests {
             sections: vec![("news", (0..8).map(|i| head(&format!("Story {i}"))).collect())],
             topics: vec![TopicRow::new("chiefs, mahomes", "", None)],
         };
-        let pv = TickerPreview::from_fetch(p, now);
+        let pv = TickerPreview::from_fetch(p, now, &[]);
         assert!(pv.loaded);
         assert_eq!(pv.live, 2);
         assert_eq!(pv.count("news"), 8);
@@ -832,6 +892,17 @@ mod tests {
         assert_eq!(news[0], ("Story 0".to_string(), "STAR · 0M".to_string()));
         assert_eq!(pv.topics, ["chiefs, mahomes"]);
         assert_eq!(pv.sections.len(), 6);
+
+        // The live preview's loop: live games and capped headlines, only from sources that are on.
+        assert_eq!(pv.scores.len(), 2);
+        let mut cfg = TickerConfig { scores: true, sections: vec!["news".into()], ..TickerConfig::default() };
+        let lp = pv.loop_for(&cfg);
+        assert_eq!(lp.iter().filter(|i| i.is_score()).count(), 2);
+        assert_eq!(lp.iter().filter(|i| !i.is_score()).count(), tvdash_events::ticker::PER_SECTION);
+        cfg.scores = false;
+        assert!(pv.loop_for(&cfg).iter().all(|i| !i.is_score()));
+        cfg.sections.clear();
+        assert!(pv.loop_for(&cfg).is_empty());
     }
 
     #[test]
@@ -1156,5 +1227,46 @@ mod tests {
         // The list shrank below the cursor: wrap instead of panicking.
         let (l, _) = build_loop(&items(20, true), 35, &[items(20, false)]);
         assert_eq!(l[0].text, format!("s{}", 35 % 20 + 1));
+    }
+
+    #[test]
+    fn strip_reserve_truth_table() {
+        let strip = TickerConfig { style: "strip".into(), ..TickerConfig::default() };
+        let float = TickerConfig::default();
+        let mut t = Ticker::default();
+        let t0 = Instant::now();
+        // Nothing playing: no room kept.
+        assert!(!t.feed(&strip).reserve());
+        t.update(plex("Bluey"), true, t0);
+        // Strip over Plex keeps the band even before any items arrive.
+        assert!(t.feed(&strip).items.is_empty());
+        assert!(t.feed(&strip).reserve());
+        assert!(!t.feed(&float).reserve(), "Float never shrinks the picture");
+        t.set_hidden(Some(true));
+        assert!(!t.feed(&strip).reserve(), "hidden gives the room back");
+        t.set_hidden(Some(false));
+        // Over a streaming site the back pill shrinks the page itself; nothing to reserve here.
+        t.update(Playing::Site("Netflix".into()), true, t0);
+        assert!(!t.feed(&strip).reserve());
+        // Not covered (Show over = Off, or a skipped app).
+        t.update(plex("Bluey"), false, t0);
+        assert!(!t.feed(&strip).reserve());
+    }
+
+    #[test]
+    fn strip_unsupported_sites_fall_back_for_this_run() {
+        let strip = TickerConfig { style: "strip".into(), ..TickerConfig::default() };
+        let mut t = Ticker::default();
+        t.update(Playing::Site("Netflix".into()), true, Instant::now());
+        assert!(t.feed(&strip).strip_ok);
+        assert!(t.mark_strip_unsupported("Netflix"));
+        assert!(!t.mark_strip_unsupported(" netflix "), "already known");
+        assert!(!t.mark_strip_unsupported(""));
+        let f = t.feed(&strip);
+        assert!(f.strip && !f.strip_ok);
+        assert!(f.status.contains("Strip not supported here"));
+        // Another site is unaffected.
+        t.update(Playing::Site("Hulu".into()), true, Instant::now());
+        assert!(t.feed(&strip).strip_ok);
     }
 }
