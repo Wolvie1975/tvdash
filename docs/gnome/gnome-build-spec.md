@@ -7,10 +7,12 @@
 - a vertical **workspace rail** of section thumbnails down the right (Home, Apps, Information, Library, Collections, (Sports), Settings), where **▲ ▼ switches workspace**
 - each section drawn as **tiled libadwaita-style windows** on a wallpaper. Detail pages (Movie, Show, Collection) replace the wallpaper with the title's backdrop or poster and put **sheets** on top.
 
-GNOME is a **new UI** beside Metro, PS5, Orbit, Float, Paper and Blueprint. It replaces nothing.
+GNOME is a **new UI** beside Metro, PS5, Orbit, Float and Paper. It replaces nothing. (Blueprint is dormant: ignore it everywhere in this spec.)
+
+**Target machine: Windows 11**, TV-only layout, Edge (see [`../windows.md`](../windows.md)). It is used **mostly with a mouse**; the remote / keyboard still has to work.
 
 - **Concepts:** design canvas https://claude.ai/artifact/UvukvM4dDzbzDCyiYd5Q1F, page **GNOME (workspaces)**. The markup of every chosen artboard is copied into [`concepts/`](concepts/) with a `.png` picture of each, and [`concepts/README.md`](concepts/README.md) says which screen each one is. Titles, scores, weather, times and version numbers in the concepts are sample data.
-- **Base:** `development` at `0e03d82` (v1.16.0; Metro, PS5, Orbit, Float, Paper and Deck built; Blades off; **Blueprint not built yet**). Branch: **`feature/add-Gnome-UI`** (this spec is its first commit). If Blueprint lands first, rebase the `DashboardUi` lines (§2).
+- **Base:** `development` at `0e03d82` (one docs merge after the v1.16.0 merge `ff7488a`; Metro, PS5, Orbit, Float and Paper built; Blades off; the Steam Deck layout `ui-deck` is a separate layout, not a `DashboardUi`). Branch: **`feature/add-Gnome-UI`** (this spec is its first commit).
 - Sizes are px at **1920×1080**. Scale with `TvUi.u`. For any size this spec doesn't give, **read the board's markup** (`concepts/*.dc.html`): every element is inline-styled in px at 1920×1080.
 - **Three parts:**
   - Part A is the plumbing for a new UI.
@@ -43,8 +45,14 @@ GNOME is a **new UI** beside Metro, PS5, Orbit, Float, Paper and Blueprint. It r
 | Startup | **G2 → G3** (`GnomeStartup23`): logo + dots on black, then a sweep up through every workspace to Home |
 | Movies | **Release year on every movie** in every grid, list and collection |
 | Scrolling | **Vertical only**; nothing scrolls sideways |
-| Hover | **Hover = focus** on every target; hover moves focus, click = OK |
-| Follows / alerts | Gone app-wide |
+| Input | **Mouse first.** Every target is clickable; the mouse wheel scrolls every list and grid. Remote / keyboard still works everywhere |
+| Hover | **Hover = focus** on every target; hover moves focus, click = OK. **Exception: the rail.** Hovering a thumbnail only highlights it; a **click** switches workspace |
+| Sub-pages | **Movie page and Show page belong to Library; Collection page belongs to Collections.** While one is open, that section is current in the rail and in the top bar |
+| Search | **Removed for now** (no dash button, no page) |
+| Dash apps | The 4 most recent apps; when there are fewer than 4, **fill the rest with random configured apps** |
+| Sports follows / alerts | **Gone app-wide.** (Leaf charge alerts stay) |
+| Startup hold | The animation **pauses at the logo until Home is ready** |
+| Theme row | Shared setting; GNOME stays dark |
 | Time zone | **Central Time** everywhere |
 
 ---
@@ -83,7 +91,11 @@ Answer each row, write the answer into this table, and commit it with the first 
 
 ## Ground rules
 
-- Follow **`GEMINI.md`**: never run `cargo` yourself; hand test and build commands to Jason (`-j 2`, one crate at a time, lightest first). Dev loop: `--no-default-features --features ui-gnome`. Final live test with default features.
+- **Cargo on the Windows machine:** the agent may run `cargo` itself, always `-j 2`, one crate at a time, lightest first, never `--workspace`. Follow **[`../build-disk-space.md`](../build-disk-space.md)**:
+  - `cargo check` (or `clippy`) when you only need to know it compiles; `build` / `run` / `test` only to run something.
+  - Keep one build configuration for the whole branch: the dev loop is `--no-default-features --features ui-gnome`; switch to default features only for the final live test and the release build. Don't set `RUSTFLAGS` or `CARGO_TARGET_DIR`; keep the `[profile.dev]` debug settings.
+  - Nothing but build output in `target/`; never commit `target/`, `dist/` or `releases/` binaries.
+  - End of every session: `du -sh target` (Git Bash). Over 15 GB → `cargo sweep --installed`, `cargo sweep --time 7`, then `cargo clean` if still over. Never `rm -rf`.
 - One commit per task (§11), in order. No refactors or `cargo fmt` outside touched lines.
 - **Bind the same globals as the other UIs** (R10). **Nothing is computed per UI** except the pre-blurred wallpaper (§4.5) and the rail thumbnails (drawn, not captured).
 - **Slint 1.18 limits:**
@@ -98,12 +110,12 @@ Answer each row, write the answer into this table, and commit it with the first 
 
 ```rust
 // crates/core/src/config.rs
-pub enum DashboardUi { #[default] Metro, Blades, Ps5, Orbit, Float, Paper, /* Blueprint, */ Gnome }
+pub enum DashboardUi { #[default] Metro, Blades, Ps5, Orbit, Float, Paper, Gnome }
 // ALL: add Gnome last
 // as_str: "gnome"   name: "GNOME"   sub: "Workspaces · dash · windows"
 // description: "Each section is a workspace: a dash on the left, workspace thumbnails on the right, tiled windows in between."
 // parse: "gnome" => Self::Gnome
-// next: (last before Gnome) => Gnome, Gnome => Metro
+// next: Paper => Gnome, Gnome => Metro
 ```
 
 Tests: `parse("gnome")`, TOML round-trip, `next()` cycles every variant, `ALL` has no duplicates, and `rg -n 'DashboardUi::|Skin::' crates/` shows no non-exhaustive match.
@@ -112,7 +124,7 @@ Tests: `parse("gnome")`, TOML round-trip, `next()` cycles every variant, `ALL` h
 
 | File | Change |
 |---|---|
-| `crates/app/Cargo.toml` | `ui-gnome = []`; add to `default` |
+| `crates/app/Cargo.toml` | `ui-gnome = []`; add to `default` (the Windows release build and `packaging/windows/bundle.ps1` use default features, so this puts GNOME in the Windows build) |
 | `crates/app/build.rs` | `("UI_GNOME","shell-gnome","gnome/shell.slint","stubs/gnome.slint")` |
 | `ui/stubs/gnome.slint` | `export component GnomeShell inherits Rectangle { }` |
 | `ui/laptop.slint` | `import { GnomeShell } from "@shell-gnome";` · mount when `"gnome"` · bg `#0E1220`, font `GnomeTheme.font` |
@@ -120,7 +132,7 @@ Tests: `parse("gnome")`, TOML round-trip, `next()` cycles every variant, `ALL` h
 | `src/intro.rs` | `Skin::Gnome` (§8) |
 | `src/tv_nav.rs` | `if ui == "gnome" { return gnome_tile_rects(laptop, page); }`; picker row index for GNOME (`0`, the Dashboard UI pill); rail ▲ ▼ handling (§4.6) |
 | Settings pickers (all UIs) + first-run "Pick your dashboard" | one more card: **GNOME** · `Workspaces · dash · windows` (the shared picker in Part C draws it) |
-| `GEMINI.md`, `docs/status.md` | default features list |
+| `GEMINI.md`, `docs/status.md`, `docs/windows.md` | default features list |
 
 ---
 
@@ -170,11 +182,11 @@ Tests: `parse("gnome")`, TOML round-trip, `next()` cycles every variant, `ALL` h
 
 | Element | Spec |
 |---|---|
-| Top bar | y 0 → 52, `bar`. Left: `Activities` 18 / 700 + the current section name in `text-3` 500. Centre (x 760 → 1160): `Sun Dec 13   3:02 PM` 20 / 700 (CT, Time format setting). Right: weather icon + temp, battery icon + Leaf %, power icon (18 / 600). The Leaf % hides when Leaf is off |
-| Dash | x 0 → 132, y 52 → 1080, `panel`, radius 0 24 24 0, padding 24 0, gap 16. Top: the **4 most recent apps** as 84 px rounded squares in brand colour with a short mark (`YTTV`, `N`, `D+`, `tv`; use the real app logos from `ui/shared/brand.slint` where they exist). A 56 × 2 rule. **Screensaver**, **Sleep timer**, **Search** (84 px, `raised`-dark `#3A3A40`, line icons). Bottom (pushed down): **Show all apps** (9-dot grid) → Apps workspace |
-| Workspace rail | x 1620 → 1920, y 52 → 1080, `panel`, radius 24 0 0 24, padding 24, gap 18. One thumbnail per section, **252 × 124**, radius 10, a section-coloured mini layout (§4.4) with its name in a dark pill bottom-left (15 / 600; current 800). Current = **3 px white outline, offset 3**; others at 80% opacity. With the Sports tab on, 7 thumbnails at **252 × 112, gap 14**. Bottom: `▲ ▼ switch workspace` (15, `text-3`) |
+| Top bar | y 0 → 52, `bar`. Left: `Activities` 18 / 700 + the current section name in `text-3` 500 (on a sub-page, its section: `Library` on Movie / Show, `Collections` on Collection page). Centre (x 760 → 1160): `Sun Dec 13   3:02 PM` 20 / 700 (CT, Time format setting). Right: weather icon + temp, battery icon + Leaf %, power icon (18 / 600). The Leaf % hides when Leaf is off |
+| Dash | x 0 → 132, y 52 → 1080, `panel`, radius 0 24 24 0, padding 24 0, gap 16. Top: the **4 most recent apps** as 84 px rounded squares in brand colour with a short mark (`YTTV`, `N`, `D+`, `tv`; use the real app logos from `ui/shared/brand.slint` where they exist). **Fewer than 4 recent apps** (first run) → fill the empty slots with **random configured apps**, no repeats, picked once per launch. A 56 × 2 rule. **Screensaver**, **Sleep timer** (84 px, `raised`-dark `#3A3A40`, line icons). **No Search button** (Search is removed for now; the boards show one, leave it out). Bottom (pushed down): **Show all apps** (9-dot grid) → Apps workspace |
+| Workspace rail | x 1620 → 1920, y 52 → 1080, `panel`, radius 24 0 0 24, padding 24, gap 18. One thumbnail per section, **252 × 124**, radius 10, a section-coloured mini layout (§4.4) with its name in a dark pill bottom-left (15 / 600; current 800). Current = **3 px white outline, offset 3**; others at 80% opacity. With the Sports tab on, 7 thumbnails at **252 × 112, gap 14**. Bottom: `▲ ▼ switch workspace` (15, `text-3`). **Mouse:** hover highlights a thumbnail (100% opacity + `accent-light` 2 px outline) but **does not switch**; **click switches**; the mouse wheel over the rail steps one workspace per notch (*default*). On a sub-page the parent section is current (§0) and clicking any thumbnail, the current one included, leaves the sub-page for that section |
 | Content | x 160 → 1592, y 80 → 1052. Pages draw their windows / widgets here |
-| Focus | Page default first. → from the page's rightmost item → the rail (on the current thumbnail). ← from the page's leftmost item → the dash. On the rail: ▲ ▼ moves focus **and switches workspace as focus lands** (§4.6), OK / ← → back into the page. On the dash: ▲ ▼ moves, OK launches. Back on a section page → Home; on Home → the rail. Back on a sub-page → where you came from |
+| Focus | Page default first. → from the page's rightmost item → the rail (on the current thumbnail). ← from the page's leftmost item → the dash. On the rail (keyboard / remote): ▲ ▼ moves focus **and switches workspace as focus lands** (§4.6), OK / ← → back into the page. Mouse hover over the rail does not switch (see Workspace rail). On the dash: ▲ ▼ moves, OK launches. Back on a section page → Home; on Home → the rail. Back on a sub-page → where you came from |
 | Always mounted | `TvPlayerHud`, `TvDashboardPicker`, `QuickSwitchPicker`, `ClockFacePicker`, `TickerBar`, `ClockScreensaver` (when `TvUi.ambient`), Sleep warning |
 
 ### 4.4 Components (`ui/gnome/*.slint`)
@@ -192,20 +204,21 @@ Tests: `parse("gnome")`, TOML round-trip, `next()` cycles every variant, `ALL` h
 | `GnomeSwitch` | 56 × 32 track (`accent` on / `button` off), 26 px white knob |
 | `GnomeRailThumb` | 252 × 124 (112): fill = linear 160° `#2A3A64 → #3A2A58`, 2–3 white 50% blocks showing the section's chosen layout (see the boards' `ws` arrays), name pill |
 | `GnomeSheet` | Bottom sheet: radius 24 24 0 0, `sheet` fill, a 64 × 6 grab handle at top centre (decorative). Side sheet: radius 24 |
-| `SlotList` | The shared fixed-slot vertical list (focus stays in view, hold-↓ accelerates) for every list and grid that can overflow |
+| `GnomeSlotList` | A fixed-slot vertical list / grid for everything that can overflow: focus stays in view, hold-↓ accelerates, the **mouse wheel scrolls** it. **There is no shared component for this yet**: build it in `ui/gnome/` from the slot pattern in `ui/orbit/browse.slint` / `ui/orbit/show.slint` |
 
 ### 4.5 Wallpaper and backdrops
 
 - **Wallpaper:** the gradient in §4.1, drawn with Slint gradients (no image needed). It is the same on every section page.
-- **Detail pages:** Movie, Show and Collection page put the title's **backdrop** (Collection page: the **collection poster**, §6.8) in place of the wallpaper, behind everything except the top bar, dash and rail. When there is no art, use a gradient from the poster tint (the existing tint helper).
+- **Detail pages:** Movie, Show and Collection page put the title's **backdrop** (Collection page: the **collection poster**, §6.8) in place of the wallpaper, behind everything except the top bar, dash and rail. When there is no art, use a gradient from the poster tint (`card_tint()` in `crates/app/src/tint.rs`).
 - **Blur (optional, *default* off):** GNOME's overview blurs the wallpaper; the chosen boards don't need it. If added later, pre-blur once in Rust like `float/frost.rs`.
 
 ### 4.6 Workspace switching
 
-- The sections sit in a **vertical stack** in rail order. Switching (▲ ▼ on the rail, LB / RB, PageUp / PageDown, a click on a thumbnail) **slides the content area vertically**: the old page moves out up (going down the rail) or down (going up), and the new one comes in from the other side. Use `y` animation over **280 ms**, `ease-in-out`. The top bar's section name and the rail outline update at the start.
+- The sections sit in a **vertical stack** in rail order. Switching (a click on a thumbnail, the wheel over the rail, ▲ ▼ on the rail, LB / RB, PageUp / PageDown) **slides the content area vertically**: the old page moves out up (going down the rail) or down (going up), and the new one comes in from the other side. Use `y` animation over **280 ms**, `ease-in-out`. The top bar's section name and the rail outline update at the start.
 - Only the content area slides; the top bar, dash and rail stay put.
 - If F3 says only the current page is loaded, slide a **blank wallpaper** in front of the new page and fade the new page's windows in (150 ms) when its data is ready. Don't block the switch on data.
-- Holding ▲ / ▼ on the rail steps one workspace every 300 ms; the slide for skipped workspaces is cut short (jump to the last).
+- Holding ▲ / ▼ on the rail steps one workspace every 300 ms; the slide for skipped workspaces is cut short (jump to the last). Fast wheel notches do the same.
+- Switching from a sub-page (Movie, Show, Collection page) closes it; the slide starts from the sub-page.
 - With the Sports tab off, Sports isn't in the rail and is skipped.
 
 ---
@@ -233,7 +246,7 @@ Two windows: **840 | rest**, gap 16.
 | Window | Spec |
 |---|---|
 | **All apps · A–Z** | Boxed list, rows h 84: 60 px app icon + name 22 / 600 + `›`. All installed / configured apps A–Z; more than fit → `SlotList` (↑ ↓) |
-| **Last used** | Big 160 px icon, name 36 / 800, `Opened 2 h ago`, **Open** (primary). Then `Recent`: a boxed list of the next 3 recent apps (56 px icon, name, `Yesterday` / `Thursday` / `Dec 9`) |
+| **Last used** | Big 160 px icon, name 36 / 800, `Opened 2 h ago`, **Open** (primary). Then `Recent`: a boxed list of the next 3 recent apps (56 px icon, name, `Yesterday` / `Thursday` / `Dec 9`). Not enough history → the same random fill as the dash (no "Opened" line for filled ones) |
 
 Focus: the A–Z list; → Last used card → Recent. OK launches + `push_recent`.
 
@@ -327,15 +340,15 @@ Only when `SportsSettings.tab-visible` (rail shows 7 workspaces). No windows: wi
 
 No live games → the Upcoming / Final widgets move up. Focus: first live widget (else first upcoming) · ↑ → pills · ← → across widgets · OK opens the game (`Scoreboard.open-url`, as the other UIs).
 
-### 6.10 Search (no board; build in the GNOME style)
+### 6.10 Search
 
-The dash's Search opens a **GNOME-style search** in the content area: a pill search field (h 56, radius 28, `#FFFFFF21` on the wallpaper) at the top centre, and below it two windows **Movies** / **TV Series** with boxed-list results (poster thumb + title + year). Same `Watch` search bindings as `ui/orbit/search.slint`. OK → Movie / Show page.
+**Removed for now.** No dash button and no page. `Page::Search` is never reached in GNOME; `gnome_tile_rects()` returns nothing for it.
 
 ---
 
 ## 7. Settings (board `GnomeSettings2`)
 
-One **quick-settings panel** (w 1180, radius 36, `#242428` at 94%, centred in the content area, padding 36). **The option list is identical to Metro, Paper and Blueprint**; only the look differs.
+One **quick-settings panel** (w 1180, radius 36, `#242428` at 94%, centred in the content area, padding 36). **The option list is identical to Metro and Paper**; only the look differs.
 
 | Area | Spec |
 |---|---|
@@ -347,7 +360,7 @@ One **quick-settings panel** (w 1180, radius 36, `#242428` at 94%, centred in th
 - **Theme / Time format / Display layout:** OK cycles, the same as the other UIs.
 - **Screensaver clock face:** OK opens the shared `ClockFacePicker`.
 - **Startup animation:** OK toggles; a **Preview** action replays it (long-press OK or a small `Preview` button on the pill when focused).
-- **Theme in GNOME (*default*, §10 Q1):** GNOME has one dark look. The Theme pill still sets the shared theme and shows its value.
+- **Theme in GNOME (decided):** GNOME has one dark look. The Theme pill still sets the shared theme and shows its value; no extra note.
 - **Quit:** OK on the power button shows a centred dialog in GNOME style: `Quit tvdash?`, the what-stops line, **Cancel** (focused first) · **Quit** (`live` fill). Back = Cancel. Existing `request_quit` path.
 
 Focus: Dashboard UI pill · arrows across the grid · ↑ from the top row → the power button.
@@ -361,7 +374,7 @@ Focus: Dashboard UI pill · arrows across the grid · ↑ from the top row → t
 | Stage | Time | What moves |
 |---|---|---|
 | Logo | 0 → 2.1 s | Black screen; centred **tvdash logo tile** (120 px, radius 30, `accent`) + `tvdash` 48 / 800 + **three dots** pulsing (opacity 0.25 ↔ 1, 0.9 s, staggered 0.2 s). The group fades in 0 → 0.25 s (scale 0.9 → 1) and out 1.5 → 2.1 s (scale 1 → 1.05) |
-| Hold | while Home data isn't ready (max `startup.max_hold_secs`) | The logo keeps pulsing |
+| Hold | at 1.5 s, while Home data isn't ready (max `startup.max_hold_secs`) | **The whole timeline pauses** before the logo fades out; the logo and dots keep pulsing. When Home is ready it carries on from 1.5 s, and every later time below shifts by the wait |
 | Rail in | 1.8 → 2.2 s | The workspace rail and the wallpaper fade in |
 | Sweep | 2.1 → 4.7 s | The content area **slides up through every workspace** from the bottom of the rail to Home (Settings → Collections → Library → Information → Apps → Home), `cubic-bezier(.6, 0, .2, 1)`. Each passing workspace shows its wallpaper with its **name** (96 / 800, white 85%) — not live pages. An `accent` outline climbs the rail in step and lands on Home |
 | Bars | 4.2 → 4.8 s | Top bar slides down from y −56; dash slides in from x −140 (`cubic-bezier(.2, .8, .2, 1)`) |
@@ -389,12 +402,12 @@ Board `GnomePicker` (drawn in the GNOME frame; the picker itself keeps the share
 | Change | Spec |
 |---|---|
 | **‹ Back button** | New on-screen button at the **top-left** (x 96, y 120; h 52, radius 12, `Theme.surface` fill, `‹` chevron + `Back` 20 / 600). Same as the Back key: `pop_picker()`, returns to Settings › Display with focus on the Dashboard UI row; nothing changes. Hover = focus; click = OK. Focus: ↑ from any tile in the top row → Back; ↓ from Back → the current UI's tile |
-| **Rows of four** | With **more than 4 UIs**, lay tiles out in **rows of 4** instead of shrinking them into one row: tile **410 × 330** (preview 410 × 160), gap 22, rows starting at y 300 (2 rows for 5–8 UIs: 300 → 982, inside 1080). The last row is left-aligned. With 4 or fewer, keep today's single row of 420 × 600 tiles |
+| **Rows of four** | With **more than 4 UIs**, lay tiles out in **rows of 4** instead of shrinking them into one row: tile **410 × 330** (preview 410 × 160), gap 22, rows starting at y 300 (2 rows for 5–8 UIs: 300 → 982, inside 1080). The last row is left-aligned. With 4 or fewer, keep today's single row of 420 × 600 tiles. Expected count: Metro, PS5, Orbit, Float, Paper, GNOME = 6 (+ Blades when built, + the Steam Deck card on a Deck), so never more than 2 rows |
 | Focus map | `dashboard_picker_rects()` returns the grid rects (+ the Back button rect). ← → move within a row, ↑ ↓ between rows (keep the column, clamp to the last tile) |
 | Hint bar | `OK Switch · ‹ › ▲ ▼ Pick · Back Cancel` |
 | Previews | Add a **GNOME** preview (shapes: dark blue wallpaper, a black top strip, a narrow left column, a right column of small thumbs, two dark windows) |
 
-This applies to the picker as opened from **every** UI (Metro, PS5, Orbit, Float, Paper, Blueprint, GNOME) and from first-run setup if it uses the same page.
+This applies to the picker as opened from **every** UI (Metro, PS5, Orbit, Float, Paper, GNOME) and from first-run setup if it uses the same page. The ‹ Back button and every tile are clickable (hover = focus).
 
 ---
 
@@ -402,7 +415,7 @@ This applies to the picker as opened from **every** UI (Metro, PS5, Orbit, Float
 
 | # | Question | Default |
 |---|---|---|
-| 1 | Theme row in GNOME | **Shared setting, GNOME stays dark** (one look) |
+| 1 | Theme row in GNOME | **Decided:** shared setting, GNOME stays dark, pill stays as is |
 | 2 | Live rail thumbnails (scaled copies of each page) | **No:** drawn mini-layouts (cheap, always readable) |
 | 3 | Blurred wallpaper | **Off** (§4.5); add later with a pre-blur if wanted |
 | 4 | Real app logos on the dash / Apps | **Yes where `brand.slint` has them**, else brand colour + short mark as on the boards |
@@ -421,18 +434,19 @@ This applies to the picker as opened from **every** UI (Metro, PS5, Orbit, Float
 7. **Library, Browse all** (§6.3–6.4).
 8. **Movie page, Show page** (§6.5–6.6), backdrops as background.
 9. **Collections, Collection page** (§6.7–6.8).
-10. **Sports, Search** (§6.9–6.10).
+10. **Sports** (§6.9). (Search is removed, §6.10.)
 11. **Settings + Quit** (§7).
 12. **Startup** (§8).
 13. **Polish & release:**
     - Check the focus map for every page, the rail and the dash.
-    - Check hover = focus on every target, and hold-arrow on every list, grid and the rail.
+    - Check the whole UI **by mouse alone** (hover = focus, click = OK, wheel scrolls; the rail switches on click, not hover), then by remote alone. Check hold-arrow on every list, grid and the rail.
     - Check at 1080p, 1440p and 4K.
     - Check that toasts, the Sleep warning, the Up Next modal and the ticker are readable over every page.
     - Tests, lightest first: `cargo test -j 2 -p tvdash-core`, `cargo test -j 2 -p tvdash-widgets`, `cargo test -j 2 -p tvdash -- --test-threads=1`.
-    - Live test `cargo run -j 2 -p tvdash --no-default-features --features ui-gnome -- --windowed --layout tv`, then with default features.
-    - **Minor** version bump in `Cargo.toml`, `CHANGELOG.md`, `docs/fedora.md`, `docs/ubuntu.md`, `docs/fedora-install.txt`, `docs/status.md`, `releases/README.md`.
-    - Jason runs the release build and RPM (`GEMINI.md`). Don't run cargo yourself; give Jason the commands.
+    - Live test on Windows: `cargo run -j 2 -p tvdash --no-default-features --features ui-gnome -- --windowed --layout tv`, then with default features.
+    - **Minor** version bump in `Cargo.toml`, `CHANGELOG.md`, `docs/windows.md`, `docs/status.md`, `releases/README.md` (and `docs/fedora.md`, `docs/ubuntu.md`, `docs/fedora-install.txt`, which carry the version too).
+    - Release is the **Windows build**: `cargo build --release -j 2`, then `powershell -ExecutionPolicy Bypass -File .\packaging\windows\bundle.ps1 -Zip`. Only when Jason says to go. The Linux RPM only if Jason asks.
+    - End of session: the `target/` size check from Ground rules (`../build-disk-space.md`).
 
 ## 12. Done when
 
@@ -445,7 +459,8 @@ This applies to the picker as opened from **every** UI (Metro, PS5, Orbit, Float
 - [ ] The shared picker has a working ‹ Back button and shows 5+ UIs in rows of four, in every UI.
 - [ ] Every hoverable element shows its focus look on hover; hover + click behaves like focus + OK; nothing scrolls sideways.
 - [ ] The G2 → G3 intro plays with the §8 timings, holds only while loading, and Preview replays it.
-- [ ] Looks right at 1080p, 1440p and 4K; works by remote alone.
+- [ ] Looks right at 1080p, 1440p and 4K; works by mouse alone and by remote alone, on the Windows machine.
+- [ ] The dash has no Search button; with little history the dash and Apps › Recent are filled with random apps.
 
 ---
 
@@ -454,3 +469,4 @@ This applies to the picker as opened from **every** UI (Metro, PS5, Orbit, Float
 | Date | Change |
 |---|---|
 | 2026-12-13 | Spec created from the GNOME canvas page: new UI where sections are workspaces (top bar, dash, vertical workspace rail, tiled windows); picks Home C, Apps 2, Information 1, Library 1, Browse all 1, Movie 3, Show 1 (season grid), Collections 1 (Open above the list), Collection page 3 (poster fills the left), Sports 3, Settings 2, startup G2 → G3; shared picker gets a Back button and rows of four |
+| 2026-12-13 | Review answers: Windows 11 is the target (GNOME in default features, Windows bundle is the release); agent may run cargo on Windows under `build-disk-space.md`; mouse first (rail switches on click, not hover; wheel scrolls); Movie / Show belong to Library, Collection page to Collections; Search removed; dash fills with random apps; startup pauses at the logo until Home is ready; Blueprint dormant and dropped from the spec; sports alerts gone (Leaf alerts stay); fixed base commit, `SlotList` (doesn't exist: build `GnomeSlotList`), Deck wording and the tint helper (`card_tint`) |
