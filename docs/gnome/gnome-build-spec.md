@@ -81,11 +81,11 @@ Answer each row, write the answer into this table, and commit it with the first 
 
 | # | Question | Where to look | Answer |
 |---|---|---|---|
-| F1 | Where the dash's "recent apps" come from (Home's apps bar model) and how many it holds | `rg -n "apps-bar\|push_recent" crates/app` | |
-| F2 | How each existing UI moves between tabs (`Tab` / `ShellState.tab`), so ▲ ▼ on the rail can reuse it (with Sports skipped when hidden) | `crates/app/src/shell_tv.rs`, `tv_nav.rs` | |
-| F3 | Whether every page's data stays loaded when its tab is not shown (so the workspace slide in §4.6 can show the neighbour page while moving), or only the current page | `shell_tv.rs`, each `bridge/*` | |
-| F4 | Where the backdrop / art for Movie, Show and the collection poster reach the UI (`MoviePageState`, `ShowPageState`, `CollectionPageState`) | `rg -n "backdrop\|art\|poster" crates/app/src/bridge` | |
-| F5 | Where the version string shown in Settings comes from (the board's `v1.11.5` is sample) | `rg -n "CARGO_PKG_VERSION" crates/app/src` | |
+| F1 | Where the dash's "recent apps" come from (Home's apps bar model) and how many it holds | `rg -n "apps-bar\|push_recent" crates/app` | `HomeState.apps-bar` (`[AppTile]`), built in `bridge/home.rs` by `apps::apps_bar(recent, fixed, 7)`: recent first, **already padded from config order** to 7, no dups. `recent.rs::push_recent` keeps 12. The dash takes the first 4. Random fill (§0): GNOME shuffles only the padded (non-recent) part, once per launch, in its own helper; the shared `apps_bar` is unchanged |
+| F2 | How each existing UI moves between tabs (`Tab` / `ShellState.tab`), so ▲ ▼ on the rail can reuse it (with Sports skipped when hidden) | `crates/app/src/shell_tv.rs`, `tv_nav.rs` | `ShellState::switch_tab(tab)`; `next_tab()` / `prev_tab()` skip Sports when `sports_hidden` and stop at the ends. Tab order is already the rail order (Home, Apps, Information, Library, Collections, Sports, Settings). A click calls `TvUi.tab-clicked(idx)` (`Tab::from_index`; Information = 7). LB / RB → `prev_tab` / `next_tab` in `tv_nav::key` (~l. 4380) |
+| F3 | Whether every page's data stays loaded when its tab is not shown (so the workspace slide in §4.6 can show the neighbour page while moving), or only the current page | `shell_tv.rs`, each `bridge/*` | Globals stay set once loaded. Home, Apps and Information are always filled; Library and Collections load on first visit (`ensure_library_loaded` / `ensure_collections_loaded` in `sync`); Sports loads on visit. So a neighbour can be empty the first time: use the §4.6 fallback (wallpaper + 150 ms fade) |
+| F4 | Where the backdrop / art for Movie, Show and the collection poster reach the UI (`MoviePageState`, `ShowPageState`, `CollectionPageState`) | `rg -n "backdrop\|art\|poster" crates/app/src/bridge` | `MoviePageState.backdrop` / `has-backdrop` / `poster` / `collection-poster`; `ShowPageState.backdrop` / `has-backdrop`; `CollectionPageState.poster` / `has-poster` + `tint` (no backdrop: §6.8 fallback uses `tint`) |
+| F5 | Where the version string shown in Settings comes from (the board's `v1.11.5` is sample) | `rg -n "CARGO_PKG_VERSION" crates/app/src` | `Dash.version`, set from `env!("CARGO_PKG_VERSION")` in `bridge/mod.rs` |
 
 ---
 
