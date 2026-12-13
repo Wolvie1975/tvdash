@@ -46,7 +46,7 @@ use tvdash_core::{
 use crate::image_cache::{BACKDROP_CAP, FixedImageCache, POSTER_CAP, SPORTS_LOGO_CAP};
 
 pub use home::{
-    HeroAction, hero_action, just_added_item, player_duration_secs, row, set_cw_filter, site_index_by_id, up_next,
+    HeroAction, hero_action, hero_item, just_added_item, player_duration_secs, row, set_cw_filter, site_index_by_id, up_next,
     up_next_item_by_key,
 };
 

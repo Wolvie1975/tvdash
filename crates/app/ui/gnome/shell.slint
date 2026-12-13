@@ -2,6 +2,7 @@ import { Dash, GnomeNav, InfoState, TickerState, TvUi } from "../state.slint";
 import { Icon } from "../icons.slint";
 import { GnomeTheme } from "theme.slint";
 import { GnomeAppIcon, GnomeRing, GnomeWindow } from "components.slint";
+import { GnomeHome } from "home.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
@@ -38,6 +39,8 @@ component RailThumb inherits Rectangle {
 
     if root.current: GnomeRing { w: parent.width; h: parent.height; radius: 10px * TvUi.u; ring-color: #FFFFFF; }
     if root.is-foc && !root.current: GnomeRing { w: parent.width; h: parent.height; radius: 10px * TvUi.u; ring: 2px * TvUi.u; ring-color: GnomeTheme.accent-light; }
+    // Focused and current: the accent ring sits outside the white one, so focus stays visible.
+    if root.is-foc && root.current: GnomeRing { w: parent.width; h: parent.height; radius: 10px * TvUi.u; offset: 8px * TvUi.u; ring: 3px * TvUi.u; ring-color: GnomeTheme.accent; }
 
     Rectangle {
         width: parent.width;
@@ -212,8 +215,10 @@ export component GnomeShell inherits Rectangle {
                 width: 1432px * TvUi.u;
                 height: 972px * TvUi.u;
 
+                if TvUi.screen == "home": GnomeHome {}
+
                 // Pages land here as they are built; until then, an empty window per section.
-                GnomeWindow {
+                if TvUi.screen != "home": GnomeWindow {
                     title: GnomeTheme.tab-name(root.ws-tab);
                     Text {
                         text: "GNOME · " + GnomeTheme.tab-name(root.ws-tab) + " is being built";

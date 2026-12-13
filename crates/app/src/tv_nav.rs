@@ -912,10 +912,108 @@ fn gnome_is_chrome_page(page: &Page) -> bool {
 }
 
 /// Each page's own focus tiles. Pages are filled in as they are built.
-fn gnome_page_rects(_laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
+fn gnome_page_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     match page {
+        Page::Home => gnome_home_rects(&gnome_home_layout(laptop)),
         // Search is removed in GNOME for now (§6.10).
         _ => Vec::new(),
+    }
+}
+
+/// A What's On button on GNOME Home.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum GnomeHero {
+    /// Resume / Play / Open.
+    Play,
+    FromStart,
+    /// Show page / Movie page.
+    Page,
+}
+
+/// GNOME Home's tiles (§5), in tile order: the What's On buttons, Up next rows, Information.
+/// Mirrors gnome/home.slint.
+struct GnomeHomeLayout {
+    hero: Vec<GnomeHero>,
+    up_n: usize,
+}
+
+impl GnomeHomeLayout {
+    fn up_base(&self) -> usize {
+        self.hero.len()
+    }
+    fn info_idx(&self) -> usize {
+        self.hero.len() + self.up_n
+    }
+}
+
+fn gnome_home_layout(laptop: &LaptopWindow) -> GnomeHomeLayout {
+    let hs = laptop.global::<crate::HomeState>();
+    let wo = hs.get_whats_on();
+    let mut hero = Vec::new();
+    if wo.has_item {
+        hero.push(GnomeHero::Play);
+        if !wo.is_app && wo.progress > 0.0 {
+            hero.push(GnomeHero::FromStart);
+        }
+        if !wo.is_app && !laptop.global::<crate::GnomeNav>().get_hero_page().is_empty() {
+            hero.push(GnomeHero::Page);
+        }
+    }
+    GnomeHomeLayout { hero, up_n: hs.get_up_next().row_count().min(4) }
+}
+
+/// Content origin (160, 80): What's On 840 × 972, Up next 576 × 560 at x+856, Information
+/// 576 × 396 below it. Button widths are approximate (they size to their labels).
+fn gnome_home_rects(l: &GnomeHomeLayout) -> Vec<Rect> {
+    let mut rects = Vec::new();
+    let mut x = 204.0;
+    for b in &l.hero {
+        let w = if *b == GnomeHero::Play { 136.0 } else { 164.0 };
+        rects.push(Rect { x, y: 954.0, w, h: 54.0 });
+        x += w + 14.0;
+    }
+    for i in 0..l.up_n {
+        rects.push(Rect { x: 1024.0, y: 156.0 + i as f32 * 112.0, w: 560.0, h: 104.0 });
+    }
+    rects.push(Rect { x: 1016.0, y: 656.0, w: 576.0, h: 396.0 });
+    rects
+}
+
+/// Home's hand-wired moves: → from the last button reaches the first Up next row (they sit far
+/// apart), ← from the right column returns to the primary button.
+fn gnome_home_nav(l: &GnomeHomeLayout, from: usize, dir: Dir) -> Option<usize> {
+    let hero_n = l.hero.len();
+    match dir {
+        Dir::Right if hero_n > 0 && from + 1 == hero_n => Some(if l.up_n > 0 { l.up_base() } else { l.info_idx() }),
+        Dir::Left if hero_n > 0 && from >= hero_n && from <= l.info_idx() => Some(0),
+        _ => None,
+    }
+}
+
+fn gnome_activate_home(laptop: &LaptopWindow, idx: usize) {
+    let l = gnome_home_layout(laptop);
+    let hs = laptop.global::<crate::HomeState>();
+    if let Some(b) = l.hero.get(idx) {
+        match b {
+            GnomeHero::Play => hs.invoke_activate_hero(),
+            GnomeHero::FromStart => laptop.global::<Dash>().invoke_transport("restart".into()),
+            GnomeHero::Page => {
+                if let Some(item) = crate::bridge::hero_item() {
+                    let lib = laptop.global::<Library>();
+                    if laptop.global::<crate::GnomeNav>().get_hero_page() == "movie" {
+                        lib.invoke_open_movie(item.id.into());
+                    } else {
+                        lib.invoke_open_show(item.id.into());
+                    }
+                }
+            }
+        }
+    } else if idx < l.info_idx() {
+        if let Some(card) = hs.get_up_next().row_data(idx - l.up_base()) {
+            hs.invoke_activate_up_next(card.key);
+        }
+    } else if idx == l.info_idx() {
+        gnome_switch_to(laptop, Tab::Information, None);
     }
 }
 
@@ -1092,6 +1190,22 @@ fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         {
             STATE.with_borrow_mut(|s| s.shell.focused_tile = rail_base + rail_pos(s));
             sync(laptop);
+            return Some(true);
+        }
+    }
+
+    if let Some(dir) = decode_dir(text) {
+        let over = match page {
+            Page::Home if from < page_n => gnome_home_nav(&gnome_home_layout(laptop), from, dir),
+            _ => None,
+        };
+        if let Some(next) = over {
+            STATE.with_borrow_mut(|s| s.shell.focused_tile = next);
+            sync(laptop);
+            return Some(true);
+        }
+        // GNOME has no tab bar: an arrow with nowhere to go does nothing.
+        if focus::next(&gnome_tile_rects(laptop, &page), from, dir).is_none() {
             return Some(true);
         }
     }
@@ -3337,6 +3451,10 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
     if gnome_activate_chrome(laptop, idx) {
         return;
     }
+    if laptop.global::<Display>().get_dashboard_ui() == "gnome" && matches!(page, Page::Home) {
+        gnome_activate_home(laptop, idx);
+        return;
+    }
     let tv = laptop.global::<TvUi>();
     let dash = laptop.global::<Dash>();
 
@@ -4957,6 +5075,29 @@ mod tests {
         assert!(key(&l, "\n"));
         let cmds: Vec<Command> = std::iter::from_fn(|| rx.recv_timeout(Duration::from_millis(150)).ok()).collect();
         assert!(cmds.iter().any(|c| matches!(c, Command::TickerFlipStyle)), "expected TickerFlipStyle in {cmds:?}");
+    }
+
+    #[test]
+    fn gnome_home_tiles_and_wiring() {
+        let full = GnomeHomeLayout { hero: vec![GnomeHero::Play, GnomeHero::FromStart, GnomeHero::Page], up_n: 4 };
+        let rects = gnome_home_rects(&full);
+        assert_eq!(rects.len(), 3 + 4 + 1);
+        assert_eq!(full.info_idx(), 7);
+        // Buttons sit in a row inside What's On; Up next and Information in the right column.
+        assert!(rects[0].y == rects[2].y && rects[2].x + rects[2].w < 1000.0);
+        assert!(rects[3].x > 1000.0 && rects[7].y > rects[6].y + rects[6].h);
+        // → from the last button jumps to Up next; ← from the right column returns to Play.
+        assert_eq!(gnome_home_nav(&full, 2, Dir::Right), Some(3));
+        assert_eq!(gnome_home_nav(&full, 1, Dir::Right), None);
+        assert_eq!(gnome_home_nav(&full, 5, Dir::Left), Some(0));
+        assert_eq!(gnome_home_nav(&full, 7, Dir::Left), Some(0));
+        // No Up next: → lands on Information.
+        let bare = GnomeHomeLayout { hero: vec![GnomeHero::Play], up_n: 0 };
+        assert_eq!(gnome_home_nav(&bare, 0, Dir::Right), Some(1));
+        // Idle (nothing on): only Up next and Information, no overrides.
+        let idle = GnomeHomeLayout { hero: vec![], up_n: 2 };
+        assert_eq!(gnome_home_rects(&idle).len(), 3);
+        assert_eq!(gnome_home_nav(&idle, 1, Dir::Left), None);
     }
 
     #[test]

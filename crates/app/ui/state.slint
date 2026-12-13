@@ -1453,6 +1453,8 @@ export global GnomeNav {
     in property <[AppTile]> dash-apps;
     // "Sun Dec 13" for the top bar.
     in property <string> date-line;
+    // Home's What's On item has a detail page: "show" (an episode or series), "movie", or "".
+    in property <string> hero-page;
     // Mouse wheel over the rail: +1 = one workspace down, -1 = up.
     callback rail-step(int);
 }

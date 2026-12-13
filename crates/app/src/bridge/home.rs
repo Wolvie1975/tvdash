@@ -603,6 +603,13 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
         pa.set_hero_art(slint::Image::default());
     }
     hs.set_whats_on(whats_on);
+    // GNOME's "Show page" / "Movie page" button: Show and Movie pages are Plex-only.
+    let hero_page = match s.hero_item.as_ref().filter(|it| it.source == SourceKind::Plex).map(|it| it.kind) {
+        Some(MediaKind::Episode | MediaKind::Series) => "show",
+        Some(MediaKind::Movie) => "movie",
+        _ => "",
+    };
+    laptop.global::<crate::GnomeNav>().set_hero_page(hero_page.into());
     hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards)));
     hs.set_just_added(just_added_card);
     super::deck::refresh_now_playing(s, laptop);
@@ -650,6 +657,11 @@ pub fn hero_action() -> HeroAction {
         }
         HeroAction::OpenSearch
     })
+}
+
+/// The What's On item when it is library media (not the player or a site).
+pub fn hero_item() -> Option<MediaItem> {
+    super::STATE.with_borrow(|s| s.hero_item.clone())
 }
 
 pub fn up_next_item_by_key(key: &str) -> Option<MediaItem> {
