@@ -284,6 +284,18 @@ pub(super) fn refresh_tiles(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     laptop.global::<crate::HomeState>().set_apps_bar(ModelRc::new(VecModel::from(apps_bar)));
+    // GNOME dash: 4 apps, recent first, the rest random for this launch (§4.3).
+    let dash_ids = crate::apps::dash_apps(&recent_ids, &fixed_ids, 4, crate::apps::launch_seed());
+    let dash_apps: Vec<crate::AppTile> = dash_ids
+        .iter()
+        .filter_map(|id| {
+            visible
+                .iter()
+                .find(|(_, vid, _)| vid == id)
+                .map(|(_, _, site)| crate::apps::app_tile(site, &s.logos))
+        })
+        .collect();
+    laptop.global::<crate::GnomeNav>().set_dash_apps(ModelRc::new(VecModel::from(dash_apps)));
     refresh_last_played(s, laptop);
 }
 

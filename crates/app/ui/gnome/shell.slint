@@ -1,11 +1,135 @@
-import { TickerState, TvUi } from "../state.slint";
+import { Dash, GnomeNav, InfoState, TickerState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
 import { GnomeTheme } from "theme.slint";
+import { GnomeAppIcon, GnomeRing, GnomeWindow } from "components.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
 import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
+
+// A white 50% block of a rail thumbnail's mini layout, given at 252 × 124.
+component ThumbBlock inherits Rectangle {
+    in property <float> k: 1; // vertical scale (112 / 124 with seven workspaces)
+    in property <float> bx;
+    in property <float> by;
+    in property <float> bw;
+    in property <float> bh;
+    x: root.bx * 1px * TvUi.u;
+    y: root.by * root.k * 1px * TvUi.u;
+    width: root.bw * 1px * TvUi.u;
+    height: root.bh * root.k * 1px * TvUi.u;
+    border-radius: 3px * TvUi.u;
+    background: #FFFFFF80;
+}
+
+// Workspace thumbnail (§4.4 GnomeRailThumb): the section's layout drawn as blocks + a name pill.
+component RailThumb inherits Rectangle {
+    in property <int> tab;
+    in property <int> tile;
+    in property <bool> current;
+    in property <float> k: 1;
+    out property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.tile) || ta.has-hover;
+
+    border-radius: 10px * TvUi.u;
+    background: @linear-gradient(160deg, #2A3A64 0%, #3A2A58 100%);
+    opacity: root.current || root.is-foc ? 1 : 0.8;
+
+    if root.current: GnomeRing { w: parent.width; h: parent.height; radius: 10px * TvUi.u; ring-color: #FFFFFF; }
+    if root.is-foc && !root.current: GnomeRing { w: parent.width; h: parent.height; radius: 10px * TvUi.u; ring: 2px * TvUi.u; ring-color: GnomeTheme.accent-light; }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: parent.border-radius;
+        clip: true;
+
+        // Home: What's On + Up next + Information
+        if root.tab == 0: Rectangle {
+            ThumbBlock { k: root.k; bx: 10; by: 10; bw: 120; bh: 104; }
+            ThumbBlock { k: root.k; bx: 138; by: 10; bw: 104; bh: 58; }
+            ThumbBlock { k: root.k; bx: 138; by: 74; bw: 104; bh: 40; }
+        }
+        // Apps: A–Z list + Last used
+        if root.tab == 1: Rectangle {
+            ThumbBlock { k: root.k; bx: 10; by: 10; bw: 136; bh: 104; }
+            ThumbBlock { k: root.k; bx: 154; by: 10; bw: 88; bh: 104; }
+        }
+        // Information: Weather + Leaf
+        if root.tab == 7: Rectangle {
+            ThumbBlock { k: root.k; bx: 10; by: 10; bw: 112; bh: 104; }
+            ThumbBlock { k: root.k; bx: 130; by: 10; bw: 112; bh: 104; }
+        }
+        // Library: shelves + Details
+        if root.tab == 2: Rectangle {
+            ThumbBlock { k: root.k; bx: 10; by: 10; bw: 152; bh: 104; }
+            ThumbBlock { k: root.k; bx: 170; by: 10; bw: 72; bh: 104; }
+        }
+        // Collections: poster grid
+        if root.tab == 3: Rectangle {
+            ThumbBlock { k: root.k; bx: 10; by: 10; bw: 70; bh: 100; }
+            ThumbBlock { k: root.k; bx: 91; by: 10; bw: 70; bh: 100; }
+            ThumbBlock { k: root.k; bx: 172; by: 10; bw: 70; bh: 100; }
+        }
+        // Sports: live widgets + Upcoming / Final
+        if root.tab == 4: Rectangle {
+            ThumbBlock { k: root.k; bx: 10; by: 10; bw: 74; bh: 48; }
+            ThumbBlock { k: root.k; bx: 89; by: 10; bw: 74; bh: 48; }
+            ThumbBlock { k: root.k; bx: 168; by: 10; bw: 74; bh: 48; }
+            ThumbBlock { k: root.k; bx: 10; by: 66; bw: 114; bh: 48; }
+            ThumbBlock { k: root.k; bx: 128; by: 66; bw: 114; bh: 48; }
+        }
+        // Settings: quick-settings panel
+        if root.tab == 5: Rectangle {
+            ThumbBlock { k: root.k; bx: 10; by: 10; bw: 70; bh: 104; }
+            ThumbBlock { k: root.k; bx: 88; by: 10; bw: 154; bh: 48; }
+            ThumbBlock { k: root.k; bx: 88; by: 66; bw: 154; bh: 48; }
+        }
+
+        Rectangle {
+            x: 8px * TvUi.u;
+            y: parent.height - self.height - 8px * TvUi.u;
+            width: name.preferred-width + 20px * TvUi.u;
+            height: 24px * TvUi.u;
+            border-radius: 12px * TvUi.u;
+            background: #000000B3;
+            name := Text {
+                text: GnomeTheme.tab-name(root.tab);
+                font-size: 15px * TvUi.u;
+                font-weight: root.current ? 800 : 600;
+                color: GnomeTheme.text;
+            }
+        }
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        // Click switches; hover only highlights (§0, mouse first).
+        clicked => { TvUi.tile-activated(root.tile); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.tile); }
+        }
+    }
+}
+
+// A dash button: 84 px rounded square with a focus ring.
+component DashButton inherits Rectangle {
+    in property <int> tile;
+    out property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.tile) || ta.has-hover;
+    width: 84px * TvUi.u;
+    height: 84px * TvUi.u;
+    border-radius: 20px * TvUi.u;
+    if root.is-foc: GnomeRing { w: parent.width; h: parent.height; radius: 20px * TvUi.u; }
+    @children
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { TvUi.tile-activated(root.tile); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.tile); }
+        }
+    }
+}
 
 // GNOME Dashboard shell (docs/gnome/gnome-build-spec.md §4.3).
 // Every section is a workspace: top bar (y 0 → 52), dash (x 0 → 132), workspace rail
@@ -17,12 +141,16 @@ export component GnomeShell inherits Rectangle {
 
     property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
     changed scale => { TvUi.u = self.scale; }
-    init => { TvUi.u = self.scale; }
+    // Take key focus as soon as the shell exists (the focus-ticket bump can come before it).
+    init => { TvUi.u = self.scale; keys.focus(); }
 
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
 
-    // Desktop wallpaper (§4.5).
+    property <int> ws-tab: GnomeNav.rail-tabs.length > GnomeNav.current-ws ? GnomeNav.rail-tabs[GnomeNav.current-ws] : 0;
+    property <bool> seven: GnomeNav.rail-tabs.length >= 7;
+
+    // Desktop wallpaper (§4.5): fills the whole window.
     Rectangle {
         background: GnomeTheme.wallpaper-base;
         Rectangle {
@@ -41,13 +169,247 @@ export component GnomeShell inherits Rectangle {
         }
     }
 
-    // Top bar placeholder until §4.3 is built.
-    Rectangle {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: GnomeTheme.bar-h * TvUi.u;
-        background: GnomeTheme.bar;
+    // The 1920 × 1080 frame, scaled and centred.
+    canvas := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 1920px * TvUi.u;
+        height: 1080px * TvUi.u;
+
+        // Content area between the chrome; only this slides when the workspace changes (§4.6).
+        Rectangle {
+            x: 132px * TvUi.u;
+            y: 52px * TvUi.u;
+            width: (1620px - 132px) * TvUi.u;
+            height: (1080px - 52px) * TvUi.u;
+            clip: true;
+
+            property <int> ws: GnomeNav.current-ws;
+            property <int> last-ws: 0;
+            property <length> slide: 0;
+            property <bool> sliding: false;
+            animate slide { duration: self.sliding ? 280ms : 0ms; easing: ease-in-out; }
+            changed ws => {
+                // The new workspace comes in from below when going down the rail, from above going up.
+                self.sliding = false;
+                self.slide = (self.ws > self.last-ws ? 1 : -1) * self.height;
+                self.last-ws = self.ws;
+                kick.running = true;
+            }
+            kick := Timer {
+                interval: 1ms;
+                running: false;
+                triggered => {
+                    self.running = false;
+                    parent.sliding = true;
+                    parent.slide = 0;
+                }
+            }
+
+            content := Rectangle {
+                x: 28px * TvUi.u;
+                y: 28px * TvUi.u + parent.slide;
+                width: 1432px * TvUi.u;
+                height: 972px * TvUi.u;
+
+                // Pages land here as they are built; until then, an empty window per section.
+                GnomeWindow {
+                    title: GnomeTheme.tab-name(root.ws-tab);
+                    Text {
+                        text: "GNOME · " + GnomeTheme.tab-name(root.ws-tab) + " is being built";
+                        font-size: 22px * TvUi.u;
+                        color: GnomeTheme.text-3;
+                    }
+                }
+            }
+        }
+
+        // Top bar (y 0 → 52)
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: 52px * TvUi.u;
+            background: GnomeTheme.bar;
+
+            HorizontalLayout {
+                x: 24px * TvUi.u;
+                spacing: 18px * TvUi.u;
+                alignment: start;
+                Text {
+                    text: "Activities";
+                    font-size: 18px * TvUi.u;
+                    font-weight: 700;
+                    color: GnomeTheme.text;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: GnomeTheme.tab-name(root.ws-tab);
+                    font-size: 18px * TvUi.u;
+                    font-weight: 500;
+                    color: GnomeTheme.text-3;
+                    vertical-alignment: center;
+                }
+            }
+
+            Text {
+                x: 760px * TvUi.u;
+                width: 400px * TvUi.u;
+                height: parent.height;
+                text: GnomeNav.date-line + "   " + Dash.clock-hh + ":" + Dash.clock-mm + (Dash.clock-ampm != "" ? " " + Dash.clock-ampm : "");
+                font-size: 20px * TvUi.u;
+                font-weight: 700;
+                color: GnomeTheme.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+
+            HorizontalLayout {
+                x: parent.width - self.width - 24px * TvUi.u;
+                width: self.preferred-width;
+                spacing: 22px * TvUi.u;
+                if Dash.weather-on: HorizontalLayout {
+                    spacing: 8px * TvUi.u;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        name: Dash.weather-icon;
+                        size: 22px * TvUi.u;
+                        tint: GnomeTheme.text;
+                    }
+                    Text {
+                        text: Dash.weather-temp;
+                        font-size: 18px * TvUi.u;
+                        font-weight: 600;
+                        color: GnomeTheme.text;
+                        vertical-alignment: center;
+                    }
+                }
+                // Leaf charge; hidden while Leaf is off.
+                if InfoState.leaf-state != "off": HorizontalLayout {
+                    spacing: 8px * TvUi.u;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        name: "battery";
+                        size: 22px * TvUi.u;
+                        tint: GnomeTheme.text;
+                    }
+                    Text {
+                        text: InfoState.leaf-centre;
+                        font-size: 18px * TvUi.u;
+                        font-weight: 600;
+                        color: GnomeTheme.text;
+                        vertical-alignment: center;
+                    }
+                }
+                Icon {
+                    y: (parent.height - self.height) / 2;
+                    name: "power";
+                    size: 22px * TvUi.u;
+                    tint: GnomeTheme.text;
+                }
+            }
+        }
+
+        // Dash (x 0 → 132, y 52 → 1080)
+        Rectangle {
+            x: 0;
+            y: 52px * TvUi.u;
+            width: 132px * TvUi.u;
+            height: 1028px * TvUi.u;
+            border-top-right-radius: 24px * TvUi.u;
+            border-bottom-right-radius: 24px * TvUi.u;
+            background: GnomeTheme.panel;
+
+            property <int> n-apps: min(GnomeNav.dash-apps.length, 4);
+            property <length> tools-y: (24px + self.n-apps * 100px + 18px) * TvUi.u;
+
+            for app[i] in GnomeNav.dash-apps: DashButton {
+                visible: i < 4;
+                x: 24px * TvUi.u;
+                y: (24px + i * 100px) * TvUi.u;
+                tile: GnomeNav.dash-base + i;
+                GnomeAppIcon { app: app; size: 84px * TvUi.u; }
+            }
+
+            Rectangle {
+                x: 38px * TvUi.u;
+                y: parent.tools-y - 18px * TvUi.u;
+                width: 56px * TvUi.u;
+                height: 2px * TvUi.u;
+                background: #FFFFFF40;
+            }
+
+            DashButton {
+                x: 24px * TvUi.u;
+                y: parent.tools-y;
+                tile: GnomeNav.dash-base + parent.n-apps;
+                background: GnomeTheme.dash-tool;
+                Icon { name: "screensaver"; size: 36px * TvUi.u; tint: GnomeTheme.text; }
+            }
+            DashButton {
+                x: 24px * TvUi.u;
+                y: parent.tools-y + 100px * TvUi.u;
+                tile: GnomeNav.dash-base + parent.n-apps + 1;
+                background: GnomeTheme.dash-tool;
+                Icon { name: "timer"; size: 36px * TvUi.u; tint: GnomeTheme.text; }
+            }
+
+            // Show all apps (9 dots) → Apps workspace
+            DashButton {
+                x: 24px * TvUi.u;
+                y: parent.height - 24px * TvUi.u - self.height;
+                tile: GnomeNav.dash-base + parent.n-apps + 2;
+                for d[i] in [0, 1, 2, 3, 4, 5, 6, 7, 8]: Rectangle {
+                    x: (25px + Math.mod(i, 3) * 13px) * TvUi.u;
+                    y: (25px + Math.floor(i / 3) * 13px) * TvUi.u;
+                    width: 8px * TvUi.u;
+                    height: 8px * TvUi.u;
+                    border-radius: 4px * TvUi.u;
+                    background: GnomeTheme.text;
+                }
+            }
+        }
+
+        // Workspace rail (x 1620 → 1920, y 52 → 1080)
+        Rectangle {
+            x: 1620px * TvUi.u;
+            y: 52px * TvUi.u;
+            width: 300px * TvUi.u;
+            height: 1028px * TvUi.u;
+            border-top-left-radius: 24px * TvUi.u;
+            border-bottom-left-radius: 24px * TvUi.u;
+            background: GnomeTheme.panel;
+
+            // Mouse wheel over the rail steps one workspace per notch.
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 { GnomeNav.rail-step(1); accept }
+                    else if ev.delta-y > 0 { GnomeNav.rail-step(-1); accept }
+                    else { reject }
+                }
+            }
+
+            for tab[i] in GnomeNav.rail-tabs: RailThumb {
+                x: 24px * TvUi.u;
+                y: (24px + i * (root.seven ? 126px : 142px)) * TvUi.u;
+                width: 252px * TvUi.u;
+                height: (root.seven ? 112px : 124px) * TvUi.u;
+                k: root.seven ? 112 / 124 : 1;
+                tab: tab;
+                tile: GnomeNav.rail-base + i;
+                current: i == GnomeNav.current-ws;
+            }
+
+            Text {
+                x: 0;
+                y: parent.height - 24px * TvUi.u - self.height;
+                width: parent.width;
+                text: "▲ ▼ switch workspace";
+                font-size: 15px * TvUi.u;
+                color: GnomeTheme.text-3;
+                horizontal-alignment: center;
+            }
+        }
     }
 
     if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }

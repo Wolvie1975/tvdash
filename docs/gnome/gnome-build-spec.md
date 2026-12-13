@@ -217,6 +217,7 @@ Tests: `parse("gnome")`, TOML round-trip, `next()` cycles every variant, `ALL` h
 - The sections sit in a **vertical stack** in rail order. Switching (a click on a thumbnail, the wheel over the rail, ▲ ▼ on the rail, LB / RB, PageUp / PageDown) **slides the content area vertically**: the old page moves out up (going down the rail) or down (going up), and the new one comes in from the other side. Use `y` animation over **280 ms**, `ease-in-out`. The top bar's section name and the rail outline update at the start.
 - Only the content area slides; the top bar, dash and rail stay put.
 - If F3 says only the current page is loaded, slide a **blank wallpaper** in front of the new page and fade the new page's windows in (150 ms) when its data is ready. Don't block the switch on data.
+- **As built:** pages are mounted one at a time (`if TvUi.screen == …`), so only the **incoming** workspace slides (from below going down the rail, from above going up); the outgoing one is gone at once. The direction comes from `GnomeNav.current-ws` changes in `shell.slint`, so every switch slides, including opening Movie / Show from Home (Home → Library) and Back.
 - Holding ▲ / ▼ on the rail steps one workspace every 300 ms; the slide for skipped workspaces is cut short (jump to the last). Fast wheel notches do the same.
 - Switching from a sub-page (Movie, Show, Collection page) closes it; the slide starts from the sub-page.
 - With the Sports tab off, Sports isn't in the rail and is skipped.

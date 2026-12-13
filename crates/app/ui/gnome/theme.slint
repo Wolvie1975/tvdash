@@ -2,6 +2,8 @@ import "../../../../assets/fonts/Inter-Light.ttf";
 import "../../../../assets/fonts/Inter-Regular.ttf";
 import "../../../../assets/fonts/Inter-Medium.ttf";
 import "../../../../assets/fonts/Inter-SemiBold.ttf";
+import "../../../../assets/fonts/Inter-Bold.ttf";
+import "../../../../assets/fonts/Inter-ExtraBold.ttf";
 
 // GNOME dashboard UI tokens (docs/gnome/gnome-build-spec.md §4.1): dark Adwaita.
 export global GnomeTheme {
@@ -54,4 +56,16 @@ export global GnomeTheme {
     out property <length> content-h: 972px;
 
     out property <string> font: "Inter";
+
+    // Section name for a tab index (TvUi.tab-clicked numbering).
+    public pure function tab-name(t: int) -> string {
+        if t == 0 { return "Home"; }
+        if t == 1 { return "Apps"; }
+        if t == 2 { return "Library"; }
+        if t == 3 { return "Collections"; }
+        if t == 4 { return "Sports"; }
+        if t == 5 { return "Settings"; }
+        if t == 7 { return "Information"; }
+        return "";
+    }
 }

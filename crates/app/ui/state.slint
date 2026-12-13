@@ -1440,6 +1440,23 @@ export global PaperArt {
     in property <bool> has-collection-poster: false;
 }
 
+// GNOME shell chrome (docs/gnome/gnome-build-spec.md §4.3): the dash and the workspace rail are
+// focus tiles appended after each page's own tiles, from `dash-base` and `rail-base`.
+export global GnomeNav {
+    in property <int> dash-base: 1000;
+    in property <int> rail-base: 1000;
+    // Tab index (`TvUi.tab-clicked`) of each rail thumbnail, top to bottom (Sports only when shown).
+    in property <[int]> rail-tabs: [0, 1, 7, 2, 3, 5];
+    // Position in `rail-tabs` of the current workspace (a sub-page counts as its section).
+    in property <int> current-ws: 0;
+    // The dash's 4 apps: most recent first, empty slots filled with random configured apps.
+    in property <[AppTile]> dash-apps;
+    // "Sun Dec 13" for the top bar.
+    in property <string> date-line;
+    // Mouse wheel over the rail: +1 = one workspace down, -1 = up.
+    callback rail-step(int);
+}
+
 export global DeckUi {
     in-out property <bool> active: false;
     in-out property <float> u: 1.0;

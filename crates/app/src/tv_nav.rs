@@ -31,6 +31,8 @@ struct NavRuntime {
     pending_collection_focus: Option<String>,
     orbit_lib_entered: bool,
     orbit_lib_subtab: Option<usize>,
+    /// GNOME: when the rail last stepped a workspace (hold ▲ / ▼ steps every 300 ms, §4.6).
+    gnome_last_step: Option<Instant>,
 }
 
 thread_local! {
@@ -44,6 +46,7 @@ thread_local! {
         pending_collection_focus: None,
         orbit_lib_entered: false,
         orbit_lib_subtab: None,
+        gnome_last_step: None,
     });
 }
 
@@ -121,6 +124,13 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
     laptop.global::<TvUi>().on_back_clicked(move || {
         if let Some(l) = weak.upgrade() {
             go_back(&l);
+        }
+    });
+
+    let weak = laptop.as_weak();
+    laptop.global::<crate::GnomeNav>().on_rail_step(move |delta| {
+        if let Some(l) = weak.upgrade() {
+            gnome_step_ws(&l, delta.signum(), false);
         }
     });
 
@@ -869,18 +879,255 @@ pub fn sync(laptop: &LaptopWindow) {
     if tv.get_screen() == "collections" {
         crate::bridge::ensure_collections_loaded(laptop);
     }
+    if laptop.global::<Display>().get_dashboard_ui() == "gnome" {
+        gnome_sync(laptop);
+    }
 }
 
-/// GNOME focus rects (docs/gnome/gnome-build-spec.md). Pages are filled in as they are built;
-/// until then a page has no focus targets.
+// ---- GNOME (docs/gnome/gnome-build-spec.md) ----
+//
+// Every section page's tiles come first, then the dash (left), then the workspace rail (right):
+// `0..page_n` page · `page_n..rail_base` dash · `rail_base..` rail thumbnails, top to bottom.
+// Slint gets the two bases through `GnomeNav` (see gnome_sync).
+
+/// Rail order (§4.3); Sports only while its tab is shown.
+fn gnome_rail_tabs(shell: &ShellState) -> Vec<Tab> {
+    [Tab::Home, Tab::Apps, Tab::Information, Tab::Library, Tab::Collections, Tab::Sports, Tab::Settings]
+        .into_iter()
+        .filter(|t| shell.tab_shown(*t))
+        .collect()
+}
+
+/// The workspace on screen: Movie and Show belong to Library, the Collection page to Collections (§0).
+fn gnome_ws_tab(shell: &ShellState) -> Tab {
+    match shell.current() {
+        Page::Movie | Page::Show(_) => Tab::Library,
+        Page::Collection(_) => Tab::Collections,
+        _ => shell.tab,
+    }
+}
+
+fn gnome_is_chrome_page(page: &Page) -> bool {
+    !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker)
+}
+
+/// Each page's own focus tiles. Pages are filled in as they are built.
+fn gnome_page_rects(_laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
+    match page {
+        // Search is removed in GNOME for now (§6.10).
+        _ => Vec::new(),
+    }
+}
+
+/// Dash (§4.3): `apps` app icons from y 76 every 100 px, a rule, Screensaver, Sleep timer,
+/// and Show all apps pinned to the bottom.
+fn gnome_dash_rects(apps: usize) -> Vec<Rect> {
+    let icon = |y: f32| Rect { x: 24.0, y, w: 84.0, h: 84.0 };
+    let mut rects: Vec<Rect> = (0..apps).map(|i| icon(76.0 + i as f32 * 100.0)).collect();
+    let tools_y = 76.0 + apps as f32 * 100.0 + 18.0; // gap 16 · 2 px rule · gap 16
+    rects.push(icon(tools_y)); // Screensaver
+    rects.push(icon(tools_y + 100.0)); // Sleep timer
+    rects.push(icon(1080.0 - 24.0 - 84.0)); // Show all apps
+    rects
+}
+
+/// Rail thumbnails (§4.3): 252 × 124, gap 18; with 7 workspaces 252 × 112, gap 14.
+fn gnome_rail_rects(n: usize) -> Vec<Rect> {
+    let (h, gap) = if n >= 7 { (112.0, 14.0) } else { (124.0, 18.0) };
+    (0..n).map(|i| Rect { x: 1644.0, y: 76.0 + i as f32 * (h + gap), w: 252.0, h }).collect()
+}
+
+/// `(page_n, rail_base)` for the current page.
+fn gnome_bases(laptop: &LaptopWindow, page: &Page) -> (usize, usize) {
+    let page_n = gnome_page_rects(laptop, page).len();
+    let dash_n = laptop.global::<crate::GnomeNav>().get_dash_apps().row_count().min(4) + 3;
+    (page_n, page_n + dash_n)
+}
+
 fn gnome_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     match page {
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
-        // Search is removed in GNOME for now (§6.10).
-        _ => Vec::new(),
+        _ => {
+            let mut rects = gnome_page_rects(laptop, page);
+            rects.extend(gnome_dash_rects(laptop.global::<crate::GnomeNav>().get_dash_apps().row_count().min(4)));
+            // Not from STATE: sync calls this while holding it. Sports' tab-visible mirrors sports_hidden.
+            let rail_n = 6 + usize::from(laptop.global::<SportsSettings>().get_tab_visible());
+            rects.extend(gnome_rail_rects(rail_n));
+            rects
+        }
     }
+}
+
+/// Push the chrome's bases, rail order and current workspace to Slint (called from `sync`).
+fn gnome_sync(laptop: &LaptopWindow) {
+    let page = STATE.with_borrow(|s| s.shell.current().clone());
+    let (page_n, rail_base) = gnome_bases(laptop, &page);
+    let (tabs, ws) = STATE.with_borrow(|s| (gnome_rail_tabs(&s.shell), gnome_ws_tab(&s.shell)));
+    let nav = laptop.global::<crate::GnomeNav>();
+    nav.set_dash_base(page_n as i32);
+    nav.set_rail_base(rail_base as i32);
+    let tab_ids: Vec<i32> = tabs.iter().map(|t| *t as i32).collect();
+    if nav.get_rail_tabs().iter().ne(tab_ids.iter().copied()) {
+        nav.set_rail_tabs(slint::ModelRc::new(slint::VecModel::from(tab_ids)));
+    }
+    nav.set_current_ws(tabs.iter().position(|t| *t == ws).unwrap_or(0) as i32);
+}
+
+/// Move `delta` workspaces along the rail (▲ ▼ on the rail, PageUp / PageDown, the wheel).
+/// `keep_rail_focus`: focus stays on the rail, on the new current thumbnail.
+/// Repeats closer than 300 ms apart are dropped, so holding a key steps every 300 ms (§4.6).
+fn gnome_step_ws(laptop: &LaptopWindow, delta: i32, keep_rail_focus: bool) {
+    let now = Instant::now();
+    let target = STATE.with_borrow_mut(|s| {
+        if s.gnome_last_step.is_some_and(|t| now.duration_since(t) < Duration::from_millis(300)) {
+            return None;
+        }
+        let tabs = gnome_rail_tabs(&s.shell);
+        let pos = tabs.iter().position(|t| *t == gnome_ws_tab(&s.shell)).unwrap_or(0) as i32;
+        let next = (pos + delta).clamp(0, tabs.len() as i32 - 1);
+        if next == pos {
+            return None;
+        }
+        s.gnome_last_step = Some(now);
+        Some((tabs[next as usize], next as usize))
+    });
+    let Some((tab, pos)) = target else { return };
+    gnome_switch_to(laptop, tab, keep_rail_focus.then_some(pos));
+}
+
+/// Switch workspace; with `rail_pos`, focus lands on that rail thumbnail.
+fn gnome_switch_to(laptop: &LaptopWindow, tab: Tab, rail_pos: Option<usize>) {
+    STATE.with_borrow_mut(|s| {
+        s.shell.bar_focused = false;
+        s.shell.switch_tab(tab);
+        s.last_key = Instant::now();
+    });
+    if let Some(pos) = rail_pos {
+        let (_, rail_base) = gnome_bases(laptop, &tab.page());
+        STATE.with_borrow_mut(|s| s.shell.focused_tile = rail_base + pos);
+    } else {
+        // Leave a stale rail / dash focus behind: start on the page's default tile.
+        let (page_n, _) = gnome_bases(laptop, &tab.page());
+        STATE.with_borrow_mut(|s| {
+            if s.shell.focused_tile >= page_n {
+                s.shell.focused_tile = 0;
+            }
+        });
+    }
+    sync(laptop);
+}
+
+/// GNOME keys handled before the generic arrow navigation. `None` = not handled here.
+fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
+    if laptop.global::<Display>().get_dashboard_ui() != "gnome" {
+        return None;
+    }
+    let page = STATE.with_borrow(|s| s.shell.current().clone());
+    if !gnome_is_chrome_page(&page) {
+        return None;
+    }
+    if is_key(text, Key::PageUp) || is_key(text, Key::PageDown) {
+        gnome_step_ws(laptop, if is_key(text, Key::PageDown) { 1 } else { -1 }, false);
+        return Some(true);
+    }
+    let (page_n, rail_base) = gnome_bases(laptop, &page);
+    let from = STATE.with_borrow(|s| s.shell.focused_tile);
+    let rail_pos = |s: &NavRuntime| gnome_rail_tabs(&s.shell).iter().position(|t| *t == gnome_ws_tab(&s.shell)).unwrap_or(0);
+    let enter_page = |laptop: &LaptopWindow| {
+        STATE.with_borrow_mut(|s| {
+            let last = s.shell.last_focus.get(s.shell.current()).copied().unwrap_or(0);
+            s.shell.focused_tile = if last < page_n { last } else { 0 };
+        });
+        sync(laptop);
+    };
+
+    if from >= rail_base {
+        // On the rail: ▲ ▼ switch as focus lands; OK / ← go back into the page.
+        return match decode_dir(text) {
+            Some(Dir::Up) => {
+                gnome_step_ws(laptop, -1, true);
+                Some(true)
+            }
+            Some(Dir::Down) => {
+                gnome_step_ws(laptop, 1, true);
+                Some(true)
+            }
+            Some(Dir::Left) if page_n > 0 => {
+                enter_page(laptop);
+                Some(true)
+            }
+            Some(Dir::Left) => {
+                // Nothing focusable on the page yet: go to the dash.
+                STATE.with_borrow_mut(|s| s.shell.focused_tile = page_n);
+                sync(laptop);
+                Some(true)
+            }
+            Some(Dir::Right) => Some(true),
+            None if is_ok(text) && page_n > 0 => {
+                enter_page(laptop);
+                Some(true)
+            }
+            None if is_back(text) => {
+                // Back on the rail: a sub-page closes, a section goes Home; on Home, stay.
+                Some(go_back(laptop) || true)
+            }
+            _ => None,
+        };
+    }
+
+    if is_back(text) && from < rail_base && matches!(page, Page::Home) {
+        // Back on Home → the rail, on the current thumbnail (§4.3).
+        STATE.with_borrow_mut(|s| s.shell.focused_tile = rail_base + rail_pos(s));
+        sync(laptop);
+        return Some(true);
+    }
+
+    if decode_dir(text) == Some(Dir::Right) {
+        // → into the rail always lands on the current workspace's thumbnail.
+        let rects = gnome_tile_rects(laptop, &page);
+        if let Some(next) = focus::next(&rects, from, Dir::Right)
+            && next >= rail_base
+        {
+            STATE.with_borrow_mut(|s| s.shell.focused_tile = rail_base + rail_pos(s));
+            sync(laptop);
+            return Some(true);
+        }
+    }
+    None
+}
+
+/// OK / click on a dash or rail tile. Returns `true` if `idx` was one.
+fn gnome_activate_chrome(laptop: &LaptopWindow, idx: usize) -> bool {
+    let page = STATE.with_borrow(|s| s.shell.current().clone());
+    if laptop.global::<Display>().get_dashboard_ui() != "gnome" || !gnome_is_chrome_page(&page) {
+        return false;
+    }
+    let (page_n, rail_base) = gnome_bases(laptop, &page);
+    if idx >= rail_base {
+        let tab = STATE.with_borrow(|s| gnome_rail_tabs(&s.shell).get(idx - rail_base).copied());
+        if let Some(tab) = tab {
+            gnome_switch_to(laptop, tab, None);
+        }
+        return true;
+    }
+    if idx < page_n {
+        return false;
+    }
+    let apps = laptop.global::<crate::GnomeNav>().get_dash_apps();
+    let n_apps = apps.row_count().min(4);
+    match idx - page_n {
+        i if i < n_apps => {
+            if let Some(app) = apps.row_data(i) {
+                laptop.global::<crate::HomeState>().invoke_launch_app(app.id);
+            }
+        }
+        i if i == n_apps => crate::bridge::start_ambient(laptop),
+        i if i == n_apps + 1 => laptop.global::<SleepState>().invoke_open_picker(),
+        _ => gnome_switch_to(laptop, Tab::Apps, None),
+    }
+    true
 }
 
 fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
@@ -3087,6 +3334,9 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         s.last_key = Instant::now();
         s.shell.current().clone()
     });
+    if gnome_activate_chrome(laptop, idx) {
+        return;
+    }
     let tv = laptop.global::<TvUi>();
     let dash = laptop.global::<Dash>();
 
@@ -4415,6 +4665,10 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             return true;
         }
         return false;
+    }
+
+    if let Some(handled) = gnome_key(laptop, text) {
+        return handled;
     }
 
     if is_back(text) {
