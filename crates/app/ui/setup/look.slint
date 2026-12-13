@@ -8,7 +8,7 @@ import { SetupButton, SetupFooter } from "controls.slint";
 component DashPreview inherits Rectangle {
     in property <string> ui-id;
     clip: true;
-    background: root.ui-id == "paper" ? #EEE9DF : root.ui-id == "orbit" ? #2B313D : root.ui-id == "float" ? #0C0E12 : root.ui-id == "ps5" ? #111622 : root.ui-id == "blades" ? #12161E : #000000;
+    background: root.ui-id == "gnome" ? #161E35 : root.ui-id == "paper" ? #EEE9DF : root.ui-id == "orbit" ? #2B313D : root.ui-id == "float" ? #0C0E12 : root.ui-id == "ps5" ? #111622 : root.ui-id == "blades" ? #12161E : #000000;
     // Drawn at 420 × 300 and scaled to fit.
     property <float> k: self.width / 420px / TvUi.u;
     property <length> s: 1px * TvUi.u * self.k;
@@ -86,6 +86,21 @@ component DashPreview inherits Rectangle {
         Rectangle { x: 58 * root.s; y: 192 * root.s; width: 140 * root.s; height: 18 * root.s; background: #141414; }
         Rectangle { x: 274 * root.s; y: 84 * root.s; width: 2 * root.s; height: 140 * root.s; background: #141414; }
         Rectangle { x: 46 * root.s; y: 224 * root.s; width: 358 * root.s; height: 2 * root.s; background: #141414; }
+    }
+    if root.ui-id == "gnome": Rectangle {
+        background: @linear-gradient(170deg, #1B2440 0%, #121829 60%, #0B0F1A 100%);
+        Rectangle { x: 0; y: 0; width: 420 * root.s; height: 14 * root.s; background: #000000; }
+        Rectangle { x: 0; y: 14 * root.s; width: 30 * root.s; height: 286 * root.s; background: #00000080; }
+        Rectangle { x: 7 * root.s; y: 26 * root.s; width: 16 * root.s; height: 16 * root.s; border-radius: 4 * root.s; background: #E53935; }
+        Rectangle { x: 7 * root.s; y: 48 * root.s; width: 16 * root.s; height: 16 * root.s; border-radius: 4 * root.s; background: #B20710; }
+        Rectangle { x: 352 * root.s; y: 14 * root.s; width: 68 * root.s; height: 286 * root.s; background: #00000080; }
+        Rectangle { x: 360 * root.s; y: 26 * root.s; width: 52 * root.s; height: 30 * root.s; border-radius: 4 * root.s; background: #2A3A64; border-width: 2 * root.s; border-color: #FFFFFF; }
+        Rectangle { x: 360 * root.s; y: 64 * root.s; width: 52 * root.s; height: 30 * root.s; border-radius: 4 * root.s; background: #2A3A64CC; }
+        Rectangle { x: 360 * root.s; y: 102 * root.s; width: 52 * root.s; height: 30 * root.s; border-radius: 4 * root.s; background: #2A3A64CC; }
+        Rectangle { x: 40 * root.s; y: 24 * root.s; width: 160 * root.s; height: 266 * root.s; border-radius: 6 * root.s; background: #222226; }
+        Rectangle { x: 52 * root.s; y: 210 * root.s; width: 60 * root.s; height: 16 * root.s; border-radius: 8 * root.s; background: #3584E4; }
+        Rectangle { x: 208 * root.s; y: 24 * root.s; width: 136 * root.s; height: 150 * root.s; border-radius: 6 * root.s; background: #222226; }
+        Rectangle { x: 208 * root.s; y: 182 * root.s; width: 136 * root.s; height: 108 * root.s; border-radius: 6 * root.s; background: #222226; }
     }
 }
 

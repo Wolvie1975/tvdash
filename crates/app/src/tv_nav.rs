@@ -73,7 +73,7 @@ fn hint_for(page: &Page) -> &'static str {
         Page::Information => "Back Home",
         Page::Collections => "OK Open collection · Back Home",
         Page::Movie => "OK Play · ↓ Cast & crew · Back",
-        Page::DashboardPicker => "OK Switch · ‹ › Pick · Back Cancel",
+        Page::DashboardPicker => "OK Switch · ‹ › ▲ ▼ Pick · Back Cancel",
         Page::QuickSwitchPicker => "OK Add/remove · Back Done",
         Page::ClockFacePicker => "OK Use this face · ‹ › Pick · Back Cancel",
         _ => "OK Select · Back Return",
@@ -1595,13 +1595,42 @@ fn ticker_skip_key(laptop: &LaptopWindow, text: &str) {
     }
 }
 
+/// Choose a dashboard (ui/shared/dashboard_picker.slint): tiles `0..n`, then the ‹ Back button at `n`.
+/// More than 4 UIs → rows of 4 (410 × 330, gap 22, from y 300); otherwise one row of 420 × 600 at y 330.
 fn dashboard_picker_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     let n = laptop.global::<Display>().get_dashboard_choices().row_count();
-    let w = if n > 4 { (1728.0 - (n - 1) as f32 * 16.0) / n as f32 } else { 420.0 };
-    let step = w + 16.0;
-    (0..n)
-        .map(|i| Rect { x: 96.0 + i as f32 * step, y: 330.0, w, h: 600.0 })
-        .collect()
+    picker_layout(n)
+}
+
+fn picker_layout(n: usize) -> Vec<Rect> {
+    let mut rects: Vec<Rect> = if n > 4 {
+        (0..n)
+            .map(|i| Rect {
+                x: 96.0 + (i % 4) as f32 * (410.0 + 22.0),
+                y: 300.0 + (i / 4) as f32 * (330.0 + 22.0),
+                w: 410.0,
+                h: 330.0,
+            })
+            .collect()
+    } else {
+        let row_w = n as f32 * 420.0 + n.saturating_sub(1) as f32 * 16.0;
+        let x0 = if n < 4 { (1920.0 - row_w) / 2.0 } else { 96.0 };
+        (0..n)
+            .map(|i| Rect { x: x0 + i as f32 * 436.0, y: 330.0, w: 420.0, h: 600.0 })
+            .collect()
+    };
+    rects.push(Rect { x: 96.0, y: 120.0, w: 130.0, h: 52.0 }); // ‹ Back
+    rects
+}
+
+/// ↓ from the picker's ‹ Back lands on the current UI's tile (§9), not the nearest one.
+fn picker_nav_override(laptop: &LaptopWindow, from: usize, dir: Dir) -> Option<usize> {
+    let choices = laptop.global::<Display>().get_dashboard_choices();
+    let n = choices.row_count();
+    if from != n || dir != Dir::Down {
+        return None;
+    }
+    Some(choices.iter().position(|c| c.current).unwrap_or(0))
 }
 
 fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
@@ -3674,6 +3703,9 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             let disp = laptop.global::<Display>();
             if let Some(ch) = disp.get_dashboard_choices().row_data(idx) {
                 disp.invoke_choose_dashboard(ch.id);
+            } else if idx == disp.get_dashboard_choices().row_count() {
+                // ‹ Back button: same as the Back key.
+                go_back(laptop);
             }
         }
         Page::QuickSwitchPicker => {
@@ -4440,6 +4472,13 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             }
             return true;
         }
+        if matches!(page, Page::DashboardPicker)
+            && let Some(next_idx) = picker_nav_override(laptop, from, dir)
+        {
+            STATE.with_borrow_mut(|s| s.shell.focused_tile = next_idx);
+            sync(laptop);
+            return true;
+        }
         if matches!(page, Page::Show(_))
             && let Some(next_idx) = show_nav_override(laptop, from, dir)
             && rects.get(next_idx).is_some_and(|r| r.w > 0.0)
@@ -4664,5 +4703,22 @@ mod tests {
         assert!(key(&l, "\n"));
         let cmds: Vec<Command> = std::iter::from_fn(|| rx.recv_timeout(Duration::from_millis(150)).ok()).collect();
         assert!(cmds.iter().any(|c| matches!(c, Command::TickerFlipStyle)), "expected TickerFlipStyle in {cmds:?}");
+    }
+
+    #[test]
+    fn picker_rows_of_four_with_back_last() {
+        // 4 or fewer: one row of 420 x 600 tiles, Back appended.
+        let one = picker_layout(4);
+        assert_eq!(one.len(), 5);
+        assert!(one[..4].iter().all(|r| r.y == 330.0 && r.w == 420.0));
+        // 6 UIs: two rows of 4 (the second left-aligned), every tile inside 1920 x 1080.
+        let six = picker_layout(6);
+        assert_eq!(six.len(), 7);
+        assert_eq!((six[3].y, six[4].y), (300.0, 652.0));
+        assert_eq!(six[4].x, six[0].x);
+        assert!(six.iter().all(|r| r.y + r.h <= 1080.0 && r.x + r.w <= 1920.0));
+        // Up from the top row reaches Back; Down from a column with no tile below clamps to the last tile.
+        assert_eq!(focus::next(&six, 2, Dir::Up), Some(6));
+        assert_eq!(focus::next(&six, 3, Dir::Down), Some(5));
     }
 }

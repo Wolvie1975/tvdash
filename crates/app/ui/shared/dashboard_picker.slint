@@ -1,22 +1,73 @@
-// Classic: Choose a dashboard (UI picker) sub-page under Settings › Display.
+// Choose a dashboard (UI picker) sub-page under Settings › Display, shared by every UI.
+// docs/gnome/gnome-build-spec.md §9: an on-screen ‹ Back button (focus index = count), and with
+// more than 4 UIs the tiles go in rows of 4 (410 × 330, gap 22, from y 300) instead of shrinking.
+// Keep in step with tv_nav.rs dashboard_picker_rects().
 
 import { Theme } from "../theme.slint";
 import { Display, TvUi } from "../state.slint";
 
 export component TvDashboardPicker inherits Rectangle {
     property <int> count: Display.dashboard-choices.length;
-    property <length> card-w: count > 4 ? (1728px * TvUi.u - (count - 1) * 16px * TvUi.u) / count : 420px * TvUi.u;
-    property <length> step-x: card-w + 16px * TvUi.u;
-    property <length> row-w: count * card-w + Math.max(0, count - 1) * 16px * TvUi.u;
+    property <bool> grid: count > 4;
+    property <length> card-w: (grid ? 410px : 420px) * TvUi.u;
+    property <length> card-h: (grid ? 330px : 600px) * TvUi.u;
+    property <length> gap: (grid ? 22px : 16px) * TvUi.u;
+    property <length> preview-h: (grid ? 160px : 300px) * TvUi.u;
+    property <length> grow: (grid ? 6px : 8px) * TvUi.u;
+    property <length> row-w: count * card-w + Math.max(0, count - 1) * gap;
 
     width: 100%;
     height: 100%;
     background: Theme.bg;
 
-    // Breadcrumb & Title (x 96, y 210)
+    // ‹ Back (x 96, y 120): same as the Back key (pop_picker).
+    back-btn := Rectangle {
+        property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == count) || back-ta.has-hover;
+        x: 96px * TvUi.u;
+        y: 120px * TvUi.u;
+        width: back-row.preferred-width + 40px * TvUi.u;
+        height: 52px * TvUi.u;
+        border-radius: 12px * TvUi.u;
+        background: is-foc ? Theme.text-primary : Theme.surface;
+        border-width: is-foc ? 0px : 1px;
+        border-color: Theme.border;
+
+        back-row := HorizontalLayout {
+            padding-left: 18px * TvUi.u;
+            padding-right: 22px * TvUi.u;
+            spacing: 10px * TvUi.u;
+            alignment: center;
+            Text {
+                text: "‹";
+                font-size: 30px * TvUi.u;
+                font-weight: 600;
+                color: back-btn.is-foc ? Theme.bg : Theme.text-primary;
+                vertical-alignment: center;
+            }
+            Text {
+                text: "Back";
+                font-size: 20px * TvUi.u;
+                font-weight: 600;
+                color: back-btn.is-foc ? Theme.bg : Theme.text-primary;
+                vertical-alignment: center;
+            }
+        }
+
+        back-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tile-activated(count); }
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.move {
+                    TvUi.tile-hovered(count);
+                }
+            }
+        }
+    }
+
+    // Breadcrumb & Title (x 96, y 210; moved up a little for rows of four)
     Text {
         x: 96px * TvUi.u;
-        y: 210px * TvUi.u;
+        y: (grid ? 192px : 210px) * TvUi.u;
         text: "SETTINGS › DISPLAY › DASHBOARD UI";
         font-size: 22px * TvUi.u;
         font-weight: 600;
@@ -26,22 +77,25 @@ export component TvDashboardPicker inherits Rectangle {
 
     Text {
         x: 96px * TvUi.u;
-        y: 244px * TvUi.u;
+        y: (grid ? 222px : 244px) * TvUi.u;
         text: "Choose a dashboard";
         font-size: 54px * TvUi.u;
         font-weight: 300;
         color: Theme.text-primary;
     }
 
-    // Cards at y 330 (centred when fewer than 4, scaled down when > 4)
+    // One row at y 330 (centred when fewer than 4); more than 4 → rows of 4 from y 300, last row left-aligned.
     for choice[i] in Display.dashboard-choices: Rectangle {
         property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == i) || tile-ta.has-hover;
-        property <length> base-x: (count < 4 ? (parent.width - row-w) / 2 : 96px * TvUi.u) + i * step-x;
+        property <int> tcol: grid ? Math.mod(i, 4) : i;
+        property <int> trow: grid ? Math.floor(i / 4) : 0;
+        property <length> base-x: (count < 4 ? (parent.width - row-w) / 2 : 96px * TvUi.u) + tcol * (card-w + gap);
+        property <length> base-y: (grid ? 300px : 330px) * TvUi.u + trow * (card-h + gap);
 
-        x: base-x - (is-foc ? 8px * TvUi.u : 0px);
-        y: 330px * TvUi.u - (is-foc ? 12px * TvUi.u : 0px);
-        width: (is-foc ? card-w + 16px * TvUi.u : card-w);
-        height: (is-foc ? 624px : 600px) * TvUi.u;
+        x: base-x - (is-foc ? grow : 0px);
+        y: base-y - (is-foc ? grow * 1.5 : 0px);
+        width: (is-foc ? card-w + grow * 2 : card-w);
+        height: (is-foc ? card-h + grow * 3 : card-h);
         animate x, y, width, height { duration: 120ms; easing: ease-out; }
 
         // Focus outline at 0 offset (radius 9)
@@ -68,13 +122,14 @@ export component TvDashboardPicker inherits Rectangle {
             border-color: Theme.border;
             clip: true;
 
-            // Top 420 x 300 shape preview per UI
+            // Top shape preview per UI: drawn at 420 x 300, scaled down to fit 160 px in rows of four
             Rectangle {
                 x: 0;
                 y: 0;
                 width: parent.width;
-                height: 300px * TvUi.u;
-                background: choice.id == "paper" ? #EEE9DF
+                height: preview-h;
+                background: choice.id == "gnome" ? #161E35
+                    : choice.id == "paper" ? #EEE9DF
                     : choice.id == "orbit" ? #2B313D
                     : choice.id == "float" ? #0C0E12
                     : choice.id == "deck" ? #17191D
@@ -82,6 +137,36 @@ export component TvDashboardPicker inherits Rectangle {
                     : choice.id == "blades" ? #12161E
                     : #000000;
                 clip: true;
+
+              Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 420px * TvUi.u;
+                height: 300px * TvUi.u;
+                transform-scale: preview-h / (300px * TvUi.u);
+
+                // GNOME preview: wallpaper, black top bar, dash (left), workspace thumbs (right), two windows
+                if choice.id == "gnome": Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    background: @linear-gradient(170deg, #1B2440 0%, #121829 60%, #0B0F1A 100%);
+                    Rectangle { x: 0; y: 0; width: parent.width; height: 14px * TvUi.u; background: #000000; }
+                    Rectangle { x: 0; y: 14px * TvUi.u; width: 30px * TvUi.u; height: 286px * TvUi.u; background: #00000080; }
+                    Rectangle { x: 7px * TvUi.u; y: 26px * TvUi.u; width: 16px * TvUi.u; height: 16px * TvUi.u; border-radius: 4px * TvUi.u; background: #E53935; }
+                    Rectangle { x: 7px * TvUi.u; y: 48px * TvUi.u; width: 16px * TvUi.u; height: 16px * TvUi.u; border-radius: 4px * TvUi.u; background: #B20710; }
+                    Rectangle { x: 7px * TvUi.u; y: 70px * TvUi.u; width: 16px * TvUi.u; height: 16px * TvUi.u; border-radius: 4px * TvUi.u; background: #113CCF; }
+                    Rectangle { x: 352px * TvUi.u; y: 14px * TvUi.u; width: 68px * TvUi.u; height: 286px * TvUi.u; background: #00000080; }
+                    Rectangle { x: 360px * TvUi.u; y: 26px * TvUi.u; width: 52px * TvUi.u; height: 30px * TvUi.u; border-radius: 4px * TvUi.u; background: #2A3A64; border-width: 2px * TvUi.u; border-color: #FFFFFF; }
+                    Rectangle { x: 360px * TvUi.u; y: 64px * TvUi.u; width: 52px * TvUi.u; height: 30px * TvUi.u; border-radius: 4px * TvUi.u; background: #2A3A64; opacity: 0.8; }
+                    Rectangle { x: 360px * TvUi.u; y: 102px * TvUi.u; width: 52px * TvUi.u; height: 30px * TvUi.u; border-radius: 4px * TvUi.u; background: #2A3A64; opacity: 0.8; }
+                    Rectangle { x: 360px * TvUi.u; y: 140px * TvUi.u; width: 52px * TvUi.u; height: 30px * TvUi.u; border-radius: 4px * TvUi.u; background: #2A3A64; opacity: 0.8; }
+                    Rectangle { x: 40px * TvUi.u; y: 24px * TvUi.u; width: 160px * TvUi.u; height: 266px * TvUi.u; border-radius: 6px * TvUi.u; background: #222226; }
+                    Rectangle { x: 40px * TvUi.u; y: 24px * TvUi.u; width: 160px * TvUi.u; height: 16px * TvUi.u; border-radius: 6px * TvUi.u; background: #2E2E32; }
+                    Rectangle { x: 52px * TvUi.u; y: 210px * TvUi.u; width: 60px * TvUi.u; height: 16px * TvUi.u; border-radius: 8px * TvUi.u; background: #3584E4; }
+                    Rectangle { x: 208px * TvUi.u; y: 24px * TvUi.u; width: 136px * TvUi.u; height: 150px * TvUi.u; border-radius: 6px * TvUi.u; background: #222226; }
+                    Rectangle { x: 208px * TvUi.u; y: 24px * TvUi.u; width: 136px * TvUi.u; height: 16px * TvUi.u; border-radius: 6px * TvUi.u; background: #2E2E32; }
+                    Rectangle { x: 208px * TvUi.u; y: 182px * TvUi.u; width: 136px * TvUi.u; height: 108px * TvUi.u; border-radius: 6px * TvUi.u; background: #222226; }
+                }
 
                 // Metro preview: pivot + What's On + square tiles
                 if choice.id == "metro": Rectangle {
@@ -197,28 +282,29 @@ export component TvDashboardPicker inherits Rectangle {
                     Rectangle { x: 40px * TvUi.u; y: 160px * TvUi.u; width: 180px * TvUi.u; height: 8px * TvUi.u; border-radius: 2px * TvUi.u; background: #1A1A1A33; }
                     Rectangle { x: 24px * TvUi.u; y: 252px * TvUi.u; width: 284px * TvUi.u; height: 24px * TvUi.u; border-radius: 6px * TvUi.u; background: #E35D2E; }
                 }
+              }
             }
 
             // Name
             Text {
                 x: 24px * TvUi.u;
-                y: 324px * TvUi.u;
+                y: (grid ? 176px : 324px) * TvUi.u;
                 width: parent.width - 48px * TvUi.u;
                 text: choice.name;
-                font-size: 40px * TvUi.u;
+                font-size: (grid ? 32px : 40px) * TvUi.u;
                 font-weight: 400;
                 color: Theme.text-primary;
                 overflow: elide;
             }
 
-            // Description (max 3 lines)
+            // Description (max 3 lines; 2 in rows of four)
             Text {
                 x: 24px * TvUi.u;
-                y: 382px * TvUi.u;
+                y: (grid ? 222px : 382px) * TvUi.u;
                 width: parent.width - 48px * TvUi.u;
-                height: 110px * TvUi.u;
+                height: (grid ? 48px : 110px) * TvUi.u;
                 text: choice.description;
-                font-size: 20px * TvUi.u;
+                font-size: (grid ? 17px : 20px) * TvUi.u;
                 color: Theme.text-secondary;
                 wrap: word-wrap;
                 overflow: elide;
@@ -227,7 +313,7 @@ export component TvDashboardPicker inherits Rectangle {
             // Bottom-left status/action chip
             if choice.current: Rectangle {
                 x: 24px * TvUi.u;
-                y: parent.height - 64px * TvUi.u;
+                y: parent.height - (grid ? 54px : 64px) * TvUi.u;
                 width: cur-lbl.preferred-width + 32px * TvUi.u;
                 height: 40px * TvUi.u;
                 border-radius: 20px * TvUi.u;
@@ -245,7 +331,7 @@ export component TvDashboardPicker inherits Rectangle {
 
             if !choice.current && is-foc: Rectangle {
                 x: 24px * TvUi.u;
-                y: parent.height - 64px * TvUi.u;
+                y: parent.height - (grid ? 54px : 64px) * TvUi.u;
                 width: sw-lbl.preferred-width + 32px * TvUi.u;
                 height: 40px * TvUi.u;
                 border-radius: 20px * TvUi.u;
