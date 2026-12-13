@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GNOME C · Vertical workspaces, tiled — Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#FFFFFF}a:hover{color:#FFFFFF}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; font-family: Inter, sans-serif; color: #FFFFFF; background: #0E1220">
+
+  <!-- Wallpaper -->
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(1000px 700px at 40% 20%, rgba(53,132,228,0.50), rgba(53,132,228,0) 70%), radial-gradient(700px 600px at 70% 90%, rgba(230,97,0,0.30), rgba(230,97,0,0) 70%), linear-gradient(170deg, #1B2440 0%, #121829 60%, #0B0F1A 100%)"></div>
+
+  <!-- Top bar -->
+  <header style="position: absolute; left: 0; top: 0; width: 1920px; height: 52px; background: #000000; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; box-sizing: border-box">
+    <span style="font-size: 18px; font-weight: 700">Activities&#8195;<span style="color: #A8A8AE; font-weight: 500">Home</span></span>
+    <div style="position: absolute; left: 760px; width: 400px; text-align: center; font-size: 20px; font-weight: 700">Sun Dec 13&#8195;3:02 PM</div>
+    <div style="display: flex; align-items: center; gap: 22px; font-size: 18px; font-weight: 600">
+      <span style="display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/></svg>41°</span>
+      <span style="display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="#FFFFFF" stroke-width="2"><rect x="2" y="7" width="19" height="10" rx="2"/><rect x="4.5" y="9.5" width="10" height="5" fill="#FFFFFF" stroke="none"/><path d="M23 10.5v3"/></svg>68%</span>
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+    </div>
+  </header>
+
+  <!-- Left: vertical dash (GNOME 3 style) -->
+  <nav aria-label="Dash" style="position: absolute; left: 0; top: 52px; width: 132px; height: 1028px; border-radius: 0 24px 24px 0; background: rgba(0,0,0,0.5); box-sizing: border-box; padding: 24px 0; display: flex; flex-direction: column; align-items: center; gap: 16px">
+    <sc-for list="{{dash}}" as="a" hint-placeholder-count="4">
+      <a href="#" aria-label="{{a.name}}" style="{{a.style}}">{{a.short}}</a>
+    </sc-for>
+    <span aria-hidden="true" style="width: 56px; height: 2px; background: rgba(255,255,255,0.25)"></span>
+    <a href="#" aria-label="Screensaver" style="width: 84px; height: 84px; border-radius: 20px; background: #3A3A40; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></a>
+    <a href="#" aria-label="Sleep timer" style="width: 84px; height: 84px; border-radius: 20px; background: #3A3A40; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9.5 2.5h5"/></svg></a>
+    <a href="#" aria-label="Search" style="width: 84px; height: 84px; border-radius: 20px; background: #3A3A40; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></a>
+    <a href="#" aria-label="Show all apps" style="width: 84px; height: 84px; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin-top: auto"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="#FFFFFF"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg></a>
+  </nav>
+
+  <!-- Centre: the Home workspace, its windows tiled -->
+  <main style="position: absolute; left: 160px; top: 80px; width: 1432px; height: 972px; display: grid; grid-template-columns: 840px minmax(0, 1fr); grid-template-rows: 560px minmax(0, 1fr); gap: 16px">
+
+    <!-- What's On window (left half, full height) -->
+    <section style="grid-row: 1 / span 2; border-radius: 14px; overflow: hidden; background: #222226; display: flex; flex-direction: column; box-shadow: 0 18px 44px rgba(0,0,0,0.5)">
+      <div style="height: 52px; flex: none; background: #2E2E32; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700">What's On</div>
+      <div style="flex: 1; position: relative; background: linear-gradient(165deg, #8A7A5C 0%, #4C4030 45%, #1D1812 100%)">
+        <div style="position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 44px 48px; background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.85) 100%); display: flex; flex-direction: column; gap: 8px">
+          <span style="font-size: 17px; font-weight: 700; letter-spacing: 1px; color: #99C1F1">RESUME · 32 MIN LEFT</span>
+          <span style="font-size: 76px; font-weight: 800; line-height: 1.05">Slow Horses</span>
+          <span style="font-size: 22px; color: #E0E0E0">S4 · E3 · Hello Goodbye</span>
+          <span style="font-size: 18px; color: #C8C8CE; line-height: 1.45; margin-top: 6px">[Episode summary from Plex · up to three lines]</span>
+          <span style="height: 6px; border-radius: 3px; background: rgba(255,255,255,0.25); margin-top: 16px"><span style="display: block; width: 46%; height: 6px; border-radius: 3px; background: #3584E4"></span></span>
+          <span style="display: flex; gap: 14px; margin-top: 20px">
+            <a href="#" style="height: 56px; padding: 0 34px; border-radius: 28px; background: #3584E4; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; font-size: 20px; font-weight: 700; outline: 3px solid #99C1F1; outline-offset: 3px">Resume</a>
+            <a href="#" style="height: 56px; padding: 0 34px; border-radius: 28px; background: rgba(255,255,255,0.18); color: #FFFFFF; text-decoration: none; display: flex; align-items: center; font-size: 20px; font-weight: 600">From start</a>
+            <a href="#" style="height: 56px; padding: 0 34px; border-radius: 28px; background: rgba(255,255,255,0.18); color: #FFFFFF; text-decoration: none; display: flex; align-items: center; font-size: 20px; font-weight: 600">Show page</a>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Up next window -->
+    <section style="border-radius: 14px; overflow: hidden; background: #222226; display: flex; flex-direction: column; box-shadow: 0 18px 44px rgba(0,0,0,0.5)">
+      <div style="height: 52px; flex: none; background: #2E2E32; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700">Up next</div>
+      <div style="padding: 20px 24px; display: flex; flex-direction: column; gap: 8px">
+        <sc-for list="{{upNext}}" as="u" hint-placeholder-count="4">
+          <a href="#" style="height: 104px; display: flex; align-items: center; gap: 20px; text-decoration: none; color: #FFFFFF">
+            <span style="{{u.thumb}}"></span>
+            <span style="display: flex; flex-direction: column; min-width: 0; gap: 4px">
+              <span style="font-size: 24px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{u.title}}</span>
+              <span style="font-size: 17px; color: #A8A8AE">{{u.meta}}</span>
+            </span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+
+    <!-- Information window -->
+    <section style="border-radius: 14px; overflow: hidden; background: #222226; display: flex; flex-direction: column; box-shadow: 0 18px 44px rgba(0,0,0,0.5)">
+      <div style="height: 52px; flex: none; background: #2E2E32; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 700">Information</div>
+      <a href="#" style="flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 24px; text-decoration: none; color: #FFFFFF">
+        <span style="border-radius: 16px; background: #2E2E32; padding: 22px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 15px; font-weight: 700; letter-spacing: 1px; color: #A8A8AE">WEATHER</span>
+          <span style="font-size: 64px; font-weight: 800; line-height: 1">41°</span>
+          <span style="font-size: 17px; color: #D0D0D6">Cloudy, rain after 9 pm</span>
+          <span style="font-size: 16px; color: #A8A8AE">H 46° · L 33°</span>
+        </span>
+        <span style="border-radius: 16px; background: #2E2E32; padding: 22px; display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 15px; font-weight: 700; letter-spacing: 1px; color: #A8A8AE">LEAF</span>
+          <span style="font-size: 64px; font-weight: 800; line-height: 1">68%</span>
+          <span style="height: 12px; border-radius: 6px; background: #45454C; margin-top: 10px"><span style="display: block; width: 68%; height: 12px; border-radius: 6px; background: #57E389"></span></span>
+          <span style="font-size: 16px; color: #A8A8AE; margin-top: 4px">Not charging</span>
+        </span>
+      </a>
+    </section>
+  </main>
+
+  <!-- Right: vertical workspace rail = sections (▲▼ to switch) -->
+  <nav aria-label="Workspaces" style="position: absolute; left: 1620px; top: 52px; width: 300px; height: 1028px; border-radius: 24px 0 0 24px; background: rgba(0,0,0,0.5); box-sizing: border-box; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+    <sc-for list="{{workspaces}}" as="w" hint-placeholder-count="6">
+      <a href="#" style="{{w.frame}}">
+        <span style="{{w.b1}}"></span><span style="{{w.b2}}"></span><span style="{{w.b3}}"></span>
+        <span style="{{w.label}}">{{w.name}}</span>
+      </a>
+    </sc-for>
+    <span style="margin-top: auto; text-align: center; font-size: 15px; color: #A8A8AE">▲ ▼ switch workspace</span>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const blk = (s) => 'position: absolute; border-radius: 3px; background: rgba(255,255,255,0.5); ' + s;
+    const none = 'display: none';
+    const ws = [
+      ['Home', true, blk('left: 10px; top: 10px; width: 120px; height: 104px'), blk('left: 138px; top: 10px; width: 104px; height: 58px'), blk('left: 138px; top: 74px; width: 104px; height: 40px')],
+      ['Apps', blk('left: 10px; top: 10px; width: 136px; height: 104px'), blk('left: 154px; top: 10px; width: 88px; height: 104px'), 'display: none'],
+      ['Information', blk('left: 10px; top: 10px; width: 112px; height: 104px'), blk('left: 130px; top: 10px; width: 112px; height: 104px'), 'display: none'],
+      ['Library', blk('left: 10px; top: 10px; width: 152px; height: 104px'), blk('left: 170px; top: 10px; width: 72px; height: 104px'), 'display: none'],
+      ['Collections', false, blk('left: 10px; top: 10px; width: 70px; height: 100px'), blk('left: 91px; top: 10px; width: 70px; height: 100px'), blk('left: 172px; top: 10px; width: 70px; height: 100px')],
+      ['Settings', false, blk('left: 10px; top: 10px; width: 70px; height: 104px'), blk('left: 88px; top: 10px; width: 154px; height: 48px'), blk('left: 88px; top: 66px; width: 154px; height: 48px')]
+    ];
+    const workspaces = ws.map((w) => ({
+      name: w[0],
+      frame: 'position: relative; display: block; flex: none; width: 252px; height: 124px; border-radius: 10px; overflow: hidden; text-decoration: none; color: #FFFFFF; background: linear-gradient(160deg, #2A3A64, #3A2A58); ' + (w[1] ? 'outline: 3px solid #FFFFFF; outline-offset: 3px' : 'opacity: 0.8'),
+      label: 'position: absolute; left: 8px; bottom: 8px; padding: 3px 10px; border-radius: 12px; background: rgba(0,0,0,0.7); font-size: 15px; ' + (w[1] ? 'font-weight: 800' : 'font-weight: 600'),
+      b1: w[2], b2: w[3], b3: w[4]
+    }));
+    const up = [['The Bear', 'S3 · E6 · 18 min left', '#C9A46B', '#4A3A22'], ['Andor', 'S2 · E2 · next episode', '#7A8B8F', '#1E2628'], ['Blade Runner 2049', 'Movie · 2017 · 1 h 12 m left', '#D88A3D', '#3A1C10'], ['Shōgun', 'S1 · E8 · 41 min left', '#8C3B2E', '#1F1210']];
+    const upNext = up.map((u) => ({ title: u[0], meta: u[1], thumb: 'width: 80px; height: 80px; flex: none; border-radius: 10px; background: linear-gradient(160deg, ' + u[2] + ', ' + u[3] + ')' }));
+    const app = (name, short, bg) => ({ name, short, style: 'width: 84px; height: 84px; flex: none; border-radius: 20px; background: ' + bg + '; color: #FFFFFF; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800' });
+    return {
+      workspaces,
+      upNext,
+      dash: [app('YouTube TV', 'YTTV', '#E53935'), app('Netflix', 'N', '#B20710'), app('Disney+', 'D+', '#113CCF'), app('Apple TV', 'tv', '#333338')]
+    };
+  }
+}
+</script>
+</body>
+</html>
