@@ -1528,6 +1528,8 @@ export global GnomeNav {
     in property <float> focus-progress: 0;
     // Mouse wheel over the rail: +1 = one workspace down, -1 = up.
     callback rail-step(int);
+    // Top-bar power button: go to Settings and open the Quit dialog.
+    callback power-clicked();
     // Mouse wheel over a page list (0 or 1): +1 = one row down, -1 = up.
     callback list-scroll(int, int);
     // Collections: load the focused collection into CollectionPageState for Details (no page change).

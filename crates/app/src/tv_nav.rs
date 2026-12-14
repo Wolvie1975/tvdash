@@ -165,6 +165,12 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
         }
     });
     let weak = laptop.as_weak();
+    laptop.global::<crate::GnomeNav>().on_power_clicked(move || {
+        if let Some(l) = weak.upgrade() {
+            gnome_power(&l);
+        }
+    });
+    let weak = laptop.as_weak();
     laptop.global::<crate::GnomeNav>().on_list_scroll(move |which, delta| {
         if let Some(l) = weak.upgrade() {
             gnome_list_scroll(&l, usize::from(which == 1), delta.signum());
@@ -2885,6 +2891,21 @@ fn gnome_step_ws(laptop: &LaptopWindow, delta: i32, keep_rail_focus: bool) {
     });
     let Some((tab, pos)) = target else { return };
     gnome_switch_to(laptop, tab, keep_rail_focus.then_some(pos));
+}
+
+/// Top-bar power button: switch to Settings (from any page) and open the Quit dialog
+/// with focus on Cancel, as the Settings panel's power button does.
+fn gnome_power(laptop: &LaptopWindow) {
+    let on_settings = STATE.with_borrow(|s| gnome_ws_tab(&s.shell) == Tab::Settings && matches!(s.shell.current(), Page::Settings));
+    if !on_settings {
+        gnome_switch_to(laptop, Tab::Settings, None);
+    }
+    laptop.global::<TvUi>().set_confirm_quit(true);
+    STATE.with_borrow_mut(|s| {
+        s.shell.bar_focused = false;
+        s.shell.focused_tile = 0; // Cancel first
+    });
+    sync(laptop);
 }
 
 /// Switch workspace; with `rail_pos`, focus lands on that rail thumbnail.

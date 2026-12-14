@@ -353,11 +353,24 @@ export component GnomeShell inherits Rectangle {
                         vertical-alignment: center;
                     }
                 }
-                Icon {
+                // Power: opens the Quit dialog on Settings.
+                Rectangle {
                     y: (parent.height - self.height) / 2;
-                    name: "power";
-                    size: 22px * TvUi.u;
-                    tint: GnomeTheme.text;
+                    width: 40px * TvUi.u;
+                    height: 40px * TvUi.u;
+                    border-radius: 20px * TvUi.u;
+                    background: power-ta.has-hover ? #FFFFFF2E : transparent;
+                    Icon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        name: "power";
+                        size: 22px * TvUi.u;
+                        tint: GnomeTheme.text;
+                    }
+                    power-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { GnomeNav.power-clicked(); }
+                    }
                 }
             }
         }
