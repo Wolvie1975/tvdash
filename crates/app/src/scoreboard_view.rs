@@ -333,7 +333,11 @@ pub fn build_view(
         .filter(|g| match f_norm.as_str() {
             "" | "all" => true,
             "top25" => g.away_rank.is_some() || g.home_rank.is_some(),
-            other => g.league.eq_ignore_ascii_case(other),
+            // A league choice is "c:{sport}|{league}" (tvdash-events); a bare league still works.
+            other => match other.strip_prefix("c:").and_then(|r| r.split_once('|')) {
+                Some((sport, league)) => g.sport.eq_ignore_ascii_case(sport) && g.league.eq_ignore_ascii_case(league),
+                None => g.league.eq_ignore_ascii_case(other),
+            },
         })
         .collect();
 
@@ -597,5 +601,10 @@ mod tests {
         assert_eq!(view.groups[0].cards[0].away.emphasis, Emphasis::Lead);
         assert_eq!(view.groups[0].cards[0].home.emphasis, Emphasis::Trail);
         assert!(!view.stale);
+
+        // League choices come as "c:{sport}|{league}".
+        let view = build_view(&page, "c:football|college-football", now, ClockFormat::H12);
+        assert_eq!(view.groups.iter().map(|g| g.cards.len()).sum::<usize>(), 2);
+        assert!(build_view(&page, "c:football|nfl", now, ClockFormat::H12).groups.is_empty());
     }
 }

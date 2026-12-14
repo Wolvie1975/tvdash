@@ -1143,6 +1143,7 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
         .map(|c| c.label.as_str())
         .unwrap_or("All schedules");
 
+    let mut games = Vec::new();
     let mut rows = Vec::new();
     for day in &page.days {
         rows.push(SportsRowData {
@@ -1157,6 +1158,20 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
                 ..Default::default()
             });
             for g in &lg.games {
+                games.push(crate::SportsGameRow {
+                    day: day.date_heading.as_str().into(),
+                    league: lg.league.as_str().into(),
+                    time: g.time_text.as_str().into(),
+                    matchup: format!("{} vs {}", g.away_name, g.home_name).into(),
+                    place: if g.tv.is_empty() { g.venue.as_str() } else { g.tv.as_str() }.into(),
+                    url: [&g.details_url, &g.stream_url, &g.stats_url]
+                        .into_iter()
+                        .flatten()
+                        .find(|u| !u.is_empty())
+                        .map(String::as_str)
+                        .unwrap_or_default()
+                        .into(),
+                });
                 let away_logo = g.away_logo_url.as_ref().and_then(|u| s.sports_logos.peek(u));
                 let home_logo = g.home_logo_url.as_ref().and_then(|u| s.sports_logos.peek(u));
                 rows.push(SportsRowData {
@@ -1203,6 +1218,7 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
     sp.set_last_updated(page.last_updated.as_str().into());
     sp.set_first_game_index(first_game_index);
     sp.set_rows(ModelRc::new(VecModel::from(rows)));
+    sp.set_games(ModelRc::new(VecModel::from(games)));
 }
 
 fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
@@ -1407,6 +1423,14 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
     sb.set_date_label(view.date_label.into());
     sb.set_fresh(view.fresh.into());
     sb.set_stale(view.stale);
+    let by_kind = |pick: &dyn Fn(&crate::ScoreGroup) -> bool| -> Vec<crate::ScoreCard> {
+        slint_groups.iter().filter(|g| pick(g)).flat_map(|g| slint::Model::iter(&g.cards)).collect()
+    };
+    sb.set_live_cards(ModelRc::new(VecModel::from(by_kind(&|g| g.is_live))));
+    sb.set_upcoming_cards(ModelRc::new(VecModel::from(by_kind(&|g| g.title == "Upcoming"))));
+    let mut finals = by_kind(&|g| g.title == "Final");
+    finals.extend(by_kind(&|g| g.is_postponed));
+    sb.set_final_cards(ModelRc::new(VecModel::from(finals)));
     sb.set_groups(ModelRc::new(VecModel::from(slint_groups)));
     sb.set_live_lines(ModelRc::new(VecModel::from(live_lines)));
 }

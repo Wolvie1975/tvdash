@@ -1127,6 +1127,16 @@ export struct SportsRowData {
     details-url: string,
 }
 
+// GNOME Competitions: one schedule game with its day and league.
+export struct SportsGameRow {
+    day: string,
+    league: string,
+    time: string,
+    matchup: string,
+    place: string,
+    url: string,
+}
+
 export global Sports {
     in property <bool> loading: false;
     in property <string> error;
@@ -1139,6 +1149,8 @@ export global Sports {
     in property <string> last-updated;
     in property <[SportsRowData]> rows;
     in property <int> first-game-index: -1;
+    // The game rows only, each with its day and league (GNOME).
+    in property <[SportsGameRow]> games;
     callback load(string, int);
     callback open-url(string, string);
 }
@@ -1239,6 +1251,10 @@ export global Scoreboard {
     in property <int> first-game-index: -1;
     in property <[ScoreGroup]> groups;
     in property <[string]> live-lines;
+    // The groups' cards by kind (GNOME): live, upcoming, final (postponed last).
+    in property <[ScoreCard]> live-cards;
+    in property <[ScoreCard]> upcoming-cards;
+    in property <[ScoreCard]> final-cards;
     callback load(string, string, bool);
     callback prev-day-clicked();
     callback next-day-clicked();
@@ -1501,6 +1517,8 @@ export global GnomeNav {
     // List 0: Apps A–Z, Browse results, Movie cast, Show episodes. List 1: Movie extras, Show seasons.
     in-out property <int> list-first: 0;
     in-out property <int> list2-first: 0;
+    // List 2: Sports Final.
+    in-out property <int> list3-first: 0;
     // Library / Browse Details: watched fraction of the focused title (0 = no bar).
     in property <float> focus-progress: 0;
     // Mouse wheel over the rail: +1 = one workspace down, -1 = up.

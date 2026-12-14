@@ -341,6 +341,8 @@ Only when `SportsSettings.tab-visible` (rail shows 7 workspaces). No windows: wi
 
 No live games → the Upcoming / Final widgets move up. Focus: first live widget (else first upcoming) · ↑ → pills · ← → across widgets · OK opens the game (`Scoreboard.open-url`, as the other UIs).
 
+**As built:** Competitions has no live leaderboard data (golf, tennis, …), so it shows the events schedule (`Sports`: schedule pills, one widget listing every game with its time, day, league and TV, paging at the list ends). Up to 7 pills show. More than 3 live games: one row of 3 at a time, ↓ / the wheel scrolls to the next row ("Live 1 of 2 ↓"). Opens on Scoreboard the first time per launch; Final also lists postponed games. Fixed on the way: league pills (`c:sport|league`) emptied the shared grouped scoreboard in every UI (`scoreboard_view::build_view`).
+
 ### 6.10 Search
 
 **Removed for now.** No dash button and no page. `Page::Search` is never reached in GNOME; `gnome_tile_rects()` returns nothing for it.

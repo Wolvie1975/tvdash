@@ -47,6 +47,10 @@ struct NavRuntime {
     /// collection last asked for.
     gnome_coll_tile: usize,
     gnome_coll_previewed: String,
+    /// GNOME Sports: set once the page has opened (it starts on Scoreboard the first time).
+    gnome_sports_init: bool,
+    /// GNOME Sports: focus moves to the first game when it loads (after opening or switching view).
+    gnome_sports_fresh: bool,
 }
 
 thread_local! {
@@ -68,6 +72,8 @@ thread_local! {
         gnome_show_seen: (String::new(), String::new(), 0),
         gnome_coll_tile: 0,
         gnome_coll_previewed: String::new(),
+        gnome_sports_init: false,
+        gnome_sports_fresh: false,
     });
 }
 
@@ -835,7 +841,7 @@ pub fn sync(laptop: &LaptopWindow) {
                 Page::Collection(_) => {
                     s.col_scroll = 0.0;
                 }
-                Page::Sports => {
+                Page::Sports if laptop.global::<Display>().get_dashboard_ui() != "gnome" => {
                     if laptop.global::<Display>().get_dashboard_ui() == "paper"
                         && tv.get_sports_tab() != "competitions"
                     {
@@ -967,6 +973,7 @@ fn gnome_page_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Show(_) => gnome_show_rects(&gnome_show_layout(laptop)),
         Page::Collections => gnome_colls_rects(&gnome_colls_layout(laptop)),
         Page::Collection(_) => gnome_coll_rects(&gnome_coll_layout(laptop)),
+        Page::Sports => gnome_sports_rects(&gnome_sports_layout(laptop)),
         // Check now, pinned to the bottom of the Leaf window (gnome/info.slint).
         Page::Information if laptop.global::<crate::InfoState>().get_leaf_state() != "off" => {
             vec![Rect { x: 916.0, y: 954.0, w: 190.0, h: 54.0 }]
@@ -1078,6 +1085,17 @@ fn gnome_list(laptop: &LaptopWindow, page: &Page, which: usize) -> Option<GnomeL
                 GnomeList { base: l.rows_base(), items: l.movies, per_row: 1, visible: GNOME_COLLS_MOVIES }
             })
         }
+        (Page::Sports, _) => {
+            let l = gnome_sports_layout(laptop);
+            let rows = l.list_rows();
+            Some(match (l.comp, which) {
+                (true, 0) => GnomeList { base: l.games_base(), items: l.games, per_row: 1, visible: GNOME_SPORTS_ROWS_FULL },
+                (true, _) => return None,
+                (false, 0) => GnomeList { base: l.live_base(), items: l.live, per_row: GNOME_SPORTS_LIVE_ROW, visible: 1 },
+                (false, 1) => GnomeList { base: l.upcoming_base(), items: l.upcoming, per_row: 1, visible: rows },
+                (false, _) => GnomeList { base: l.final_base(), items: l.finals, per_row: 1, visible: rows },
+            })
+        }
         (Page::Show(_), _) => {
             let l = gnome_show_layout(laptop);
             Some(if which == 0 {
@@ -1091,14 +1109,19 @@ fn gnome_list(laptop: &LaptopWindow, page: &Page, which: usize) -> Option<GnomeL
 }
 
 fn gnome_list_first_of(nav: &crate::GnomeNav, which: usize) -> usize {
-    (if which == 0 { nav.get_list_first() } else { nav.get_list2_first() }).max(0) as usize
+    (match which {
+        0 => nav.get_list_first(),
+        1 => nav.get_list2_first(),
+        _ => nav.get_list3_first(),
+    })
+    .max(0) as usize
 }
 
 fn gnome_set_list_first(nav: &crate::GnomeNav, which: usize, first: usize) {
-    if which == 0 {
-        nav.set_list_first(first as i32);
-    } else {
-        nav.set_list2_first(first as i32);
+    match which {
+        0 => nav.set_list_first(first as i32),
+        1 => nav.set_list2_first(first as i32),
+        _ => nav.set_list3_first(first as i32),
     }
 }
 
@@ -1927,6 +1950,221 @@ fn gnome_activate_colls(laptop: &LaptopWindow, idx: usize) {
     }
 }
 
+/// Sports filter pills shown (fixed 150 wide from x 160, 10 apart: gnome/sports.slint).
+const GNOME_SPORTS_PILLS: usize = 7;
+/// Live widgets: 3 across, one row on screen (464 × 260, 20 apart, rows 280 apart).
+const GNOME_SPORTS_LIVE_ROW: usize = 3;
+/// List rows (h 64) on screen: Upcoming / Final under the live row, else the full height;
+/// Competitions' schedule.
+const GNOME_SPORTS_ROWS_LIVE: usize = 8;
+const GNOME_SPORTS_ROWS_FULL: usize = 12;
+
+/// GNOME Sports tiles (§6.9), mirroring gnome/sports.slint: filter pills · Scoreboard ·
+/// Competitions · then Scoreboard's live widgets (list 0), Upcoming rows (list 1) and Final rows
+/// (list 2), or Competitions' schedule rows (list 0).
+struct GnomeSportsLayout {
+    comp: bool,
+    pills: usize,
+    live: usize,
+    upcoming: usize,
+    finals: usize,
+    games: usize,
+    first: [usize; 3],
+}
+
+impl GnomeSportsLayout {
+    fn seg_base(&self) -> usize {
+        self.pills
+    }
+    fn live_base(&self) -> usize {
+        self.pills + 2
+    }
+    fn upcoming_base(&self) -> usize {
+        self.live_base() + self.live
+    }
+    fn final_base(&self) -> usize {
+        self.upcoming_base() + self.upcoming
+    }
+    fn games_base(&self) -> usize {
+        self.pills + 2
+    }
+    /// Top of the Upcoming / Final widgets: under the live row, or at the top.
+    fn lists_y(&self) -> f32 {
+        if self.live > 0 { 436.0 } else { 152.0 }
+    }
+    fn list_rows(&self) -> usize {
+        if self.live > 0 { GNOME_SPORTS_ROWS_LIVE } else { GNOME_SPORTS_ROWS_FULL }
+    }
+    /// The page's first content tile (focus lands here): first live widget, else the first
+    /// upcoming / final / schedule row, else the first pill.
+    fn start(&self) -> usize {
+        if self.comp {
+            return if self.games > 0 { self.games_base() } else { 0 };
+        }
+        if self.live + self.upcoming + self.finals > 0 { self.live_base() } else { 0 }
+    }
+}
+
+fn gnome_sports_layout(laptop: &LaptopWindow) -> GnomeSportsLayout {
+    let nav = laptop.global::<crate::GnomeNav>();
+    let comp = laptop.global::<TvUi>().get_sports_tab() == "competitions";
+    let sb = laptop.global::<Scoreboard>();
+    let sp = laptop.global::<Sports>();
+    let pills = if comp { sp.get_choices().row_count() } else { sb.get_choices().row_count() };
+    GnomeSportsLayout {
+        comp,
+        pills: pills.min(GNOME_SPORTS_PILLS),
+        live: if comp { 0 } else { sb.get_live_cards().row_count() },
+        upcoming: if comp { 0 } else { sb.get_upcoming_cards().row_count() },
+        finals: if comp { 0 } else { sb.get_final_cards().row_count() },
+        games: if comp { sp.get_games().row_count() } else { 0 },
+        first: [gnome_list_first_of(&nav, 0), gnome_list_first_of(&nav, 1), gnome_list_first_of(&nav, 2)],
+    }
+}
+
+fn gnome_sports_rects(l: &GnomeSportsLayout) -> Vec<Rect> {
+    let mut rects: Vec<Rect> =
+        (0..l.pills).map(|i| Rect { x: 160.0 + i as f32 * 160.0, y: 80.0, w: 150.0, h: 48.0 }).collect();
+    // Scoreboard | Competitions, right-aligned (label widths approximate).
+    rects.push(Rect { x: 1314.0, y: 84.0, w: 130.0, h: 40.0 });
+    rects.push(Rect { x: 1448.0, y: 84.0, w: 140.0, h: 40.0 });
+    if l.comp {
+        for j in 0..l.games {
+            let r = Rect { x: 176.0, y: 216.0, w: 1400.0, h: 64.0 };
+            rects.push(gnome_slot(r, j, l.first[0], GNOME_SPORTS_ROWS_FULL, 64.0));
+        }
+        return rects;
+    }
+    for i in 0..l.live {
+        let r = Rect { x: 160.0 + (i % GNOME_SPORTS_LIVE_ROW) as f32 * 484.0, y: 152.0, w: 464.0, h: 260.0 };
+        rects.push(gnome_slot(r, i / GNOME_SPORTS_LIVE_ROW, l.first[0], 1, 280.0));
+    }
+    let y = l.lists_y() + 64.0;
+    for j in 0..l.upcoming {
+        rects.push(gnome_slot(Rect { x: 176.0, y, w: 672.0, h: 64.0 }, j, l.first[1], l.list_rows(), 64.0));
+    }
+    for j in 0..l.finals {
+        rects.push(gnome_slot(Rect { x: 904.0, y, w: 672.0, h: 64.0 }, j, l.first[2], l.list_rows(), 64.0));
+    }
+    rects
+}
+
+/// ↓ from the top row: the first visible row of what sits under it (None: nothing there).
+fn gnome_sports_enter(l: &GnomeSportsLayout) -> Option<usize> {
+    if l.start() < l.live_base() {
+        return None;
+    }
+    if l.comp {
+        return Some(l.games_base() + l.first[0].min(l.games - 1));
+    }
+    if l.live > 0 {
+        let row = l.first[0] * GNOME_SPORTS_LIVE_ROW;
+        return Some(l.live_base() + row.min(l.live - 1));
+    }
+    Some(if l.upcoming > 0 {
+        l.upcoming_base() + l.first[1].min(l.upcoming - 1)
+    } else {
+        l.final_base() + l.first[2].min(l.finals - 1)
+    })
+}
+
+/// Sports: ↓ from the top row → the first content tile; Competitions pages at the list's ends
+/// (↓ on the last row loads the next page, ↑ on the first row the previous one).
+fn gnome_sports_nav(laptop: &LaptopWindow, l: &GnomeSportsLayout, from: usize, dir: Dir) -> Option<usize> {
+    let top = from < l.live_base();
+    if dir == Dir::Down && top {
+        return gnome_sports_enter(l);
+    }
+    if l.comp && !top {
+        let sp = laptop.global::<Sports>();
+        let j = from - l.games_base();
+        if dir == Dir::Down && j + 1 == l.games && sp.get_page() + 1 < sp.get_total_pages() && !sp.get_loading() {
+            sp.invoke_load(sp.get_schedule(), sp.get_page() + 1);
+            laptop.global::<crate::GnomeNav>().set_list_first(0);
+            return Some(l.games_base());
+        }
+        if dir == Dir::Up && j == 0 && sp.get_page() > 0 && !sp.get_loading() {
+            sp.invoke_load(sp.get_schedule(), sp.get_page() - 1);
+            laptop.global::<crate::GnomeNav>().set_list_first(0);
+            return Some(l.games_base());
+        }
+    }
+    None
+}
+
+/// Show `tab` ("scoreboard" / "competitions"), loading it if it has nothing yet.
+fn gnome_sports_show(laptop: &LaptopWindow, tab: &str) {
+    let tv = laptop.global::<TvUi>();
+    if tv.get_sports_tab() != tab {
+        tv.set_sports_tab(tab.into());
+        STATE.with_borrow_mut(|s| s.gnome_sports_fresh = true);
+        let nav = laptop.global::<crate::GnomeNav>();
+        nav.set_list_first(0);
+        nav.set_list2_first(0);
+        nav.set_list3_first(0);
+    }
+    gnome_sports_ensure_loaded(laptop);
+}
+
+/// Load the shown view once. Every reply carries its filter choices, so no choices = never
+/// loaded (an empty schedule or game day must not load again on every sync).
+fn gnome_sports_ensure_loaded(laptop: &LaptopWindow) {
+    if laptop.global::<TvUi>().get_sports_tab() == "competitions" {
+        let sp = laptop.global::<Sports>();
+        if sp.get_choices().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
+            sp.invoke_load(sp.get_schedule(), 0);
+        }
+    } else {
+        let sb = laptop.global::<Scoreboard>();
+        if sb.get_choices().row_count() == 0 && !sb.get_loading() && sb.get_error().is_empty() {
+            sb.invoke_load(sb.get_day(), sb.get_show(), sb.get_final_only());
+        }
+    }
+}
+
+fn gnome_activate_sports(laptop: &LaptopWindow, idx: usize) {
+    let l = gnome_sports_layout(laptop);
+    let sb = laptop.global::<Scoreboard>();
+    let sp = laptop.global::<Sports>();
+    if idx < l.pills {
+        if l.comp {
+            if let Some(ch) = sp.get_choices().row_data(idx) {
+                laptop.global::<crate::GnomeNav>().set_list_first(0);
+                sp.invoke_load(ch.value, 0);
+            }
+        } else if let Some(ch) = sb.get_choices().row_data(idx) {
+            sb.invoke_set_filter(ch.value);
+        }
+        return;
+    }
+    if idx < l.live_base() {
+        let tab = if idx == l.seg_base() { "scoreboard" } else { "competitions" };
+        gnome_sports_show(laptop, tab);
+        sync(laptop);
+        return;
+    }
+    if l.comp {
+        if let Some(g) = sp.get_games().row_data(idx - l.games_base())
+            && !g.url.is_empty()
+        {
+            sp.invoke_open_url(g.matchup, g.url);
+        }
+        return;
+    }
+    let card = if idx < l.upcoming_base() {
+        sb.get_live_cards().row_data(idx - l.live_base())
+    } else if idx < l.final_base() {
+        sb.get_upcoming_cards().row_data(idx - l.upcoming_base())
+    } else {
+        sb.get_final_cards().row_data(idx - l.final_base())
+    };
+    if let Some(c) = card
+        && !c.game_url.is_empty()
+    {
+        sb.invoke_open_url(format!("{} vs {}", c.away.full, c.home.full).into(), c.game_url);
+    }
+}
+
 /// Collection page side sheet (gnome/collection.slint): decade headings and poster rows.
 const GNOME_COLL_HEAD_H: f32 = 44.0;
 const GNOME_COLL_ROW_H: f32 = 232.0;
@@ -2246,10 +2484,33 @@ fn gnome_sync(laptop: &LaptopWindow) {
     nav.set_current_ws(tabs.iter().position(|t| *t == ws).unwrap_or(0) as i32);
     let focused = STATE.with_borrow(|s| s.shell.focused_tile);
     gnome_page_changed(laptop, &page);
+    if matches!(page, Page::Sports) {
+        if !STATE.with_borrow_mut(|s| std::mem::replace(&mut s.gnome_sports_init, true)) {
+            // GNOME opens on Scoreboard (§6.9).
+            gnome_sports_show(laptop, "scoreboard");
+        } else {
+            gnome_sports_ensure_loaded(laptop);
+        }
+        // Focus the first game once the page's data is in (unless focus has moved down already).
+        let l = gnome_sports_layout(laptop);
+        let moved = STATE.with_borrow_mut(|s| {
+            if !s.gnome_sports_fresh || l.start() < l.live_base() {
+                return None;
+            }
+            s.gnome_sports_fresh = false;
+            (s.shell.focused_tile < l.live_base()).then(|| {
+                s.shell.focused_tile = l.start();
+                l.start()
+            })
+        });
+        if let Some(t) = moved {
+            laptop.global::<TvUi>().set_focused_tile(t as i32);
+        }
+    }
     if matches!(page, Page::Show(_)) {
         gnome_show_follow(laptop, focused);
     }
-    for which in 0..2 {
+    for which in 0..3 {
         if let Some(list) = gnome_list(laptop, &page, which) {
             // Keep the focused list item in view.
             let first =
@@ -2295,6 +2556,7 @@ fn gnome_switch_to(laptop: &LaptopWindow, tab: Tab, rail_pos: Option<usize>) {
     let nav = laptop.global::<crate::GnomeNav>();
     nav.set_list_first(0);
     nav.set_list2_first(0);
+    nav.set_list3_first(0);
     if tab == Tab::Library {
         gnome_library_reset(laptop);
     }
@@ -2320,9 +2582,16 @@ fn gnome_switch_to(laptop: &LaptopWindow, tab: Tab, rail_pos: Option<usize>) {
         // Leave a stale rail / dash focus behind: start on the page's default tile.
         let (page_n, _) = gnome_bases(laptop, &tab.page());
         // Library starts on the first poster (after the switcher); other pages on their first tile.
-        let start = if tab == Tab::Library && page_n > 3 { 3 } else { 0 };
+        let start = match tab {
+            Tab::Library if page_n > 3 => 3,
+            Tab::Sports => {
+                STATE.with_borrow_mut(|s| s.gnome_sports_fresh = true);
+                gnome_sports_layout(laptop).start()
+            }
+            _ => 0,
+        };
         STATE.with_borrow_mut(|s| {
-            if s.shell.focused_tile >= page_n || tab == Tab::Library {
+            if s.shell.focused_tile >= page_n || matches!(tab, Tab::Library | Tab::Sports) {
                 s.shell.focused_tile = start;
             }
         });
@@ -2435,6 +2704,7 @@ fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
                 gnome_colls_nav(&gnome_colls_layout(laptop), from, dir, back_to)
             }
             Page::Collection(_) if from < page_n => gnome_coll_nav(&gnome_coll_layout(laptop), from, dir),
+            Page::Sports if from < page_n => gnome_sports_nav(laptop, &gnome_sports_layout(laptop), from, dir),
             _ => None,
         };
         if let Some(next) = over {
@@ -4702,6 +4972,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             Page::Show(_) => return gnome_activate_show(laptop, idx),
             Page::Collections => return gnome_activate_colls(laptop, idx),
             Page::Collection(_) => return gnome_activate_coll(laptop, idx),
+            Page::Sports => return gnome_activate_sports(laptop, idx),
             Page::Information => {
                 if idx == 0 {
                     laptop.global::<crate::InfoState>().invoke_check_leaf();
@@ -6503,6 +6774,40 @@ mod tests {
         assert_eq!(gnome_coll_nav(&c, 1, Dir::Right), Some(2 + 3)); // the next unwatched
         assert_eq!(gnome_coll_nav(&c, 2 + 2, Dir::Left), Some(1)); // first column → Play
         assert_eq!(gnome_coll_nav(&c, 2 + 3, Dir::Left), None); // second column: spatial
+    }
+
+    #[test]
+    fn gnome_sports_tiles() {
+        // 7 pills (0–6), Scoreboard 7, Competitions 8; 4 live (9–12), 3 upcoming, 2 final.
+        let l = GnomeSportsLayout { comp: false, pills: 7, live: 4, upcoming: 3, finals: 2, games: 0, first: [0; 3] };
+        let rects = gnome_sports_rects(&l);
+        assert_eq!(rects.len(), 7 + 2 + 4 + 3 + 2);
+        assert_eq!((l.live_base(), l.upcoming_base(), l.final_base()), (9, 13, 16));
+        assert_eq!(rects[11].x, 160.0 + 2.0 * 484.0);
+        assert_eq!(rects[12].y, 152.0 + 280.0); // the second live row, just below
+        assert_eq!(rects[13].y, 436.0 + 64.0); // Upcoming under the live row
+        assert_eq!(rects[16].x, 904.0);
+        assert_eq!(l.start(), 9);
+        assert_eq!(gnome_sports_enter(&l), Some(9));
+        // Live row 2 scrolled in: ↓ from a pill lands on it.
+        let l2 = GnomeSportsLayout { first: [1, 0, 0], ..l };
+        assert_eq!(gnome_sports_enter(&l2), Some(12));
+        // No live games: the lists move up and ↓ goes to Upcoming (else Final).
+        let l3 = GnomeSportsLayout { live: 0, first: [0; 3], ..l2 };
+        assert_eq!(gnome_sports_rects(&l3)[9].y, 152.0 + 64.0);
+        assert_eq!(gnome_sports_enter(&l3), Some(9));
+        let l4 = GnomeSportsLayout { upcoming: 0, ..l3 };
+        assert_eq!(gnome_sports_enter(&l4), Some(l4.final_base()));
+        // Nothing loaded: stay on the top row.
+        let l5 = GnomeSportsLayout { finals: 0, ..l4 };
+        assert_eq!((l5.start(), gnome_sports_enter(&l5)), (0, None));
+        // Competitions: 3 pills, rows from tile 5.
+        let c = GnomeSportsLayout { comp: true, pills: 3, live: 0, upcoming: 0, finals: 0, games: 20, first: [0; 3] };
+        let rects = gnome_sports_rects(&c);
+        assert_eq!(rects.len(), 3 + 2 + 20);
+        assert_eq!(rects[5].y, 216.0);
+        assert_eq!(rects[5 + 13].w, 0.0); // out of view
+        assert_eq!(gnome_sports_enter(&c), Some(5));
     }
 
     #[test]
