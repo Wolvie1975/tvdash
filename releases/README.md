@@ -1,3 +1,9 @@
+# Installing `tvdash` on Windows
+
+Download `tvdash-1.17.0-windows-x64-setup.exe` from this folder and double-click it (Windows 10/11, x64). It installs for your user account without admin into `%LOCALAPPDATA%\Programs\tvdash`, adds a Start menu entry, and can add a desktop shortcut and start tvdash when you sign in. Uninstall it from Settings > Apps > Installed apps; your config and sign-ins are kept. The installer isn't code-signed: if SmartScreen warns, click "More info" > "Run anyway". Streaming tiles need Brave (recommended), Edge or Chrome.
+
+---
+
 # Installing `tvdash` on Fedora (RPM)
 
 ## 1. Install the RPM
