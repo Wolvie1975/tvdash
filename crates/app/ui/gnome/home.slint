@@ -48,16 +48,16 @@ export component GnomeHome inherits Rectangle {
         }
         if root.is-app && HomeState.whats-on.app-has-logo: Image {
             x: (parent.width - self.width) / 2;
-            y: parent.height * 0.22;
+            y: (parent.height - parent.header-h) * 0.22;
             width: parent.width * 0.4;
-            height: parent.height * 0.22;
+            height: (parent.height - parent.header-h) * 0.22;
             source: HomeState.whats-on.app-logo;
             image-fit: contain;
         }
         // Dark fade at the bottom for the text.
         Rectangle {
-            y: parent.height * 0.35;
-            height: parent.height * 0.65;
+            y: (parent.height - parent.header-h) * 0.35;
+            height: (parent.height - parent.header-h) * 0.65;
             background: @linear-gradient(180deg, #00000000 0%, #000000B3 55%, #000000E6 100%);
         }
 
@@ -65,7 +65,7 @@ export component GnomeHome inherits Rectangle {
             x: 44px * TvUi.u;
             y: 44px * TvUi.u;
             width: parent.width - 88px * TvUi.u;
-            height: parent.height - 88px * TvUi.u;
+            height: parent.height - parent.header-h - 162px * TvUi.u;
             alignment: end;
             spacing: 10px * TvUi.u;
 
@@ -109,21 +109,26 @@ export component GnomeHome inherits Rectangle {
                     background: GnomeTheme.accent;
                 }
             }
-            Rectangle { height: 10px * TvUi.u; }
-            HorizontalLayout {
-                spacing: 14px * TvUi.u;
-                alignment: start;
-                GnomeButton {
-                    tile: 0;
-                    primary: true;
-                    text: root.is-app ? "Open" : HomeState.whats-on.progress > 0 ? "Resume" : "Play";
-                }
-                if root.show-from-start: GnomeButton { tile: 1; on-art: true; text: "From start"; }
-                if root.show-page: GnomeButton {
-                    tile: root.show-from-start ? 2 : 1;
-                    on-art: true;
-                    text: GnomeNav.hero-page == "movie" ? "Movie page" : "Show page";
-                }
+        }
+
+        // Buttons pinned 44 px above the bottom. `parent` here is the GnomeWindow, whose
+        // height includes the headerbar: measure from the body (height - header-h).
+        if root.has-item: HorizontalLayout {
+            x: 44px * TvUi.u;
+            y: parent.height - parent.header-h - 98px * TvUi.u;
+            height: 54px * TvUi.u;
+            spacing: 14px * TvUi.u;
+            alignment: start;
+            GnomeButton {
+                tile: 0;
+                primary: true;
+                text: root.is-app ? "Open" : HomeState.whats-on.progress > 0 ? "Resume" : "Play";
+            }
+            if root.show-from-start: GnomeButton { tile: 1; on-art: true; text: "From start"; }
+            if root.show-page: GnomeButton {
+                tile: root.show-from-start ? 2 : 1;
+                on-art: true;
+                text: GnomeNav.hero-page == "movie" ? "Movie page" : "Show page";
             }
         }
 
@@ -132,7 +137,7 @@ export component GnomeHome inherits Rectangle {
             x: 44px * TvUi.u;
             y: 44px * TvUi.u;
             width: parent.width - 88px * TvUi.u;
-            height: parent.height - 104px * TvUi.u;
+            height: parent.height - parent.header-h - 88px * TvUi.u;
             alignment: end;
             spacing: 12px * TvUi.u;
             Text {
