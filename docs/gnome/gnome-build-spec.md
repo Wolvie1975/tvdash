@@ -396,6 +396,8 @@ The `IntroGate` already holds between `logo` and `reveal` until Home data is rea
 - With the Sports tab on, the sweep passes Sports too (same total time).
 - Settings › Startup animation **Off** goes straight to Home; **Preview** replays it.
 
+**As built** (`ui/gnome/intro.slint`, plus offsets in `shell.slint` and `home.slint`): Slint `animate … delay` keyed off `Intro.stage`, with no per-frame Rust. Things only animate on the way in; going back to `idle` for a Preview snaps them hidden. The sweep lands on the **current** workspace, which is always Home at startup. From Settings (Preview), it runs the other way, Home → Settings, so it never stands still, and the next workspace always comes in from below. The workspace it lands on is the live page; Home's windows stay hidden until they settle. On a **debug** build, the first seconds after the window opens are busy, so the logo can be missed. Check it on the release build (task 13).
+
 ---
 
 # Part C — Shared change: the "Choose a dashboard" picker (all UIs)

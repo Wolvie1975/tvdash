@@ -12,6 +12,8 @@ import { GnomeCollections } from "collections.slint";
 import { GnomeCollection } from "collection.slint";
 import { GnomeSports } from "sports.slint";
 import { GnomeSettings } from "settings.slint";
+import { GnomeIntroSweep, GnomeIntroRailMark, GnomeIntroLogo, GnomeIntroTime } from "intro.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
@@ -161,6 +163,8 @@ export component GnomeShell inherits Rectangle {
 
     property <int> ws-tab: GnomeNav.rail-tabs.length > GnomeNav.current-ws ? GnomeNav.rail-tabs[GnomeNav.current-ws] : 0;
     property <bool> seven: GnomeNav.rail-tabs.length >= 7;
+    // Startup (§8): the top bar and dash slide in at board 4.2 s, the rail fades in at 1.8 s.
+    property <bool> chrome-in: Intro.revealing;
 
     // Desktop wallpaper (§4.5): fills the whole window.
     Rectangle {
@@ -268,10 +272,14 @@ export component GnomeShell inherits Rectangle {
             }
         }
 
+        // Startup sweep through the workspaces (§8), under the chrome.
+        if GnomeIntroTime.on: GnomeIntroSweep { x: 0; y: 0; }
+
         // Top bar (y 0 → 52)
         Rectangle {
             x: 0;
-            y: 0;
+            y: root.chrome-in ? 0 : -56px * TvUi.u;
+            animate y { duration: (Intro.instant || !root.chrome-in) ? 0ms : 600ms; delay: (Intro.instant || !root.chrome-in) ? 0ms : 2700ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
             width: parent.width;
             height: 52px * TvUi.u;
             background: GnomeTheme.bar;
@@ -356,7 +364,8 @@ export component GnomeShell inherits Rectangle {
 
         // Dash (x 0 → 132, y 52 → 1080)
         Rectangle {
-            x: 0;
+            x: root.chrome-in ? 0 : -140px * TvUi.u;
+            animate x { duration: (Intro.instant || !root.chrome-in) ? 0ms : 600ms; delay: (Intro.instant || !root.chrome-in) ? 0ms : 2700ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
             y: 52px * TvUi.u;
             width: 132px * TvUi.u;
             height: 1028px * TvUi.u;
@@ -423,6 +432,8 @@ export component GnomeShell inherits Rectangle {
             border-top-left-radius: 24px * TvUi.u;
             border-bottom-left-radius: 24px * TvUi.u;
             background: GnomeTheme.panel;
+            opacity: root.chrome-in ? 1 : 0;
+            animate opacity { duration: (Intro.instant || !root.chrome-in) ? 0ms : 400ms; delay: (Intro.instant || !root.chrome-in) ? 0ms : 300ms; easing: ease-out; }
 
             // Mouse wheel over the rail steps one workspace per notch.
             TouchArea {
@@ -454,6 +465,8 @@ export component GnomeShell inherits Rectangle {
                 horizontal-alignment: center;
             }
         }
+
+        if GnomeIntroTime.on: GnomeIntroRailMark { }
     }
 
     if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
@@ -486,6 +499,8 @@ export component GnomeShell inherits Rectangle {
     }
 
     if TvUi.ambient: ClockScreensaver { }
+
+    if Intro.stage != IntroStage.done: GnomeIntroLogo { }
 
     keys := FocusScope {
         width: 0;

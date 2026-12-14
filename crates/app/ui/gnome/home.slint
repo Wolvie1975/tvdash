@@ -6,6 +6,7 @@
 import { Dash, GnomeNav, HomeState, InfoState, TvUi } from "../state.slint";
 import { GnomeTheme } from "theme.slint";
 import { GnomeButton, GnomeRing, GnomeWindow } from "components.slint";
+import { Intro } from "../shared/intro.slint";
 
 export component GnomeHome inherits Rectangle {
     property <bool> has-item: HomeState.whats-on.has-item;
@@ -16,11 +17,16 @@ export component GnomeHome inherits Rectangle {
     property <int> up-n: min(HomeState.up-next.length, 4);
     property <int> info-idx: hero-n + up-n;
     property <bool> leaf-on: InfoState.leaf-state != "off";
+    // Startup (§8): the windows settle at board 4.5 s, 0.15 s apart (reveal + 3.0 s).
+    property <bool> settled: Intro.revealing;
 
     // ── What's On (x 0, y 0, 840 × 972) ───────────────────────────────────
     GnomeWindow {
         x: 0;
-        y: 0;
+        property <length> dy: root.settled ? 0 : 30px * TvUi.u;
+        animate dy, opacity { duration: (Intro.instant || !root.settled) ? 0ms : 500ms; delay: (Intro.instant || !root.settled) ? 0ms : 3000ms; easing: ease-out; }
+        opacity: root.settled ? 1 : 0;
+        y: self.dy;
         width: 840px * TvUi.u;
         height: 972px * TvUi.u;
         title: "What's On";
@@ -155,7 +161,10 @@ export component GnomeHome inherits Rectangle {
     // ── Up next (x 856, y 0, 576 × 560) ───────────────────────────────────
     GnomeWindow {
         x: 856px * TvUi.u;
-        y: 0;
+        property <length> dy: root.settled ? 0 : 30px * TvUi.u;
+        animate dy, opacity { duration: (Intro.instant || !root.settled) ? 0ms : 500ms; delay: (Intro.instant || !root.settled) ? 0ms : 3150ms; easing: ease-out; }
+        opacity: root.settled ? 1 : 0;
+        y: self.dy;
         width: 576px * TvUi.u;
         height: 560px * TvUi.u;
         title: "Up next";
@@ -232,8 +241,11 @@ export component GnomeHome inherits Rectangle {
     // ── Information (x 856, y 576, 576 × 396) ─────────────────────────────
     info := GnomeWindow {
         property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.info-idx) || info-ta.has-hover;
+        property <length> dy: root.settled ? 0 : 30px * TvUi.u;
+        animate dy, opacity { duration: (Intro.instant || !root.settled) ? 0ms : 500ms; delay: (Intro.instant || !root.settled) ? 0ms : 3300ms; easing: ease-out; }
+        opacity: root.settled ? 1 : 0;
         x: 856px * TvUi.u;
-        y: 576px * TvUi.u;
+        y: 576px * TvUi.u + self.dy;
         width: 576px * TvUi.u;
         height: 396px * TvUi.u;
         title: "Information";
