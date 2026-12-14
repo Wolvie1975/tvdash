@@ -96,7 +96,7 @@ component LibDetails inherits GnomeWindow {
     // Buttons, pinned to the bottom: Play full width, then From start · page (stacked in compact).
     if root.has: GnomeButton {
         x: 24px * TvUi.u;
-        y: parent.height - 44px * TvUi.u - 122px * TvUi.u;
+        y: root.height - root.header-h - 44px * TvUi.u - 122px * TvUi.u;
         width: parent.width - 48px * TvUi.u;
         tile: root.tile-base;
         primary: true;
@@ -104,14 +104,14 @@ component LibDetails inherits GnomeWindow {
     }
     if root.has && root.from-start: GnomeButton {
         x: 24px * TvUi.u;
-        y: parent.height - 44px * TvUi.u - 54px * TvUi.u;
+        y: root.height - root.header-h - 44px * TvUi.u - 54px * TvUi.u;
         tile: root.tile-base + 1;
         text: "From start";
     }
     if root.has: GnomeButton {
         x: root.compact ? 24px * TvUi.u : root.from-start ? 198px * TvUi.u : 24px * TvUi.u;
-        y: parent.height - 44px * TvUi.u - 54px * TvUi.u;
-        width: root.compact ? parent.width - 48px * TvUi.u : self.preferred-width;
+        y: root.height - root.header-h - 44px * TvUi.u - 54px * TvUi.u;
+        width: root.compact ? parent.width - 48px * TvUi.u : 176px * TvUi.u;
         tile: root.tile-base + (root.from-start ? 2 : 1);
         text: root.tv ? "Show page" : "Movie page";
     }
@@ -312,8 +312,8 @@ component BrowseAll inherits Rectangle {
             clip: true;
             TouchArea {
                 scroll-event(ev) => {
-                    if ev.delta-y < 0 { GnomeNav.list-scroll(1); return accept; }
-                    if ev.delta-y > 0 { GnomeNav.list-scroll(-1); return accept; }
+                    if ev.delta-y < 0 { GnomeNav.list-scroll(0, 1); return accept; }
+                    if ev.delta-y > 0 { GnomeNav.list-scroll(0, -1); return accept; }
                     reject
                 }
             }

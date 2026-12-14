@@ -1,0 +1,343 @@
+// GNOME Show page (docs/gnome/gnome-build-spec.md §6.6, boards GnomeShow1 / GnomeShow1Seasons4).
+// The show's backdrop replaces the wallpaper (gnome/shell.slint). A title block over the art and a
+// bottom sheet (h 520): Seasons grid | Episodes | Episode panel.
+// Tile order must match tv_nav.rs gnome_show_rects():
+//   0 ‹ Back · Resume · From S1 · E1 · Trailer · seasons (two across) · episode rows.
+
+import { GnomeNav, ShowPageState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { FitTitle } from "../shared/fit_title.slint";
+import { GnomeTheme } from "theme.slint";
+import { GnomeBackButton, GnomeButton, GnomeRing, GnomeRow, GnomeSheet } from "components.slint";
+import { GnomeProgress, GnomeSheetHeading } from "movie.slint";
+
+export component GnomeShow inherits Rectangle {
+    property <string> label: ShowPageState.up-next-label;
+    property <bool> from-first: self.label != "" && self.label != "S1 · E1";
+    property <int> nb: 1 + (self.from-first ? 1 : 0) + (ShowPageState.has-trailer ? 1 : 0);
+    property <int> season-base: 1 + self.nb;
+    property <int> ep-base: self.season-base + ShowPageState.seasons.length;
+    property <int> season-rows: 3;
+    property <int> ep-rows: 7;
+    property <bool> extras: ShowPageState.selected-season == "extras";
+    property <int> n-eps: ShowPageState.episodes.length;
+    property <bool> has-ep: ShowPageState.focused-episode.rating-key != "";
+
+    GnomeBackButton {
+        x: 24px * TvUi.u;
+        y: 24px * TvUi.u;
+        tile: 0;
+        on-art: true;
+        text: "Back";
+    }
+
+    // ── Title block ──
+    Text {
+        x: 24px * TvUi.u;
+        y: 88px * TvUi.u;
+        width: 1000px * TvUi.u;
+        text: ShowPageState.loading ? "LOADING…"
+            : ShowPageState.can-resume ? "CONTINUE · " + root.label
+                + (ShowPageState.up-next-left != "" ? " · " + ShowPageState.up-next-left.to-uppercase() : "")
+            : root.label != "" ? "UP NEXT · " + root.label
+            : "TV SERIES";
+        font-size: 17px * TvUi.u;
+        font-weight: 700;
+        letter-spacing: 1px * TvUi.u;
+        color: GnomeTheme.accent-light;
+    }
+    FitTitle {
+        x: 24px * TvUi.u;
+        y: 112px * TvUi.u;
+        width: 1000px * TvUi.u;
+        text: ShowPageState.title;
+        max-size: 84px * TvUi.u;
+        font-weight: 800;
+        color: GnomeTheme.text;
+    }
+    Text {
+        x: 24px * TvUi.u;
+        y: 222px * TvUi.u;
+        width: 1000px * TvUi.u;
+        text: ShowPageState.meta;
+        font-size: 22px * TvUi.u;
+        color: GnomeTheme.text-2;
+        overflow: elide;
+    }
+    Text {
+        x: 24px * TvUi.u;
+        y: 260px * TvUi.u;
+        width: 1000px * TvUi.u;
+        height: 54px * TvUi.u;
+        text: ShowPageState.summary;
+        font-size: 18px * TvUi.u;
+        color: GnomeTheme.text-2;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+    HorizontalLayout {
+        x: 24px * TvUi.u;
+        y: 338px * TvUi.u;
+        height: 54px * TvUi.u;
+        spacing: 14px * TvUi.u;
+        alignment: start;
+        GnomeButton {
+            tile: 1;
+            primary: true;
+            text: ShowPageState.can-resume ? "Resume " + root.label
+                : root.label != "" ? "Play " + root.label
+                : "Play";
+        }
+        if root.from-first: GnomeButton {
+            tile: 2;
+            on-art: true;
+            text: "From S1 · E1";
+        }
+        if ShowPageState.has-trailer: GnomeButton {
+            tile: root.from-first ? 3 : 2;
+            on-art: true;
+            text: "Trailer";
+        }
+    }
+
+    // ── Bottom sheet (y 532 → 1052 on screen): 150 | rest | 380 ──
+    GnomeSheet {
+        x: 0;
+        y: 452px * TvUi.u;
+        width: parent.width;
+        height: 520px * TvUi.u;
+
+        // Seasons: a two-across grid of 64 × 96 posters (list 1), rows 136 apart.
+        GnomeSheetHeading {
+            x: 28px * TvUi.u;
+            y: 30px * TvUi.u;
+            width: 150px * TvUi.u;
+            text: "Seasons";
+        }
+        Rectangle {
+            x: 28px * TvUi.u;
+            y: 70px * TvUi.u;
+            width: 150px * TvUi.u;
+            height: root.season-rows * 136px * TvUi.u;
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 { GnomeNav.list-scroll(1, 1); return accept; }
+                    if ev.delta-y > 0 { GnomeNav.list-scroll(1, -1); return accept; }
+                    reject
+                }
+            }
+            for t[i] in ShowPageState.seasons: Rectangle {
+                property <int> k: floor(i / 2) - GnomeNav.list2-first;
+                property <int> tile: root.season-base + i;
+                property <bool> current: t.rating-key == ShowPageState.selected-season;
+                property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == self.tile) || ta.has-hover;
+                visible: self.k >= 0 && self.k < root.season-rows;
+                x: mod(i, 2) * 78px * TvUi.u;
+                y: self.k * 136px * TvUi.u;
+                width: 64px * TvUi.u;
+                height: 124px * TvUi.u;
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: 64px * TvUi.u;
+                    height: 96px * TvUi.u;
+                    border-radius: 8px * TvUi.u;
+                    background: ShowPageState.tint.poster;
+                    if is-foc: GnomeRing { w: parent.width; h: parent.height; radius: 8px * TvUi.u; ring-color: GnomeTheme.accent; }
+                    Rectangle {
+                        border-radius: parent.border-radius;
+                        clip: true;
+                        if t.has-poster: Image {
+                            width: parent.width;
+                            height: parent.height;
+                            source: t.poster;
+                            image-fit: cover;
+                        }
+                        Rectangle {
+                            x: 4px * TvUi.u;
+                            y: parent.height - self.height - 4px * TvUi.u;
+                            width: lbl.preferred-width + 10px * TvUi.u;
+                            height: 22px * TvUi.u;
+                            border-radius: 6px * TvUi.u;
+                            background: #000000B3;
+                            lbl := Text {
+                                text: t.index > 0 ? "S" + t.index : t.index == 0 ? "SP" : "Extras";
+                                font-size: 13px * TvUi.u;
+                                font-weight: 800;
+                                color: GnomeTheme.text;
+                            }
+                        }
+                        if t.watched: Rectangle {
+                            x: parent.width - 22px * TvUi.u;
+                            y: 4px * TvUi.u;
+                            width: 18px * TvUi.u;
+                            height: 18px * TvUi.u;
+                            border-radius: 9px * TvUi.u;
+                            background: #000000B3;
+                            Icon { name: "check"; size: 12px * TvUi.u; line: 2.4px; tint: GnomeTheme.green-light; }
+                        }
+                    }
+                    // Current season: 3 px white outline.
+                    if current: Rectangle {
+                        border-radius: parent.border-radius;
+                        border-width: 3px * TvUi.u;
+                        border-color: #FFFFFF;
+                    }
+                }
+                Text {
+                    x: 0;
+                    y: 102px * TvUi.u;
+                    width: 76px * TvUi.u;
+                    text: t.caption;
+                    font-size: 12px * TvUi.u;
+                    color: current ? GnomeTheme.text : GnomeTheme.text-3;
+                    overflow: elide;
+                }
+                ta := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { TvUi.tile-activated(parent.tile); }
+                    pointer-event(ev) => {
+                        if ev.kind == PointerEventKind.move { TvUi.tile-hovered(parent.tile); }
+                    }
+                }
+            }
+        }
+
+        // Episodes (list 0), rows h 54.
+        GnomeSheetHeading {
+            x: 202px * TvUi.u;
+            y: 30px * TvUi.u;
+            width: 798px * TvUi.u;
+            text: root.extras ? "Extras · " + ShowPageState.season-summary-line
+                : ShowPageState.season.name
+                    + (ShowPageState.season-summary-line != "" ? " · " + ShowPageState.season-summary-line : "")
+                    + (ShowPageState.season.progress-label != "" ? " · " + ShowPageState.season.progress-label + " watched" : "");
+        }
+        Rectangle {
+            x: 202px * TvUi.u;
+            y: 70px * TvUi.u;
+            width: 798px * TvUi.u;
+            height: min(root.n-eps, root.ep-rows) * 54px * TvUi.u;
+            border-radius: GnomeTheme.r-list * TvUi.u;
+            background: GnomeTheme.headerbar;
+            clip: true;
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 { GnomeNav.list-scroll(0, 1); return accept; }
+                    if ev.delta-y > 0 { GnomeNav.list-scroll(0, -1); return accept; }
+                    reject
+                }
+            }
+            for ep[i] in ShowPageState.episodes: GnomeRow {
+                property <int> k: i - GnomeNav.list-first;
+                visible: self.k >= -1 && self.k <= root.ep-rows;
+                y: self.k * 54px * TvUi.u;
+                height: 54px * TvUi.u;
+                tile: root.ep-base + i;
+                last: i + 1 == root.n-eps;
+                Text {
+                    x: 18px * TvUi.u;
+                    width: 44px * TvUi.u;
+                    text: ep.num;
+                    font-size: 17px * TvUi.u;
+                    font-weight: 700;
+                    color: GnomeTheme.text-3;
+                    vertical-alignment: center;
+                }
+                Text {
+                    x: 70px * TvUi.u;
+                    width: parent.width - 70px * TvUi.u - 200px * TvUi.u;
+                    text: ep.title;
+                    font-size: 19px * TvUi.u;
+                    font-weight: 600;
+                    color: GnomeTheme.text;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 196px * TvUi.u;
+                    width: 178px * TvUi.u;
+                    text: root.extras ? ep.meta
+                        : ep.watched ? "✓ Watched"
+                        : ep.left != "" ? ep.left
+                        : "—";
+                    font-size: 16px * TvUi.u;
+                    font-weight: 600;
+                    color: root.extras ? GnomeTheme.text-3
+                        : ep.watched ? GnomeTheme.green-light
+                        : ep.left != "" ? GnomeTheme.accent-light
+                        : GnomeTheme.text-3;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+        if root.n-eps == 0: Text {
+            x: 202px * TvUi.u;
+            y: 74px * TvUi.u;
+            text: "Loading episodes…";
+            font-size: 18px * TvUi.u;
+            color: GnomeTheme.text-3;
+        }
+
+        // Episode panel: the focused episode (the next one when the page opens).
+
+        GnomeSheetHeading {
+            x: 1024px * TvUi.u;
+            y: 30px * TvUi.u;
+            width: 380px * TvUi.u;
+            text: !root.has-ep ? "" : root.extras ? ShowPageState.focused-episode.title
+                : ShowPageState.focused-episode.num.is-float() ? "Episode " + ShowPageState.focused-episode.num.to-float()
+                : "Episode " + ShowPageState.focused-episode.num;
+        }
+        if root.has-ep: Rectangle {
+            x: 1024px * TvUi.u;
+            y: 70px * TvUi.u;
+            width: 380px * TvUi.u;
+            height: 200px * TvUi.u;
+            border-radius: 12px * TvUi.u;
+            background: ShowPageState.tint.poster;
+            clip: true;
+            if ShowPageState.focused-episode.has-thumb: Image {
+                width: parent.width;
+                height: parent.height;
+                source: ShowPageState.focused-episode.thumb;
+                image-fit: cover;
+            }
+        }
+        if root.has-ep: VerticalLayout {
+            x: 1024px * TvUi.u;
+            y: 284px * TvUi.u;
+            width: 380px * TvUi.u;
+            height: 210px * TvUi.u;
+            alignment: start;
+            spacing: 8px * TvUi.u;
+            Text {
+                text: ShowPageState.focused-episode.title;
+                font-size: 22px * TvUi.u;
+                font-weight: 800;
+                color: GnomeTheme.text;
+                overflow: elide;
+            }
+            Text {
+                text: ShowPageState.focused-episode.meta;
+                font-size: 15px * TvUi.u;
+                color: GnomeTheme.text-3;
+                overflow: elide;
+            }
+            Text {
+                text: ShowPageState.focused-episode.summary;
+                font-size: 16px * TvUi.u;
+                color: GnomeTheme.text-2;
+                wrap: word-wrap;
+                height: min(self.preferred-height, 44px * TvUi.u); // two lines
+                overflow: elide;
+            }
+            if ShowPageState.focused-episode.progress > 0: GnomeProgress {
+                value: ShowPageState.focused-episode.progress;
+            }
+        }
+    }
+}

@@ -35,8 +35,8 @@ export component GnomeApps inherits Rectangle {
             // The wheel scrolls the list (the rows' own TouchAreas let it through).
             TouchArea {
                 scroll-event(ev) => {
-                    if ev.delta-y < 0 { GnomeNav.list-scroll(1); return accept; }
-                    if ev.delta-y > 0 { GnomeNav.list-scroll(-1); return accept; }
+                    if ev.delta-y < 0 { GnomeNav.list-scroll(0, 1); return accept; }
+                    if ev.delta-y > 0 { GnomeNav.list-scroll(0, -1); return accept; }
                     reject
                 }
             }

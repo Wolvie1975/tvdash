@@ -37,6 +37,12 @@ struct NavRuntime {
     /// and its tile, so ← from Details goes back to it.
     gnome_lib_focus: Option<(bool, usize, usize)>,
     gnome_lib_tile: usize,
+    /// GNOME: the page `gnome_sync` last saw, and the list rows of the section page under a
+    /// Movie / Show / Collection page (restored on Back).
+    gnome_page: Option<Page>,
+    gnome_saved_lists: Option<(i32, i32)>,
+    /// GNOME Show page: `(show, season, episodes)` last seen, to scroll to the next episode on load.
+    gnome_show_seen: (String, String, usize),
 }
 
 thread_local! {
@@ -53,6 +59,9 @@ thread_local! {
         gnome_last_step: None,
         gnome_lib_focus: None,
         gnome_lib_tile: 0,
+        gnome_page: None,
+        gnome_saved_lists: None,
+        gnome_show_seen: (String::new(), String::new(), 0),
     });
 }
 
@@ -140,9 +149,9 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
         }
     });
     let weak = laptop.as_weak();
-    laptop.global::<crate::GnomeNav>().on_list_scroll(move |delta| {
+    laptop.global::<crate::GnomeNav>().on_list_scroll(move |which, delta| {
         if let Some(l) = weak.upgrade() {
-            gnome_list_scroll(&l, delta.signum());
+            gnome_list_scroll(&l, usize::from(which == 1), delta.signum());
         }
     });
 
@@ -266,9 +275,13 @@ pub fn tick(laptop: &LaptopWindow) {
 }
 
 pub fn push_show(laptop: &LaptopWindow) {
+    let gnome = laptop.global::<Display>().get_dashboard_ui() == "gnome";
     STATE.with_borrow_mut(|s| {
         if !matches!(s.shell.current(), Page::Show(_)) {
             s.shell.push(Page::Show(String::new()));
+        }
+        if gnome {
+            s.shell.focused_tile = 1; // Resume (tile 0 is ‹ Back)
         }
     });
     sync(laptop);
@@ -565,7 +578,8 @@ pub fn push_movie(laptop: &LaptopWindow) {
         if !matches!(s.shell.current(), Page::Movie) {
             s.shell.push(Page::Movie);
         }
-        s.shell.focused_tile = 0;
+        // GNOME opens on Resume / Play (tile 0 is ‹ Back).
+        s.shell.focused_tile = usize::from(laptop.global::<Display>().get_dashboard_ui() == "gnome");
     });
     laptop.global::<TvUi>().set_show_scroll(0.0);
     sync(laptop);
@@ -781,7 +795,8 @@ pub fn sync(laptop: &LaptopWindow) {
                     }
                     laptop.global::<TvUi>().set_show_scroll(s.show_scroll);
                 }
-                Page::Show(_) => {
+                // GNOME numbers its Show tiles differently (gnome_sync sets the focused episode).
+                Page::Show(_) if laptop.global::<Display>().get_dashboard_ui() != "gnome" => {
                     let show = laptop.global::<ShowPageState>();
                     let season_n = show.get_seasons().row_count();
                     let grid_base = 2 + season_n;
@@ -936,6 +951,8 @@ fn gnome_page_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             )
         }
         Page::Library => gnome_library_rects(&gnome_library_layout(laptop)),
+        Page::Movie => gnome_movie_rects(&gnome_movie_layout(laptop)),
+        Page::Show(_) => gnome_show_rects(&gnome_show_layout(laptop)),
         // Check now, pinned to the bottom of the Leaf window (gnome/info.slint).
         Page::Information if laptop.global::<crate::InfoState>().get_leaf_state() != "off" => {
             vec![Rect { x: 916.0, y: 954.0, w: 190.0, h: 54.0 }]
@@ -1016,35 +1033,64 @@ impl GnomeList {
     }
 }
 
-fn gnome_list(laptop: &LaptopWindow, page: &Page) -> Option<GnomeList> {
-    match page {
-        Page::Apps => Some(GnomeList {
+/// A page's list `which` (0 → `GnomeNav.list-first`, 1 → `list2-first`).
+fn gnome_list(laptop: &LaptopWindow, page: &Page, which: usize) -> Option<GnomeList> {
+    match (page, which) {
+        (Page::Apps, 0) => Some(GnomeList {
             base: 0,
             items: laptop.global::<crate::AppsPage>().get_apps().row_count(),
             per_row: 1,
             visible: GNOME_APPS_VISIBLE,
         }),
-        Page::Library if laptop.global::<Library>().get_browse_all() => Some(GnomeList {
+        (Page::Library, 0) if laptop.global::<Library>().get_browse_all() => Some(GnomeList {
             base: GNOME_BROWSE_BASE,
             items: laptop.global::<crate::Browse>().get_items().row_count(),
             per_row: 5,
             visible: GNOME_BROWSE_VISIBLE,
         }),
+        (Page::Movie, _) => {
+            let l = gnome_movie_layout(laptop);
+            Some(if which == 0 {
+                GnomeList { base: l.people_base(), items: l.people, per_row: 1, visible: GNOME_MOVIE_ROWS }
+            } else {
+                GnomeList { base: l.extras_base(), items: l.extras, per_row: 1, visible: GNOME_MOVIE_ROWS }
+            })
+        }
+        (Page::Show(_), _) => {
+            let l = gnome_show_layout(laptop);
+            Some(if which == 0 {
+                GnomeList { base: l.ep_base(), items: l.episodes, per_row: 1, visible: GNOME_EPISODE_ROWS }
+            } else {
+                GnomeList { base: l.season_base(), items: l.seasons, per_row: 2, visible: GNOME_SEASON_ROWS }
+            })
+        }
         _ => None,
     }
 }
 
+fn gnome_list_first_of(nav: &crate::GnomeNav, which: usize) -> usize {
+    (if which == 0 { nav.get_list_first() } else { nav.get_list2_first() }).max(0) as usize
+}
+
+fn gnome_set_list_first(nav: &crate::GnomeNav, which: usize, first: usize) {
+    if which == 0 {
+        nav.set_list_first(first as i32);
+    } else {
+        nav.set_list2_first(first as i32);
+    }
+}
+
 /// The wheel over a page list: scroll a row, pulling a focused item along so it stays in view.
-fn gnome_list_scroll(laptop: &LaptopWindow, delta: i32) {
+fn gnome_list_scroll(laptop: &LaptopWindow, which: usize, delta: i32) {
     if laptop.global::<Display>().get_dashboard_ui() != "gnome" {
         return;
     }
     let page = STATE.with_borrow(|s| s.shell.current().clone());
-    let Some(list) = gnome_list(laptop, &page) else { return };
+    let Some(list) = gnome_list(laptop, &page, which) else { return };
     let nav = laptop.global::<crate::GnomeNav>();
     let max_first = list.rows().saturating_sub(list.visible) as i32;
-    let first = (nav.get_list_first() + delta).clamp(0, max_first) as usize;
-    nav.set_list_first(first as i32);
+    let first = (gnome_list_first_of(&nav, which) as i32 + delta).clamp(0, max_first) as usize;
+    gnome_set_list_first(&nav, which, first);
     STATE.with_borrow_mut(|s| {
         let tile = s.shell.focused_tile;
         if let Some(r) = list.row_of(tile) {
@@ -1458,6 +1504,345 @@ fn gnome_activate_home(laptop: &LaptopWindow, idx: usize) {
     }
 }
 
+/// A Movie / Show title-block button (§6.5–6.6).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum GnomeDetailBtn {
+    /// Resume / Play.
+    Play,
+    /// Movie: From start. Show: From S1 · E1.
+    FromStart,
+    Trailer,
+}
+
+/// ‹ Back, the dark pill at the content's top-left (Movie, Show, Collection page).
+const GNOME_BACK_RECT: Rect = Rect { x: 184.0, y: 104.0, w: 110.0, h: 48.0 };
+/// Rows of each Movie sheet list on screen at once (gnome/movie.slint).
+const GNOME_MOVIE_ROWS: usize = 5;
+/// Show page: season-grid rows and episode rows on screen at once (gnome/show.slint).
+const GNOME_SEASON_ROWS: usize = 3;
+const GNOME_EPISODE_ROWS: usize = 7;
+
+/// `r` moved to list row `row` when `first` is the top visible row. Rows past the one just above
+/// or below the view get an empty rect far away, so arrows never land on them.
+fn gnome_slot(r: Rect, row: usize, first: usize, visible: usize, pitch: f32) -> Rect {
+    let k = row as f32 - first as f32;
+    if k < -1.0 || k > visible as f32 {
+        Rect { y: if k < 0.0 { -100_000.0 } else { 100_000.0 }, w: 0.0, h: 0.0, ..r }
+    } else {
+        Rect { y: r.y + k * pitch, ..r }
+    }
+}
+
+/// Title-block buttons from x 184 (approximate widths: they size to their labels).
+fn gnome_detail_button_rects(buttons: &[GnomeDetailBtn], y: f32, play_w: f32, from_w: f32) -> Vec<Rect> {
+    let mut x = 184.0;
+    buttons
+        .iter()
+        .map(|b| {
+            let w = match b {
+                GnomeDetailBtn::Play => play_w,
+                GnomeDetailBtn::FromStart => from_w,
+                GnomeDetailBtn::Trailer => 130.0,
+            };
+            let r = Rect { x, y, w, h: 54.0 };
+            x += w + 14.0;
+            r
+        })
+        .collect()
+}
+
+/// GNOME Movie page tiles (§6.5), mirroring gnome/movie.slint: 0 ‹ Back · buttons · Cast & crew
+/// rows (list 0) · Trailer & extras rows (list 1) · the Collection card.
+struct GnomeMovieLayout {
+    buttons: Vec<GnomeDetailBtn>,
+    people: usize,
+    extras: usize,
+    collection: bool,
+    first: usize,
+    first2: usize,
+}
+
+impl GnomeMovieLayout {
+    fn people_base(&self) -> usize {
+        1 + self.buttons.len()
+    }
+    fn extras_base(&self) -> usize {
+        self.people_base() + self.people
+    }
+    fn card_idx(&self) -> usize {
+        self.extras_base() + self.extras
+    }
+    /// The first visible row of the leftmost sheet column that has one.
+    fn sheet_entry(&self) -> Option<usize> {
+        if self.people > 0 {
+            Some(self.people_base() + self.first.min(self.people - 1))
+        } else if self.extras > 0 {
+            Some(self.extras_base() + self.first2.min(self.extras - 1))
+        } else {
+            self.collection.then(|| self.card_idx())
+        }
+    }
+}
+
+fn gnome_movie_layout(laptop: &LaptopWindow) -> GnomeMovieLayout {
+    let mp = laptop.global::<MoviePageState>();
+    let nav = laptop.global::<crate::GnomeNav>();
+    let mut buttons = vec![GnomeDetailBtn::Play];
+    if mp.get_show_from_start() {
+        buttons.push(GnomeDetailBtn::FromStart);
+    }
+    if mp.get_has_trailer() {
+        buttons.push(GnomeDetailBtn::Trailer);
+    }
+    GnomeMovieLayout {
+        buttons,
+        people: mp.get_crew().row_count() + mp.get_cast().row_count(),
+        extras: mp.get_extras().row_count(),
+        collection: mp.get_in_collection(),
+        first: gnome_list_first_of(&nav, 0),
+        first2: gnome_list_first_of(&nav, 1),
+    }
+}
+
+/// Buttons at y 466; the sheet (y 612) has columns 1fr | 1fr | 360 from x 188, gap 24, with list
+/// rows (h 62) from y 682. Without a collection the two lists share the width.
+fn gnome_movie_rects(l: &GnomeMovieLayout) -> Vec<Rect> {
+    let mut rects = vec![GNOME_BACK_RECT];
+    rects.extend(gnome_detail_button_rects(&l.buttons, 466.0, 150.0, 160.0));
+    let (w, bx) = if l.collection { (484.0, 696.0) } else { (676.0, 888.0) };
+    for i in 0..l.people {
+        rects.push(gnome_slot(Rect { x: 188.0, y: 682.0, w, h: 62.0 }, i, l.first, GNOME_MOVIE_ROWS, 62.0));
+    }
+    for i in 0..l.extras {
+        rects.push(gnome_slot(Rect { x: bx, y: 682.0, w, h: 62.0 }, i, l.first2, GNOME_MOVIE_ROWS, 62.0));
+    }
+    if l.collection {
+        rects.push(Rect { x: 1204.0, y: 682.0, w: 360.0, h: 342.0 });
+    }
+    rects
+}
+
+/// Movie: ‹ Back → Resume; ↑ from the buttons → ‹ Back; ↓ from the buttons → the sheet's first
+/// column; ↑ from a list's top row or the card → Resume; ← from the card → the extras.
+fn gnome_movie_nav(l: &GnomeMovieLayout, from: usize, dir: Dir) -> Option<usize> {
+    let nb = l.buttons.len();
+    let in_people = (l.people_base()..l.extras_base()).contains(&from);
+    let in_extras = (l.extras_base()..l.card_idx()).contains(&from);
+    let on_card = l.collection && from == l.card_idx();
+    match dir {
+        Dir::Down | Dir::Right if from == 0 => Some(1),
+        Dir::Up if (1..=nb).contains(&from) => Some(0),
+        Dir::Down if (1..=nb).contains(&from) => l.sheet_entry(),
+        Dir::Up if on_card => Some(1),
+        Dir::Up if in_people && from == l.people_base() => Some(1),
+        Dir::Up if in_extras && from == l.extras_base() => Some(1),
+        Dir::Left if on_card && l.extras > 0 => Some(l.extras_base() + l.first2.min(l.extras - 1)),
+        Dir::Left if on_card && l.people > 0 => Some(l.people_base() + l.first.min(l.people - 1)),
+        Dir::Left if in_extras && l.people > 0 => {
+            let k = (from - l.extras_base()).saturating_sub(l.first2);
+            Some(l.people_base() + (l.first + k).min(l.people - 1))
+        }
+        Dir::Right if in_people && l.extras > 0 => {
+            let k = (from - l.people_base()).saturating_sub(l.first);
+            Some(l.extras_base() + (l.first2 + k).min(l.extras - 1))
+        }
+        Dir::Right if (in_people || in_extras) && l.collection => Some(l.card_idx()),
+        _ => None,
+    }
+}
+
+fn gnome_activate_movie(laptop: &LaptopWindow, idx: usize) {
+    let l = gnome_movie_layout(laptop);
+    let mp = laptop.global::<MoviePageState>();
+    if idx == 0 {
+        go_back(laptop);
+    } else if let Some(b) = l.buttons.get(idx - 1) {
+        match b {
+            GnomeDetailBtn::Play => mp.invoke_play(),
+            GnomeDetailBtn::FromStart => mp.invoke_play_from_start(),
+            GnomeDetailBtn::Trailer => mp.invoke_play_trailer(),
+        }
+    } else if (l.extras_base()..l.card_idx()).contains(&idx) {
+        if let Some(ex) = mp.get_extras().row_data(idx - l.extras_base()) {
+            mp.invoke_play_extra(ex.key);
+        }
+    } else if l.collection && idx == l.card_idx() {
+        mp.invoke_open_collection();
+    }
+    // Cast & crew rows do nothing: Search is removed for now (§6.10).
+}
+
+/// GNOME Show page tiles (§6.6), mirroring gnome/show.slint: 0 ‹ Back · buttons · season grid
+/// (list 1, two across) · episode rows (list 0).
+struct GnomeShowLayout {
+    buttons: Vec<GnomeDetailBtn>,
+    seasons: usize,
+    episodes: usize,
+    /// First visible episode row / season-grid row.
+    first: usize,
+    first2: usize,
+    /// The up-next episode's row and the selected season, when listed.
+    up_next: Option<usize>,
+    selected: Option<usize>,
+}
+
+impl GnomeShowLayout {
+    fn season_base(&self) -> usize {
+        1 + self.buttons.len()
+    }
+    fn ep_base(&self) -> usize {
+        self.season_base() + self.seasons
+    }
+    fn first_visible_ep(&self) -> Option<usize> {
+        (self.episodes > 0).then(|| self.ep_base() + self.first.min(self.episodes - 1))
+    }
+}
+
+fn gnome_show_layout(laptop: &LaptopWindow) -> GnomeShowLayout {
+    let sp = laptop.global::<ShowPageState>();
+    let nav = laptop.global::<crate::GnomeNav>();
+    let mut buttons = vec![GnomeDetailBtn::Play];
+    let label = sp.get_up_next_label();
+    if !label.is_empty() && label != "S1 · E1" {
+        buttons.push(GnomeDetailBtn::FromStart);
+    }
+    if sp.get_has_trailer() {
+        buttons.push(GnomeDetailBtn::Trailer);
+    }
+    let eps = sp.get_episodes();
+    let seasons = sp.get_seasons();
+    let up_key = sp.get_up_next_key();
+    let sel = sp.get_selected_season();
+    GnomeShowLayout {
+        buttons,
+        seasons: seasons.row_count(),
+        episodes: eps.row_count(),
+        first: gnome_list_first_of(&nav, 0),
+        first2: gnome_list_first_of(&nav, 1),
+        up_next: (0..eps.row_count()).find(|&i| eps.row_data(i).is_some_and(|e| e.rating_key == up_key)),
+        selected: (0..seasons.row_count()).find(|&i| seasons.row_data(i).is_some_and(|t| t.rating_key == sel)),
+    }
+}
+
+/// Buttons at y 418; the sheet (y 532) holds the season grid (64 × 96 posters, two across, from
+/// x 188, rows 136 apart from y 602) and the episode rows (x 362, h 54 from y 602).
+fn gnome_show_rects(l: &GnomeShowLayout) -> Vec<Rect> {
+    let mut rects = vec![GNOME_BACK_RECT];
+    rects.extend(gnome_detail_button_rects(&l.buttons, 418.0, 210.0, 180.0));
+    for i in 0..l.seasons {
+        let r = Rect { x: 188.0 + (i % 2) as f32 * 78.0, y: 602.0, w: 64.0, h: 96.0 };
+        rects.push(gnome_slot(r, i / 2, l.first2, GNOME_SEASON_ROWS, 136.0));
+    }
+    for i in 0..l.episodes {
+        rects.push(gnome_slot(Rect { x: 362.0, y: 602.0, w: 798.0, h: 54.0 }, i, l.first, GNOME_EPISODE_ROWS, 54.0));
+    }
+    rects
+}
+
+/// Show: ‹ Back → Resume; ↓ from the buttons → the next episode; ← from an episode → the selected
+/// season; → from the grid's right column → the episodes; ↑ from the top rows → Resume.
+fn gnome_show_nav(l: &GnomeShowLayout, from: usize, dir: Dir) -> Option<usize> {
+    let nb = l.buttons.len();
+    let season = (l.season_base()..l.ep_base()).contains(&from).then(|| from - l.season_base());
+    let ep = (from >= l.ep_base() && from < l.ep_base() + l.episodes).then(|| from - l.ep_base());
+    let visible_season = |i: usize| {
+        let row = i / 2;
+        (row >= l.first2 && row < l.first2 + GNOME_SEASON_ROWS).then(|| l.season_base() + i)
+    };
+    match dir {
+        Dir::Down | Dir::Right if from == 0 => Some(1),
+        Dir::Up if (1..=nb).contains(&from) => Some(0),
+        Dir::Down if (1..=nb).contains(&from) => l
+            .up_next
+            .map(|i| l.ep_base() + i)
+            .or_else(|| l.first_visible_ep())
+            .or_else(|| (l.seasons > 0).then(|| l.season_base())),
+        Dir::Up if season.is_some_and(|i| i < 2) || ep == Some(0) => Some(1),
+        Dir::Left if ep.is_some() && l.seasons > 0 => {
+            l.selected.and_then(visible_season).or_else(|| Some(l.season_base() + (l.first2 * 2).min(l.seasons - 1)))
+        }
+        Dir::Right if season.is_some_and(|i| i % 2 == 1 || i + 1 == l.seasons) => l.first_visible_ep(),
+        _ => None,
+    }
+}
+
+fn gnome_activate_show(laptop: &LaptopWindow, idx: usize) {
+    let l = gnome_show_layout(laptop);
+    let sp = laptop.global::<ShowPageState>();
+    if idx == 0 {
+        go_back(laptop);
+    } else if let Some(b) = l.buttons.get(idx - 1) {
+        match b {
+            GnomeDetailBtn::Play => sp.invoke_play_episode(sp.get_up_next_key(), sp.get_can_resume()),
+            GnomeDetailBtn::FromStart => sp.invoke_play_first(),
+            GnomeDetailBtn::Trailer => sp.invoke_play_trailer(),
+        }
+    } else if idx < l.ep_base() {
+        if let Some(t) = sp.get_seasons().row_data(idx - l.season_base())
+            && t.rating_key != sp.get_selected_season()
+        {
+            sp.invoke_select_season(t.rating_key);
+        }
+    } else if let Some(ep) = sp.get_episodes().row_data(idx - l.ep_base()) {
+        sp.invoke_play_episode(ep.rating_key, ep.can_resume);
+    }
+}
+
+/// On entering a Movie / Show / Collection page its lists start at the top, and the section's list
+/// rows are kept so Back returns to them.
+fn gnome_page_changed(laptop: &LaptopWindow, page: &Page) {
+    let prev = STATE.with_borrow_mut(|s| s.gnome_page.replace(page.clone()));
+    if prev.as_ref() == Some(page) {
+        return;
+    }
+    let is_sub = |p: &Page| matches!(p, Page::Movie | Page::Show(_) | Page::Collection(_));
+    let was_sub = prev.as_ref().is_some_and(is_sub);
+    let nav = laptop.global::<crate::GnomeNav>();
+    if is_sub(page) {
+        let lists = (nav.get_list_first(), nav.get_list2_first());
+        STATE.with_borrow_mut(|s| {
+            if !was_sub {
+                s.gnome_saved_lists = Some(lists);
+            }
+            s.gnome_show_seen = Default::default();
+        });
+        nav.set_list_first(0);
+        nav.set_list2_first(0);
+    } else if was_sub && let Some((a, b)) = STATE.with_borrow_mut(|s| s.gnome_saved_lists.take()) {
+        nav.set_list_first(a);
+        nav.set_list2_first(b);
+    }
+}
+
+/// Show page: when a show or season loads, scroll to the selected season and the next episode
+/// (and show it in the Episode panel); the panel then follows a focused episode.
+fn gnome_show_follow(laptop: &LaptopWindow, focused: usize) {
+    let sp = laptop.global::<ShowPageState>();
+    let nav = laptop.global::<crate::GnomeNav>();
+    let eps = sp.get_episodes();
+    let seen = (sp.get_rating_key().to_string(), sp.get_selected_season().to_string(), eps.row_count());
+    let prev = STATE.with_borrow_mut(|s| std::mem::replace(&mut s.gnome_show_seen, seen.clone()));
+    let l = gnome_show_layout(laptop);
+    if prev.0 != seen.0
+        && let Some(i) = l.selected
+    {
+        nav.set_list2_first(gnome_list_first(l.seasons.div_ceil(2), 0, Some(i / 2), GNOME_SEASON_ROWS) as i32);
+    }
+    if prev != seen {
+        let top = l.up_next.map_or(0, |i| i.saturating_sub(1));
+        nav.set_list_first(gnome_list_first(l.episodes, top, None, GNOME_EPISODE_ROWS) as i32);
+        let shown = l.up_next.or((l.episodes > 0).then_some(0)).and_then(|i| eps.row_data(i));
+        if let Some(ep) = shown {
+            sp.set_focused_episode(ep);
+        }
+    }
+    if let Some(ep) = focused.checked_sub(l.ep_base()).and_then(|j| eps.row_data(j))
+        && sp.get_focused_episode().rating_key != ep.rating_key
+    {
+        sp.set_focused_episode(ep);
+    }
+}
+
 /// Dash (§4.3): `apps` app icons from y 76 every 100 px, a rule, Screensaver, Sleep timer,
 /// and Show all apps pinned to the bottom.
 fn gnome_dash_rects(apps: usize) -> Vec<Rect> {
@@ -1513,11 +1898,17 @@ fn gnome_sync(laptop: &LaptopWindow) {
     }
     nav.set_current_ws(tabs.iter().position(|t| *t == ws).unwrap_or(0) as i32);
     let focused = STATE.with_borrow(|s| s.shell.focused_tile);
-    if let Some(list) = gnome_list(laptop, &page) {
-        // Keep the focused list item in view.
-        let first =
-            gnome_list_first(list.rows(), nav.get_list_first().max(0) as usize, list.row_of(focused), list.visible);
-        nav.set_list_first(first as i32);
+    gnome_page_changed(laptop, &page);
+    if matches!(page, Page::Show(_)) {
+        gnome_show_follow(laptop, focused);
+    }
+    for which in 0..2 {
+        if let Some(list) = gnome_list(laptop, &page, which) {
+            // Keep the focused list item in view.
+            let first =
+                gnome_list_first(list.rows(), gnome_list_first_of(&nav, which), list.row_of(focused), list.visible);
+            gnome_set_list_first(&nav, which, first);
+        }
     }
     if matches!(page, Page::Library) {
         gnome_library_follow_focus(laptop, focused);
@@ -1548,9 +1939,21 @@ fn gnome_step_ws(laptop: &LaptopWindow, delta: i32, keep_rail_focus: bool) {
 
 /// Switch workspace; with `rail_pos`, focus lands on that rail thumbnail.
 fn gnome_switch_to(laptop: &LaptopWindow, tab: Tab, rail_pos: Option<usize>) {
-    laptop.global::<crate::GnomeNav>().set_list_first(0);
+    let nav = laptop.global::<crate::GnomeNav>();
+    nav.set_list_first(0);
+    nav.set_list2_first(0);
     if tab == Tab::Library {
         gnome_library_reset(laptop);
+    }
+    // A sub-page closes for good (no list rows to restore).
+    let page = STATE.with_borrow_mut(|s| {
+        s.gnome_saved_lists = None;
+        s.shell.current().clone()
+    });
+    match page {
+        Page::Show(_) => laptop.global::<ShowPageState>().invoke_close(),
+        Page::Collection(_) => laptop.global::<CollectionPageState>().invoke_close(),
+        _ => {}
     }
     STATE.with_borrow_mut(|s| {
         s.shell.bar_focused = false;
@@ -1672,6 +2075,8 @@ fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
                 let letter = laptop.global::<crate::Browse>().get_letter().max(0) as usize;
                 gnome_library_nav(&gnome_library_layout(laptop), from, dir, back_to, letter)
             }
+            Page::Movie if from < page_n => gnome_movie_nav(&gnome_movie_layout(laptop), from, dir),
+            Page::Show(_) if from < page_n => gnome_show_nav(&gnome_show_layout(laptop), from, dir),
             _ => None,
         };
         if let Some(next) = over {
@@ -3935,6 +4340,8 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             Page::Home => return gnome_activate_home(laptop, idx),
             Page::Apps => return gnome_activate_apps(laptop, idx),
             Page::Library => return gnome_activate_library(laptop, idx),
+            Page::Movie => return gnome_activate_movie(laptop, idx),
+            Page::Show(_) => return gnome_activate_show(laptop, idx),
             Page::Information => {
                 if idx == 0 {
                     laptop.global::<crate::InfoState>().invoke_check_leaf();
@@ -5649,6 +6056,53 @@ mod tests {
         assert_eq!(list.rows(), 3);
         assert_eq!(list.row_of(GNOME_BROWSE_BASE + 10), Some(2));
         assert_eq!(gnome_list_first(9, 0, Some(4), 3), 2);
+    }
+
+    #[test]
+    fn gnome_movie_and_show_tiles() {
+        use GnomeDetailBtn::*;
+        // Movie: Back 0, buttons 1–3, 8 people 4–11 (from row 2), 2 extras 12–13, Collection 14.
+        let m = GnomeMovieLayout {
+            buttons: vec![Play, FromStart, Trailer],
+            people: 8,
+            extras: 2,
+            collection: true,
+            first: 2,
+            first2: 0,
+        };
+        let rects = gnome_movie_rects(&m);
+        assert_eq!(rects.len(), 15);
+        assert_eq!((m.people_base(), m.extras_base(), m.card_idx()), (4, 12, 14));
+        assert_eq!(rects[4 + 2].y, 682.0); // row 2 is the top row
+        assert_eq!(rects[4].w, 0.0); // two rows above: out of reach
+        assert_eq!(gnome_movie_nav(&m, 0, Dir::Down), Some(1));
+        assert_eq!(gnome_movie_nav(&m, 2, Dir::Down), Some(6)); // the first visible person
+        assert_eq!(gnome_movie_nav(&m, 14, Dir::Left), Some(12));
+        assert_eq!(gnome_movie_nav(&m, 13, Dir::Left), Some(7)); // same visible row
+        assert_eq!(gnome_movie_nav(&m, 12, Dir::Up), Some(1));
+        assert_eq!(focus::next(&rects, 7, Dir::Right), Some(13));
+
+        // Show: Back 0, Resume 1, From S1 · E1 2, 5 seasons 3–7, 12 episodes 8–19, next = E9.
+        let s = GnomeShowLayout {
+            buttons: vec![Play, FromStart],
+            seasons: 5,
+            episodes: 12,
+            first: 7,
+            first2: 0,
+            up_next: Some(8),
+            selected: Some(3),
+        };
+        let rects = gnome_show_rects(&s);
+        assert_eq!(rects.len(), 1 + 2 + 5 + 12);
+        assert_eq!((s.season_base(), s.ep_base()), (3, 8));
+        assert_eq!(rects[3 + 3].y, 602.0 + 136.0); // season 4: second row, right column
+        assert_eq!(rects[8 + 7].y, 602.0); // episode row 7 is the top row
+        assert_eq!(gnome_show_nav(&s, 1, Dir::Down), Some(8 + 8)); // the next episode
+        assert_eq!(gnome_show_nav(&s, 8 + 9, Dir::Left), Some(3 + 3)); // the selected season
+        assert_eq!(gnome_show_nav(&s, 3 + 1, Dir::Right), Some(8 + 7)); // first visible episode
+        assert_eq!(gnome_show_nav(&s, 3 + 0, Dir::Right), None); // left column: spatial
+        assert_eq!(gnome_show_nav(&s, 3, Dir::Up), Some(1));
+        assert_eq!(gnome_slot(rects[0], 9, 0, 3, 10.0).w, 0.0);
     }
 
     #[test]

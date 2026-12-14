@@ -840,6 +840,15 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
             l.global::<Nav>().set_page("home".into());
         }
     });
+    let (weak, s) = (laptop.as_weak(), send.clone());
+    sp.on_play_first(move || {
+        if let Some(l) = weak.upgrade() {
+            let key = l.global::<ShowPageState>().get_rating_key().to_string();
+            if !key.is_empty() {
+                s(Command::PlayFirstEpisode(key));
+            }
+        }
+    });
     let weak = laptop.as_weak();
     sp.on_close(move || {
         if let Some(l) = weak.upgrade() {

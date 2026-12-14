@@ -324,8 +324,21 @@ impl PlexClient {
     }
 
     pub async fn show_on_deck(&self, show_key: &str) -> Result<Option<EpisodeInfo>> {
-        let meta = self.metadata(&format!("/library/metadata/{show_key}/onDeck"), &[], "show onDeck").await?;
-        Ok(meta.into_iter().find(|m| m.kind == "episode").map(to_episode))
+        match self.metadata(&format!("/library/metadata/{show_key}/onDeck"), &[], "show onDeck").await {
+            Ok(meta) => {
+                if let Some(ep) = meta.into_iter().find(|m| m.kind == "episode").map(to_episode) {
+                    return Ok(Some(ep));
+                }
+            }
+            // Some servers answer this path with 404 (seen 2026-12-13).
+            Err(error) => debug!(show = %show_key, error = %error, "show onDeck unavailable"),
+        }
+        // No onDeck episode: work it out from all of the show's episodes instead.
+        let all = self
+            .metadata(&format!("/library/metadata/{show_key}/allLeaves"), &[], "show episodes")
+            .await
+            .inspect_err(|error| warn!(show = %show_key, error = %error, "show episodes failed"))?;
+        Ok(pick_up_next(all.into_iter().filter(|m| m.kind == "episode").map(to_episode).collect()))
     }
 
     /// Find the previous or next episode in the same series (crossing seasons when needed).
@@ -1539,6 +1552,18 @@ struct GenreDirectory {
     count: Option<u32>,
 }
 
+/// A show's next episode from its episodes (specials left out): the last part-watched one, else
+/// the first unwatched one after the last watched one. `None` when nothing or everything is watched.
+fn pick_up_next(mut eps: Vec<EpisodeInfo>) -> Option<EpisodeInfo> {
+    eps.retain(|e| e.season_index > 0);
+    eps.sort_by_key(|e| (e.season_index, e.index));
+    if let Some(i) = eps.iter().rposition(|e| e.view_offset_ms.unwrap_or(0) > 0) {
+        return Some(eps.swap_remove(i));
+    }
+    let last_watched = eps.iter().rposition(|e| e.view_count > 0)?;
+    eps.into_iter().skip(last_watched + 1).find(|e| e.view_count == 0)
+}
+
 fn to_episode(m: Metadata) -> EpisodeInfo {
     EpisodeInfo {
         rating_key: m.rating_key,
@@ -1733,6 +1758,31 @@ impl Metadata {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn picks_the_next_episode() {
+        let ep = |s: u32, i: u32, off: u64, views: u32| EpisodeInfo {
+            rating_key: format!("{s}-{i}"),
+            index: i,
+            season_index: s,
+            title: String::new(),
+            summary: None,
+            duration_ms: Some(1_000_000),
+            view_offset_ms: (off > 0).then_some(off),
+            view_count: views,
+            thumb: None,
+            originally_available_at: None,
+        };
+        // The last part-watched episode wins.
+        let eps = vec![ep(1, 1, 0, 1), ep(1, 5, 300, 0), ep(1, 7, 500, 0), ep(1, 8, 0, 0)];
+        assert_eq!(pick_up_next(eps).unwrap().rating_key, "1-7");
+        // Else the first unwatched after the last watched, across seasons; specials don't count.
+        let eps = vec![ep(2, 1, 0, 0), ep(1, 2, 0, 1), ep(0, 1, 0, 0), ep(1, 1, 0, 1)];
+        assert_eq!(pick_up_next(eps).unwrap().rating_key, "2-1");
+        // Nothing watched, or everything watched: none.
+        assert!(pick_up_next(vec![ep(1, 1, 0, 0)]).is_none());
+        assert!(pick_up_next(vec![ep(1, 1, 0, 1)]).is_none());
+    }
 
     #[test]
     fn maps_episode_and_movie() {

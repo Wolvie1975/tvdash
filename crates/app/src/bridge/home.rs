@@ -169,6 +169,11 @@ pub(super) fn on_poster(
         if key.1 == sp.get_rating_key().as_str() || key.1 == sp.get_season().rating_key.as_str() {
             super::library::refresh_show_season_poster(s, laptop);
         }
+        if key.1 == sp.get_rating_key().as_str()
+            || s.show_detail.as_ref().is_some_and(|d| d.seasons.iter().any(|sec| sec.rating_key == key.1))
+        {
+            super::library::refresh_season_tabs(s, laptop);
+        }
     }
     if laptop.global::<CollectionPageState>().get_open()
         && s.collection_detail.as_ref().is_some_and(|d| d.items.iter().any(|i| i.id == key.1))

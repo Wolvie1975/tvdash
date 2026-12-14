@@ -1,4 +1,4 @@
-import { Dash, GnomeNav, InfoState, TickerState, TvUi } from "../state.slint";
+import { Dash, GnomeNav, InfoState, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
 import { Icon } from "../icons.slint";
 import { GnomeTheme } from "theme.slint";
 import { GnomeAppIcon, GnomeRing, GnomeWindow } from "components.slint";
@@ -6,6 +6,8 @@ import { GnomeHome } from "home.slint";
 import { GnomeApps } from "apps.slint";
 import { GnomeInfo } from "info.slint";
 import { GnomeLibrary } from "library.slint";
+import { GnomeMovie } from "movie.slint";
+import { GnomeShow } from "show.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
@@ -175,6 +177,25 @@ export component GnomeShell inherits Rectangle {
         }
     }
 
+    // Movie / Show: the title's backdrop replaces the wallpaper (§4.5), behind everything but the
+    // top bar, dash and rail; no art → a gradient from the poster tint. Scrims keep text legible.
+    if TvUi.screen == "movie" || TvUi.screen == "show": Rectangle {
+        property <bool> movie: TvUi.screen == "movie";
+        property <bool> has-art: self.movie ? MoviePageState.has-backdrop : ShowPageState.has-backdrop;
+        property <color> tint: self.movie ? MoviePageState.tint : ShowPageState.tint.accent;
+        background: @linear-gradient(160deg, self.tint.mix(#0B0F1A, 0.45) 0%, #0B0F1A 100%);
+        clip: true;
+        Image {
+            visible: parent.has-art;
+            width: parent.width;
+            height: parent.height;
+            source: parent.movie ? MoviePageState.backdrop : ShowPageState.backdrop;
+            image-fit: cover;
+        }
+        Rectangle { background: @linear-gradient(90deg, #000000D0 0%, #00000080 45%, #00000000 75%); }
+        Rectangle { background: @linear-gradient(180deg, #00000000 35%, #000000A0 100%); }
+    }
+
     // The 1920 × 1080 frame, scaled and centred.
     canvas := Rectangle {
         x: (parent.width - self.width) / 2;
@@ -222,9 +243,12 @@ export component GnomeShell inherits Rectangle {
                 if TvUi.screen == "apps": GnomeApps {}
                 if TvUi.screen == "info": GnomeInfo {}
                 if TvUi.screen == "library": GnomeLibrary {}
+                if TvUi.screen == "movie": GnomeMovie {}
+                if TvUi.screen == "show": GnomeShow {}
 
                 // Pages land here as they are built; until then, an empty window per section.
-                if TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "library": GnomeWindow {
+                if TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "library"
+                    && TvUi.screen != "movie" && TvUi.screen != "show": GnomeWindow {
                     title: GnomeTheme.tab-name(root.ws-tab);
                     Text {
                         text: "GNOME · " + GnomeTheme.tab-name(root.ws-tab) + " is being built";

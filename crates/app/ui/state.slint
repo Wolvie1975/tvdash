@@ -220,6 +220,11 @@ export struct SeasonTabData {
     title: string,
     progress: string,
     fraction: float,
+    // The season's own poster (GNOME's season grid), "2022 · 9 eps", and fully watched.
+    poster: image,
+    has-poster: bool,
+    caption: string,
+    watched: bool,
 }
 
 export struct SeasonColumnData {
@@ -246,6 +251,8 @@ export struct EpisodeRowData {
     can-resume: bool,
     has-thumb: bool,
     thumb: image,
+    // "22 min left" while part-watched, else "".
+    left: string,
 }
 
 export struct CollectionItemData {
@@ -457,6 +464,9 @@ export global ShowPageState {
     in property <string> up-next-key;
     in property <bool> can-resume;
     in property <float> up-next-progress: 0.0;
+    // "S2 · E5" and "22 min left" of the up-next episode ("" when none / not started).
+    in property <string> up-next-label;
+    in property <string> up-next-left;
     in property <bool> has-trailer: false;
     in property <string> trailer-meta;
     in property <int> extras-count: 0;
@@ -479,6 +489,8 @@ export global ShowPageState {
     callback select-season(string);
     callback play-episode(string, bool);
     callback play-from-start();
+    // Play the show's first episode (S1 · E1) from the start.
+    callback play-first();
     callback play-trailer();
     callback close();
 }
@@ -1313,6 +1325,9 @@ export global MoviePageState {
     in property <string> title;
     in property <string> kicker;
     in property <string> meta-line;
+    // GNOME: "2024 · 2 h 46 m · PG-13 · Sci-fi, Adventure" and "58 min left" ("" unless part-watched).
+    in property <string> short-meta;
+    in property <string> left;
     in property <[string]> chips;
     in property <[string]> tech-chips;
     in property <string> summary;
@@ -1468,14 +1483,16 @@ export global GnomeNav {
     in property <string> hero-page;
     // Apps › Last used + Recent: the dash's apps, each with "2 h ago" ("" for a random fill).
     in property <[GnomeApp]> recent-apps;
-    // First visible row of the page's scrolling list (Apps A–Z). Rust keeps focus in view.
+    // First visible row of the page's scrolling lists. Rust keeps focus in view.
+    // List 0: Apps A–Z, Browse results, Movie cast, Show episodes. List 1: Movie extras, Show seasons.
     in-out property <int> list-first: 0;
+    in-out property <int> list2-first: 0;
     // Library / Browse Details: watched fraction of the focused title (0 = no bar).
     in property <float> focus-progress: 0;
     // Mouse wheel over the rail: +1 = one workspace down, -1 = up.
     callback rail-step(int);
-    // Mouse wheel over a page list: +1 = one row down, -1 = up.
-    callback list-scroll(int);
+    // Mouse wheel over a page list (0 or 1): +1 = one row down, -1 = up.
+    callback list-scroll(int, int);
 }
 
 export global DeckUi {

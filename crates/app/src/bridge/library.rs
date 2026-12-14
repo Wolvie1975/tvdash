@@ -513,28 +513,18 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
         sp.set_up_next_key(ep.rating_key.as_str().into());
         sp.set_can_resume(off > 0);
         sp.set_up_next_progress(if dur > 0 && off > 0 { (off as f32 / dur as f32).clamp(0.0, 1.0) } else { 0.0 });
+        sp.set_up_next_label(format!("S{} · E{}", ep.season_index, ep.index).into());
+        sp.set_up_next_left(if dur > off && off > 0 { format!("{} left", format::length(dur - off)) } else { String::new() }.into());
     } else {
         sp.set_up_next("".into());
         sp.set_up_next_key(detail.item.id.as_str().into());
         sp.set_can_resume(false);
         sp.set_up_next_progress(0.0);
+        sp.set_up_next_label("".into());
+        sp.set_up_next_left("".into());
     }
 
-    let seasons: Vec<SeasonTabData> = detail
-        .seasons
-        .iter()
-        .map(|sec| {
-            let title = if sec.index == 0 { "Specials".to_string() } else { sec.title.clone() };
-            let frac = if sec.leaf_count > 0 { sec.viewed_leaf_count as f32 / sec.leaf_count as f32 } else { 0.0 };
-            SeasonTabData {
-                rating_key: sec.rating_key.as_str().into(),
-                index: sec.index as i32,
-                title: title.into(),
-                progress: format!("{}/{}", sec.viewed_leaf_count, sec.leaf_count).into(),
-                fraction: frac,
-            }
-        })
-        .collect();
+    let seasons: Vec<SeasonTabData> = detail.seasons.iter().map(|sec| season_tab(s, &detail, sec)).collect();
     sp.set_seasons(ModelRc::new(VecModel::from(seasons)));
     sp.set_episodes(ModelRc::default());
     sp.set_focused_episode(EpisodeRowData::default());
@@ -544,6 +534,41 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     s.show_detail = Some(detail);
     update_season_column(s, laptop, &sel_season, &[]);
     sp.set_open(true);
+}
+
+/// A season tab: its own poster (else the show's), "2022 · 9 eps", watched when every episode is.
+fn season_tab(s: &UiState, detail: &ShowDetail, sec: &tvdash_core::models::SeasonInfo) -> SeasonTabData {
+    let title = if sec.index == 0 { "Specials".to_string() } else { sec.title.clone() };
+    let frac = if sec.leaf_count > 0 { sec.viewed_leaf_count as f32 / sec.leaf_count as f32 } else { 0.0 };
+    let poster = s
+        .posters
+        .peek(&(detail.item.source, sec.rating_key.clone()))
+        .or_else(|| s.posters.peek(&(detail.item.source, detail.item.id.clone())));
+    let mut caption: Vec<String> = sec.year.iter().map(|y| y.to_string()).collect();
+    caption.push(if sec.leaf_count == 1 { "1 ep".into() } else { format!("{} eps", sec.leaf_count) });
+    SeasonTabData {
+        rating_key: sec.rating_key.as_str().into(),
+        index: sec.index as i32,
+        title: title.into(),
+        progress: format!("{}/{}", sec.viewed_leaf_count, sec.leaf_count).into(),
+        fraction: frac,
+        poster: poster.cloned().unwrap_or_default(),
+        has_poster: poster.is_some(),
+        caption: caption.join(" · ").into(),
+        watched: sec.leaf_count > 0 && sec.viewed_leaf_count >= sec.leaf_count,
+    }
+}
+
+/// A season or show poster arrived: refresh the season tabs that use it.
+pub(super) fn refresh_season_tabs(s: &UiState, laptop: &LaptopWindow) {
+    let Some(detail) = &s.show_detail else { return };
+    let tabs = laptop.global::<ShowPageState>().get_seasons();
+    for i in 0..tabs.row_count() {
+        let Some(row) = tabs.row_data(i) else { continue };
+        if let Some(sec) = detail.seasons.iter().find(|sec| sec.rating_key == row.rating_key.as_str()) {
+            tabs.set_row_data(i, season_tab(s, detail, sec));
+        }
+    }
 }
 
 fn format_hours_mins(ms: u64) -> String {
@@ -705,6 +730,8 @@ pub(super) fn on_show_extras(
             title: "Extras".into(),
             progress: s.show_extras.len().to_string().into(),
             fraction: 0.0,
+            caption: format!("{} videos", s.show_extras.len()).into(),
+            ..Default::default()
         });
         sp.set_seasons(ModelRc::new(VecModel::from(tabs)));
     }
@@ -742,6 +769,7 @@ fn show_extras_tab(s: &UiState, laptop: &LaptopWindow) {
                 can_resume: false,
                 has_thumb: thumb.is_some(),
                 thumb: thumb.cloned().unwrap_or_default(),
+                left: "".into(),
             }
         })
         .collect();
@@ -849,6 +877,7 @@ pub(super) fn on_season_episodes(
                 can_resume: off > 0,
                 has_thumb: thumb.is_some(),
                 thumb: thumb.cloned().unwrap_or_default(),
+                left: if dur > off && off > 0 { format!("{} left", format::length(dur - off)) } else { String::new() }.into(),
             }
         })
         .collect();

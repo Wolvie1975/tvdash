@@ -1115,6 +1115,22 @@ impl Controller {
                     self.play(item).await;
                 }
             }
+            Command::PlayFirstEpisode(show_key) => {
+                if let Some(plex) = self.plex.clone() {
+                    let first = async {
+                        let seasons = plex.show_seasons(&show_key).await.ok()?;
+                        let season = seasons.iter().find(|s| s.index > 0).or(seasons.first())?;
+                        plex.season_episodes(&season.rating_key).await.ok()?.into_iter().next()
+                    }
+                    .await;
+                    if let Some(ep) = first
+                        && let Ok(Some(mut item)) = plex.item(&ep.rating_key).await
+                    {
+                        item.resume_ms = None;
+                        self.play(item).await;
+                    }
+                }
+            }
             Command::SleepSetMinutes(mins) => {
                 let mins = mins.clamp(1, 480);
                 let now = crate::sleep::now_unix();
