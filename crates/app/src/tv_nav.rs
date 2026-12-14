@@ -974,6 +974,7 @@ fn gnome_page_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Collections => gnome_colls_rects(&gnome_colls_layout(laptop)),
         Page::Collection(_) => gnome_coll_rects(&gnome_coll_layout(laptop)),
         Page::Sports => gnome_sports_rects(&gnome_sports_layout(laptop)),
+        Page::Settings => gnome_settings_rects(&gnome_settings_layout(laptop)),
         // Check now, pinned to the bottom of the Leaf window (gnome/info.slint).
         Page::Information if laptop.global::<crate::InfoState>().get_leaf_state() != "off" => {
             vec![Rect { x: 916.0, y: 954.0, w: 190.0, h: 54.0 }]
@@ -1085,6 +1086,7 @@ fn gnome_list(laptop: &LaptopWindow, page: &Page, which: usize) -> Option<GnomeL
                 GnomeList { base: l.rows_base(), items: l.movies, per_row: 1, visible: GNOME_COLLS_MOVIES }
             })
         }
+        (Page::Settings, 0) => gnome_settings_layout(laptop).list(),
         (Page::Sports, _) => {
             let l = gnome_sports_layout(laptop);
             let rows = l.list_rows();
@@ -2102,6 +2104,8 @@ fn gnome_sports_show(laptop: &LaptopWindow, tab: &str) {
         nav.set_list_first(0);
         nav.set_list2_first(0);
         nav.set_list3_first(0);
+    nav.set_settings_window("".into());
+    laptop.global::<TvUi>().set_confirm_quit(false);
     }
     gnome_sports_ensure_loaded(laptop);
 }
@@ -2162,6 +2166,308 @@ fn gnome_activate_sports(laptop: &LaptopWindow, idx: usize) {
         && !c.game_url.is_empty()
     {
         sb.invoke_open_url(format!("{} vs {}", c.away.full, c.home.full).into(), c.game_url);
+    }
+}
+
+/// GNOME Settings windows, in More settings order (tiles 9.. on the panel).
+const GNOME_SETTINGS_WINDOWS: [&str; 6] = ["accounts", "sites", "sports", "server", "diagnostics", "changelog"];
+/// Panel: power 0 · Display pills 1–7 · Preview 8 · More settings tiles from 9.
+const GNOME_SETTINGS_MORE: usize = 9;
+/// Site / library rows on screen at once, and release notes.
+const GNOME_SETTINGS_ROWS: usize = 12;
+const GNOME_SETTINGS_NOTES: usize = 4;
+
+/// GNOME Settings tiles (§7), mirroring gnome/settings.slint.
+#[derive(Clone, Debug, Default)]
+struct GnomeSettingsLayout {
+    /// The open window ("" = the panel).
+    win: String,
+    quit: bool,
+    /// Accounts: `(has primary, has secondary)` button per row.
+    accounts: Vec<(bool, bool)>,
+    editing: bool,
+    places: usize,
+    sites: usize,
+    libraries: usize,
+    notes: usize,
+    first: usize,
+}
+
+impl GnomeSettingsLayout {
+    /// Accounts window: Save (Cancel next) while editing, then Units, Location, the places.
+    fn edit_base(&self) -> usize {
+        1 + self.accounts.len() * 2
+    }
+    fn weather_base(&self) -> usize {
+        self.edit_base() + if self.editing { 2 } else { 0 }
+    }
+    /// First row of the window's list (sites, libraries, release notes), if it has one.
+    fn list(&self) -> Option<GnomeList> {
+        let (base, items, visible) = match self.win.as_str() {
+            "sites" => (3, self.sites, GNOME_SETTINGS_ROWS),
+            "server" => (2, self.libraries, GNOME_SETTINGS_ROWS),
+            "changelog" => (1, self.notes, GNOME_SETTINGS_NOTES),
+            _ => return None,
+        };
+        (!self.quit).then_some(GnomeList { base, items, per_row: 1, visible })
+    }
+    /// The tile focus lands on when the window opens.
+    fn window_start(&self) -> usize {
+        match self.win.as_str() {
+            "accounts" => (0..self.accounts.len())
+                .find_map(|i| match self.accounts[i] {
+                    (true, _) => Some(1 + 2 * i),
+                    (false, true) => Some(2 + 2 * i),
+                    _ => None,
+                })
+                .unwrap_or(0),
+            "changelog" if self.notes == 0 => 0,
+            _ => 1,
+        }
+    }
+}
+
+fn gnome_settings_layout(laptop: &LaptopWindow) -> GnomeSettingsLayout {
+    let nav = laptop.global::<crate::GnomeNav>();
+    let acc = laptop.global::<Accounts>();
+    GnomeSettingsLayout {
+        win: nav.get_settings_window().to_string(),
+        quit: laptop.global::<TvUi>().get_confirm_quit(),
+        accounts: acc.get_accounts().iter().map(|a| (!a.primary.is_empty(), !a.secondary.is_empty())).collect(),
+        editing: !acc.get_editing().is_empty(),
+        places: laptop.global::<Display>().get_places().row_count().min(4),
+        sites: acc.get_sites().row_count(),
+        libraries: laptop.global::<Server>().get_libraries().row_count(),
+        notes: laptop.global::<Dash>().get_changelog().row_count(),
+        first: gnome_list_first_of(&nav, 0),
+    }
+}
+
+/// Screen rects (content origin 160, 80). Panel at (286, 170), 1180 wide; windows fill the content
+/// area with ‹ Settings at (172, 90) and a headerbar action at the right.
+fn gnome_settings_rects(l: &GnomeSettingsLayout) -> Vec<Rect> {
+    let off = |y: f32| Rect { x: 0.0, y, w: 0.0, h: 0.0 };
+    if l.quit {
+        return vec![
+            Rect { x: 628.0, y: 612.0, w: 236.0, h: 54.0 }, // Cancel
+            Rect { x: 888.0, y: 612.0, w: 236.0, h: 54.0 }, // Quit
+        ];
+    }
+    if l.win.is_empty() {
+        let mut rects = vec![Rect { x: 1378.0, y: 208.0, w: 52.0, h: 52.0 }]; // power
+        for i in 0..7 {
+            rects.push(Rect { x: 322.0 + (i % 3) as f32 * 374.0, y: 326.0 + (i / 3) as f32 * 104.0, w: 360.0, h: 88.0 });
+        }
+        rects.push(Rect { x: 574.0, y: 556.0, w: 92.0, h: 44.0 }); // Preview, on Startup animation
+        for j in 0..GNOME_SETTINGS_WINDOWS.len() {
+            rects.push(Rect { x: 322.0 + (j % 3) as f32 * 374.0, y: 690.0 + (j / 3) as f32 * 126.0, w: 360.0, h: 110.0 });
+        }
+        return rects;
+    }
+    let mut rects = vec![Rect { x: 172.0, y: 90.0, w: 150.0, h: 44.0 }]; // ‹ Settings
+    let action = Rect { x: 1400.0, y: 90.0, w: 180.0, h: 44.0 };
+    match l.win.as_str() {
+        "accounts" => {
+            for (i, &(primary, secondary)) in l.accounts.iter().enumerate() {
+                let y = 216.0 + i as f32 * 72.0 + 14.0;
+                rects.push(if primary { Rect { x: 694.0, y, w: 150.0, h: 44.0 } } else { off(-100_000.0) });
+                rects.push(if secondary { Rect { x: if primary { 528.0 } else { 694.0 }, y, w: 150.0, h: 44.0 } } else { off(-100_000.0) });
+            }
+            if l.editing {
+                let y = 216.0 + l.accounts.len() as f32 * 72.0 + 16.0 + 96.0;
+                rects.push(Rect { x: 200.0, y, w: 150.0, h: 44.0 }); // Save
+                rects.push(Rect { x: 366.0, y, w: 150.0, h: 44.0 }); // Cancel
+            }
+            rects.push(Rect { x: 892.0, y: 216.0, w: 660.0, h: 72.0 }); // Units
+            rects.push(Rect { x: 892.0, y: 288.0, w: 660.0, h: 72.0 }); // Location
+            for j in 0..l.places {
+                rects.push(Rect { x: 892.0, y: 400.0 + j as f32 * 56.0, w: 660.0, h: 56.0 });
+            }
+        }
+        "sites" => {
+            rects.push(action); // + Add site
+            rects.push(Rect { x: 1204.0, ..action }); // Clear recent apps
+            for j in 0..l.sites {
+                let r = Rect { x: 426.0, y: 216.0, w: 900.0, h: 64.0 };
+                rects.push(gnome_slot(r, j, l.first, GNOME_SETTINGS_ROWS, 64.0));
+            }
+        }
+        "sports" => rects.push(Rect { x: 426.0, y: 216.0, w: 900.0, h: 72.0 }),
+        "server" => {
+            rects.push(action); // Scan all
+            for j in 0..l.libraries {
+                let r = Rect { x: 426.0, y: 216.0, w: 900.0, h: 64.0 };
+                rects.push(gnome_slot(r, j, l.first, GNOME_SETTINGS_ROWS, 64.0));
+            }
+        }
+        "diagnostics" => rects.push(action), // Run setup again
+        _ => {
+            for j in 0..l.notes {
+                let r = Rect { x: 376.0, y: 176.0, w: 1000.0, h: 184.0 };
+                rects.push(gnome_slot(r, j, l.first, GNOME_SETTINGS_NOTES, 200.0));
+            }
+        }
+    }
+    rects
+}
+
+/// Open a Settings window (or the panel, with ""), focus where it starts.
+fn gnome_settings_open(laptop: &LaptopWindow, win: &str) {
+    let nav = laptop.global::<crate::GnomeNav>();
+    let prev = nav.get_settings_window().to_string();
+    nav.set_settings_window(win.into());
+    nav.set_list_first(0);
+    laptop.global::<Accounts>().set_editing("".into());
+    if win == "server" {
+        laptop.global::<Server>().invoke_open();
+    }
+    let focus = if win.is_empty() {
+        // Back on the panel: the tile of the window that closed.
+        GNOME_SETTINGS_WINDOWS.iter().position(|w| *w == prev).map_or(1, |i| GNOME_SETTINGS_MORE + i)
+    } else {
+        gnome_settings_layout(laptop).window_start()
+    };
+    STATE.with_borrow_mut(|s| s.shell.focused_tile = focus);
+    sync(laptop);
+}
+
+/// Back on Settings: the Quit dialog cancels, a window closes. `false` = not handled here.
+fn gnome_settings_back(laptop: &LaptopWindow) -> bool {
+    let tv = laptop.global::<TvUi>();
+    if tv.get_confirm_quit() {
+        tv.set_confirm_quit(false);
+        STATE.with_borrow_mut(|s| s.shell.focused_tile = 0);
+        sync(laptop);
+        return true;
+    }
+    if !laptop.global::<crate::GnomeNav>().get_settings_window().is_empty() {
+        gnome_settings_open(laptop, "");
+        return true;
+    }
+    false
+}
+
+fn gnome_activate_settings(laptop: &LaptopWindow, idx: usize) {
+    let l = gnome_settings_layout(laptop);
+    let tv = laptop.global::<TvUi>();
+    let disp = laptop.global::<Display>();
+    if l.quit {
+        match idx {
+            0 => {
+                gnome_settings_back(laptop);
+            }
+            1 => laptop.global::<Dash>().invoke_quit(),
+            _ => {}
+        }
+        return;
+    }
+    if l.win.is_empty() {
+        match idx {
+            0 => {
+                tv.set_confirm_quit(true);
+                STATE.with_borrow_mut(|s| s.shell.focused_tile = 0); // Cancel first
+                sync(laptop);
+            }
+            1 => disp.invoke_open_dashboard_picker(),
+            2 => {
+                let next = match laptop.global::<crate::Theme>().get_mode() {
+                    UiTheme::Dark => UiTheme::Aubergine,
+                    UiTheme::Aubergine => UiTheme::Ku,
+                    UiTheme::Ku => UiTheme::Stone,
+                    UiTheme::Stone => UiTheme::Mist,
+                    UiTheme::Mist => UiTheme::Dark,
+                };
+                laptop.global::<Dash>().invoke_set_theme(next);
+            }
+            3 => {
+                disp.set_h12(!disp.get_h12());
+                disp.invoke_changed();
+            }
+            4 => laptop.global::<crate::ClockFace>().invoke_open_picker(),
+            5 => {
+                let next = if disp.get_layout_setting() == "auto" { "tv" } else { "auto" };
+                disp.set_layout_setting(next.into());
+                disp.invoke_set_layout_setting(next.into());
+            }
+            6 => {
+                let sl = laptop.global::<SleepState>();
+                let next = match sl.get_warn_before().as_str() {
+                    "30s" => "60s",
+                    "60s" => "2m",
+                    _ => "30s",
+                };
+                sl.invoke_set_warn_before(next.into());
+            }
+            7 => {
+                let intro = laptop.global::<crate::Intro>();
+                intro.invoke_set_enabled(!intro.get_enabled());
+            }
+            8 => laptop.global::<crate::Intro>().invoke_preview(),
+            i if i >= GNOME_SETTINGS_MORE => {
+                if let Some(win) = GNOME_SETTINGS_WINDOWS.get(i - GNOME_SETTINGS_MORE) {
+                    gnome_settings_open(laptop, win);
+                }
+            }
+            _ => {}
+        }
+        return;
+    }
+    if idx == 0 {
+        gnome_settings_open(laptop, "");
+        return;
+    }
+    match l.win.as_str() {
+        "accounts" => {
+            let acc = laptop.global::<Accounts>();
+            if idx < l.edit_base() {
+                let Some(a) = acc.get_accounts().row_data((idx - 1) / 2) else { return };
+                let action = if (idx - 1) % 2 == 0 { a.primary_id } else { a.secondary_id };
+                if action == "edit" {
+                    acc.set_edit_error("".into());
+                    laptop.global::<crate::GnomeNav>().set_settings_edit_text("".into());
+                    acc.set_editing(a.id);
+                } else if !action.is_empty() {
+                    acc.invoke_action(a.id, action);
+                }
+            } else if l.editing && idx == l.edit_base() {
+                let nav = laptop.global::<crate::GnomeNav>();
+                acc.invoke_submit(acc.get_editing(), nav.get_settings_edit_text());
+                tv.set_focus_ticket(tv.get_focus_ticket() + 1);
+            } else if l.editing && idx == l.edit_base() + 1 {
+                acc.set_editing("".into());
+                tv.set_focus_ticket(tv.get_focus_ticket() + 1);
+            } else if idx == l.weather_base() {
+                disp.set_celsius(!disp.get_celsius());
+                disp.invoke_changed();
+            } else if idx == l.weather_base() + 1 {
+                tv.set_text_focus_request(tv.get_text_focus_request() + 1);
+            } else if idx >= l.weather_base() + 2 {
+                disp.invoke_pick_place((idx - l.weather_base() - 2) as i32);
+            }
+        }
+        "sites" => match idx {
+            1 => laptop.global::<SiteEditor>().invoke_add(),
+            2 => tv.invoke_clear_recent(),
+            _ => {
+                if let Some(site) = laptop.global::<Accounts>().get_sites().row_data(idx - 3) {
+                    laptop.global::<SiteEditor>().invoke_edit(site.index);
+                }
+            }
+        },
+        "sports" => {
+            let sp = laptop.global::<SportsSettings>();
+            sp.invoke_set_tab_visible(!sp.get_tab_visible());
+        }
+        "server" => {
+            let server = laptop.global::<Server>();
+            if idx == 1 {
+                server.invoke_scan_all();
+            } else {
+                server.invoke_scan_section((idx - 2) as i32);
+            }
+        }
+        "diagnostics" => laptop.global::<Accounts>().invoke_run_setup(),
+        _ => {}
     }
 }
 
@@ -2584,6 +2890,7 @@ fn gnome_switch_to(laptop: &LaptopWindow, tab: Tab, rail_pos: Option<usize>) {
         // Library starts on the first poster (after the switcher); other pages on their first tile.
         let start = match tab {
             Tab::Library if page_n > 3 => 3,
+            Tab::Settings => 1,
             Tab::Sports => {
                 STATE.with_borrow_mut(|s| s.gnome_sports_fresh = true);
                 gnome_sports_layout(laptop).start()
@@ -2591,7 +2898,7 @@ fn gnome_switch_to(laptop: &LaptopWindow, tab: Tab, rail_pos: Option<usize>) {
             _ => 0,
         };
         STATE.with_borrow_mut(|s| {
-            if s.shell.focused_tile >= page_n || matches!(tab, Tab::Library | Tab::Sports) {
+            if s.shell.focused_tile >= page_n || matches!(tab, Tab::Library | Tab::Sports | Tab::Settings) {
                 s.shell.focused_tile = start;
             }
         });
@@ -2661,6 +2968,27 @@ fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
     {
         // Back in Browse all = ‹ Library (§6.4).
         gnome_close_browse(laptop);
+        return Some(true);
+    }
+
+    if matches!(page, Page::Settings) && from < rail_base && laptop.global::<TvUi>().get_confirm_quit() {
+        // The Quit dialog keeps focus: ← → between Cancel and Quit, Back = Cancel.
+        if is_back(text) {
+            gnome_settings_back(laptop);
+            return Some(true);
+        }
+        match decode_dir(text) {
+            Some(Dir::Left) | Some(Dir::Right) => {
+                STATE.with_borrow_mut(|s| s.shell.focused_tile = usize::from(decode_dir(text) == Some(Dir::Right)));
+                sync(laptop);
+                return Some(true);
+            }
+            Some(_) => return Some(true),
+            None => {}
+        }
+    }
+
+    if is_back(text) && from < rail_base && matches!(page, Page::Settings) && gnome_settings_back(laptop) {
         return Some(true);
     }
 
@@ -4973,6 +5301,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             Page::Collections => return gnome_activate_colls(laptop, idx),
             Page::Collection(_) => return gnome_activate_coll(laptop, idx),
             Page::Sports => return gnome_activate_sports(laptop, idx),
+            Page::Settings => return gnome_activate_settings(laptop, idx),
             Page::Information => {
                 if idx == 0 {
                     laptop.global::<crate::InfoState>().invoke_check_leaf();
@@ -6808,6 +7137,40 @@ mod tests {
         assert_eq!(rects[5].y, 216.0);
         assert_eq!(rects[5 + 13].w, 0.0); // out of view
         assert_eq!(gnome_sports_enter(&c), Some(5));
+    }
+
+    #[test]
+    fn gnome_settings_tiles() {
+        // Panel: power, 7 pills, Preview, 6 tiles.
+        let panel = GnomeSettingsLayout::default();
+        let rects = gnome_settings_rects(&panel);
+        assert_eq!(rects.len(), 1 + 7 + 1 + 6);
+        assert_eq!((rects[7].x, rects[7].y), (322.0, 326.0 + 2.0 * 104.0)); // Startup animation
+        assert!(rects[8].x > rects[7].x && rects[8].x + rects[8].w <= rects[7].x + rects[7].w); // Preview on it
+        assert_eq!(rects[GNOME_SETTINGS_MORE + 5].y, 690.0 + 126.0);
+        // Quit dialog: Cancel, Quit only.
+        assert_eq!(gnome_settings_rects(&GnomeSettingsLayout { quit: true, ..Default::default() }).len(), 2);
+        // Accounts: 2 tiles per row (missing buttons far away), Save / Cancel, Units, Location, places.
+        let acc = GnomeSettingsLayout {
+            win: "accounts".into(),
+            accounts: vec![(true, false), (true, true), (false, false)],
+            editing: true,
+            places: 2,
+            ..Default::default()
+        };
+        let rects = gnome_settings_rects(&acc);
+        assert_eq!(rects.len(), 1 + 6 + 2 + 2 + 2);
+        assert_eq!(rects[2].w, 0.0); // row 0 has no secondary
+        assert_eq!((acc.edit_base(), acc.weather_base()), (7, 9));
+        assert_eq!(acc.window_start(), 1);
+        assert_eq!(GnomeSettingsLayout { accounts: vec![(false, false), (false, true)], ..acc.clone() }.window_start(), 4);
+        // Sites: Add, Clear recent, then the rows (list 0 from tile 3).
+        let sites = GnomeSettingsLayout { win: "sites".into(), sites: 20, ..Default::default() };
+        assert_eq!(gnome_settings_rects(&sites).len(), 3 + 20);
+        assert_eq!(sites.list().map(|l| (l.base, l.visible)), Some((3, GNOME_SETTINGS_ROWS)));
+        assert_eq!(gnome_settings_rects(&sites)[3 + 13].w, 0.0); // out of view
+        let notes = GnomeSettingsLayout { win: "changelog".into(), ..Default::default() };
+        assert_eq!(notes.window_start(), 0); // no notes: ‹ Settings
     }
 
     #[test]

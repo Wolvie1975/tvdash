@@ -368,6 +368,8 @@ One **quick-settings panel** (w 1180, radius 36, `#242428` at 94%, centred in th
 
 Focus: Dashboard UI pill · arrows across the grid · ↑ from the top row → the power button.
 
+**As built:** Sleep warning is a menu pill that cycles 30 s / 60 s / 2 min (it has no off state), so it is not a toggle. The Preview button always shows on the Startup animation pill. Windows: **Accounts** puts each account's buttons on its row, and when one is set up, an inline text field with Save · Cancel appears under the list; Weather units and location search sit on the right. **Streaming sites** has `+ Add site` and `Clear recent apps` in the headerbar, and 12 rows scroll. **Sports & Ticker** has the Sports workspace switch plus the shared ticker pane. **Server** has `Scan all` plus a row per library (OK scans it). **Diagnostics** has `Run setup again`, the service rows and the paths. **What's new** shows four release cards at a time. Back closes a window to its tile and closes the Quit dialog to Cancel. Switching workspaces closes both.
+
 ---
 
 ## 8. Startup animation — G2 → G3 (board `GnomeStartup23`)

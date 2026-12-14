@@ -1519,6 +1519,11 @@ export global GnomeNav {
     in-out property <int> list2-first: 0;
     // List 2: Sports Final.
     in-out property <int> list3-first: 0;
+    // Settings: the section window that is open ("" = the quick-settings panel):
+    // "accounts" | "sites" | "sports" | "server" | "diagnostics" | "changelog".
+    in-out property <string> settings-window;
+    // Settings › Accounts: the text being entered (Save submits it).
+    in-out property <string> settings-edit-text;
     // Library / Browse Details: watched fraction of the focused title (0 = no bar).
     in property <float> focus-progress: 0;
     // Mouse wheel over the rail: +1 = one workspace down, -1 = up.

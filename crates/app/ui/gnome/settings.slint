@@ -1,0 +1,975 @@
+// GNOME Settings (docs/gnome/gnome-build-spec.md §7, board GnomeSettings2): one quick-settings
+// panel; More settings open as windows; Quit asks in a centred dialog. The options are the same
+// as Metro and Paper. Tile order must match tv_nav.rs gnome_settings_rects():
+//   Panel:  power 0 · Display pills 1–7 · Preview 8 · More settings tiles 9–14
+//   Quit:   Cancel 0 · Quit 1
+//   Window: ‹ Settings 0 · then the window's own tiles (see each window below).
+
+import {
+    Accounts, ClockFace, Dash, Diagnostics, Display, GnomeNav, Server, SiteEditor, SleepState,
+    SportsSettings, TickerSettings, TvUi,
+} from "../state.slint";
+import { Intro } from "../shared/intro.slint";
+import { Theme, UiTheme } from "../theme.slint";
+import { TickerSettingsPane } from "../shared/ticker_settings.slint";
+import { Icon } from "../icons.slint";
+import { GnomeTheme } from "theme.slint";
+import { GnomeBackButton, GnomeButton, GnomeRing, GnomeRow, GnomeSwitch, GnomeWindow } from "components.slint";
+
+// Anything focusable here: ring on focus or hover, click = OK on its tile.
+component Tile inherits Rectangle {
+    in property <int> tile;
+    in property <length> ring-radius: self.border-radius;
+    out property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.tile) || ta.has-hover;
+
+    if root.is-foc: GnomeRing { w: parent.width; h: parent.height; radius: root.ring-radius; }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { TvUi.tile-activated(root.tile); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.tile); }
+        }
+    }
+    @children
+}
+
+// Display: a menu pill (name + value + ›) or a toggle pill (icon + name + state; accent when on).
+component SettingPill inherits Tile {
+    in property <string> name;
+    in property <string> value;
+    in property <string> icon;
+    in property <bool> toggle: false;
+    in property <bool> on: false;
+
+    width: 360px * TvUi.u;
+    height: 88px * TvUi.u;
+    border-radius: 44px * TvUi.u;
+    background: root.toggle ? (root.on ? GnomeTheme.accent : GnomeTheme.button) : GnomeTheme.raised;
+
+    if root.icon != "": Icon {
+        x: 28px * TvUi.u;
+        y: (parent.height - self.height) / 2;
+        name: root.icon;
+        size: 28px * TvUi.u;
+        line: 2px;
+        tint: GnomeTheme.text;
+    }
+    Text {
+        x: (root.icon != "" ? 72px : 32px) * TvUi.u;
+        y: 18px * TvUi.u;
+        width: parent.width - (root.icon != "" ? 190px : 90px) * TvUi.u;
+        text: root.name;
+        font-size: 19px * TvUi.u;
+        font-weight: 700;
+        color: GnomeTheme.text;
+        overflow: elide;
+    }
+    Text {
+        x: (root.icon != "" ? 72px : 32px) * TvUi.u;
+        y: 46px * TvUi.u;
+        width: parent.width - (root.icon != "" ? 190px : 90px) * TvUi.u;
+        text: root.value;
+        font-size: 14px * TvUi.u;
+        color: root.toggle && root.on ? #FFFFFFCC : GnomeTheme.text-3;
+        overflow: elide;
+    }
+    if !root.toggle: Text {
+        x: parent.width - 52px * TvUi.u;
+        width: 24px * TvUi.u;
+        text: "›";
+        font-size: 30px * TvUi.u;
+        font-weight: 600;
+        color: GnomeTheme.text-2;
+        vertical-alignment: center;
+    }
+}
+
+// More settings: icon + name + summary (h 110, radius 20).
+component SectionTile inherits Tile {
+    in property <string> name;
+    in property <string> summary;
+    in property <string> icon;
+
+    width: 360px * TvUi.u;
+    height: 110px * TvUi.u;
+    border-radius: 20px * TvUi.u;
+    background: GnomeTheme.raised;
+
+    Icon {
+        x: 24px * TvUi.u;
+        y: 22px * TvUi.u;
+        name: root.icon;
+        size: 28px * TvUi.u;
+        line: 2px;
+        tint: GnomeTheme.accent-light;
+    }
+    Text {
+        x: 24px * TvUi.u;
+        y: 58px * TvUi.u;
+        width: parent.width - 48px * TvUi.u;
+        text: root.name;
+        font-size: 19px * TvUi.u;
+        font-weight: 700;
+        color: GnomeTheme.text;
+        overflow: elide;
+    }
+    Text {
+        x: 24px * TvUi.u;
+        y: 82px * TvUi.u;
+        width: parent.width - 48px * TvUi.u;
+        text: root.summary;
+        font-size: 14px * TvUi.u;
+        color: GnomeTheme.text-3;
+        overflow: elide;
+    }
+}
+
+// Caps label over a boxed list.
+component CapsLabel inherits Text {
+    font-size: 15px * TvUi.u;
+    font-weight: 800;
+    letter-spacing: 1px * TvUi.u;
+    color: GnomeTheme.text-3;
+}
+
+// Section label inside a window (18 / 700).
+component ListLabel inherits Text {
+    height: 32px * TvUi.u;
+    font-size: 18px * TvUi.u;
+    font-weight: 700;
+    color: GnomeTheme.text-2;
+    vertical-alignment: center;
+}
+
+// A boxed list's frame (rows go inside).
+component BoxedList inherits Rectangle {
+    border-radius: GnomeTheme.r-list * TvUi.u;
+    background: GnomeTheme.headerbar;
+    clip: true;
+}
+
+// A text field. Takes the keyboard on `grab` / a bump of `focus-request`; Esc, ↑ and ↓ hand the
+// keyboard back to the TV key handler.
+component TextField inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <bool> grab: false;
+    in property <int> focus-request: 0;
+    in property <bool> secret: false;
+    callback accepted(string);
+    callback cancelled();
+
+    height: 52px * TvUi.u;
+    border-radius: 10px * TvUi.u;
+    background: #1E1E22;
+    border-width: input.has-focus ? 2px * TvUi.u : 1px;
+    border-color: input.has-focus ? GnomeTheme.accent : GnomeTheme.row-rule;
+
+    changed focus-request => { input.focus(); }
+    init => { if root.grab { input.focus(); } }
+
+    if input.text == "": Text {
+        x: 16px * TvUi.u;
+        width: parent.width - 32px * TvUi.u;
+        text: root.placeholder;
+        font-size: 18px * TvUi.u;
+        color: GnomeTheme.text-3;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    FocusScope {
+        x: 16px * TvUi.u;
+        width: parent.width - 32px * TvUi.u;
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape {
+                TvUi.focus-ticket += 1;
+                root.cancelled();
+                accept
+            } else if event.text == Key.UpArrow || event.text == Key.DownArrow {
+                TvUi.focus-ticket += 1;
+                TvUi.key(event.text);
+                accept
+            } else {
+                reject
+            }
+        }
+        input := TextInput {
+            text <=> root.text;
+            font-size: 18px * TvUi.u;
+            color: GnomeTheme.text;
+            vertical-alignment: center;
+            single-line: true;
+            input-type: root.secret ? InputType.password : InputType.text;
+            accepted => { root.accepted(self.text); }
+        }
+    }
+}
+
+// A window's headerbar button (h 44, 180 wide).
+component HeaderButton inherits GnomeButton {
+    width: 180px * TvUi.u;
+    height: 44px * TvUi.u;
+    font-size: 16px * TvUi.u;
+}
+
+export component GnomeSettings inherits Rectangle {
+    property <string> win: GnomeNav.settings-window;
+    // Accounts window tiles: account i → 1 + 2i, 2 + 2i; Save / Cancel; then Weather.
+    property <int> acc-edit-base: 1 + Accounts.accounts.length * 2;
+    property <int> acc-wx-base: self.acc-edit-base + (Accounts.editing != "" ? 2 : 0);
+    property <string> theme-name: Theme.mode == UiTheme.dark ? "Espresso"
+        : Theme.mode == UiTheme.aubergine ? "Aubergine"
+        : Theme.mode == UiTheme.ku ? "Galaxy Blue"
+        : Theme.mode == UiTheme.stone ? "Stone" : "Mist";
+    property <string> window-title: root.win == "accounts" ? "Accounts"
+        : root.win == "sites" ? "Streaming sites"
+        : root.win == "sports" ? "Sports & Ticker"
+        : root.win == "server" ? "Server"
+        : root.win == "diagnostics" ? "Diagnostics" : "What's new";
+
+    // ── Quick-settings panel (1180 wide, centred) ──
+    if root.win == "": Rectangle {
+        x: 126px * TvUi.u;
+        y: 90px * TvUi.u;
+        width: 1180px * TvUi.u;
+        height: 792px * TvUi.u;
+        border-radius: 36px * TvUi.u;
+        background: #242428F0;
+        drop-shadow-blur: 44px * TvUi.u;
+        drop-shadow-offset-y: 18px * TvUi.u;
+        drop-shadow-color: GnomeTheme.shadow;
+
+        Text {
+            x: 36px * TvUi.u;
+            y: 36px * TvUi.u;
+            height: 56px * TvUi.u;
+            text: "Settings";
+            font-size: 28px * TvUi.u;
+            font-weight: 800;
+            color: GnomeTheme.text;
+            vertical-alignment: center;
+        }
+        // Version pill, then the power button (Quit tvdash).
+        Rectangle {
+            x: parent.width - 36px * TvUi.u - 52px * TvUi.u - 14px * TvUi.u - self.width;
+            y: 44px * TvUi.u;
+            width: ver.preferred-width + 32px * TvUi.u;
+            height: 40px * TvUi.u;
+            border-radius: 20px * TvUi.u;
+            background: GnomeTheme.button;
+            ver := Text {
+                text: "tvdash v" + Dash.version;
+                font-size: 15px * TvUi.u;
+                font-weight: 600;
+                color: GnomeTheme.text-2;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        Tile {
+            x: parent.width - 36px * TvUi.u - 52px * TvUi.u;
+            y: 38px * TvUi.u;
+            width: 52px * TvUi.u;
+            height: 52px * TvUi.u;
+            border-radius: 26px * TvUi.u;
+            background: #F6615133;
+            tile: 0;
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                name: "power";
+                size: 26px * TvUi.u;
+                line: 2.4px;
+                tint: GnomeTheme.live-light;
+            }
+        }
+
+        CapsLabel { x: 36px * TvUi.u; y: 116px * TvUi.u; text: "DISPLAY"; }
+        SettingPill {
+            x: 36px * TvUi.u;
+            y: 156px * TvUi.u;
+            tile: 1;
+            name: "Dashboard UI";
+            value: (Display.dashboard-ui == "gnome" ? "GNOME" : Display.dashboard-ui) + " · opens Choose a dashboard";
+        }
+        SettingPill {
+            x: 410px * TvUi.u;
+            y: 156px * TvUi.u;
+            tile: 2;
+            name: "Theme";
+            value: root.theme-name;
+        }
+        SettingPill {
+            x: 784px * TvUi.u;
+            y: 156px * TvUi.u;
+            tile: 3;
+            name: "Time format";
+            value: Display.h12 ? "12-hour" : "24-hour";
+        }
+        SettingPill {
+            x: 36px * TvUi.u;
+            y: 260px * TvUi.u;
+            tile: 4;
+            name: "Screensaver clock face";
+            value: ClockFace.face-label;
+        }
+        SettingPill {
+            x: 410px * TvUi.u;
+            y: 260px * TvUi.u;
+            tile: 5;
+            name: "Display layout";
+            value: Display.layout-setting == "tv" ? "TV only" : "Auto";
+        }
+        SettingPill {
+            x: 784px * TvUi.u;
+            y: 260px * TvUi.u;
+            tile: 6;
+            name: "Sleep warning";
+            value: (SleepState.warn-before == "30s" ? "30 sec" : SleepState.warn-before == "2m" ? "2 min" : "60 sec")
+                + " before the timer stops";
+        }
+        SettingPill {
+            x: 36px * TvUi.u;
+            y: 364px * TvUi.u;
+            tile: 7;
+            toggle: true;
+            on: Intro.enabled;
+            icon: "sparkle";
+            name: "Startup animation";
+            value: Intro.enabled ? "On" : "Off";
+        }
+        // Preview, on the Startup animation pill.
+        Tile {
+            x: (36px + 252px) * TvUi.u;
+            y: (364px + 22px) * TvUi.u;
+            width: 92px * TvUi.u;
+            height: 44px * TvUi.u;
+            border-radius: 22px * TvUi.u;
+            background: #FFFFFF2E;
+            tile: 8;
+            Text {
+                text: "Preview";
+                font-size: 15px * TvUi.u;
+                font-weight: 700;
+                color: GnomeTheme.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        CapsLabel { x: 36px * TvUi.u; y: 480px * TvUi.u; text: "MORE SETTINGS"; }
+        SectionTile {
+            x: 36px * TvUi.u;
+            y: 520px * TvUi.u;
+            tile: 9;
+            icon: "user";
+            name: "Accounts";
+            summary: "Plex · Leaf · Weather · MyNewsFeed";
+        }
+        SectionTile {
+            x: 410px * TvUi.u;
+            y: 520px * TvUi.u;
+            tile: 10;
+            icon: "tv";
+            name: "Streaming sites";
+            summary: Accounts.sites.length + (Accounts.sites.length == 1 ? " app" : " apps");
+        }
+        SectionTile {
+            x: 784px * TvUi.u;
+            y: 520px * TvUi.u;
+            tile: 11;
+            icon: "ball";
+            name: "Sports & Ticker";
+            summary: (SportsSettings.tab-visible ? "Sports tab on" : "Sports tab off") + " · ticker " + TickerSettings.style;
+        }
+        SectionTile {
+            x: 36px * TvUi.u;
+            y: 646px * TvUi.u;
+            tile: 12;
+            icon: "server";
+            name: "Server";
+            summary: Server.libraries.length + (Server.libraries.length == 1 ? " library" : " libraries");
+        }
+        SectionTile {
+            x: 410px * TvUi.u;
+            y: 646px * TvUi.u;
+            tile: 13;
+            icon: "chip";
+            name: "Diagnostics";
+            summary: "Logs · run setup again";
+        }
+        SectionTile {
+            x: 784px * TvUi.u;
+            y: 646px * TvUi.u;
+            tile: 14;
+            icon: "sparkle";
+            name: "What's new";
+            summary: Dash.changelog.length > 0 ? Dash.changelog[0].version : "Release notes";
+        }
+    }
+
+    // ── Section windows ──
+    if root.win != "": GnomeWindow {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        title: root.window-title;
+        tall: true;
+
+        // Accounts (tiles: account i → primary 1 + 2i, secondary 2 + 2i; then Save, Cancel while
+        // editing; then Units, Location, the places).
+        if root.win == "accounts": Rectangle {
+
+            ListLabel { x: 40px * TvUi.u; y: 32px * TvUi.u; text: "Accounts"; }
+            BoxedList {
+                x: 40px * TvUi.u;
+                y: 72px * TvUi.u;
+                width: 660px * TvUi.u;
+                height: Accounts.accounts.length * 72px * TvUi.u;
+                for acc[i] in Accounts.accounts: GnomeRow {
+                    y: i * 72px * TvUi.u;
+                    height: 72px * TvUi.u;
+                    enabled: false;
+                    last: i + 1 == Accounts.accounts.length;
+                    Text {
+                        x: 18px * TvUi.u;
+                        y: 12px * TvUi.u;
+                        width: parent.width - 370px * TvUi.u;
+                        text: acc.name;
+                        font-size: 19px * TvUi.u;
+                        font-weight: 700;
+                        color: acc.state == "warn" ? GnomeTheme.live-light : GnomeTheme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: 18px * TvUi.u;
+                        y: 40px * TvUi.u;
+                        width: parent.width - 370px * TvUi.u;
+                        text: acc.detail != "" ? acc.detail : acc.status;
+                        font-size: 14px * TvUi.u;
+                        color: GnomeTheme.text-3;
+                        overflow: elide;
+                    }
+                    if acc.secondary != "": GnomeButton {
+                        x: parent.width - (acc.primary != "" ? 332px : 166px) * TvUi.u;
+                        y: 14px * TvUi.u;
+                        width: 150px * TvUi.u;
+                        height: 44px * TvUi.u;
+                        font-size: 16px * TvUi.u;
+                        tile: 2 + i * 2;
+                        text: acc.secondary;
+                    }
+                    if acc.primary != "": GnomeButton {
+                        x: parent.width - 166px * TvUi.u;
+                        y: 14px * TvUi.u;
+                        width: 150px * TvUi.u;
+                        height: 44px * TvUi.u;
+                        font-size: 16px * TvUi.u;
+                        tile: 1 + i * 2;
+                        primary: acc.state != "ok";
+                        text: acc.primary;
+                    }
+                }
+            }
+            // The key / URL / password being entered (OK on a Set up / Change / Add token button).
+            if Accounts.editing != "": Rectangle {
+                x: 40px * TvUi.u;
+                y: (72px + Accounts.accounts.length * 72px + 16px) * TvUi.u;
+                width: 660px * TvUi.u;
+                height: 200px * TvUi.u;
+                Text {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: 24px * TvUi.u;
+                    text: "Enter the value for " + Accounts.editing + " · Enter saves · Esc cancels";
+                    font-size: 16px * TvUi.u;
+                    color: GnomeTheme.text-3;
+                }
+                key := TextField {
+                    x: 0;
+                    y: 30px * TvUi.u;
+                    width: parent.width;
+                    text <=> GnomeNav.settings-edit-text;
+                    grab: true;
+                    placeholder: "Key, URL or password";
+                    accepted(v) => { Accounts.submit(Accounts.editing, v); }
+                    cancelled => { Accounts.editing = ""; }
+                }
+                GnomeButton {
+                    x: 0;
+                    y: 96px * TvUi.u;
+                    width: 150px * TvUi.u;
+                    height: 44px * TvUi.u;
+                    font-size: 16px * TvUi.u;
+                    tile: root.acc-edit-base;
+                    primary: true;
+                    text: "Save";
+                }
+                GnomeButton {
+                    x: 166px * TvUi.u;
+                    y: 96px * TvUi.u;
+                    width: 150px * TvUi.u;
+                    height: 44px * TvUi.u;
+                    font-size: 16px * TvUi.u;
+                    tile: root.acc-edit-base + 1;
+                    text: "Cancel";
+                }
+                if Accounts.edit-error != "": Text {
+                    x: 0;
+                    y: 152px * TvUi.u;
+                    width: parent.width;
+                    text: Accounts.edit-error;
+                    font-size: 16px * TvUi.u;
+                    color: GnomeTheme.live-light;
+                    wrap: word-wrap;
+                }
+            }
+
+            ListLabel { x: 732px * TvUi.u; y: 32px * TvUi.u; text: "Weather"; }
+            BoxedList {
+                x: 732px * TvUi.u;
+                y: 72px * TvUi.u;
+                width: 660px * TvUi.u;
+                height: 144px * TvUi.u;
+                GnomeRow {
+                    y: 0;
+                    height: 72px * TvUi.u;
+                    tile: root.acc-wx-base;
+                    Text {
+                        x: 18px * TvUi.u;
+                        text: "Units";
+                        font-size: 19px * TvUi.u;
+                        font-weight: 700;
+                        color: GnomeTheme.text;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        x: parent.width - 218px * TvUi.u;
+                        width: 200px * TvUi.u;
+                        text: Display.celsius ? "Celsius (°C)" : "Fahrenheit (°F)";
+                        font-size: 17px * TvUi.u;
+                        color: GnomeTheme.text-2;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+                GnomeRow {
+                    y: 72px * TvUi.u;
+                    height: 72px * TvUi.u;
+                    tile: root.acc-wx-base + 1;
+                    last: true;
+                    Text {
+                        x: 18px * TvUi.u;
+                        text: "Location";
+                        font-size: 19px * TvUi.u;
+                        font-weight: 700;
+                        color: GnomeTheme.text;
+                        vertical-alignment: center;
+                    }
+                    TextField {
+                        x: 150px * TvUi.u;
+                        y: 10px * TvUi.u;
+                        width: parent.width - 168px * TvUi.u;
+                        text <=> Display.place-query;
+                        placeholder: Display.location-name != "" ? Display.location-name + " · type a city, Enter" : "Type a city or ZIP, Enter";
+                        focus-request: TvUi.text-focus-request;
+                        accepted(v) => { Display.find-place(v); }
+                    }
+                }
+            }
+            if Display.place-searching || Display.place-message != "": Text {
+                x: 732px * TvUi.u;
+                y: 226px * TvUi.u;
+                width: 660px * TvUi.u;
+                text: Display.place-searching ? "Looking it up…" : Display.place-message;
+                font-size: 16px * TvUi.u;
+                color: Display.place-searching ? GnomeTheme.accent-light : GnomeTheme.live-light;
+                overflow: elide;
+            }
+            if Display.places.length > 0: BoxedList {
+                x: 732px * TvUi.u;
+                y: 256px * TvUi.u;
+                width: 660px * TvUi.u;
+                height: min(Display.places.length, 4) * 56px * TvUi.u;
+                for p[j] in Display.places: GnomeRow {
+                    visible: j < 4;
+                    y: j * 56px * TvUi.u;
+                    height: 56px * TvUi.u;
+                    tile: root.acc-wx-base + 2 + j;
+                    last: j + 1 == min(Display.places.length, 4);
+                    Text {
+                        x: 18px * TvUi.u;
+                        width: parent.width - 36px * TvUi.u;
+                        text: p;
+                        font-size: 18px * TvUi.u;
+                        color: GnomeTheme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        // Streaming sites (tiles: + Add site 1 · Clear recent 2 · sites 3 .., list 0).
+        if root.win == "sites": Rectangle {
+            ListLabel { x: 266px * TvUi.u; y: 32px * TvUi.u; text: Accounts.sites.length + " sites · OK edits"; }
+            BoxedList {
+                x: 266px * TvUi.u;
+                y: 72px * TvUi.u;
+                width: 900px * TvUi.u;
+                height: min(Accounts.sites.length, 12) * 64px * TvUi.u;
+                TouchArea {
+                    scroll-event(ev) => {
+                        if ev.delta-y < 0 { GnomeNav.list-scroll(0, 1); return accept; }
+                        if ev.delta-y > 0 { GnomeNav.list-scroll(0, -1); return accept; }
+                        reject
+                    }
+                }
+                for site[i] in Accounts.sites: GnomeRow {
+                    property <int> k: i - GnomeNav.list-first;
+                    visible: self.k >= -1 && self.k <= 12;
+                    y: self.k * 64px * TvUi.u;
+                    height: 64px * TvUi.u;
+                    tile: 3 + i;
+                    last: i + 1 == Accounts.sites.length;
+                    Text {
+                        x: 18px * TvUi.u;
+                        y: 8px * TvUi.u;
+                        width: parent.width - 36px * TvUi.u;
+                        text: site.name;
+                        font-size: 19px * TvUi.u;
+                        font-weight: 600;
+                        color: GnomeTheme.text;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: 18px * TvUi.u;
+                        y: 36px * TvUi.u;
+                        width: parent.width - 36px * TvUi.u;
+                        text: site.url;
+                        font-size: 14px * TvUi.u;
+                        color: GnomeTheme.text-3;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+
+        // Sports & Ticker (tiles: Show Sports tab 1; the ticker pane is mouse-only).
+        if root.win == "sports": Rectangle {
+            ListLabel { x: 266px * TvUi.u; y: 32px * TvUi.u; text: "Sports"; }
+            BoxedList {
+                x: 266px * TvUi.u;
+                y: 72px * TvUi.u;
+                width: 900px * TvUi.u;
+                height: 72px * TvUi.u;
+                GnomeRow {
+                    height: 72px * TvUi.u;
+                    tile: 1;
+                    last: true;
+                    Text {
+                        x: 18px * TvUi.u;
+                        y: 12px * TvUi.u;
+                        text: "Show Sports workspace";
+                        font-size: 19px * TvUi.u;
+                        font-weight: 700;
+                        color: GnomeTheme.text;
+                    }
+                    Text {
+                        x: 18px * TvUi.u;
+                        y: 40px * TvUi.u;
+                        text: "Scoreboard and schedules in the workspace rail";
+                        font-size: 14px * TvUi.u;
+                        color: GnomeTheme.text-3;
+                    }
+                    GnomeSwitch {
+                        x: parent.width - self.width - 18px * TvUi.u;
+                        y: (parent.height - self.height) / 2;
+                        on: SportsSettings.tab-visible;
+                    }
+                }
+            }
+            ListLabel { x: 266px * TvUi.u; y: 168px * TvUi.u; text: "Ticker"; }
+            TickerSettingsPane {
+                x: 266px * TvUi.u;
+                y: 208px * TvUi.u;
+                width: 900px * TvUi.u;
+                height: parent.height - 232px * TvUi.u;
+                compact: true;
+                remote-focus: false;
+                font: GnomeTheme.font;
+                text: GnomeTheme.text;
+                muted: GnomeTheme.text-3;
+                accent: GnomeTheme.accent;
+                on-accent: GnomeTheme.text;
+                card: GnomeTheme.headerbar;
+                card-border: GnomeTheme.row-rule;
+                ring: GnomeTheme.accent-light;
+                radius: 12px * TvUi.u;
+            }
+        }
+
+        // Server (tiles: Scan all 1 · libraries 2 .., list 0: OK scans that library).
+        if root.win == "server": Rectangle {
+            ListLabel { x: 266px * TvUi.u; y: 32px * TvUi.u; width: 900px * TvUi.u; overflow: elide; text: Server.name + " · " + Server.status; }
+            BoxedList {
+                x: 266px * TvUi.u;
+                y: 72px * TvUi.u;
+                width: 900px * TvUi.u;
+                height: min(Server.libraries.length, 12) * 64px * TvUi.u;
+                TouchArea {
+                    scroll-event(ev) => {
+                        if ev.delta-y < 0 { GnomeNav.list-scroll(0, 1); return accept; }
+                        if ev.delta-y > 0 { GnomeNav.list-scroll(0, -1); return accept; }
+                        reject
+                    }
+                }
+                for lib[i] in Server.libraries: GnomeRow {
+                    property <int> k: i - GnomeNav.list-first;
+                    visible: self.k >= -1 && self.k <= 12;
+                    y: self.k * 64px * TvUi.u;
+                    height: 64px * TvUi.u;
+                    tile: 2 + i;
+                    last: i + 1 == Server.libraries.length;
+                    Text {
+                        x: 18px * TvUi.u;
+                        width: parent.width - 300px * TvUi.u;
+                        text: lib.title + " (" + lib.count + ")";
+                        font-size: 19px * TvUi.u;
+                        font-weight: 600;
+                        color: GnomeTheme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: parent.width - 298px * TvUi.u;
+                        width: 280px * TvUi.u;
+                        text: lib.loading ? "Scanning…" : lib.scanned;
+                        font-size: 15px * TvUi.u;
+                        color: GnomeTheme.text-3;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+            }
+            if Server.libraries.length == 0: Text {
+                x: 266px * TvUi.u;
+                y: 80px * TvUi.u;
+                text: "No libraries yet";
+                font-size: 18px * TvUi.u;
+                color: GnomeTheme.text-3;
+            }
+        }
+
+        // Diagnostics (tiles: Run setup again 1).
+        if root.win == "diagnostics": Rectangle {
+            ListLabel { x: 266px * TvUi.u; y: 32px * TvUi.u; text: "Services"; }
+            BoxedList {
+                x: 266px * TvUi.u;
+                y: 72px * TvUi.u;
+                width: 900px * TvUi.u;
+                height: Diagnostics.rows.length * 64px * TvUi.u;
+                for row[i] in Diagnostics.rows: GnomeRow {
+                    y: i * 64px * TvUi.u;
+                    height: 64px * TvUi.u;
+                    enabled: false;
+                    last: i + 1 == Diagnostics.rows.length;
+                    Rectangle {
+                        x: 18px * TvUi.u;
+                        y: (parent.height - self.height) / 2;
+                        width: 10px * TvUi.u;
+                        height: 10px * TvUi.u;
+                        border-radius: 5px * TvUi.u;
+                        background: row.state == "ok" ? GnomeTheme.green : row.state == "warn" ? GnomeTheme.live : GnomeTheme.button;
+                    }
+                    Text {
+                        x: 40px * TvUi.u;
+                        y: 8px * TvUi.u;
+                        width: parent.width - 58px * TvUi.u;
+                        text: row.name;
+                        font-size: 18px * TvUi.u;
+                        font-weight: 700;
+                        color: GnomeTheme.text;
+                    }
+                    Text {
+                        x: 40px * TvUi.u;
+                        y: 36px * TvUi.u;
+                        width: parent.width - 58px * TvUi.u;
+                        text: row.last-error != "" ? row.last-error : row.last-ok;
+                        font-size: 14px * TvUi.u;
+                        color: row.last-error != "" ? GnomeTheme.live-light : GnomeTheme.text-3;
+                        overflow: elide;
+                    }
+                }
+            }
+            VerticalLayout {
+                x: 266px * TvUi.u;
+                y: (88px + Diagnostics.rows.length * 64px) * TvUi.u;
+                width: 900px * TvUi.u;
+                spacing: 4px * TvUi.u;
+                alignment: start;
+                for p in Diagnostics.paths: Text {
+                    text: p;
+                    font-size: 15px * TvUi.u;
+                    color: GnomeTheme.text-3;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // What's new (tiles: release notes 1 .., list 0, four on screen).
+        if root.win == "changelog": Rectangle {
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 { GnomeNav.list-scroll(0, 1); return accept; }
+                    if ev.delta-y > 0 { GnomeNav.list-scroll(0, -1); return accept; }
+                    reject
+                }
+            }
+            for e[i] in Dash.changelog: Tile {
+                property <int> k: i - GnomeNav.list-first;
+                visible: self.k >= 0 && self.k < 4;
+                x: 216px * TvUi.u;
+                y: (32px + self.k * 200px) * TvUi.u;
+                width: 1000px * TvUi.u;
+                height: 184px * TvUi.u;
+                border-radius: 12px * TvUi.u;
+                background: GnomeTheme.headerbar;
+                tile: 1 + i;
+                Text {
+                    x: 24px * TvUi.u;
+                    y: 18px * TvUi.u;
+                    text: e.version + " · " + e.date;
+                    font-size: 18px * TvUi.u;
+                    font-weight: 800;
+                    color: GnomeTheme.accent-light;
+                }
+                Text {
+                    x: 24px * TvUi.u;
+                    y: 52px * TvUi.u;
+                    width: parent.width - 48px * TvUi.u;
+                    height: parent.height - 68px * TvUi.u;
+                    text: e.notes;
+                    font-size: 16px * TvUi.u;
+                    color: GnomeTheme.text-2;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+            }
+            if Dash.changelog.length > 4: Text {
+                x: 216px * TvUi.u;
+                y: (32px + 4 * 200px) * TvUi.u;
+                width: 1000px * TvUi.u;
+                text: (GnomeNav.list-first + 1) + "–" + min(GnomeNav.list-first + 4, Dash.changelog.length) + " of " + Dash.changelog.length + " releases";
+                font-size: 15px * TvUi.u;
+                color: GnomeTheme.text-3;
+                horizontal-alignment: right;
+            }
+        }
+    }
+    // Headerbar controls over the window: ‹ Settings (left), the window's action (right).
+    if root.win != "": GnomeBackButton {
+        x: 12px * TvUi.u;
+        y: 10px * TvUi.u;
+        tile: 0;
+        text: "Settings";
+    }
+    if root.win == "sites": HeaderButton {
+        x: parent.width - 12px * TvUi.u - self.width;
+        y: 10px * TvUi.u;
+        tile: 1;
+        primary: true;
+        text: "+ Add site";
+    }
+    if root.win == "sites": HeaderButton {
+        x: parent.width - 28px * TvUi.u - 2 * self.width;
+        y: 10px * TvUi.u;
+        tile: 2;
+        text: "Clear recent apps";
+    }
+    if root.win == "server": HeaderButton {
+        x: parent.width - 12px * TvUi.u - self.width;
+        y: 10px * TvUi.u;
+        tile: 1;
+        primary: true;
+        text: "Scan all";
+    }
+    if root.win == "diagnostics": HeaderButton {
+        x: parent.width - 12px * TvUi.u - self.width;
+        y: 10px * TvUi.u;
+        tile: 1;
+        primary: true;
+        text: "Run setup again";
+    }
+
+    // ── Quit dialog ──
+    if TvUi.confirm-quit: Rectangle {
+        // Dim everything behind it.
+        x: -160px * TvUi.u;
+        y: -80px * TvUi.u;
+        width: 1920px * TvUi.u;
+        height: 1080px * TvUi.u;
+        background: #00000099;
+        TouchArea {}
+        Rectangle {
+            x: (160px + 436px) * TvUi.u;
+            y: (80px + 356px) * TvUi.u;
+            width: 560px * TvUi.u;
+            height: 260px * TvUi.u;
+            border-radius: 20px * TvUi.u;
+            background: GnomeTheme.window;
+            drop-shadow-blur: 44px * TvUi.u;
+            drop-shadow-offset-y: 18px * TvUi.u;
+            drop-shadow-color: GnomeTheme.shadow;
+            Text {
+                y: 36px * TvUi.u;
+                width: parent.width;
+                text: "Quit tvdash?";
+                font-size: 26px * TvUi.u;
+                font-weight: 800;
+                color: GnomeTheme.text;
+                horizontal-alignment: center;
+            }
+            Text {
+                x: 32px * TvUi.u;
+                y: 84px * TvUi.u;
+                width: parent.width - 64px * TvUi.u;
+                text: "Stops playback on the TV and closes " + Dash.browser-name + ".";
+                font-size: 17px * TvUi.u;
+                color: GnomeTheme.text-3;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+            GnomeButton {
+                x: 32px * TvUi.u;
+                y: 176px * TvUi.u;
+                width: 236px * TvUi.u;
+                tile: 0;
+                text: "Cancel";
+            }
+            Rectangle {
+                x: 292px * TvUi.u;
+                y: 176px * TvUi.u;
+                width: 236px * TvUi.u;
+                height: 54px * TvUi.u;
+                border-radius: 27px * TvUi.u;
+                background: GnomeTheme.live;
+                Tile {
+                    border-radius: 27px * TvUi.u;
+                    tile: 1;
+                    Text {
+                        text: "Quit";
+                        font-size: 19px * TvUi.u;
+                        font-weight: 700;
+                        color: GnomeTheme.text;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+}
