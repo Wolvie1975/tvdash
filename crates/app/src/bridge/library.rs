@@ -928,6 +928,20 @@ pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: 
         let has_resume = detail.items.iter().find(|i| &i.id == k).is_some_and(|i| i.resume_ms.is_some());
         cp.set_up_next_label(if has_resume { "Resume next on TV" } else { "Play next on TV" }.into());
     }
+    // GNOME: year range, watched count, the next movie.
+    let years: Vec<u32> = detail.items.iter().filter_map(|i| i.extra.year).collect();
+    cp.set_years(match (years.iter().min(), years.iter().max()) {
+        (Some(a), Some(b)) if a != b => format!("{a}–{b}").into(),
+        (Some(a), _) => a.to_string().into(),
+        _ => "".into(),
+    });
+    cp.set_watched_count(watched_count as i32);
+    let next = detail.up_next_key.as_ref().and_then(|k| detail.items.iter().find(|i| &i.id == k));
+    cp.set_next_title(next.map(|i| i.title.as_str()).unwrap_or("").into());
+    cp.set_next_resume(next.is_some_and(|i| i.resume_ms.is_some()));
+    if next.is_none() {
+        cp.set_up_next_key("".into());
+    }
     s.collection_detail = Some(detail);
     rebuild_collection_items(s, laptop);
     cp.set_open(true);
@@ -947,7 +961,7 @@ pub(super) fn rebuild_collection_items(s: &UiState, laptop: &LaptopWindow) {
         items.retain(|(_, i)| !detail.watched_keys.contains(&i.id));
     }
     match order.as_str() {
-        "release" => items.sort_by_key(|(_, i)| i.subtitle.clone()),
+        "release" => items.sort_by_key(|(_, i)| (i.extra.year, i.subtitle.clone())),
         "alpha" => items.sort_by(|(_, a), (_, b)| a.title.cmp(&b.title)),
         _ => {}
     }

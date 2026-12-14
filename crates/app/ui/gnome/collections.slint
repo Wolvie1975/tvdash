@@ -1,0 +1,176 @@
+// GNOME Collections (docs/gnome/gnome-build-spec.md §6.7, board GnomeColl1): a poster grid window
+// and a Details window that follows focus. Tile order must match tv_nav.rs gnome_colls_rects():
+//   posters 0..n (4 across) · Open collection (n) · Details' movie rows (n + 1 ..).
+
+import { CollectionPageState, GnomeNav, Library, TvUi } from "../state.slint";
+import { GnomeTheme } from "theme.slint";
+import { GnomeButton, GnomePoster, GnomeRow, GnomeWindow } from "components.slint";
+
+export component GnomeCollections inherits Rectangle {
+    property <int> n: Library.collections.length;
+    property <int> rows-base: self.n + 1;
+    property <int> movie-rows: 10;
+    // The collection Details shows, and whether CollectionPageState holds it yet.
+    property <bool> has-card: self.n > GnomeNav.coll-sel;
+    property <string> card-key: self.has-card ? Library.collections[GnomeNav.coll-sel].rating-key : "";
+    property <bool> loaded: self.has-card && CollectionPageState.rating-key == self.card-key && !CollectionPageState.loading;
+
+    // ── Collections (900 wide): 170 × 255 posters, 4 across, rows 296 apart from list-first ──
+    GnomeWindow {
+        x: 0;
+        y: 0;
+        width: 900px * TvUi.u;
+        height: 972px * TvUi.u;
+        title: "Collections";
+        subtitle: root.n + (root.n == 1 ? " collection" : " collections") + " · A–Z";
+
+        Rectangle {
+            clip: true;
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 { GnomeNav.list-scroll(0, 1); return accept; }
+                    if ev.delta-y > 0 { GnomeNav.list-scroll(0, -1); return accept; }
+                    reject
+                }
+            }
+            for c[i] in Library.collections: GnomePoster {
+                property <int> k: floor(i / 4) - GnomeNav.list-first;
+                visible: self.k >= -1 && self.k <= 3;
+                x: (65px + mod(i, 4) * 200px) * TvUi.u;
+                y: (16px + self.k * 296px) * TvUi.u;
+                width: 170px * TvUi.u;
+                tile: i;
+                art: c.poster;
+                has-art: c.has-poster;
+                title: c.title;
+                caption: c.child-count + (c.child-count == 1 ? " movie" : " movies") + (c.smart ? " · smart" : "");
+            }
+        }
+        if root.n == 0: Text {
+            text: "No collections yet";
+            font-size: 20px * TvUi.u;
+            color: GnomeTheme.text-3;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // ── Details (follows focus) ──
+    if root.has-card: GnomeWindow {
+        x: 916px * TvUi.u;
+        y: 0;
+        width: 516px * TvUi.u;
+        height: 972px * TvUi.u;
+        title: "Details";
+
+        Rectangle {
+            x: 24px * TvUi.u;
+            y: 24px * TvUi.u;
+            width: 140px * TvUi.u;
+            height: 210px * TvUi.u;
+            border-radius: GnomeTheme.r-poster * TvUi.u;
+            background: GnomeTheme.raised;
+            clip: true;
+            Image {
+                width: parent.width;
+                height: parent.height;
+                source: root.loaded && CollectionPageState.has-poster ? CollectionPageState.poster : Library.collections[GnomeNav.coll-sel].poster;
+                image-fit: cover;
+            }
+        }
+        VerticalLayout {
+            x: 184px * TvUi.u;
+            y: 24px * TvUi.u;
+            width: 308px * TvUi.u;
+            height: 210px * TvUi.u;
+            alignment: start;
+            spacing: 8px * TvUi.u;
+            Text {
+                text: Library.collections[GnomeNav.coll-sel].title;
+                font-size: 36px * TvUi.u;
+                font-weight: 800;
+                color: GnomeTheme.text;
+                wrap: word-wrap;
+                height: min(self.preferred-height, 132px * TvUi.u);
+                overflow: elide;
+            }
+            Text {
+                property <int> count: Library.collections[GnomeNav.coll-sel].child-count;
+                text: self.count + (self.count == 1 ? " movie" : " movies")
+                    + (root.loaded && CollectionPageState.years != "" ? " · " + CollectionPageState.years : "");
+                font-size: 18px * TvUi.u;
+                color: GnomeTheme.text-2;
+            }
+            if root.loaded: Text {
+                text: CollectionPageState.watched-count + " watched";
+                font-size: 18px * TvUi.u;
+                font-weight: 700;
+                color: GnomeTheme.green-light;
+            }
+        }
+
+        // Open collection: directly under the block, above the list.
+        GnomeButton {
+            x: 24px * TvUi.u;
+            y: 254px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            tile: root.n;
+            primary: true;
+            text: "Open collection";
+        }
+
+        // The collection's movies, release order (list 1).
+        Rectangle {
+            x: 24px * TvUi.u;
+            y: 330px * TvUi.u;
+            width: parent.width - 48px * TvUi.u;
+            height: root.loaded ? min(CollectionPageState.items.length, root.movie-rows) * 52px * TvUi.u : 0;
+            border-radius: GnomeTheme.r-list * TvUi.u;
+            background: GnomeTheme.headerbar;
+            clip: true;
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 { GnomeNav.list-scroll(1, 1); return accept; }
+                    if ev.delta-y > 0 { GnomeNav.list-scroll(1, -1); return accept; }
+                    reject
+                }
+            }
+            if root.loaded: Rectangle {
+                for m[i] in CollectionPageState.items: GnomeRow {
+                    property <int> k: i - GnomeNav.list2-first;
+                    visible: self.k >= -1 && self.k <= root.movie-rows;
+                    y: self.k * 52px * TvUi.u;
+                    height: 52px * TvUi.u;
+                    tile: root.rows-base + i;
+                    last: i + 1 == CollectionPageState.items.length;
+                    Text {
+                        x: 18px * TvUi.u;
+                        width: parent.width - 110px * TvUi.u;
+                        text: m.watched ? "✓  " + m.title : m.title;
+                        font-size: 18px * TvUi.u;
+                        font-weight: 600;
+                        color: GnomeTheme.text;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: parent.width - 78px * TvUi.u;
+                        width: 60px * TvUi.u;
+                        text: m.year;
+                        font-size: 16px * TvUi.u;
+                        color: GnomeTheme.text-3;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+        if !root.loaded: Text {
+            x: 24px * TvUi.u;
+            y: 336px * TvUi.u;
+            text: "Loading…";
+            font-size: 18px * TvUi.u;
+            color: GnomeTheme.text-3;
+        }
+    }
+}

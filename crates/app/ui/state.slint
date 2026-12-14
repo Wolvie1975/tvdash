@@ -507,6 +507,11 @@ export global CollectionPageState {
     in property <string> summary;
     in property <string> up-next-key;
     in property <string> up-next-label: "Play next on TV";
+    // GNOME: "1979–2024", how many are watched, the next movie's title (resume when part-watched).
+    in property <string> years;
+    in property <int> watched-count;
+    in property <string> next-title;
+    in property <bool> next-resume;
     in-out property <string> order: "collection"; // "collection" | "release" | "alpha"
     in-out property <bool> hide-watched: false;
     in property <[CollectionItemData]> items;
@@ -1466,6 +1471,15 @@ export struct GnomeApp {
     ago: string,
 }
 
+// A row of the GNOME Collection page's side sheet: a decade heading (label set) or up to four
+// posters (items start .. start + count). `y` is the row's top in px from the first row.
+export struct GnomeCollRow {
+    label: string,
+    start: int,
+    count: int,
+    y: float,
+}
+
 // GNOME shell chrome (docs/gnome/gnome-build-spec.md §4.3): the dash and the workspace rail are
 // focus tiles appended after each page's own tiles, from `dash-base` and `rail-base`.
 export global GnomeNav {
@@ -1493,6 +1507,12 @@ export global GnomeNav {
     callback rail-step(int);
     // Mouse wheel over a page list (0 or 1): +1 = one row down, -1 = up.
     callback list-scroll(int, int);
+    // Collections: load the focused collection into CollectionPageState for Details (no page change).
+    callback preview-collection(string);
+    // Collections: the collection Details shows (index into Library.collections).
+    in property <int> coll-sel: 0;
+    // Collection page side sheet rows (decade headings + poster rows).
+    in property <[GnomeCollRow]> coll-rows;
 }
 
 export global DeckUi {

@@ -43,6 +43,10 @@ struct NavRuntime {
     gnome_saved_lists: Option<(i32, i32)>,
     /// GNOME Show page: `(show, season, episodes)` last seen, to scroll to the next episode on load.
     gnome_show_seen: (String, String, usize),
+    /// GNOME Collections: the poster Details shows (← from Details returns to it) and the
+    /// collection last asked for.
+    gnome_coll_tile: usize,
+    gnome_coll_previewed: String,
 }
 
 thread_local! {
@@ -62,6 +66,8 @@ thread_local! {
         gnome_page: None,
         gnome_saved_lists: None,
         gnome_show_seen: (String::new(), String::new(), 0),
+        gnome_coll_tile: 0,
+        gnome_coll_previewed: String::new(),
     });
 }
 
@@ -288,9 +294,13 @@ pub fn push_show(laptop: &LaptopWindow) {
 }
 
 pub fn push_collection(laptop: &LaptopWindow) {
+    let gnome = laptop.global::<Display>().get_dashboard_ui() == "gnome";
     STATE.with_borrow_mut(|s| {
         if !matches!(s.shell.current(), Page::Collection(_)) {
             s.shell.push(Page::Collection(String::new()));
+        }
+        if gnome {
+            s.shell.focused_tile = 1; // Play (tile 0 is ‹ Collections)
         }
     });
     sync(laptop);
@@ -608,6 +618,7 @@ pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
 pub fn on_collection_loaded(laptop: &LaptopWindow) {
     let target = STATE.with_borrow_mut(|s| s.pending_collection_focus.take());
     let Some(movie_key) = target else { return };
+    let gnome = laptop.global::<Display>().get_dashboard_ui() == "gnome";
     let col = laptop.global::<CollectionPageState>();
     let items = col.get_items();
     for i in 0..items.row_count() {
@@ -616,7 +627,8 @@ pub fn on_collection_loaded(laptop: &LaptopWindow) {
         {
             STATE.with_borrow_mut(|s| {
                 if matches!(s.shell.current(), Page::Collection(_)) {
-                    s.shell.focused_tile = 1 + i;
+                    // GNOME: 0 ‹ Collections, 1 Play, then the movies.
+                    s.shell.focused_tile = if gnome { 2 } else { 1 } + i;
                 }
             });
             sync(laptop);
@@ -953,6 +965,8 @@ fn gnome_page_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Library => gnome_library_rects(&gnome_library_layout(laptop)),
         Page::Movie => gnome_movie_rects(&gnome_movie_layout(laptop)),
         Page::Show(_) => gnome_show_rects(&gnome_show_layout(laptop)),
+        Page::Collections => gnome_colls_rects(&gnome_colls_layout(laptop)),
+        Page::Collection(_) => gnome_coll_rects(&gnome_coll_layout(laptop)),
         // Check now, pinned to the bottom of the Leaf window (gnome/info.slint).
         Page::Information if laptop.global::<crate::InfoState>().get_leaf_state() != "off" => {
             vec![Rect { x: 916.0, y: 954.0, w: 190.0, h: 54.0 }]
@@ -1056,6 +1070,14 @@ fn gnome_list(laptop: &LaptopWindow, page: &Page, which: usize) -> Option<GnomeL
                 GnomeList { base: l.extras_base(), items: l.extras, per_row: 1, visible: GNOME_MOVIE_ROWS }
             })
         }
+        (Page::Collections, _) => {
+            let l = gnome_colls_layout(laptop);
+            Some(if which == 0 {
+                GnomeList { base: 0, items: l.n, per_row: 4, visible: GNOME_COLLS_VISIBLE }
+            } else {
+                GnomeList { base: l.rows_base(), items: l.movies, per_row: 1, visible: GNOME_COLLS_MOVIES }
+            })
+        }
         (Page::Show(_), _) => {
             let l = gnome_show_layout(laptop);
             Some(if which == 0 {
@@ -1086,6 +1108,9 @@ fn gnome_list_scroll(laptop: &LaptopWindow, which: usize, delta: i32) {
         return;
     }
     let page = STATE.with_borrow(|s| s.shell.current().clone());
+    if matches!(page, Page::Collection(_)) {
+        return gnome_coll_scroll(laptop, delta);
+    }
     let Some(list) = gnome_list(laptop, &page, which) else { return };
     let nav = laptop.global::<crate::GnomeNav>();
     let max_first = list.rows().saturating_sub(list.visible) as i32;
@@ -1788,6 +1813,328 @@ fn gnome_activate_show(laptop: &LaptopWindow, idx: usize) {
     }
 }
 
+/// Collections grid rows kept fully in view, and Details' movie rows on screen at once.
+const GNOME_COLLS_VISIBLE: usize = 3;
+const GNOME_COLLS_MOVIES: usize = 10;
+
+/// GNOME Collections tiles (§6.7), mirroring gnome/collections.slint: posters `0..n` (4 across,
+/// list 0) · Open collection · Details' movie rows (list 1). Nothing at all without collections.
+struct GnomeCollsLayout {
+    n: usize,
+    movies: usize,
+    first: usize,
+    first2: usize,
+}
+
+impl GnomeCollsLayout {
+    fn open_idx(&self) -> usize {
+        self.n
+    }
+    fn rows_base(&self) -> usize {
+        self.n + 1
+    }
+}
+
+fn gnome_colls_layout(laptop: &LaptopWindow) -> GnomeCollsLayout {
+    let nav = laptop.global::<crate::GnomeNav>();
+    let cp = laptop.global::<CollectionPageState>();
+    let n = laptop.global::<Library>().get_collections().row_count();
+    GnomeCollsLayout {
+        n,
+        movies: if n > 0 && !cp.get_loading() { cp.get_items().row_count() } else { 0 },
+        first: gnome_list_first_of(&nav, 0),
+        first2: gnome_list_first_of(&nav, 1),
+    }
+}
+
+/// Posters 170 × 255 from (225, 160), 200 apart across and 296 down; Open collection and the
+/// movie rows (h 52 from y 462) in Details at x 1100.
+fn gnome_colls_rects(l: &GnomeCollsLayout) -> Vec<Rect> {
+    let mut rects: Vec<Rect> = (0..l.n)
+        .map(|i| {
+            let r = Rect { x: 225.0 + (i % 4) as f32 * 200.0, y: 160.0, w: 170.0, h: 255.0 };
+            gnome_slot(r, i / 4, l.first, GNOME_COLLS_VISIBLE, 296.0)
+        })
+        .collect();
+    if l.n > 0 {
+        rects.push(Rect { x: 1100.0, y: 386.0, w: 468.0, h: 54.0 });
+        for j in 0..l.movies {
+            let r = Rect { x: 1100.0, y: 462.0, w: 468.0, h: 52.0 };
+            rects.push(gnome_slot(r, j, l.first2, GNOME_COLLS_MOVIES, 52.0));
+        }
+    }
+    rects
+}
+
+/// Collections: → from the grid's right edge → Open collection; ← from Details → the poster it
+/// shows; ↓ from Open → the movie list; ↑ from the list's first row → Open.
+fn gnome_colls_nav(l: &GnomeCollsLayout, from: usize, dir: Dir, back_to: usize) -> Option<usize> {
+    if l.n == 0 {
+        return None;
+    }
+    let open = l.open_idx();
+    let in_grid = from < l.n;
+    let row = (from >= l.rows_base() && from < l.rows_base() + l.movies).then(|| from - l.rows_base());
+    match dir {
+        Dir::Right if in_grid && (from % 4 == 3 || from + 1 == l.n) => Some(open),
+        Dir::Left if from == open || row.is_some() => Some(back_to.min(l.n - 1)),
+        Dir::Down if from == open && l.movies > 0 => Some(l.rows_base() + l.first2.min(l.movies - 1)),
+        Dir::Up if row == Some(0) => Some(open),
+        _ => None,
+    }
+}
+
+/// Details follows the focused poster: load that collection after a short pause, so arrowing
+/// across the grid doesn't load every collection on the way.
+fn gnome_colls_follow_focus(laptop: &LaptopWindow, focused: usize) {
+    let cols = laptop.global::<Library>().get_collections();
+    let Some(card) = cols.row_data(focused) else { return };
+    laptop.global::<crate::GnomeNav>().set_coll_sel(focused as i32);
+    let key = card.rating_key.to_string();
+    let cp = laptop.global::<CollectionPageState>();
+    let asked = STATE.with_borrow_mut(|s| {
+        s.gnome_coll_tile = focused;
+        std::mem::replace(&mut s.gnome_coll_previewed, key.clone()) == key
+    });
+    if cp.get_rating_key() == key.as_str() || (asked && cp.get_loading()) {
+        return;
+    }
+    let weak = laptop.as_weak();
+    slint::Timer::single_shot(Duration::from_millis(250), move || {
+        let Some(l) = weak.upgrade() else { return };
+        let still = STATE.with_borrow(|s| s.gnome_coll_previewed == key && matches!(s.shell.current(), Page::Collections));
+        if still {
+            l.global::<crate::GnomeNav>().invoke_preview_collection(key.into());
+        }
+    });
+}
+
+fn gnome_activate_colls(laptop: &LaptopWindow, idx: usize) {
+    let l = gnome_colls_layout(laptop);
+    let lib = laptop.global::<Library>();
+    let cols = lib.get_collections();
+    if idx < l.n {
+        if let Some(c) = cols.row_data(idx) {
+            lib.invoke_open_collection(c.rating_key);
+        }
+    } else if l.n > 0 && idx == l.open_idx() {
+        let sel = STATE.with_borrow(|s| s.gnome_coll_tile);
+        if let Some(c) = cols.row_data(sel.min(l.n - 1)) {
+            lib.invoke_open_collection(c.rating_key);
+        }
+    } else if let Some(m) = laptop.global::<CollectionPageState>().get_items().row_data(idx - l.rows_base()) {
+        lib.invoke_open_movie(m.rating_key);
+    }
+}
+
+/// Collection page side sheet (gnome/collection.slint): decade headings and poster rows.
+const GNOME_COLL_HEAD_H: f32 = 44.0;
+const GNOME_COLL_ROW_H: f32 = 232.0;
+/// The sheet's visible height (y 104 → 1028 on screen).
+const GNOME_COLL_VIEW_H: f32 = 924.0;
+
+/// A side-sheet row: a decade heading (`label` set) or up to four posters from `start`.
+#[derive(Clone, Debug, PartialEq)]
+struct GnomeCollSheetRow {
+    label: String,
+    start: usize,
+    count: usize,
+    y: f32,
+}
+
+impl GnomeCollSheetRow {
+    fn is_head(&self) -> bool {
+        !self.label.is_empty()
+    }
+    fn h(&self) -> f32 {
+        if self.is_head() { GNOME_COLL_HEAD_H } else { GNOME_COLL_ROW_H }
+    }
+}
+
+/// Movies (in release order) grouped by decade, four to a row. No year → "Other".
+fn gnome_coll_rows(years: &[Option<u32>]) -> Vec<GnomeCollSheetRow> {
+    let mut rows = Vec::new();
+    let mut y = 0.0;
+    let mut i = 0;
+    while i < years.len() {
+        let decade = years[i].map(|y| y / 10 * 10);
+        rows.push(GnomeCollSheetRow {
+            label: decade.map_or_else(|| "Other".to_string(), |d| format!("{d}s")),
+            start: i,
+            count: 0,
+            y,
+        });
+        y += GNOME_COLL_HEAD_H;
+        let end = (i..years.len()).find(|&j| years[j].map(|y| y / 10 * 10) != decade).unwrap_or(years.len());
+        while i < end {
+            let count = (end - i).min(4);
+            rows.push(GnomeCollSheetRow { label: String::new(), start: i, count, y });
+            y += GNOME_COLL_ROW_H;
+            i += count;
+        }
+    }
+    rows
+}
+
+/// The last top row that still fills the sheet.
+fn gnome_coll_max_first(rows: &[GnomeCollSheetRow]) -> usize {
+    let total = rows.last().map_or(0.0, |r| r.y + r.h());
+    rows.iter().position(|r| total - r.y <= GNOME_COLL_VIEW_H).unwrap_or(0)
+}
+
+/// Top row that keeps the focused row (and the heading just above it) in view.
+fn gnome_coll_first(rows: &[GnomeCollSheetRow], first: usize, focused_row: Option<usize>) -> usize {
+    let max_first = gnome_coll_max_first(rows);
+    let mut f = first.min(max_first);
+    if let Some(r) = focused_row.filter(|r| *r < rows.len()) {
+        if r <= f {
+            f = if r > 0 && rows[r - 1].is_head() { r - 1 } else { r };
+        }
+        while f < r && rows[r].y + GNOME_COLL_ROW_H > rows[f].y + GNOME_COLL_VIEW_H {
+            f += 1;
+        }
+    }
+    f.min(max_first)
+}
+
+/// GNOME Collection page tiles (§6.8): 0 ‹ Collections · 1 Play · the movies in sheet order.
+struct GnomeCollLayout {
+    rows: Vec<GnomeCollSheetRow>,
+    items: usize,
+    first: usize,
+    /// The next unwatched movie.
+    next: Option<usize>,
+}
+
+impl GnomeCollLayout {
+    fn row_of_item(&self, i: usize) -> Option<usize> {
+        self.rows.iter().position(|r| !r.is_head() && i >= r.start && i < r.start + r.count)
+    }
+    fn top(&self) -> f32 {
+        self.rows.get(self.first).map_or(0.0, |r| r.y)
+    }
+    fn fully_visible(&self, row: usize) -> bool {
+        let top = self.top();
+        self.rows.get(row).is_some_and(|r| r.y >= top && r.y + r.h() <= top + GNOME_COLL_VIEW_H)
+    }
+}
+
+fn gnome_coll_layout(laptop: &LaptopWindow) -> GnomeCollLayout {
+    let cp = laptop.global::<CollectionPageState>();
+    let items = cp.get_items();
+    let years: Vec<Option<u32>> =
+        (0..items.row_count()).map(|i| items.row_data(i).and_then(|it| it.year.parse().ok())).collect();
+    let up = cp.get_up_next_key();
+    GnomeCollLayout {
+        rows: gnome_coll_rows(&years),
+        items: years.len(),
+        first: gnome_list_first_of(&laptop.global::<crate::GnomeNav>(), 0),
+        next: (0..items.row_count()).find(|&i| !up.is_empty() && items.row_data(i).is_some_and(|it| it.rating_key == up)),
+    }
+}
+
+/// ‹ Collections (top-left of the poster panel), Play (bottom-left), and the sheet's posters
+/// (124 × 186, 156 apart from x 976; rows from y 104). Rows well out of view get empty rects.
+fn gnome_coll_rects(l: &GnomeCollLayout) -> Vec<Rect> {
+    let mut rects = vec![
+        Rect { x: 184.0, y: 104.0, w: 180.0, h: 48.0 },
+        Rect { x: 184.0, y: 974.0, w: 420.0, h: 54.0 },
+    ];
+    let far = |below: bool| Rect { x: 976.0, y: if below { 100_000.0 } else { -100_000.0 }, w: 0.0, h: 0.0 };
+    let mut items = vec![far(true); l.items];
+    let top = l.top();
+    for r in l.rows.iter().filter(|r| !r.is_head()) {
+        let dy = r.y - top;
+        for j in 0..r.count {
+            items[r.start + j] = if dy < -(GNOME_COLL_ROW_H + GNOME_COLL_HEAD_H) - 1.0 {
+                far(false)
+            } else if dy > GNOME_COLL_VIEW_H + GNOME_COLL_HEAD_H {
+                far(true)
+            } else {
+                Rect { x: 976.0 + j as f32 * 156.0, y: 104.0 + dy, w: 124.0, h: 186.0 }
+            };
+        }
+    }
+    rects.extend(items);
+    rects
+}
+
+/// Collection page: ‹ Collections ↓ → Play; → from Play → the next unwatched movie (else the top
+/// visible one); ← from the sheet's first column → Play.
+fn gnome_coll_nav(l: &GnomeCollLayout, from: usize, dir: Dir) -> Option<usize> {
+    let item = from.checked_sub(2).filter(|i| *i < l.items);
+    let first_visible = l.rows.iter().skip(l.first).find(|r| !r.is_head()).map(|r| r.start);
+    match dir {
+        Dir::Down | Dir::Right if from == 0 => Some(1),
+        Dir::Up if from == 1 => Some(0),
+        Dir::Right if from == 1 => l.next.or(first_visible).map(|i| 2 + i),
+        Dir::Left if item.is_some_and(|i| l.row_of_item(i).is_some_and(|r| l.rows[r].start == i)) => Some(1),
+        _ => None,
+    }
+}
+
+/// Publish the sheet rows and keep the focused movie in view.
+fn gnome_coll_sync(laptop: &LaptopWindow, focused: usize) {
+    let l = gnome_coll_layout(laptop);
+    let nav = laptop.global::<crate::GnomeNav>();
+    let rows: Vec<crate::GnomeCollRow> = l
+        .rows
+        .iter()
+        .map(|r| crate::GnomeCollRow { label: r.label.as_str().into(), start: r.start as i32, count: r.count as i32, y: r.y })
+        .collect();
+    if nav.get_coll_rows().iter().ne(rows.iter().cloned()) {
+        nav.set_coll_rows(slint::ModelRc::new(slint::VecModel::from(rows)));
+    }
+    let focused_row = focused.checked_sub(2).filter(|i| *i < l.items).and_then(|i| l.row_of_item(i));
+    nav.set_list_first(gnome_coll_first(&l.rows, l.first, focused_row) as i32);
+}
+
+/// The wheel over the sheet: one row per notch; a focused movie that leaves the view moves to
+/// the nearest fully visible row (same column).
+fn gnome_coll_scroll(laptop: &LaptopWindow, delta: i32) {
+    let mut l = gnome_coll_layout(laptop);
+    let max_first = gnome_coll_max_first(&l.rows) as i32;
+    l.first = (l.first as i32 + delta).clamp(0, max_first) as usize;
+    laptop.global::<crate::GnomeNav>().set_list_first(l.first as i32);
+    STATE.with_borrow_mut(|s| {
+        let Some(i) = s.shell.focused_tile.checked_sub(2).filter(|i| *i < l.items) else { return };
+        let Some(r) = l.row_of_item(i) else { return };
+        if l.fully_visible(r) {
+            return;
+        }
+        let poster_rows = (0..l.rows.len()).filter(|&k| !l.rows[k].is_head() && l.fully_visible(k));
+        let target = if r < l.first { poster_rows.min() } else { poster_rows.max() };
+        if let Some(t) = target {
+            let col = i - l.rows[r].start;
+            s.shell.focused_tile = 2 + l.rows[t].start + col.min(l.rows[t].count - 1);
+        }
+    });
+    sync(laptop);
+}
+
+fn gnome_activate_coll(laptop: &LaptopWindow, idx: usize) {
+    let cp = laptop.global::<CollectionPageState>();
+    let items = cp.get_items();
+    match idx {
+        0 => {
+            go_back(laptop);
+        }
+        1 => {
+            let key = cp.get_up_next_key();
+            if !key.is_empty() {
+                cp.invoke_play_item(key, cp.get_next_resume());
+            } else if let Some(first) = items.row_data(0) {
+                cp.invoke_play_item(first.rating_key, false);
+            }
+        }
+        _ => {
+            if let Some(it) = items.row_data(idx - 2) {
+                cp.invoke_play_item(it.rating_key, it.can_resume);
+            }
+        }
+    }
+}
+
 /// On entering a Movie / Show / Collection page its lists start at the top, and the section's list
 /// rows are kept so Back returns to them.
 fn gnome_page_changed(laptop: &LaptopWindow, page: &Page) {
@@ -1912,6 +2259,12 @@ fn gnome_sync(laptop: &LaptopWindow) {
     }
     if matches!(page, Page::Library) {
         gnome_library_follow_focus(laptop, focused);
+    }
+    if matches!(page, Page::Collections) {
+        gnome_colls_follow_focus(laptop, focused);
+    }
+    if matches!(page, Page::Collection(_)) {
+        gnome_coll_sync(laptop, focused);
     }
 }
 
@@ -2077,6 +2430,11 @@ fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
             }
             Page::Movie if from < page_n => gnome_movie_nav(&gnome_movie_layout(laptop), from, dir),
             Page::Show(_) if from < page_n => gnome_show_nav(&gnome_show_layout(laptop), from, dir),
+            Page::Collections if from < page_n => {
+                let back_to = STATE.with_borrow(|s| s.gnome_coll_tile);
+                gnome_colls_nav(&gnome_colls_layout(laptop), from, dir, back_to)
+            }
+            Page::Collection(_) if from < page_n => gnome_coll_nav(&gnome_coll_layout(laptop), from, dir),
             _ => None,
         };
         if let Some(next) = over {
@@ -4342,6 +4700,8 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             Page::Library => return gnome_activate_library(laptop, idx),
             Page::Movie => return gnome_activate_movie(laptop, idx),
             Page::Show(_) => return gnome_activate_show(laptop, idx),
+            Page::Collections => return gnome_activate_colls(laptop, idx),
+            Page::Collection(_) => return gnome_activate_coll(laptop, idx),
             Page::Information => {
                 if idx == 0 {
                     laptop.global::<crate::InfoState>().invoke_check_leaf();
@@ -6103,6 +6463,46 @@ mod tests {
         assert_eq!(gnome_show_nav(&s, 3 + 0, Dir::Right), None); // left column: spatial
         assert_eq!(gnome_show_nav(&s, 3, Dir::Up), Some(1));
         assert_eq!(gnome_slot(rects[0], 9, 0, 3, 10.0).w, 0.0);
+    }
+
+    #[test]
+    fn gnome_collections_tiles() {
+        // 10 collections (rows 0–2), Open 10, 4 movie rows 11–14.
+        let l = GnomeCollsLayout { n: 10, movies: 4, first: 0, first2: 0 };
+        let rects = gnome_colls_rects(&l);
+        assert_eq!(rects.len(), 10 + 1 + 4);
+        assert_eq!(rects[5].y, 160.0 + 296.0);
+        assert_eq!(gnome_colls_nav(&l, 3, Dir::Right, 0), Some(10));
+        assert_eq!(gnome_colls_nav(&l, 9, Dir::Right, 0), Some(10)); // last poster
+        assert_eq!(gnome_colls_nav(&l, 2, Dir::Right, 0), None); // spatial: next poster
+        assert_eq!(gnome_colls_nav(&l, 12, Dir::Left, 6), Some(6));
+        assert_eq!(gnome_colls_nav(&l, 10, Dir::Down, 6), Some(11));
+        assert_eq!(gnome_colls_nav(&l, 11, Dir::Up, 6), Some(10));
+
+        // Collection page: 1979, 1986, 1992, 1997, 2024, 2025 → 70s, 80s, 90s (2), 2020s (2).
+        let years = [Some(1979), Some(1986), Some(1992), Some(1997), Some(2024), Some(2025)];
+        let rows = gnome_coll_rows(&years);
+        let shape: Vec<(bool, usize, usize)> = rows.iter().map(|r| (r.is_head(), r.start, r.count)).collect();
+        assert_eq!(shape, vec![
+            (true, 0, 0), (false, 0, 1),
+            (true, 1, 0), (false, 1, 1),
+            (true, 2, 0), (false, 2, 2),
+            (true, 4, 0), (false, 4, 2),
+        ]);
+        assert_eq!(rows[2].label, "1980s");
+        assert_eq!(rows[7].y, 4.0 * GNOME_COLL_HEAD_H + 3.0 * GNOME_COLL_ROW_H);
+        // Focus on the 2020s row scrolls so it fits; back up to the 1970s shows its heading.
+        let f = gnome_coll_first(&rows, 0, Some(7));
+        assert!(rows[7].y + GNOME_COLL_ROW_H <= rows[f].y + GNOME_COLL_VIEW_H && f > 0);
+        assert_eq!(gnome_coll_first(&rows, f, Some(1)), 0);
+
+        let c = GnomeCollLayout { rows, items: 6, first: 0, next: Some(3) };
+        let rects = gnome_coll_rects(&c);
+        assert_eq!(rects.len(), 2 + 6);
+        assert_eq!(rects[2].y, 104.0 + GNOME_COLL_HEAD_H); // 1979 under its heading
+        assert_eq!(gnome_coll_nav(&c, 1, Dir::Right), Some(2 + 3)); // the next unwatched
+        assert_eq!(gnome_coll_nav(&c, 2 + 2, Dir::Left), Some(1)); // first column → Play
+        assert_eq!(gnome_coll_nav(&c, 2 + 3, Dir::Left), None); // second column: spatial
     }
 
     #[test]

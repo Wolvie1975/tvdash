@@ -450,6 +450,7 @@ This applies to the picker as opened from **every** UI (Metro, PS5, Orbit, Float
     - **Minor** version bump in `Cargo.toml`, `CHANGELOG.md`, `docs/windows.md`, `docs/status.md`, `releases/README.md` (and `docs/fedora.md`, `docs/ubuntu.md`, `docs/fedora-install.txt`, which carry the version too).
     - Release is the **Windows build**: `cargo build --release -j 2`, then `powershell -ExecutionPolicy Bypass -File .\packaging\windows\bundle.ps1 -Zip`. Only when Jason says to go. The Linux RPM only if Jason asks.
     - End of session: the `target/` size check from Ground rules (`../build-disk-space.md`).
+14. **Windows installer** (added 2026-12-13): a Windows installer `.exe` for the app, built after task 13's release build. It installs the bundle `packaging/windows/bundle.ps1` makes. Choose the installer tool and what it does (Start menu shortcut, uninstaller, per-user or per-machine) when this task starts. Only build it when Jason says to go.
 
 ## 12. Done when
 
