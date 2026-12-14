@@ -383,6 +383,9 @@ export struct Shelf1TileData {
     watched-segments: int,
     ring-lit: string,
     ring-unlit: string,
+    // The portrait poster (art is the backdrop when there is one); GNOME's shelves use it.
+    poster: image,
+    has-poster: bool,
 }
 
 export struct RankedTileData {
@@ -391,6 +394,8 @@ export struct RankedTileData {
     title: string,
     poster: image,
     has-poster: bool,
+    // "2024", or "2022 · 2 seasons" for a show (GNOME poster captions).
+    caption: string,
 }
 
 export struct WatchingNowRowData {
@@ -1465,6 +1470,8 @@ export global GnomeNav {
     in property <[GnomeApp]> recent-apps;
     // First visible row of the page's scrolling list (Apps A–Z). Rust keeps focus in view.
     in-out property <int> list-first: 0;
+    // Library / Browse Details: watched fraction of the focused title (0 = no bar).
+    in property <float> focus-progress: 0;
     // Mouse wheel over the rail: +1 = one workspace down, -1 = up.
     callback rail-step(int);
     // Mouse wheel over a page list: +1 = one row down, -1 = up.

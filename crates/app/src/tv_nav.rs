@@ -33,6 +33,10 @@ struct NavRuntime {
     orbit_lib_subtab: Option<usize>,
     /// GNOME: when the rail last stepped a workspace (hold ▲ / ▼ steps every 300 ms, §4.6).
     gnome_last_step: Option<Instant>,
+    /// GNOME Library: the item Details shows (`(browse, shelf, cell)`; browse → `(true, 0, idx)`)
+    /// and its tile, so ← from Details goes back to it.
+    gnome_lib_focus: Option<(bool, usize, usize)>,
+    gnome_lib_tile: usize,
 }
 
 thread_local! {
@@ -47,6 +51,8 @@ thread_local! {
         orbit_lib_entered: false,
         orbit_lib_subtab: None,
         gnome_last_step: None,
+        gnome_lib_focus: None,
+        gnome_lib_tile: 0,
     });
 }
 
@@ -929,6 +935,7 @@ fn gnome_page_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 nav.get_recent_apps().row_count(),
             )
         }
+        Page::Library => gnome_library_rects(&gnome_library_layout(laptop)),
         // Check now, pinned to the bottom of the Leaf window (gnome/info.slint).
         Page::Information if laptop.global::<crate::InfoState>().get_leaf_state() != "off" => {
             vec![Rect { x: 916.0, y: 954.0, w: 190.0, h: 54.0 }]
@@ -975,34 +982,368 @@ fn gnome_apps_nav(n: usize, first: usize, has_last: bool, from: usize, dir: Dir)
     }
 }
 
-/// The first visible A–Z row that keeps `focused` in view.
-fn gnome_list_first(n: usize, first: usize, focused: usize) -> usize {
-    let max_first = n.saturating_sub(GNOME_APPS_VISIBLE);
+/// The first visible row that keeps the focused row (if focus is in the list) in view.
+fn gnome_list_first(rows: usize, first: usize, focused_row: Option<usize>, visible: usize) -> usize {
+    let max_first = rows.saturating_sub(visible);
     let mut first = first.min(max_first);
-    if focused < n {
-        if focused < first {
-            first = focused;
-        } else if focused >= first + GNOME_APPS_VISIBLE {
-            first = focused + 1 - GNOME_APPS_VISIBLE;
+    if let Some(r) = focused_row.filter(|r| *r < rows) {
+        if r < first {
+            first = r;
+        } else if r >= first + visible {
+            first = r + 1 - visible;
         }
     }
     first
 }
 
-/// The wheel over the A–Z list: scroll a row, pulling a focused row along so it stays in view.
+/// A page's scrolling list (`GnomeNav.list-first` counts its rows): Apps A–Z, Browse all results.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct GnomeList {
+    /// Tile of the first item.
+    base: usize,
+    items: usize,
+    per_row: usize,
+    /// Rows kept fully in view.
+    visible: usize,
+}
+
+impl GnomeList {
+    fn rows(&self) -> usize {
+        self.items.div_ceil(self.per_row)
+    }
+    fn row_of(&self, tile: usize) -> Option<usize> {
+        (tile >= self.base && tile < self.base + self.items).then(|| (tile - self.base) / self.per_row)
+    }
+}
+
+fn gnome_list(laptop: &LaptopWindow, page: &Page) -> Option<GnomeList> {
+    match page {
+        Page::Apps => Some(GnomeList {
+            base: 0,
+            items: laptop.global::<crate::AppsPage>().get_apps().row_count(),
+            per_row: 1,
+            visible: GNOME_APPS_VISIBLE,
+        }),
+        Page::Library if laptop.global::<Library>().get_browse_all() => Some(GnomeList {
+            base: GNOME_BROWSE_BASE,
+            items: laptop.global::<crate::Browse>().get_items().row_count(),
+            per_row: 5,
+            visible: GNOME_BROWSE_VISIBLE,
+        }),
+        _ => None,
+    }
+}
+
+/// The wheel over a page list: scroll a row, pulling a focused item along so it stays in view.
 fn gnome_list_scroll(laptop: &LaptopWindow, delta: i32) {
     if laptop.global::<Display>().get_dashboard_ui() != "gnome" {
         return;
     }
-    let n = laptop.global::<crate::AppsPage>().get_apps().row_count();
+    let page = STATE.with_borrow(|s| s.shell.current().clone());
+    let Some(list) = gnome_list(laptop, &page) else { return };
     let nav = laptop.global::<crate::GnomeNav>();
-    let max_first = n.saturating_sub(GNOME_APPS_VISIBLE) as i32;
+    let max_first = list.rows().saturating_sub(list.visible) as i32;
     let first = (nav.get_list_first() + delta).clamp(0, max_first) as usize;
     nav.set_list_first(first as i32);
     STATE.with_borrow_mut(|s| {
-        if matches!(s.shell.current(), Page::Apps) && s.shell.focused_tile < n {
-            s.shell.focused_tile = s.shell.focused_tile.clamp(first, first + GNOME_APPS_VISIBLE - 1);
+        let tile = s.shell.focused_tile;
+        if let Some(r) = list.row_of(tile) {
+            let r2 = r.clamp(first, first + list.visible - 1);
+            let moved = list.base + r2 * list.per_row + (tile - list.base) % list.per_row;
+            s.shell.focused_tile = moved.min(list.base + list.items - 1);
         }
+    });
+    sync(laptop);
+}
+
+/// Browse all: first result tile (after ‹ Library, the two segments and 28 letters).
+const GNOME_BROWSE_BASE: usize = 31;
+/// Browse all result rows kept fully in view (a fourth shows in part).
+const GNOME_BROWSE_VISIBLE: usize = 3;
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum GnomeLibBtn {
+    /// Resume / Play / Play S1 · E1.
+    Play,
+    FromStart,
+    /// Movie page / Show page.
+    Page,
+}
+
+/// GNOME Library (§6.3) or Browse all (§6.4) tiles; mirrors gnome/library.slint.
+struct GnomeLibLayout {
+    browse: bool,
+    /// Posters per shelf (Library).
+    counts: [usize; 3],
+    /// Results (Browse all).
+    results: usize,
+    buttons: Vec<GnomeLibBtn>,
+    /// First visible result row (Browse all).
+    first: usize,
+}
+
+impl GnomeLibLayout {
+    fn poster_base(&self, shelf: usize) -> usize {
+        3 + self.counts[..shelf].iter().sum::<usize>()
+    }
+    fn see_base(&self) -> usize {
+        3 + self.counts.iter().sum::<usize>()
+    }
+    fn btn_base(&self) -> usize {
+        if self.browse { GNOME_BROWSE_BASE + self.results } else { self.see_base() + 3 }
+    }
+    /// `(shelf, cell)` of a poster tile.
+    fn poster_at(&self, idx: usize) -> Option<(usize, usize)> {
+        if self.browse {
+            return None;
+        }
+        (0..3).find_map(|s| {
+            let b = self.poster_base(s);
+            (idx >= b && idx < b + self.counts[s]).then(|| (s, idx - b))
+        })
+    }
+    fn result_at(&self, idx: usize) -> Option<usize> {
+        (self.browse && idx >= GNOME_BROWSE_BASE && idx < GNOME_BROWSE_BASE + self.results)
+            .then(|| idx - GNOME_BROWSE_BASE)
+    }
+}
+
+fn gnome_library_layout(laptop: &LaptopWindow) -> GnomeLibLayout {
+    let lib = laptop.global::<Library>();
+    let ll = laptop.global::<LibraryLanding>();
+    let browse = lib.get_browse_all();
+    let focus = ll.get_focus();
+    let mut buttons = Vec::new();
+    if !focus.rating_key.is_empty() {
+        buttons.push(GnomeLibBtn::Play);
+        if !browse && lib.get_media_tab() != "tv" && focus.play_label == "Resume" {
+            buttons.push(GnomeLibBtn::FromStart);
+        }
+        buttons.push(GnomeLibBtn::Page);
+    }
+    GnomeLibLayout {
+        browse,
+        counts: [
+            ll.get_shelf1().row_count().min(6),
+            ll.get_shelf2().row_count().min(6),
+            ll.get_shelf3().row_count().min(6),
+        ],
+        results: laptop.global::<crate::Browse>().get_items().row_count(),
+        buttons,
+        first: laptop.global::<crate::GnomeNav>().get_list_first().max(0) as usize,
+    }
+}
+
+/// Absolute rects (content origin 160, 80). Library: shelves window 900 wide (64 px headerbar),
+/// Details 516 at x 1076. Browse: A–Z 208, results 812 at x 384, Details 380 at x 1212.
+fn gnome_library_rects(l: &GnomeLibLayout) -> Vec<Rect> {
+    let far = |x: f32, y: f32| Rect { x, y, w: 0.0, h: 0.0 };
+    let mut rects = Vec::new();
+    if !l.browse {
+        rects.push(Rect { x: 441.0, y: 90.0, w: 94.0, h: 44.0 }); // Movies
+        rects.push(Rect { x: 541.0, y: 90.0, w: 116.0, h: 44.0 }); // TV Series
+        rects.push(Rect { x: 663.0, y: 90.0, w: 116.0, h: 44.0 }); // Browse all
+        for (s, n) in l.counts.iter().enumerate() {
+            for i in 0..*n {
+                rects.push(Rect { x: 185.0 + i as f32 * 144.0, y: 196.0 + s as f32 * 290.0, w: 130.0, h: 195.0 });
+            }
+        }
+        for (s, n) in l.counts.iter().enumerate() {
+            let y = 156.0 + s as f32 * 290.0;
+            rects.push(if *n > 0 { Rect { x: 935.0, y, w: 100.0, h: 36.0 } } else { far(935.0, -100_000.0) });
+        }
+        let from_start = l.buttons.contains(&GnomeLibBtn::FromStart);
+        for b in &l.buttons {
+            rects.push(match b {
+                GnomeLibBtn::Play => Rect { x: 1100.0, y: 886.0, w: 468.0, h: 54.0 },
+                GnomeLibBtn::FromStart => Rect { x: 1100.0, y: 954.0, w: 150.0, h: 54.0 },
+                GnomeLibBtn::Page => {
+                    Rect { x: if from_start { 1274.0 } else { 1100.0 }, y: 954.0, w: 170.0, h: 54.0 }
+                }
+            });
+        }
+    } else {
+        rects.push(Rect { x: 396.0, y: 90.0, w: 130.0, h: 44.0 }); // ‹ Library
+        rects.push(Rect { x: 977.0, y: 88.0, w: 91.0, h: 48.0 }); // Movies
+        rects.push(Rect { x: 1072.0, y: 88.0, w: 108.0, h: 48.0 }); // TV Series
+        for i in 0..28 {
+            rects.push(Rect { x: 176.0 + (i % 2) as f32 * 92.0, y: 148.0 + (i / 2) as f32 * 60.0, w: 84.0, h: 54.0 });
+        }
+        for i in 0..l.results {
+            let k = (i / 5) as f32 - l.first as f32;
+            rects.push(if !(-1.0..=GNOME_BROWSE_VISIBLE as f32).contains(&k) {
+                far(398.0, if k < 0.0 { -100_000.0 } else { 100_000.0 })
+            } else {
+                Rect { x: 398.0 + (i % 5) as f32 * 160.0, y: 164.0 + k * 262.0, w: 144.0, h: 216.0 }
+            });
+        }
+        for (j, _) in l.buttons.iter().enumerate() {
+            rects.push(Rect { x: 1236.0, y: 886.0 + j as f32 * 68.0, w: 332.0, h: 54.0 });
+        }
+    }
+    rects
+}
+
+/// Library / Browse moves the spatial map gets wrong. `back_to` = the tile Details shows.
+fn gnome_library_nav(l: &GnomeLibLayout, from: usize, dir: Dir, back_to: usize, letter: usize) -> Option<usize> {
+    let btn = l.btn_base();
+    let on_buttons = from >= btn && from < btn + l.buttons.len();
+    if on_buttons && dir == Dir::Left {
+        let valid = if l.browse { l.result_at(back_to).is_some() } else { l.poster_at(back_to).is_some() };
+        return Some(if valid { back_to } else if l.browse { GNOME_BROWSE_BASE + 5 * l.first } else { 3 });
+    }
+    if !l.browse {
+        // → from a shelf's last poster goes to Details.
+        if dir == Dir::Right
+            && !l.buttons.is_empty()
+            && let Some((s, c)) = l.poster_at(from)
+            && c + 1 == l.counts[s]
+        {
+            return Some(btn);
+        }
+        return None;
+    }
+    match dir {
+        // ← from the first results column goes to the current letter.
+        Dir::Left if l.result_at(from).is_some_and(|i| i % 5 == 0) => Some(3 + letter.min(27)),
+        // → from the letters goes to the first visible result.
+        Dir::Right if (3..GNOME_BROWSE_BASE).contains(&from) && (from - 3) % 2 == 1 && l.results > 0 => {
+            Some(GNOME_BROWSE_BASE + (5 * l.first).min(l.results - 1))
+        }
+        _ => None,
+    }
+}
+
+/// Details follows the focused poster / result (hover or keys). The bridge call is deferred: sync
+/// can run while the bridge's own state is borrowed.
+fn gnome_library_follow_focus(laptop: &LaptopWindow, focused: usize) {
+    let l = gnome_library_layout(laptop);
+    let target = if l.browse {
+        l.result_at(focused).map(|i| (true, 0, i))
+    } else {
+        l.poster_at(focused).map(|(s, c)| (false, s, c))
+    };
+    let Some(target) = target else { return };
+    let changed = STATE.with_borrow_mut(|s| {
+        s.gnome_lib_tile = focused;
+        let changed = s.gnome_lib_focus != Some(target);
+        s.gnome_lib_focus = Some(target);
+        changed
+    });
+    if !changed {
+        return;
+    }
+    let weak = laptop.as_weak();
+    slint::Timer::single_shot(Duration::ZERO, move || {
+        let Some(l) = weak.upgrade() else { return };
+        match target {
+            (true, _, i) => crate::bridge::library::gnome_focus_browse(&l, i),
+            (false, s, c) => crate::bridge::library::gnome_focus_shelf(&l, s, c),
+        }
+        l.global::<crate::GnomeNav>().set_focus_progress(crate::bridge::library::focused_progress());
+    });
+}
+
+/// Library opens on Movies shelves every time (§6.3).
+fn gnome_library_reset(laptop: &LaptopWindow) {
+    let lib = laptop.global::<Library>();
+    if lib.get_browse_all() {
+        lib.invoke_set_browse_all(false);
+    }
+    if lib.get_media_tab() != "movies" {
+        lib.invoke_set_media_tab("movies".into());
+    }
+    STATE.with_borrow_mut(|s| s.gnome_lib_focus = None);
+}
+
+fn gnome_open_browse(laptop: &LaptopWindow) {
+    let lib = laptop.global::<Library>();
+    laptop.global::<crate::GnomeNav>().set_list_first(0);
+    lib.invoke_set_browse_all(true);
+    let letter = laptop.global::<crate::Browse>().get_letter().max(0) as usize;
+    STATE.with_borrow_mut(|s| {
+        s.gnome_lib_focus = None;
+        s.shell.focused_tile = 3 + letter.min(27);
+    });
+    sync(laptop);
+}
+
+fn gnome_activate_library(laptop: &LaptopWindow, idx: usize) {
+    let l = gnome_library_layout(laptop);
+    let lib = laptop.global::<Library>();
+    let tv = lib.get_media_tab() == "tv";
+    let key = laptop.global::<LibraryLanding>().get_focus().rating_key;
+    let open_page = |key: slint::SharedString| {
+        if tv {
+            lib.invoke_open_show(key);
+        } else {
+            lib.invoke_open_movie(key);
+        }
+    };
+    if let Some(b) = idx.checked_sub(l.btn_base()).and_then(|j| l.buttons.get(j)) {
+        match b {
+            GnomeLibBtn::Play => lib.invoke_play_key(key, true),
+            GnomeLibBtn::FromStart => lib.invoke_play_key(key, false),
+            GnomeLibBtn::Page => open_page(key),
+        }
+        return;
+    }
+    let tab = |t: &str| {
+        STATE.with_borrow_mut(|s| s.gnome_lib_focus = None);
+        laptop.global::<crate::GnomeNav>().set_list_first(0);
+        if lib.get_media_tab() != t {
+            lib.invoke_set_media_tab(t.into());
+        }
+    };
+    if !l.browse {
+        match idx {
+            0 => tab("movies"),
+            1 => tab("tv"),
+            2 => return gnome_open_browse(laptop),
+            _ => {
+                let ll = laptop.global::<LibraryLanding>();
+                if let Some((s, c)) = l.poster_at(idx) {
+                    let key = match s {
+                        0 => ll.get_shelf1().row_data(c).map(|t| t.rating_key),
+                        1 => ll.get_shelf2().row_data(c).map(|t| t.rating_key),
+                        _ => ll.get_shelf3().row_data(c).map(|t| t.rating_key),
+                    };
+                    if let Some(key) = key {
+                        open_page(key);
+                    }
+                } else if (l.see_base()..l.see_base() + 3).contains(&idx) {
+                    // See all: the whole library, A–Z (the shelves themselves have no full list).
+                    return gnome_open_browse(laptop);
+                }
+            }
+        }
+    } else {
+        match idx {
+            0 => return gnome_close_browse(laptop),
+            1 => tab("movies"),
+            2 => tab("tv"),
+            3..GNOME_BROWSE_BASE => {
+                STATE.with_borrow_mut(|s| s.gnome_lib_focus = None);
+                laptop.global::<crate::GnomeNav>().set_list_first(0);
+                laptop.global::<crate::Browse>().invoke_set_letter((idx - 3) as i32);
+            }
+            _ => {
+                if let Some(item) = l.result_at(idx).and_then(|i| laptop.global::<crate::Browse>().get_items().row_data(i))
+                {
+                    laptop.global::<crate::Browse>().invoke_activate(item.key);
+                }
+            }
+        }
+    }
+    sync(laptop);
+}
+
+/// ‹ Library / Back in Browse all: back to the shelves, on the Browse all switcher button.
+fn gnome_close_browse(laptop: &LaptopWindow) {
+    laptop.global::<Library>().invoke_set_browse_all(false);
+    STATE.with_borrow_mut(|s| {
+        s.gnome_lib_focus = None;
+        s.shell.focused_tile = 2;
     });
     sync(laptop);
 }
@@ -1171,12 +1512,15 @@ fn gnome_sync(laptop: &LaptopWindow) {
         nav.set_rail_tabs(slint::ModelRc::new(slint::VecModel::from(tab_ids)));
     }
     nav.set_current_ws(tabs.iter().position(|t| *t == ws).unwrap_or(0) as i32);
-    if matches!(page, Page::Apps) {
-        // Keep the focused A–Z row in view.
-        let n = laptop.global::<crate::AppsPage>().get_apps().row_count();
-        let focused = STATE.with_borrow(|s| s.shell.focused_tile);
-        let first = gnome_list_first(n, nav.get_list_first().max(0) as usize, focused);
+    let focused = STATE.with_borrow(|s| s.shell.focused_tile);
+    if let Some(list) = gnome_list(laptop, &page) {
+        // Keep the focused list item in view.
+        let first =
+            gnome_list_first(list.rows(), nav.get_list_first().max(0) as usize, list.row_of(focused), list.visible);
         nav.set_list_first(first as i32);
+    }
+    if matches!(page, Page::Library) {
+        gnome_library_follow_focus(laptop, focused);
     }
 }
 
@@ -1204,6 +1548,10 @@ fn gnome_step_ws(laptop: &LaptopWindow, delta: i32, keep_rail_focus: bool) {
 
 /// Switch workspace; with `rail_pos`, focus lands on that rail thumbnail.
 fn gnome_switch_to(laptop: &LaptopWindow, tab: Tab, rail_pos: Option<usize>) {
+    laptop.global::<crate::GnomeNav>().set_list_first(0);
+    if tab == Tab::Library {
+        gnome_library_reset(laptop);
+    }
     STATE.with_borrow_mut(|s| {
         s.shell.bar_focused = false;
         s.shell.switch_tab(tab);
@@ -1215,9 +1563,11 @@ fn gnome_switch_to(laptop: &LaptopWindow, tab: Tab, rail_pos: Option<usize>) {
     } else {
         // Leave a stale rail / dash focus behind: start on the page's default tile.
         let (page_n, _) = gnome_bases(laptop, &tab.page());
+        // Library starts on the first poster (after the switcher); other pages on their first tile.
+        let start = if tab == Tab::Library && page_n > 3 { 3 } else { 0 };
         STATE.with_borrow_mut(|s| {
-            if s.shell.focused_tile >= page_n {
-                s.shell.focused_tile = 0;
+            if s.shell.focused_tile >= page_n || tab == Tab::Library {
+                s.shell.focused_tile = start;
             }
         });
     }
@@ -1282,6 +1632,13 @@ fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         };
     }
 
+    if is_back(text) && from < rail_base && matches!(page, Page::Library) && laptop.global::<Library>().get_browse_all()
+    {
+        // Back in Browse all = ‹ Library (§6.4).
+        gnome_close_browse(laptop);
+        return Some(true);
+    }
+
     if is_back(text) && from < rail_base && matches!(page, Page::Home) {
         // Back on Home → the rail, on the current thumbnail (§4.3).
         STATE.with_borrow_mut(|s| s.shell.focused_tile = rail_base + rail_pos(s));
@@ -1309,6 +1666,11 @@ fn gnome_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
                 let nav = laptop.global::<crate::GnomeNav>();
                 let first = nav.get_list_first().max(0) as usize;
                 gnome_apps_nav(n, first, nav.get_recent_apps().row_count() > 0, from, dir)
+            }
+            Page::Library if from < page_n => {
+                let back_to = STATE.with_borrow(|s| s.gnome_lib_tile);
+                let letter = laptop.global::<crate::Browse>().get_letter().max(0) as usize;
+                gnome_library_nav(&gnome_library_layout(laptop), from, dir, back_to, letter)
             }
             _ => None,
         };
@@ -3572,6 +3934,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         match page {
             Page::Home => return gnome_activate_home(laptop, idx),
             Page::Apps => return gnome_activate_apps(laptop, idx),
+            Page::Library => return gnome_activate_library(laptop, idx),
             Page::Information => {
                 if idx == 0 {
                     laptop.global::<crate::InfoState>().invoke_check_leaf();
@@ -5237,11 +5600,12 @@ mod tests {
         // ↓ from the bottom visible row reaches the next one.
         assert_eq!(focus::next(&rects, 11, Dir::Down), Some(12));
         // Focus stays in view.
-        assert_eq!(gnome_list_first(14, 2, 12), 3);
-        assert_eq!(gnome_list_first(14, 2, 1), 1);
-        assert_eq!(gnome_list_first(14, 9, 13), 4); // clamped to n - visible
-        assert_eq!(gnome_list_first(14, 3, 15), 3); // Open / Recent don't scroll the list
-        assert_eq!(gnome_list_first(6, 3, 0), 0);
+        let v = GNOME_APPS_VISIBLE;
+        assert_eq!(gnome_list_first(14, 2, Some(12), v), 3);
+        assert_eq!(gnome_list_first(14, 2, Some(1), v), 1);
+        assert_eq!(gnome_list_first(14, 9, Some(13), v), 4); // clamped to n - visible
+        assert_eq!(gnome_list_first(14, 3, None, v), 3); // Open / Recent don't scroll the list
+        assert_eq!(gnome_list_first(6, 3, Some(0), v), 0);
         // → to Open, ← back to the top visible row.
         assert_eq!(gnome_apps_nav(14, 2, true, 5, Dir::Right), Some(14));
         assert_eq!(gnome_apps_nav(14, 2, true, 16, Dir::Left), Some(2));
@@ -5250,6 +5614,41 @@ mod tests {
         assert_eq!(gnome_apps_rects(3, 0, 0).len(), 3);
         // One recent app: Open, no Recent rows.
         assert_eq!(gnome_apps_rects(3, 0, 1).len(), 4);
+    }
+
+    #[test]
+    fn gnome_library_tiles_and_wiring() {
+        use GnomeLibBtn::*;
+        // Shelves 4 / 6 / 0: switcher 0–2, posters 3–12, See all 13–15, buttons 16–18.
+        let l = GnomeLibLayout { browse: false, counts: [4, 6, 0], results: 0, buttons: vec![Play, FromStart, Page], first: 0 };
+        let rects = gnome_library_rects(&l);
+        assert_eq!(rects.len(), 3 + 10 + 3 + 3);
+        assert_eq!(l.poster_at(3), Some((0, 0)));
+        assert_eq!(l.poster_at(7), Some((1, 0)));
+        assert_eq!(l.poster_at(13), None);
+        assert_eq!(l.btn_base(), 16);
+        assert_eq!(rects[15].w, 0.0); // the empty shelf has no See all
+        // ↓ keeps the column; → from a shelf's last poster goes to Details; ← comes back.
+        assert_eq!(focus::next(&rects, 4, Dir::Down), Some(8));
+        assert_eq!(gnome_library_nav(&l, 6, Dir::Right, 0, 0), Some(16));
+        assert_eq!(gnome_library_nav(&l, 5, Dir::Right, 0, 0), None);
+        assert_eq!(gnome_library_nav(&l, 18, Dir::Left, 9, 0), Some(9));
+        assert_eq!(gnome_library_nav(&l, 16, Dir::Left, 99, 0), Some(3));
+
+        // Browse: 12 results from row 1, letter D (index 5).
+        let b = GnomeLibLayout { browse: true, counts: [0; 3], results: 12, buttons: vec![Play, Page], first: 1 };
+        let rects = gnome_library_rects(&b);
+        assert_eq!(rects.len(), GNOME_BROWSE_BASE + 12 + 2);
+        assert_eq!(rects[GNOME_BROWSE_BASE + 5].y, 164.0); // row 1 is the top row
+        assert_eq!(b.result_at(GNOME_BROWSE_BASE + 11), Some(11));
+        assert_eq!(gnome_library_nav(&b, GNOME_BROWSE_BASE + 5, Dir::Left, 0, 5), Some(3 + 5));
+        assert_eq!(gnome_library_nav(&b, 4, Dir::Right, 0, 5), Some(GNOME_BROWSE_BASE + 5));
+        assert_eq!(gnome_library_nav(&b, GNOME_BROWSE_BASE + 12, Dir::Left, 0, 5), Some(GNOME_BROWSE_BASE + 5));
+        // Result rows scroll three at a time.
+        let list = GnomeList { base: GNOME_BROWSE_BASE, items: 12, per_row: 5, visible: GNOME_BROWSE_VISIBLE };
+        assert_eq!(list.rows(), 3);
+        assert_eq!(list.row_of(GNOME_BROWSE_BASE + 10), Some(2));
+        assert_eq!(gnome_list_first(9, 0, Some(4), 3), 2);
     }
 
     #[test]

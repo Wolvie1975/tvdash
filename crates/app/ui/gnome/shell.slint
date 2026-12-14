@@ -5,6 +5,7 @@ import { GnomeAppIcon, GnomeRing, GnomeWindow } from "components.slint";
 import { GnomeHome } from "home.slint";
 import { GnomeApps } from "apps.slint";
 import { GnomeInfo } from "info.slint";
+import { GnomeLibrary } from "library.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
@@ -220,9 +221,10 @@ export component GnomeShell inherits Rectangle {
                 if TvUi.screen == "home": GnomeHome {}
                 if TvUi.screen == "apps": GnomeApps {}
                 if TvUi.screen == "info": GnomeInfo {}
+                if TvUi.screen == "library": GnomeLibrary {}
 
                 // Pages land here as they are built; until then, an empty window per section.
-                if TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info": GnomeWindow {
+                if TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "library": GnomeWindow {
                     title: GnomeTheme.tab-name(root.ws-tab);
                     Text {
                         text: "GNOME · " + GnomeTheme.tab-name(root.ws-tab) + " is being built";
