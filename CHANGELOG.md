@@ -9,6 +9,7 @@
   - Mouse-first: hover focuses, click activates, the wheel scrolls lists and steps the rail. The remote works the same way. When there is no app history, the dash is filled at random.
 - **Choose a dashboard picker (all UIs):** a Back button and rows of four.
 - **Fix (all UIs):** league filter pills on the Sports scoreboard (`c:sport|league`) no longer empty the shared grouped scoreboard.
+- **Windows installer:** `bundle.ps1 -Installer` also writes `dist\tvdash-<version>-windows-x64-setup.exe` (Inno Setup 6, `packaging/windows/tvdash.iss`). It installs for the current user without admin into the same folder as `install.ps1`, adds a Start menu entry (desktop shortcut and start-at-sign-in optional) and an uninstaller that keeps config and sign-ins.
 
 ## v1.16.0 — 2026-12-12
 - **Ticker: Strip style (`[ticker] style = "float" | "strip"`):**

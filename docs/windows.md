@@ -51,7 +51,7 @@ profile are kept. There's no auto-update.
 
 ```powershell
 cargo build --release -j 2
-powershell -ExecutionPolicy Bypass -File .\packaging\windows\bundle.ps1        # add -Zip for a .zip too
+powershell -ExecutionPolicy Bypass -File .\packaging\windows\bundle.ps1        # add -Zip for a .zip, -Installer for a setup.exe
 ```
 
 This writes `dist\tvdash-<version>-windows-x64\` (about 300 MB) with `tvdash.exe`, the mpv
@@ -59,6 +59,13 @@ runtime, `back-pill\`, `Install.cmd`/`Uninstall.cmd` and a `README.txt`. Copy th
 On the other PC, double-click `tvdash.exe` to run it in place (straight off the USB drive
 works), or `Install.cmd` to install it like `install.ps1` does. Config, the browser profile
 and sign-ins are stored on that PC, not in the folder.
+
+With `-Installer` it also writes `dist\tvdash-<version>-windows-x64-setup.exe`, a regular Windows
+installer built with Inno Setup 6 (`winget install JRSoftware.InnoSetup`). It installs for the
+current user (no admin) into `%LOCALAPPDATA%\Programs\tvdash`, the same place as `install.ps1`,
+so it upgrades either kind of install. It adds a Start menu entry, optionally a desktop shortcut
+and start-at-sign-in, and an uninstaller under Installed apps that keeps config and sign-ins.
+It isn't code-signed: if SmartScreen warns, click "More info" > "Run anyway".
 
 ## Development
 

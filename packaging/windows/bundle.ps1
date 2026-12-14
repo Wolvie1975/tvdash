@@ -2,6 +2,8 @@
 #
 #   .\packaging\windows\bundle.ps1          -> dist\tvdash-<version>-windows-x64\
 #   .\packaging\windows\bundle.ps1 -Zip     -> also dist\tvdash-<version>-windows-x64.zip
+#   .\packaging\windows\bundle.ps1 -Installer -> also dist\tvdash-<version>-windows-x64-setup.exe
+#                                               (needs Inno Setup 6: winget install JRSoftware.InnoSetup)
 #
 # The folder runs as-is (double-click tvdash.exe) or installs for the current user
 # with Install.cmd. No Rust or source is needed on the other PC.
@@ -9,7 +11,7 @@
 # If PowerShell refuses to run scripts:
 #   powershell -ExecutionPolicy Bypass -File .\packaging\windows\bundle.ps1
 
-param([switch]$Zip)
+param([switch]$Zip, [switch]$Installer)
 
 $ErrorActionPreference = 'Stop'
 
@@ -90,4 +92,19 @@ if ($Zip) {
     Compress-Archive -Path $dest -DestinationPath $zipPath
     Write-Host "Wrote $zipPath"
 }
+if ($Installer) {
+    $iscc = (Get-Command iscc -ErrorAction SilentlyContinue).Source
+    if (-not $iscc) {
+        $iscc = @(
+            "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe",
+            "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+            "$env:ProgramFiles\Inno Setup 6\ISCC.exe"
+        ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    }
+    if (-not $iscc) { throw 'Inno Setup 6 not found. Install it:  winget install JRSoftware.InnoSetup' }
+    & $iscc /Q "/DAppVersion=$version" "/DBundleDir=$dest" "/DOutDir=$out" (Join-Path $here 'tvdash.iss')
+    if ($LASTEXITCODE -ne 0) { throw "ISCC failed (exit $LASTEXITCODE)" }
+    Write-Host "Wrote $(Join-Path $out "$name-setup.exe")"
+}
+
 Write-Host "Copy the folder to the USB drive. On the other PC: run tvdash.exe, or Install.cmd to install."
