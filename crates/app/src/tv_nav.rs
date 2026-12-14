@@ -51,6 +51,9 @@ struct NavRuntime {
     gnome_sports_init: bool,
     /// GNOME Sports: focus moves to the first game when it loads (after opening or switching view).
     gnome_sports_fresh: bool,
+    /// GNOME: the page and its `(dash_base, rail_base)` at the last sync, so focus on the dash or
+    /// rail stays on its item when the page's tile count changes (data loading in).
+    gnome_bases_seen: Option<(Page, usize, usize)>,
 }
 
 thread_local! {
@@ -74,6 +77,7 @@ thread_local! {
         gnome_coll_previewed: String::new(),
         gnome_sports_init: false,
         gnome_sports_fresh: false,
+        gnome_bases_seen: None,
     });
 }
 
@@ -2775,6 +2779,18 @@ fn gnome_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     }
 }
 
+/// Focus `f` re-based from the old `(dash_base, rail_base)` to the new one: a dash or rail tile
+/// keeps its item; a page tile is unchanged.
+fn gnome_shift_chrome_focus(f: usize, old: (usize, usize), new: (usize, usize)) -> usize {
+    if f >= old.1 {
+        f - old.1 + new.1
+    } else if f >= old.0 {
+        f - old.0 + new.0
+    } else {
+        f
+    }
+}
+
 /// Push the chrome's bases, rail order and current workspace to Slint (called from `sync`).
 fn gnome_sync(laptop: &LaptopWindow) {
     let page = STATE.with_borrow(|s| s.shell.current().clone());
@@ -2788,6 +2804,20 @@ fn gnome_sync(laptop: &LaptopWindow) {
         nav.set_rail_tabs(slint::ModelRc::new(slint::VecModel::from(tab_ids)));
     }
     nav.set_current_ws(tabs.iter().position(|t| *t == ws).unwrap_or(0) as i32);
+    // Same page, but its tile count (or the dash's) changed: keep dash / rail focus on its item.
+    let shifted = STATE.with_borrow_mut(|s| {
+        let prev = s.gnome_bases_seen.replace((page.clone(), page_n, rail_base));
+        let (p, old_dash, old_rail) = prev?;
+        let f = s.shell.focused_tile;
+        let moved = gnome_shift_chrome_focus(f, (old_dash, old_rail), (page_n, rail_base));
+        (p == page && moved != f).then(|| {
+            s.shell.focused_tile = moved;
+            moved
+        })
+    });
+    if let Some(t) = shifted {
+        laptop.global::<TvUi>().set_focused_tile(t as i32);
+    }
     let focused = STATE.with_borrow(|s| s.shell.focused_tile);
     gnome_page_changed(laptop, &page);
     if matches!(page, Page::Sports) {
@@ -7137,6 +7167,20 @@ mod tests {
         assert_eq!(rects[5].y, 216.0);
         assert_eq!(rects[5 + 13].w, 0.0); // out of view
         assert_eq!(gnome_sports_enter(&c), Some(5));
+    }
+
+    #[test]
+    fn gnome_chrome_focus_survives_page_loading() {
+        // An empty page (0 tiles, dash 7) fills with 20 tiles: rail thumb 4 stays rail thumb 4.
+        assert_eq!(gnome_shift_chrome_focus(7 + 4, (0, 7), (20, 27)), 27 + 4);
+        // Dash icon 2 stays dash icon 2.
+        assert_eq!(gnome_shift_chrome_focus(2, (0, 7), (20, 27)), 22);
+        // Page focus is left alone; so is everything when nothing moved.
+        assert_eq!(gnome_shift_chrome_focus(3, (10, 17), (20, 27)), 3);
+        assert_eq!(gnome_shift_chrome_focus(18, (10, 17), (10, 17)), 18);
+        // The dash gains apps: rail focus follows, dash focus keeps its slot.
+        assert_eq!(gnome_shift_chrome_focus(13, (5, 12), (5, 14)), 15);
+        assert_eq!(gnome_shift_chrome_focus(6, (5, 12), (5, 14)), 6);
     }
 
     #[test]

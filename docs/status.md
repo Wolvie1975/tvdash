@@ -1,9 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-12-12 (`v1.16.0` on `bugfix/paper-fix`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-13 (`v1.17.0` on `feature/add-Gnome-UI`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.17.0` (`feature/add-Gnome-UI`, GNOME Dashboard UI) — built, unit-tested and live-checked on Windows (debug):**
+  - All GNOME pages, Settings + Quit and the startup animation (spec: `docs/gnome/gnome-build-spec.md`, task list §11). The shared picker with Back and rows of four was checked from Float and GNOME.
+  - Waiting on you: say go for the release build (`cargo build --release -j 2`, then `packaging\windows\bundle.ps1 -Zip`). Check the startup logo on that build; debug builds can miss it. Then task 14, the Windows installer `.exe`.
+  - `target/` is about 496 GB (490 GB of it debug). It's left alone until you say to clean it (`docs/build-disk-space.md`).
 
 - **`v1.16.0` (`bugfix/paper-fix`, Ticker v2 + Windows Edge) — built & unit-tested; waiting on your live test:**
   - Ticker **Strip** style over Plex and streaming apps, the **Style** button in the HUD and the pill, and **Settings › Ticker** as its own section (STYLE capsule, live preview) in Metro, PS5, Orbit, Float, Paper and Blades. Settings content tiles start at `tv_nav::SETTINGS_FIRST` = 8 (`TvUi.settings-first`). Spec: `docs/ticker/ticker-v2-build-spec.md`.
