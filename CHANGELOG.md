@@ -1,5 +1,16 @@
 # tvdash Changelog
 
+## v1.17.0 — 2026-12-13
+- **GNOME Dashboard UI (`crates/app/ui/gnome/`, `DashboardUi::Gnome`, `ui-gnome` enabled by default):**
+  - A libadwaita-style desktop: a black top bar (Activities, the section, clock, weather, Leaf charge), a **dash** of recent apps plus screensaver and sleep-timer tools, and a **workspace rail** of live layout thumbnails. Every section is a workspace; changing workspace slides the content area up or down.
+  - Each page is a set of tiled windows: Home (What's On, Up next, Information), Apps, Information, Library and Browse all, Movie and Show pages over their backdrops, Collections and the Collection page with a side sheet, Sports (Scoreboard with live, upcoming and final widgets, plus a Competitions schedule) and Settings.
+  - **Settings** is a quick-settings panel (Display pills and More settings tiles). Accounts, Streaming sites, Sports & Ticker, Server, Diagnostics and What's new open as windows with a `‹ Settings` back button. The red power button opens a GNOME-style **Quit tvdash?** dialog.
+  - **Startup animation:** the logo with pulsing dots on black (held until Home is ready), then a sweep up through every workspace to Home as an outline climbs the rail. Then the top bar and dash slide in and Home's windows settle.
+  - Mouse-first: hover focuses, click activates, the wheel scrolls lists and steps the rail. The remote works the same way. When there is no app history, the dash is filled at random.
+- **Choose a dashboard picker (all UIs):** a Back button and rows of four.
+- **Fix (all UIs):** league filter pills on the Sports scoreboard (`c:sport|league`) no longer empty the shared grouped scoreboard.
+- **Windows installer:** `bundle.ps1 -Installer` also writes `dist\tvdash-<version>-windows-x64-setup.exe` (Inno Setup 6, `packaging/windows/tvdash.iss`). It installs for the current user without admin into the same folder as `install.ps1`, adds a Start menu entry (desktop shortcut and start-at-sign-in optional) and an uninstaller that keeps config and sign-ins.
+
 ## v1.16.0 — 2026-12-12
 - **Ticker: Strip style (`[ticker] style = "float" | "strip"`):**
   - **Strip** shrinks the full-screen picture to the top 1008 px and draws a 72 px band under it (square badge, the same crawl, a 160 px clock cell). **Float** is the floating bar from v1.12.

@@ -68,6 +68,8 @@ pub fn reset_loading(laptop: &LaptopWindow, rating_key: &str) {
     mp.set_title("".into());
     mp.set_kicker("".into());
     mp.set_meta_line("".into());
+    mp.set_short_meta("".into());
+    mp.set_left("".into());
     mp.set_chips(ModelRc::default());
     mp.set_tech_chips(ModelRc::default());
     mp.set_summary("".into());
@@ -223,6 +225,19 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
     mp.set_title(detail.item.title.as_str().into());
     mp.set_kicker(kicker_parts.join(" · ").into());
     mp.set_meta_line(meta_parts.join(" · ").into());
+    // GNOME: "2024 · 2 h 46 m · PG-13 · Sci-fi, Adventure"
+    let mut short: Vec<String> = detail.year.iter().map(|y| y.to_string()).collect();
+    short.extend(runtime.iter().cloned());
+    short.extend(detail.content_rating.iter().cloned());
+    if !detail.genres.is_empty() {
+        short.push(detail.genres.iter().take(2).cloned().collect::<Vec<_>>().join(", "));
+    }
+    mp.set_short_meta(short.join(" · ").into());
+    let left_ms = detail.duration_ms.saturating_sub(detail.view_offset_ms);
+    mp.set_left(
+        if detail.view_offset_ms > 0 && left_ms > 0 { format!("{} left", crate::format::length(left_ms)) } else { String::new() }
+            .into(),
+    );
     mp.set_chips(ModelRc::new(VecModel::from(chips)));
     mp.set_tech_chips(ModelRc::new(VecModel::from(tech_chips)));
     mp.set_summary(detail.summary.as_str().into());

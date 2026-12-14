@@ -169,6 +169,11 @@ pub(super) fn on_poster(
         if key.1 == sp.get_rating_key().as_str() || key.1 == sp.get_season().rating_key.as_str() {
             super::library::refresh_show_season_poster(s, laptop);
         }
+        if key.1 == sp.get_rating_key().as_str()
+            || s.show_detail.as_ref().is_some_and(|d| d.seasons.iter().any(|sec| sec.rating_key == key.1))
+        {
+            super::library::refresh_season_tabs(s, laptop);
+        }
     }
     if laptop.global::<CollectionPageState>().get_open()
         && s.collection_detail.as_ref().is_some_and(|d| d.items.iter().any(|i| i.id == key.1))
@@ -284,6 +289,26 @@ pub(super) fn refresh_tiles(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     laptop.global::<crate::HomeState>().set_apps_bar(ModelRc::new(VecModel::from(apps_bar)));
+    // GNOME dash: 4 apps, recent first, the rest random for this launch (§4.3).
+    let dash_ids = crate::apps::dash_apps(&recent_ids, &fixed_ids, 4, crate::apps::launch_seed());
+    let dash_apps: Vec<(crate::AppTile, String)> = dash_ids
+        .iter()
+        .filter_map(|id| {
+            visible.iter().find(|(_, vid, _)| vid == id).map(|(_, _, site)| {
+                let ago = s.recent.iter().find(|r| r.id == *id).map(|r| crate::recent::ago(r.at, now));
+                (crate::apps::app_tile(site, &s.logos), ago.unwrap_or_default())
+            })
+        })
+        .collect();
+    let gn = laptop.global::<crate::GnomeNav>();
+    // Apps › Last used + Recent show the same four, with "Opened …" only for real history (§6.1).
+    gn.set_recent_apps(ModelRc::new(VecModel::from(
+        dash_apps
+            .iter()
+            .map(|(app, ago)| crate::GnomeApp { app: app.clone(), ago: ago.as_str().into() })
+            .collect::<Vec<_>>(),
+    )));
+    gn.set_dash_apps(ModelRc::new(VecModel::from(dash_apps.into_iter().map(|(a, _)| a).collect::<Vec<_>>())));
     refresh_last_played(s, laptop);
 }
 
@@ -591,6 +616,13 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
         pa.set_hero_art(slint::Image::default());
     }
     hs.set_whats_on(whats_on);
+    // GNOME's "Show page" / "Movie page" button: Show and Movie pages are Plex-only.
+    let hero_page = match s.hero_item.as_ref().filter(|it| it.source == SourceKind::Plex).map(|it| it.kind) {
+        Some(MediaKind::Episode | MediaKind::Series) => "show",
+        Some(MediaKind::Movie) => "movie",
+        _ => "",
+    };
+    laptop.global::<crate::GnomeNav>().set_hero_page(hero_page.into());
     hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards)));
     hs.set_just_added(just_added_card);
     super::deck::refresh_now_playing(s, laptop);
@@ -638,6 +670,11 @@ pub fn hero_action() -> HeroAction {
         }
         HeroAction::OpenSearch
     })
+}
+
+/// The What's On item when it is library media (not the player or a site).
+pub fn hero_item() -> Option<MediaItem> {
+    super::STATE.with_borrow(|s| s.hero_item.clone())
 }
 
 pub fn up_next_item_by_key(key: &str) -> Option<MediaItem> {

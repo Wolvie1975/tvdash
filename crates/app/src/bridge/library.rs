@@ -284,7 +284,8 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
     let movies = lib.get_media_tab() == "movies";
     let is_tv = !movies;
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-    let is_orbit = matches!(ui.as_str(), "orbit" | "float" | "metro" | "paper");
+    // These UIs pick letters through `Browse` (per-library letter index); GNOME does too.
+    let is_orbit = matches!(ui.as_str(), "orbit" | "float" | "metro" | "paper" | "gnome");
     STATE.with_borrow_mut(|s| {
         let (letter, sort_str, genre) = if is_orbit {
             let idx = if movies { s.browse_letter_movies } else { s.browse_letter_tv };
@@ -512,28 +513,18 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
         sp.set_up_next_key(ep.rating_key.as_str().into());
         sp.set_can_resume(off > 0);
         sp.set_up_next_progress(if dur > 0 && off > 0 { (off as f32 / dur as f32).clamp(0.0, 1.0) } else { 0.0 });
+        sp.set_up_next_label(format!("S{} · E{}", ep.season_index, ep.index).into());
+        sp.set_up_next_left(if dur > off && off > 0 { format!("{} left", format::length(dur - off)) } else { String::new() }.into());
     } else {
         sp.set_up_next("".into());
         sp.set_up_next_key(detail.item.id.as_str().into());
         sp.set_can_resume(false);
         sp.set_up_next_progress(0.0);
+        sp.set_up_next_label("".into());
+        sp.set_up_next_left("".into());
     }
 
-    let seasons: Vec<SeasonTabData> = detail
-        .seasons
-        .iter()
-        .map(|sec| {
-            let title = if sec.index == 0 { "Specials".to_string() } else { sec.title.clone() };
-            let frac = if sec.leaf_count > 0 { sec.viewed_leaf_count as f32 / sec.leaf_count as f32 } else { 0.0 };
-            SeasonTabData {
-                rating_key: sec.rating_key.as_str().into(),
-                index: sec.index as i32,
-                title: title.into(),
-                progress: format!("{}/{}", sec.viewed_leaf_count, sec.leaf_count).into(),
-                fraction: frac,
-            }
-        })
-        .collect();
+    let seasons: Vec<SeasonTabData> = detail.seasons.iter().map(|sec| season_tab(s, &detail, sec)).collect();
     sp.set_seasons(ModelRc::new(VecModel::from(seasons)));
     sp.set_episodes(ModelRc::default());
     sp.set_focused_episode(EpisodeRowData::default());
@@ -543,6 +534,41 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     s.show_detail = Some(detail);
     update_season_column(s, laptop, &sel_season, &[]);
     sp.set_open(true);
+}
+
+/// A season tab: its own poster (else the show's), "2022 · 9 eps", watched when every episode is.
+fn season_tab(s: &UiState, detail: &ShowDetail, sec: &tvdash_core::models::SeasonInfo) -> SeasonTabData {
+    let title = if sec.index == 0 { "Specials".to_string() } else { sec.title.clone() };
+    let frac = if sec.leaf_count > 0 { sec.viewed_leaf_count as f32 / sec.leaf_count as f32 } else { 0.0 };
+    let poster = s
+        .posters
+        .peek(&(detail.item.source, sec.rating_key.clone()))
+        .or_else(|| s.posters.peek(&(detail.item.source, detail.item.id.clone())));
+    let mut caption: Vec<String> = sec.year.iter().map(|y| y.to_string()).collect();
+    caption.push(if sec.leaf_count == 1 { "1 ep".into() } else { format!("{} eps", sec.leaf_count) });
+    SeasonTabData {
+        rating_key: sec.rating_key.as_str().into(),
+        index: sec.index as i32,
+        title: title.into(),
+        progress: format!("{}/{}", sec.viewed_leaf_count, sec.leaf_count).into(),
+        fraction: frac,
+        poster: poster.cloned().unwrap_or_default(),
+        has_poster: poster.is_some(),
+        caption: caption.join(" · ").into(),
+        watched: sec.leaf_count > 0 && sec.viewed_leaf_count >= sec.leaf_count,
+    }
+}
+
+/// A season or show poster arrived: refresh the season tabs that use it.
+pub(super) fn refresh_season_tabs(s: &UiState, laptop: &LaptopWindow) {
+    let Some(detail) = &s.show_detail else { return };
+    let tabs = laptop.global::<ShowPageState>().get_seasons();
+    for i in 0..tabs.row_count() {
+        let Some(row) = tabs.row_data(i) else { continue };
+        if let Some(sec) = detail.seasons.iter().find(|sec| sec.rating_key == row.rating_key.as_str()) {
+            tabs.set_row_data(i, season_tab(s, detail, sec));
+        }
+    }
 }
 
 fn format_hours_mins(ms: u64) -> String {
@@ -704,6 +730,8 @@ pub(super) fn on_show_extras(
             title: "Extras".into(),
             progress: s.show_extras.len().to_string().into(),
             fraction: 0.0,
+            caption: format!("{} videos", s.show_extras.len()).into(),
+            ..Default::default()
         });
         sp.set_seasons(ModelRc::new(VecModel::from(tabs)));
     }
@@ -741,6 +769,7 @@ fn show_extras_tab(s: &UiState, laptop: &LaptopWindow) {
                 can_resume: false,
                 has_thumb: thumb.is_some(),
                 thumb: thumb.cloned().unwrap_or_default(),
+                left: "".into(),
             }
         })
         .collect();
@@ -848,6 +877,7 @@ pub(super) fn on_season_episodes(
                 can_resume: off > 0,
                 has_thumb: thumb.is_some(),
                 thumb: thumb.cloned().unwrap_or_default(),
+                left: if dur > off && off > 0 { format!("{} left", format::length(dur - off)) } else { String::new() }.into(),
             }
         })
         .collect();
@@ -898,6 +928,20 @@ pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: 
         let has_resume = detail.items.iter().find(|i| &i.id == k).is_some_and(|i| i.resume_ms.is_some());
         cp.set_up_next_label(if has_resume { "Resume next on TV" } else { "Play next on TV" }.into());
     }
+    // GNOME: year range, watched count, the next movie.
+    let years: Vec<u32> = detail.items.iter().filter_map(|i| i.extra.year).collect();
+    cp.set_years(match (years.iter().min(), years.iter().max()) {
+        (Some(a), Some(b)) if a != b => format!("{a}–{b}").into(),
+        (Some(a), _) => a.to_string().into(),
+        _ => "".into(),
+    });
+    cp.set_watched_count(watched_count as i32);
+    let next = detail.up_next_key.as_ref().and_then(|k| detail.items.iter().find(|i| &i.id == k));
+    cp.set_next_title(next.map(|i| i.title.as_str()).unwrap_or("").into());
+    cp.set_next_resume(next.is_some_and(|i| i.resume_ms.is_some()));
+    if next.is_none() {
+        cp.set_up_next_key("".into());
+    }
     s.collection_detail = Some(detail);
     rebuild_collection_items(s, laptop);
     cp.set_open(true);
@@ -917,7 +961,7 @@ pub(super) fn rebuild_collection_items(s: &UiState, laptop: &LaptopWindow) {
         items.retain(|(_, i)| !detail.watched_keys.contains(&i.id));
     }
     match order.as_str() {
-        "release" => items.sort_by_key(|(_, i)| i.subtitle.clone()),
+        "release" => items.sort_by_key(|(_, i)| (i.extra.year, i.subtitle.clone())),
         "alpha" => items.sort_by(|(_, a), (_, b)| a.title.cmp(&b.title)),
         _ => {}
     }
@@ -1256,9 +1300,73 @@ fn ranked_tiles(s: &UiState, items: &[MediaItem]) -> Vec<RankedTileData> {
                 title: item.title.as_str().into(),
                 has_poster: poster.is_some(),
                 poster: poster.cloned().unwrap_or_default(),
+                caption: poster_caption(item).into(),
             }
         })
         .collect()
+}
+
+/// The line under a poster: the year, plus the season count for a show ("2022 · 2 seasons").
+fn poster_caption(item: &MediaItem) -> String {
+    let year = item.extra.year.map(|y| y.to_string());
+    let seasons = (item.kind == MediaKind::Series)
+        .then_some(item.extra.child_count)
+        .flatten()
+        .map(|n| format!("{n} {}", if n == 1 { "season" } else { "seasons" }));
+    [year, seasons].into_iter().flatten().collect::<Vec<_>>().join(" · ")
+}
+
+/// GNOME Library (§6.3): Details follow the focused shelf poster (`shelf` 0–2, `cell` in it).
+pub fn gnome_focus_shelf(laptop: &LaptopWindow, shelf: usize, cell: usize) {
+    STATE.with_borrow_mut(|s| {
+        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
+        let items = match shelf {
+            0 => &s.lib_shelf1_items,
+            1 => &s.lib_shelf2_items,
+            _ => &s.lib_shelf3_items,
+        };
+        let Some(item) = items.get(cell).cloned() else { return };
+        if is_tv {
+            // focus_info_for reads it: Start watching (1) offers "Play S1 · E1".
+            s.orbit_rail_tv = shelf.min(2);
+        }
+        gnome_focus(s, laptop, item, shelf == 0, is_tv);
+    });
+}
+
+/// GNOME Browse all (§6.4): Details follow the focused result.
+pub fn gnome_focus_browse(laptop: &LaptopWindow, idx: usize) {
+    STATE.with_borrow_mut(|s| {
+        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
+        let Some(item) = s.orbit_browse_items.get(idx).cloned() else { return };
+        if is_tv {
+            s.orbit_rail_tv = 2; // Resume / Play
+        }
+        gnome_focus(s, laptop, item, false, is_tv);
+    });
+}
+
+fn gnome_focus(s: &mut UiState, laptop: &LaptopWindow, item: MediaItem, is_shelf1: bool, is_tv: bool) {
+    apply_focus_item(s, laptop, &item, is_shelf1, is_tv);
+    // The backdrop band: on_backdrop re-applies focus when it arrives.
+    if let Some(tx) = &s.cmd_tx {
+        let _ = tx.send(tvdash_core::events::Command::PrefetchBackdrop(item));
+    }
+}
+
+/// Watched fraction of the focused Library item (GNOME Details progress bar), 0 when none.
+pub fn focused_progress() -> f32 {
+    STATE.with_borrow(|s| {
+        let Some(key) = &s.lib_focused_key else { return 0.0 };
+        s.lib_shelf1_items
+            .iter()
+            .chain(&s.lib_shelf2_items)
+            .chain(&s.lib_shelf3_items)
+            .chain(&s.orbit_browse_items)
+            .find(|i| (i.source, i.id.clone()) == *key)
+            .and_then(MediaItem::progress)
+            .unwrap_or(0.0)
+    })
 }
 
 pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
@@ -1299,6 +1407,8 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
                         watched_segments: f.watched_episodes as i32,
                         ring_lit: rp.lit.into(),
                         ring_unlit: rp.unlit.into(),
+                        has_poster: s.posters.peek(&key).is_some(),
+                        poster: s.posters.peek(&key).cloned().unwrap_or_default(),
                     }
                 })
                 .collect();
@@ -1328,6 +1438,8 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
                         watched_segments: 0,
                         ring_lit: rp.lit.into(),
                         ring_unlit: rp.unlit.into(),
+                        has_poster: s.posters.peek(&key).is_some(),
+                        poster: s.posters.peek(&key).cloned().unwrap_or_default(),
                     }
                 })
                 .collect();
@@ -1374,6 +1486,8 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
                     watched_segments: 0,
                     ring_lit: rp.lit.into(),
                     ring_unlit: rp.unlit.into(),
+                    has_poster: s.posters.peek(&key).is_some(),
+                    poster: s.posters.peek(&key).cloned().unwrap_or_default(),
                 }
             })
             .collect();
@@ -1397,6 +1511,23 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
         s.lib_shelf1_items = s1_items;
         s.lib_shelf2_items = s2_items;
         s.lib_shelf3_items = s3_items;
+    }
+
+    // GNOME shows all three shelves as posters; the other UIs fetch what they draw themselves.
+    if laptop.global::<crate::Display>().get_dashboard_ui() == "gnome" {
+        let missing: Vec<MediaItem> = s
+            .lib_shelf1_items
+            .iter()
+            .chain(&s.lib_shelf2_items)
+            .chain(&s.lib_shelf3_items)
+            .filter(|i| !s.posters.contains(&(i.source, i.id.clone())))
+            .cloned()
+            .collect();
+        if !missing.is_empty()
+            && let Some(tx) = &s.cmd_tx
+        {
+            let _ = tx.send(tvdash_core::events::Command::FetchPosters(missing));
+        }
     }
 
     if let Some(first) = s.lib_shelf1_items.first().cloned() {
@@ -1631,6 +1762,28 @@ pub(super) fn on_poster(s: &UiState, laptop: &LaptopWindow, source: SourceKind, 
             row.has_poster = true;
             row.poster = img.clone();
             grid.set_row_data(i, row);
+        }
+    }
+    // The landing shelves (GNOME shows all three as posters).
+    let shelf1 = ll.get_shelf1();
+    for i in 0..shelf1.row_count() {
+        if let Some(mut row) = shelf1.row_data(i)
+            && row.rating_key.as_str() == item_id
+        {
+            row.has_poster = true;
+            row.poster = img.clone();
+            shelf1.set_row_data(i, row);
+        }
+    }
+    for shelf in [ll.get_shelf2(), ll.get_shelf3()] {
+        for i in 0..shelf.row_count() {
+            if let Some(mut row) = shelf.row_data(i)
+                && row.rating_key.as_str() == item_id
+            {
+                row.has_poster = true;
+                row.poster = img.clone();
+                shelf.set_row_data(i, row);
+            }
         }
     }
     if s.lib_focused_key.as_ref() == Some(&key) {

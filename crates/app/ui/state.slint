@@ -220,6 +220,11 @@ export struct SeasonTabData {
     title: string,
     progress: string,
     fraction: float,
+    // The season's own poster (GNOME's season grid), "2022 · 9 eps", and fully watched.
+    poster: image,
+    has-poster: bool,
+    caption: string,
+    watched: bool,
 }
 
 export struct SeasonColumnData {
@@ -246,6 +251,8 @@ export struct EpisodeRowData {
     can-resume: bool,
     has-thumb: bool,
     thumb: image,
+    // "22 min left" while part-watched, else "".
+    left: string,
 }
 
 export struct CollectionItemData {
@@ -383,6 +390,9 @@ export struct Shelf1TileData {
     watched-segments: int,
     ring-lit: string,
     ring-unlit: string,
+    // The portrait poster (art is the backdrop when there is one); GNOME's shelves use it.
+    poster: image,
+    has-poster: bool,
 }
 
 export struct RankedTileData {
@@ -391,6 +401,8 @@ export struct RankedTileData {
     title: string,
     poster: image,
     has-poster: bool,
+    // "2024", or "2022 · 2 seasons" for a show (GNOME poster captions).
+    caption: string,
 }
 
 export struct WatchingNowRowData {
@@ -452,6 +464,9 @@ export global ShowPageState {
     in property <string> up-next-key;
     in property <bool> can-resume;
     in property <float> up-next-progress: 0.0;
+    // "S2 · E5" and "22 min left" of the up-next episode ("" when none / not started).
+    in property <string> up-next-label;
+    in property <string> up-next-left;
     in property <bool> has-trailer: false;
     in property <string> trailer-meta;
     in property <int> extras-count: 0;
@@ -474,6 +489,8 @@ export global ShowPageState {
     callback select-season(string);
     callback play-episode(string, bool);
     callback play-from-start();
+    // Play the show's first episode (S1 · E1) from the start.
+    callback play-first();
     callback play-trailer();
     callback close();
 }
@@ -490,6 +507,11 @@ export global CollectionPageState {
     in property <string> summary;
     in property <string> up-next-key;
     in property <string> up-next-label: "Play next on TV";
+    // GNOME: "1979–2024", how many are watched, the next movie's title (resume when part-watched).
+    in property <string> years;
+    in property <int> watched-count;
+    in property <string> next-title;
+    in property <bool> next-resume;
     in-out property <string> order: "collection"; // "collection" | "release" | "alpha"
     in-out property <bool> hide-watched: false;
     in property <[CollectionItemData]> items;
@@ -1105,6 +1127,16 @@ export struct SportsRowData {
     details-url: string,
 }
 
+// GNOME Competitions: one schedule game with its day and league.
+export struct SportsGameRow {
+    day: string,
+    league: string,
+    time: string,
+    matchup: string,
+    place: string,
+    url: string,
+}
+
 export global Sports {
     in property <bool> loading: false;
     in property <string> error;
@@ -1117,6 +1149,8 @@ export global Sports {
     in property <string> last-updated;
     in property <[SportsRowData]> rows;
     in property <int> first-game-index: -1;
+    // The game rows only, each with its day and league (GNOME).
+    in property <[SportsGameRow]> games;
     callback load(string, int);
     callback open-url(string, string);
 }
@@ -1217,6 +1251,10 @@ export global Scoreboard {
     in property <int> first-game-index: -1;
     in property <[ScoreGroup]> groups;
     in property <[string]> live-lines;
+    // The groups' cards by kind (GNOME): live, upcoming, final (postponed last).
+    in property <[ScoreCard]> live-cards;
+    in property <[ScoreCard]> upcoming-cards;
+    in property <[ScoreCard]> final-cards;
     callback load(string, string, bool);
     callback prev-day-clicked();
     callback next-day-clicked();
@@ -1308,6 +1346,9 @@ export global MoviePageState {
     in property <string> title;
     in property <string> kicker;
     in property <string> meta-line;
+    // GNOME: "2024 · 2 h 46 m · PG-13 · Sci-fi, Adventure" and "58 min left" ("" unless part-watched).
+    in property <string> short-meta;
+    in property <string> left;
     in property <[string]> chips;
     in property <[string]> tech-chips;
     in property <string> summary;
@@ -1438,6 +1479,65 @@ export global PaperArt {
     in property <bool> has-show-art: false;
     in property <image> collection-poster;
     in property <bool> has-collection-poster: false;
+}
+
+// An app with its "2 h ago" ("" when it has no history).
+export struct GnomeApp {
+    app: AppTile,
+    ago: string,
+}
+
+// A row of the GNOME Collection page's side sheet: a decade heading (label set) or up to four
+// posters (items start .. start + count). `y` is the row's top in px from the first row.
+export struct GnomeCollRow {
+    label: string,
+    start: int,
+    count: int,
+    y: float,
+}
+
+// GNOME shell chrome (docs/gnome/gnome-build-spec.md §4.3): the dash and the workspace rail are
+// focus tiles appended after each page's own tiles, from `dash-base` and `rail-base`.
+export global GnomeNav {
+    in property <int> dash-base: 1000;
+    in property <int> rail-base: 1000;
+    // Tab index (`TvUi.tab-clicked`) of each rail thumbnail, top to bottom (Sports only when shown).
+    in property <[int]> rail-tabs: [0, 1, 7, 2, 3, 5];
+    // Position in `rail-tabs` of the current workspace (a sub-page counts as its section).
+    in property <int> current-ws: 0;
+    // The dash's 4 apps: most recent first, empty slots filled with random configured apps.
+    in property <[AppTile]> dash-apps;
+    // "Sun Dec 13" for the top bar.
+    in property <string> date-line;
+    // Home's What's On item has a detail page: "show" (an episode or series), "movie", or "".
+    in property <string> hero-page;
+    // Apps › Last used + Recent: the dash's apps, each with "2 h ago" ("" for a random fill).
+    in property <[GnomeApp]> recent-apps;
+    // First visible row of the page's scrolling lists. Rust keeps focus in view.
+    // List 0: Apps A–Z, Browse results, Movie cast, Show episodes. List 1: Movie extras, Show seasons.
+    in-out property <int> list-first: 0;
+    in-out property <int> list2-first: 0;
+    // List 2: Sports Final.
+    in-out property <int> list3-first: 0;
+    // Settings: the section window that is open ("" = the quick-settings panel):
+    // "accounts" | "sites" | "sports" | "server" | "diagnostics" | "changelog".
+    in-out property <string> settings-window;
+    // Settings › Accounts: the text being entered (Save submits it).
+    in-out property <string> settings-edit-text;
+    // Library / Browse Details: watched fraction of the focused title (0 = no bar).
+    in property <float> focus-progress: 0;
+    // Mouse wheel over the rail: +1 = one workspace down, -1 = up.
+    callback rail-step(int);
+    // Top-bar power button: go to Settings and open the Quit dialog.
+    callback power-clicked();
+    // Mouse wheel over a page list (0 or 1): +1 = one row down, -1 = up.
+    callback list-scroll(int, int);
+    // Collections: load the focused collection into CollectionPageState for Details (no page change).
+    callback preview-collection(string);
+    // Collections: the collection Details shows (index into Library.collections).
+    in property <int> coll-sel: 0;
+    // Collection page side sheet rows (decade headings + poster rows).
+    in property <[GnomeCollRow]> coll-rows;
 }
 
 export global DeckUi {

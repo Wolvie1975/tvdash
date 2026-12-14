@@ -1,0 +1,371 @@
+// GNOME Library (docs/gnome/gnome-build-spec.md §6.3, boards GnomeLib1Movies / GnomeLib1TV) and
+// Browse all (§6.4, boards GnomeBrowse1 / GnomeBrowse1TV), both on the Library workspace.
+// Tile order must match tv_nav.rs gnome_library_rects():
+//   Shelves: 0–2 switcher · posters (shelf 1, 2, 3) · 3 × See all · Details buttons.
+//   Browse:  0 ‹ Library · 1–2 Movies | TV Series · 3–30 letters · results · Details buttons.
+
+import { Browse, GnomeNav, Library, LibraryLanding, TvUi } from "../state.slint";
+import { GnomeTheme } from "theme.slint";
+import {
+    GnomeBackButton, GnomeButton, GnomePoster, GnomeRing, GnomeSegmented, GnomeViewSwitcher, GnomeWindow,
+} from "components.slint";
+
+// Details (follows focus): backdrop band, kicker, title, meta, summary, progress, buttons.
+component LibDetails inherits GnomeWindow {
+    in property <int> tile-base;
+    // Browse all: a narrower window, smaller title, Play + page only (stacked).
+    in property <bool> compact: false;
+    property <bool> has: LibraryLanding.focus.rating-key != "";
+    property <bool> tv: Library.media-tab == "tv";
+    property <bool> from-start: !root.compact && !root.tv && LibraryLanding.focus.play-label == "Resume";
+    property <length> band-h: (root.compact ? 220px : 300px) * TvUi.u;
+    title: "Details";
+
+    if root.has && LibraryLanding.has-backdrop: Rectangle {
+        height: root.band-h;
+        y: 0;
+        clip: true;
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: LibraryLanding.backdrop-show-b ? LibraryLanding.backdrop-b : LibraryLanding.backdrop-a;
+            image-fit: cover;
+        }
+        Rectangle {
+            background: @linear-gradient(180deg, #22222600 40%, #222226 100%);
+        }
+    }
+
+    if root.has: VerticalLayout {
+        x: 24px * TvUi.u;
+        y: root.band-h - 24px * TvUi.u;
+        width: parent.width - 48px * TvUi.u;
+        height: parent.height - self.y - 190px * TvUi.u;
+        alignment: start;
+        spacing: 8px * TvUi.u;
+        Text {
+            text: LibraryLanding.focus.kicker.to-uppercase();
+            font-size: 15px * TvUi.u;
+            font-weight: 800;
+            letter-spacing: 1px * TvUi.u;
+            color: GnomeTheme.accent-light;
+            overflow: elide;
+        }
+        Text {
+            text: LibraryLanding.focus.title;
+            font-size: (root.compact ? 38px : 44px) * TvUi.u;
+            font-weight: 800;
+            color: GnomeTheme.text;
+            wrap: word-wrap;
+            height: min(self.preferred-height, (root.compact ? 96px : 110px) * TvUi.u);
+            overflow: elide;
+        }
+        Text {
+            text: LibraryLanding.focus.meta;
+            font-size: 17px * TvUi.u;
+            color: GnomeTheme.text-3;
+            overflow: elide;
+        }
+        Text {
+            text: LibraryLanding.focus.summary;
+            font-size: 17px * TvUi.u;
+            color: GnomeTheme.text-2;
+            wrap: word-wrap;
+            height: min(self.preferred-height, 88px * TvUi.u); // four lines
+            overflow: elide;
+        }
+        if GnomeNav.focus-progress > 0: Rectangle {
+            height: 6px * TvUi.u;
+            border-radius: 3px * TvUi.u;
+            background: #FFFFFF26;
+            Rectangle {
+                x: 0;
+                width: parent.width * min(1, GnomeNav.focus-progress);
+                border-radius: 3px * TvUi.u;
+                background: GnomeTheme.accent;
+            }
+        }
+        if LibraryLanding.focus.sub-line != "": Text {
+            text: LibraryLanding.focus.sub-line;
+            font-size: 16px * TvUi.u;
+            color: GnomeTheme.text-3;
+            overflow: elide;
+        }
+    }
+
+    // Buttons, pinned to the bottom: Play full width, then From start · page (stacked in compact).
+    if root.has: GnomeButton {
+        x: 24px * TvUi.u;
+        y: root.height - root.header-h - 44px * TvUi.u - 122px * TvUi.u;
+        width: parent.width - 48px * TvUi.u;
+        tile: root.tile-base;
+        primary: true;
+        text: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "Play";
+    }
+    if root.has && root.from-start: GnomeButton {
+        x: 24px * TvUi.u;
+        y: root.height - root.header-h - 44px * TvUi.u - 54px * TvUi.u;
+        tile: root.tile-base + 1;
+        text: "From start";
+    }
+    if root.has: GnomeButton {
+        x: root.compact ? 24px * TvUi.u : root.from-start ? 198px * TvUi.u : 24px * TvUi.u;
+        y: root.height - root.header-h - 44px * TvUi.u - 54px * TvUi.u;
+        width: root.compact ? parent.width - 48px * TvUi.u : 176px * TvUi.u;
+        tile: root.tile-base + (root.from-start ? 2 : 1);
+        text: root.tv ? "Show page" : "Movie page";
+    }
+
+    if !root.has: Text {
+        text: "Nothing selected";
+        font-size: 20px * TvUi.u;
+        color: GnomeTheme.text-3;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// "CONTINUE WATCHING" → "Continue watching" (the shelf titles come in caps).
+component ShelfTitle inherits Text {
+    in property <string> caps;
+    text: root.caps == "CONTINUE WATCHING" ? "Continue watching"
+        : root.caps == "FINISH THE SEASON" ? "Finish the season"
+        : root.caps == "START WATCHING" ? "Start watching"
+        : root.caps == "RECENTLY ADDED" ? "Recently added"
+        : root.caps == "RECENTLY RELEASED" ? "Recently released"
+        : root.caps;
+    font-size: 20px * TvUi.u;
+    font-weight: 700;
+    color: GnomeTheme.text;
+}
+
+component SeeAll inherits Rectangle {
+    in property <int> tile;
+    property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.tile) || ta.has-hover;
+    width: 100px * TvUi.u;
+    height: 36px * TvUi.u;
+    border-radius: 8px * TvUi.u;
+    if root.is-foc: GnomeRing { w: parent.width; h: parent.height; radius: 8px * TvUi.u; }
+    Text {
+        text: "See all ›";
+        font-size: 17px * TvUi.u;
+        font-weight: 700;
+        color: GnomeTheme.accent-light;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { TvUi.tile-activated(root.tile); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.tile); }
+        }
+    }
+}
+
+component Shelves inherits Rectangle {
+    property <bool> tv: Library.media-tab == "tv";
+    property <int> n0: min(LibraryLanding.shelf1.length, 6);
+    property <int> n1: min(LibraryLanding.shelf2.length, 6);
+    property <int> n2: min(LibraryLanding.shelf3.length, 6);
+    property <int> see-base: 3 + self.n0 + self.n1 + self.n2;
+
+    GnomeWindow {
+        x: 0;
+        y: 0;
+        width: 900px * TvUi.u;
+        height: 972px * TvUi.u;
+        tall: true;
+
+        // Shelf s: title at 16 + s·290, posters 36 below it (130 × 195, gap 14).
+        for s in 3: shelf := Rectangle {
+            property <int> n: s == 0 ? root.n0 : s == 1 ? root.n1 : root.n2;
+            property <int> base: 3 + (s == 0 ? 0 : s == 1 ? root.n0 : root.n0 + root.n1);
+            x: 25px * TvUi.u;
+            y: (16px + s * 290px) * TvUi.u;
+            width: parent.width - 50px * TvUi.u;
+            height: 280px * TvUi.u;
+
+            ShelfTitle {
+                x: 0;
+                y: 4px * TvUi.u;
+                caps: s == 0 ? LibraryLanding.shelf1-title : s == 1 ? LibraryLanding.shelf2-title : LibraryLanding.shelf3-title;
+            }
+            if shelf.n > 0: SeeAll {
+                x: parent.width - self.width;
+                y: -4px * TvUi.u;
+                tile: root.see-base + s;
+            }
+            if s == 0: Rectangle {
+                y: 36px * TvUi.u;
+                for t[i] in LibraryLanding.shelf1: GnomePoster {
+                    visible: i < 6;
+                    x: i * 144px * TvUi.u;
+                    width: 130px * TvUi.u;
+                    tile: 3 + i;
+                    art: t.has-poster ? t.poster : t.art;
+                    has-art: t.has-poster || t.has-art;
+                    title: t.title;
+                    caption: t.right-label;
+                    progress: t.progress;
+                }
+            }
+            if s > 0: Rectangle {
+                y: 36px * TvUi.u;
+                for t[i] in (s == 1 ? LibraryLanding.shelf2 : LibraryLanding.shelf3): GnomePoster {
+                    visible: i < 6;
+                    x: i * 144px * TvUi.u;
+                    width: 130px * TvUi.u;
+                    tile: shelf.base + i;
+                    art: t.poster;
+                    has-art: t.has-poster;
+                    title: t.title;
+                    caption: t.caption;
+                    number: root.tv && s == 1 ? t.rank : 0;
+                }
+            }
+            if shelf.n == 0: Text {
+                y: 120px * TvUi.u;
+                text: "Nothing here yet";
+                font-size: 18px * TvUi.u;
+                color: GnomeTheme.text-3;
+            }
+        }
+    }
+    // The view switcher sits in the 64 px headerbar.
+    Rectangle {
+        x: 0;
+        y: 10px * TvUi.u;
+        width: 900px * TvUi.u;
+        height: 44px * TvUi.u;
+        GnomeViewSwitcher {
+            items: ["Movies", "TV Series", "Browse all"];
+            current: root.tv ? 1 : 0;
+            tile-base: 0;
+        }
+    }
+
+    LibDetails {
+        x: 916px * TvUi.u;
+        y: 0;
+        width: 516px * TvUi.u;
+        height: 972px * TvUi.u;
+        tile-base: root.see-base + 3;
+    }
+}
+
+component BrowseAll inherits Rectangle {
+    property <bool> tv: Library.media-tab == "tv";
+    property <[string]> letters: ["All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L",
+        "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
+    property <int> n: Browse.items.length;
+    property <int> rows: (self.n + 4) / 5;
+    property <int> count: Browse.letter-counts.length > Browse.letter ? Browse.letter-counts[Browse.letter] : 0;
+
+    // ── A–Z (x 0, 208 wide) ──
+    GnomeWindow {
+        x: 0;
+        y: 0;
+        width: 208px * TvUi.u;
+        height: 972px * TvUi.u;
+        title: "A–Z";
+
+        for l[i] in root.letters: Rectangle {
+            property <bool> current: i == Browse.letter;
+            property <bool> empty: i > 0 && Browse.letter-counts.length > i && Browse.letter-counts[i] == 0;
+            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == 3 + i) || ta.has-hover;
+            x: (16px + mod(i, 2) * 92px) * TvUi.u;
+            y: (16px + floor(i / 2) * 60px) * TvUi.u;
+            width: 84px * TvUi.u;
+            height: 54px * TvUi.u;
+            border-radius: 10px * TvUi.u;
+            background: self.current ? GnomeTheme.accent : GnomeTheme.headerbar;
+            opacity: self.empty && !self.current ? 0.4 : 1;
+            if is-foc: GnomeRing { w: parent.width; h: parent.height; radius: 10px * TvUi.u; }
+            Text {
+                text: l;
+                font-size: 20px * TvUi.u;
+                font-weight: parent.current ? 800 : 600;
+                color: GnomeTheme.text;
+            }
+            ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.tile-activated(3 + i); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(3 + i); }
+                }
+            }
+        }
+    }
+
+    // ── Results (x 224, 812 wide): 144 × 216 posters, 5 across, rows 262 apart, from list-first ──
+    GnomeWindow {
+        x: 224px * TvUi.u;
+        y: 0;
+        width: 812px * TvUi.u;
+        height: 972px * TvUi.u;
+        title: "Browse all · " + (root.tv ? "TV Series" : "Movies");
+        subtitle: Browse.letter == 0 ? Browse.note
+            : root.letters[Browse.letter] + " · " + root.count + (root.tv ? (root.count == 1 ? " show" : " shows") : (root.count == 1 ? " movie" : " movies"));
+
+        Rectangle {
+            clip: true;
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 { GnomeNav.list-scroll(0, 1); return accept; }
+                    if ev.delta-y > 0 { GnomeNav.list-scroll(0, -1); return accept; }
+                    reject
+                }
+            }
+            for it[i] in Browse.items: GnomePoster {
+                property <int> k: floor(i / 5) - GnomeNav.list-first;
+                visible: self.k >= -1 && self.k <= 3;
+                x: (14px + mod(i, 5) * 160px) * TvUi.u;
+                y: (20px + self.k * 262px) * TvUi.u;
+                width: 144px * TvUi.u;
+                tile: 31 + i;
+                art: it.poster;
+                has-art: it.has-poster;
+                title: it.title;
+                caption: it.meta;
+                watched: it.watched;
+            }
+        }
+        if root.n == 0: Text {
+            text: Library.browse-status != "" ? Library.browse-status : "Loading…";
+            font-size: 20px * TvUi.u;
+            color: GnomeTheme.text-3;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    // Headerbar controls: ‹ Library (left), Movies | TV Series (right).
+    GnomeBackButton {
+        x: (224px + 12px) * TvUi.u;
+        y: 10px * TvUi.u;
+        tile: 0;
+        text: "Library";
+    }
+    GnomeSegmented {
+        x: (224px + 812px - 12px) * TvUi.u - self.width;
+        y: 8px * TvUi.u;
+        left: "Movies";
+        right: "TV Series";
+        current: root.tv ? 1 : 0;
+        tile-base: 1;
+    }
+
+    LibDetails {
+        x: 1052px * TvUi.u;
+        y: 0;
+        width: 380px * TvUi.u;
+        height: 972px * TvUi.u;
+        compact: true;
+        tile-base: 31 + root.n;
+    }
+}
+
+export component GnomeLibrary inherits Rectangle {
+    if !Library.browse-all: Shelves {}
+    if Library.browse-all: BrowseAll {}
+}

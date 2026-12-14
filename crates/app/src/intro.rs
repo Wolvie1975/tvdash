@@ -23,6 +23,7 @@ pub enum Skin {
     Orbit,
     Float,
     Paper,
+    Gnome,
 }
 
 impl From<DashboardUi> for Skin {
@@ -34,6 +35,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
             DashboardUi::Paper => Self::Paper,
+            DashboardUi::Gnome => Self::Gnome,
         }
     }
 }
@@ -71,6 +73,8 @@ impl IntroGate {
             Skin::Orbit => Duration::from_millis(1800),
             Skin::Float => Duration::from_millis(2200),
             Skin::Paper => Duration::from_millis(2100),
+            // Logo + dots up to the hold point (1.5 s); the logo fade-out is part of the reveal (§8).
+            Skin::Gnome => Duration::from_millis(1500),
         }
     }
 
@@ -82,6 +86,8 @@ impl IntroGate {
             Skin::Orbit => Duration::from_millis(1900),
             Skin::Float => Duration::from_millis(1700),
             Skin::Paper => Duration::from_millis(1450),
+            // Logo fade-out, rail in, workspace sweep, bars and windows: 1.5 s → 5.3 s (§8).
+            Skin::Gnome => Duration::from_millis(3800),
         }
     }
 

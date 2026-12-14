@@ -590,6 +590,8 @@ pub enum Command {
         rating_key: String,
         resume: bool,
     },
+    /// Play a Plex show's first episode (S1 · E1, else the first season's first) from the start.
+    PlayFirstEpisode(String),
     /// Set sleep timer in minutes (1–480).
     SleepSetMinutes(i64),
     /// Set sleep timer to end of the current Plex item.

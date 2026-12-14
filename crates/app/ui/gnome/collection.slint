@@ -1,0 +1,176 @@
+// GNOME Collection page (docs/gnome/gnome-build-spec.md §6.8, board GnomeCollPage3): the Plex
+// collection poster fills the left panel (title block over a fade at its foot), and a side sheet
+// lists the movies by decade, four across. Tile order must match tv_nav.rs gnome_coll_rects():
+//   0 ‹ Collections · 1 Play · the movies in sheet order (CollectionPageState.items).
+// The sheet's rows come from GnomeNav.coll-rows; GnomeNav.list-first is the top row.
+
+import { CollectionPageState, GnomeNav, TvUi } from "../state.slint";
+import { FitTitle } from "../shared/fit_title.slint";
+import { GnomeTheme } from "theme.slint";
+import { GnomeBackButton, GnomeButton, GnomePoster, GnomeSheet } from "components.slint";
+
+export component GnomeCollection inherits Rectangle {
+    property <int> total: CollectionPageState.items.length;
+    property <float> watched: CollectionPageState.watched-count;
+    property <string> next: CollectionPageState.next-title;
+    property <length> top: GnomeNav.coll-rows.length > GnomeNav.list-first
+        ? GnomeNav.coll-rows[GnomeNav.list-first].y * 1px * TvUi.u : 0;
+
+    // ── Poster panel (x 160 → 936 on screen) ──
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 776px * TvUi.u;
+        height: 972px * TvUi.u;
+        border-radius: 24px * TvUi.u;
+        clip: true;
+        background: @linear-gradient(160deg, CollectionPageState.tint.poster 0%, CollectionPageState.tint.card 100%);
+        Image {
+            visible: CollectionPageState.has-poster;
+            width: parent.width;
+            height: parent.height;
+            source: CollectionPageState.poster;
+            image-fit: cover;
+        }
+        // Dark fade over the lower ~560 px.
+        Rectangle {
+            y: parent.height - 560px * TvUi.u;
+            height: 560px * TvUi.u;
+            background: @linear-gradient(180deg, #00000000 0%, #000000B3 45%, #000000EB 100%);
+        }
+    }
+
+    GnomeBackButton {
+        x: 24px * TvUi.u;
+        y: 24px * TvUi.u;
+        tile: 0;
+        on-art: true;
+        text: "Collections";
+    }
+
+    Text {
+        x: 24px * TvUi.u;
+        y: 664px * TvUi.u;
+        width: 728px * TvUi.u;
+        text: CollectionPageState.loading && root.total == 0 ? "LOADING…"
+            : root.next != "" ? "COLLECTION · NEXT UNWATCHED: " + root.next.to-uppercase()
+            : root.total > 0 && root.watched >= root.total ? "COLLECTION · ALL WATCHED"
+            : "COLLECTION";
+        font-size: 17px * TvUi.u;
+        font-weight: 700;
+        letter-spacing: 1px * TvUi.u;
+        color: GnomeTheme.accent-light;
+        overflow: elide;
+    }
+    FitTitle {
+        x: 24px * TvUi.u;
+        y: 692px * TvUi.u;
+        width: 728px * TvUi.u;
+        text: CollectionPageState.title;
+        max-size: 96px * TvUi.u;
+        font-weight: 800;
+        color: GnomeTheme.text;
+    }
+    Text {
+        x: 24px * TvUi.u;
+        y: 818px * TvUi.u;
+        width: 728px * TvUi.u;
+        text: root.total + (root.total == 1 ? " movie" : " movies")
+            + (CollectionPageState.years != "" ? " · " + CollectionPageState.years : "")
+            + " · " + CollectionPageState.watched-count + " watched · in release order";
+        font-size: 20px * TvUi.u;
+        color: GnomeTheme.text-2;
+        overflow: elide;
+    }
+    Rectangle {
+        x: 24px * TvUi.u;
+        y: 860px * TvUi.u;
+        width: 420px * TvUi.u;
+        height: 8px * TvUi.u;
+        border-radius: 4px * TvUi.u;
+        background: #FFFFFF26;
+        Rectangle {
+            x: 0;
+            width: root.total > 0 ? parent.width * min(1, root.watched / root.total) : 0;
+            border-radius: 4px * TvUi.u;
+            background: GnomeTheme.green;
+        }
+    }
+    GnomeButton {
+        x: 24px * TvUi.u;
+        y: 894px * TvUi.u;
+        tile: 1;
+        primary: true;
+        text: CollectionPageState.next-resume ? "Resume " + root.next
+            : root.next != "" ? "Play " + root.next
+            : "Play from the start";
+    }
+
+    // ── Side sheet (x 952 → 1592 on screen): decades, 124 × 186 posters four across ──
+    GnomeSheet {
+        x: 792px * TvUi.u;
+        y: 0;
+        width: 640px * TvUi.u;
+        height: 972px * TvUi.u;
+        side: true;
+
+        Rectangle {
+            x: 0;
+            y: 24px * TvUi.u;
+            width: parent.width;
+            height: 924px * TvUi.u;
+            clip: true;
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 { GnomeNav.list-scroll(0, 1); return accept; }
+                    if ev.delta-y > 0 { GnomeNav.list-scroll(0, -1); return accept; }
+                    reject
+                }
+            }
+            for row in GnomeNav.coll-rows: Rectangle {
+                property <length> dy: row.y * 1px * TvUi.u - root.top;
+                visible: self.dy > -300px * TvUi.u && self.dy < 924px * TvUi.u;
+                x: 0;
+                y: self.dy;
+                width: parent.width;
+                height: (row.label != "" ? 44px : 232px) * TvUi.u;
+
+                if row.label != "": Text {
+                    x: 24px * TvUi.u;
+                    y: 10px * TvUi.u;
+                    text: row.label;
+                    font-size: 15px * TvUi.u;
+                    font-weight: 800;
+                    color: GnomeTheme.text;
+                }
+                if row.label != "": Rectangle {
+                    x: 24px * TvUi.u;
+                    y: 36px * TvUi.u;
+                    width: 592px * TvUi.u;
+                    height: 1px;
+                    background: GnomeTheme.row-rule;
+                }
+                for j in 4: GnomePoster {
+                    property <int> idx: row.start + j;
+                    visible: row.label == "" && j < row.count;
+                    x: (24px + j * 156px) * TvUi.u;
+                    y: 0;
+                    width: 124px * TvUi.u;
+                    tile: 2 + self.idx;
+                    art: CollectionPageState.items[self.idx].poster;
+                    has-art: CollectionPageState.items[self.idx].has-poster;
+                    title: CollectionPageState.items[self.idx].title;
+                    caption: CollectionPageState.items[self.idx].year;
+                    watched: CollectionPageState.items[self.idx].watched;
+                }
+            }
+        }
+        if root.total == 0: Text {
+            text: CollectionPageState.loading ? "Loading…" : "No movies";
+            font-size: 20px * TvUi.u;
+            color: GnomeTheme.text-3;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
