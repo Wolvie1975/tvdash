@@ -469,6 +469,12 @@ fn spawn_placement<C: ComponentHandle + 'static>(
 
         if !fullscreen {
             info!(role, "windowed mode; not going full screen");
+            // A Windows release build's window stayed blank white until its first resize
+            // (going full screen is one, so only --windowed showed it). Nudge the size.
+            let size = window.inner_size();
+            let nudged = slint::winit_030::winit::dpi::PhysicalSize::new(size.width, size.height.saturating_sub(1).max(1));
+            let _ = window.request_inner_size(nudged);
+            let _ = window.request_inner_size(size);
             return;
         }
 
