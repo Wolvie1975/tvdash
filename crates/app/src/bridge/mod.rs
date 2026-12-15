@@ -979,6 +979,9 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         }
         AppEvent::Toast(msg) => show_toast(s, laptop, msg, TOAST_FOR),
         AppEvent::LongToast(msg) => show_toast(s, laptop, msg, LONG_TOAST_FOR),
+        AppEvent::SaverPool { .. } | AppEvent::SaverPoster { .. } | AppEvent::SaverArt { .. } => {
+            // Handled by `saver/mod.rs` once the screensavers land (commits 4–7).
+        }
     }
     if on_setup(laptop) {
         accounts::refresh_setup(s, laptop);
