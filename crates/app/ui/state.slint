@@ -1134,6 +1134,7 @@ export struct SaverStackCell {
 // only while the screensaver is open; cleared and timers stopped when it closes.
 export global Saver {
     // Shared header / status fields
+    in property <string> active-face;
     in property <string> time;
     in property <string> ampm;
     in property <string> date-line;
@@ -1180,6 +1181,10 @@ export global Saver {
     in property <string> stack-next-len;
     in property <string> stack-rows-count: "0";
     in property <string> stack-rows-label: "rows cleared tonight";
+
+    // D · Bounce (plain orange tvdash logo)
+    in property <float> bounce-x: 0.0;
+    in property <float> bounce-y: 0.0;
 
     // Lifecycle & input
     callback closed();

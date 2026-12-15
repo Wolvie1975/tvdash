@@ -5,9 +5,7 @@
 //! are dropped (along with saver images) in [`stop`], which fires from a single
 //! `changed` handler on `LaptopWindow` whenever ambient closes.
 
-// Bounce is wired up in commit 7.
-#![allow(dead_code)]
-
+#[allow(dead_code)] // `bounce::corner` is tested in `bounce.rs`; plain Bounce only reads x/y
 pub mod bounce;
 pub mod guess;
 pub mod marquee;
@@ -40,6 +38,10 @@ const WAKE_GRACE: Duration = Duration::from_secs(1);
 const POOL_REFRESH: Duration = Duration::from_secs(60 * 60);
 /// Remember the last 200 movies shown in Guess this session (spec §3.1).
 const SEEN_CAP: usize = 200;
+
+/// Bounce logo box (560 × 262) travel range across 1920 × 1080 (spec §6.2).
+const BOUNCE_MAX_X: f64 = 1920.0 - 560.0;
+const BOUNCE_MAX_Y: f64 = 1080.0 - 262.0;
 
 /// Snapshot of already-loaded data for **A · Now showing**.
 #[derive(Default)]
@@ -121,6 +123,10 @@ struct SaverRuntime {
     stack_cells: Rc<VecModel<SaverStackCell>>,
     stack_clear_rows: Rc<VecModel<i32>>,
 
+    // D · Bounce
+    bounce_origin: Option<Instant>,
+    bounce_t0: f64,
+
     // Last-written shared strings so we only update Slint when text changes (spec §9).
     last_time: String,
     last_ampm: String,
@@ -174,6 +180,8 @@ impl SaverRuntime {
             stack_clock_cells: Rc::new(VecModel::default()),
             stack_cells: Rc::new(VecModel::default()),
             stack_clear_rows: Rc::new(VecModel::default()),
+            bounce_origin: None,
+            bounce_t0: 0.0,
             last_time: String::new(),
             last_ampm: String::new(),
             last_date: String::new(),
@@ -285,6 +293,7 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
         )
     });
 
+    saver.set_active_face(face.as_str().into());
     saver.set_ns_cases(ModelRc::from(cases_model));
     saver.set_bulb_phase(0);
     saver.set_ns_board_opacity(1.0);
@@ -298,39 +307,12 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
 
     match face.as_str() {
         "now-showing" => {
-            apply_current_slide(laptop);
-
-            // 600 ms bulb chase timer (dims 1 of 3 groups at a time)
-            let bulb_timer = Timer::default();
-            let weak = laptop.as_weak();
-            bulb_timer.start(TimerMode::Repeated, Duration::from_millis(600), move || {
-                let Some(l) = weak.upgrade() else { return };
-                let phase = RT.with_borrow_mut(|rt| {
-                    if !rt.active {
-                        return None;
-                    }
-                    rt.bulb_phase = (rt.bulb_phase + 1) % 3;
-                    Some(rt.bulb_phase)
-                });
-                if let Some(p) = phase {
-                    l.global::<Saver>().set_bulb_phase(p);
-                }
-            });
-
-            let mut timers = vec![bulb_timer];
-
-            // 1 s rotation timer when there are at least 2 slides
-            if slides_count > 1 {
-                let rot_timer = Timer::default();
-                let weak = laptop.as_weak();
-                rot_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
-                    let Some(l) = weak.upgrade() else { return };
-                    advance_ns_rotation(&l);
-                });
-                timers.push(rot_timer);
+            if slides_count == 0 {
+                // Plex offline / no Up Next or Just added: fall back to Bounce (§3.2).
+                activate_bounce(laptop);
+            } else {
+                activate_now_showing(laptop, slides_count);
             }
-
-            RT.with_borrow_mut(|rt| rt.timers = timers);
         }
         "guess" => {
             reset_guess_ui(laptop);
@@ -381,8 +363,92 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
 
             RT.with_borrow_mut(|rt| rt.timers = vec![step_timer, pool_timer]);
         }
+        "bounce" => {
+            activate_bounce(laptop);
+        }
         _ => {}
     }
+}
+
+fn activate_now_showing(laptop: &LaptopWindow, slides_count: usize) {
+    RT.with_borrow_mut(|rt| {
+        rt.face = "now-showing".into();
+        rt.timers.clear();
+        rt.fade_timer = None;
+    });
+    laptop.global::<Saver>().set_active_face("now-showing".into());
+    apply_current_slide(laptop);
+
+    // 600 ms bulb chase timer (dims 1 of 3 groups at a time)
+    let bulb_timer = Timer::default();
+    let weak = laptop.as_weak();
+    bulb_timer.start(TimerMode::Repeated, Duration::from_millis(600), move || {
+        let Some(l) = weak.upgrade() else { return };
+        let phase = RT.with_borrow_mut(|rt| {
+            if !rt.active {
+                return None;
+            }
+            rt.bulb_phase = (rt.bulb_phase + 1) % 3;
+            Some(rt.bulb_phase)
+        });
+        if let Some(p) = phase {
+            l.global::<Saver>().set_bulb_phase(p);
+        }
+    });
+
+    let mut timers = vec![bulb_timer];
+
+    // 1 s rotation timer when there are at least 2 slides
+    if slides_count > 1 {
+        let rot_timer = Timer::default();
+        let weak = laptop.as_weak();
+        rot_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+            let Some(l) = weak.upgrade() else { return };
+            advance_ns_rotation(&l);
+        });
+        timers.push(rot_timer);
+    }
+
+    RT.with_borrow_mut(|rt| rt.timers = timers);
+}
+
+fn activate_bounce(laptop: &LaptopWindow) {
+    let t0 = rand::random::<f64>() * bounce::CORNER_EVERY;
+    let origin = Instant::now();
+    let spot = bounce::at(t0);
+    let saver = laptop.global::<Saver>();
+    saver.set_active_face("bounce".into());
+    saver.set_bounce_x((spot.x * BOUNCE_MAX_X) as f32);
+    saver.set_bounce_y((spot.y * BOUNCE_MAX_Y) as f32);
+
+    // 16 ms motion timer using std::time::Instant as f64 (spec §6.2)
+    let timer = Timer::default();
+    let weak = laptop.as_weak();
+    timer.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+        let Some(l) = weak.upgrade() else { return };
+        let pos = RT.with_borrow(|rt| {
+            if !rt.active || rt.face != "bounce" {
+                return None;
+            }
+            let origin = rt.bounce_origin?;
+            let t = rt.bounce_t0 + origin.elapsed().as_secs_f64();
+            let s = bounce::at(t);
+            Some(((s.x * BOUNCE_MAX_X) as f32, (s.y * BOUNCE_MAX_Y) as f32))
+        });
+        if let Some((x, y)) = pos {
+            let sv = l.global::<Saver>();
+            sv.set_bounce_x(x);
+            sv.set_bounce_y(y);
+        }
+    });
+
+    RT.with_borrow_mut(|rt| {
+        rt.face = "bounce".into();
+        rt.bounce_origin = Some(origin);
+        rt.bounce_t0 = t0;
+        rt.timers = vec![timer];
+        rt.fade_timer = None;
+    });
 }
 
 /// Stop all timers and release screensaver images. Fired when ambient closes.
@@ -422,8 +488,10 @@ pub fn stop(laptop: &LaptopWindow) {
         rt.stack_game_rows_counted = 0;
         rt.stack_cells.set_vec(Vec::new());
         rt.stack_clear_rows.set_vec(Vec::new());
+        rt.bounce_origin = None;
     });
     let saver = laptop.global::<Saver>();
+    saver.set_active_face("".into());
     saver.set_ns_board_opacity(1.0);
     saver.set_guess_has_art(false);
     saver.set_guess_image(Image::default());
@@ -465,7 +533,8 @@ pub fn on_minute(laptop: &LaptopWindow) {
 pub fn on_pool(laptop: &LaptopWindow, generation: u64, items: Vec<MediaItem>) {
     enum PoolAction {
         None,
-        GuessEmpty,
+        FallbackNowShowing(usize),
+        FallbackBounce,
         StackReady,
     }
     let action = RT.with_borrow_mut(|rt| {
@@ -481,11 +550,23 @@ pub fn on_pool(laptop: &LaptopWindow, generation: u64, items: Vec<MediaItem>) {
                     rt.send(cmd);
                     return PoolAction::None;
                 }
-                return PoolAction::GuessEmpty;
+                // Plex offline or no playable movies (§3.2): A if Up Next exists, else D (Bounce).
+                return if !rt.ns_slides.is_empty() {
+                    PoolAction::FallbackNowShowing(rt.ns_slides.len())
+                } else {
+                    PoolAction::FallbackBounce
+                };
             }
-            if rt.face == "stack" && rt.stack_game.is_none() && !rt.pool.is_empty() {
-                init_stack_game(rt);
-                return PoolAction::StackReady;
+            if rt.face == "stack" && rt.stack_game.is_none() {
+                if !rt.pool.is_empty() {
+                    init_stack_game(rt);
+                    return PoolAction::StackReady;
+                }
+                return if !rt.ns_slides.is_empty() {
+                    PoolAction::FallbackNowShowing(rt.ns_slides.len())
+                } else {
+                    PoolAction::FallbackBounce
+                };
             }
         } else if !items.is_empty() {
             rt.pending_pool = Some(items);
@@ -495,9 +576,8 @@ pub fn on_pool(laptop: &LaptopWindow, generation: u64, items: Vec<MediaItem>) {
 
     match action {
         PoolAction::None => {}
-        PoolAction::GuessEmpty => {
-            laptop.global::<Saver>().set_guess_heading("Finding a movie…".into());
-        }
+        PoolAction::FallbackNowShowing(n) => activate_now_showing(laptop, n),
+        PoolAction::FallbackBounce => activate_bounce(laptop),
         PoolAction::StackReady => render_stack(laptop),
     }
 }

@@ -9,6 +9,7 @@ import { CarDashScreensaver } from "car_dash.slint";
 import { NowShowingSaver } from "saver/now_showing.slint";
 import { GuessSaver } from "saver/guess.slint";
 import { StackSaver } from "saver/stack.slint";
+import { BounceSaver } from "saver/bounce.slint";
 
 export component ClockScreensaver inherits Rectangle {
     width: 1920px * TvUi.u;
@@ -18,28 +19,35 @@ export component ClockScreensaver inherits Rectangle {
 
     property <length> clock-size: min(ClockTheme.clock-idle, (root.width - 2 * ClockTheme.page-pad) / 3.5);
 
-    if ClockFace.face == "now-showing": NowShowingSaver {
+    property <string> eff-face: Saver.active-face != "" ? Saver.active-face : ClockFace.face;
+
+    if root.eff-face == "now-showing": NowShowingSaver {
         width: 100%;
         height: 100%;
     }
 
-    if ClockFace.face == "guess": GuessSaver {
+    if root.eff-face == "guess": GuessSaver {
         width: 100%;
         height: 100%;
     }
 
-    if ClockFace.face == "stack": StackSaver {
+    if root.eff-face == "stack": StackSaver {
         width: 100%;
         height: 100%;
     }
 
-    if ClockFace.face == "car-dash": CarDashScreensaver {
+    if root.eff-face == "bounce": BounceSaver {
+        width: 100%;
+        height: 100%;
+    }
+
+    if root.eff-face == "car-dash": CarDashScreensaver {
         width: 100%;
         height: 100%;
     }
 
     // Burn-in drift: tvdash's existing per-minute offset (bridge::on_minute).
-    if ClockFace.face != "car-dash" && ClockFace.face != "now-showing" && ClockFace.face != "guess" && ClockFace.face != "stack": Rectangle {
+    if root.eff-face != "car-dash" && root.eff-face != "now-showing" && root.eff-face != "guess" && root.eff-face != "stack" && root.eff-face != "bounce": Rectangle {
         x: Dash.screensaver-dx * 1px * TvUi.u;
         y: Dash.screensaver-dy * 1px * TvUi.u;
         width: root.width;
