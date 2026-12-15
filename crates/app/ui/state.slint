@@ -1112,6 +1112,24 @@ export struct SaverClueCard {
     turned: bool,
 }
 
+// One lit pixel in Stack's 3×5 block clock.
+export struct SaverClockCell {
+    col: int,
+    row: int,
+}
+
+// One settled or falling movie-poster block in Stack's 12×19 well.
+export struct SaverStackCell {
+    x: int,
+    y: int,
+    has-poster: bool,
+    poster: image,
+    clip-x: int,
+    clip-y: int,
+    clip-w: int,
+    clip-h: int,
+}
+
 // Plex screensavers (Now showing, Guess the movie, Stack, Bounce). Filled by `saver/mod.rs`
 // only while the screensaver is open; cleared and timers stopped when it closes.
 export global Saver {
@@ -1146,6 +1164,22 @@ export global Saver {
     in property <float> guess-space-w: 36.0;
     in property <float> guess-tile-font: 96.0;
     in property <[SaverClueCard]> guess-clues;
+
+    // C · Stack
+    in property <[SaverClockCell]> stack-clock-cells;
+    in property <int> stack-clock-cell-px: 42;
+    in property <[SaverStackCell]> stack-cells;
+    in property <[int]> stack-clear-rows;
+    in property <string> stack-kicker;
+    in property <string> stack-big;
+    in property <bool> stack-big-long: false;
+    in property <string> stack-small;
+    in property <bool> stack-next-has-poster: false;
+    in property <image> stack-next-poster;
+    in property <string> stack-next-title;
+    in property <string> stack-next-len;
+    in property <string> stack-rows-count: "0";
+    in property <string> stack-rows-label: "rows cleared tonight";
 
     // Lifecycle & input
     callback closed();

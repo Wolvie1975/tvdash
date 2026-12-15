@@ -8,6 +8,7 @@ import { DayTimeline } from "clock/timeline.slint";
 import { CarDashScreensaver } from "car_dash.slint";
 import { NowShowingSaver } from "saver/now_showing.slint";
 import { GuessSaver } from "saver/guess.slint";
+import { StackSaver } from "saver/stack.slint";
 
 export component ClockScreensaver inherits Rectangle {
     width: 1920px * TvUi.u;
@@ -27,13 +28,18 @@ export component ClockScreensaver inherits Rectangle {
         height: 100%;
     }
 
+    if ClockFace.face == "stack": StackSaver {
+        width: 100%;
+        height: 100%;
+    }
+
     if ClockFace.face == "car-dash": CarDashScreensaver {
         width: 100%;
         height: 100%;
     }
 
     // Burn-in drift: tvdash's existing per-minute offset (bridge::on_minute).
-    if ClockFace.face != "car-dash" && ClockFace.face != "now-showing" && ClockFace.face != "guess": Rectangle {
+    if ClockFace.face != "car-dash" && ClockFace.face != "now-showing" && ClockFace.face != "guess" && ClockFace.face != "stack": Rectangle {
         x: Dash.screensaver-dx * 1px * TvUi.u;
         y: Dash.screensaver-dy * 1px * TvUi.u;
         width: root.width;
