@@ -979,8 +979,12 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         }
         AppEvent::Toast(msg) => show_toast(s, laptop, msg, TOAST_FOR),
         AppEvent::LongToast(msg) => show_toast(s, laptop, msg, LONG_TOAST_FOR),
-        AppEvent::SaverPool { .. } | AppEvent::SaverPoster { .. } | AppEvent::SaverArt { .. } => {
-            // Handled by `saver/mod.rs` once the screensavers land (commits 4–7).
+        AppEvent::SaverPool { generation, items } => crate::saver::on_pool(laptop, generation, items),
+        AppEvent::SaverPoster { generation, item_id, image } => {
+            crate::saver::on_poster(laptop, generation, item_id, image)
+        }
+        AppEvent::SaverArt { generation, item_id, backdrop, mosaics, item } => {
+            crate::saver::on_art(laptop, generation, item_id, backdrop, mosaics, item)
         }
     }
     if on_setup(laptop) {

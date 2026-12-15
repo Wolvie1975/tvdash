@@ -1,0 +1,211 @@
+// B · Guess the movie — pixelated backdrop sharpens as 5 clues turn over, then reveals.
+// Boards: docs/new-screensaver/concepts/GuessClue.dc.html, GuessReveal.dc.html (1920×1080 × TvUi.u).
+
+import "../../../../../assets/fonts/Archivo.ttf";
+import { Dash, Saver, SaverClueCard, TvUi } from "../../state.slint";
+
+component ClueCard inherits Rectangle {
+    in property <SaverClueCard> card;
+    in property <float> card-w;
+    property <float> u: TvUi.u;
+
+    width: card-w * 1px * u;
+    height: 136px * u;
+    border-radius: 12px * u;
+    background: card.turned ? #1b2354 : #141a3d;
+    clip: true;
+
+    VerticalLayout {
+        padding-top: 18px * u;
+        padding-bottom: 18px * u;
+        padding-left: 26px * u;
+        padding-right: 26px * u;
+        spacing: 2px * u;
+
+        Text {
+            text: card.label;
+            font-family: "Archivo";
+            font-size: 28px * u;
+            font-weight: 500;
+            color: #aab4ee;
+            overflow: elide;
+        }
+
+        Text {
+            text: card.turned ? card.value : "?";
+            font-family: "Archivo";
+            font-size: 48px * u;
+            font-weight: 700;
+            color: card.turned ? #ffffff : #8f9ad6;
+            overflow: elide;
+        }
+    }
+}
+
+export component GuessSaver inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <length> dx: Dash.screensaver-dx * 1px * u;
+    property <length> dy: Dash.screensaver-dy * 1px * u;
+
+    width: 1920px * u;
+    height: 1080px * u;
+    background: #0c1029;
+    clip: true;
+
+    // Backdrop / mosaic drawn 16 px larger on each side so burn-in shift never shows an edge (§6.3)
+    if Saver.guess-has-art && !Saver.guess-revealed: Image {
+        x: -16px * u;
+        y: -236px * u;
+        width: 1952px * u;
+        height: 1112px * u;
+        source: Saver.guess-image;
+        image-fit: cover;
+        image-rendering: pixelated;
+    }
+
+    if Saver.guess-has-art && Saver.guess-revealed: Image {
+        x: -16px * u;
+        y: -236px * u;
+        width: 1952px * u;
+        height: 1112px * u;
+        source: Saver.guess-image;
+        image-fit: cover;
+        image-rendering: smooth;
+    }
+
+    // Bottom panel (solid #0c1029 from y 626)
+    Rectangle {
+        x: 0;
+        y: 626px * u;
+        width: 1920px * u;
+        height: 454px * u;
+        background: #0c1029;
+        clip: true;
+
+        // Panel contents shift for burn-in (§6.3)
+        Rectangle {
+            x: root.dx;
+            y: root.dy;
+            width: parent.width;
+            height: parent.height;
+
+            // Header row: heading + countdown (y 648 - 626 = 22)
+            HorizontalLayout {
+                x: 80px * u;
+                y: 22px * u;
+                width: 1760px * u;
+                height: 60px * u;
+                alignment: space-between;
+
+                Text {
+                    text: Saver.guess-heading;
+                    font-family: "Archivo";
+                    font-size: 44px * u;
+                    font-weight: 700;
+                    color: #ffffff;
+                    vertical-alignment: center;
+                }
+
+                if Saver.guess-countdown != "": Text {
+                    text: Saver.guess-countdown;
+                    font-family: "Archivo";
+                    font-size: 34px * u;
+                    font-weight: 600;
+                    color: #ffd23f;
+                    vertical-alignment: center;
+                }
+            }
+
+            // Letter tiles row (y 722 - 626 = 96)
+            HorizontalLayout {
+                x: 80px * u;
+                y: 96px * u;
+                height: 132px * u;
+                spacing: Saver.guess-tile-gap * 1px * u;
+                alignment: start;
+
+                for tile in Saver.guess-tiles: Rectangle {
+                    width: tile.kind == "space"
+                        ? Saver.guess-space-w * 1px * u
+                        : tile.kind == "punct"
+                            ? Saver.guess-tile-w * 0.55 * 1px * u
+                            : Saver.guess-tile-w * 1px * u;
+                    height: 132px * u;
+                    border-radius: tile.kind == "letter" ? 10px * u : 0;
+                    background: tile.kind == "letter"
+                        ? (tile.shown ? #ffd23f : #27306b)
+                        : transparent;
+
+                    if tile.kind == "letter" || tile.kind == "punct": Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: tile.shown ? tile.ch : "";
+                        font-family: "Archivo";
+                        font-size: Saver.guess-tile-font * 1px * u;
+                        font-weight: 800;
+                        color: tile.kind == "punct" ? #ffd23f : #0c1029;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // 5 Clue cards row (y 890 - 626 = 264)
+            HorizontalLayout {
+                x: 80px * u;
+                y: 264px * u;
+                height: 136px * u;
+                spacing: 18px * u;
+                alignment: start;
+
+                if Saver.guess-clues.length > 0: ClueCard { card: Saver.guess-clues[0]; card-w: 300; }
+                if Saver.guess-clues.length > 1: ClueCard { card: Saver.guess-clues[1]; card-w: 320; }
+                if Saver.guess-clues.length > 2: ClueCard { card: Saver.guess-clues[2]; card-w: 360; }
+                if Saver.guess-clues.length > 3: ClueCard { card: Saver.guess-clues[3]; card-w: 280; }
+                if Saver.guess-clues.length > 4: ClueCard { card: Saver.guess-clues[4]; card-w: 428; }
+            }
+        }
+    }
+
+    // Top-right clock badge (only the clock text shifts for burn-in, §6.3)
+    Rectangle {
+        x: root.width - self.width;
+        y: 0;
+        width: clock-row.preferred-width + 112px * u;
+        height: 212px * u;
+        background: #0c1029;
+        border-bottom-left-radius: 24px * u;
+        clip: true;
+
+        clock-row := HorizontalLayout {
+            x: 48px * u + root.dx;
+            y: 18px * u + root.dy;
+            height: 172px * u;
+            spacing: 18px * u;
+            alignment: start;
+
+            Text {
+                text: Saver.time;
+                font-family: "Archivo";
+                font-size: 170px * u;
+                font-weight: 700;
+                letter-spacing: -6px * u;
+                color: #ffffff;
+                vertical-alignment: center;
+            }
+
+            if Saver.ampm != "": Rectangle {
+                width: guess-ampm.preferred-width;
+                height: 172px * u;
+                guess-ampm := Text {
+                    y: 96px * u;
+                    text: Saver.ampm;
+                    font-family: "Archivo";
+                    font-size: 48px * u;
+                    font-weight: 600;
+                    color: #ffd23f;
+                }
+            }
+        }
+    }
+}

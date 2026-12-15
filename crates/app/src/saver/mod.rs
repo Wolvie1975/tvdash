@@ -5,7 +5,7 @@
 //! are dropped (along with saver images) in [`stop`], which fires from a single
 //! `changed` handler on `LaptopWindow` whenever ambient closes.
 
-// Submodules for Guess, Stack and Bounce are wired up in commits 5–7.
+// Submodules for Stack and Bounce are wired up in commits 6–7.
 #![allow(dead_code)]
 
 pub mod bounce;
@@ -15,21 +15,28 @@ pub mod stack;
 
 use std::{
     cell::RefCell,
+    collections::{HashSet, VecDeque},
     rc::Rc,
     time::{Duration, Instant},
 };
 
 use chrono::{NaiveDateTime, TimeDelta, Timelike};
-use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Image, Model, ModelRc, Rgba8Pixel, SharedPixelBuffer, SharedString, Timer, TimerMode, VecModel};
+use tokio::sync::mpsc::UnboundedSender;
 use tvdash_core::{
+    Command,
     config::ClockFormat,
-    models::{MediaItem, MediaKind},
+    models::{MediaItem, MediaKind, RgbaImage},
 };
 
-use crate::{ClockFace, Dash, LaptopWindow, Saver, SaverPosterCase, SleepState};
+use crate::{ClockFace, Dash, LaptopWindow, Saver, SaverClueCard, SaverGuessTile, SaverPosterCase, SleepState};
 
 /// Grace period after opening during which pointer move / click won't close the screensaver.
 const WAKE_GRACE: Duration = Duration::from_secs(1);
+/// Refresh the random movie pool every 60 minutes (spec §3.1).
+const POOL_REFRESH: Duration = Duration::from_secs(60 * 60);
+/// Remember the last 200 movies shown in Guess this session (spec §3.1).
+const SEEN_CAP: usize = 200;
 
 /// Snapshot of already-loaded data for **A · Now showing**.
 #[derive(Default)]
@@ -57,18 +64,49 @@ struct RenderedSlide {
     booth_bot: String,
 }
 
+struct GuessArt {
+    backdrop: Image,
+    mosaics: [Image; 4],
+}
+
+struct GuessSlot {
+    item: MediaItem,
+    art: Option<GuessArt>,
+}
+
 struct SaverRuntime {
+    cmd_tx: Option<UnboundedSender<Command>>,
     active: bool,
     generation: u64,
     face: String,
     opened_at: Option<Instant>,
     timers: Vec<Timer>,
     fade_timer: Option<Timer>,
+
+    // Shared pool (kept separate from Library posters/backdrops)
+    pool: Vec<MediaItem>,
+    pending_pool: Option<Vec<MediaItem>>,
+    failed_art_ids: HashSet<String>,
+
+    // A · Now showing
     bulb_phase: i32,
     ns_slides: Vec<MarqueeSlide>,
     ns_idx: usize,
     ns_elapsed_secs: u32,
     ns_cases: Rc<VecModel<SaverPosterCase>>,
+
+    // B · Guess the movie
+    seen_guess: VecDeque<String>,
+    guess_current: Option<GuessSlot>,
+    guess_next: Option<GuessSlot>,
+    guess_secs: u32,
+    guess_waiting_next: bool,
+    guess_tiles: Rc<VecModel<SaverGuessTile>>,
+    guess_clues: Rc<VecModel<SaverClueCard>>,
+    guess_last_sharpness: Option<u32>,
+    guess_last_heading: String,
+    guess_last_countdown: String,
+
     // Last-written shared strings so we only update Slint when text changes (spec §9).
     last_time: String,
     last_ampm: String,
@@ -86,18 +124,33 @@ impl SaverRuntime {
                 poster: Image::default(),
             })
             .collect::<Vec<_>>();
+        let empty_clues = default_clue_cards();
         Self {
+            cmd_tx: None,
             active: false,
             generation: 0,
             face: String::new(),
             opened_at: None,
             timers: Vec::new(),
             fade_timer: None,
+            pool: Vec::new(),
+            pending_pool: None,
+            failed_art_ids: HashSet::new(),
             bulb_phase: 0,
             ns_slides: Vec::new(),
             ns_idx: 0,
             ns_elapsed_secs: 0,
             ns_cases: Rc::new(VecModel::from(empty_cases)),
+            seen_guess: VecDeque::new(),
+            guess_current: None,
+            guess_next: None,
+            guess_secs: 0,
+            guess_waiting_next: false,
+            guess_tiles: Rc::new(VecModel::default()),
+            guess_clues: Rc::new(VecModel::from(empty_clues)),
+            guess_last_sharpness: None,
+            guess_last_heading: String::new(),
+            guess_last_countdown: String::new(),
             last_time: String::new(),
             last_ampm: String::new(),
             last_date: String::new(),
@@ -105,10 +158,38 @@ impl SaverRuntime {
             last_server: String::new(),
         }
     }
+
+    fn send(&self, cmd: Command) {
+        if let Some(tx) = &self.cmd_tx {
+            let _ = tx.send(cmd);
+        }
+    }
+
+    fn remember_guess(&mut self, id: &str) {
+        if self.seen_guess.iter().any(|x| x == id) {
+            return;
+        }
+        if self.seen_guess.len() >= SEEN_CAP {
+            self.seen_guess.pop_front();
+        }
+        self.seen_guess.push_back(id.to_string());
+    }
+}
+
+fn default_clue_cards() -> Vec<SaverClueCard> {
+    ["Year", "Genre", "Length", "Rated", "Starring"]
+        .into_iter()
+        .map(|label| SaverClueCard { label: label.into(), value: "?".into(), turned: false })
+        .collect()
 }
 
 thread_local! {
     static RT: RefCell<SaverRuntime> = RefCell::new(SaverRuntime::new());
+}
+
+/// Provide the controller command channel (called once in `callbacks::wire`).
+pub fn set_cmd_tx(tx: UnboundedSender<Command>) {
+    RT.with_borrow_mut(|rt| rt.cmd_tx = Some(tx));
 }
 
 /// Start the active screensaver. Called from `bridge::start_ambient`.
@@ -118,7 +199,7 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
     let face = laptop.global::<ClockFace>().get_face().to_string();
     let saver = laptop.global::<Saver>();
 
-    let (slides_count, cases_model) = RT.with_borrow_mut(|rt| {
+    let (generation, slides_count, cases_model, tiles_model, clues_model) = RT.with_borrow_mut(|rt| {
         rt.active = true;
         rt.generation = rt.generation.wrapping_add(1);
         rt.face = face.clone();
@@ -160,51 +241,84 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
             rt.ns_slides.push(MarqueeSlide { item: movie, duration_secs: 30 });
         }
 
-        (rt.ns_slides.len(), rt.ns_cases.clone())
+        (
+            rt.generation,
+            rt.ns_slides.len(),
+            rt.ns_cases.clone(),
+            rt.guess_tiles.clone(),
+            rt.guess_clues.clone(),
+        )
     });
 
     saver.set_ns_cases(ModelRc::from(cases_model));
     saver.set_bulb_phase(0);
     saver.set_ns_board_opacity(1.0);
+    saver.set_guess_tiles(ModelRc::from(tiles_model));
+    saver.set_guess_clues(ModelRc::from(clues_model));
 
     refresh_shared(laptop);
 
-    if face == "now-showing" {
-        apply_current_slide(laptop);
+    match face.as_str() {
+        "now-showing" => {
+            apply_current_slide(laptop);
 
-        // 600 ms bulb chase timer (dims 1 of 3 groups at a time)
-        let bulb_timer = Timer::default();
-        let weak = laptop.as_weak();
-        bulb_timer.start(TimerMode::Repeated, Duration::from_millis(600), move || {
-            let Some(l) = weak.upgrade() else { return };
-            let phase = RT.with_borrow_mut(|rt| {
-                if !rt.active {
-                    return None;
-                }
-                rt.bulb_phase = (rt.bulb_phase + 1) % 3;
-                Some(rt.bulb_phase)
-            });
-            if let Some(p) = phase {
-                l.global::<Saver>().set_bulb_phase(p);
-            }
-        });
-
-        let mut timers = vec![bulb_timer];
-
-        // 1 s rotation timer when there are at least 2 slides
-        if slides_count > 1 {
-            let rot_timer = Timer::default();
+            // 600 ms bulb chase timer (dims 1 of 3 groups at a time)
+            let bulb_timer = Timer::default();
             let weak = laptop.as_weak();
-            rot_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+            bulb_timer.start(TimerMode::Repeated, Duration::from_millis(600), move || {
                 let Some(l) = weak.upgrade() else { return };
-                advance_ns_rotation(&l);
+                let phase = RT.with_borrow_mut(|rt| {
+                    if !rt.active {
+                        return None;
+                    }
+                    rt.bulb_phase = (rt.bulb_phase + 1) % 3;
+                    Some(rt.bulb_phase)
+                });
+                if let Some(p) = phase {
+                    l.global::<Saver>().set_bulb_phase(p);
+                }
             });
-            timers.push(rot_timer);
-        }
 
-        RT.with_borrow_mut(|rt| {
-            rt.timers = timers;
-        });
+            let mut timers = vec![bulb_timer];
+
+            // 1 s rotation timer when there are at least 2 slides
+            if slides_count > 1 {
+                let rot_timer = Timer::default();
+                let weak = laptop.as_weak();
+                rot_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+                    let Some(l) = weak.upgrade() else { return };
+                    advance_ns_rotation(&l);
+                });
+                timers.push(rot_timer);
+            }
+
+            RT.with_borrow_mut(|rt| rt.timers = timers);
+        }
+        "guess" => {
+            reset_guess_ui(laptop);
+            RT.with_borrow(|rt| rt.send(Command::LoadSaverPool { generation }));
+
+            // 1 s Guess round timer
+            let tick_timer = Timer::default();
+            let weak = laptop.as_weak();
+            tick_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+                let Some(l) = weak.upgrade() else { return };
+                tick_guess(&l);
+            });
+
+            // 60 min pool refresh timer
+            let pool_timer = Timer::default();
+            pool_timer.start(TimerMode::Repeated, POOL_REFRESH, move || {
+                RT.with_borrow(|rt| {
+                    if rt.active && rt.generation == generation {
+                        rt.send(Command::LoadSaverPool { generation });
+                    }
+                });
+            });
+
+            RT.with_borrow_mut(|rt| rt.timers = vec![tick_timer, pool_timer]);
+        }
+        _ => {}
     }
 }
 
@@ -215,6 +329,9 @@ pub fn stop(laptop: &LaptopWindow) {
         rt.opened_at = None;
         rt.timers.clear();
         rt.fade_timer = None;
+        rt.pool.clear();
+        rt.pending_pool = None;
+        rt.failed_art_ids.clear();
         rt.ns_slides.clear();
         rt.ns_idx = 0;
         rt.ns_elapsed_secs = 0;
@@ -225,17 +342,31 @@ pub fn stop(laptop: &LaptopWindow) {
                 SaverPosterCase { label: label.into(), has_poster: false, poster: Image::default() },
             );
         }
+        rt.guess_current = None;
+        rt.guess_next = None;
+        rt.guess_secs = 0;
+        rt.guess_waiting_next = false;
+        rt.guess_last_sharpness = None;
+        rt.guess_last_heading.clear();
+        rt.guess_last_countdown.clear();
+        rt.guess_tiles.set_vec(Vec::new());
+        for (i, card) in default_clue_cards().into_iter().enumerate() {
+            rt.guess_clues.set_row_data(i, card);
+        }
     });
     let saver = laptop.global::<Saver>();
     saver.set_ns_board_opacity(1.0);
+    saver.set_guess_has_art(false);
+    saver.set_guess_image(Image::default());
+    saver.set_guess_revealed(false);
+    saver.set_guess_heading("Finding a movie…".into());
+    saver.set_guess_countdown("".into());
 }
 
 /// Called from `ClockScreensaver`'s `TouchArea` on click (`is_move = false`) or
 /// pointer move (`is_move = true`). Ignores input during the first 1 s after opening.
 pub fn wake(laptop: &LaptopWindow, _is_move: bool) {
-    let allow = RT.with_borrow(|rt| {
-        rt.opened_at.is_none_or(|t| t.elapsed() >= WAKE_GRACE)
-    });
+    let allow = RT.with_borrow(|rt| rt.opened_at.is_none_or(|t| t.elapsed() >= WAKE_GRACE));
     if !allow {
         return;
     }
@@ -249,6 +380,390 @@ pub fn on_minute(laptop: &LaptopWindow) {
     refresh_shared(laptop);
     if face == "now-showing" {
         apply_current_slide(laptop);
+    }
+}
+
+/// Handle `AppEvent::SaverPool`.
+pub fn on_pool(laptop: &LaptopWindow, generation: u64, items: Vec<MediaItem>) {
+    let start_guess = RT.with_borrow_mut(|rt| {
+        if !rt.active || rt.generation != generation {
+            return None;
+        }
+        if rt.pool.is_empty() {
+            rt.pool = items;
+            if rt.face == "guess" && rt.guess_current.is_none() {
+                if let Some(movie) = pick_guess_movie(rt, None) {
+                    let cmd = Command::LoadSaverArt { generation, item: movie.clone() };
+                    rt.guess_current = Some(GuessSlot { item: movie, art: None });
+                    rt.send(cmd);
+                    return Some(true);
+                }
+                return Some(false);
+            }
+        } else if !items.is_empty() {
+            rt.pending_pool = Some(items);
+        }
+        None
+    });
+
+    // If Plex is offline or has no playable movies, show the fallback text cleanly (never blank/error).
+    if start_guess == Some(false) {
+        laptop.global::<Saver>().set_guess_heading("Finding a movie…".into());
+    }
+}
+
+/// Handle `AppEvent::SaverPoster` (used by Stack in commit 6).
+pub fn on_poster(_laptop: &LaptopWindow, _generation: u64, _item_id: String, _image: RgbaImage) {}
+
+/// Handle `AppEvent::SaverArt` (backdrop + 4 mosaics for Guess).
+pub fn on_art(
+    laptop: &LaptopWindow,
+    generation: u64,
+    item_id: String,
+    backdrop: Option<RgbaImage>,
+    mosaics: Vec<RgbaImage>,
+    enriched: Option<MediaItem>,
+) {
+    let valid_art = match (backdrop, mosaics.len() == 4) {
+        (Some(bd), true) => {
+            let mut it = mosaics.into_iter().map(|m| rgba_to_image(&m));
+            Some(GuessArt {
+                backdrop: rgba_to_image(&bd),
+                mosaics: [it.next().unwrap(), it.next().unwrap(), it.next().unwrap(), it.next().unwrap()],
+            })
+        }
+        _ => None,
+    };
+
+    enum Action {
+        None,
+        RenderCurrent,
+        AdvanceToNext,
+    }
+
+    let action = RT.with_borrow_mut(|rt| {
+        if !rt.active || rt.generation != generation || rt.face != "guess" {
+            return Action::None;
+        }
+        let is_current = rt.guess_current.as_ref().is_some_and(|s| s.item.id == item_id);
+        let is_next = rt.guess_next.as_ref().is_some_and(|s| s.item.id == item_id);
+        if !is_current && !is_next {
+            return Action::None;
+        }
+
+        let Some(art) = valid_art else {
+            // Backdrop failed: skip this movie and pick another.
+            rt.failed_art_ids.insert(item_id);
+            if is_current {
+                rt.guess_current = None;
+                let avoid = rt.guess_next.as_ref().map(|s| s.item.id.as_str());
+                if let Some(m) = pick_guess_movie(rt, avoid) {
+                    let cmd = Command::LoadSaverArt { generation, item: m.clone() };
+                    rt.guess_current = Some(GuessSlot { item: m, art: None });
+                    rt.send(cmd);
+                }
+            } else if is_next {
+                rt.guess_next = None;
+                let avoid = rt.guess_current.as_ref().map(|s| s.item.id.as_str());
+                if let Some(m) = pick_guess_movie(rt, avoid) {
+                    let cmd = Command::LoadSaverArt { generation, item: m.clone() };
+                    rt.guess_next = Some(GuessSlot { item: m, art: None });
+                    rt.send(cmd);
+                }
+            }
+            return Action::None;
+        };
+
+        if is_current {
+            if let Some(slot) = rt.guess_current.as_mut() {
+                if let Some(en) = enriched {
+                    merge_enriched(&mut slot.item, en);
+                }
+                slot.art = Some(art);
+            }
+            rt.remember_guess(&item_id);
+            rt.guess_secs = 0;
+            rt.guess_waiting_next = false;
+            rt.guess_last_sharpness = None;
+
+            // Preload next movie's art during the current round.
+            if rt.guess_next.is_none() {
+                if let Some(next_m) = pick_guess_movie(rt, Some(&item_id)) {
+                    let cmd = Command::LoadSaverArt { generation, item: next_m.clone() };
+                    rt.guess_next = Some(GuessSlot { item: next_m, art: None });
+                    rt.send(cmd);
+                }
+            }
+            Action::RenderCurrent
+        } else {
+            if let Some(slot) = rt.guess_next.as_mut() {
+                if let Some(en) = enriched {
+                    merge_enriched(&mut slot.item, en);
+                }
+                slot.art = Some(art);
+            }
+            if rt.guess_waiting_next { Action::AdvanceToNext } else { Action::None }
+        }
+    });
+
+    match action {
+        Action::None => {}
+        Action::RenderCurrent => render_guess_stage(laptop),
+        Action::AdvanceToNext => advance_guess_round(laptop),
+    }
+}
+
+fn merge_enriched(target: &mut MediaItem, en: MediaItem) {
+    if target.extra.genres.is_empty() && !en.extra.genres.is_empty() {
+        target.extra.genres = en.extra.genres;
+    }
+    if target.extra.cast.is_empty() && !en.extra.cast.is_empty() {
+        target.extra.cast = en.extra.cast;
+    }
+    if target.extra.content_rating.is_none() {
+        target.extra.content_rating = en.extra.content_rating;
+    }
+}
+
+fn pick_guess_movie(rt: &SaverRuntime, avoid_id: Option<&str>) -> Option<MediaItem> {
+    let playable: Vec<&MediaItem> = rt
+        .pool
+        .iter()
+        .filter(|m| {
+            guess::playable(&m.title)
+                && m.extra.art.is_some()
+                && m.extra.year.is_some()
+                && m.duration_ms.unwrap_or(0) > 0
+                && !rt.failed_art_ids.contains(&m.id)
+                && avoid_id != Some(m.id.as_str())
+        })
+        .collect();
+    if playable.is_empty() {
+        return None;
+    }
+    // Prefer a movie not in the last 200 shown this session; safety net: use pool anyway if all seen.
+    playable
+        .iter()
+        .find(|m| !rt.seen_guess.iter().any(|s| s == &m.id))
+        .or_else(|| playable.first())
+        .map(|m| (*m).clone())
+}
+
+fn reset_guess_ui(laptop: &LaptopWindow) {
+    let saver = laptop.global::<Saver>();
+    saver.set_guess_has_art(false);
+    saver.set_guess_image(Image::default());
+    saver.set_guess_revealed(false);
+    saver.set_guess_heading("Finding a movie…".into());
+    saver.set_guess_countdown("".into());
+    RT.with_borrow_mut(|rt| {
+        rt.guess_last_heading = "Finding a movie…".into();
+        rt.guess_last_countdown.clear();
+        rt.guess_tiles.set_vec(Vec::new());
+        for (i, card) in default_clue_cards().into_iter().enumerate() {
+            rt.guess_clues.set_row_data(i, card);
+        }
+    });
+}
+
+fn tick_guess(laptop: &LaptopWindow) {
+    enum Tick {
+        None,
+        Render,
+        Advance,
+    }
+    let step = RT.with_borrow_mut(|rt| {
+        if !rt.active || rt.face != "guess" {
+            return Tick::None;
+        }
+        let has_current = rt.guess_current.as_ref().is_some_and(|s| s.art.is_some());
+        if !has_current {
+            return Tick::None;
+        }
+        if rt.guess_secs + 1 < guess::ROUND_SECS {
+            rt.guess_secs += 1;
+            return Tick::Render;
+        }
+        // End of reveal: advance if next movie's art is ready, else hold reveal.
+        if rt.guess_next.as_ref().is_some_and(|s| s.art.is_some()) {
+            Tick::Advance
+        } else {
+            rt.guess_waiting_next = true;
+            Tick::None
+        }
+    });
+    match step {
+        Tick::None => {}
+        Tick::Render => render_guess_stage(laptop),
+        Tick::Advance => advance_guess_round(laptop),
+    }
+}
+
+fn advance_guess_round(laptop: &LaptopWindow) {
+    let ready = RT.with_borrow_mut(|rt| {
+        if !rt.active || rt.face != "guess" {
+            return false;
+        }
+        if let Some(new_pool) = rt.pending_pool.take() {
+            rt.pool = new_pool;
+            rt.failed_art_ids.clear();
+        }
+        let Some(next) = rt.guess_next.take() else { return false };
+        let next_id = next.item.id.clone();
+        rt.guess_current = Some(next);
+        rt.remember_guess(&next_id);
+        rt.guess_secs = 0;
+        rt.guess_waiting_next = false;
+        rt.guess_last_sharpness = None;
+
+        // Preload the next movie for the upcoming round.
+        if let Some(m) = pick_guess_movie(rt, Some(&next_id)) {
+            let cmd = Command::LoadSaverArt { generation: rt.generation, item: m.clone() };
+            rt.guess_next = Some(GuessSlot { item: m, art: None });
+            rt.send(cmd);
+        }
+        true
+    });
+    if ready {
+        render_guess_stage(laptop);
+    }
+}
+
+fn render_guess_stage(laptop: &LaptopWindow) {
+    let saver = laptop.global::<Saver>();
+    RT.with_borrow_mut(|rt| {
+        let Some(slot) = &rt.guess_current else { return };
+        let Some(art) = &slot.art else { return };
+
+        let st = guess::stage(rt.guess_secs);
+        let (heading, countdown) = guess_countdown_text(st);
+        if rt.guess_last_heading != heading {
+            rt.guess_last_heading = heading.to_string();
+            saver.set_guess_heading(heading.into());
+        }
+        if rt.guess_last_countdown != countdown {
+            rt.guess_last_countdown = countdown.clone();
+            saver.set_guess_countdown(countdown.into());
+        }
+
+        if rt.guess_last_sharpness != Some(st.sharpness) {
+            rt.guess_last_sharpness = Some(st.sharpness);
+            let img = if st.revealed {
+                art.backdrop.clone()
+            } else {
+                art.mosaics[(st.sharpness as usize).min(3)].clone()
+            };
+            saver.set_guess_revealed(st.revealed);
+            saver.set_guess_image(img);
+            saver.set_guess_has_art(true);
+        }
+
+        // Letter tiles
+        let raw_tiles = guess::tiles(&slot.item.title, st);
+        let (tile_w, gap, space_w, font_px) = guess_tile_layout(&raw_tiles);
+        saver.set_guess_tile_w(tile_w);
+        saver.set_guess_tile_gap(gap);
+        saver.set_guess_space_w(space_w);
+        saver.set_guess_tile_font(font_px);
+
+        let ui_tiles: Vec<SaverGuessTile> = raw_tiles
+            .iter()
+            .map(|t| match t {
+                None => SaverGuessTile { kind: "space".into(), ch: "".into(), shown: false },
+                Some((c, shown)) => {
+                    let kind = if c.is_alphanumeric() { "letter" } else { "punct" };
+                    SaverGuessTile { kind: kind.into(), ch: c.to_string().into(), shown: *shown }
+                }
+            })
+            .collect();
+        if rt.guess_tiles.row_count() == ui_tiles.len() {
+            for (i, t) in ui_tiles.into_iter().enumerate() {
+                if rt.guess_tiles.row_data(i).as_ref() != Some(&t) {
+                    rt.guess_tiles.set_row_data(i, t);
+                }
+            }
+        } else {
+            rt.guess_tiles.set_vec(ui_tiles);
+        }
+
+        // 5 Clue cards
+        let values = [
+            slot.item.extra.year.map(|y| y.to_string()).unwrap_or_else(|| "Not listed".into()),
+            slot.item.extra.genres.first().cloned().unwrap_or_else(|| "Not listed".into()),
+            format_guess_length(slot.item.duration_ms),
+            slot.item.extra.content_rating.clone().unwrap_or_else(|| "Not listed".into()),
+            slot.item.extra.cast.first().cloned().unwrap_or_else(|| "Not listed".into()),
+        ];
+        let labels = ["Year", "Genre", "Length", "Rated", "Starring"];
+        for i in 0..5 {
+            let card = SaverClueCard {
+                label: labels[i].into(),
+                value: values[i].as_str().into(),
+                turned: st.revealed || (i as u32) < st.clues,
+            };
+            if rt.guess_clues.row_data(i).as_ref() != Some(&card) {
+                rt.guess_clues.set_row_data(i, card);
+            }
+        }
+    });
+}
+
+fn rgba_to_image(img: &RgbaImage) -> Image {
+    Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&img.pixels, img.width, img.height))
+}
+
+/// Compute `(tile_w, gap, space_w, font_px)` so all tiles fit within 1760 px (spec §5).
+pub(crate) fn guess_tile_layout(tiles: &[Option<(char, bool)>]) -> (f32, f32, f32, f32) {
+    const MAX_W: f32 = 1760.0;
+    const BASE_TILE: f32 = 124.0;
+    const BASE_GAP: f32 = 12.0;
+    const BASE_SPACE: f32 = 36.0;
+    const BASE_FONT: f32 = 96.0;
+
+    if tiles.is_empty() {
+        return (BASE_TILE, BASE_GAP, BASE_SPACE, BASE_FONT);
+    }
+    let cells_base: f32 = tiles
+        .iter()
+        .map(|t| match t {
+            None => BASE_SPACE,
+            Some((c, _)) if c.is_alphanumeric() => BASE_TILE,
+            Some(_) => BASE_TILE * 0.55,
+        })
+        .sum();
+    let gaps = tiles.len().saturating_sub(1) as f32;
+    let raw = cells_base + BASE_GAP * gaps;
+    if raw <= MAX_W {
+        return (BASE_TILE, BASE_GAP, BASE_SPACE, BASE_FONT);
+    }
+    let g = (BASE_GAP * (MAX_W / raw)).clamp(10.0, BASE_GAP);
+    let avail = (MAX_W - g * gaps).max(0.0);
+    let s = (avail / cells_base).min(1.0);
+    let tw = (BASE_TILE * s).clamp(60.0, BASE_TILE);
+    let sw = (BASE_SPACE * s).clamp(18.0, BASE_SPACE);
+    let font = (BASE_FONT * s).clamp(46.0, BASE_FONT);
+    (tw, g, sw, font)
+}
+
+/// Heading and top-right countdown text for a Guess stage (spec §5).
+pub(crate) fn guess_countdown_text(st: guess::Stage) -> (&'static str, String) {
+    if st.revealed {
+        ("It was…", format!("Next movie in {} s", st.next_in))
+    } else if st.clues >= guess::CLUES {
+        ("Guess the movie", format!("Answer in {} s", st.next_in))
+    } else {
+        ("Guess the movie", format!("Next clue in {} s", st.next_in))
+    }
+}
+
+/// `"1 h 52 min"` / `"48 min"` / `"2 h"` for Guess's Length card.
+pub(crate) fn format_guess_length(duration_ms: Option<u64>) -> String {
+    let mins = (duration_ms.unwrap_or(0) / 1000).div_ceil(60) as u32;
+    match (mins / 60, mins % 60) {
+        (0, 0) => "Not listed".into(),
+        (0, m) => format!("{m} min"),
+        (h, 0) => format!("{h} h"),
+        (h, m) => format!("{h} h {m} min"),
     }
 }
 
@@ -541,5 +1056,26 @@ mod tests {
         assert_eq!(r2.booth_top, "Ready when you are");
         assert_eq!(r2.booth_mid, "50 m");
         assert_eq!(r2.booth_bot, "2025");
+    }
+
+    #[test]
+    fn guess_tiles_shrink_to_fit_24_letters() {
+        let short = guess::tiles("The Last Ferry", guess::stage(0));
+        assert_eq!(guess_tile_layout(&short), (124.0, 12.0, 36.0, 96.0));
+
+        let long = guess::tiles("ABCDEFGHIJKLMNOPQRSTUVWX", guess::stage(0));
+        let (tw, gap, _sw, font) = guess_tile_layout(&long);
+        assert!(tw >= 60.0 && gap >= 10.0 && font >= 46.0);
+        assert!(24.0 * tw + 23.0 * gap <= 1760.5);
+    }
+
+    #[test]
+    fn guess_countdown_and_length_formatting() {
+        assert_eq!(guess_countdown_text(guess::stage(31)), ("Guess the movie", "Next clue in 14 s".into()));
+        assert_eq!(guess_countdown_text(guess::stage(66)), ("Guess the movie", "Answer in 9 s".into()));
+        assert_eq!(guess_countdown_text(guess::stage(75)), ("It was…", "Next movie in 20 s".into()));
+        assert_eq!(format_guess_length(Some(112 * 60 * 1000)), "1 h 52 min");
+        assert_eq!(format_guess_length(Some(48 * 60 * 1000)), "48 min");
+        assert_eq!(format_guess_length(None), "Not listed");
     }
 }

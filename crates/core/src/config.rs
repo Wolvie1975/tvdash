@@ -669,13 +669,14 @@ pub struct ScreensaverConfig {
 
 impl ScreensaverConfig {
     /// Face ids and display names, in picker order.
-    pub const FACES: [(&'static str, &'static str); 6] = [
+    pub const FACES: [(&'static str, &'static str); 7] = [
         ("digital", "Digital"),
         ("chronograph", "Chronograph"),
         ("split-flap", "Split-flap"),
         ("tape", "Tape"),
         ("car-dash", "Car dash"),
         ("now-showing", "Now showing"),
+        ("guess", "Guess the movie"),
     ];
 
     /// The saved face, or `digital` if it isn't one we know.

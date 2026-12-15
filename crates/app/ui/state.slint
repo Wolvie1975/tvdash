@@ -1098,6 +1098,20 @@ export struct SaverPosterCase {
     poster: image,
 }
 
+// One letter/punctuation/space cell in Guess the movie.
+export struct SaverGuessTile {
+    kind: string, // "letter" | "punct" | "space"
+    ch: string,
+    shown: bool,
+}
+
+// One clue card in Guess the movie (Year, Genre, Length, Rated, Starring).
+export struct SaverClueCard {
+    label: string,
+    value: string,
+    turned: bool,
+}
+
 // Plex screensavers (Now showing, Guess the movie, Stack, Bounce). Filled by `saver/mod.rs`
 // only while the screensaver is open; cleared and timers stopped when it closes.
 export global Saver {
@@ -1119,6 +1133,19 @@ export global Saver {
     in property <string> ns-booth-mid;
     in property <string> ns-booth-bot;
     in property <[SaverPosterCase]> ns-cases;
+
+    // B · Guess the movie
+    in property <bool> guess-has-art: false;
+    in property <image> guess-image;
+    in property <bool> guess-revealed: false;
+    in property <string> guess-heading: "Finding a movie…";
+    in property <string> guess-countdown;
+    in property <[SaverGuessTile]> guess-tiles;
+    in property <float> guess-tile-w: 124.0;
+    in property <float> guess-tile-gap: 12.0;
+    in property <float> guess-space-w: 36.0;
+    in property <float> guess-tile-font: 96.0;
+    in property <[SaverClueCard]> guess-clues;
 
     // Lifecycle & input
     callback closed();
