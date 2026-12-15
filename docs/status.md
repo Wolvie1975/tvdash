@@ -7,6 +7,7 @@ next, and the practical details that aren't obvious from the code.
 
 - **`v1.17.1` (`feature/add-Gnome-UI`, GNOME Library hover fixes) — `cargo check` passes; waiting on your live test:**
   - Shelf hover no longer shows the previous poster in Details; Browse all Details follows hover immediately (`tv_nav::hover_tile` → `gnome_library_follow_focus`).
+  - Ticker Strip over streaming apps: the wheel scrolls again (the pinned `<body>` scrolls itself; back pill 1.5). Check a few sites that load more rows as you scroll; one that listens only for window scroll may stop loading more rows while Strip is on.
   - The Windows installer in `releases/` is still 1.17.0; rebuild it (`bundle.ps1 -Installer`) to ship 1.17.1.
 
 - **`v1.17.0` (`feature/add-Gnome-UI`, GNOME Dashboard UI) — built, unit-tested and live-checked on Windows (debug):**

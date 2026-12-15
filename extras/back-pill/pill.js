@@ -505,13 +505,16 @@
   let tkState = null, tkRev = null, tkPending = null, tkEmpty = false;
 
   // Strip: the page gets the top of the screen, the band the bottom 72 px. The band is in this
-  // shadow root on <html>, outside <body>, so the shrink doesn't move it.
+  // shadow root on <html>, outside <body>, so the shrink doesn't move it. The transform makes
+  // fixed players size to the shrunk body; the pinned body scrolls itself (the document no
+  // longer can), so the wheel still browses the site.
   const STRIP_H = 72;
   const stripCss = document.createElement('style');
   stripCss.id = 'tvdash-strip';
   stripCss.textContent = `
-    html, body { overflow: hidden !important; }
+    html { overflow: hidden !important; }
     body { position: fixed !important; inset: 0 0 ${STRIP_H}px 0 !important; height: auto !important;
+      overflow-x: hidden !important; overflow-y: auto !important; overscroll-behavior: contain;
       transform: translateZ(0) !important; }`;
   // stripGaveUp: this site's player ignored the shrink, so it gets Float until the page reloads
   // (tvdash also answers strip_ok: false for it until it restarts).
@@ -539,14 +542,20 @@
     if (on === stripOn) return;
     stripOn = on;
     clearTimeout(stripT);
+    // Keep the reader's place when the scroller moves between the document and <body>.
+    const body = document.body;
     if (on) {
+      const y = scrollY;
       document.documentElement.appendChild(stripCss);
+      if (body) body.scrollTop = y;
       stripMisses = 0;
       // Once the page has laid out again, and once more when slow players have caught up.
       requestAnimationFrame(() => requestAnimationFrame(stripCheck));
       stripT = setTimeout(stripCheck, 2000);
     } else {
+      const y = body ? body.scrollTop : 0;
       stripCss.remove();
+      if (y) scrollTo(0, y);
     }
   };
   addEventListener('resize', stripCheck, { passive: true });

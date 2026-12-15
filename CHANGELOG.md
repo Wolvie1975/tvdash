@@ -3,6 +3,7 @@
 ## v1.17.1 — 2026-12-14
 - **Fix (GNOME Library):** hovering a poster on the Movies / TV Series shelves no longer shows the previous poster in Details. A shared landing path that counts posters from tile 4 (GNOME counts from 3) was overwriting Details about 0.3 s after each hover.
 - **Fix (GNOME Browse all):** Details now follows the hovered result straight away, instead of waiting for the next screen refresh.
+- **Fix (Ticker Strip over streaming apps):** the mouse wheel scrolls the site again. The shrunk page now scrolls inside itself, and switching Strip on or off keeps your place (back pill extension 1.5).
 
 ## v1.17.0 — 2026-12-13
 - **GNOME Dashboard UI (`crates/app/ui/gnome/`, `DashboardUi::Gnome`, `ui-gnome` enabled by default):**
