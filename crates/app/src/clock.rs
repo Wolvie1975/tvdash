@@ -157,6 +157,7 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
         }
         if minute_changed && let (Some(l), Some(t)) = (laptop.upgrade(), tv.upgrade()) {
             crate::bridge::on_minute(&l, &t);
+            crate::saver::on_minute(&l);
         }
         last = Some(text);
         refresh_face(&laptop);

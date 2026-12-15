@@ -1091,6 +1091,40 @@ export global ClockFace {
     callback preview();
 }
 
+// One poster case in Now showing (2 Just added + 2 Start watching).
+export struct SaverPosterCase {
+    label: string,
+    has-poster: bool,
+    poster: image,
+}
+
+// Plex screensavers (Now showing, Guess the movie, Stack, Bounce). Filled by `saver/mod.rs`
+// only while the screensaver is open; cleared and timers stopped when it closes.
+export global Saver {
+    // Shared header / status fields
+    in property <string> time;
+    in property <string> ampm;
+    in property <string> date-line;
+    in property <string> weather-line;
+    in property <string> server-name;
+
+    // A · Now showing
+    in property <int> bulb-phase: 0;
+    in property <float> ns-board-opacity: 1.0;
+    in property <string> ns-title;
+    in property <float> ns-title-px: 112.0;
+    in property <string> ns-line2;
+    in property <string> ns-line3;
+    in property <string> ns-booth-top;
+    in property <string> ns-booth-mid;
+    in property <string> ns-booth-bot;
+    in property <[SaverPosterCase]> ns-cases;
+
+    // Lifecycle & input
+    callback closed();
+    callback wake(bool); // true = pointer move, false = click
+}
+
 export struct SportsChoiceData {
     value: string,
     label: string,

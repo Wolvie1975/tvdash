@@ -1595,6 +1595,20 @@ fn wire_intro(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
             crate::bridge::start_ambient(&l);
         }
     });
+
+    let sv = laptop.global::<crate::Saver>();
+    let weak = laptop.as_weak();
+    sv.on_closed(move || {
+        if let Some(l) = weak.upgrade() {
+            crate::saver::stop(&l);
+        }
+    });
+    let weak = laptop.as_weak();
+    sv.on_wake(move |is_move| {
+        if let Some(l) = weak.upgrade() {
+            crate::saver::wake(&l, is_move);
+        }
+    });
 }
 
 fn wire_weather_alert(laptop: &LaptopWindow) {
