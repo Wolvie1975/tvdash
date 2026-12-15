@@ -924,7 +924,8 @@ pub fn sync(laptop: &LaptopWindow) {
     if tv.get_screen() == "library" {
         crate::bridge::ensure_library_loaded(laptop);
         let lib = laptop.global::<Library>();
-        if !lib.get_browse_all() {
+        // GNOME: gnome_sync → gnome_library_follow_focus drives Details (its tiles start at 3).
+        if !lib.get_browse_all() && laptop.global::<Display>().get_dashboard_ui() != "gnome" {
             let tile = tv.get_focused_tile();
             if tile >= 4 {
                 laptop.global::<LibraryLanding>().invoke_focus_changed(tile);
@@ -4832,8 +4833,14 @@ fn hover_tile(laptop: &LaptopWindow, idx: usize) {
     let tv = laptop.global::<TvUi>();
     tv.set_bar_focused(false);
     tv.set_focused_tile(idx as i32);
-    if tv.get_screen() == "library" && !laptop.global::<Library>().get_browse_all() && idx >= 4 {
-        laptop.global::<LibraryLanding>().invoke_focus_changed(idx as i32);
+    if tv.get_screen() == "library" {
+        // GNOME numbers its posters from tile 3 and drives Details itself (shelves and Browse all);
+        // the shared landing path below assumes tile 4 and would show the previous poster.
+        if laptop.global::<Display>().get_dashboard_ui() == "gnome" {
+            gnome_library_follow_focus(laptop, idx);
+        } else if !laptop.global::<Library>().get_browse_all() && idx >= 4 {
+            laptop.global::<LibraryLanding>().invoke_focus_changed(idx as i32);
+        }
     }
 }
 

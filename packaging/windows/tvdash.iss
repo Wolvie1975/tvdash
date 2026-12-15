@@ -1,7 +1,7 @@
 ; Windows installer for tvdash (Inno Setup 6).
 ;
 ; Built by bundle.ps1 -Installer, which passes the bundle folder and the version:
-;   ISCC.exe /DAppVersion=1.17.0 /DBundleDir=<dist\tvdash-...-windows-x64> /DOutDir=<dist> tvdash.iss
+;   ISCC.exe /DAppVersion=1.17.1 /DBundleDir=<dist\tvdash-...-windows-x64> /DOutDir=<dist> tvdash.iss
 ;
 ; Installs for the current user (no admin) into %LOCALAPPDATA%\Programs\tvdash, the same
 ; folder and Start menu entry install.ps1 uses, so it upgrades a script install in place.
