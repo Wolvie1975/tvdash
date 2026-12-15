@@ -7,7 +7,7 @@ Four new screensavers built from Plex data **replace all five current faces** (D
 | `now-showing` (default) | **Now showing** | A theater marquee for the Up Next title, with posters below |
 | `guess` | **Guess the movie** | A pixelated backdrop sharpens while clues turn over, then the answer |
 | `stack` | **Stack** | A falling-block game that plays itself with pieces cut from movie posters |
-| `bounce` | **Bounce** | A little tvdash TV bounces around; each wall changes the movie and colour |
+| `bounce` | **Bounce** | The plain tvdash logo bounces off the edges of the screen |
 
 - **Design canvas:** https://claude.ai/artifact/Hz4WLeaLzwGyuRHDBMG5TM. Full-size pictures of every screen are next to this file; their markup is in [`concepts/`](concepts/).
 - **Base:** `development` at `8517c73` (v1.17.1) or later. **Branch:** `feature/plex-screensavers`. Line numbers below are for `8517c73`.
@@ -24,7 +24,10 @@ Decided by Jason unless marked *default*.
 |---|---|
 | Old faces | **Removed** from the TV UIs, not kept behind a setting |
 | Keys | **Any key, click or pointer move closes the screensaver** and goes back to the dashboard. **OK never opens a movie.** No "Press OK" text anywhere. (Preview returns to Settings, where it was opened.) |
-| Movies only in B, C and D | Yes. A can also show a TV episode, because Up Next often is one |
+| Pointer move | **Moving the mouse closes it, even with no button held.** Today's `TouchArea.moved` (`clock_screensaver.slint:164`) only fires while a button is held, so handle `pointer-event` with `PointerEventKind.move` too. *Default:* ignore input for the first 1 s after opening, so the OK or click that opened it doesn't close it at once |
+| Jellyfin | Not supported here: Jellyfin isn't in active use. The screensavers read Plex only; without Plex, the §3.2 fallbacks apply |
+| Movies only in B and C | Yes. A can also show a TV episode, because Up Next often is one |
+| Bounce | **Just the plain tvdash logo bouncing off the screen edges.** No movies, no Plex data, no corner screen, no movie change on a wall hit |
 | Triggers | Unchanged: 5 minutes idle on Home, the Screensaver buttons, Preview in Settings |
 | Skin | The same four looks in every dashboard UI |
 | Steam Deck | *Default:* Control Deck **keeps the Car dash** as its screen while something plays on the monitor. It's part of that layout, not one of the TV faces. See §8 |
@@ -48,7 +51,7 @@ Check these before writing code, and note the answers in this file.
 | F1 | Does `/library/sections/{key}/all?sort=random` return `Role` and `Genre` for movies on the real server? | B needs a star and a genre. If not, call `items_by_keys` for the current movie |
 | F2 | Can `Text` in Slint 1.18 draw a glow or shadow? | A's neon. If not, use §4's fallback |
 | F3 | Do variable fonts pick the right weight (the repo already ships `Oswald.ttf`)? | If not, bundle static weights |
-| F4 | Who else uses `ClockTheme`, `ClockLabel` and JetBrains Mono? The picker uses all three; the ticker bar and the deck theme use the font | Don't delete what they need |
+| F4 | Who else uses `ClockTheme`, `ClockLabel` and JetBrains Mono? **Partly answered:** the font is used by `shared/clock/theme.slint`, `deck/theme.slint` and `ticker_bar.slint`, so it stays. Still check the two components | Don't delete what they need |
 
 ---
 
@@ -108,21 +111,21 @@ pub async fn random_movies(&self, section_key: &str, limit: u32) -> Result<Vec<M
 
 | Command | Does | Event |
 |---|---|---|
-| `LoadSaverPool { generation }` | 40 random movies across every movie section, with a poster and a known runtime | `SaverPool { generation, items }`, then one `SaverPoster { generation, item_id, image }` per poster |
+| `LoadSaverPool { generation }` | 40 random movies across every movie section, with a poster and a known runtime. With several sections, ask each for its share of 40 by size, then shuffle | `SaverPool { generation, items }`, then one `SaverPoster { generation, item_id, image }` per poster |
 | `LoadSaverArt { generation, item }` | The backdrop at 1920×1080, decoded off the UI thread, plus four small mosaics (16×9, 32×18, 64×36, 128×72, box-averaged) | `SaverArt { generation, item_id, backdrop, mosaics }` |
 
 - **Keep these images apart from `UiState.posters` and `backdrops`.** A screensaver running overnight must not push the Library's posters out of its cache. The saver holds one pool of posters and **at most two backdrops** (now and next), and drops everything when it closes.
-- At most 4 downloads at once, like `fetch_posters`.
+- At most 4 downloads at once, like `fetch_posters`. Posters at about 300×450 (*default*): enough for Stack's blocks and the poster cases, and small enough for a pool of 40.
 - `generation` goes up each time the screensaver opens. Ignore events from an older one.
-- Load a new pool every 60 minutes. Swap it in at a natural break: next round (B), an empty or just-cleared well (C), next corner (D).
-- Remember the last 200 movie ids shown in B and D this session and skip them, so nights don't repeat.
+- Load a new pool every 60 minutes. Swap it in at a natural break: next round (B), an empty or just-cleared well (C).
+- Remember the last 200 movie ids shown in B this session and skip them, so nights don't repeat. Jason's library has over 2000 titles, so this won't run dry. As a safety net, if every movie in a pool is skipped, use the pool anyway.
 
 ### 3.2 When Plex is missing or slow
 
 | Case | Show |
 |---|---|
-| Pool not here yet | A: from data already loaded. B: the panel with `Finding a movie…`. C: empty well and the clock. D: the TV in `#ff9f5a` with only the time under it |
-| Plex offline, no library, or no movies | A if there's an Up Next title; otherwise D without a movie name |
+| Pool not here yet | A: from data already loaded. B: the panel with `Finding a movie…`. C: empty well and the clock. D needs no Plex data |
+| Plex offline, no library, or no movies | A if there's an Up Next title; otherwise D |
 | A poster or backdrop fails | Skip that movie |
 
 The screensaver must never show an error or a blank screen.
@@ -149,10 +152,10 @@ Board: `Main`. Background `#0e1122`.
 | Board line 2 | Movie: the cast names tvdash has (two at most). Episode: `S1 · E8 · Episode title` |
 | Board line 3 | `marquee::out_by`: `Resume now, out by 7:37 PM`, or `Start now, out by 8:01 PM` |
 | Poster cases | Two **Just added** (newest movies), two **Start watching** (the app's existing weekly picks) |
-| Booth | `Paused at 24 min`, `1 h 28 m left`, `PG-13 · Mystery · 2019`. Not started: `Ready when you are`, then the full length |
+| Booth | `Paused at 24 min`, `1 h 28 m left`, `PG-13 · Mystery · 2019`. Not started: `Ready when you are`, then the full length. For an episode, use the show's rating, genre and year |
 
 - **The end time uses the time left, not the full runtime.** Update it every minute.
-- **Rotation:** the board shows Up Next for 60 s, then each Just added movie for 30 s, then starts again. Change the text with a 250 ms fade.
+- **Rotation:** the board shows Up Next for 60 s, then each of the two Just added movies from the poster cases for 30 s, then starts again. Change the text with a 250 ms fade.
 - **Nothing in Up Next:** rotate Just added only.
 - **Missing data:** leave out a missing line or booth part, never an empty separator. An empty case is hidden and the rest stay put.
 - **Bulbs:** 98 circles in three groups. One timer at 600 ms dims one group at a time to 35 %. Don't animate each bulb.
@@ -172,13 +175,13 @@ Boards: `GuessClue`, `GuessReveal`. Timing and letters come from `guess.rs`.
 | 0 | 16×9 blocks | Year | None |
 | 15 | 32×18 | Genre | None |
 | 30 | 64×36 | Length | First letter of each word |
-| 45 | 128×72 | Rated | Up to 2 more |
-| 60 | 128×72 | Starring | Up to 4 more |
+| 45 | 128×72 | Rated | 2 more |
+| 60 | 128×72 | Starring | 2 more (4 extra in all) |
 | 75 to 95 | **Sharp** | All | Whole title, heading `It was…` |
 
 - Draw mosaics with `image-rendering: pixelated`. The picture is 1920×1080 placed at y −220, with the panel from y 626.
 - **Only movies where `guess::playable(title)` is true** and that have a backdrop, year and runtime. If rating, genre or star is missing, that card says `Not listed`.
-- **Tiles:** 124×132 with a 12 gap and a 36 space between words. If the title is wider than 1760, shrink tile width, gap and letter size together, down to 60 px wide with a 10 gap (24 letters fit). Punctuation is drawn without a tile.
+- **Tiles:** 124×132 with a 12 gap and a 36 space between words. If the title is wider than 1760, shrink tile width, gap, word space and letter size together, down to 60 px wide with a 10 gap (24 letters fit). Punctuation is drawn without a tile.
 - Top right counts down: `Next clue in 14 s`, `Answer in 9 s`, `Next movie in 20 s`.
 - Load the next movie's art during the current round. If it isn't ready, hold the reveal until it is.
 - Backdrops sometimes include the title as text. The mosaic hides it until the reveal, which is fine.
@@ -214,25 +217,21 @@ Boards: `Stack`, `StackClear`. Background `#07282d`. The engine is `stack.rs`.
 ### 6.2 D · Bounce
 
 ![Moving](D-bounce-moving.png)
-![Corner hit](D-bounce-corner-hit.png)
 
-Boards: `Bounce`, `BounceCorner`. Background `#050608`. The motion is `bounce.rs`.
+Board: `Bounce` (ignore its time-and-title line, and ignore `BounceCorner`). Background `#050608`. The motion is `bounce.rs`.
+
+> **Plain logo only.** Only the tvdash logo moves: the TV (drawn with `Path` and `Rectangle`) and `tvdash` in Archivo ExtraBold Italic 138, in one fixed orange, `#ff9f5a` (decided by Jason). No time, no movie title, no Plex data. Nothing changes when it hits a wall or a corner. It just bounces.
 
 | Setting | Value |
 |---|---|
-| Block that moves | 560 × 330: the TV (drawn with `Path` and `Rectangle`), `tvdash` in Archivo ExtraBold Italic 138, then `6:09 PM  ·  The Last Ferry` |
-| Position | `x = spot.x × 1360`, `y = spot.y × 750` |
+| Block that moves | The TV and wordmark only, sized from the board without the text line under them. Call its size `w × h` |
+| Position | `x = spot.x × (1920 − w)`, `y = spot.y × (1080 − h)` |
 | Clock for `t` | `std::time::Instant` in Rust as `f64`. Don't use `animation-tick()`: it loses precision over a long night |
-| Start | A random `t` from 0 to 840 s, so the first corner is 1 to 15 minutes away |
-| Wall hit | `bounces` changed: next movie, and its colour |
-| Colour | The poster's hue from `tint::poster_hue`, at saturation 0.85 and lightness 0.68. Skip a hue within 25° of the last one |
-| **Corner hit** | `corners` changed. **Every 15 minutes, and always a real corner.** Never move the TV to fake one |
-| Corner screen | 12 s: that movie's backdrop, still confetti, title bar in the movie's colour, `Corner! Tonight you’re watching`, title, `2019 · Mystery · 1 h 52 min`. Then carry on from the same corner |
+| Start | A random `t` from 0 to 900 s, so it doesn't start in the same place every time |
 
-- Corners alternate between **bottom right** (odd) and **top left** (even); see `bounce::corner`. The board shows bottom left, so move the TV box and title bar to match: TV at the corner, title bar filling the rest of that edge.
-- Pick the corner movie and load its backdrop a minute ahead. If it isn't ready, use a plain background in the movie's colour.
+- `bounce.rs` is used as it is. Only `x` and `y` are read; `bounces` and `corners` are ignored.
 - Move it with a 16 ms timer. If the CPU check in §10 is too high, try 33 ms and report which one you kept.
-- Pause `t` during the corner screen.
+- The picker picture `thumbs/bounce.png` shows the old title line. Make a new one with only the logo (*default*).
 
 ### 6.3 Burn-in
 
@@ -321,14 +320,21 @@ cargo test -j 2 -p tvdash -- --test-threads=1
 cargo run -j 2 -p tvdash --no-default-features --features ui-gnome -- --windowed --layout tv
 ```
 
+Before the version bump, also run the final live test with default features (all seven TV UIs' Settings rows) and the Deck layout (Car dash, day theme, rain light, startup alert icon):
+
+```bash
+cargo run -j 2 -- --windowed --layout tv
+cargo run -j 2 -- --windowed --layout deck
+```
+
 **Checks for Jason on the TV:**
 
 1. Each screensaver opens from Preview, the Screensaver button and after 5 idle minutes on Home.
-2. Any key, click or pointer move closes it, OK included, and nothing starts or opens.
+2. Any key, click or pointer move closes it, OK included, and nothing starts or opens. Moving the mouse with no button held closes it too. The OK or click that opened it doesn't close it straight away.
 3. **A:** pause a movie partway. The end time equals now plus the time left.
 4. **B:** watch one full round. The picture sharpens four times and the answer matches.
 5. **C:** runs for an hour. Rows clear in twos and threes; posters line up across each piece.
-6. **D:** wait for one corner. The TV really touches both edges.
+6. **D:** watch it hit each of the four edges. It really touches them and doesn't change on a hit.
 7. CPU with each one open for 2 minutes, and after closing (it should drop back). Put the numbers in the PR.
 8. Leave one on overnight. Memory in the morning is close to where it started, and Library posters still load at once.
 9. Turn the Plex server off and open each one: no error and no blank screen.
@@ -350,3 +356,5 @@ cargo run -j 2 -p tvdash --no-default-features --features ui-gnome -- --windowed
 | Date | Change |
 |---|---|
 | 2026-12-15 | Spec written. Jason kept all four, with Stack replacing a skyline idea; they replace the current faces; any key only goes back to the dashboard |
+| 2026-12-15 | Bounce simplified: the plain tvdash logo bouncing off the edges. No movies, colour change or corner screen |
+| 2026-12-15 | Review answers: a mouse move with no button held closes it (1 s grace after opening); Plex only, no Jellyfin; the 200-movie skip list stays (2000+ title library); rotation uses the two Just added posters; episode booth uses the show's details. Added poster size, section split, fixed Guess letter counts, and added the default-features and Deck live tests |
