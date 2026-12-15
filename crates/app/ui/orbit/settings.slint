@@ -214,7 +214,7 @@ export component OrbitSettings inherits Rectangle {
                 width: parent.width;
                 row-height: 74px * TvUi.u;
                 activated => { ClockFace.open-picker(); }
-                Text { x: 28px * TvUi.u; text: "Screensaver clock"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
+                Text { x: 28px * TvUi.u; text: "Screensaver"; font-family: OrbitTheme.font; font-size: 21px * TvUi.u; font-weight: 600; color: OrbitTheme.text; vertical-alignment: center; }
                 OrbitPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; label: ClockFace.face-label + " ›"; activated => { ClockFace.open-picker(); } }
             }
 

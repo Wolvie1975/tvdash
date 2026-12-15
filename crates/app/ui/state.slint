@@ -828,7 +828,7 @@ export global FirstRun {
     in property <[DashboardChoice]> dashboards;
     in property <string> dash-pick: "metro";
     in property <[{ id: string, name: string }]> faces;
-    in property <string> face-pick: "digital";
+    in property <string> face-pick: "now-showing";
     in property <bool> windows;
     // Settings › Display › Run setup again: "Not set up: Plex, Location" (amber) or "".
     in property <string> skipped-summary;
@@ -1053,38 +1053,12 @@ export global AmbientState {
     in property <bool> up-next-is-movie: false;
 }
 
-// Screensaver clock (SmartClock faces). Filled by clock_face.rs while the screensaver or picker is up.
+// Screensaver selection and night-mode dimming. Filled by clock_face.rs.
 export global ClockFace {
-    in property <string> face: "digital";
-    in property <string> face-label: "Digital";
-
-    // ClockDisplay inputs
-    in property <string> time-hm;
-    in property <string> time-ss;
-    in property <string> ampm;
-    in property <string> hour-label;
-    in property <string> minute-label;
-    in property <string> previous-minute;
-    in property <string> next-minute;
-    in property <int> hour;
-    in property <int> minute;
-    in property <int> second;
-    in property <bool> show-seconds: false;
-
-    // Screen
-    in property <string> date-label;
-    in property <string> week-label;
-    in property <string> tz-label;
-    in property <string> info-strip;
-    in property <float> day-progress;
+    in property <string> face: "now-showing";
+    in property <string> face-label: "Now showing";
     in property <bool> night: false;
     in property <float> night-dim: 0.65;
-    in property <bool> night-band: false;
-    in property <float> night-start;
-    in property <float> night-end;
-    in property <bool> has-sleep-marker: false;
-    in property <float> sleep-pos;
-    in property <string> sleep-label;
 
     callback open-picker();
     callback choose-face(string);

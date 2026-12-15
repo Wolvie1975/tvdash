@@ -242,13 +242,12 @@ pub fn night_active() -> bool {
 }
 
 pub fn set_night_config(laptop: &LaptopWindow, display: tvdash_core::config::DisplayConfig) {
-    let display_copy = display.clone();
     STATE.with_borrow_mut(|s| {
         s.night_display = display;
         s.night_active = s.night_display.is_night_now(now_time(s.tz));
         apply_theme(s, laptop, s.theme);
     });
-    crate::clock_face::set_night_band(laptop, &display_copy);
+    crate::clock_face::refresh(laptop);
 }
 
 /// Set the initial list of last-3 recent streaming services for TV-only v2.

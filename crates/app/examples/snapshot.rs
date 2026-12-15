@@ -529,10 +529,10 @@ fn first_run(l: &LaptopWindow, page: &str) {
     ]));
     fr.set_dash_pick("metro".into());
     fr.set_faces(model(vec![
-        ("digital".into(), "Digital".into()),
-        ("chronograph".into(), "Chronograph".into()),
-        ("split-flap".into(), "Split-flap".into()),
-        ("tape".into(), "Tape".into()),
+        ("now-showing".into(), "Now showing".into()),
+        ("guess".into(), "Guess the movie".into()),
+        ("stack".into(), "Stack".into()),
+        ("bounce".into(), "Bounce".into()),
     ]));
 }
 

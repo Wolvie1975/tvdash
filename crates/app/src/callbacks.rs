@@ -1584,7 +1584,7 @@ fn wire_intro(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
         if let Some(l) = weak.upgrade() {
             let cfg = tvdash_core::config::ScreensaverConfig { clock_face: face.to_string(), ..Default::default() };
             crate::clock_face::apply_face(&l, &cfg);
-            crate::bridge::toast(&l, &format!("Clock face · {}", cfg.face_label()));
+            crate::bridge::toast(&l, &format!("Screensaver · {}", cfg.face_label()));
             crate::tv_nav::close_clock_face_picker(&l);
         }
         s(Command::SetClockFace(face.to_string()));
