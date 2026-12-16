@@ -241,6 +241,12 @@ pub fn night_active() -> bool {
     STATE.with_borrow(|s| s.night_active)
 }
 
+/// `(is_day, rain_soon)` for Control Deck's Car dash (spec §8).
+/// Without weather data, returns `(false, false)` (night theme, rain light off).
+pub fn car_dash_weather() -> (bool, bool) {
+    STATE.with_borrow(|s| crate::car_dash::weather_flags(s.weather.as_ref().map(|(w, _)| w)))
+}
+
 pub fn set_night_config(laptop: &LaptopWindow, display: tvdash_core::config::DisplayConfig) {
     STATE.with_borrow_mut(|s| {
         s.night_display = display;

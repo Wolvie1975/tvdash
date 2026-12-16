@@ -48,10 +48,10 @@ Check these before writing code, and note the answers in this file.
 
 | # | Question | Why |
 |---|---|---|
-| F1 | Does `/library/sections/{key}/all?sort=random` return `Role` and `Genre` for movies on the real server? | B needs a star and a genre. If not, call `items_by_keys` for the current movie |
-| F2 | Can `Text` in Slint 1.18 draw a glow or shadow? | A's neon. If not, use §4's fallback |
-| F3 | Do variable fonts pick the right weight (the repo already ships `Oswald.ttf`)? | If not, bundle static weights |
-| F4 | Who else uses `ClockTheme`, `ClockLabel` and JetBrains Mono? **Partly answered:** the font is used by `shared/clock/theme.slint`, `deck/theme.slint` and `ticker_bar.slint`, so it stays. Still check the two components | Don't delete what they need |
+| F1 | Does `/library/sections/{key}/all?sort=random` return `Role` and `Genre` for movies on the real server? **Handled:** `LoadSaverArt` automatically calls `items_by_keys` if `genres` or `cast` is empty | B needs a star and a genre. If not, call `items_by_keys` for the current movie |
+| F2 | Can `Text` in Slint 1.18 draw a glow or shadow? **No:** used §4's radial-gradient rectangle fallback behind the clock and server name | A's neon. If not, use §4's fallback |
+| F3 | Do variable fonts pick the right weight (the repo already ships `Oswald.ttf`)? **Yes:** bundled Google Fonts OFL variable TTFs (`TiltNeon`, `Archivo`, `Archivo-Italic`, `Rubik`) | If not, bundle static weights |
+| F4 | Who else uses `ClockTheme`, `ClockLabel` and JetBrains Mono? **Answered:** `ClockTheme` and `ClockLabel` are used by `clock_face_picker.slint` (kept); JetBrains Mono is used by `shared/clock/theme.slint`, `deck/theme.slint` and `ticker_bar.slint` (kept) | Don't delete what they need |
 
 ---
 
