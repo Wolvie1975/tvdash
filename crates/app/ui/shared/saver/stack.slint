@@ -1,0 +1,278 @@
+// C · Stack — falling-block game that plays itself with movie-poster pieces.
+// Boards: docs/new-screensaver/concepts/Stack.dc.html, StackClear.dc.html (1920×1080 × TvUi.u).
+
+import "../../../../../assets/fonts/Rubik.ttf";
+import { Dash, Saver, TvUi } from "../../state.slint";
+
+export component StackSaver inherits Rectangle {
+    property <float> u: TvUi.u;
+
+    width: 1920px * u;
+    height: 1080px * u;
+    background: #07282d;
+    clip: true;
+
+    // Burn-in drift (§6.3)
+    Rectangle {
+        x: Dash.screensaver-dx * 1px * u;
+        y: Dash.screensaver-dy * 1px * u;
+        width: root.width;
+        height: root.height;
+
+        // Top-left 3×5 block clock (42 px single-digit hour, 33 px two-digit hour)
+        Rectangle {
+            x: 80px * u;
+            y: 84px * u;
+            width: 580px * u;
+            height: 220px * u;
+
+            for c in Saver.stack-clock-cells: Rectangle {
+                property <float> step: Saver.stack-clock-cell-px;
+                property <float> box-s: step - 3;
+                x: (c.col * step + 1) * 1px * u;
+                y: (c.row * step + 1) * 1px * u;
+                width: box-s * 1px * u;
+                height: box-s * 1px * u;
+                border-radius: 5px * u;
+                background: #fff3d1;
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: 6px * u;
+                    border-radius: 3px * u;
+                    background: #ffffff;
+                }
+            }
+        }
+
+        // AM/PM, date, weather (+ sleep timer)
+        VerticalLayout {
+            x: 80px * u;
+            y: 322px * u;
+            width: 560px * u;
+            spacing: 4px * u;
+
+            if Saver.ampm != "": Text {
+                text: Saver.ampm;
+                font-family: "Rubik";
+                font-size: 44px * u;
+                font-weight: 600;
+                color: #fff3d1;
+            }
+
+            if Saver.date-line != "": Text {
+                text: Saver.date-line;
+                font-family: "Rubik";
+                font-size: 38px * u;
+                font-weight: 500;
+                color: #9fd6cf;
+                overflow: elide;
+            }
+
+            if Saver.weather-line != "": Text {
+                text: Saver.weather-line;
+                font-family: "Rubik";
+                font-size: 38px * u;
+                font-weight: 500;
+                color: #9fd6cf;
+                overflow: elide;
+            }
+        }
+
+        // Bottom left: Falling now / Cleared status
+        Rectangle {
+            x: 80px * u;
+            y: 700px * u;
+            width: 560px * u;
+            height: 340px * u;
+            clip: true;
+
+            VerticalLayout {
+                width: parent.width;
+                height: parent.height;
+                alignment: end;
+                spacing: 4px * u;
+
+                if Saver.stack-kicker != "": Text {
+                    text: Saver.stack-kicker;
+                    font-family: "Rubik";
+                    font-size: 36px * u;
+                    font-weight: 500;
+                    color: #9fd6cf;
+                }
+
+                if Saver.stack-big != "": Text {
+                    text: Saver.stack-big;
+                    font-family: "Rubik";
+                    font-size: (Saver.stack-big-long ? 64 : 84) * 1px * u;
+                    font-weight: 700;
+                    letter-spacing: -2px * u;
+                    color: #ffffff;
+                    wrap: word-wrap;
+                }
+
+                if Saver.stack-small != "": Text {
+                    text: Saver.stack-small;
+                    font-family: "Rubik";
+                    font-size: 36px * u;
+                    font-weight: 500;
+                    color: #ffd36b;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // Center well outer 8 px frame
+        Rectangle {
+            x: 682px * u;
+            y: 19px * u;
+            width: 664px * u;
+            height: 1042px * u;
+            background: #14525a;
+        }
+
+        // Center well (12 × 19 blocks of 54 px)
+        Rectangle {
+            x: 690px * u;
+            y: 27px * u;
+            width: 648px * u;
+            height: 1026px * u;
+            background: #031518;
+            clip: true;
+
+            // Subtle grid lines
+            for i in 11: Rectangle {
+                x: (i + 1) * 54px * u - 1px * u;
+                y: 0;
+                width: 2px * u;
+                height: parent.height;
+                background: #0b3036;
+            }
+            for i in 18: Rectangle {
+                x: 0;
+                y: (i + 1) * 54px * u - 1px * u;
+                width: parent.width;
+                height: 2px * u;
+                background: #0b3036;
+            }
+
+            // Settled and falling blocks
+            for cell in Saver.stack-cells: Rectangle {
+                x: (cell.x * 54 + 1) * 1px * u;
+                y: (cell.y * 54 + 1) * 1px * u;
+                width: 51px * u;
+                height: 51px * u;
+                border-radius: 5px * u;
+                background: #14525a;
+                clip: true;
+
+                if cell.has-poster: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: cell.poster;
+                    source-clip-x: cell.clip-x;
+                    source-clip-y: cell.clip-y;
+                    source-clip-width: cell.clip-w;
+                    source-clip-height: cell.clip-h;
+                    image-fit: fill;
+                }
+
+                // 6 px light strip on top of every block
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: 6px * u;
+                    background: #ffffff66;
+                }
+            }
+
+            // Cream flash bars over full rows for 1.6 s before clearing
+            for row in Saver.stack-clear-rows: Rectangle {
+                x: 0;
+                y: row * 54px * u;
+                width: 648px * u;
+                height: 54px * u;
+                background: #fff3d1;
+                opacity: 0.82;
+            }
+        }
+
+        // Right column: Next movie
+        VerticalLayout {
+            x: 1400px * u;
+            y: 84px * u;
+            width: 440px * u;
+            spacing: 12px * u;
+
+            if Saver.stack-next-title != "": Text {
+                text: "Next";
+                font-family: "Rubik";
+                font-size: 36px * u;
+                font-weight: 500;
+                color: #9fd6cf;
+            }
+
+            if Saver.stack-next-title != "": Rectangle {
+                width: 280px * u;
+                height: 420px * u;
+                border-radius: 8px * u;
+                background: #0d3a40;
+                clip: true;
+
+                if Saver.stack-next-has-poster: Image {
+                    width: 100%;
+                    height: 100%;
+                    source: Saver.stack-next-poster;
+                    image-fit: cover;
+                }
+            }
+
+            if Saver.stack-next-title != "": Text {
+                text: Saver.stack-next-title;
+                font-family: "Rubik";
+                font-size: 48px * u;
+                font-weight: 700;
+                color: #ffffff;
+                overflow: elide;
+            }
+
+            if Saver.stack-next-len != "": Text {
+                text: Saver.stack-next-len;
+                font-family: "Rubik";
+                font-size: 36px * u;
+                font-weight: 500;
+                color: #ffd36b;
+                overflow: elide;
+            }
+        }
+
+        // Right column bottom: rows cleared tonight/today
+        VerticalLayout {
+            x: 1400px * u;
+            y: 850px * u;
+            width: 440px * u;
+            spacing: 0;
+
+            Text {
+                text: Saver.stack-rows-count;
+                font-family: "Rubik";
+                font-size: 120px * u;
+                font-weight: 700;
+                letter-spacing: -3px * u;
+                color: #ffffff;
+            }
+
+            Text {
+                text: Saver.stack-rows-label;
+                font-family: "Rubik";
+                font-size: 36px * u;
+                font-weight: 500;
+                color: #9fd6cf;
+                overflow: elide;
+            }
+        }
+    }
+}

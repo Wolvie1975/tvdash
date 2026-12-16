@@ -109,7 +109,7 @@ fn hint_for(page: &Page) -> &'static str {
         Page::Movie => "OK Play · ↓ Cast & crew · Back",
         Page::DashboardPicker => "OK Switch · ‹ › ▲ ▼ Pick · Back Cancel",
         Page::QuickSwitchPicker => "OK Add/remove · Back Done",
-        Page::ClockFacePicker => "OK Use this face · ‹ › Pick · Back Cancel",
+        Page::ClockFacePicker => "OK Use this · ‹ › Pick · Back Cancel",
         _ => "OK Select · Back Return",
     }
 }
@@ -705,9 +705,12 @@ pub fn open_quick_switch_picker(laptop: &LaptopWindow) {
 }
 
 fn clock_face_rects() -> Vec<Rect> {
-    (0..tvdash_core::config::ScreensaverConfig::FACES.len())
-        .map(|i| Rect { x: 160.0 + i as f32 * 326.0, y: 420.0, w: 280.0, h: 220.0 })
-        .collect()
+    let mut r: Vec<Rect> = (0..tvdash_core::config::ScreensaverConfig::FACES.len())
+        .map(|i| Rect { x: 160.0 + i as f32 * 410.0, y: 400.0, w: 370.0, h: 290.0 })
+        .collect();
+    // Tile 4: Back button
+    r.push(Rect { x: 160.0, y: 740.0, w: 220.0, h: 64.0 });
+    r
 }
 
 pub fn open_clock_face_picker(laptop: &LaptopWindow) {
@@ -6001,7 +6004,9 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
         }
         Page::ClockFacePicker => {
-            if let Some((id, _)) = tvdash_core::config::ScreensaverConfig::FACES.get(idx) {
+            if idx == tvdash_core::config::ScreensaverConfig::FACES.len() {
+                close_clock_face_picker(laptop);
+            } else if let Some((id, _)) = tvdash_core::config::ScreensaverConfig::FACES.get(idx) {
                 laptop.global::<crate::ClockFace>().invoke_choose_face((*id).into());
             }
         }

@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { ArtworkPicker } from "artwork_picker.slint";
-import { Artwork, Dash, DeckUi, Display, FirstRun, SiteEditor, SleepState, TvUi } from "state.slint";
+import { Artwork, Dash, DeckUi, Display, FirstRun, Saver, SiteEditor, SleepState, TvUi } from "state.slint";
 import { SetupShell } from "setup/shell.slint";
 import { SetupTheme } from "setup/theme.slint";
 import { SiteEditorDialog } from "site_editor.slint";
@@ -53,6 +53,14 @@ export component LaptopWindow inherits Window {
     // Small enough for a 1080p panel at 200% (960 × 540); shells scale via TvUi.u.
     min-width: 800px;
     min-height: 480px;
+
+    // Stop screensaver timers and free saver images in one place whenever ambient closes.
+    property <bool> ambient-active: TvUi.ambient || Dash.screensaver-open;
+    changed ambient-active => {
+        if !self.ambient-active {
+            Saver.closed();
+        }
+    }
 
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "paper" && Display.dashboard-ui != "gnome": MetroShell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "blades": V3Shell { width: root.width; height: root.height; }

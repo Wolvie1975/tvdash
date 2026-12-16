@@ -54,6 +54,7 @@ pub fn request_quit(cmd_tx: &UnboundedSender<Command>) {
 pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     bridge::deck::wire(laptop, cmd_tx.clone());
+    crate::saver::set_cmd_tx(cmd_tx.clone());
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
             error!("command handler stopped");
@@ -1583,7 +1584,7 @@ fn wire_intro(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
         if let Some(l) = weak.upgrade() {
             let cfg = tvdash_core::config::ScreensaverConfig { clock_face: face.to_string(), ..Default::default() };
             crate::clock_face::apply_face(&l, &cfg);
-            crate::bridge::toast(&l, &format!("Clock face · {}", cfg.face_label()));
+            crate::bridge::toast(&l, &format!("Screensaver · {}", cfg.face_label()));
             crate::tv_nav::close_clock_face_picker(&l);
         }
         s(Command::SetClockFace(face.to_string()));
@@ -1593,6 +1594,20 @@ fn wire_intro(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
         if let Some(l) = weak.upgrade() {
             l.global::<crate::TvUi>().set_ambient(true);
             crate::bridge::start_ambient(&l);
+        }
+    });
+
+    let sv = laptop.global::<crate::Saver>();
+    let weak = laptop.as_weak();
+    sv.on_closed(move || {
+        if let Some(l) = weak.upgrade() {
+            crate::saver::stop(&l);
+        }
+    });
+    let weak = laptop.as_weak();
+    sv.on_wake(move |is_move| {
+        if let Some(l) = weak.upgrade() {
+            crate::saver::wake(&l, is_move);
         }
     });
 }

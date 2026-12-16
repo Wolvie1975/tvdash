@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>D · Bounce</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,600;0,700;0,800;1,800&display=swap">
+<style>
+body{margin:0}
+a{color:#ffd166}a:hover{color:#fff}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #050608">
+<div ref="{{ box }}" style="position: absolute; left: 0; top: 0; width: 560px; height: 330px; transform: translate(272px, 487px)"><svg aria-hidden="true" width="560" height="262" viewBox="0 0 560 262" style="position: absolute; left: 0; top: 0"><path d="M280 62L206 10M280 62L354 10" stroke="{{ color }}" stroke-width="14" stroke-linecap="round"/><rect x="0" y="54" width="560" height="184" rx="38" fill="{{ color }}"/><path d="M92 236h62l-16 26h-40zM406 236h62l-6 26h-40z" fill="{{ color }}"/></svg><div style="position: absolute; left: 0; top: 54px; width: 560px; font-family: 'Archivo', sans-serif; font-size: 138px; line-height: 168px; font-weight: 800; font-style: italic; letter-spacing: -5px; text-align: center; color: #050608">tvdash</div><div style="position: absolute; left: 0; top: 274px; width: 560px; font-family: 'Archivo', sans-serif; font-size: 36px; line-height: 48px; font-weight: 600; text-align: center; white-space: nowrap; color: {{ color }}">6:09 PM  ·  {{ title }}</div></div><sc-if value="{{ corner }}" hint-placeholder-val="{{ false }}"><div style="position: absolute; left: 0; top: 0; width: 1920px; height: 1080px"><img src="art/scene.jpg" alt="Backdrop of The Last Ferry" style="position: absolute; left: 0; top: 0; width: 1920px; height: 1080px"><svg aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; left: 0; top: 0"><rect x="1295" y="271" width="28" height="20" fill="#b79bff" transform="rotate(3 900 300)"/><rect x="1741" y="486" width="14" height="14" fill="#ff5a47" transform="rotate(14 900 300)"/><rect x="781" y="490" width="14" height="20" fill="#b79bff" transform="rotate(13 900 300)"/><rect x="1195" y="265" width="14" height="14" fill="#fff" transform="rotate(35 900 300)"/><rect x="392" y="408" width="14" height="14" fill="#ff5a47" transform="rotate(79 900 300)"/><rect x="1284" y="465" width="14" height="14" fill="#ffd23f" transform="rotate(0 900 300)"/><rect x="448" y="230" width="14" height="14" fill="#3fc9bd" transform="rotate(40 900 300)"/><rect x="427" y="219" width="14" height="14" fill="#fff" transform="rotate(38 900 300)"/><rect x="64" y="379" width="20" height="14" fill="#ff5a47" transform="rotate(33 900 300)"/><rect x="153" y="349" width="20" height="14" fill="#b79bff" transform="rotate(43 900 300)"/><rect x="155" y="327" width="20" height="20" fill="#fff" transform="rotate(40 900 300)"/><rect x="398" y="502" width="20" height="14" fill="#ffd23f" transform="rotate(32 900 300)"/><rect x="66" y="376" width="20" height="14" fill="#b79bff" transform="rotate(53 900 300)"/><rect x="769" y="395" width="28" height="14" fill="#fff" transform="rotate(5 900 300)"/><rect x="1469" y="195" width="28" height="14" fill="#ffd23f" transform="rotate(31 900 300)"/><rect x="1698" y="483" width="20" height="20" fill="#b79bff" transform="rotate(32 900 300)"/><rect x="1608" y="483" width="14" height="20" fill="#3fc9bd" transform="rotate(4 900 300)"/><rect x="906" y="103" width="14" height="20" fill="#b79bff" transform="rotate(78 900 300)"/><rect x="762" y="161" width="20" height="20" fill="#b79bff" transform="rotate(11 900 300)"/><rect x="659" y="334" width="20" height="14" fill="#ffd23f" transform="rotate(80 900 300)"/><rect x="324" y="326" width="20" height="14" fill="#ffd23f" transform="rotate(10 900 300)"/><rect x="1250" y="556" width="20" height="14" fill="#ff5a47" transform="rotate(76 900 300)"/><rect x="724" y="266" width="20" height="20" fill="#ff5a47" transform="rotate(7 900 300)"/><rect x="1327" y="43" width="20" height="20" fill="#ff5a47" transform="rotate(16 900 300)"/><rect x="1518" y="145" width="28" height="20" fill="#ffd23f" transform="rotate(21 900 300)"/><rect x="909" y="391" width="14" height="14" fill="#fff" transform="rotate(37 900 300)"/><rect x="309" y="474" width="28" height="14" fill="#b79bff" transform="rotate(58 900 300)"/><rect x="1019" y="335" width="20" height="20" fill="#3fc9bd" transform="rotate(60 900 300)"/><rect x="846" y="160" width="14" height="20" fill="#b79bff" transform="rotate(22 900 300)"/><rect x="1304" y="521" width="20" height="14" fill="#ffd23f" transform="rotate(62 900 300)"/><rect x="577" y="537" width="28" height="20" fill="#ffd23f" transform="rotate(45 900 300)"/><rect x="1442" y="45" width="20" height="20" fill="#b79bff" transform="rotate(35 900 300)"/><rect x="1730" y="507" width="20" height="20" fill="#3fc9bd" transform="rotate(22 900 300)"/><rect x="1209" y="21" width="20" height="20" fill="#3fc9bd" transform="rotate(35 900 300)"/><rect x="968" y="305" width="28" height="20" fill="#3fc9bd" transform="rotate(35 900 300)"/><rect x="1339" y="363" width="28" height="20" fill="#3fc9bd" transform="rotate(22 900 300)"/><rect x="1801" y="470" width="20" height="20" fill="#b79bff" transform="rotate(18 900 300)"/><rect x="1104" y="180" width="14" height="20" fill="#fff" transform="rotate(36 900 300)"/><rect x="1436" y="90" width="28" height="20" fill="#ff5a47" transform="rotate(78 900 300)"/><rect x="1618" y="538" width="28" height="20" fill="#3fc9bd" transform="rotate(79 900 300)"/><rect x="1152" y="287" width="28" height="14" fill="#ff5a47" transform="rotate(20 900 300)"/><rect x="1221" y="461" width="28" height="14" fill="#ff5a47" transform="rotate(23 900 300)"/><rect x="1312" y="52" width="20" height="14" fill="#ff5a47" transform="rotate(6 900 300)"/><rect x="1846" y="146" width="14" height="20" fill="#ff5a47" transform="rotate(61 900 300)"/><rect x="416" y="46" width="20" height="20" fill="#3fc9bd" transform="rotate(48 900 300)"/><rect x="1376" y="83" width="28" height="14" fill="#ff5a47" transform="rotate(47 900 300)"/><rect x="21" y="368" width="20" height="20" fill="#fff" transform="rotate(14 900 300)"/><rect x="1430" y="392" width="14" height="20" fill="#ffd23f" transform="rotate(37 900 300)"/><rect x="1136" y="534" width="20" height="20" fill="#3fc9bd" transform="rotate(16 900 300)"/><rect x="878" y="429" width="28" height="20" fill="#fff" transform="rotate(18 900 300)"/><rect x="341" y="401" width="28" height="20" fill="#ff5a47" transform="rotate(17 900 300)"/><rect x="1266" y="103" width="20" height="14" fill="#fff" transform="rotate(13 900 300)"/><rect x="687" y="154" width="20" height="20" fill="#fff" transform="rotate(55 900 300)"/><rect x="483" y="515" width="20" height="20" fill="#fff" transform="rotate(49 900 300)"/><rect x="1770" y="172" width="28" height="20" fill="#3fc9bd" transform="rotate(63 900 300)"/><rect x="534" y="435" width="14" height="20" fill="#3fc9bd" transform="rotate(62 900 300)"/><rect x="606" y="156" width="20" height="14" fill="#ffd23f" transform="rotate(79 900 300)"/><rect x="928" y="261" width="20" height="14" fill="#ff5a47" transform="rotate(50 900 300)"/><rect x="47" y="501" width="28" height="20" fill="#ff5a47" transform="rotate(60 900 300)"/><rect x="1621" y="47" width="14" height="20" fill="#3fc9bd" transform="rotate(19 900 300)"/><rect x="1497" y="302" width="20" height="20" fill="#b79bff" transform="rotate(60 900 300)"/><rect x="1081" y="131" width="14" height="14" fill="#3fc9bd" transform="rotate(36 900 300)"/><rect x="1112" y="354" width="28" height="20" fill="#b79bff" transform="rotate(3 900 300)"/><rect x="970" y="368" width="20" height="14" fill="#ffd23f" transform="rotate(0 900 300)"/><rect x="536" y="476" width="28" height="14" fill="#b79bff" transform="rotate(24 900 300)"/><rect x="49" y="449" width="20" height="20" fill="#fff" transform="rotate(60 900 300)"/><rect x="822" y="211" width="20" height="20" fill="#ffd23f" transform="rotate(38 900 300)"/><rect x="1732" y="13" width="28" height="20" fill="#b79bff" transform="rotate(36 900 300)"/><rect x="1347" y="493" width="20" height="14" fill="#ff5a47" transform="rotate(61 900 300)"/><rect x="1443" y="519" width="20" height="14" fill="#fff" transform="rotate(74 900 300)"/><rect x="1128" y="59" width="14" height="14" fill="#3fc9bd" transform="rotate(10 900 300)"/><rect x="1641" y="74" width="28" height="14" fill="#3fc9bd" transform="rotate(54 900 300)"/><rect x="160" y="424" width="28" height="20" fill="#ffd23f" transform="rotate(15 900 300)"/><rect x="1744" y="135" width="14" height="14" fill="#ff5a47" transform="rotate(37 900 300)"/><rect x="1465" y="458" width="14" height="14" fill="#b79bff" transform="rotate(23 900 300)"/><rect x="867" y="175" width="14" height="14" fill="#ffd23f" transform="rotate(71 900 300)"/><rect x="241" y="398" width="28" height="14" fill="#3fc9bd" transform="rotate(7 900 300)"/><rect x="1189" y="131" width="28" height="20" fill="#b79bff" transform="rotate(17 900 300)"/><rect x="40" y="452" width="14" height="20" fill="#b79bff" transform="rotate(62 900 300)"/><rect x="1022" y="371" width="28" height="20" fill="#ffd23f" transform="rotate(17 900 300)"/></svg><div style="position: absolute; left: 0; top: 750px; width: 560px; height: 330px; background: #050608"></div><div style="position: absolute; left: 560px; top: 750px; width: 1360px; height: 330px; box-sizing: border-box; padding: 30px 64px; background: #ff9f5a; color: #14100c; font-family: 'Archivo', sans-serif; "><div style="font-size: 40px; line-height: 52px; font-weight: 700">Corner! Tonight you’re watching</div><div style="font-size: 124px; line-height: 136px; font-weight: 800; letter-spacing: -4px; white-space: nowrap">The Last Ferry</div><div style="display: flex; justify-content: space-between; font-size: 38px; line-height: 60px; font-weight: 600; white-space: nowrap"><div>2019  ·  Mystery  ·  1 h 52 min</div></div></div><div style="position: absolute; left: 0; top: 750px; width: 560px; height: 330px"><svg aria-hidden="true" width="560" height="262" viewBox="0 0 560 262" style="position: absolute; left: 0; top: 0"><path d="M280 62L206 10M280 62L354 10" stroke="#ff9f5a" stroke-width="14" stroke-linecap="round"/><rect x="0" y="54" width="560" height="184" rx="38" fill="#ff9f5a"/><path d="M92 236h62l-16 26h-40zM406 236h62l-6 26h-40z" fill="#ff9f5a"/></svg><div style="position: absolute; left: 0; top: 54px; width: 560px; font-family: 'Archivo', sans-serif; font-size: 138px; line-height: 168px; font-weight: 800; font-style: italic; letter-spacing: -5px; text-align: center; color: #050608">tvdash</div><div style="position: absolute; left: 0; top: 274px; width: 560px; font-family: 'Archivo', sans-serif; font-size: 36px; line-height: 48px; font-weight: 600; text-align: center; white-space: nowrap; color: #ff9f5a">6:09 PM</div></div></div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { i: 0, corner: false };
+    this.el = null;
+    this.box = (el) => { this.el = el; };
+    this.movies = [
+      ['The Last Ferry', '#ff9f5a'], ['Ninth Moon', '#3fc9bd'], ['Static Hill', '#ff6a58'], ['Copper Canyon', '#ffc247'],
+      ['Low Tide', '#6fb6ff'], ['Moth Season', '#e9d98a'], ['Paper Crowns', '#b79bff'], ['Night Shift', '#ff8fc0']
+    ];
+  }
+  componentDidMount() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // x crosses in 5 s, y in 6.67 s: they meet in a corner every 20 s (sped up for the demo).
+    this.t = 9; this.last = null; this.hold = 0; this.seg = '1,1';
+    const step = (now) => {
+      const dt = this.last === null ? 0 : Math.min(0.05, (now - this.last) / 1000);
+      this.last = now;
+      if (this.hold > 0) {
+        this.hold -= dt;
+        if (this.hold <= 0) this.setState({ corner: false });
+      } else {
+        this.t += dt;
+        const a = this.t / 5, b = this.t / (20 / 3);
+        const tri = (v) => { const m = v % 2; return m < 1 ? m : 2 - m; };
+        if (this.el) this.el.style.transform = 'translate(' + (tri(a) * 1360).toFixed(1) + 'px,' + (tri(b) * 750).toFixed(1) + 'px)';
+        const ka = Math.floor(a + 1e-6), kb = Math.floor(b + 1e-6), key = ka + ',' + kb;
+        if (key !== this.seg) {
+          const old = this.seg.split(',').map(Number);
+          this.seg = key;
+          const both = ka !== old[0] && kb !== old[1];
+          if (both && ka % 2 === 0 && kb % 2 === 1) { this.hold = 5; this.setState({ i: 0, corner: true }); }
+          else this.setState((s) => ({ i: (s.i + 1) % this.movies.length }));
+        }
+      }
+      this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+  componentWillUnmount() { cancelAnimationFrame(this.raf); }
+  renderVals() {
+    const m = this.movies[this.state.i];
+    return { box: this.box, title: m[0], color: m[1], corner: this.state.corner };
+  }
+}
+</script>
+</body>
+</html>

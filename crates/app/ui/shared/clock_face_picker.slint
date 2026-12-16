@@ -1,33 +1,30 @@
-// Settings › Display › Screensaver clock: pick one of four SmartClock faces.
+// Settings › Display › Screensaver: pick one of the four screensavers.
 
 import { ClockFace, TvUi } from "../state.slint";
 import { ClockTheme } from "clock/theme.slint";
 import { ClockLabel } from "clock/label.slint";
-import { ClockDisplay } from "clock/faces.slint";
-import { CarDashScreensaver } from "car_dash.slint";
 
 export component ClockFacePicker inherits Rectangle {
     width: 100%;
     height: 100%;
     background: ClockTheme.bg;
 
-    property <[{ id: string, name: string }]> faces: [
-        { id: "digital", name: "DIGITAL" },
-        { id: "chronograph", name: "CHRONOGRAPH" },
-        { id: "split-flap", name: "SPLIT-FLAP" },
-        { id: "tape", name: "TAPE" },
-        { id: "car-dash", name: "CAR DASH" },
+    property <[{ id: string, name: string, thumb: image }]> faces: [
+        { id: "now-showing", name: "Now showing", thumb: @image-url("../../../../assets/screensavers/now-showing.png") },
+        { id: "guess", name: "Guess the movie", thumb: @image-url("../../../../assets/screensavers/guess.png") },
+        { id: "stack", name: "Stack", thumb: @image-url("../../../../assets/screensavers/stack.png") },
+        { id: "bounce", name: "Bounce", thumb: @image-url("../../../../assets/screensavers/bounce.png") },
     ];
 
     ClockLabel {
         x: 160px * TvUi.u;
         y: 200px * TvUi.u;
-        text: "SETTINGS › DISPLAY › SCREENSAVER FACE";
+        text: "SETTINGS › DISPLAY › SCREENSAVER";
     }
     Text {
         x: 160px * TvUi.u;
         y: 232px * TvUi.u;
-        text: "Choose a screensaver face";
+        text: "Choose a screensaver";
         font-family: ClockTheme.mono;
         font-size: 48px * TvUi.u;
         font-weight: 300;
@@ -36,74 +33,82 @@ export component ClockFacePicker inherits Rectangle {
 
     for f[i] in root.faces: Rectangle {
         property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == i;
-        property <bool> current: ClockFace.face == f.id;
-        x: (160px + i * 326px) * TvUi.u;
-        y: 420px * TvUi.u;
-        width: 280px * TvUi.u;
-        height: 220px * TvUi.u;
+        x: (160px + i * 410px) * TvUi.u;
+        y: 400px * TvUi.u;
+        width: 370px * TvUi.u;
+        height: 290px * TvUi.u;
         border-radius: ClockTheme.radius;
         background: self.is-foc ? ClockTheme.panel : transparent;
         border-width: self.is-foc ? 2 * ClockTheme.u : ClockTheme.hairline;
         border-color: self.is-foc ? ClockTheme.accent-fill : ClockTheme.line;
 
-        // Live preview (ClockFace / CarDash is filled while this screen is open).
-        if f.id != "car-dash": Rectangle {
-            y: 24px * TvUi.u;
-            height: 120px * TvUi.u;
-            HorizontalLayout {
-                alignment: center;
-                ClockDisplay {
-                    face: f.id;
-                    time-hm: ClockFace.time-hm;
-                    time-ss: ClockFace.time-ss;
-                    ampm: ClockFace.ampm;
-                    hour-label: ClockFace.hour-label;
-                    minute-label: ClockFace.minute-label;
-                    previous-minute: ClockFace.previous-minute;
-                    next-minute: ClockFace.next-minute;
-                    hour: ClockFace.hour;
-                    minute: ClockFace.minute;
-                    second: ClockFace.second;
-                    show-seconds: ClockFace.show-seconds;
-                    size: 52 * ClockTheme.u;
-                }
-            }
-        }
-        if f.id == "car-dash": Rectangle {
-            x: 10px * TvUi.u;
-            y: 12px * TvUi.u;
-            width: 260px * TvUi.u;
-            height: 146px * TvUi.u;
+        Rectangle {
+            x: 14px * TvUi.u;
+            y: 14px * TvUi.u;
+            width: 342px * TvUi.u;
+            height: 192px * TvUi.u;
             border-radius: 6px * TvUi.u;
             clip: true;
-            CarDashScreensaver {
-                k: 0.135px * TvUi.u;
+
+            Image {
+                width: 100%;
+                height: 100%;
+                source: f.thumb;
+                image-fit: cover;
             }
         }
 
         ClockLabel {
-            x: 20px * TvUi.u;
-            y: parent.height - 44px * TvUi.u;
-            text: f.name;
+            x: 18px * TvUi.u;
+            y: 222px * TvUi.u;
+            text: f.name.to-uppercase();
             color: parent.is-foc ? ClockTheme.text : ClockTheme.muted;
         }
         if ClockFace.face == f.id: ClockLabel {
-            x: parent.width - self.width - 20px * TvUi.u;
-            y: parent.height - 44px * TvUi.u;
+            x: 18px * TvUi.u;
+            y: 252px * TvUi.u;
             text: "✓ CURRENT";
             color: ClockTheme.accent-text;
         }
 
         TouchArea {
             mouse-cursor: pointer;
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(i); } }
             clicked => { TvUi.tile-activated(i); }
-            moved => { TvUi.tile-hovered(i); }
+        }
+    }
+
+    // Back button (tile 4; ↓ from any card reaches it)
+    Rectangle {
+        property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 4;
+        x: 160px * TvUi.u;
+        y: 740px * TvUi.u;
+        width: 220px * TvUi.u;
+        height: 64px * TvUi.u;
+        border-radius: ClockTheme.radius;
+        background: self.is-foc ? ClockTheme.panel : transparent;
+        border-width: self.is-foc ? 2 * ClockTheme.u : ClockTheme.hairline;
+        border-color: self.is-foc ? ClockTheme.accent-fill : ClockTheme.line;
+
+        ClockLabel {
+            width: parent.width;
+            height: parent.height;
+            text: "‹ BACK";
+            color: parent.is-foc ? ClockTheme.text : ClockTheme.muted;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(4); } }
+            clicked => { TvUi.tile-activated(4); }
         }
     }
 
     ClockLabel {
         x: 160px * TvUi.u;
-        y: 690px * TvUi.u;
-        text: "← → CHOOSE  ·  OK USE THIS FACE  ·  BACK CANCEL";
+        y: 844px * TvUi.u;
+        text: "OK Use this · ‹ › Pick · Back Cancel";
     }
 }

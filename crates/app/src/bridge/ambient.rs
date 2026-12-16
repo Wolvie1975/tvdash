@@ -44,7 +44,7 @@ fn apply_up_next_item(
 }
 
 pub fn start_ambient(laptop: &LaptopWindow) {
-    STATE.with_borrow_mut(|s| {
+    let ns_data = STATE.with_borrow_mut(|s| {
         s.ambient_starts = s.ambient_starts.wrapping_add(1);
         let amb = laptop.global::<AmbientState>();
 
@@ -102,6 +102,97 @@ pub fn start_ambient(laptop: &LaptopWindow) {
             amb.set_up_next_has_bar(false);
             amb.set_up_next_has_poster(false);
         }
+
+        build_now_showing_data(s)
     });
     crate::clock_face::refresh(laptop);
+    crate::saver::start(laptop, ns_data);
+}
+
+fn build_now_showing_data(s: &UiState) -> crate::saver::NowShowingData {
+    use tvdash_core::models::MediaKind;
+
+    let server_name = s
+        .server_summary
+        .as_ref()
+        .and_then(|x| x.name.split(" · ").next())
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .map(str::to_owned)
+        .unwrap_or_default();
+
+    let mut up_next = if let Some(p) = &s.player
+        && p.state == PlayState::Paused
+    {
+        let mut item = p.item.clone();
+        item.resume_ms = (p.position_ms > 0).then_some(p.position_ms);
+        if p.duration_ms.is_some() {
+            item.duration_ms = p.duration_ms;
+        }
+        Some(item)
+    } else {
+        s.lib_continue
+            .iter()
+            .chain(s.continue_watching.get(&SourceKind::Plex).into_iter().flatten())
+            .find(|i| i.source == SourceKind::Plex && i.resume_ms.unwrap_or(0) > 0)
+            .or_else(|| {
+                s.lib_continue
+                    .iter()
+                    .chain(s.continue_watching.get(&SourceKind::Plex).into_iter().flatten())
+                    .find(|i| i.source == SourceKind::Plex)
+            })
+            .cloned()
+    };
+
+    // For an episode, borrow the show's rating, genre and year if missing on the episode.
+    if let Some(ep) = up_next.as_mut()
+        && ep.kind == MediaKind::Episode
+        && (ep.extra.content_rating.is_none() || ep.extra.genres.is_empty() || ep.extra.year.is_none())
+    {
+        let show = s
+            .lib_start_watching
+            .iter()
+            .chain(s.recently_added.get(&SourceKind::Plex).into_iter().flatten())
+            .find(|m| m.kind == MediaKind::Series && m.title.eq_ignore_ascii_case(&ep.title));
+        if let Some(show) = show {
+            if ep.extra.content_rating.is_none() {
+                ep.extra.content_rating = show.extra.content_rating.clone();
+            }
+            if ep.extra.genres.is_empty() {
+                ep.extra.genres = show.extra.genres.clone();
+            }
+            if ep.extra.year.is_none() {
+                ep.extra.year = show.extra.year;
+            }
+        }
+    }
+
+    let just_added: Vec<(MediaItem, Option<slint::Image>)> = s
+        .recently_added
+        .get(&SourceKind::Plex)
+        .into_iter()
+        .flatten()
+        .filter(|m| m.kind == MediaKind::Movie)
+        .take(2)
+        .map(|m| {
+            let img = s.posters.peek(&(m.source, m.id.clone())).cloned();
+            (m.clone(), img)
+        })
+        .collect();
+
+    let sw_source: &[MediaItem] = if !s.lib_start_watching.is_empty() {
+        &s.lib_start_watching
+    } else {
+        &s.lib_shelf2_items
+    };
+    let start_watching: Vec<(MediaItem, Option<slint::Image>)> = sw_source
+        .iter()
+        .take(2)
+        .map(|m| {
+            let img = s.posters.peek(&(m.source, m.id.clone())).cloned();
+            (m.clone(), img)
+        })
+        .collect();
+
+    crate::saver::NowShowingData { server_name, up_next, just_added, start_watching }
 }

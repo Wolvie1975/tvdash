@@ -669,21 +669,20 @@ pub struct ScreensaverConfig {
 
 impl ScreensaverConfig {
     /// Face ids and display names, in picker order.
-    pub const FACES: [(&'static str, &'static str); 5] = [
-        ("digital", "Digital"),
-        ("chronograph", "Chronograph"),
-        ("split-flap", "Split-flap"),
-        ("tape", "Tape"),
-        ("car-dash", "Car dash"),
+    pub const FACES: [(&'static str, &'static str); 4] = [
+        ("now-showing", "Now showing"),
+        ("guess", "Guess the movie"),
+        ("stack", "Stack"),
+        ("bounce", "Bounce"),
     ];
 
-    /// The saved face, or `digital` if it isn't one we know.
+    /// The saved face, or `now-showing` if it isn't one we know.
     pub fn face(&self) -> &str {
-        Self::FACES.iter().map(|(id, _)| *id).find(|id| *id == self.clock_face).unwrap_or("digital")
+        Self::FACES.iter().map(|(id, _)| *id).find(|id| *id == self.clock_face).unwrap_or("now-showing")
     }
 
     pub fn face_label(&self) -> &'static str {
-        Self::FACES.iter().find(|(id, _)| *id == self.face()).map(|(_, name)| *name).unwrap_or("Digital")
+        Self::FACES.iter().find(|(id, _)| *id == self.face()).map(|(_, name)| *name).unwrap_or("Now showing")
     }
 
     pub fn dim(&self) -> f32 {
@@ -693,7 +692,7 @@ impl ScreensaverConfig {
 
 impl Default for ScreensaverConfig {
     fn default() -> Self {
-        Self { clock_face: "digital".into(), night_dim: 0.65 }
+        Self { clock_face: "now-showing".into(), night_dim: 0.65 }
     }
 }
 
@@ -1375,15 +1374,15 @@ mod tests {
     }
 
     #[test]
-    fn screensaver_face_falls_back_to_digital() {
+    fn screensaver_face_falls_back_to_now_showing() {
         let mut s = ScreensaverConfig::default();
-        assert_eq!((s.face(), s.face_label()), ("digital", "Digital"));
-        s.clock_face = "split-flap".into();
-        assert_eq!((s.face(), s.face_label()), ("split-flap", "Split-flap"));
-        s.clock_face = "sundial".into();
-        assert_eq!(s.face(), "digital");
-        s.clock_face = "dot-matrix".into(); // SmartClock's face, not ported
-        assert_eq!(s.face(), "digital");
+        assert_eq!((s.face(), s.face_label()), ("now-showing", "Now showing"));
+        s.clock_face = "stack".into();
+        assert_eq!((s.face(), s.face_label()), ("stack", "Stack"));
+        for old in ["digital", "chronograph", "split-flap", "tape", "car-dash", "sundial", "dot-matrix"] {
+            s.clock_face = old.into();
+            assert_eq!((s.face(), s.face_label()), ("now-showing", "Now showing"), "old id {old}");
+        }
         s.night_dim = 3.0;
         assert_eq!(s.dim(), 0.9);
         let toml = toml::to_string(&Config::default()).unwrap();

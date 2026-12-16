@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C · Stack</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#ffd166}a:hover{color:#fff}
+
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+</style>
+</helmet>
+<div style="position: relative; width: 1920px; height: 1080px; overflow: hidden; background: #07282d">
+<svg role="img" aria-label="6:09 PM" width="546" height="210" viewBox="0 0 546 210" style="position: absolute; left: 80px; top: 84px"><rect x="1" y="1" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="1" y="1" width="39" height="6" rx="3" fill="#ffffff"/><rect x="43" y="1" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="43" y="1" width="39" height="6" rx="3" fill="#ffffff"/><rect x="85" y="1" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="85" y="1" width="39" height="6" rx="3" fill="#ffffff"/><rect x="1" y="43" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="1" y="43" width="39" height="6" rx="3" fill="#ffffff"/><rect x="1" y="85" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="1" y="85" width="39" height="6" rx="3" fill="#ffffff"/><rect x="43" y="85" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="43" y="85" width="39" height="6" rx="3" fill="#ffffff"/><rect x="85" y="85" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="85" y="85" width="39" height="6" rx="3" fill="#ffffff"/><rect x="1" y="127" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="1" y="127" width="39" height="6" rx="3" fill="#ffffff"/><rect x="85" y="127" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="85" y="127" width="39" height="6" rx="3" fill="#ffffff"/><rect x="1" y="169" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="1" y="169" width="39" height="6" rx="3" fill="#ffffff"/><rect x="43" y="169" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="43" y="169" width="39" height="6" rx="3" fill="#ffffff"/><rect x="85" y="169" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="85" y="169" width="39" height="6" rx="3" fill="#ffffff"/><rect x="169" y="43" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="169" y="43" width="39" height="6" rx="3" fill="#ffffff"/><rect x="169" y="127" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="169" y="127" width="39" height="6" rx="3" fill="#ffffff"/><rect x="253" y="1" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="253" y="1" width="39" height="6" rx="3" fill="#ffffff"/><rect x="295" y="1" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="295" y="1" width="39" height="6" rx="3" fill="#ffffff"/><rect x="337" y="1" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="337" y="1" width="39" height="6" rx="3" fill="#ffffff"/><rect x="253" y="43" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="253" y="43" width="39" height="6" rx="3" fill="#ffffff"/><rect x="337" y="43" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="337" y="43" width="39" height="6" rx="3" fill="#ffffff"/><rect x="253" y="85" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="253" y="85" width="39" height="6" rx="3" fill="#ffffff"/><rect x="337" y="85" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="337" y="85" width="39" height="6" rx="3" fill="#ffffff"/><rect x="253" y="127" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="253" y="127" width="39" height="6" rx="3" fill="#ffffff"/><rect x="337" y="127" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="337" y="127" width="39" height="6" rx="3" fill="#ffffff"/><rect x="253" y="169" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="253" y="169" width="39" height="6" rx="3" fill="#ffffff"/><rect x="295" y="169" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="295" y="169" width="39" height="6" rx="3" fill="#ffffff"/><rect x="337" y="169" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="337" y="169" width="39" height="6" rx="3" fill="#ffffff"/><rect x="421" y="1" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="421" y="1" width="39" height="6" rx="3" fill="#ffffff"/><rect x="463" y="1" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="463" y="1" width="39" height="6" rx="3" fill="#ffffff"/><rect x="505" y="1" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="505" y="1" width="39" height="6" rx="3" fill="#ffffff"/><rect x="421" y="43" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="421" y="43" width="39" height="6" rx="3" fill="#ffffff"/><rect x="505" y="43" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="505" y="43" width="39" height="6" rx="3" fill="#ffffff"/><rect x="421" y="85" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="421" y="85" width="39" height="6" rx="3" fill="#ffffff"/><rect x="463" y="85" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="463" y="85" width="39" height="6" rx="3" fill="#ffffff"/><rect x="505" y="85" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="505" y="85" width="39" height="6" rx="3" fill="#ffffff"/><rect x="505" y="127" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="505" y="127" width="39" height="6" rx="3" fill="#ffffff"/><rect x="421" y="169" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="421" y="169" width="39" height="6" rx="3" fill="#ffffff"/><rect x="463" y="169" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="463" y="169" width="39" height="6" rx="3" fill="#ffffff"/><rect x="505" y="169" width="39" height="39" rx="5" fill="#fff3d1"/><rect x="505" y="169" width="39" height="6" rx="3" fill="#ffffff"/></svg><div style="position: absolute; left: 80px; top: 322px; width: 560px; font-family: 'Rubik', sans-serif; color: #9fd6cf"><div style="font-size: 44px; line-height: 58px; font-weight: 600; color: #fff3d1">PM</div><div style="font-size: 38px; line-height: 54px; font-weight: 500; white-space: nowrap">Tuesday, December 15</div><div style="font-size: 38px; line-height: 54px; font-weight: 500">34° and cloudy</div></div><div style="position: absolute; left: 80px; top: 700px; width: 560px; height: 340px; display: flex; flex-direction: column; justify-content: flex-end; font-family: 'Rubik', sans-serif; color: #fff"><div style="font-size: 36px; line-height: 50px; font-weight: 500; color: #9fd6cf">{{ kicker }}</div><h1 style="margin: 0; font-size: 84px; line-height: 92px; font-weight: 700; letter-spacing: -2px">{{ big }}</h1><div style="font-size: 36px; line-height: 56px; font-weight: 500; color: #ffd36b; white-space: nowrap">{{ small }}</div></div><div style="position: absolute; left: 690px; top: 27px; width: 648px; height: 1026px; overflow: hidden; background: #031518; box-shadow: 0 0 0 8px #14525a"><svg aria-hidden="true" width="648" height="1026" style="position: absolute; left: 0; top: 0"><path d="M54 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M108 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M162 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M216 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M270 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M324 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M378 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M432 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M486 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M540 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M594 0V1026" stroke="#0b3036" stroke-width="2"/><path d="M0 54H648" stroke="#0b3036" stroke-width="2"/><path d="M0 108H648" stroke="#0b3036" stroke-width="2"/><path d="M0 162H648" stroke="#0b3036" stroke-width="2"/><path d="M0 216H648" stroke="#0b3036" stroke-width="2"/><path d="M0 270H648" stroke="#0b3036" stroke-width="2"/><path d="M0 324H648" stroke="#0b3036" stroke-width="2"/><path d="M0 378H648" stroke="#0b3036" stroke-width="2"/><path d="M0 432H648" stroke="#0b3036" stroke-width="2"/><path d="M0 486H648" stroke="#0b3036" stroke-width="2"/><path d="M0 540H648" stroke="#0b3036" stroke-width="2"/><path d="M0 594H648" stroke="#0b3036" stroke-width="2"/><path d="M0 648H648" stroke="#0b3036" stroke-width="2"/><path d="M0 702H648" stroke="#0b3036" stroke-width="2"/><path d="M0 756H648" stroke="#0b3036" stroke-width="2"/><path d="M0 810H648" stroke="#0b3036" stroke-width="2"/><path d="M0 864H648" stroke="#0b3036" stroke-width="2"/><path d="M0 918H648" stroke="#0b3036" stroke-width="2"/><path d="M0 972H648" stroke="#0b3036" stroke-width="2"/></svg><sc-for list="{{ cells }}" as="c" hint-placeholder-count="0"><div style="position: absolute; left: {{ c.x }}px; top: {{ c.y }}px; width: 51px; height: 51px; border-radius: 5px; overflow: hidden; background: #14525a"><img src="{{ c.src }}" alt="" style="position: absolute; left: {{ c.ix }}px; top: {{ c.iy }}px; width: {{ c.iw }}px; height: {{ c.ih }}px; max-width: none"><div style="position: absolute; left: 0; top: 0; width: 51px; height: 6px; background: #ffffff66"></div></div></sc-for><sc-for list="{{ bars }}" as="r" hint-placeholder-count="0"><div style="position: absolute; left: 0; top: {{ r.y }}px; width: 648px; height: 54px; background: #fff3d1; opacity: 0.82"></div></sc-for></div><div style="position: absolute; left: 1400px; top: 84px; width: 440px; font-family: 'Rubik', sans-serif; color: #fff"><div style="font-size: 36px; line-height: 50px; font-weight: 500; color: #9fd6cf">Next</div><img src="{{ nextSrc }}" alt="{{ nextTitle }} poster" style="display: block; width: 280px; height: 420px; margin-top: 12px; border-radius: 8px"><div style="font-size: 48px; line-height: 60px; font-weight: 700; margin-top: 22px; white-space: nowrap">{{ nextTitle }}</div><div style="font-size: 36px; line-height: 50px; font-weight: 500; color: #ffd36b; white-space: nowrap">{{ nextLen }}</div></div><div style="position: absolute; left: 1400px; top: 850px; width: 440px; font-family: 'Rubik', sans-serif; color: #fff"><div style="font-size: 120px; line-height: 126px; font-weight: 700; letter-spacing: -3px">{{ rows }}</div><div style="font-size: 36px; line-height: 50px; font-weight: 500; color: #9fd6cf; white-space: nowrap">rows cleared tonight</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+// Falling-block engine: 12 x 19 well, pieces sized by runtime, plays itself.
+const W = 12, H = 19;
+const SHAPES = {
+  3: [[[0,0],[1,0],[2,0]], [[0,0],[0,1],[1,1]]],
+  4: [[[0,0],[1,0],[2,0],[3,0]], [[0,0],[1,0],[0,1],[1,1]], [[0,0],[0,1],[1,1],[2,1]], [[2,0],[0,1],[1,1],[2,1]], [[1,0],[0,1],[1,1],[2,1]], [[1,0],[2,0],[0,1],[1,1]], [[0,0],[1,0],[1,1],[2,1]]],
+  5: [[[0,0],[1,0],[0,1],[1,1],[0,2]], [[0,0],[1,0],[0,1],[1,1],[1,2]], [[0,0],[0,1],[1,1],[2,1],[3,1]], [[3,0],[0,1],[1,1],[2,1],[3,1]]]
+};
+class Game {
+  constructor(movies, seed) { this.movies = movies; this.s = seed; this.rows = 0; this.full = []; this.next = this.draw(); this.reset(); this.spawn(); }
+  rnd() { this.s = (this.s * 48271) % 2147483647; return this.s / 2147483647; }
+  reset() { this.g = Array.from({ length: H }, () => Array(W).fill(null)); }
+  draw() {
+    let m; do { m = Math.floor(this.rnd() * this.movies.length); } while (this.next && m === this.next.m);
+    const n = this.movies[m].blocks, set = SHAPES[n];
+    return { m, shape: set[Math.floor(this.rnd() * set.length)] };
+  }
+  rots(sh) {
+    const out = [], seen = {}; let c = sh;
+    for (let r = 0; r < 4; r++) {
+      const mx = Math.min(...c.map((p) => p[0])), my = Math.min(...c.map((p) => p[1]));
+      const n = c.map((p) => [p[0] - mx, p[1] - my]).sort((a, b) => a[1] - b[1] || a[0] - b[0]), k = JSON.stringify(n);
+      if (!seen[k]) { seen[k] = 1; out.push(n); }
+      c = c.map((p) => [-p[1], p[0]]);
+    }
+    return out;
+  }
+  hit(c, x, y) { return c.some((p) => x + p[0] < 0 || x + p[0] >= W || y + p[1] >= H || (y + p[1] >= 0 && this.g[y + p[1]][x + p[0]])); }
+  score(c, x, y) {
+    const occ = this.g.map((r) => r.map(Boolean));
+    c.forEach((p) => { if (y + p[1] >= 0) occ[y + p[1]][x + p[0]] = true; });
+    const left = occ.filter((r) => !r.every(Boolean)), lines = H - left.length;
+    let holes = 0, agg = 0, bump = 0, prev = null;
+    for (let i = 0; i < W; i++) {
+      let top = left.findIndex((r) => r[i]); if (top < 0) top = left.length;
+      const h = left.length - top; agg += h;
+      for (let j = top; j < left.length; j++) if (!left[j][i]) holes++;
+      if (prev !== null) bump += Math.abs(prev - h); prev = h;
+    }
+    // Build tall, then clear: small clears only count once the stack is high.
+    const tall = agg / W > 9, gain = lines === 0 ? 0 : tall ? lines * 4 : lines >= 3 ? lines * 3 : -5 * lines;
+    return gain - agg * (tall ? 0.5 : 0.1) - holes * 4 - bump * 0.35 - Math.max(0, H - left.length - lines);
+  }
+  spawn() {
+    const p = this.next; this.next = this.draw();
+    let best = null;
+    this.rots(p.shape).forEach((c) => {
+      const w = Math.max(...c.map((q) => q[0])) + 1;
+      for (let x = 0; x <= W - w; x++) {
+        let y = -4; if (this.hit(c, x, y)) continue;
+        while (!this.hit(c, x, y + 1)) y++;
+        const s = this.score(c, x, y); if (!best || s > best.s) best = { s, c, x, w };
+      }
+    });
+    const bh = Math.max(...best.c.map((q) => q[1])) + 1;
+    this.p = { m: p.m, c: best.c, tx: best.x, x: Math.floor((W - best.w) / 2), y: -bh, bw: best.w, bh };
+  }
+  tick() {
+    if (this.full.length) {
+      this.g = this.g.filter((r, i) => !this.full.includes(i));
+      this.rows += this.full.length;
+      while (this.g.length < H) this.g.unshift(Array(W).fill(null));
+      this.full = []; this.spawn(); return;
+    }
+    const p = this.p;
+    if (p.x !== p.tx) { const nx = p.x + Math.sign(p.tx - p.x); if (!this.hit(p.c, nx, p.y)) p.x = nx; }
+    if (!this.hit(p.c, p.x, p.y + 1)) { p.y++; return; }
+    if (p.y < 0) { this.reset(); this.spawn(); return; }
+    p.c.forEach((q) => { this.g[p.y + q[1]][p.x + q[0]] = { m: p.m, i: q[0], j: q[1], bw: p.bw, bh: p.bh }; });
+    this.full = this.g.map((r, i) => (r.every(Boolean) ? i : -1)).filter((i) => i >= 0);
+    this.p = this.full.length ? null : this.p;
+    if (!this.full.length) this.spawn();
+  }
+}
+
+const MOVIES = [{"title": "The Last Ferry", "src": "art/ferry.png", "len": "1 h 52 min", "blocks": 4}, {"title": "Copper Canyon", "src": "art/canyon.png", "len": "1 h 36 min", "blocks": 3}, {"title": "Moth Season", "src": "art/moth.png", "len": "1 h 24 min", "blocks": 3}, {"title": "Ninth Moon", "src": "art/nine.png", "len": "2 h 8 min", "blocks": 4}, {"title": "Static Hill", "src": "art/static.png", "len": "1 h 31 min", "blocks": 3}, {"title": "Paper Crowns", "src": "art/crowns.png", "len": "2 h 37 min", "blocks": 5}, {"title": "Low Tide", "src": "art/tide.png", "len": "1 h 58 min", "blocks": 4}, {"title": "Night Shift", "src": "art/shift.png", "len": "1 h 29 min", "blocks": 3}];
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.game = new Game(MOVIES, 99);
+    for (let i = 0; i < 1236; i++) this.game.tick();
+    this.base = this.game.rows - 12;
+    this.hold = 0;
+    this.state = { n: 0 };
+  }
+  componentDidMount() {
+    if (false || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    this.timer = setInterval(() => {
+      if (this.game.full.length && this.hold < 10) { this.hold++; return; }
+      this.hold = 0;
+      this.game.tick();
+      this.setState((s) => ({ n: s.n + 1 }));
+    }, 120);
+  }
+  componentWillUnmount() { clearInterval(this.timer); }
+  renderVals() {
+    const S = 54, g = this.game, cells = [];
+    const add = (x, y, c) => {
+      if (y < 0) return;
+      const iw = Math.max(c.bw * S, c.bh * S * 2 / 3), ih = iw * 1.5;
+      cells.push({ x: x * S + 1.5, y: y * S + 1.5, src: MOVIES[c.m].src, iw, ih, ix: -c.i * S - (iw - c.bw * S) / 2, iy: -c.j * S - (ih - c.bh * S) * 0.35 });
+    };
+    g.g.forEach((r, y) => r.forEach((c, x) => { if (c) add(x, y, c); }));
+    const p = g.full.length ? null : g.p;
+    if (p) p.c.forEach((q) => add(p.x + q[0], p.y + q[1], { m: p.m, i: q[0], j: q[1], bw: p.bw, bh: p.bh }));
+    const n = g.full.length, nx = MOVIES[g.next.m], now = p ? MOVIES[p.m] : null;
+    return {
+      cells, bars: g.full.map((i) => ({ y: i * S })),
+      kicker: now ? 'Falling now' : 'Cleared',
+      big: now ? now.title : n + (n === 1 ? ' row' : ' rows'),
+      small: now ? now.len + ', so ' + now.blocks + ' blocks' : n * 6 + ' hours of movies',
+      nextSrc: nx.src, nextTitle: nx.title, nextLen: nx.len, rows: g.rows - this.base + n
+    };
+  }
+}
+</script>
+</body>
+</html>

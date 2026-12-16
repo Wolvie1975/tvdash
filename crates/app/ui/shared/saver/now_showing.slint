@@ -1,0 +1,348 @@
+// A · Now showing — theater marquee for Up Next, with poster cases and ticket booth below.
+// Board: docs/new-screensaver/concepts/Main.dc.html (1920×1080 × TvUi.u).
+
+import "../../../../../assets/fonts/TiltNeon.ttf";
+import "../../../../../assets/fonts/Oswald.ttf";
+import { Dash, Saver, SaverPosterCase, TvUi } from "../../state.slint";
+
+component PosterCase inherits Rectangle {
+    in property <SaverPosterCase> item;
+    property <float> u: TvUi.u;
+
+    visible: item.has-poster;
+    width: 226px * u;
+    height: 340px * u;
+    background: #0b0d18;
+
+    Text {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 38px * u;
+        text: item.label;
+        font-family: "Oswald";
+        font-size: 24px * u;
+        font-weight: 500;
+        color: #ffd98a;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    Image {
+        x: 14px * u;
+        y: 40px * u;
+        width: 198px * u;
+        height: 297px * u;
+        source: item.poster;
+        image-fit: cover;
+    }
+}
+
+export component NowShowingSaver inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <int> phase: Saver.bulb-phase;
+
+    width: 1920px * u;
+    height: 1080px * u;
+    background: #0e1122;
+    clip: true;
+
+    // Burn-in drift (spec §6.3)
+    Rectangle {
+        x: Dash.screensaver-dx * 1px * u;
+        y: Dash.screensaver-dy * 1px * u;
+        width: root.width;
+        height: root.height;
+
+        // Lower lobby stage
+        Rectangle {
+            x: 0;
+            y: 720px * u;
+            width: 1920px * u;
+            height: 360px * u;
+            background: #1d2238;
+        }
+
+        // Neon glow fallback (spec F2): soft radial gradient behind the clock
+        Rectangle {
+            x: 70px * u;
+            y: -20px * u;
+            width: 820px * u;
+            height: 380px * u;
+            background: @radial-gradient(circle, #ff4d2e40 0%, #ff4d2e00 68%);
+        }
+
+        // Top left: neon clock
+        HorizontalLayout {
+            x: 180px * u;
+            y: 34px * u;
+            height: 290px * u;
+            spacing: 28px * u;
+            alignment: start;
+
+            Text {
+                text: Saver.time;
+                font-family: "Tilt Neon";
+                font-size: 270px * u;
+                font-weight: 400;
+                color: #ff7a59;
+                vertical-alignment: center;
+            }
+
+            if Saver.ampm != "": Rectangle {
+                width: ampm-lbl.preferred-width;
+                height: 290px * u;
+                ampm-lbl := Text {
+                    y: 162px * u;
+                    text: Saver.ampm;
+                    font-family: "Tilt Neon";
+                    font-size: 92px * u;
+                    font-weight: 400;
+                    color: #ff7a59;
+                }
+            }
+        }
+
+        // Neon glow fallback (spec F2): soft radial gradient behind the server name
+        if Saver.server-name != "": Rectangle {
+            x: 1020px * u;
+            y: 28px * u;
+            width: 780px * u;
+            height: 220px * u;
+            background: @radial-gradient(circle, #2aa8e838 0%, #2aa8e800 68%);
+        }
+
+        // Top right: server name, date, weather (+ sleep timer)
+        VerticalLayout {
+            x: 940px * u;
+            y: 92px * u;
+            width: 800px * u;
+            spacing: 4px * u;
+
+            if Saver.server-name != "": Text {
+                text: Saver.server-name;
+                font-family: "Tilt Neon";
+                font-size: 76px * u;
+                font-weight: 400;
+                color: #7fd8ff;
+                horizontal-alignment: right;
+                overflow: elide;
+            }
+
+            if Saver.date-line != "": Text {
+                text: Saver.date-line;
+                font-family: "Tilt Neon";
+                font-size: 40px * u;
+                font-weight: 400;
+                color: #ffd98a;
+                horizontal-alignment: right;
+                overflow: elide;
+            }
+
+            if Saver.weather-line != "": Text {
+                text: Saver.weather-line;
+                font-family: "Tilt Neon";
+                font-size: 40px * u;
+                font-weight: 400;
+                color: #ffd98a;
+                horizontal-alignment: right;
+                overflow: elide;
+            }
+        }
+
+        // Red marquee housing
+        Rectangle {
+            x: 140px * u;
+            y: 344px * u;
+            width: 1640px * u;
+            height: 366px * u;
+            background: #b4232a;
+            border-radius: 14px * u;
+        }
+
+        // 98 chasing bulbs in 3 groups (600 ms timer in Rust dims one group to 35%)
+        for i in 42: Rectangle {
+            x: (153 + Math.round(i * 1596 / 41)) * 1px * u;
+            y: 357px * u;
+            width: 18px * u;
+            height: 18px * u;
+            border-radius: 9px * u;
+            background: #ffe9a6;
+            opacity: Math.mod(i, 3) == root.phase ? 0.35 : 1.0;
+        }
+        for i in 8: Rectangle {
+            x: 1749px * u;
+            y: (357 + Math.round((i + 1) * 322 / 8)) * 1px * u;
+            width: 18px * u;
+            height: 18px * u;
+            border-radius: 9px * u;
+            background: #ffe9a6;
+            opacity: Math.mod(42 + i, 3) == root.phase ? 0.35 : 1.0;
+        }
+        for i in 41: Rectangle {
+            x: (1749 - Math.round((i + 1) * 1596 / 41)) * 1px * u;
+            y: 679px * u;
+            width: 18px * u;
+            height: 18px * u;
+            border-radius: 9px * u;
+            background: #ffe9a6;
+            opacity: Math.mod(50 + i, 3) == root.phase ? 0.35 : 1.0;
+        }
+        for i in 7: Rectangle {
+            x: 153px * u;
+            y: (679 - Math.round((i + 1) * 322 / 8)) * 1px * u;
+            width: 18px * u;
+            height: 18px * u;
+            border-radius: 9px * u;
+            background: #ffe9a6;
+            opacity: Math.mod(91 + i, 3) == root.phase ? 0.35 : 1.0;
+        }
+
+        // Cream marquee board
+        Rectangle {
+            x: 188px * u;
+            y: 392px * u;
+            width: 1544px * u;
+            height: 270px * u;
+            background: #fff6df;
+            clip: true;
+
+            // Letter-track divider lines
+            Rectangle {
+                x: 0;
+                y: 136px * u;
+                width: 1544px * u;
+                height: 3px * u;
+                background: #d9ccab;
+            }
+            Rectangle {
+                x: 0;
+                y: 204px * u;
+                width: 1544px * u;
+                height: 3px * u;
+                background: #d9ccab;
+            }
+
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                opacity: Saver.ns-board-opacity;
+                animate opacity { duration: 250ms; }
+
+                Text {
+                    x: 24px * u;
+                    y: 6px * u;
+                    width: 1496px * u;
+                    height: 126px * u;
+                    text: Saver.ns-title;
+                    font-family: "Oswald";
+                    font-size: Saver.ns-title-px * 1px * u;
+                    font-weight: 600;
+                    letter-spacing: (Saver.ns-title-px > 90 ? 10 : Saver.ns-title-px > 70 ? 6 : 4) * 1px * u;
+                    color: #16130f;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if Saver.ns-line2 != "": Text {
+                    x: 24px * u;
+                    y: 141px * u;
+                    width: 1496px * u;
+                    height: 60px * u;
+                    text: Saver.ns-line2;
+                    font-family: "Oswald";
+                    font-size: 46px * u;
+                    font-weight: 500;
+                    letter-spacing: 5px * u;
+                    color: #b4232a;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+
+                if Saver.ns-line3 != "": Text {
+                    x: 24px * u;
+                    y: 208px * u;
+                    width: 1496px * u;
+                    height: 60px * u;
+                    text: Saver.ns-line3;
+                    font-family: "Oswald";
+                    font-size: 46px * u;
+                    font-weight: 500;
+                    letter-spacing: 5px * u;
+                    color: #16130f;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // Poster cases: 2 Just added (left), 2 Start watching (right). Empty cases stay hidden in place.
+        if Saver.ns-cases.length > 0: PosterCase { x: 180px * u; y: 740px * u; item: Saver.ns-cases[0]; }
+        if Saver.ns-cases.length > 1: PosterCase { x: 436px * u; y: 740px * u; item: Saver.ns-cases[1]; }
+        if Saver.ns-cases.length > 2: PosterCase { x: 1258px * u; y: 740px * u; item: Saver.ns-cases[2]; }
+        if Saver.ns-cases.length > 3: PosterCase { x: 1514px * u; y: 740px * u; item: Saver.ns-cases[3]; }
+
+        // Ticket booth (center)
+        Rectangle {
+            x: 722px * u;
+            y: 760px * u;
+            width: 476px * u;
+            height: 320px * u;
+            background: #b4232a;
+            border-top-left-radius: 18px * u;
+            border-top-right-radius: 18px * u;
+        }
+        Rectangle {
+            x: 746px * u;
+            y: 784px * u;
+            width: 428px * u;
+            height: 296px * u;
+            background: #ffe9a6;
+            border-top-left-radius: 8px * u;
+            border-top-right-radius: 8px * u;
+            clip: true;
+
+            VerticalLayout {
+                padding-top: 26px * u;
+                padding-left: 16px * u;
+                padding-right: 16px * u;
+                spacing: 4px * u;
+                opacity: Saver.ns-board-opacity;
+                animate opacity { duration: 250ms; }
+
+                if Saver.ns-booth-top != "": Text {
+                    text: Saver.ns-booth-top;
+                    font-family: "Oswald";
+                    font-size: 32px * u;
+                    font-weight: 500;
+                    color: #16130f;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+
+                if Saver.ns-booth-mid != "": Text {
+                    text: Saver.ns-booth-mid;
+                    font-family: "Oswald";
+                    font-size: 72px * u;
+                    font-weight: 600;
+                    color: #16130f;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+
+                if Saver.ns-booth-bot != "": Text {
+                    text: Saver.ns-booth-bot;
+                    font-family: "Oswald";
+                    font-size: 30px * u;
+                    font-weight: 500;
+                    color: #8c1c22;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+    }
+}

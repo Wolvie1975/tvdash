@@ -276,6 +276,27 @@ pub enum AppEvent {
         movie_key: String,
         link: Option<CollectionLink>,
     },
+    /// Random Plex movie pool for the screensavers (kept separate from Library posters).
+    SaverPool {
+        generation: u64,
+        items: Vec<MediaItem>,
+    },
+    /// One ~300×450 poster for a movie in the screensaver pool.
+    SaverPoster {
+        generation: u64,
+        item_id: String,
+        image: RgbaImage,
+    },
+    /// 1920×1080 backdrop + 4 box-averaged mosaics (16×9, 32×18, 64×36, 128×72) for Guess.
+    /// `backdrop` is `None` when the backdrop couldn't be fetched or decoded.
+    SaverArt {
+        generation: u64,
+        item_id: String,
+        backdrop: Option<RgbaImage>,
+        mosaics: Vec<RgbaImage>,
+        /// Refreshed metadata when the pool entry lacked genre or cast.
+        item: Option<MediaItem>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -663,5 +684,14 @@ pub enum Command {
     SendEmail {
         subject: String,
         body: String,
+    },
+    /// Load a fresh pool of 40 random Plex movies and their posters for the screensavers.
+    LoadSaverPool {
+        generation: u64,
+    },
+    /// Load a 1920×1080 backdrop and 4 box-averaged mosaics for one screensaver movie.
+    LoadSaverArt {
+        generation: u64,
+        item: MediaItem,
     },
 }

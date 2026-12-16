@@ -828,7 +828,7 @@ export global FirstRun {
     in property <[DashboardChoice]> dashboards;
     in property <string> dash-pick: "metro";
     in property <[{ id: string, name: string }]> faces;
-    in property <string> face-pick: "digital";
+    in property <string> face-pick: "now-showing";
     in property <bool> windows;
     // Settings › Display › Run setup again: "Not set up: Plex, Location" (amber) or "".
     in property <string> skipped-summary;
@@ -1053,42 +1053,116 @@ export global AmbientState {
     in property <bool> up-next-is-movie: false;
 }
 
-// Screensaver clock (SmartClock faces). Filled by clock_face.rs while the screensaver or picker is up.
+// Screensaver selection and night-mode dimming. Filled by clock_face.rs.
 export global ClockFace {
-    in property <string> face: "digital";
-    in property <string> face-label: "Digital";
-
-    // ClockDisplay inputs
-    in property <string> time-hm;
-    in property <string> time-ss;
-    in property <string> ampm;
-    in property <string> hour-label;
-    in property <string> minute-label;
-    in property <string> previous-minute;
-    in property <string> next-minute;
-    in property <int> hour;
-    in property <int> minute;
-    in property <int> second;
-    in property <bool> show-seconds: false;
-
-    // Screen
-    in property <string> date-label;
-    in property <string> week-label;
-    in property <string> tz-label;
-    in property <string> info-strip;
-    in property <float> day-progress;
+    in property <string> face: "now-showing";
+    in property <string> face-label: "Now showing";
     in property <bool> night: false;
     in property <float> night-dim: 0.65;
-    in property <bool> night-band: false;
-    in property <float> night-start;
-    in property <float> night-end;
-    in property <bool> has-sleep-marker: false;
-    in property <float> sleep-pos;
-    in property <string> sleep-label;
 
     callback open-picker();
     callback choose-face(string);
     callback preview();
+}
+
+// One poster case in Now showing (2 Just added + 2 Start watching).
+export struct SaverPosterCase {
+    label: string,
+    has-poster: bool,
+    poster: image,
+}
+
+// One letter/punctuation/space cell in Guess the movie.
+export struct SaverGuessTile {
+    kind: string, // "letter" | "punct" | "space"
+    ch: string,
+    shown: bool,
+}
+
+// One clue card in Guess the movie (Year, Genre, Length, Rated, Starring).
+export struct SaverClueCard {
+    label: string,
+    value: string,
+    turned: bool,
+}
+
+// One lit pixel in Stack's 3×5 block clock.
+export struct SaverClockCell {
+    col: int,
+    row: int,
+}
+
+// One settled or falling movie-poster block in Stack's 12×19 well.
+export struct SaverStackCell {
+    x: int,
+    y: int,
+    has-poster: bool,
+    poster: image,
+    clip-x: int,
+    clip-y: int,
+    clip-w: int,
+    clip-h: int,
+}
+
+// Plex screensavers (Now showing, Guess the movie, Stack, Bounce). Filled by `saver/mod.rs`
+// only while the screensaver is open; cleared and timers stopped when it closes.
+export global Saver {
+    // Shared header / status fields
+    in property <string> active-face;
+    in property <string> time;
+    in property <string> ampm;
+    in property <string> date-line;
+    in property <string> weather-line;
+    in property <string> server-name;
+
+    // A · Now showing
+    in property <int> bulb-phase: 0;
+    in property <float> ns-board-opacity: 1.0;
+    in property <string> ns-title;
+    in property <float> ns-title-px: 112.0;
+    in property <string> ns-line2;
+    in property <string> ns-line3;
+    in property <string> ns-booth-top;
+    in property <string> ns-booth-mid;
+    in property <string> ns-booth-bot;
+    in property <[SaverPosterCase]> ns-cases;
+
+    // B · Guess the movie
+    in property <bool> guess-has-art: false;
+    in property <image> guess-image;
+    in property <bool> guess-revealed: false;
+    in property <string> guess-heading: "Finding a movie…";
+    in property <string> guess-countdown;
+    in property <[SaverGuessTile]> guess-tiles;
+    in property <float> guess-tile-w: 124.0;
+    in property <float> guess-tile-gap: 12.0;
+    in property <float> guess-space-w: 36.0;
+    in property <float> guess-tile-font: 96.0;
+    in property <[SaverClueCard]> guess-clues;
+
+    // C · Stack
+    in property <[SaverClockCell]> stack-clock-cells;
+    in property <int> stack-clock-cell-px: 42;
+    in property <[SaverStackCell]> stack-cells;
+    in property <[int]> stack-clear-rows;
+    in property <string> stack-kicker;
+    in property <string> stack-big;
+    in property <bool> stack-big-long: false;
+    in property <string> stack-small;
+    in property <bool> stack-next-has-poster: false;
+    in property <image> stack-next-poster;
+    in property <string> stack-next-title;
+    in property <string> stack-next-len;
+    in property <string> stack-rows-count: "0";
+    in property <string> stack-rows-label: "rows cleared tonight";
+
+    // D · Bounce (plain orange tvdash logo)
+    in property <float> bounce-x: 0.0;
+    in property <float> bounce-y: 0.0;
+
+    // Lifecycle & input
+    callback closed();
+    callback wake(bool); // true = pointer move, false = click
 }
 
 export struct SportsChoiceData {

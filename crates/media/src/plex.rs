@@ -753,6 +753,18 @@ impl PlexClient {
             .collect())
     }
 
+    /// Random movies for the screensavers, picked by Plex (`sort=random`).
+    pub async fn random_movies(&self, section_key: &str, limit: u32) -> Result<Vec<MediaItem>> {
+        let q = [
+            ("type", "1".to_owned()),
+            ("sort", "random".to_owned()),
+            ("X-Plex-Container-Start", "0".into()),
+            ("X-Plex-Container-Size", limit.to_string()),
+        ];
+        let meta = self.metadata(&format!("/library/sections/{section_key}/all"), &q, "random movies").await?;
+        Ok(Self::items(meta))
+    }
+
     /// Fetch multiple items by rating key in a single `/library/metadata/{keys}` request.
     pub async fn items_by_keys(&self, keys: &[String]) -> Result<Vec<MediaItem>> {
         if keys.is_empty() {
@@ -2026,6 +2038,67 @@ mod tests {
         assert!(reqs[0].contains("X-Plex-Container-Start=77"));
         assert!(reqs[0].contains("X-Plex-Container-Size=1"));
         assert_eq!(reqs.iter().filter(|r| r.contains("/firstCharacter/S")).count(), 3);
+    }
+
+    #[tokio::test]
+    async fn random_movies_asks_for_random_movies_and_maps_clues() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio::net::TcpListener;
+
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+        let seen_clone = seen.clone();
+
+        tokio::spawn(async move {
+            let Ok((mut sock, _)) = listener.accept().await else { return };
+            let mut buf = [0u8; 4096];
+            let n = sock.read(&mut buf).await.unwrap_or(0);
+            let line = String::from_utf8_lossy(&buf[..n]).lines().next().unwrap_or("").to_string();
+            seen_clone.lock().unwrap().push(line);
+            let body = json!({
+                "MediaContainer": {
+                    "Metadata": [{
+                        "ratingKey": "7",
+                        "type": "movie",
+                        "title": "The Last Ferry",
+                        "year": 2019,
+                        "duration": 6_720_000,
+                        "contentRating": "PG-13",
+                        "thumb": "/library/metadata/7/thumb/1",
+                        "art": "/library/metadata/7/art/1",
+                        "Genre": [{ "tag": "Mystery" }],
+                        "Role": [{ "tag": "Ana Reyes" }, { "tag": "Tom Hale" }, { "tag": "Third" }]
+                    }]
+                }
+            });
+            let bytes = serde_json::to_vec(&body).unwrap();
+            let resp = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                bytes.len()
+            );
+            let _ = sock.write_all(resp.as_bytes()).await;
+            let _ = sock.write_all(&bytes).await;
+        });
+
+        let client = PlexClient::new(&format!("http://{addr}"), "tok".into(), "cid".into()).unwrap();
+        let items = client.random_movies("3", 12).await.unwrap();
+
+        let reqs = seen.lock().unwrap();
+        assert!(reqs[0].contains("/library/sections/3/all"));
+        assert!(reqs[0].contains("type=1"));
+        assert!(reqs[0].contains("sort=random"));
+        assert!(reqs[0].contains("X-Plex-Container-Size=12"));
+
+        assert_eq!(items.len(), 1);
+        let m = &items[0];
+        assert_eq!(m.kind, MediaKind::Movie);
+        assert_eq!(m.duration_ms, Some(6_720_000));
+        assert_eq!(m.extra.year, Some(2019));
+        assert_eq!(m.extra.genres, vec!["Mystery".to_string()]);
+        assert_eq!(m.extra.cast, vec!["Ana Reyes".to_string(), "Tom Hale".to_string()]);
+        assert_eq!(m.extra.content_rating.as_deref(), Some("PG-13"));
+        assert!(m.extra.art.is_some() && m.poster.is_some());
     }
 
     #[tokio::test]

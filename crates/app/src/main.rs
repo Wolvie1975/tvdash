@@ -32,6 +32,7 @@ mod paper;
 mod portal;
 mod ps5;
 mod recent;
+mod saver;
 mod scoreboard_view;
 mod setup;
 mod shell_tv;

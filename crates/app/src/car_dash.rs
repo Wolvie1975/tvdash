@@ -65,6 +65,15 @@ pub fn time_text(secs: u32) -> String {
     }
 }
 
+/// `(is_day, rain_soon)` for Car dash: day theme from `Weather.is_day` (night when no weather),
+/// rain light on when any of the next 8 hours has ≥ 50 % chance of precipitation.
+pub fn weather_flags(weather: Option<&tvdash_core::models::Weather>) -> (bool, bool) {
+    match weather {
+        Some(w) => (w.is_day, w.hourly.iter().take(8).any(|h| h.precip_pct.unwrap_or(0) >= 50)),
+        None => (false, false),
+    }
+}
+
 /// Populate `CarDash` global for both TV Up-Next/Clock mode and Deck Live Playback mode.
 pub fn refresh(laptop: &LaptopWindow) {
     let cd = laptop.global::<CarDash>();
@@ -181,9 +190,12 @@ pub fn refresh(laptop: &LaptopWindow) {
     let ampm = dash.get_clock_ampm();
     let wx = if dash.get_weather_on() { format!(" · {}", dash.get_weather_temp()) } else { String::new() };
     cd.set_clock_sub(format!("{}{}{}", if ampm.is_empty() { String::new() } else { format!("{ampm} · ") }, dash.get_date_text(), wx).into());
+    let (is_day, rain_soon) = crate::bridge::car_dash_weather();
+    cd.set_day(is_day);
     cd.set_light_playing(is_deck && np.get_active());
     cd.set_light_charging(leaf_state == "charging");
     cd.set_light_sleep(sleep.get_active());
+    cd.set_light_rain(rain_soon);
     cd.set_light_alert(info.get_has_alert());
 }
 
@@ -216,5 +228,39 @@ mod tests {
         assert!((clock_frac(18, 9) - 6.15 / 12.0).abs() < 1e-5);
         assert_eq!(time_text(31 * 60 + 12), "31:12");
         assert_eq!(time_text(3600 + 14 * 60 + 5), "1:14:05");
+    }
+
+    #[test]
+    fn weather_flags_day_and_rain_light() {
+        use chrono::NaiveDate;
+        use tvdash_core::models::{HourWeather, Weather};
+
+        assert_eq!(weather_flags(None), (false, false));
+
+        let at = NaiveDate::from_ymd_opt(2026, 12, 15).unwrap().and_hms_opt(12, 0, 0).unwrap();
+        let hr = |pct: Option<u8>| HourWeather { at, temp: 50.0, code: 0, is_day: true, precip_pct: pct };
+        let mut w = Weather {
+            temperature: 50.0,
+            code: 0,
+            condition: "Clear".into(),
+            high: None,
+            low: None,
+            feels_like: None,
+            is_day: true,
+            wind: None,
+            humidity: None,
+            hourly: vec![hr(Some(10)), hr(Some(49)), hr(None), hr(Some(20))],
+            daily: vec![],
+        };
+        assert_eq!(weather_flags(Some(&w)), (true, false));
+
+        // 50% within next 8 hours lights up rain; 9th hour (index 8) does not.
+        w.hourly = vec![hr(Some(10)); 8];
+        w.hourly.push(hr(Some(90)));
+        assert_eq!(weather_flags(Some(&w)), (true, false));
+
+        w.hourly[7] = hr(Some(50));
+        w.is_day = false;
+        assert_eq!(weather_flags(Some(&w)), (false, true));
     }
 }

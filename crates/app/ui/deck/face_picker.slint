@@ -2,8 +2,7 @@ import { ClockFace, DeckUi } from "../state.slint";
 import { DeckTheme } from "theme.slint";
 import { DeckInsertCard, DeckRaisedButton } from "components.slint";
 
-// Control Deck Settings › Screensaver face picker (§9.3):
-// 5 faces (Digital, Chronograph, Split-flap, Tape, Car dash) in a 3+2 grid.
+// Control Deck Settings › TV Screensaver picker: 4 screensavers in a 2×2 grid.
 export component DeckFacePicker inherits Rectangle {
     background: transparent;
 
@@ -39,7 +38,7 @@ export component DeckFacePicker inherits Rectangle {
         Text {
             x: 28px * DeckUi.u;
             y: 22px * DeckUi.u;
-            text: "SCREENSAVER CLOCK FACE";
+            text: "TV SCREENSAVER";
             font-family: DeckTheme.mono;
             font-size: 14px * DeckUi.u;
             font-weight: 700;
@@ -49,18 +48,17 @@ export component DeckFacePicker inherits Rectangle {
         Rectangle { x: 28px * DeckUi.u; y: 50px * DeckUi.u; width: parent.width - 56px * DeckUi.u; height: 2px * DeckUi.u; background: DeckTheme.ink; }
 
         for item[i] in [
-            { id: "digital", name: "Digital", desc: "Clean digital readout" },
-            { id: "chronograph", name: "Chronograph", desc: "Analog dial with seconds sweep" },
-            { id: "split-flap", name: "Split-flap", desc: "Mechanical departure board" },
-            { id: "tape", name: "Tape", desc: "Reel-to-reel cassette deck" },
-            { id: "car-dash", name: "Car dash", desc: "Dual analog gauges (Deck default)" },
+            { id: "now-showing", name: "Now showing", desc: "Theater marquee for Up Next with posters below" },
+            { id: "guess", name: "Guess the movie", desc: "Pixelated backdrop sharpens as clues turn over" },
+            { id: "stack", name: "Stack", desc: "Self-playing blocks cut from movie posters" },
+            { id: "bounce", name: "Bounce", desc: "The tvdash logo bouncing off the screen edges" },
         ]: Rectangle {
-            property <int> g-col: Math.mod(i, 3);
-            property <int> g-row: Math.floor(i / 3);
+            property <int> g-col: Math.mod(i, 2);
+            property <int> g-row: Math.floor(i / 2);
             property <bool> is-cur: ClockFace.face == item.id;
-            x: (28px + g-col * 346px) * DeckUi.u;
+            x: (28px + g-col * 518px) * DeckUi.u;
             y: (76px + g-row * 230px) * DeckUi.u;
-            width: 326px * DeckUi.u;
+            width: 498px * DeckUi.u;
             height: 210px * DeckUi.u;
             border-radius: 12px * DeckUi.u;
             background: DeckTheme.bg;

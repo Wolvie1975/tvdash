@@ -6,7 +6,10 @@
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
     path::PathBuf,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicU64, Ordering},
+    },
     time::Duration,
 };
 
@@ -44,6 +47,8 @@ use crate::{format, watch::Watch};
 const REFRESH_EVERY: Duration = Duration::from_secs(120);
 const PROGRESS_EVERY: Duration = Duration::from_secs(10);
 const POSTER_HEIGHT: u32 = 480;
+const SAVER_POSTER_HEIGHT: u32 = 450; // 300×450 (spec §3.1)
+const SAVER_POOL_SIZE: usize = 40;
 const QUICK_CONNECT_POLL: Duration = Duration::from_secs(2);
 const QUICK_CONNECT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const SESSIONS_EVERY: Duration = Duration::from_secs(10);
@@ -245,6 +250,7 @@ pub struct Controller {
     posters_requested: Arc<Mutex<HashSet<(SourceKind, String)>>>,
     backdrops_requested: Arc<Mutex<HashSet<(SourceKind, String)>>>,
     sports_logos_requested: Arc<Mutex<HashSet<String>>>,
+    saver_generation: Arc<AtomicU64>,
     server_sections: Arc<Mutex<Vec<ServerLibrary>>>,
     /// Where to watch (TMDB) and service logos.
     pub(crate) watch: Watch,
@@ -320,6 +326,7 @@ impl Controller {
             posters_requested: Arc::default(),
             backdrops_requested: Arc::default(),
             sports_logos_requested: Arc::default(),
+            saver_generation: Arc::new(AtomicU64::new(0)),
             server_sections: Arc::default(),
             general_tx: None,
             video: None,
@@ -1370,7 +1377,141 @@ impl Controller {
                     });
                 }
             }
+            Command::LoadSaverPool { generation } => self.load_saver_pool(generation),
+            Command::LoadSaverArt { generation, item } => self.load_saver_art(generation, item),
         }
+    }
+
+    fn load_saver_pool(&self, generation: u64) {
+        self.saver_generation.fetch_max(generation, Ordering::Relaxed);
+        let Some(plex) = self.plex.clone() else {
+            self.emit(AppEvent::SaverPool { generation, items: Vec::new() });
+            return;
+        };
+        let events = self.events.clone();
+        let saver_gen = self.saver_generation.clone();
+
+        tokio::spawn(async move {
+            let sections: Vec<_> =
+                plex.sections().await.unwrap_or_default().into_iter().filter(|s| s.kind == "movie").collect();
+            if sections.is_empty() {
+                let _ = events.send(AppEvent::SaverPool { generation, items: Vec::new() });
+                return;
+            }
+            let counts: Vec<u32> = sections.iter().map(|s| s.item_count).collect();
+            let shares = section_shares(&counts, SAVER_POOL_SIZE);
+
+            let mut seen = HashSet::new();
+            let mut items = Vec::with_capacity(SAVER_POOL_SIZE);
+            for (sec, share) in sections.iter().zip(shares) {
+                if share == 0 {
+                    continue;
+                }
+                if saver_gen.load(Ordering::Relaxed) > generation {
+                    return;
+                }
+                // Ask a little extra so filtering out movies missing poster/runtime still reaches `share`.
+                let ask = (share + (share / 4).max(4)) as u32;
+                let fetched = match plex.random_movies(&sec.key, ask).await {
+                    Ok(v) => v,
+                    Err(e) => {
+                        warn!(section = %sec.key, error = %e, "saver random movies failed");
+                        continue;
+                    }
+                };
+                for m in fetched {
+                    if m.kind == tvdash_core::models::MediaKind::Movie
+                        && m.poster.is_some()
+                        && m.duration_ms.unwrap_or(0) > 0
+                        && seen.insert(m.id.clone())
+                    {
+                        items.push(m);
+                    }
+                }
+            }
+            {
+                use rand::seq::SliceRandom;
+                items.shuffle(&mut rand::thread_rng());
+            }
+            items.truncate(SAVER_POOL_SIZE);
+            if saver_gen.load(Ordering::Relaxed) > generation {
+                return;
+            }
+            let _ = events.send(AppEvent::SaverPool { generation, items: items.clone() });
+
+            static SAVER_POSTER_SEM: std::sync::LazyLock<tokio::sync::Semaphore> =
+                std::sync::LazyLock::new(|| tokio::sync::Semaphore::new(4));
+            let source: Arc<dyn MediaSource> = plex;
+            for item in items {
+                let (source, events, saver_gen) = (source.clone(), events.clone(), saver_gen.clone());
+                tokio::spawn(async move {
+                    let Ok(_permit) = SAVER_POSTER_SEM.acquire().await else { return };
+                    if saver_gen.load(Ordering::Relaxed) > generation {
+                        return;
+                    }
+                    let decoded = match source.poster(&item, SAVER_POSTER_HEIGHT).await {
+                        Ok(bytes) => tokio::task::spawn_blocking(move || decode(&bytes)).await.ok().flatten(),
+                        Err(e) => {
+                            warn!(title = %item.title, error = %e, "saver poster fetch failed");
+                            None
+                        }
+                    };
+                    if saver_gen.load(Ordering::Relaxed) > generation {
+                        return;
+                    }
+                    if let Some(image) = decoded {
+                        let _ = events.send(AppEvent::SaverPoster { generation, item_id: item.id, image });
+                    }
+                });
+            }
+        });
+    }
+
+    fn load_saver_art(&self, generation: u64, item: MediaItem) {
+        self.saver_generation.fetch_max(generation, Ordering::Relaxed);
+        let Some(plex) = self.plex.clone() else {
+            self.emit(AppEvent::SaverArt {
+                generation,
+                item_id: item.id,
+                backdrop: None,
+                mosaics: Vec::new(),
+                item: None,
+            });
+            return;
+        };
+        let events = self.events.clone();
+        let saver_gen = self.saver_generation.clone();
+
+        tokio::spawn(async move {
+            static SAVER_ART_SEM: std::sync::LazyLock<tokio::sync::Semaphore> =
+                std::sync::LazyLock::new(|| tokio::sync::Semaphore::new(4));
+            let Ok(_permit) = SAVER_ART_SEM.acquire().await else { return };
+            if saver_gen.load(Ordering::Relaxed) > generation {
+                return;
+            }
+            let source: Arc<dyn MediaSource> = plex.clone();
+            let decoded = match source.backdrop(&item, 1920, 1080).await {
+                Ok(bytes) => tokio::task::spawn_blocking(move || decode_saver_art(&bytes)).await.ok().flatten(),
+                Err(e) => {
+                    warn!(title = %item.title, error = %e, "saver backdrop fetch failed");
+                    None
+                }
+            };
+            // Spec F1: if `/all?sort=random` omitted Genre or Role, fetch full metadata for this movie.
+            let enriched = if decoded.is_some() && (item.extra.genres.is_empty() || item.extra.cast.is_empty()) {
+                plex.items_by_keys(std::slice::from_ref(&item.id)).await.ok().and_then(|mut v| v.pop())
+            } else {
+                None
+            };
+            if saver_gen.load(Ordering::Relaxed) > generation {
+                return;
+            }
+            let (backdrop, mosaics) = match decoded {
+                Some((bd, mos)) => (Some(bd), mos),
+                None => (None, Vec::new()),
+            };
+            let _ = events.send(AppEvent::SaverArt { generation, item_id: item.id, backdrop, mosaics, item: enriched });
+        });
     }
 
     async fn init_tautulli(&mut self) {
@@ -4085,6 +4226,121 @@ pub(crate) fn decode(bytes: &[u8]) -> Option<RgbaImage> {
             warn!(error = %e, "poster decode failed");
             None
         }
+    }
+}
+
+/// Split `total` across movie sections proportionally to `counts` (largest-remainder),
+/// falling back to an even split when all counts are zero.
+pub(crate) fn section_shares(counts: &[u32], total: usize) -> Vec<usize> {
+    let n = counts.len();
+    if n == 0 || total == 0 {
+        return vec![0; n];
+    }
+    let sum: u64 = counts.iter().map(|&c| c as u64).sum();
+    if sum == 0 {
+        let base = total / n;
+        let rem = total % n;
+        return (0..n).map(|i| base + usize::from(i < rem)).collect();
+    }
+    let mut shares = vec![0usize; n];
+    let mut remainders = Vec::with_capacity(n);
+    let mut used = 0usize;
+    for (i, &c) in counts.iter().enumerate() {
+        let num = c as u64 * total as u64;
+        let q = (num / sum) as usize;
+        let r = num % sum;
+        shares[i] = q;
+        used += q;
+        remainders.push((r, i));
+    }
+    remainders.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    for &(_, i) in remainders.iter().take(total.saturating_sub(used)) {
+        shares[i] += 1;
+    }
+    shares
+}
+
+/// Box-average `src` down to `dst_w × dst_h` RGBA8 pixels.
+pub(crate) fn box_mosaic(src: &RgbaImage, dst_w: u32, dst_h: u32) -> RgbaImage {
+    if src.width == 0 || src.height == 0 || dst_w == 0 || dst_h == 0 {
+        return RgbaImage { width: dst_w, height: dst_h, pixels: vec![0; (dst_w * dst_h * 4) as usize] };
+    }
+    let sw = src.width as u64;
+    let sh = src.height as u64;
+    let dw = dst_w as u64;
+    let dh = dst_h as u64;
+    let mut pixels = Vec::with_capacity((dst_w * dst_h * 4) as usize);
+    for dy in 0..dh {
+        let y0 = (dy * sh / dh) as u32;
+        let y1 = (((dy + 1) * sh) / dh).max(y0 as u64 + 1).min(sh) as u32;
+        for dx in 0..dw {
+            let x0 = (dx * sw / dw) as u32;
+            let x1 = (((dx + 1) * sw) / dw).max(x0 as u64 + 1).min(sw) as u32;
+            let (mut r, mut g, mut b, mut a) = (0u64, 0u64, 0u64, 0u64);
+            for y in y0..y1 {
+                let row = (y * src.width) as usize;
+                for x in x0..x1 {
+                    let off = (row + x as usize) * 4;
+                    r += src.pixels[off] as u64;
+                    g += src.pixels[off + 1] as u64;
+                    b += src.pixels[off + 2] as u64;
+                    a += src.pixels[off + 3] as u64;
+                }
+            }
+            let count = ((x1 - x0) * (y1 - y0)) as u64;
+            pixels.push((r / count) as u8);
+            pixels.push((g / count) as u8);
+            pixels.push((b / count) as u8);
+            pixels.push((a / count) as u8);
+        }
+    }
+    RgbaImage { width: dst_w, height: dst_h, pixels }
+}
+
+/// Decode a 1920×1080 backdrop and build the 4 Guess mosaics (16×9, 32×18, 64×36, 128×72).
+pub(crate) fn decode_saver_art(bytes: &[u8]) -> Option<(RgbaImage, Vec<RgbaImage>)> {
+    let backdrop = decode(bytes)?;
+    let m128 = box_mosaic(&backdrop, 128, 72);
+    let m64 = box_mosaic(&m128, 64, 36);
+    let m32 = box_mosaic(&m64, 32, 18);
+    let m16 = box_mosaic(&m32, 16, 9);
+    Some((backdrop, vec![m16, m32, m64, m128]))
+}
+
+#[cfg(test)]
+mod saver_art_tests {
+    use super::*;
+
+    #[test]
+    fn section_shares_splits_by_size_and_handles_zeros() {
+        assert_eq!(section_shares(&[1500, 500], 40), vec![30, 10]);
+        assert_eq!(section_shares(&[100], 40), vec![40]);
+        assert_eq!(section_shares(&[0, 0, 0], 40), vec![14, 13, 13]);
+        assert_eq!(section_shares(&[1, 1, 1], 40), vec![14, 13, 13]);
+        assert_eq!(section_shares(&[], 40), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn box_mosaic_averages_blocks_and_matches_sizes() {
+        // 4×2 image: left half red (200, 0, 0), right half blue (0, 0, 100).
+        let mut pixels = Vec::new();
+        for _y in 0..2 {
+            for x in 0..4 {
+                if x < 2 {
+                    pixels.extend_from_slice(&[200, 0, 0, 255]);
+                } else {
+                    pixels.extend_from_slice(&[0, 0, 100, 255]);
+                }
+            }
+        }
+        let src = RgbaImage { width: 4, height: 2, pixels };
+        let two = box_mosaic(&src, 2, 1);
+        assert_eq!((two.width, two.height), (2, 1));
+        assert_eq!(&two.pixels[0..4], &[200, 0, 0, 255]);
+        assert_eq!(&two.pixels[4..8], &[0, 0, 100, 255]);
+
+        let one = box_mosaic(&src, 1, 1);
+        assert_eq!(&one.pixels[0..4], &[100, 0, 50, 255]);
     }
 }
 

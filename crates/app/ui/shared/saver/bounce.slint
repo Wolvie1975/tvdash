@@ -1,0 +1,72 @@
+// D · Bounce — the plain orange tvdash logo bouncing off the edges of the screen.
+// Board: docs/new-screensaver/concepts/Bounce.dc.html (logo only, 560×262 × TvUi.u).
+
+import "../../../../../assets/fonts/Archivo-Italic.ttf";
+import { Saver, TvUi } from "../../state.slint";
+
+export component BounceSaver inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <color> logo-color: #ff9f5a;
+
+    width: 1920px * u;
+    height: 1080px * u;
+    background: #050608;
+    clip: true;
+
+    // Moving logo block: 560 × 262 (TV antennae + body + feet + "tvdash" wordmark)
+    Rectangle {
+        x: Saver.bounce-x * 1px * u;
+        y: Saver.bounce-y * 1px * u;
+        width: 560px * u;
+        height: 262px * u;
+
+        // Antennae
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 560;
+            viewbox-height: 262;
+            commands: "M 280 62 L 206 10 M 280 62 L 354 10";
+            stroke: root.logo-color;
+            stroke-width: 14px * u;
+            stroke-line-cap: round;
+        }
+
+        // TV cabinet
+        Rectangle {
+            x: 0;
+            y: 54px * u;
+            width: 560px * u;
+            height: 184px * u;
+            border-radius: 38px * u;
+            background: root.logo-color;
+        }
+
+        // TV feet
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 560;
+            viewbox-height: 262;
+            commands: "M 92 236 h 62 l -16 26 h -40 z M 406 236 h 62 l -6 26 h -40 z";
+            fill: root.logo-color;
+        }
+
+        // Wordmark
+        Text {
+            x: 0;
+            y: 54px * u;
+            width: 560px * u;
+            height: 184px * u;
+            text: "tvdash";
+            font-family: "Archivo";
+            font-size: 138px * u;
+            font-weight: 800;
+            font-italic: true;
+            letter-spacing: -5px * u;
+            color: #050608;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

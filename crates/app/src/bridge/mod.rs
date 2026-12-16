@@ -241,14 +241,19 @@ pub fn night_active() -> bool {
     STATE.with_borrow(|s| s.night_active)
 }
 
+/// `(is_day, rain_soon)` for Control Deck's Car dash (spec §8).
+/// Without weather data, returns `(false, false)` (night theme, rain light off).
+pub fn car_dash_weather() -> (bool, bool) {
+    STATE.with_borrow(|s| crate::car_dash::weather_flags(s.weather.as_ref().map(|(w, _)| w)))
+}
+
 pub fn set_night_config(laptop: &LaptopWindow, display: tvdash_core::config::DisplayConfig) {
-    let display_copy = display.clone();
     STATE.with_borrow_mut(|s| {
         s.night_display = display;
         s.night_active = s.night_display.is_night_now(now_time(s.tz));
         apply_theme(s, laptop, s.theme);
     });
-    crate::clock_face::set_night_band(laptop, &display_copy);
+    crate::clock_face::refresh(laptop);
 }
 
 /// Set the initial list of last-3 recent streaming services for TV-only v2.
@@ -979,6 +984,13 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         }
         AppEvent::Toast(msg) => show_toast(s, laptop, msg, TOAST_FOR),
         AppEvent::LongToast(msg) => show_toast(s, laptop, msg, LONG_TOAST_FOR),
+        AppEvent::SaverPool { generation, items } => crate::saver::on_pool(laptop, generation, items),
+        AppEvent::SaverPoster { generation, item_id, image } => {
+            crate::saver::on_poster(laptop, generation, item_id, image)
+        }
+        AppEvent::SaverArt { generation, item_id, backdrop, mosaics, item } => {
+            crate::saver::on_art(laptop, generation, item_id, backdrop, mosaics, item)
+        }
     }
     if on_setup(laptop) {
         accounts::refresh_setup(s, laptop);

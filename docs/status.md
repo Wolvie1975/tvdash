@@ -1,9 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-12-14 (`v1.17.1` on `feature/add-Gnome-UI`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-15 (`v1.18.0` on `feature/plex-screensavers`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.18.0` (`feature/plex-screensavers`, Plex screensavers + Car dash fixes) — unit-tested and live-tested; ready for release build & installer:**
+  - Four new screensavers (**Now showing**, **Guess the movie**, **Stack**, **Bounce**) replace the five old clock faces across all TV UIs, with a 4-card thumbnail picker + Back button, plain-pointer-move wake (1 s grace), separate saver image caches freed on close, and Plex-offline fallback.
+  - Control Deck keeps Car dash while playing, with day theme (`is_day`), rain light (≥ 50 % in next 8 h), and `"alert"` warning triangle icon fixed.
+  - Waiting on you: release build (`cargo build --release -j 2`) and Windows installer (`packaging\windows\bundle.ps1 -Installer`).
 
 - **`v1.17.1` (`feature/add-Gnome-UI`, GNOME Library hover fixes) — `cargo check` passes; waiting on your live test:**
   - Shelf hover no longer shows the previous poster in Details; Browse all Details follows hover immediately (`tv_nav::hover_tile` → `gnome_library_follow_focus`).
