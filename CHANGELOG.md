@@ -1,5 +1,17 @@
 # tvdash Changelog
 
+## v1.18.0 — 2026-12-15
+- **Four new Plex screensavers replace the five old clock faces** across every TV dashboard UI (Metro, PS5, Orbit, Float, Paper, GNOME, Blades):
+  - **Now showing** (default): a theater marquee with Tilt Neon clock and Plex server header, 98 chasing bulbs, Oswald title board rotating Up Next (60 s) and the two Just added movies (30 s) with live end-time (`Resume/Start now, out by …`), four poster cases (Just added + Start watching), and a ticket booth.
+  - **Guess the movie**: a pixelated movie backdrop sharpens in four stages (`16×9` → `128×72` → sharp) while five clue cards (Year, Genre, Length, Rated, Starring) and letter tiles reveal over 95 s, preloading the next movie in the background.
+  - **Stack**: a self-playing 12×19 falling-block game with 3–5 block pieces cut from movie posters (sized by runtime), a 3×5 block clock, Next movie preview, and a daily rows-cleared counter.
+  - **Bounce**: the plain fixed-orange (`#ff9f5a`) tvdash TV logo bouncing smoothly off all four screen edges.
+- **Screensaver picker & wake behavior:**
+  - Settings › Display › **Screensaver** (and Control Deck `TV SCREENSAVER`) shows the four screensavers with thumbnail previews and a **Back** button. Existing configs with old face IDs load cleanly as `now-showing`.
+  - Any key (including OK), click, or plain mouse movement closes the screensaver after a 1 s grace period without opening a movie.
+  - Screensaver timers stop and separate saver image caches are freed immediately when the screensaver closes.
+- **Control Deck Car dash fixes:** day theme now follows `Weather.is_day` (night without weather), the rain indicator lights when any of the next 8 hours has ≥ 50 % chance of precipitation, and the `"alert"` warning triangle icon now renders on both Car dash and Deck startup.
+
 ## v1.17.1 — 2026-12-14
 - **Fix (GNOME Library):** hovering a poster on the Movies / TV Series shelves no longer shows the previous poster in Details. A shared landing path that counts posters from tile 4 (GNOME counts from 3) was overwriting Details about 0.3 s after each hover.
 - **Fix (GNOME Browse all):** Details now follows the hovered result straight away, instead of waiting for the next screen refresh.
