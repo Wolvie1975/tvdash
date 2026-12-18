@@ -68,6 +68,8 @@ pub fn display_name(binary: &str) -> &'static str {
         "Brave"
     } else if name.contains("chrome") {
         "Chrome"
+    } else if name.contains("vivaldi") {
+        "Vivaldi"
     } else if name.contains("firefox") {
         "Firefox"
     } else {
@@ -87,26 +89,34 @@ impl BrowserKind {
     }
 }
 
-/// The browser to run for `[browser] binary`. On Windows, `auto` (or empty, or the Linux
-/// default `brave-browser` copied over) is Edge (always installed; PlayReady allows 4K), then
-/// Chrome, and never Brave: newer Brave builds keep stale copies of the back pill's worker.
-/// A path or `.exe` name typed in is used as given. Elsewhere `auto` is `brave-browser`.
+/// The browser to run for `[browser] binary`.
+/// - Windows: `auto` (or empty, or the Linux default `brave-browser` copied over) picks Edge
+///   (always installed; PlayReady allows 4K), then Chrome, and never Brave (newer Brave builds
+///   keep stale copies of the back pill's worker).
+/// - Linux/Unix: `auto` (or empty, or `brave-browser`) probes `PATH` for common Widevine-capable
+///   Chromium browsers (`brave-browser`, `brave`, `brave-origin`, Chrome, Edge, Vivaldi), falling
+///   back to `brave-browser` if none are found.
+/// - Any other path or executable name typed in is used as given.
 pub fn resolve_binary(configured: &str) -> String {
-    resolve_with(configured, cfg!(windows), find_windows_browser)
+    #[cfg(windows)]
+    let find = find_windows_browser;
+    #[cfg(not(windows))]
+    let find = find_linux_browser;
+    resolve_with(configured, cfg!(windows), find)
 }
 
-/// [`resolve_binary`] with the platform and the Edge/Chrome search passed in (for tests).
+/// [`resolve_binary`] with the platform and browser search passed in (for tests).
 fn resolve_with(configured: &str, windows: bool, find: impl FnOnce() -> Option<PathBuf>) -> String {
     let configured = configured.trim();
     let auto = configured.is_empty() || configured.eq_ignore_ascii_case("auto");
-    if windows && (auto || configured == "brave-browser") {
+    if auto || configured == "brave-browser" {
         if let Some(found) = find() {
             return found.to_string_lossy().into_owned();
         }
-        warn!("no Edge or Chrome found; set [browser] binary in config.toml");
-        return "msedge.exe".into();
-    }
-    if auto {
+        if windows {
+            warn!("no Edge or Chrome found; set [browser] binary in config.toml");
+            return "msedge.exe".into();
+        }
         return "brave-browser".into();
     }
     if windows && is_brave(configured) {
@@ -165,8 +175,50 @@ fn find_windows_browser() -> Option<PathBuf> {
         .or_else(|| find(r"Google\Chrome\Application\chrome.exe"))
 }
 
+/// Widevine-capable Chromium browsers on Linux, in preference order.
+/// Covers Fedora/Ubuntu (`brave-browser`), Arch/CachyOS (`brave`, `brave-origin`), Chrome, Edge,
+/// and Vivaldi. Distro `chromium` is omitted because it lacks Widevine DRM.
 #[cfg(not(windows))]
-fn find_windows_browser() -> Option<PathBuf> {
+const LINUX_BROWSERS: &[&str] = &[
+    "brave-browser",
+    "brave",
+    "brave-origin",
+    "brave-browser-beta",
+    "brave-beta",
+    "google-chrome-stable",
+    "google-chrome",
+    "microsoft-edge-stable",
+    "microsoft-edge",
+    "vivaldi-stable",
+    "vivaldi",
+];
+
+#[cfg(not(windows))]
+fn find_linux_browser() -> Option<PathBuf> {
+    let path_var = std::env::var_os("PATH")?;
+    let dirs: Vec<PathBuf> = std::env::split_paths(&path_var).collect();
+    find_in_dirs(LINUX_BROWSERS, &dirs)
+}
+
+#[cfg(not(windows))]
+fn find_in_dirs(candidates: &[&str], dirs: &[PathBuf]) -> Option<PathBuf> {
+    #[cfg(unix)]
+    use std::os::unix::fs::PermissionsExt;
+
+    for name in candidates {
+        for dir in dirs {
+            let full = dir.join(name);
+            let Ok(meta) = std::fs::metadata(&full) else { continue };
+            if !meta.is_file() {
+                continue;
+            }
+            #[cfg(unix)]
+            if meta.permissions().mode() & 0o111 == 0 {
+                continue;
+            }
+            return Some(full);
+        }
+    }
     None
 }
 
@@ -590,8 +642,7 @@ mod tests {
     #[test]
     fn resolves_explicit_binary_unchanged() {
         assert_eq!(resolve_binary("/opt/vivaldi/vivaldi"), "/opt/vivaldi/vivaldi");
-        #[cfg(not(windows))]
-        assert_eq!(resolve_binary("auto"), "brave-browser");
+        assert_eq!(resolve_binary("firefox"), "firefox");
     }
 
     #[test]
@@ -606,9 +657,45 @@ mod tests {
         let brave = r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe";
         assert_eq!(resolve_with(brave, true, edge), brave);
         assert_eq!(resolve_with("chrome.exe", true, edge), "chrome.exe");
-        // Linux is unchanged.
-        assert_eq!(resolve_with("auto", false, edge), "brave-browser");
-        assert_eq!(resolve_with("brave-browser", false, edge), "brave-browser");
+    }
+
+    #[test]
+    fn linux_auto_probes_installed_browsers() {
+        let brave_origin = || Some(PathBuf::from("/usr/bin/brave-origin"));
+        let none = || None;
+        for configured in ["auto", "", " AUTO ", "brave-browser"] {
+            assert_eq!(resolve_with(configured, false, brave_origin), "/usr/bin/brave-origin", "{configured:?}");
+            assert_eq!(resolve_with(configured, false, none), "brave-browser", "{configured:?}");
+        }
+        // Explicit binary is left alone even when another browser is found.
+        assert_eq!(resolve_with("google-chrome-stable", false, brave_origin), "google-chrome-stable");
+        assert_eq!(resolve_with("/usr/bin/vivaldi-stable", false, brave_origin), "/usr/bin/vivaldi-stable");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn find_in_dirs_prefers_order_and_skips_non_executable() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let dir = std::env::temp_dir().join(format!("tvdash-browser-path-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+
+        let make = |name: &str, mode: u32| {
+            let p = dir.join(name);
+            std::fs::write(&p, "#!/bin/sh\n").unwrap();
+            std::fs::set_permissions(&p, std::fs::Permissions::from_mode(mode)).unwrap();
+            p
+        };
+
+        // Non-executable brave-browser is skipped in favour of executable brave-origin.
+        let _non_exec = make("brave-browser", 0o644);
+        let origin = make("brave-origin", 0o755);
+        let _chrome = make("google-chrome-stable", 0o755);
+
+        let found = find_in_dirs(LINUX_BROWSERS, std::slice::from_ref(&dir));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(found, Some(origin));
     }
 
     #[test]
@@ -685,8 +772,13 @@ mod tests {
     #[test]
     fn browser_display_names() {
         assert_eq!(display_name(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"), "Edge");
+        assert_eq!(display_name("microsoft-edge-stable"), "Edge");
         assert_eq!(display_name("brave-browser"), "Brave");
+        assert_eq!(display_name("/usr/bin/brave-origin"), "Brave");
+        assert_eq!(display_name("brave"), "Brave");
         assert_eq!(display_name("google-chrome"), "Chrome");
+        assert_eq!(display_name("google-chrome-stable"), "Chrome");
+        assert_eq!(display_name("vivaldi-stable"), "Vivaldi");
     }
 
     #[test]
@@ -705,9 +797,12 @@ mod tests {
     #[test]
     fn detects_brave() {
         assert!(is_brave("/usr/bin/brave-browser"));
+        assert!(is_brave("/usr/bin/brave-origin"));
+        assert!(is_brave("brave"));
         assert!(is_brave("brave-browser-beta"));
         assert!(!is_brave("google-chrome"));
         assert_eq!(BrowserKind::detect("brave-browser"), BrowserKind::Chromium);
+        assert_eq!(BrowserKind::detect("/usr/bin/brave-origin"), BrowserKind::Chromium);
     }
 
     #[test]

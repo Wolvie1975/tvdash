@@ -1,0 +1,68 @@
+# Maintainer: tvdash
+# Local PKGBUILD for CachyOS / Arch Linux.
+# Preferred workflow from the repo root:
+#   cargo build --release -j 2
+#   ./packaging/arch.sh
+# Or directly from this directory:
+#   makepkg -si
+
+pkgname=tvdash
+pkgver=1.18.0
+pkgrel=1
+pkgdesc='TV dashboard: laptop control window + TV playback window'
+arch=('x86_64')
+url='https://github.com/Wolvie1975/tvdash'
+license=('MIT')
+depends=(
+    'glibc'
+    'gcc-libs'
+    'mpv'
+    'fontconfig'
+    'wayland'
+    'libxkbcommon'
+    'libglvnd'
+    'hicolor-icon-theme'
+)
+makedepends=(
+    'rust'
+    'pkgconf'
+)
+optdepends=(
+    'brave-bin: streaming tiles with Widevine DRM (AUR)'
+    'brave-origin-bin: streaming tiles with Widevine DRM (AUR)'
+    'google-chrome: streaming tiles with Widevine DRM (AUR)'
+    'vivaldi: streaming tiles with Widevine DRM'
+    'gnome-keyring: Secret Service provider for saving sign-ins'
+    'kwallet: Secret Service provider for saving sign-ins (KDE)'
+)
+# Cargo already strips symbols in [profile.release]; skip extra debug/LTO passes.
+options=('!debug' '!strip' '!lto')
+
+_repo_dir() {
+    if [[ -n "${TVDASH_REPO:-}" ]]; then
+        printf '%s\n' "$TVDASH_REPO"
+    else
+        (cd "$startdir/../.." && pwd)
+    fi
+}
+
+build() {
+    local repo
+    repo="$(_repo_dir)"
+    if [[ ! -x "$repo/target/release/tvdash" ]]; then
+        cd "$repo"
+        cargo build --release -j 2
+    fi
+}
+
+package() {
+    local repo
+    repo="$(_repo_dir)"
+    install -Dm755 "$repo/target/release/tvdash" "$pkgdir/usr/bin/tvdash"
+    install -Dm644 "$repo/packaging/tvdash.desktop" "$pkgdir/usr/share/applications/tvdash.desktop"
+    install -Dm644 "$repo/packaging/tvdash.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/tvdash.svg"
+    install -Dm644 "$repo/extras/back-pill/manifest.json" "$pkgdir/usr/share/tvdash/back-pill/manifest.json"
+    install -Dm644 "$repo/extras/back-pill/pill.js" "$pkgdir/usr/share/tvdash/back-pill/pill.js"
+    install -Dm644 "$repo/extras/back-pill/worker.js" "$pkgdir/usr/share/tvdash/back-pill/worker.js"
+    install -Dm644 "$repo/extras/back-pill/guard.js" "$pkgdir/usr/share/tvdash/back-pill/guard.js"
+}
