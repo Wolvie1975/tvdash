@@ -35,7 +35,7 @@ Cinematic is a **new UI** beside Metro, PS5, Orbit, Float, Paper, GNOME and (on 
 | Dashboard UI row | Opens the **shared `TvDashboardPicker`** (`Page::DashboardPicker`), full screen — no Cinematic-styled picker |
 | Focus | Exactly **one** focused thing per screen: white fill + 4 px ring for buttons, white 4 px ring for posters/cards, accent bar + ink for list rows. Nothing else glows |
 | Accent | Settings › Display › Accent: **Amber** (default), Teal, Red, Violet (*default*: Cinematic-only setting) |
-| Startup | *default*: a title-card fade (§9, storyboard `CinemaIntro`) |
+| Startup | *default*: a title-card fade (§9; storyboard `CinemaIntro`, animated `CinemaIntroLive`) |
 | Time zone | **Central Time** everywhere |
 
 ---
@@ -72,8 +72,8 @@ Answer each row, write the answer into this table, and commit it with the first 
 | F4 | **Tagline**: is Plex `tagline` fetched? | |
 | F5 | **Live game by quarter** (§6.4 "The game so far"): does the events source give per-period scores and game clock / possession text, or only the score? | |
 | F6 | Are **Fraunces** and **Inter** already in `assets/fonts/`? (Inter may be bundled by another UI) | |
-| F8 | How is an event's **type** stored (golf / tennis / motorsport / MMA / boxing) — a column, or inferred from the league? Competitions colour and filter by it (§6.4.1) | |
 | F7 | Cost of a full-screen image crossfade + slow scale (Backdrop motion) on the laptop's GPU at 1080p and 4K — measure before choosing the default (Gentle vs Off) | |
+| F8 | How is an event's **type** stored (golf / tennis / motorsport / MMA / boxing) — a column, or inferred from the league? Competitions colour and filter by it (§6.4.1) | |
 
 ---
 
@@ -235,6 +235,7 @@ Each page has up to four regions, top to bottom: **section nav** (or **‹ Back*
 | 2+ | a followed team's game if one is live, else the closest game | **Live now · n games**: one row per game `★ Chiefs 17 – 10 Broncos · Q3 8:12`, focused row ink with accent bar; `1–5 of 6 ›` when it overflows; ◀ ▶ (or ▲ ▼ inside it) changes which game is the title card |
 
 - Bottom row (both): the **schedule strip** — `LIVE · NBA · Q4 Knicks 91, Celtics 88 · 9:30 PM · NBA Lakers at Warriors · …` in serif 26 with small sans kickers; on the busy board it groups as **Later today · Final · Tomorrow · …** tabs. Then the **league filter** row: `All · ★ Following · NFL · NBA · NHL · NCAA · EPL` and `/ Final: ★ Kansas 31, Iowa State 24`.
+- No per-period data (F5) → the right column shows only the score line and game clock.
 - **No games today** (board `CinemaSportsQuiet`): eyebrow `NO GAMES TODAY · NEXT · SAT 2:30 PM · NCAA`; the two teams on two lines (`★ Kansas` / `v Missouri`, the `v` in small italic); italic venue line; **Remind me** · Details. Right: `THIS WEEKEND` rows (time · league in sans 14, game in serif 28, ★ in accent). The schedule strip is replaced by one italic line (`Quiet tonight. Last night: ★ Kansas 31, Iowa State 24`); the footer note reads `Nothing on today in any league`. Nothing in the next 7 days → title `Nothing scheduled`, italic `The schedule is empty for the next week`, no buttons, no right column.
 - Competitions events are **not** in the Scoreboard schedule strip; they live in the Competitions view (§6.4.1).
 
@@ -246,7 +247,6 @@ Each page has up to four regions, top to bottom: **section nav** (or **‹ Back*
 - **Right — `COMING UP`** (x 1240, from y 300, 584 wide): the next 5 events, each `● SAT 11 AM · GOLF` (sans 14) over `PNC Championship` (serif 28) + italic detail (round, city, channel). Multi-day events (golf, tennis, rallies) appear once per day they run, with the day's round.
 - **Bottom line:** italic `Last weekend: …` (finished events, max 2). Footer: type filter **All · ● Golf · ● Tennis · ● Motorsport · ● MMA · ● Boxing** (only types that have events), hints right.
 - No live leaderboards, standings or results in v1 (C13). ▲ ▼ moves through Coming up and the title card follows; ▼ from the list enters the filter; OK sets a reminder.
-- No per-period data (F5) → the right column shows only the score line and game clock.
 
 ### 6.5 Library landings (boards `CinemaLibraryMovies`, `CinemaLibraryTV`)
 
