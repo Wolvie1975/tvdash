@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cinematic · Opening · Leader + Letterbox</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>body{margin:0}
+.a{animation-duration:5.0s;animation-iteration-count:infinite;animation-timing-function:linear;animation-fill-mode:both}
+@keyframes xAll{0.00%{opacity:1}90.00%{opacity:1}100.00%{opacity:0}}
+@keyframes llBars{0.00%{height:540px}3.00%{height:540px}11.00%{height:138px}55.00%{height:138px}68.00%{height:0}100.00%{height:0}}
+@keyframes llLeader{0.00%{opacity:1}39.00%{opacity:1}40.00%{opacity:0}100.00%{opacity:0}}
+@keyframes ll3{0.00%{opacity:0}9.00%{opacity:0}9.20%{opacity:1}19.00%{opacity:1}19.20%{opacity:0}100.00%{opacity:0}}
+@keyframes ll2{0.00%{opacity:0}19.20%{opacity:0}19.40%{opacity:1}29.00%{opacity:1}29.20%{opacity:0}100.00%{opacity:0}}
+@keyframes ll1{0.00%{opacity:0}29.20%{opacity:0}29.40%{opacity:1}39.00%{opacity:1}39.20%{opacity:0}100.00%{opacity:0}}
+@keyframes llSweep{from{transform:rotate(0deg)}to{transform:rotate(360deg)}} .sweep2{animation:llSweep 0.5s linear infinite}
+@keyframes llFlash{0.00%{opacity:0}39.00%{opacity:0}40.00%{opacity:0.85}45.00%{opacity:0}100.00%{opacity:0}}
+@keyframes llBack{0.00%{opacity:0;transform:scale(1.1)}39.60%{opacity:0;transform:scale(1.1)}40.00%{opacity:0.45;transform:scale(1.1)}55.00%{opacity:0.5;transform:scale(1.07)}70.00%{opacity:1;transform:scale(1)}100.00%{opacity:1;transform:scale(1)}}
+@keyframes llTitle{0.00%{opacity:0;letter-spacing:0.32em}40.00%{opacity:0;letter-spacing:0.32em}50.00%{opacity:1;letter-spacing:0.18em}56.00%{opacity:1;letter-spacing:0.16em}64.00%{opacity:0;letter-spacing:0.14em}100.00%{opacity:0}}
+@keyframes llCap{0.00%{opacity:0}42.00%{opacity:0}47.00%{opacity:0.75}55.00%{opacity:0.75}59.00%{opacity:0}100.00%{opacity:0}}
+@keyframes llCard{0.00%{opacity:0;transform:translateY(12px)}64.00%{opacity:0;transform:translateY(12px)}76.00%{opacity:1;transform:translateY(0)}100.00%{opacity:1;transform:translateY(0)}}
+@keyframes llChrome{0.00%{opacity:0}68.00%{opacity:0}78.00%{opacity:1}100.00%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.sweep2{animation:none}}
+.ph{animation:ph 5.0s linear infinite}@keyframes ph{from{left:0}to{left:100%}}
+@media (prefers-reduced-motion: reduce){.a,.ph{animation:none}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #05080a; font-family: Inter, system-ui, sans-serif; color: #f4efe8">
+ <div class="a" style="animation-name:xAll; position:absolute; inset:0">
+  <div class="a" style="animation-name:llBack; position:absolute; inset:0">
+   <div style="position: absolute; inset: 0; background: radial-gradient(70% 90% at 72% 40%, #3f6a73 0%, #1d3540 38%, #0b1419 70%), #0b1419"></div>
+   <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,10,0.92) 0%, rgba(5,7,10,0.65) 38%, rgba(5,7,10,0) 70%)"></div>
+   <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 420px; background: linear-gradient(0deg, rgba(5,7,10,0.95), rgba(5,7,10,0))"></div>
+   <div style="position: absolute; left: 0; right: 0; top: 0; height: 200px; background: linear-gradient(180deg, rgba(5,7,10,0.7), rgba(5,7,10,0))"></div>
+  </div>
+  <div class="a" style="animation-name:llChrome; position: absolute; left: 96px; right: 96px; top: 64px; display: flex; align-items: baseline; gap: 44px; font-size: 22px; color: #b9b2a8"><span style="color:#f4efe8; font-weight:600; border-bottom: 2px solid {{accent}}; padding-bottom: 8px">Home</span><span>Library</span><span>Collections</span><span>Sports</span><span>Apps</span><span>Information</span><span>Settings</span><span style="margin-left:auto; font-family: Fraunces, serif; font-weight: 300; font-size: 64px; line-height: 1; color: #f4efe8">8:42</span></div>
+  <section class="a" style="animation-name:llCard; position: absolute; left: 96px; bottom: 210px; width: 980px; display: flex; flex-direction: column; gap: 18px">
+   <div style="font-size: 17px; font-weight: 600; letter-spacing: 0.22em; color: {{accent}}">UP NEXT · SEASON 2, EPISODE 5</div>
+   <div style="font-family: Fraunces, serif; font-weight: 600; font-size: 168px; line-height: 0.92; letter-spacing: -0.02em">Severance</div>
+   <div style="font-family: Fraunces, serif; font-weight: 300; font-style: italic; font-size: 34px; color: #e2dbd1">“Trojan’s Horse” — 48 minutes left</div>
+   <div style="display: flex; gap: 18px; margin-top: 14px"><span style="height: 64px; line-height: 64px; padding: 0 40px; border-radius: 32px; background: #f4efe8; color: #0b0d10; font-size: 21px; font-weight: 600">Resume</span><span style="height: 64px; line-height: 61px; padding: 0 34px; border-radius: 32px; border: 1.5px solid rgba(244,239,232,0.5); font-size: 21px">Episodes</span></div>
+  </section>
+  <div class="a" style="animation-name:llLeader; opacity:0; position:absolute; inset:0; background: radial-gradient(60% 70% at 50% 50%, #3a352e, #1a1714 75%)">
+   <div style="position:absolute; left:0; right:0; top:539px; height:2px; background: rgba(230,220,200,0.35)"></div>
+   <div style="position:absolute; top:0; bottom:0; left:959px; width:2px; background: rgba(230,220,200,0.35)"></div>
+   <div style="position:absolute; left:700px; top:280px; width:520px; height:520px; border-radius:50%; overflow:hidden; box-shadow: 0 0 0 3px rgba(230,220,200,0.6), 0 0 0 22px rgba(0,0,0,0.25), 0 0 0 25px rgba(230,220,200,0.35)">
+    <div class="sweep2" style="position:absolute; inset:0; background: conic-gradient(from 0deg, rgba(255,240,215,0.32), rgba(255,240,215,0.1) 25%, rgba(0,0,0,0) 26%)"></div>
+   </div>
+   <div class="a" style="animation-name:ll3; opacity:0; position:absolute; left:0; right:0; top:375px; text-align:center; font-family: Fraunces, serif; font-weight: 600; font-size: 330px; line-height: 1; color:#efe6d6">3</div>
+   <div class="a" style="animation-name:ll2; opacity:0; position:absolute; left:0; right:0; top:375px; text-align:center; font-family: Fraunces, serif; font-weight: 600; font-size: 330px; line-height: 1; color:#efe6d6">2</div>
+   <div class="a" style="animation-name:ll1; opacity:0; position:absolute; left:0; right:0; top:375px; text-align:center; font-family: Fraunces, serif; font-weight: 600; font-size: 330px; line-height: 1; color:#efe6d6">1</div>
+   <div style="position:absolute; inset:0; box-shadow: inset 0 0 260px 80px rgba(0,0,0,0.6)"></div>
+  </div>
+  <div class="a" style="animation-name:llTitle; opacity:0; position:absolute; left:0; right:0; top:465px; text-align:center; font-family: Fraunces, serif; font-weight: 300; font-size: 118px; letter-spacing: 0.16em">tvdash</div>
+  <div class="a" style="animation-name:llFlash; opacity:0; position:absolute; inset:0; background:#fff6e8"></div>
+  <div class="a" style="animation-name:llBars; position:absolute; left:0; right:0; top:0; height:0; background:#000"></div>
+  <div class="a" style="animation-name:llBars; position:absolute; left:0; right:0; bottom:0; height:0; background:#000"></div>
+  <div class="a" style="animation-name:llCap; opacity:0; position:absolute; left:0; right:0; top:60px; text-align:center; font-size: 14px; font-weight: 600; letter-spacing: 0.5em; color: rgba(244,239,232,0.75)">NOW SHOWING</div>
+  <div class="a" style="animation-name:llCap; opacity:0; position:absolute; left:0; right:0; bottom:58px; text-align:center; font-family: Fraunces, serif; font-style: italic; font-size: 22px; color: rgba(244,239,232,0.75)">Thursday evening · 8:42</div>
+ </div>
+  <div aria-label="Preview timeline (not part of the UI)" style="position:absolute;left:96px;right:96px;bottom:34px;height:2px;background:#2a2e38;font-family:Inter,sans-serif;font-size:13px;color:#6c7280;letter-spacing:.06em">
+    <span style="position:absolute;left:3.00%;top:-22px;transform:translateX(-50%);white-space:nowrap">widescreen opens</span><span style="position:absolute;left:3.00%;top:-4px;width:1px;height:10px;background:#4a4f5c"></span><span style="position:absolute;left:9.20%;top:-22px;transform:translateX(-50%);white-space:nowrap">3 · 2 · 1</span><span style="position:absolute;left:9.20%;top:-4px;width:1px;height:10px;background:#4a4f5c"></span><span style="position:absolute;left:40.00%;top:-22px;transform:translateX(-50%);white-space:nowrap">flash · tvdash</span><span style="position:absolute;left:40.00%;top:-4px;width:1px;height:10px;background:#4a4f5c"></span><span style="position:absolute;left:55.00%;top:-22px;transform:translateX(-50%);white-space:nowrap">bars open</span><span style="position:absolute;left:55.00%;top:-4px;width:1px;height:10px;background:#4a4f5c"></span><span style="position:absolute;left:76.00%;top:-22px;transform:translateX(-50%);white-space:nowrap">Home ready</span><span style="position:absolute;left:76.00%;top:-4px;width:1px;height:10px;background:#4a4f5c"></span><span style="position:absolute;left:90.00%;top:-22px;transform:translateX(-50%);white-space:nowrap">loop</span><span style="position:absolute;left:90.00%;top:-4px;width:1px;height:10px;background:#4a4f5c"></span><div class="ph" style="position:absolute;left:0;top:-5px;width:12px;height:12px;border-radius:50%;background:#f2b066;margin-left:-6px"></div>
+    <span style="position:absolute;right:0;top:12px">PREVIEW · loops every 5 s · timeline not part of the UI</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#f2b066","options":["#f2b066","#7cc6d6","#e8796b","#c9a7ff"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#f2b066' };
+}
+}
+</script>
+</body>
+</html>

@@ -35,7 +35,7 @@ Cinematic is a **new UI** beside Metro, PS5, Orbit, Float, Paper, GNOME and (on 
 | Dashboard UI row | Opens the **shared `TvDashboardPicker`** (`Page::DashboardPicker`), full screen — no Cinematic-styled picker |
 | Focus | Exactly **one** focused thing per screen: white fill + 4 px ring for buttons, white 4 px ring for posters/cards, accent bar + ink for list rows. Nothing else glows |
 | Accent | Settings › Display › Accent: **Amber** (default), Teal, Red, Violet (*default*: Cinematic-only setting) |
-| Startup | *default*: a flickering **projector title card**, then an **iris** opens onto Home — not a line, so it can't be mistaken for River's (§9; storyboard `CinemaIntro`, animated `CinemaIntroLive`) |
+| Startup | **Leader + Letterbox** (Jason's pick): a widescreen letterbox opens on a 3 · 2 · 1 film countdown, a flash cuts to the **tvdash** title card, then the bars open onto Home (§9, `CinemaOpenLeaderLetterbox`) |
 | Time zone | **Central Time** everywhere |
 
 ---
@@ -326,26 +326,30 @@ Empty states use the page's normal backdrop rules; with nothing to show, the bac
 
 Cinematic has no Search page of its own in v1 (*default*); the shared search keeps working where it opens today.
 
-## 9. Startup animation (*default*, `Skin::Cinematic`, storyboard `CinemaIntro`)
+## 9. Startup animation (*Jason's pick: **Leader + Letterbox***, `Skin::Cinematic`)
 
-**See it move:** `concepts/CinemaIntroLive.dc.html` plays the whole sequence on a 5 s loop (open it in a browser, or the canvas board *Cinematic · Startup animation (live, loops)*). The thin timeline at its bottom is for the preview only. `CinemaIntro` shows the same four stages as stills.
+**See it move:** `concepts/CinemaOpenLeaderLetterbox.dc.html` plays it on a 5 s loop (open it in a browser, or the canvas page **Openings**, board *Cinematic · CHOSEN · Leader + Letterbox*); `concepts/CinemaOpenLeaderLetterbox-frames.png` shows four key frames. The thin timeline along the bottom of the preview is not part of the UI.
 
-It is deliberately **not a line** (that is River's): a projector title card, then an **iris** — the silent-film circle wipe — opens onto Home.
+Like the start of a film at the cinema: a widescreen letterbox opens on a **3 · 2 · 1 countdown leader**, a flash cuts to the **tvdash** title card, then the bars open to full screen on Home. It is deliberately not a line (that is River's).
 
 | Stage | Time | What moves |
 |---|---|---|
-| Black | 0 → 0.3 s | `bg` with a heavy vignette (inset shadow ~220 px) |
-| Title card | 0.3 → 1.3 s | A soft warm projector beam fades up behind the centre; "tvdash" (serif 600 / 150, centred, faint warm glow) **flickers** in — a few quick opacity dips (55 → 20 → 80 → 50 → 100 %) while it settles from 104 % to 100 % scale; "presents your evening" (serif italic 30) fades in at 0.8 s. Film grain over everything at ~14 % (a noise texture jittered 4 steps every 0.32 s) |
-| Hold | to 1.3 s, then only while Home data isn't ready (max `startup.max_hold_secs`) | Title card stays lit with an occasional small flicker |
-| Iris | 1.3 → 2.3 s | Home's backdrop is revealed through a **circle growing from the centre** (radius 0 → 75 % of the screen diagonal, ease-in-out), edged with a thin warm ring and a soft dark rim. The title card fades out by 1.55 s as the iris passes it |
-| Settle | 1.9 → 2.5 s | Home's title card rises 12 px into place; nav and clock fade in by 2.5 s; the grain fades out by 2.4 s |
+| Letterbox | 0 → 0.55 s | Two black bars, each starting at half the screen (fully closed), slide apart to a **2.39 : 1** letterbox (bars 138 px each at 1080p) |
+| Leader | 0.45 → 1.95 s | Inside the letterbox, a sepia film leader (radial `#3A352E` → `#1A1714`, heavy vignette): thin crosshair lines, a 520 px ring with a second faint ring outside it, and a **sweeping hand** (conic wedge, `#FFF0D7` @ 32 % → 10 %, one turn per 0.5 s) behind serif numerals **3**, **2**, **1** (Fraunces 600 / 330, `#EFE6D6`), 0.5 s each, cut, not faded |
+| Flash | 1.95 → 2.25 s | A warm white flash (`#FFF6E8`, 85 % → 0) cuts the leader away |
+| Title card | 2.0 → 2.8 s | Home's backdrop shows dimly (45 %) at 110 % scale inside the letterbox; **tvdash** (Fraunces 300 / 118, centred) fades in as its letter-spacing closes from 0.32 em to 0.16 em. In the bars: `NOW SHOWING` (sans 14 / 600, 0.5 em tracking) top, `Thursday evening · 8:42` (serif italic 22, today's day and the time) bottom |
+| Hold | to 2.75 s, then only while Home data isn't ready (max `startup.max_hold_secs`) | The title card stays, the backdrop slowly pushing in |
+| Open | 2.75 → 3.4 s | The bars slide off screen; the backdrop comes to full strength and 100 % scale by 3.5 s; the title and bar captions fade out by 3.2 s |
+| Settle | 3.2 → 3.9 s | Home's title card rises 12 px into place; nav and clock fade in |
 
-Slint: draw Home in a `Rectangle` with `clip: true` and `border-radius` = half its size, centred, animating its width/height (a circular clip); the grain is a small tiling PNG (`assets/cinematic/grain.png`, 256 px) moved by a stepped `Timer`. Reduce motion: no flicker, no grain, the iris becomes a 300 ms crossfade.
+Slint: the bars are two black `Rectangle`s animating `height`; the sweeping hand is a wedge `Path` (or a rotated image) under a circular clip, rotated by a `Timer`; numerals switch on a 500 ms `Timer`. Reduce motion: no sweep and no flash — show **1**, then the title card, then cut to Home (bars snap open).
 
 ```rust
 // src/intro.rs
-Skin::Cinematic => (Duration::from_millis(1300), Duration::from_millis(1200)), // logo_len, reveal_len
+Skin::Cinematic => (Duration::from_millis(2750), Duration::from_millis(1150)), // logo_len, reveal_len
 ```
+
+It is the longest opening of all the UIs (≈ 3.9 s); Settings › Startup animation **Off** skips it.
 
 Settings › Startup animation **Off** goes straight to Home; **Preview** replays it.
 
@@ -409,3 +413,4 @@ In `ui/shared/dashboard_picker.slint` add the `"cinematic"` preview (River's boa
 | 2026-12-18 | First version, from the Cinematic boards (Home, Apps, Information, Sports ×2, Settings, Accounts, Library ×2, Browse all ×2, Movie, Show, Collections, Collection) |
 | 2026-12-18 | Added Competitions (§6.4.1), Scoreboard · Competitions tabs, empty states (§6.11: `CinemaHomeEmpty`, `CinemaInfoNoLeaf`, `CinemaSportsQuiet`) and the startup storyboard (`CinemaIntro`) + live preview (`CinemaIntroLive`) |
 | 2026-12-18 | Startup reworked: projector title card + iris instead of the title-and-rule fade, so it no longer looks like River's |
+| 2026-12-18 | Startup replaced with **Leader + Letterbox** (countdown leader inside a widescreen letterbox, then the tvdash title card), picked from the canvas Openings page; `CinemaIntro` / `CinemaIntroLive` removed, `CinemaOpenLeaderLetterbox` + key-frame sheet added |
