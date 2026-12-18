@@ -21,3 +21,9 @@ Each screen has a **`.png` picture** (1920 × 1080) and a **`.dc.html` file**, t
 | `RiverSettings` | Settings · Display | §7 |
 | `RiverAccounts` | Settings · Accounts | §7 |
 | `RiverPicker` | Shared "Choose a dashboard" picker with the River tile (shows the UI set after the planned removals and Cinematic) | §10 |
+| `RiverCompetitions` | Sports › Competitions — events by date in type colours, type filter | §6.4.1 |
+| `RiverSportsQuiet` | Sports — no games today: hollow Now point, next game | §6.4 |
+| `RiverHomeEmpty` | Home — nothing up next: Just added at Now | §6.1, §6.11 |
+| `RiverInfoNoLeaf` | Information — no Leaf | §6.2, §6.11 |
+| `RiverIntro` | Startup animation storyboard (4 frames with timings) | §9 |
+| `RiverIntroLive` | Startup animation, **animated** on a 5 s loop (open the `.dc.html`; the `.png` is the end frame) | §9 |
