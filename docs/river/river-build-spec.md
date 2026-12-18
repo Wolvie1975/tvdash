@@ -35,7 +35,7 @@ River is a **new UI** beside Metro, PS5, Orbit, Float, Paper and GNOME. It repla
 | Mouse | **Hover** highlights a dot (no movement). **Click** a dot → it slides to Now. **Wheel / sideways swipe** = one item per notch. **Drag** the line to scrub, snaps on release. **Click time-scale / A–Z labels** to jump. Edge arrows appear near the ends. Pointer hides after idle |
 | Motion | One offset drives the line; keys, wheel, drag and clicks all animate it. Live dots pulse; Reduce motion stops pulses and makes moves instant |
 | Accent | Settings › Display › Accent: **Amber** (default), Teal, Violet, Rose (*default*: River-only setting) |
-| Startup | *default*: the line draws left → right, the Now point ignites, labels fade in (§9; storyboard `RiverIntro`, animated `RiverIntroLive`) |
+| Startup | **Sunrise** (Jason's pick from three concepts): a sun rises from below the line at the Now point, its light spreads along the line, then labels fade in (§9, `RiverOpenSunrise`) |
 | Time zone | **Central Time** everywhere |
 
 ---
@@ -304,21 +304,26 @@ Each page has up to four regions, top to bottom: **section nav** → **page cont
 
 River has no Search page of its own in v1 (*default*); the shared search keeps working where it opens today.
 
-## 9. Startup animation (*default*, `Skin::River`)
+## 9. Startup animation (*Jason's pick: **Sunrise***, `Skin::River`)
 
-**See it move:** `concepts/RiverIntroLive.dc.html` plays the whole sequence on a 5 s loop (open it in a browser, or the canvas board *River · Startup animation (live, loops)*); the thin timeline at its bottom is for the preview only. `RiverIntro` shows the four stages as stills. In the preview the labels are 150 ms apart so the order is visible; build them at 60 ms as below.
+**See it move:** `concepts/RiverOpenSunrise.dc.html` plays it on a 5 s loop (open it in a browser, or the canvas page **Openings**, board *River · CHOSEN · Sunrise*); `concepts/RiverOpenSunrise-frames.png` shows four key frames. The thin timeline along the bottom of the preview is not part of the UI.
 
+The line is a **horizon**: a warm sun rises from below it at the Now point, its light runs along the line, and the sun shrinks into the Now dot.
 
 | Stage | Time | What moves |
 |---|---|---|
-| Line | 0 → 0.9 s | The line draws from the left edge to the right (width 0 → full), dim ink |
-| Now | 0.7 → 1.2 s | The Now point scales 0 → 1 and its glow blooms; the lit part fills from the left to it |
-| Hold | to 1.2 s, then only while Home data isn't ready (max `startup.max_hold_secs`) | Now point breathes |
-| Labels | 1.2 → 2.4 s | Focused block fades up 12 px; node labels fade in left → right, 60 ms apart |
+| Horizon | 0 → 0.5 s | The line fades in across the screen (no drawing), dim ink |
+| Sunrise | 0.2 → 1.2 s | A soft sun (160 px radial: `#FFF1D6` core → accent → transparent, drawn at 1.6× scale) rises 170 px from **below** the line to sit on it at x 325. Everything under the line is clipped, so only its top shows, like a real horizon. A warm sky glow (radial, ~28 % accent at the horizon) grows above it |
+| Light | 0.8 → 2.0 s | A band of warm light spreads out along the line from the sun in both directions (scaleX 0.05 → 1.3 from x 325) and fades; the sky glow settles to 35 % and stays |
+| Now | 1.2 → 1.75 s | The sun shrinks (1.6 → 0.25) into the Now point; the Now dot pops (0 → 1.25 → 1) and the lit part fills from the left edge to it |
+| Hold | to 1.5 s, then only while Home data isn't ready (max `startup.max_hold_secs`) | The sun stays on the horizon, breathing gently (scale ±4 %, 1.6 s) |
+| Labels | 1.6 → 2.9 s | Focused block rises 12 px into place; nav, clock and time scale fade in; node labels fade up left → right, 60 ms apart (the preview spaces them 150 ms so the order is visible) |
+
+Slint: the clip is a `Rectangle { clip: true; height: line-y; }` holding the sun; the light band and sky glow are `Rectangle`s with radial `@radial-gradient` brushes animated on `opacity` / `width`. Reduce motion: no rise or spread — the line, Now point and labels fade in together over 300 ms.
 
 ```rust
 // src/intro.rs
-Skin::River => (Duration::from_millis(1200), Duration::from_millis(1200)), // logo_len, reveal_len
+Skin::River => (Duration::from_millis(1500), Duration::from_millis(1400)), // logo_len, reveal_len
 ```
 
 Settings › Startup animation **Off** goes straight to Home; **Preview** replays it.
@@ -379,3 +384,4 @@ In `ui/shared/dashboard_picker.slint` add the `"river"` preview (board `RiverPic
 |---|---|
 | 2026-12-18 | First version, from the River boards (Home, Apps, Information, Sports, Settings, Accounts, Library ×2, Browse all ×2, Movie, Show, Collections, Collection, picker) |
 | 2026-12-18 | Added Competitions (§6.4.1), Scoreboard · Competitions tabs, empty states (§6.11: `RiverHomeEmpty`, `RiverInfoNoLeaf`, `RiverSportsQuiet`), startup storyboard `RiverIntro` and animated `RiverIntroLive` |
+| 2026-12-18 | Startup replaced with **Sunrise** (picked from three concepts on the canvas Openings page); `RiverIntro` / `RiverIntroLive` removed, `RiverOpenSunrise` + key-frame sheet added |
