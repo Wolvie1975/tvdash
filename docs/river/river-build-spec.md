@@ -21,20 +21,20 @@ River is a **new UI** beside Metro, PS5, Orbit, Float, Paper and GNOME. It repla
 | Home | **"Tonight"**: what's up next, new episodes, weather changes, the Leaf. **No sports scores on Home** — sports live only in the Sports section |
 | Apps | The line is **last use**: last opened app at Now, the rest by recency; never-opened apps in a row along the bottom with **+ Add site** |
 | Information | **The line follows the temperature** (it rises and falls with the forecast); Now = current conditions; advisory, Leaf "full by", days ahead along it |
-| Sports | The line is the **schedule**: finals fade left, live game at Now (big scoreboard), tonight → weekend to the right; **★ followed teams** get an amber ring; **league filter row** along the bottom |
+| Sports | The line is the **schedule**: finals fade left, live game at Now (big scoreboard), tonight → weekend to the right; **league filter row** along the bottom |
 | Library landings | Movies / TV Series: Continue watching (Up next) at Now, then continue → added today → this week → earlier. Posters hang off the line with each label |
-| Browse all | **The line runs A→Z**, round **letter markers** on the line, **A–Z strip** along the bottom, sort pills (A–Z · Year · Recently added · Unwatched) |
+| Browse all | **The line runs A→Z**, round **letter markers** on the line, **A–Z strip** along the bottom, sort pills (A–Z · Year · Recently added · Unwatched). Loads the current letter and its neighbors lazily; clicking a letter jumps and loads it |
 | Movie page | **The line is the movie's runtime**: chapters as ticks, lit up to where you stopped, an END diamond, then a dotted line into **More like this** |
 | Show page | **The line is the whole show**: season pills on the line, finished seasons folded into short ticks, every episode of the current season as a dot with its title, lit up to **Up next** |
-| Collections | **Default sort A→Z** (letter markers). Sort pills: **A–Z · Last opened · Recently updated · Unwatched**. Collection covers are the **Plex collection poster** |
+| Collections | **Default sort A→Z** (letter markers). Sort pills: **A–Z · Recently updated · Unwatched**. Collection covers are the **Plex collection poster** |
 | Collection page | **The line is the release years**; lit up to the first unwatched movie in release order; movies watched out of order still show amber ✓. Sort: **Release year · Timeline · Unwatched** |
 | Settings | The line holds the **categories**; the open one shows its rows above the Now point as a plain list (thin dividers, no cards). **Same options as the other UIs** |
 | Dashboard UI row | Opens the **shared `TvDashboardPicker`** (`Page::DashboardPicker`), full screen — no River-styled picker |
 | Mouse | **Hover** highlights a dot (no movement). **Click** a dot → it slides to Now. **Wheel / sideways swipe** = one item per notch. **Drag** the line to scrub, snaps on release. **Click time-scale / A–Z labels** to jump. Edge arrows appear near the ends. Pointer hides after idle |
-| Motion | One offset drives the line; keys, wheel, drag and clicks all animate it. Live dots pulse; Reduce motion stops pulses and makes moves instant |
+| Motion | One offset drives the line; keys, wheel, drag and clicks all animate it. Live dots pulse. Reduce motion is skipped for v1 |
 | Accent | Settings › Display › Accent: **Amber** (default), Teal, Violet, Rose (*default*: River-only setting) |
 | Startup | *default*: the line draws left → right, the Now point ignites, labels fade in (§9) |
-| Time zone | **Central Time** everywhere |
+| Time zone | **Central Time** (`America/Chicago`) everywhere in River |
 
 ---
 
@@ -63,18 +63,18 @@ Answer each row, write the answer into this table, and commit it with the first 
 
 | # | Question | Answer |
 |---|---|---|
-| F1 | Where does Continue watching / On deck come from, and does each item carry `viewOffset` + `duration`? | |
-| F2 | Is there a "last opened" time per **collection**? If not, where to record it (session-only is fine for v1) | |
-| F3 | Plex chapters: does `/library/metadata/{id}?includeChapters=1` work on Jason's server, and what fields come back? | |
-| F4 | Followed teams: where is the list kept (for the ★ ring on Sports)? | |
-| F5 | Hourly forecast: how many hours and days are available (Information line spans now → +4 days) | |
-| F6 | Does any shell already animate a horizontal offset with `animate x { … }` over a `for` of 50+ items without frame drops on the laptop? (perf baseline for §4.4) | |
+| F1 | Where does Continue watching / On deck come from, and does each item carry `viewOffset` + `duration`? | `bridge/home.rs` / `s.continue_watching` and `s.lib_continue`; each `MediaItem` carries `resume_ms` and `duration_ms` |
+| F2 | Is there a "last opened" time per **collection**? | **Removed** — collection "last opened" is no longer used |
+| F3 | Plex chapters: does `/library/metadata/{id}?includeChapters=1` work on Jason's server, and what fields come back? | Not fetched anywhere yet; will add a Plex call when building Movie page, falling back to 10-min ticks when missing |
+| F4 | Followed teams: where is the list kept? | **Removed** — followed teams is no longer used |
+| F5 | Hourly forecast: how many hours and days are available? | Currently `forecast_hours = 8` and `forecast_days = 5` in `crates/widgets/src/weather.rs`; bump to **72 hours (3 days)** for River's curve |
+| F6 | Does any shell already animate a horizontal offset with `animate x { … }` over a `for` of 50+ items without frame drops on the laptop? | No — existing shells only animate small indicators and intro wipes, so Rust filters visible nodes (`-200 .. 2120`) |
 
 ---
 
 ## Ground rules
 
-- **Data comes from what the other UIs already use.** River is a new way of drawing the same models; only F2 (collection last-opened) and F3 (chapters) are new data.
+- **Data comes from what the other UIs already use.** River is a new way of drawing the same models; only F3 (chapters) and raising weather `forecast_hours` to 72 (3 days) are new data.
 - **Rust lays the line out, Slint draws it.** Positions, sides and colours are computed in Rust (`src/river/`), so Slint holds no layout maths beyond `x - offset`.
 - **One offset per page.** Every way of moving (keys, wheel, drag, clicks) sets a target offset that Slint animates (§4.4).
 - Tests per crate, lightest first, `-j 2` (as `GEMINI.md`). Dev loop: `--no-default-features --features ui-river`.
@@ -174,7 +174,7 @@ export global RiverState {
 ### 4.4 Moving along the line
 
 - **◀ ▶** move focus one node; Rust sets `target-offset` so the focused node lands on the **Now point (x 325)** on list pages. On detail pages (Movie, Show, Collection) the line is fixed and the focus ring moves along it; it scrolls only when focus would leave the screen.
-- `animate offset { duration: 260ms; easing: ease-out; }`; **Reduce motion** → duration 0.
+- `animate offset { duration: 260ms; easing: ease-out; }`. (Reduce motion skipped for v1.)
 - **Hold ◀ ▶** (or **hold** on Show / Collection): jump to the next gate (letter, season, year).
 - **Mouse**: wheel / horizontal swipe = ±1 node per notch; drag = `scrub(dx)` live, `scrub-end` snaps to the nearest node; click a dot = focus it; click a time-scale, A–Z or season label = jump; edge arrows fade in within 160 px of either end; pointer hides after 3 s idle. Hover highlights only (dot grows 1.4×, label to ink), never moves the line.
 - Only nodes with `x - offset` within −200 … 2120 are instantiated (filter in Rust) so long lines stay cheap (F6).
@@ -203,7 +203,7 @@ Each page has up to four regions, top to bottom: **section nav** → **page cont
 
 - **The line is a curve**: y = `700 − (temp − 33) × 6` scaled to the forecast's min / max, smoothed (Catmull-Rom → Bézier; the board's path is the reference). Nodes sit on the curve.
 - Now: big temperature (150 / 700) + condition, `Feels like · wind · humidity`; under the line: H / L today and Leaf charge.
-- Nodes: hours (teal), **advisory** (amber, always above), **Leaf full** (green), days ahead. Time scale NOW · 9 PM · MIDNIGHT · MORNING · SAT · SUN · MON.
+- Nodes: hours (teal), **advisory** (amber, always above), **Leaf full** (green), days ahead across **3 days (72 hourly points)**. Time scale follows those 3 days.
 
 ### 6.3 Apps (board `RiverApps`, line y 640)
 
@@ -214,8 +214,8 @@ Each page has up to four regions, top to bottom: **section nav** → **page cont
 ### 6.4 Sports (board `RiverSports`, line y 640)
 
 - Now: the live (or next) game: eyebrow `● LIVE · NFL · Q3 8:12` (live colour, pulsing), two team rows at 76 px with scores right-aligned, venue · channel, **Watch** / **Box score** below the line. The Now point is the live colour.
-- Left: finals, faded. Right: other live games, then tonight, then the weekend; followed teams' games get **★** and an amber ring on the dot.
-- Bottom: league filters **All · ★ Following · NFL · NBA · NHL · NCAA · EPL** (from the leagues the app already knows). ▼ from the line enters it.
+- Left: finals, faded. Right: other live games, then tonight, then the weekend.
+- Bottom: league filters **All · NFL · NBA · NHL · NCAA · EPL** (from the leagues the app already knows). ▼ from the line enters it.
 
 ### 6.5 Library landings (boards `RiverLibraryMovies`, `RiverLibraryTV`, line y 700)
 
@@ -249,9 +249,8 @@ Each page has up to four regions, top to bottom: **section nav** → **page cont
 
 ### 6.9 Collections (board `RiverCollections`, line y 700)
 
-- Sub-tabs **All · Movies · TV**; sort pills **A–Z** (default) · Last opened · Recently updated · Unwatched. The chosen sort is remembered for the session.
+- Sub-tabs **All · Movies · TV**; sort pills **A–Z** (default) · Recently updated · Unwatched. The chosen sort is remembered for the session.
 - A–Z: letter gates; each label = Plex collection cover + `n OF m WATCHED` + title + `Next: …`; finished collections amber with ✓.
-- Last opened: the time line (NOW · THIS WEEK · THIS MONTH · EARLIER) and `UPDATED TODAY · n new` in violet (needs F2).
 - Now: cover 200 × 300, `A · 1 OF 18 COLLECTIONS`, title, counts, progress; **Continue** (plays the next unwatched) · **Open collection**.
 
 ### 6.10 Collection page (board `RiverCollection`, line y 780)
@@ -305,12 +304,15 @@ In `ui/shared/dashboard_picker.slint` add the `"river"` preview (board `RiverPic
 
 | # | Question | Default |
 |---|---|---|
-| 1 | Accent options | Amber, Teal, Violet, Rose |
-| 2 | Chapters missing | Ticks every 10 min |
-| 3 | Collection "last opened" | Session-only until a store exists (F2) |
-| 4 | Search page in River | None in v1 |
-| 5 | How far the Home line looks ahead | Through Sunday (or 4 days) |
-| 6 | Sports league filter list | Leagues the app already has, plus ★ Following |
+| 1 | Accent options | Amber, Teal, Violet, Rose (decided) |
+| 2 | Chapters missing | Ticks every 10 min (decided) |
+| 3 | Collection "last opened" | **Removed** (decided) |
+| 4 | Search page in River | None in v1 (decided) |
+| 5 | How far the Home line looks ahead | Through Sunday / 3–4 days (decided) |
+| 6 | Sports league filter list | Leagues the app already has (no followed teams) |
+| 7 | Information curve range | 3 days / 72 hourly points (decided) |
+| 8 | Reduce motion | Skipped for v1 (decided) |
+| 9 | Browse all loading | Lazy: current letter + neighbors, jump on letter click (decided) |
 
 ## 12. Task list
 
@@ -332,10 +334,10 @@ In `ui/shared/dashboard_picker.slint` add the `"river"` preview (board `RiverPic
 - [ ] Every page in §6–7 matches its board at 1080p; labels never overlap; nothing runs off-screen.
 - [ ] ◀ ▶ always moves along the line, and the focused item ends up at the Now point (list pages).
 - [ ] Mouse: hover, click, wheel, drag + snap and label jumps all work and stay in step with the remote.
-- [ ] Home shows **no sports**; Sports shows ★ followed teams and filters by league.
+- [ ] Home shows **no sports**; Sports filters by league.
 - [ ] Movie page plays from a chapter (or a 10-min tick); Show page folds finished seasons; Collection page lights up to the first unwatched in release order.
 - [ ] Collections default to **A–Z**.
-- [ ] Reduce motion: no pulses, no sliding; the intro respects Off / Preview.
+- [ ] The intro respects Off / Preview.
 - [ ] Builds with `--no-default-features --features ui-river` and with default features.
 
 ## Change log
@@ -343,3 +345,4 @@ In `ui/shared/dashboard_picker.slint` add the `"river"` preview (board `RiverPic
 | Date | Change |
 |---|---|
 | 2026-12-18 | First version, from the River boards (Home, Apps, Information, Sports, Settings, Accounts, Library ×2, Browse all ×2, Movie, Show, Collections, Collection, picker) |
+| 2026-12-18 | Review answers & F1–F6: removed followed teams and collection "last opened"; Information curve set to 3 days (72 hourly points); Central Time (`America/Chicago`); Reduce motion skipped for v1; lazy Browse all by letter |
