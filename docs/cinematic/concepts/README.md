@@ -19,7 +19,13 @@ Each board from the design canvas (https://claude.ai/artifact/JucEsy6MpQLxabVKYS
 | `CinemaShow` | Show page — seasons row, episode numerals, focused episode card | §6.8 |
 | `CinemaCollections` | Collections landing, A–Z shelf of Plex collection covers | §6.9 |
 | `CinemaCollection` | Collection page — films in release order with Roman numerals | §6.10 |
+| `CinemaCompetitions` | Sports › Competitions — next event, Coming up, type filter | §6.4.1 |
+| `CinemaSportsQuiet` | Sports — no games today: next game + This weekend | §6.4 |
+| `CinemaHomeEmpty` | Home — nothing up next: Just added | §6.1, §6.11 |
+| `CinemaInfoNoLeaf` | Information — no Leaf: Tonight, hour by hour | §6.3, §6.11 |
+| `CinemaIntro` | Startup animation storyboard (4 frames with timings) | §9 |
+| `CinemaIntroLive` | Startup animation, **animated** on a 5 s loop (open the `.dc.html`; the `.png` is the end frame) | §9 |
 
 The picker tile for Cinematic is shown on River's `RiverPicker` board (`docs/river/concepts/` on `feature/river-ui`).
 
-The `.png` files are static: the Leaf charging animation (`CinemaInfo`) and the live dot (`Sports`) only move in the `.dc.html` / on the canvas.
+The `.png` files are static: the startup animation (`CinemaIntroLive`), the Leaf charging animation (`CinemaInfo`) and the live dot (`Sports`) only move in the `.dc.html` / on the canvas.

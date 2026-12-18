@@ -22,7 +22,9 @@ Cinematic is a **new UI** beside Metro, PS5, Orbit, Float, Paper, GNOME and (on 
 | Home | **Up next** as the title card; footer line = weather · Leaf · New tonight. **No sports on Home** — sports live only in the Sports section |
 | Apps | Last opened app as the title card on a **brand-colour backdrop** with its name huge and faint; the rest as a row of serif names **in order of last use**; "Not opened yet" + **+ Add site** below |
 | Information | Huge temperature on the left; **the Leaf on the right** (car drawing, %, range, "full by", charge bar) with an **animated, on-theme charging effect**; days ahead as a row of big serif temperatures |
-| Sports | One game as the title card (★ followed teams), **The game so far** (by quarter) on the right; **busy rule** in §6.4: 0 live → next game, 1 live → that game, 2+ live → **Live now** list |
+| Sports | Two views under the nav: **Scoreboard · Competitions**. Scoreboard: one game as the title card (★ followed teams), **The game so far** (by quarter) on the right; **busy rule** in §6.4: 0 live → next game, 1 live → that game, 2+ live → **Live now** list |
+| Competitions | Golf, Tennis, Motorsport, MMA and Boxing events from the schedule: the next/current event as the title card, **Coming up** on the right, a type filter with one colour per type (§6.4.1). No leaderboards |
+| Empty states | Every page has a designed empty state: nothing up next → **Just added** takes the card; no games today → the next game + **This weekend**; no Leaf → **Tonight, hour by hour** fills the right side (§6.11) |
 | Library landings | Focused title's backdrop + title card; **poster shelves** (Continue watching / Recently added / Unwatched for Movies; Up next / New episodes / Recently added for TV) |
 | Browse all | **A credits roll**: A–Z list of titles with italic years, the focused one centred and larger; a giant faint letter behind it; A–Z strip along the bottom |
 | Movie page | Title card + tagline + **credits block** (Directed by / Starring / Screenplay / Music) set like a poster's billing block; **More like this** as a row of serif titles |
@@ -33,7 +35,7 @@ Cinematic is a **new UI** beside Metro, PS5, Orbit, Float, Paper, GNOME and (on 
 | Dashboard UI row | Opens the **shared `TvDashboardPicker`** (`Page::DashboardPicker`), full screen — no Cinematic-styled picker |
 | Focus | Exactly **one** focused thing per screen: white fill + 4 px ring for buttons, white 4 px ring for posters/cards, accent bar + ink for list rows. Nothing else glows |
 | Accent | Settings › Display › Accent: **Amber** (default), Teal, Red, Violet (*default*: Cinematic-only setting) |
-| Startup | *default*: a title-card fade (§9) |
+| Startup | *default*: a title-card fade (§9, storyboard `CinemaIntro`) |
 | Time zone | **Central Time** everywhere |
 
 ---
@@ -70,6 +72,7 @@ Answer each row, write the answer into this table, and commit it with the first 
 | F4 | **Tagline**: is Plex `tagline` fetched? | |
 | F5 | **Live game by quarter** (§6.4 "The game so far"): does the events source give per-period scores and game clock / possession text, or only the score? | |
 | F6 | Are **Fraunces** and **Inter** already in `assets/fonts/`? (Inter may be bundled by another UI) | |
+| F8 | How is an event's **type** stored (golf / tennis / motorsport / MMA / boxing) — a column, or inferred from the league? Competitions colour and filter by it (§6.4.1) | |
 | F7 | Cost of a full-screen image crossfade + slow scale (Backdrop motion) on the laptop's GPU at 1080p and 4K — measure before choosing the default (Gentle vs Off) | |
 
 ---
@@ -195,7 +198,7 @@ Each page has up to four regions, top to bottom: **section nav** (or **‹ Back*
 - Eyebrow `UP NEXT · SEASON 2, EPISODE 5`; title (168); italic line `"Trojan's Horse" — 48 minutes left`; **Resume** · Episodes.
 - Footer line above the bottom edge, sans 20, separated by `/`: `41° Cloudy · drizzle after 11 PM` · `Leaf 82% · full by 6:10 AM` · `New tonight: Dune: Part Two, The Brutalist` (titles in serif italic, max 3, each focusable → its page).
 - ▼ from the buttons enters the footer items; OK opens Weather card / Information / the title. **No sports.**
-- Nothing up next → the most recently added title takes the card with **Play** · Details.
+- **Nothing up next** (board `CinemaHomeEmpty`): the most recently added title takes the card and the backdrop — eyebrow `NOTHING UP NEXT · JUST ADDED`, title, italic `2024 — Brady Corbet — 3h 35m — added today`, **Play** · Details, no progress line. The footer's third item becomes `You're all caught up · also new: Conclave, Flow` (the next two additions).
 
 ### 6.2 Apps (board `CinemaApps`)
 
@@ -208,7 +211,7 @@ Each page has up to four regions, top to bottom: **section nav** (or **‹ Back*
 
 - **Backdrop:** the sky right now — a condition picture picked by `condition × day/night` from a small bundled set (*default*: 8 images, 1920 × 1080 JPEG, ~250 KB each), else a gradient.
 - **Left:** eyebrow `KANSAS CITY · RIGHT NOW`; temperature serif 300 at 260 with a small `°`; italic condition sentence; feels-like · wind · humidity · high/low line; an **advisory** line in amber italic when there is one.
-- **Right — the Leaf** (x 1130, from y 250, 700 wide; only when the Leaf account is set up; otherwise the left column widens and the days row moves up):
+- **Right — the Leaf** (x 1130, from y 250, 700 wide; only when the Leaf account is set up — otherwise see **No Leaf** below):
   - Eyebrow `NISSAN LEAF · CHARGING` (or `PLUGGED IN`, `NOT PLUGGED IN`) in `watched`.
   - The car as a side-view outline (inline path in the board's SVG), with a **cable** to a charger post.
   - `82%` serif 96 + `about 120 miles` italic; `Plugged in since 6:02 PM · full by 6:10 AM · limit 100%`.
@@ -216,21 +219,33 @@ Each page has up to four regions, top to bottom: **section nav** (or **‹ Back*
   - **Charging animation** (only while charging): `lfFlow` dashes moving along the cable (1.1 s), `lfWave` liquid edge on the fill (2.4 s), `lfEdge` shimmer (3.2 s), `lfBeam` a skewed projector-light sweep across the car (5.5 s), `lfGlint` a light tracing the car outline (6 s), `lfPulse` on the bolt and the NOW dot (1.6 s). All stop under Reduce motion (the beam is hidden). The board's CSS is the reference for timings and opacities; in Slint use `animate` with `iteration-count: -1` or a `Timer`-driven phase.
 - **Days row:** `TONIGHT 33° drizzle · SAT 45° · SUN 49° · MON 53° · TUE 56°` — serif 44 temperatures with small sans labels. ◀ ▶ days, OK opens the hourly Weather card, ▲ focuses the Leaf (OK opens the Leaf detail if one exists, else nothing).
 - Footer: `Next hours: 40° at 9 · 38° at 11 · 35° by 3 AM / Sunrise 7:31 AM`.
+- **No Leaf** (board `CinemaInfoNoLeaf`; no Leaf account, or it hasn't reported in 24 h): the right side shows **Tonight, hour by hour** (x 1180, from y 250, 644 wide) — eyebrow, then 7 rows from now to 9 AM every 1–3 h: time (sans 15 / 600 `muted`), temperature (serif 300 / 40), condition (serif italic 24; advisory hours in `#F5A524`), 1 px dividers. The footer drops "Next hours" for `Sunset 4:59 PM / Sunrise 7:31 AM`; ▲ from the days row enters the hours instead of the Leaf.
 
 ### 6.4 Sports (boards `CinemaSports`, `CinemaSportsBusy`)
 
+- **Views:** sub-tabs under the nav (x 96, y 156, sans 19, like Library's): **Scoreboard** (default) · **Competitions**. ▲ from the title card reaches them. Every Sports board shows them.
 - **Backdrop:** the home team's stadium if there is a picture for it (*default*: none bundled in v1 → a dark gradient in the home team's colour), with four soft **floodlight** glows across the top (drawn above the gradients, as on the board).
 - **Title card:** eyebrow `● LIVE · NFL · THIRD QUARTER · 8:12` (dot in `live`, pulsing `csLive` 1.8 s); two lines in serif — `★ Chiefs 17` (600, ink) and `Broncos 10` (300, `soft`, the trailing team lighter); italic line `Arrowhead Stadium, on CBS — Chiefs lead by seven`; **Watch** · Box score. ★ = followed team, in accent.
 - **Busy rule** — what sits on the right:
 
 | Live games | Title card | Right column |
 |---|---|---|
-| 0 | the **next** game (eyebrow `NEXT · SUN NOON · NFL`, no scores, **Remind me** instead of Watch) | **Today's schedule** (time · league · teams) |
+| 0 | the **next** game (eyebrow `NEXT · SUN NOON · NFL`, no scores, **Remind me** instead of Watch) | **Today's schedule** (time · league · teams); if nothing is on today, **This weekend** (board `CinemaSportsQuiet`) |
 | 1 | that game | **The game so far**: per-period table (F5), a game-clock bar from `KICKOFF 7:20` to `ENDS ~10:35` with a dot at now, and the play line ("Chiefs ball, 2nd and 6 at their own 41") |
 | 2+ | a followed team's game if one is live, else the closest game | **Live now · n games**: one row per game `★ Chiefs 17 – 10 Broncos · Q3 8:12`, focused row ink with accent bar; `1–5 of 6 ›` when it overflows; ◀ ▶ (or ▲ ▼ inside it) changes which game is the title card |
 
 - Bottom row (both): the **schedule strip** — `LIVE · NBA · Q4 Knicks 91, Celtics 88 · 9:30 PM · NBA Lakers at Warriors · …` in serif 26 with small sans kickers; on the busy board it groups as **Later today · Final · Tomorrow · …** tabs. Then the **league filter** row: `All · ★ Following · NFL · NBA · NHL · NCAA · EPL` and `/ Final: ★ Kansas 31, Iowa State 24`.
-- **Competitions** (Golf, Tennis, Motorsport, MMA, Boxing): appear in the schedule strip as their event name + time (C13). No leaderboard view in v1.
+- **No games today** (board `CinemaSportsQuiet`): eyebrow `NO GAMES TODAY · NEXT · SAT 2:30 PM · NCAA`; the two teams on two lines (`★ Kansas` / `v Missouri`, the `v` in small italic); italic venue line; **Remind me** · Details. Right: `THIS WEEKEND` rows (time · league in sans 14, game in serif 28, ★ in accent). The schedule strip is replaced by one italic line (`Quiet tonight. Last night: ★ Kansas 31, Iowa State 24`); the footer note reads `Nothing on today in any league`. Nothing in the next 7 days → title `Nothing scheduled`, italic `The schedule is empty for the next week`, no buttons, no right column.
+- Competitions events are **not** in the Scoreboard schedule strip; they live in the Competitions view (§6.4.1).
+
+#### 6.4.1 Competitions (board `CinemaCompetitions`)
+
+- **Types and colours** (shared with River): Golf `#7EE8A8` · Tennis `#E8D66A` · Motorsport `#FF8F8F` · MMA `#C9A7FF` · Boxing `#FFBA66` (F8). The colour shows only as a small `●` before the type — never as a fill.
+- **Backdrop:** the venue (none bundled in v1 → the same dark warm gradient + floodlights as Scoreboard).
+- **Title card:** the event happening now or next — eyebrow `TONIGHT · 9 PM · BOXING` (or `ON NOW · …` while it runs); the event name in serif 600 / 132, a second line in serif italic 300 / 96 when the name is long (`Fight Night` / `at the Garden`); italic venue · channel · main-event time; **Remind me** (or **Watch** while on now, when the channel maps to an app) · Details.
+- **Right — `COMING UP`** (x 1240, from y 300, 584 wide): the next 5 events, each `● SAT 11 AM · GOLF` (sans 14) over `PNC Championship` (serif 28) + italic detail (round, city, channel). Multi-day events (golf, tennis, rallies) appear once per day they run, with the day's round.
+- **Bottom line:** italic `Last weekend: …` (finished events, max 2). Footer: type filter **All · ● Golf · ● Tennis · ● Motorsport · ● MMA · ● Boxing** (only types that have events), hints right.
+- No live leaderboards, standings or results in v1 (C13). ▲ ▼ moves through Coming up and the title card follows; ▼ from the list enters the filter; OK sets a reminder.
 - No per-period data (F5) → the right column shows only the score line and game clock.
 
 ### 6.5 Library landings (boards `CinemaLibraryMovies`, `CinemaLibraryTV`)
@@ -282,6 +297,22 @@ Each page has up to four regions, top to bottom: **section nav** (or **‹ Back*
 - Up to **8 films fit without scrolling**; more → the row scrolls and `n more ›` appears at the right. Numerals only in Release order; A–Z shows no numerals.
 - Focus on entry: the **first unwatched film in release order**. OK opens the Movie page; ▶▶ (play key) plays it.
 
+### 6.11 Empty states (summary)
+
+| Page | When | What shows |
+|---|---|---|
+| Home | nothing up next | Just added title card (§6.1, `CinemaHomeEmpty`) |
+| Home | nothing up next **and** nothing added in 30 days | eyebrow `YOUR LIBRARY`, a random unwatched film as the card (same as Browse all ›  Random elsewhere) |
+| Information | no Leaf | Tonight, hour by hour (§6.3, `CinemaInfoNoLeaf`) |
+| Information | no weather | title `Weather unavailable`, italic reason (no location / no connection), **Retry**; days row hidden |
+| Sports | no games today / none this week | §6.4 (`CinemaSportsQuiet`) |
+| Competitions | no events in 30 days | title `No competitions scheduled`, italic `Golf, tennis, motorsport, MMA and boxing events appear here`; filter hidden |
+| Library shelves | a shelf is empty | the shelf tab is hidden; if all are empty, title `Your library is empty` + **Open Settings › Server** |
+| Collections | no collections | title `No collections yet`, italic `Collections you make in Plex appear here`; no shelf |
+| Apps | nothing opened yet | the card shows the first app A–Z with eyebrow `NOT OPENED YET`; the row lists all apps A–Z |
+
+Empty states use the page's normal backdrop rules; with nothing to show, the backdrop is the `bg` + a faint warm radial (as Settings).
+
 ## 7. Settings (boards `CinemaSettings`, `CinemaAccounts`)
 
 - **Backdrop:** none — `bg` with a faint warm radial at the right.
@@ -295,7 +326,9 @@ Each page has up to four regions, top to bottom: **section nav** (or **‹ Back*
 
 Cinematic has no Search page of its own in v1 (*default*); the shared search keeps working where it opens today.
 
-## 9. Startup animation (*default*, `Skin::Cinematic`)
+## 9. Startup animation (*default*, `Skin::Cinematic`, storyboard `CinemaIntro`)
+
+**See it move:** `concepts/CinemaIntroLive.dc.html` plays the whole sequence on a 5 s loop (open it in a browser, or the canvas board *Cinematic · Startup animation (live, loops)*). The thin timeline at its bottom is for the preview only. `CinemaIntro` shows the same four stages as stills.
 
 | Stage | Time | What moves |
 |---|---|---|
@@ -340,12 +373,13 @@ In `ui/shared/dashboard_picker.slint` add the `"cinematic"` preview (River's boa
 2. **Plumbing** (§2–3): enum, feature, stub, laptop mount, fonts, `Skin::Cinematic`.
 3. **Backdrop** (§4.3): layers, crossfade, debounce, motion, fallbacks; cache sizing from F1.
 4. **Components** (§4.4) and **shell + focus** (§4.5, §5): nav, clock, footer, overlays, `cinematic_tile_rects`, the `"cinematic"` branches (C6).
-5. **Home** (§6.1) · **Apps** (§6.2) · **Information + Leaf animation** (§6.3) · **Sports + busy rule** (§6.4).
+5. **Home** (§6.1) · **Apps** (§6.2) · **Information + Leaf animation** (§6.3) · **Sports + busy rule** (§6.4) · **Competitions** (§6.4.1, F8).
 6. **Library landings** (§6.5) · **Browse all credits roll** (§6.6).
 7. **Movie** (§6.7, credits F3, tagline F4) · **Show** (§6.8, episode card F2).
 8. **Collections** (§6.9) · **Collection** (§6.10).
 9. **Settings + Accounts** (§7) · **picker tile** (§10) · **startup** (§9).
-10. **Polish**: 1080p / 1440p / 4K, Reduce motion, long titles (ellipsis; serif titles shrink one step before ellipsis), empty states (nothing up next, no games, no collections, no Leaf), tests per crate.
+10. **Empty states** (§6.11) — each one reachable with a debug flag or by clearing the data source.
+11. **Polish**: 1080p / 1440p / 4K, Reduce motion, long titles (ellipsis; serif titles shrink one step before ellipsis), tests per crate.
 
 ## 13. Done when
 
@@ -358,6 +392,8 @@ In `ui/shared/dashboard_picker.slint` add the `"cinematic"` preview (River's boa
 - [ ] Browse all keeps the focused title centred while the list rolls.
 - [ ] Show page opens the focused episode into its card; Collection page starts on the first unwatched film in release order.
 - [ ] Collections default to **A–Z** and show the single Plex collection cover.
+- [ ] Sports has **Scoreboard · Competitions**; Competitions lists golf, tennis, motorsport, MMA and boxing events with their type colours and filters by type.
+- [ ] Every row of §6.11 matches its board or description.
 - [ ] Reduce motion: no backdrop drift, no pulses, no charging animation, instant moves; the intro respects Off / Preview.
 - [ ] Builds with `--no-default-features --features ui-cinematic` and with default features.
 
@@ -366,3 +402,4 @@ In `ui/shared/dashboard_picker.slint` add the `"cinematic"` preview (River's boa
 | Date | Change |
 |---|---|
 | 2026-12-18 | First version, from the Cinematic boards (Home, Apps, Information, Sports ×2, Settings, Accounts, Library ×2, Browse all ×2, Movie, Show, Collections, Collection) |
+| 2026-12-18 | Added Competitions (§6.4.1), Scoreboard · Competitions tabs, empty states (§6.11: `CinemaHomeEmpty`, `CinemaInfoNoLeaf`, `CinemaSportsQuiet`) and the startup storyboard (`CinemaIntro`) + live preview (`CinemaIntroLive`) |
