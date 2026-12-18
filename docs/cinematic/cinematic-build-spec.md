@@ -35,7 +35,7 @@ Cinematic is a **new UI** beside Metro, PS5, Orbit, Float, Paper, GNOME and (on 
 | Dashboard UI row | Opens the **shared `TvDashboardPicker`** (`Page::DashboardPicker`), full screen — no Cinematic-styled picker |
 | Focus | Exactly **one** focused thing per screen: white fill + 4 px ring for buttons, white 4 px ring for posters/cards, accent bar + ink for list rows. Nothing else glows |
 | Accent | Settings › Display › Accent: **Amber** (default), Teal, Red, Violet (*default*: Cinematic-only setting) |
-| Startup | *default*: a title-card fade (§9; storyboard `CinemaIntro`, animated `CinemaIntroLive`) |
+| Startup | *default*: a flickering **projector title card**, then an **iris** opens onto Home — not a line, so it can't be mistaken for River's (§9; storyboard `CinemaIntro`, animated `CinemaIntroLive`) |
 | Time zone | **Central Time** everywhere |
 
 ---
@@ -330,12 +330,17 @@ Cinematic has no Search page of its own in v1 (*default*); the shared search kee
 
 **See it move:** `concepts/CinemaIntroLive.dc.html` plays the whole sequence on a 5 s loop (open it in a browser, or the canvas board *Cinematic · Startup animation (live, loops)*). The thin timeline at its bottom is for the preview only. `CinemaIntro` shows the same four stages as stills.
 
+It is deliberately **not a line** (that is River's): a projector title card, then an **iris** — the silent-film circle wipe — opens onto Home.
+
 | Stage | Time | What moves |
 |---|---|---|
-| Black | 0 → 0.3 s | `bg` only |
-| Title | 0.3 → 1.3 s | "tvdash" in serif 600 at 140, centred, fades in with letter-spacing closing from 0.2 em to −0.02 em; a thin accent rule draws under it |
-| Hold | to 1.3 s, then only while Home data isn't ready (max `startup.max_hold_secs`) | rule breathes |
-| Reveal | 1.3 → 2.5 s | the title fades out while Home's backdrop fades up from black (800 ms) and its title card rises 12 px into place |
+| Black | 0 → 0.3 s | `bg` with a heavy vignette (inset shadow ~220 px) |
+| Title card | 0.3 → 1.3 s | A soft warm projector beam fades up behind the centre; "tvdash" (serif 600 / 150, centred, faint warm glow) **flickers** in — a few quick opacity dips (55 → 20 → 80 → 50 → 100 %) while it settles from 104 % to 100 % scale; "presents your evening" (serif italic 30) fades in at 0.8 s. Film grain over everything at ~14 % (a noise texture jittered 4 steps every 0.32 s) |
+| Hold | to 1.3 s, then only while Home data isn't ready (max `startup.max_hold_secs`) | Title card stays lit with an occasional small flicker |
+| Iris | 1.3 → 2.3 s | Home's backdrop is revealed through a **circle growing from the centre** (radius 0 → 75 % of the screen diagonal, ease-in-out), edged with a thin warm ring and a soft dark rim. The title card fades out by 1.55 s as the iris passes it |
+| Settle | 1.9 → 2.5 s | Home's title card rises 12 px into place; nav and clock fade in by 2.5 s; the grain fades out by 2.4 s |
+
+Slint: draw Home in a `Rectangle` with `clip: true` and `border-radius` = half its size, centred, animating its width/height (a circular clip); the grain is a small tiling PNG (`assets/cinematic/grain.png`, 256 px) moved by a stepped `Timer`. Reduce motion: no flicker, no grain, the iris becomes a 300 ms crossfade.
 
 ```rust
 // src/intro.rs
@@ -403,3 +408,4 @@ In `ui/shared/dashboard_picker.slint` add the `"cinematic"` preview (River's boa
 |---|---|
 | 2026-12-18 | First version, from the Cinematic boards (Home, Apps, Information, Sports ×2, Settings, Accounts, Library ×2, Browse all ×2, Movie, Show, Collections, Collection) |
 | 2026-12-18 | Added Competitions (§6.4.1), Scoreboard · Competitions tabs, empty states (§6.11: `CinemaHomeEmpty`, `CinemaInfoNoLeaf`, `CinemaSportsQuiet`) and the startup storyboard (`CinemaIntro`) + live preview (`CinemaIntroLive`) |
+| 2026-12-18 | Startup reworked: projector title card + iris instead of the title-and-rule fade, so it no longer looks like River's |
