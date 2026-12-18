@@ -349,9 +349,7 @@ Slint: the bars are two black `Rectangle`s animating `height`; the sweeping hand
 Skin::Cinematic => (Duration::from_millis(2750), Duration::from_millis(1150)), // logo_len, reveal_len
 ```
 
-It is the longest opening of all the UIs (≈ 3.9 s); Settings › Startup animation **Off** skips it.
-
-Settings › Startup animation **Off** goes straight to Home; **Preview** replays it.
+It is the longest opening of all the UIs (≈ 3.9 s). Settings › Startup animation **Off** goes straight to Home; **Preview** replays it.
 
 ---
 
