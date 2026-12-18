@@ -24,6 +24,7 @@ pub enum Skin {
     Float,
     Paper,
     Gnome,
+    River,
 }
 
 impl From<DashboardUi> for Skin {
@@ -36,6 +37,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Float => Self::Float,
             DashboardUi::Paper => Self::Paper,
             DashboardUi::Gnome => Self::Gnome,
+            DashboardUi::River => Self::River,
         }
     }
 }
@@ -75,6 +77,8 @@ impl IntroGate {
             Skin::Paper => Duration::from_millis(2100),
             // Logo + dots up to the hold point (1.5 s); the logo fade-out is part of the reveal (§8).
             Skin::Gnome => Duration::from_millis(1500),
+            // Line draws left -> right (0.9 s), Now point ignites (0.7 -> 1.2 s).
+            Skin::River => Duration::from_millis(1200),
         }
     }
 
@@ -88,6 +92,8 @@ impl IntroGate {
             Skin::Paper => Duration::from_millis(1450),
             // Logo fade-out, rail in, workspace sweep, bars and windows: 1.5 s → 5.3 s (§8).
             Skin::Gnome => Duration::from_millis(3800),
+            // Focused block and labels fade in (1.2 -> 2.4 s).
+            Skin::River => Duration::from_millis(1200),
         }
     }
 

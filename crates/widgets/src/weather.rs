@@ -49,7 +49,7 @@ pub async fn fetch(
                 "hourly",
                 "temperature_2m,weather_code,is_day,precipitation_probability".into(),
             ),
-            ("forecast_hours", "8".into()),
+            ("forecast_hours", "72".into()),
             (
                 "daily",
                 "temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max".into(),
@@ -104,7 +104,7 @@ fn parse_forecast(f: Forecast) -> Weather {
             is_day,
             precip_pct,
         });
-        if hourly.len() >= 8 {
+        if hourly.len() >= 72 {
             break;
         }
     }

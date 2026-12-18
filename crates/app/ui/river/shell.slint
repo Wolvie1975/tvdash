@@ -1,0 +1,13 @@
+import { RiverTheme } from "theme.slint";
+import { TvUi } from "../state.slint";
+
+// Placeholder shell for plumbing commit; built out in Tasks 4–9.
+export component RiverShell inherits Rectangle {
+    background: RiverTheme.bg;
+    Text {
+        text: "River";
+        font-family: RiverTheme.font;
+        font-size: 48px * TvUi.u;
+        color: RiverTheme.ink;
+    }
+}

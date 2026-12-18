@@ -27,14 +27,17 @@ import { PaperTheme } from "paper/theme.slint";
 import { PaperShell } from "@shell-paper";
 import { GnomeTheme } from "gnome/theme.slint";
 import { GnomeShell } from "@shell-gnome";
+import { RiverTheme } from "river/theme.slint";
+import { RiverShell } from "@shell-river";
 import { DeckShell } from "@shell-deck";
 
 // The main window. Renders Metro (MetroShell), Blades (V3Shell), PS5 (Ps5Shell), Orbit (OrbitShell), Float (FloatShell),
-// Paper (PaperShell) or GNOME (GnomeShell)
-// based on Display.dashboard-ui ("metro" | "blades" | "ps5" | "orbit" | "float" | "paper" | "gnome").
+// Paper (PaperShell), GNOME (GnomeShell) or River (RiverShell)
+// based on Display.dashboard-ui ("metro" | "blades" | "ps5" | "orbit" | "float" | "paper" | "gnome" | "river").
 export component LaptopWindow inherits Window {
     title: "tvdash";
     background: FirstRun.active ? SetupTheme.bg
+        : Display.dashboard-ui == "river" ? RiverTheme.bg
         : Display.dashboard-ui == "gnome" ? GnomeTheme.bg
         : Display.dashboard-ui == "paper" ? PaperTheme.paper
         : Display.dashboard-ui == "float" ? FloatTheme.bg
@@ -42,6 +45,7 @@ export component LaptopWindow inherits Window {
         : Display.dashboard-ui == "ps5" ? PsTheme.bg
         : Display.dashboard-ui == "blades" ? V3Theme.bg : MetroTheme.bg;
     default-font-family: FirstRun.active ? SetupTheme.font
+        : Display.dashboard-ui == "river" ? RiverTheme.font
         : Display.dashboard-ui == "gnome" ? GnomeTheme.font
         : Display.dashboard-ui == "paper" ? PaperTheme.mono
         : Display.dashboard-ui == "float" ? FloatTheme.font
@@ -62,13 +66,14 @@ export component LaptopWindow inherits Window {
         }
     }
 
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "paper" && Display.dashboard-ui != "gnome": MetroShell { width: root.width; height: root.height; }
+    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "paper" && Display.dashboard-ui != "gnome" && Display.dashboard-ui != "river": MetroShell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "blades": V3Shell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "float": FloatShell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "paper": PaperShell { width: root.width; height: root.height; }
     if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "gnome": GnomeShell { width: root.width; height: root.height; }
+    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "river": RiverShell { width: root.width; height: root.height; }
     if !FirstRun.active && DeckUi.active: DeckShell { width: root.width; height: root.height; }
     if FirstRun.active: SetupShell { width: root.width; height: root.height; }
 
