@@ -1,5 +1,14 @@
 # tvdash Changelog
 
+## v1.18.2 — 2026-12-19
+- **Three new trivia screensavers** join the existing four (Now showing, Guess the movie, Stack, Bounce):
+  - **Redacted:** typed case file showing the Plex plot summary with character/cast/director names and title blacked out; bars lift in order without moving text, then the title types in, the stamp switches to `DECLASSIFIED`, and the poster clips on.
+  - **Which came first?:** two movie posters face off; the years reveal and the older film gets a gold ring and `CAME FIRST` badge with the year gap.
+  - **Common thread:** three framed posters in a gallery linked by a shared actor (top 3 billed), director, collection, or release year; three hints appear before a gold thread pins them together with the answer.
+- **Screensaver picker:** updated to **two rows of four** for all seven screensavers, with Back after the last card.
+- **Plex metadata & pool:** added `characters`, `directors`, and `collections` to `MediaExtra`, raised the Plex cast limit from 2 to 3, added per-face `LoadSaverPool` size (120 for Common thread, 40 for others), and added an `items_by_keys` fallback when random lists omit metadata.
+- **Fix (GNOME):** the dash screensaver button now opens the screensaver overlay (`set_ambient(true)` before `start_ambient`).
+
 ## v1.18.1 — 2026-12-19
 - **Removed Paper, Blades, Control Deck, and Car dash:** tvdash now runs one dashboard on one screen (the TV) across the five remaining UIs (**Metro**, **PS5**, **Orbit**, **Float**, and **GNOME**).
   - Removed the `ui-paper`, `ui-blades`, and `ui-deck` Cargo features, their UI files (`ui/paper/`, `ui/v3/`, `ui/deck/`, `ui/shared/car_dash.slint`), their Rust modules (`src/paper/`, `src/car_dash.rs`, `src/deck_nav.rs`, `src/bridge/deck.rs`), and their exclusive fonts (`NunitoSans-*.ttf`, `RobotoMono.ttf`).

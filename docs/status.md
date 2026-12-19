@@ -1,9 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-12-19 (`v1.18.1` on `feature/remove-paper-blades-deck`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-19 (`v1.18.2` on `feature/trivia-screensavers`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.18.2` (`feature/trivia-screensavers`, Redacted, Which came first?, Common thread) — unit-tested & version bumped; ready for fonts & release build:**
+  - Added three movie-trivia screensavers (**Redacted**, **Which came first?**, **Common thread**) alongside the existing four, and updated the picker to two rows of four (Back at tile 7).
+  - Added `characters`, `directors`, and `collections` to `MediaExtra`, raised Plex cast limit to 3, added per-face `LoadSaverPool` size (120 for Common thread), and added `items_by_keys` fallback.
+  - Waiting on you: drop optional Google Fonts into `assets/fonts/`, uncomment the font imports in `redacted.slint` / `first.slint` / `thread.slint`, final live test, release build (`cargo build --release -j 2`), and RPM build (`./packaging/rpm.sh`).
 
 - **`v1.18.1` (`feature/remove-paper-blades-deck`, remove Paper, Blades, Control Deck & Car dash) — unit-tested & version bumped; ready for live check and release build:**
   - Removed **Paper** (`ui-paper`), **Blades** (`ui-blades`), **Control Deck** (`ui-deck`, `Layout::Deck`, `LayoutSetting::Auto`/`Deck`, `deck_*` config keys), and **Car dash** (`car_dash.rs`, `shared/car_dash.slint`, `CarDash` global), plus `NunitoSans-*.ttf` and `RobotoMono.ttf`.

@@ -1,11 +1,14 @@
-// TV screensaver: picks one of the four Plex screensavers (Now showing, Guess the movie,
-// Stack, Bounce). Same in every Dashboard UI.
+// TV screensaver: picks one of the seven Plex screensavers (Now showing, Guess the movie,
+// Stack, Bounce, Redacted, Which came first?, Common thread). Same in every Dashboard UI.
 
 import { ClockFace, Saver, TvUi } from "../state.slint";
 import { NowShowingSaver } from "saver/now_showing.slint";
 import { GuessSaver } from "saver/guess.slint";
 import { StackSaver } from "saver/stack.slint";
 import { BounceSaver } from "saver/bounce.slint";
+import { RedactedSaver } from "saver/redacted.slint";
+import { FirstSaver } from "saver/first.slint";
+import { ThreadSaver } from "saver/thread.slint";
 
 export component ClockScreensaver inherits Rectangle {
     width: 1920px * TvUi.u;
@@ -31,6 +34,21 @@ export component ClockScreensaver inherits Rectangle {
     }
 
     if root.eff-face == "bounce": BounceSaver {
+        width: 100%;
+        height: 100%;
+    }
+
+    if root.eff-face == "redacted": RedactedSaver {
+        width: 100%;
+        height: 100%;
+    }
+
+    if root.eff-face == "first": FirstSaver {
+        width: 100%;
+        height: 100%;
+    }
+
+    if root.eff-face == "thread": ThreadSaver {
         width: 100%;
         height: 100%;
     }

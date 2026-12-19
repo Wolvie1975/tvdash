@@ -638,11 +638,14 @@ pub struct ScreensaverConfig {
 
 impl ScreensaverConfig {
     /// Face ids and display names, in picker order.
-    pub const FACES: [(&'static str, &'static str); 4] = [
+    pub const FACES: [(&'static str, &'static str); 7] = [
         ("now-showing", "Now showing"),
         ("guess", "Guess the movie"),
         ("stack", "Stack"),
         ("bounce", "Bounce"),
+        ("redacted", "Redacted"),
+        ("first", "Which came first?"),
+        ("thread", "Common thread"),
     ];
 
     /// The saved face, or `now-showing` if it isn't one we know.
@@ -1348,6 +1351,16 @@ mod tests {
             s.clock_face = old.into();
             assert_eq!((s.face(), s.face_label()), ("now-showing", "Now showing"), "old id {old}");
         }
+        for (id, label) in [
+            ("redacted", "Redacted"),
+            ("first", "Which came first?"),
+            ("thread", "Common thread"),
+        ] {
+            s.clock_face = id.into();
+            assert_eq!((s.face(), s.face_label()), (id, label));
+        }
+        s.dim();
+        assert_eq!(s.dim(), 0.65);
         s.night_dim = 3.0;
         assert_eq!(s.dim(), 0.9);
         let toml = toml::to_string(&Config::default()).unwrap();

@@ -1,0 +1,320 @@
+// E · Redacted — typed case file whose plot summary bars lift one by one, then declassifies.
+// Boards: docs/trivia-screensavers/E-redacted-clue.png, E-redacted-reveal.png (1920×1080 × TvUi.u).
+
+import "../../../../../assets/fonts/Archivo.ttf";
+// Drop these fonts into assets/fonts/ and uncomment to bundle them:
+// import "../../../../../assets/fonts/SpecialElite-Regular.ttf";
+// import "../../../../../assets/fonts/CourierPrime-Regular.ttf";
+// import "../../../../../assets/fonts/CourierPrime-Bold.ttf";
+import { Saver, SaverEvidence, SaverRedactLine, TvUi } from "../../state.slint";
+
+export component RedactedSaver inherits Rectangle {
+    property <float> u: TvUi.u;
+    width: 1920px * u;
+    height: 1080px * u;
+    background: @radial-gradient(circle, #3A2F25 0%, #1B1612 100%);
+    clip: true;
+
+    // Clock top-right
+    Text {
+        x: 1280px * u;
+        y: 52px * u;
+        width: 560px * u;
+        text: Saver.time;
+        font-family: "Special Elite";
+        font-size: 140px * u;
+        color: #E9E1CF;
+        horizontal-alignment: right;
+    }
+    Text {
+        x: 1280px * u;
+        y: 204px * u;
+        width: 560px * u;
+        text: Saver.ampm != "" ? (Saver.ampm + " · " + Saver.date-line) : Saver.date-line;
+        font-family: "Archivo";
+        font-size: 28px * u;
+        font-weight: 600;
+        color: #C9BDA2;
+        horizontal-alignment: right;
+    }
+
+    // Case file card (paper)
+    Rectangle {
+        x: 120px * u;
+        y: 130px * u;
+        width: 1080px * u;
+        height: 830px * u;
+        background: #EFE7D4;
+        border-radius: 6px * u;
+        drop-shadow-blur: 40px * u;
+        drop-shadow-offset-y: 18px * u;
+        drop-shadow-color: #00000099;
+
+        // Header
+        Text {
+            x: 70px * u;
+            y: 56px * u;
+            width: 940px * u;
+            text: Saver.redacted-status != "" ? "TVDASH · CASE FILE" : Saver.redacted-case-no;
+            font-family: "Archivo";
+            font-size: 22px * u;
+            font-weight: 600;
+            letter-spacing: 5px * u;
+            color: #7A705F;
+        }
+
+        // Title row: black bar before reveal, typed title + year at reveal
+        if Saver.redacted-status == "" && !Saver.redacted-revealed: Rectangle {
+            x: 70px * u;
+            y: 108px * u;
+            width: 520px * u;
+            height: 58px * u;
+            background: #151515;
+        }
+        if Saver.redacted-revealed: HorizontalLayout {
+            x: 70px * u;
+            y: 100px * u;
+            width: 940px * u;
+            spacing: 18px * u;
+            alignment: start;
+
+            Text {
+                text: Saver.redacted-title-typed;
+                font-family: "Special Elite";
+                font-size: 56px * u;
+                color: #1A1A1A;
+                overflow: elide;
+                vertical-alignment: bottom;
+            }
+            Text {
+                text: Saver.redacted-year;
+                font-family: "Special Elite";
+                font-size: 32px * u;
+                color: #5A5246;
+                vertical-alignment: bottom;
+            }
+        }
+
+        // Rule
+        Rectangle {
+            x: 70px * u;
+            y: 188px * u;
+            width: 940px * u;
+            height: 3px * u;
+            background: #1A1A1A;
+        }
+
+        // Waiting status
+        if Saver.redacted-status != "": Text {
+            x: 70px * u;
+            y: 230px * u;
+            text: Saver.redacted-status;
+            font-family: "Courier Prime";
+            font-size: 36px * u;
+            color: #5A5246;
+        }
+
+        // Monospace plot grid (43 cols × 21.6px advance, 62px line height)
+        if Saver.redacted-status == "": Rectangle {
+            x: 70px * u;
+            y: 218px * u;
+            width: 940px * u;
+            height: 520px * u;
+            clip: true;
+
+            for line[li] in Saver.redacted-lines: Rectangle {
+                x: 0;
+                y: li * 62px * u;
+                width: 940px * u;
+                height: 62px * u;
+
+                for sp in line.spans: Rectangle {
+                    x: sp.col * 21.6px * u;
+                    y: 4px * u;
+                    height: 44px * u;
+                    background: sp.bar && sp.lifted ? #F3DC62 : transparent;
+                    animate background { duration: 300ms; }
+
+                    t := Text {
+                        x: 0;
+                        y: 3px * u;
+                        text: sp.text;
+                        font-family: "Courier Prime";
+                        font-size: 34px * u;
+                        font-weight: sp.bar ? 700 : 400;
+                        color: #1A1A1A;
+                    }
+
+                    if sp.bar: Rectangle {
+                        x: -2px * u;
+                        y: 2px * u;
+                        width: t.preferred-width + 4px * u;
+                        height: 38px * u;
+                        background: #151515;
+                        opacity: sp.lifted ? 0.0 : 1.0;
+                        animate opacity { duration: 300ms; }
+                    }
+                }
+            }
+        }
+
+        // Stamp: CLASSIFIED (top-right) / DECLASSIFIED (bottom-right)
+        if Saver.redacted-status == "" && !Saver.redacted-revealed: Rectangle {
+            x: 690px * u;
+            y: 78px * u;
+            width: 310px * u;
+            height: 76px * u;
+            border-width: 6px * u;
+            border-color: #B03A2E;
+            background: transparent;
+
+            Text {
+                text: "CLASSIFIED";
+                font-family: "Archivo";
+                font-size: 38px * u;
+                font-weight: 700;
+                letter-spacing: 5px * u;
+                color: #B03A2E;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        if Saver.redacted-revealed: Rectangle {
+            x: 640px * u;
+            y: 710px * u;
+            width: 370px * u;
+            height: 76px * u;
+            border-width: 6px * u;
+            border-color: #C0392B;
+            background: transparent;
+
+            Text {
+                text: "DECLASSIFIED";
+                font-family: "Archivo";
+                font-size: 38px * u;
+                font-weight: 700;
+                letter-spacing: 5px * u;
+                color: #C0392B;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // Footer
+        if Saver.redacted-status == "": Text {
+            x: 70px * u;
+            y: 762px * u;
+            text: Saver.redacted-footer;
+            font-family: "Special Elite";
+            font-size: 26px * u;
+            color: #5A5246;
+        }
+    }
+
+    // Poster (reveal only)
+    if Saver.redacted-revealed && Saver.redacted-has-poster: Rectangle {
+        x: 1320px * u;
+        y: 268px * u;
+        width: 300px * u;
+        height: 450px * u;
+        background: #141414;
+        border-width: 8px * u;
+        border-color: #EFE7D4;
+        drop-shadow-blur: 28px * u;
+        drop-shadow-offset-y: 12px * u;
+        drop-shadow-color: #000000AA;
+
+        Image {
+            x: 8px * u;
+            y: 8px * u;
+            width: parent.width - 16px * u;
+            height: parent.height - 16px * u;
+            source: Saver.redacted-poster;
+            image-fit: cover;
+        }
+    }
+
+    // Evidence card
+    if Saver.redacted-status == "": Rectangle {
+        x: 1300px * u;
+        y: Saver.redacted-revealed ? 746px * u : 320px * u;
+        width: 440px * u;
+        height: Saver.redacted-revealed ? 190px * u : 390px * u;
+        background: #E4DCC6;
+        border-radius: 4px * u;
+        drop-shadow-blur: 24px * u;
+        drop-shadow-offset-y: 10px * u;
+        drop-shadow-color: #00000088;
+
+        if !Saver.redacted-revealed: VerticalLayout {
+            padding: 28px * u;
+            spacing: 20px * u;
+
+            Text {
+                text: "EVIDENCE";
+                font-family: "Archivo";
+                font-size: 20px * u;
+                font-weight: 700;
+                letter-spacing: 5px * u;
+                color: #7A705F;
+            }
+            for ev in Saver.redacted-evidence: HorizontalLayout {
+                spacing: 12px * u;
+                Text {
+                    width: 110px * u;
+                    text: ev.label;
+                    font-family: "Archivo";
+                    font-size: 18px * u;
+                    font-weight: 700;
+                    color: #7A705F;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: ev.value;
+                    font-family: "Courier Prime";
+                    font-size: 22px * u;
+                    font-weight: ev.sealed ? 400 : 700;
+                    color: ev.sealed ? #A99F8B : #1A1A1A;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        if Saver.redacted-revealed: VerticalLayout {
+            padding: 26px * u;
+            spacing: 12px * u;
+
+            Text {
+                text: "EVIDENCE";
+                font-family: "Archivo";
+                font-size: 18px * u;
+                font-weight: 700;
+                letter-spacing: 4px * u;
+                color: #7A705F;
+            }
+            Text {
+                text: Saver.redacted-reveal-line1;
+                font-family: "Courier Prime";
+                font-size: 22px * u;
+                font-weight: 700;
+                color: #1A1A1A;
+                overflow: elide;
+            }
+            Text {
+                text: Saver.redacted-reveal-line2;
+                font-family: "Courier Prime";
+                font-size: 22px * u;
+                color: #3A332A;
+                overflow: elide;
+            }
+            Text {
+                text: Saver.redacted-reveal-line3;
+                font-family: "Courier Prime";
+                font-size: 22px * u;
+                color: #3A332A;
+                overflow: elide;
+            }
+        }
+    }
+}
