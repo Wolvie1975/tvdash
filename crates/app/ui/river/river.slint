@@ -1,0 +1,432 @@
+import { RiverTheme } from "theme.slint";
+import { TvUi } from "../state.slint";
+
+export enum RiverKind { dot, gate, tick, end }
+export enum RiverSide { above, below, none }
+
+export struct RiverNode {
+    id: string,
+    kind: RiverKind,
+    // Index in the full (unfiltered) node list so callbacks stay stable.
+    index: int,
+    // x and y in line space (before subtracting offset). `y` is 0 on flat lines,
+    // or a vertical delta relative to `line-y` on the Information curve.
+    x: length,
+    y: length,
+    side: RiverSide,
+    kicker: string,
+    title: string,
+    sub: string,
+    accent-color: color,
+    poster: image,
+    has-poster: bool,
+    dim: bool,
+    ring: bool,
+    live: bool,
+    lit: bool,
+    // Gate text ("C", "S2") or short marker.
+    label: string,
+}
+
+export struct RiverScaleTick {
+    x: length,
+    label: string,
+    active: bool,
+    jump-index: int,
+}
+
+export global RiverState {
+    in property <[RiverNode]> nodes;
+    in property <[RiverScaleTick]> scale-ticks;
+    in property <length> line-y: 640px;
+    in property <length> now-x: 325px;
+    in property <length> target-offset: 0px;
+    in property <int> focus: -1;
+    in property <int> hovered: -1;
+    in property <length> lit-to: 325px;
+    in property <length> dotted-from: -1px;
+    in property <length> dotted-to: -1px;
+    in property <string> curve-commands;
+    in property <bool> show-now-dot: true;
+    in property <color> now-color: #FFBA66;
+    in property <bool> now-live: false;
+    in property <bool> has-left-more: false;
+    in property <bool> has-right-more: false;
+    in property <string> section-note;
+    in property <string> river-accent: "amber";
+
+    callback node-clicked(int);
+    callback node-hovered(int);
+    callback scale-clicked(int);
+    callback scrub(length);
+    callback scrub-end();
+    callback wheel-step(int);
+}
+
+// One horizontal line that draws the active page's River nodes, optional temperature curve,
+// glowing Now point, scale labels, edge arrows, and pointer/wheel/drag interactions.
+export component RiverLine inherits Rectangle {
+    in property <float> u: TvUi.u;
+    in property <length> drag-x: 0px;
+    in property <bool> dragging: false;
+
+    // Smooth single-offset animation driven by Rust.
+    property <length> base-offset: RiverState.target-offset;
+    animate base-offset { duration: 260ms; easing: ease-out; }
+    property <length> offset: (root.dragging ? root.base-offset - root.drag-x : root.base-offset);
+    property <length> ly: RiverState.line-y * root.u;
+    property <length> lit-end: max(0px, RiverState.lit-to * root.u - root.offset);
+
+    background: transparent;
+    clip: true;
+
+    // Pointer capture for drag-scrub and wheel/swipe stepping.
+    property <length> press-x: 0px;
+    property <bool> did-drag: false;
+
+    TouchArea {
+        width: 100%;
+        height: 100%;
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.down && ev.button == PointerEventButton.left {
+                root.press-x = self.mouse-x;
+                root.did-drag = false;
+            } else if ev.kind == PointerEventKind.move && self.pressed {
+                let dx = self.mouse-x - root.press-x;
+                if Math.abs(dx / 1px) > 6 {
+                    root.did-drag = true;
+                    RiverState.scrub(dx / root.u);
+                }
+            } else if ev.kind == PointerEventKind.up && root.did-drag {
+                root.did-drag = false;
+                RiverState.scrub-end();
+            }
+        }
+        scroll-event(ev) => {
+            if ev.delta-x < -4px || ev.delta-y < -4px {
+                RiverState.wheel-step(1);
+                return accept;
+            }
+            if ev.delta-x > 4px || ev.delta-y > 4px {
+                RiverState.wheel-step(-1);
+                return accept;
+            }
+            return reject;
+        }
+    }
+
+    // Soft ambient accent glow centered around the Now point.
+    Rectangle {
+        x: (RiverState.now-x - 240px) * root.u;
+        y: root.ly - 140px * root.u;
+        width: 480px * root.u;
+        height: 280px * root.u;
+        background: @radial-gradient(circle, RiverState.now-color.with-alpha(0.20) 0%, transparent 70%);
+    }
+
+    // Flat base line (dim ink across the full width) when no temperature curve is set.
+    if RiverState.curve-commands == "": Rectangle {
+        x: 0;
+        y: root.ly - 1.5px * root.u;
+        width: root.width;
+        height: 3px * root.u;
+        background: @linear-gradient(90deg, RiverTheme.ink.with-alpha(0.12) 0%, RiverTheme.ink.with-alpha(0.45) 35%, RiverTheme.ink.with-alpha(0.18) 100%);
+    }
+
+    // Lit portion of the flat line (left → lit-to).
+    if RiverState.curve-commands == "" && root.lit-end > 0px: Rectangle {
+        x: 0;
+        y: root.ly - 1.5px * root.u;
+        width: min(root.width, root.lit-end);
+        height: 3px * root.u;
+        background: @linear-gradient(90deg, RiverState.now-color.with-alpha(0.30) 0%, RiverState.now-color 100%);
+    }
+
+    // Optional dotted continuation (Movie "More like this", Show, Collection overflow).
+    if RiverState.curve-commands == "" && RiverState.dotted-to > RiverState.dotted-from && RiverState.dotted-from >= 0px: Rectangle {
+        x: RiverState.dotted-from * root.u - root.offset;
+        y: root.ly - 1px * root.u;
+        width: (RiverState.dotted-to - RiverState.dotted-from) * root.u;
+        height: 2px * root.u;
+        background: RiverTheme.new-color.with-alpha(0.45);
+    }
+
+    // Temperature curve path (Information page, §6.2).
+    if RiverState.curve-commands != "": Path {
+        x: -root.offset;
+        y: 0;
+        width: 4800px * root.u;
+        height: 1080px * root.u;
+        viewbox-width: 4800;
+        viewbox-height: 1080;
+        commands: RiverState.curve-commands;
+        stroke: RiverTheme.weather.with-alpha(0.85);
+        stroke-width: 3px * root.u;
+        fill: transparent;
+    }
+
+    // Glowing Now point marker on flat lines.
+    if RiverState.show-now-dot && RiverState.curve-commands == "": Rectangle {
+        property <length> nx: RiverState.now-x * root.u;
+        x: nx - 11px * root.u;
+        y: root.ly - 11px * root.u;
+        width: 22px * root.u;
+        height: 22px * root.u;
+        border-radius: 11px * root.u;
+        background: RiverState.now-color;
+
+        // Subtle halo
+        Rectangle {
+            x: -10px * root.u;
+            y: -10px * root.u;
+            width: 42px * root.u;
+            height: 42px * root.u;
+            border-radius: 21px * root.u;
+            background: RiverState.now-color.with-alpha(0.24);
+        }
+    }
+
+    // Visible nodes (already viewport-filtered by Rust to [-200 .. 2120]).
+    for node in RiverState.nodes: Rectangle {
+        property <bool> is-focus: node.index == RiverState.focus;
+        property <bool> is-hover: node.index == RiverState.hovered;
+        property <length> px: node.x * root.u - root.offset;
+        property <length> py: root.ly + node.y * root.u;
+        property <length> dot-s: (is-focus ? 18px : is-hover ? 16px : 12px) * root.u;
+
+        x: px - 120px * root.u;
+        y: py - 150px * root.u;
+        width: 240px * root.u;
+        height: 300px * root.u;
+        opacity: node.dim ? 0.45 : 1.0;
+
+        // Gate pill (letter circle or season pill, e.g. "C", "S2")
+        if node.kind == RiverKind.gate: Rectangle {
+            x: parent.width / 2 - self.width / 2;
+            y: parent.height / 2 - self.height / 2;
+            width: (node.label.character-count > 1 ? 44px : 40px) * root.u;
+            height: 36px * root.u;
+            border-radius: 18px * root.u;
+            background: is-focus || node.lit ? RiverTheme.accent : #171B2E;
+            border-width: 2px * root.u;
+            border-color: is-focus || node.lit ? RiverTheme.accent : RiverTheme.ink.with-alpha(0.35);
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: node.label;
+                font-family: RiverTheme.font;
+                font-size: 16px * root.u;
+                font-weight: 700;
+                color: is-focus || node.lit ? RiverTheme.on-accent : RiverTheme.ink;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // Chapter / episode tick (4 × 24)
+        if node.kind == RiverKind.tick: Rectangle {
+            x: parent.width / 2 - 2px * root.u;
+            y: parent.height / 2 - 12px * root.u;
+            width: (is-focus ? 6px : 4px) * root.u;
+            height: (is-focus ? 30px : 24px) * root.u;
+            border-radius: 2px * root.u;
+            background: is-focus ? RiverTheme.accent : node.lit ? node.accent-color : RiverTheme.ink.with-alpha(0.45);
+        }
+
+        // END diamond
+        if node.kind == RiverKind.end: Path {
+            x: parent.width / 2 - 11px * root.u;
+            y: parent.height / 2 - 11px * root.u;
+            width: 22px * root.u;
+            height: 22px * root.u;
+            viewbox-width: 22;
+            viewbox-height: 22;
+            commands: "M 11 1 L 21 11 L 11 21 L 1 11 Z";
+            fill: is-focus ? RiverTheme.accent : RiverTheme.bg;
+            stroke: RiverTheme.new-color;
+            stroke-width: 2px * root.u;
+        }
+
+        // Regular dot
+        if node.kind == RiverKind.dot: Rectangle {
+            x: parent.width / 2 - dot-s / 2;
+            y: parent.height / 2 - dot-s / 2;
+            width: dot-s;
+            height: dot-s;
+            border-radius: dot-s / 2;
+            background: node.lit || is-focus || is-hover ? node.accent-color : RiverTheme.bg;
+            border-width: (node.ring ? 3px : 2px) * root.u;
+            border-color: node.ring ? RiverTheme.accent : node.accent-color;
+            animate width, height, x, y { duration: 120ms; easing: ease-out; }
+        }
+
+        // Label block above the line
+        if node.side == RiverSide.above && (node.title != "" || node.kicker != ""): HorizontalLayout {
+            x: 8px * root.u;
+            y: parent.height / 2 - 34px * root.u - self.preferred-height;
+            width: 224px * root.u;
+            spacing: 10px * root.u;
+            alignment: center;
+
+            if node.has-poster: Rectangle {
+                width: 44px * root.u;
+                height: 66px * root.u;
+                border-radius: 4px * root.u;
+                clip: true;
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    source: node.poster;
+                    image-fit: cover;
+                }
+            }
+
+            VerticalLayout {
+                spacing: 2px * root.u;
+                alignment: end;
+                if node.kicker != "": Text {
+                    text: node.kicker;
+                    font-family: RiverTheme.font;
+                    font-size: 13px * root.u;
+                    font-weight: 500;
+                    letter-spacing: 1.8px * root.u;
+                    color: is-hover ? RiverTheme.ink : node.accent-color;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+                if node.title != "": Text {
+                    text: node.title;
+                    font-family: RiverTheme.font;
+                    font-size: 20px * root.u;
+                    font-weight: is-focus || is-hover ? 700 : 500;
+                    color: is-focus || is-hover ? RiverTheme.ink : RiverTheme.ink-2;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+                if node.sub != "": Text {
+                    text: node.sub;
+                    font-family: RiverTheme.font;
+                    font-size: 14px * root.u;
+                    color: RiverTheme.muted;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+
+        // Label block below the line
+        if node.side == RiverSide.below && (node.title != "" || node.kicker != ""): HorizontalLayout {
+            x: 8px * root.u;
+            y: parent.height / 2 + 34px * root.u;
+            width: 224px * root.u;
+            spacing: 10px * root.u;
+            alignment: center;
+
+            if node.has-poster: Rectangle {
+                width: 44px * root.u;
+                height: 66px * root.u;
+                border-radius: 4px * root.u;
+                clip: true;
+                Image {
+                    width: 100%;
+                    height: 100%;
+                    source: node.poster;
+                    image-fit: cover;
+                }
+            }
+
+            VerticalLayout {
+                spacing: 2px * root.u;
+                alignment: start;
+                if node.kicker != "": Text {
+                    text: node.kicker;
+                    font-family: RiverTheme.font;
+                    font-size: 13px * root.u;
+                    font-weight: 500;
+                    letter-spacing: 1.8px * root.u;
+                    color: is-hover ? RiverTheme.ink : node.accent-color;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+                if node.title != "": Text {
+                    text: node.title;
+                    font-family: RiverTheme.font;
+                    font-size: 20px * root.u;
+                    font-weight: is-focus || is-hover ? 700 : 500;
+                    color: is-focus || is-hover ? RiverTheme.ink : RiverTheme.ink-2;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+                if node.sub != "": Text {
+                    text: node.sub;
+                    font-family: RiverTheme.font;
+                    font-size: 14px * root.u;
+                    color: RiverTheme.muted;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+        }
+
+        TouchArea {
+            x: parent.width / 2 - 90px * root.u;
+            y: node.side == RiverSide.above ? 20px * root.u : node.side == RiverSide.below ? 120px * root.u : 110px * root.u;
+            width: 180px * root.u;
+            height: node.side == RiverSide.none ? 80px * root.u : 160px * root.u;
+            mouse-cursor: pointer;
+            changed has-hover => {
+                if self.has-hover {
+                    RiverState.node-hovered(node.index);
+                }
+            }
+            clicked => {
+                RiverState.node-clicked(node.index);
+            }
+        }
+    }
+
+    // Time / category scale labels below the line.
+    for t in RiverState.scale-ticks: Rectangle {
+        x: t.x * root.u - root.offset - 56px * root.u;
+        y: root.ly + 150px * root.u;
+        width: 112px * root.u;
+        height: 30px * root.u;
+
+        Text {
+            width: 100%;
+            height: 100%;
+            text: t.label;
+            font-family: RiverTheme.font;
+            font-size: 15px * root.u;
+            font-weight: t.active ? 700 : 400;
+            letter-spacing: 2px * root.u;
+            color: t.active ? RiverTheme.accent : RiverTheme.dim;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        if t.jump-index >= 0: TouchArea {
+            mouse-cursor: pointer;
+            clicked => { RiverState.scale-clicked(t.jump-index); }
+        }
+    }
+
+    // Edge arrows when more nodes lie off-screen.
+    if RiverState.has-left-more: Text {
+        x: 24px * root.u;
+        y: root.ly - 24px * root.u;
+        text: "‹";
+        font-family: RiverTheme.font;
+        font-size: 40px * root.u;
+        color: RiverTheme.muted.with-alpha(0.65);
+    }
+    if RiverState.has-right-more: Text {
+        x: root.width - 48px * root.u;
+        y: root.ly - 24px * root.u;
+        text: "›";
+        font-family: RiverTheme.font;
+        font-size: 40px * root.u;
+        color: RiverTheme.muted.with-alpha(0.65);
+    }
+}
