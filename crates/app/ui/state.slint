@@ -1101,8 +1101,44 @@ export struct SaverStackCell {
     clip-h: int,
 }
 
-// Plex screensavers (Now showing, Guess the movie, Stack, Bounce). Filled by `saver/mod.rs`
-// only while the screensaver is open; cleared and timers stopped when it closes.
+// One span on a line of Redacted's monospace plot grid.
+export struct SaverRedactSpan {
+    col: int,
+    text: string,
+    bar: bool,
+    lifted: bool,
+}
+
+export struct SaverRedactLine {
+    spans: [SaverRedactSpan],
+}
+
+// One row on Redacted's evidence card.
+export struct SaverEvidence {
+    label: string,
+    value: string,
+    sealed: bool,
+}
+
+// One movie card in Which came first?.
+export struct SaverFirstFilm {
+    title: string,
+    year: string,
+    has-poster: bool,
+    poster: image,
+    older: bool,
+}
+
+// One framed poster in Common thread.
+export struct SaverThreadFilm {
+    title: string,
+    year: string,
+    has-poster: bool,
+    poster: image,
+}
+
+// Plex screensavers (Now showing, Guess the movie, Stack, Bounce, Redacted, Which came first?, Common thread).
+// Filled by `saver/mod.rs` only while the screensaver is open; cleared and timers stopped when it closes.
 export global Saver {
     // Shared header / status fields
     in property <string> active-face;
@@ -1156,6 +1192,41 @@ export global Saver {
     // D · Bounce (plain orange tvdash logo)
     in property <float> bounce-x: 0.0;
     in property <float> bounce-y: 0.0;
+
+    // E · Redacted
+    in property <string> redacted-case-no;
+    in property <string> redacted-title-typed;
+    in property <string> redacted-year;
+    in property <bool> redacted-revealed: false;
+    in property <[SaverRedactLine]> redacted-lines;
+    in property <[SaverEvidence]> redacted-evidence;
+    in property <string> redacted-reveal-line1;
+    in property <string> redacted-reveal-line2;
+    in property <string> redacted-reveal-line3;
+    in property <string> redacted-footer;
+    in property <bool> redacted-has-poster: false;
+    in property <image> redacted-poster;
+    in property <string> redacted-status;
+
+    // F · Which came first?
+    in property <SaverFirstFilm> first-left;
+    in property <SaverFirstFilm> first-right;
+    in property <bool> first-revealed: false;
+    in property <float> first-ring: 1.0;
+    in property <string> first-heading: "Which came out first?";
+    in property <string> first-sub;
+    in property <string> first-round;
+    in property <string> first-gap;
+    in property <bool> first-has-pair: false;
+
+    // G · Common thread
+    in property <[SaverThreadFilm]> thread-films;
+    in property <int> thread-hint-no: 1;
+    in property <string> thread-hint;
+    in property <bool> thread-revealed: false;
+    in property <string> thread-answer;
+    in property <string> thread-sub;
+    in property <bool> thread-has-round: false;
 
     // Lifecycle & input
     callback closed();

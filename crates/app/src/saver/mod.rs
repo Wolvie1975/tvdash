@@ -1,5 +1,7 @@
-//! The Plex screensavers: Now showing, Guess the movie, Stack and Bounce.
-//! See `docs/new-screensaver/screensavers-build-spec.md`.
+//! The Plex screensavers: Now showing, Guess the movie, Stack, Bounce, Redacted,
+//! Which came first?, and Common thread.
+//! See `docs/new-screensaver/screensavers-build-spec.md` and
+//! `docs/trivia-screensavers/trivia-screensavers-build-spec.md`.
 //!
 //! Nothing runs while the screensaver is closed: timers start in [`start`] and
 //! are dropped (along with saver images) in [`stop`], which fires from a single
@@ -7,9 +9,12 @@
 
 #[allow(dead_code)] // `bounce::corner` is tested in `bounce.rs`; plain Bounce only reads x/y
 pub mod bounce;
+pub mod first;
 pub mod guess;
 pub mod marquee;
+pub mod redact;
 pub mod stack;
+pub mod thread;
 
 use std::{
     cell::RefCell,
@@ -28,16 +33,24 @@ use tvdash_core::{
 };
 
 use crate::{
-    ClockFace, Dash, LaptopWindow, Saver, SaverClockCell, SaverClueCard, SaverGuessTile, SaverPosterCase,
-    SaverStackCell, SleepState,
+    ClockFace, Dash, LaptopWindow, Saver, SaverClockCell, SaverClueCard, SaverEvidence,
+    SaverFirstFilm, SaverGuessTile, SaverPosterCase, SaverRedactLine, SaverRedactSpan,
+    SaverStackCell, SaverThreadFilm, SleepState,
 };
 
 /// Grace period after opening during which pointer move / click won't close the screensaver.
 const WAKE_GRACE: Duration = Duration::from_secs(1);
 /// Refresh the random movie pool every 60 minutes (spec §3.1).
 const POOL_REFRESH: Duration = Duration::from_secs(60 * 60);
-/// Remember the last 200 movies shown in Guess this session (spec §3.1).
+/// Remember the last 200 movies shown in Guess / First / Redacted this session (spec §3.1).
 const SEEN_CAP: usize = 200;
+/// Pool sizes requested from Plex per face.
+const POOL_SIZE_DEFAULT: usize = 40;
+const POOL_SIZE_THREAD: usize = 120;
+/// Remember the last 30 Common thread values used tonight (spec §6).
+const THREAD_SEEN_CAP: usize = 30;
+/// Max pool reloads for Common thread before showing the waiting gallery.
+const THREAD_MAX_RETRIES: u32 = 3;
 
 /// Bounce logo box (560 × 262) travel range across 1920 × 1080 (spec §6.2).
 const BOUNCE_MAX_X: f64 = 1920.0 - 560.0;
@@ -77,6 +90,26 @@ struct GuessArt {
 struct GuessSlot {
     item: MediaItem,
     art: Option<GuessArt>,
+}
+
+struct RedactRound {
+    item: MediaItem,
+    file: redact::File,
+    lines: Vec<Vec<redact::Span>>,
+    secs: u32,
+}
+
+struct FirstRound {
+    left: MediaItem,
+    right: MediaItem,
+    secs: u32,
+}
+
+struct ThreadRound {
+    films: [MediaItem; 3],
+    hints: [String; 3],
+    answer: String,
+    secs: u32,
 }
 
 struct SaverRuntime {
@@ -126,6 +159,26 @@ struct SaverRuntime {
     // D · Bounce
     bounce_origin: Option<Instant>,
     bounce_t0: f64,
+
+    // Shared small poster cache for trivia faces (evicted to current round only).
+    trivia_posters: HashMap<String, Image>,
+
+    // E · Redacted
+    seen_redact: VecDeque<String>,
+    redact_round: Option<RedactRound>,
+    redact_lines: Rc<VecModel<SaverRedactLine>>,
+    redact_evidence: Rc<VecModel<SaverEvidence>>,
+
+    // F · Which came first?
+    seen_first: VecDeque<String>,
+    first_round: Option<FirstRound>,
+    first_round_num: usize,
+
+    // G · Common thread
+    seen_thread: VecDeque<String>,
+    thread_round: Option<ThreadRound>,
+    thread_films: Rc<VecModel<SaverThreadFilm>>,
+    thread_retries: u32,
 
     // Last-written shared strings so we only update Slint when text changes (spec §9).
     last_time: String,
@@ -182,6 +235,18 @@ impl SaverRuntime {
             stack_clear_rows: Rc::new(VecModel::default()),
             bounce_origin: None,
             bounce_t0: 0.0,
+            trivia_posters: HashMap::new(),
+            seen_redact: VecDeque::new(),
+            redact_round: None,
+            redact_lines: Rc::new(VecModel::default()),
+            redact_evidence: Rc::new(VecModel::default()),
+            seen_first: VecDeque::new(),
+            first_round: None,
+            first_round_num: 0,
+            seen_thread: VecDeque::new(),
+            thread_round: None,
+            thread_films: Rc::new(VecModel::default()),
+            thread_retries: 0,
             last_time: String::new(),
             last_ampm: String::new(),
             last_date: String::new(),
@@ -316,7 +381,7 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
         }
         "guess" => {
             reset_guess_ui(laptop);
-            RT.with_borrow(|rt| rt.send(Command::LoadSaverPool { generation }));
+            RT.with_borrow(|rt| rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_DEFAULT }));
 
             // 1 s Guess round timer
             let tick_timer = Timer::default();
@@ -331,7 +396,7 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
             pool_timer.start(TimerMode::Repeated, POOL_REFRESH, move || {
                 RT.with_borrow(|rt| {
                     if rt.active && rt.generation == generation {
-                        rt.send(Command::LoadSaverPool { generation });
+                        rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_DEFAULT });
                     }
                 });
             });
@@ -341,7 +406,7 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
         "stack" => {
             reset_stack_ui(laptop);
             refresh_stack_clock_and_rows(laptop);
-            RT.with_borrow(|rt| rt.send(Command::LoadSaverPool { generation }));
+            RT.with_borrow(|rt| rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_DEFAULT }));
 
             // 400 ms step timer (no animation between steps, spec §6.1)
             let step_timer = Timer::default();
@@ -356,7 +421,7 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
             pool_timer.start(TimerMode::Repeated, POOL_REFRESH, move || {
                 RT.with_borrow(|rt| {
                     if rt.active && rt.generation == generation {
-                        rt.send(Command::LoadSaverPool { generation });
+                        rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_DEFAULT });
                     }
                 });
             });
@@ -365,6 +430,15 @@ pub fn start(laptop: &LaptopWindow, ns: NowShowingData) {
         }
         "bounce" => {
             activate_bounce(laptop);
+        }
+        "redacted" => {
+            start_redacted(laptop, generation);
+        }
+        "first" => {
+            start_first(laptop, generation);
+        }
+        "thread" => {
+            start_thread(laptop, generation);
         }
         _ => {}
     }
@@ -489,6 +563,15 @@ pub fn stop(laptop: &LaptopWindow) {
         rt.stack_cells.set_vec(Vec::new());
         rt.stack_clear_rows.set_vec(Vec::new());
         rt.bounce_origin = None;
+        rt.trivia_posters.clear();
+        rt.redact_round = None;
+        rt.redact_lines.set_vec(Vec::new());
+        rt.redact_evidence.set_vec(Vec::new());
+        rt.first_round = None;
+        rt.first_round_num = 0;
+        rt.thread_round = None;
+        rt.thread_films.set_vec(Vec::new());
+        rt.thread_retries = 0;
     });
     let saver = laptop.global::<Saver>();
     saver.set_active_face("".into());
@@ -505,6 +588,20 @@ pub fn stop(laptop: &LaptopWindow) {
     saver.set_stack_next_poster(Image::default());
     saver.set_stack_next_title("".into());
     saver.set_stack_next_len("".into());
+    saver.set_redacted_revealed(false);
+    saver.set_redacted_has_poster(false);
+    saver.set_redacted_poster(Image::default());
+    saver.set_redacted_title_typed("".into());
+    saver.set_redacted_status("Retrieving files…".into());
+    saver.set_first_has_pair(false);
+    saver.set_first_revealed(false);
+    saver.set_first_left(SaverFirstFilm::default());
+    saver.set_first_right(SaverFirstFilm::default());
+    saver.set_thread_has_round(false);
+    saver.set_thread_revealed(false);
+    saver.set_thread_answer("".into());
+    saver.set_thread_hint("".into());
+    saver.set_thread_sub("Hanging the gallery…".into());
 }
 
 /// Called from `ClockScreensaver`'s `TouchArea` on click (`is_move = false`) or
@@ -536,12 +633,23 @@ pub fn on_pool(laptop: &LaptopWindow, generation: u64, items: Vec<MediaItem>) {
         FallbackNowShowing(usize),
         FallbackBounce,
         StackReady,
+        RenderRedacted,
+        RenderFirst,
+        RenderThread,
+        RetryThreadPool(u64),
     }
     let action = RT.with_borrow_mut(|rt| {
         if !rt.active || rt.generation != generation {
             return PoolAction::None;
         }
-        if rt.pool.is_empty() {
+        if rt.face == "thread" && items.is_empty() {
+            if rt.thread_retries < THREAD_MAX_RETRIES {
+                rt.thread_retries += 1;
+                return PoolAction::RetryThreadPool(generation);
+            }
+            return PoolAction::RenderThread;
+        }
+        if rt.pool.is_empty() || (rt.face == "thread" && rt.thread_round.is_none()) {
             rt.pool = items;
             if rt.face == "guess" && rt.guess_current.is_none() {
                 if let Some(movie) = pick_guess_movie(rt, None) {
@@ -568,6 +676,24 @@ pub fn on_pool(laptop: &LaptopWindow, generation: u64, items: Vec<MediaItem>) {
                     PoolAction::FallbackBounce
                 };
             }
+            if rt.face == "redacted" && rt.redact_round.is_none() {
+                advance_redacted(rt);
+                return PoolAction::RenderRedacted;
+            }
+            if rt.face == "first" && rt.first_round.is_none() {
+                advance_first(rt);
+                return PoolAction::RenderFirst;
+            }
+            if rt.face == "thread" && rt.thread_round.is_none() {
+                if advance_thread(rt) {
+                    return PoolAction::RenderThread;
+                }
+                if rt.thread_retries < THREAD_MAX_RETRIES {
+                    rt.thread_retries += 1;
+                    return PoolAction::RetryThreadPool(generation);
+                }
+                return PoolAction::RenderThread;
+            }
         } else if !items.is_empty() {
             rt.pending_pool = Some(items);
         }
@@ -579,21 +705,48 @@ pub fn on_pool(laptop: &LaptopWindow, generation: u64, items: Vec<MediaItem>) {
         PoolAction::FallbackNowShowing(n) => activate_now_showing(laptop, n),
         PoolAction::FallbackBounce => activate_bounce(laptop),
         PoolAction::StackReady => render_stack(laptop),
+        PoolAction::RenderRedacted => render_redacted(laptop),
+        PoolAction::RenderFirst => render_first(laptop),
+        PoolAction::RenderThread => render_thread(laptop),
+        PoolAction::RetryThreadPool(g) => {
+            RT.with_borrow(|rt| rt.send(Command::LoadSaverPool { generation: g, size: POOL_SIZE_THREAD }));
+        }
     }
 }
 
-/// Handle `AppEvent::SaverPoster` (300×450 movie posters for Stack).
+/// Handle `AppEvent::SaverPoster` (300×450 movie posters for Stack, Redacted, First, Thread).
 pub fn on_poster(laptop: &LaptopWindow, generation: u64, item_id: String, image: RgbaImage) {
-    let should_render = RT.with_borrow_mut(|rt| {
-        if !rt.active || rt.generation != generation || rt.face != "stack" {
-            return false;
+    let face = RT.with_borrow_mut(|rt| {
+        if !rt.active || rt.generation != generation {
+            return None;
         }
-        let (w, h) = (image.width, image.height);
-        rt.stack_posters.insert(item_id, (rgba_to_image(&image), w, h));
-        rt.stack_game.is_some()
+        match rt.face.as_str() {
+            "stack" => {
+                let (w, h) = (image.width, image.height);
+                rt.stack_posters.insert(item_id, (rgba_to_image(&image), w, h));
+                rt.stack_game.is_some().then_some("stack")
+            }
+            "redacted" => {
+                rt.trivia_posters.insert(item_id, rgba_to_image(&image));
+                Some("redacted")
+            }
+            "first" => {
+                rt.trivia_posters.insert(item_id, rgba_to_image(&image));
+                Some("first")
+            }
+            "thread" => {
+                rt.trivia_posters.insert(item_id, rgba_to_image(&image));
+                Some("thread")
+            }
+            _ => None,
+        }
     });
-    if should_render {
-        render_stack(laptop);
+    match face {
+        Some("stack") => render_stack(laptop),
+        Some("redacted") => render_redacted(laptop),
+        Some("first") => render_first(laptop),
+        Some("thread") => render_thread(laptop),
+        _ => {}
     }
 }
 
@@ -1404,6 +1557,457 @@ fn render_slide(item: &MediaItem, now: NaiveDateTime, fmt: ClockFormat) -> Rende
     let booth_bot = bot_parts.join("  ·  ");
 
     RenderedSlide { title: title_upper, title_px, line2, line3, booth_top, booth_mid, booth_bot }
+}
+
+// ── E · Redacted, F · Which came first?, G · Common thread ─────────────────────────────────────
+
+fn remember_cap(q: &mut VecDeque<String>, id: &str, cap: usize) {
+    if q.iter().any(|x| x == id) {
+        return;
+    }
+    q.push_back(id.to_owned());
+    while q.len() > cap {
+        q.pop_front();
+    }
+}
+
+fn format_runtime(ms: Option<u64>) -> String {
+    let Some(ms) = ms.filter(|&m| m > 0) else { return "— not listed —".into() };
+    let mins = ms / 60_000;
+    let h = mins / 60;
+    let m = mins % 60;
+    if h > 0 { format!("{h} h {m} min") } else { format!("{m} min") }
+}
+
+fn start_redacted(laptop: &LaptopWindow, generation: u64) {
+    let (lines, evidence) = RT.with_borrow(|rt| (rt.redact_lines.clone(), rt.redact_evidence.clone()));
+    let s = laptop.global::<Saver>();
+    s.set_redacted_lines(ModelRc::from(lines));
+    s.set_redacted_evidence(ModelRc::from(evidence));
+    s.set_redacted_status("Retrieving files…".into());
+    s.set_redacted_revealed(false);
+    s.set_redacted_has_poster(false);
+    s.set_redacted_poster(Image::default());
+    s.set_redacted_title_typed("".into());
+    s.set_redacted_footer("".into());
+    RT.with_borrow(|rt| rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_DEFAULT }));
+
+    let tick_timer = Timer::default();
+    let weak = laptop.as_weak();
+    tick_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+        let Some(l) = weak.upgrade() else { return };
+        tick_redacted(&l);
+    });
+    let pool_timer = Timer::default();
+    pool_timer.start(TimerMode::Repeated, POOL_REFRESH, move || {
+        RT.with_borrow(|rt| {
+            if rt.active && rt.generation == generation {
+                rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_DEFAULT });
+            }
+        });
+    });
+    RT.with_borrow_mut(|rt| rt.timers = vec![tick_timer, pool_timer]);
+}
+
+fn advance_redacted(rt: &mut SaverRuntime) -> bool {
+    if let Some(p) = rt.pending_pool.take() {
+        rt.pool = p;
+    }
+    let mut picked: Option<(MediaItem, redact::File)> = None;
+    for item in &rt.pool {
+        if rt.seen_redact.iter().any(|id| id == &item.id) {
+            continue;
+        }
+        let Some(summary) = item.summary.as_deref() else { continue };
+        if item.extra.year.is_none() || item.poster.is_none() {
+            continue;
+        }
+        let mut names: Vec<String> = item.extra.characters.clone();
+        names.extend(item.extra.cast.iter().take(3).cloned());
+        names.extend(item.extra.directors.iter().cloned());
+        if let Some(file) = redact::build(summary, &item.title, &names) {
+            picked = Some((item.clone(), file));
+            break;
+        }
+    }
+    let Some((item, file)) = picked else {
+        rt.redact_round = None;
+        return false;
+    };
+    remember_cap(&mut rt.seen_redact, &item.id, SEEN_CAP);
+    let lines = redact::wrap(&file, 43);
+    rt.trivia_posters.retain(|k, _| k == &item.id);
+    rt.redact_round = Some(RedactRound { item, file, lines, secs: 0 });
+    true
+}
+
+fn tick_redacted(laptop: &LaptopWindow) {
+    let changed = RT.with_borrow_mut(|rt| {
+        if !rt.active || rt.face != "redacted" {
+            return false;
+        }
+        if let Some(r) = rt.redact_round.as_mut() {
+            let total = redact::round_secs(&r.file);
+            r.secs += 1;
+            if r.secs >= total {
+                advance_redacted(rt);
+            }
+            true
+        } else if !rt.pool.is_empty() {
+            advance_redacted(rt)
+        } else {
+            false
+        }
+    });
+    if changed {
+        render_redacted(laptop);
+    }
+}
+
+fn render_redacted(laptop: &LaptopWindow) {
+    let s = laptop.global::<Saver>();
+    RT.with_borrow(|rt| {
+        let Some(r) = &rt.redact_round else {
+            s.set_redacted_status(if rt.pool.is_empty() { "Retrieving files…" } else { "" }.into());
+            s.set_redacted_title_typed("".into());
+            s.set_redacted_revealed(false);
+            s.set_redacted_has_poster(false);
+            return;
+        };
+        let st = redact::stage(&r.file, r.secs);
+        let id_tail: String = r.item.id.chars().rev().take(4).collect::<String>().chars().rev().collect();
+        let year = r.item.extra.year.map(|y| y.to_string()).unwrap_or_else(|| "????".into());
+        s.set_redacted_status("".into());
+        s.set_redacted_case_no(format!("TVDASH · CASE FILE No. {year}-{id_tail}").into());
+        s.set_redacted_year(format!("({year})").into());
+        s.set_redacted_revealed(st.revealed);
+
+        if st.revealed {
+            let upper = r.item.title.to_uppercase();
+            let reveal_at = redact::LIFT_SECS * (r.file.groups.min(redact::MAX_LIFTS) as u32 + 1);
+            let elapsed = r.secs.saturating_sub(reveal_at);
+            let take = ((elapsed + 1) * 30) as usize;
+            let typed: String = upper.chars().take(take).collect();
+            s.set_redacted_title_typed(typed.into());
+            s.set_redacted_footer(format!("Next file in {} s", st.next_in).into());
+            if let Some(img) = rt.trivia_posters.get(&r.item.id) {
+                s.set_redacted_poster(img.clone());
+                s.set_redacted_has_poster(true);
+            } else {
+                s.set_redacted_has_poster(false);
+            }
+        } else {
+            s.set_redacted_title_typed("".into());
+            let total_lifts = r.file.groups.min(redact::MAX_LIFTS);
+            s.set_redacted_footer(
+                format!("Bar lifts in {} s · {} of {} lifted", st.next_in, st.lifted, total_lifts).into(),
+            );
+            s.set_redacted_has_poster(false);
+        }
+
+        let lines_vec: Vec<SaverRedactLine> = r
+            .lines
+            .iter()
+            .map(|line| {
+                let spans: Vec<SaverRedactSpan> = line
+                    .iter()
+                    .map(|sp| {
+                        let (bar, lifted) = match sp.piece {
+                            None => (false, false),
+                            Some(pi) => {
+                                let is_shown = r.file.pieces.get(pi).is_some_and(|p| redact::shown(p, st));
+                                (true, is_shown)
+                            }
+                        };
+                        SaverRedactSpan {
+                            col: sp.col as i32,
+                            text: sp.text.as_str().into(),
+                            bar,
+                            lifted,
+                        }
+                    })
+                    .collect();
+                SaverRedactLine { spans: ModelRc::from(Rc::new(VecModel::from(spans))) }
+            })
+            .collect();
+        rt.redact_lines.set_vec(lines_vec);
+
+        let genres = if r.item.extra.genres.is_empty() {
+            "— not listed —".to_owned()
+        } else {
+            r.item.extra.genres.iter().take(2).cloned().collect::<Vec<_>>().join(" · ")
+        };
+        let len = format_runtime(r.item.duration_ms);
+        let rated = r.item.extra.content_rating.clone().unwrap_or_else(|| "— not listed —".into());
+        let ev = vec![
+            SaverEvidence { label: "YEAR".into(), value: year.clone().into(), sealed: false },
+            SaverEvidence { label: "GENRE".into(), value: genres.clone().into(), sealed: false },
+            SaverEvidence {
+                label: "LENGTH".into(),
+                value: if st.evidence >= 3 { len.clone() } else { "— sealed —".into() }.into(),
+                sealed: st.evidence < 3,
+            },
+            SaverEvidence {
+                label: "RATED".into(),
+                value: if st.evidence >= 4 { rated.clone() } else { "— sealed —".into() }.into(),
+                sealed: st.evidence < 4,
+            },
+        ];
+        rt.redact_evidence.set_vec(ev);
+        s.set_redacted_reveal_line1(format!("{year} · {len}").into());
+        s.set_redacted_reveal_line2(format!("{genres} · {rated}").into());
+        let cast2 = r.item.extra.cast.iter().take(2).cloned().collect::<Vec<_>>().join(", ");
+        s.set_redacted_reveal_line3(cast2.into());
+    });
+}
+
+fn start_first(laptop: &LaptopWindow, generation: u64) {
+    let s = laptop.global::<Saver>();
+    s.set_first_has_pair(false);
+    s.set_first_revealed(false);
+    s.set_first_heading("Which came out first?".into());
+    s.set_first_sub("Finding a pair…".into());
+    s.set_first_round("".into());
+    s.set_first_gap("".into());
+    s.set_first_ring(1.0);
+    RT.with_borrow(|rt| rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_DEFAULT }));
+
+    let tick_timer = Timer::default();
+    let weak = laptop.as_weak();
+    tick_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+        let Some(l) = weak.upgrade() else { return };
+        tick_first(&l);
+    });
+    let pool_timer = Timer::default();
+    pool_timer.start(TimerMode::Repeated, POOL_REFRESH, move || {
+        RT.with_borrow(|rt| {
+            if rt.active && rt.generation == generation {
+                rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_DEFAULT });
+            }
+        });
+    });
+    RT.with_borrow_mut(|rt| rt.timers = vec![tick_timer, pool_timer]);
+}
+
+fn advance_first(rt: &mut SaverRuntime) -> bool {
+    if let Some(p) = rt.pending_pool.take() {
+        rt.pool = p;
+    }
+    let films: Vec<first::Film> = rt
+        .pool
+        .iter()
+        .map(|m| first::Film {
+            id: m.id.clone(),
+            title: m.title.clone(),
+            year: m.extra.year.unwrap_or(0),
+        })
+        .collect();
+    let recent: Vec<String> = rt.seen_first.iter().cloned().collect();
+    let Some((li, ri)) = first::pick(&films, rt.first_round_num, &recent) else {
+        rt.first_round = None;
+        return false;
+    };
+    let left = rt.pool[li].clone();
+    let right = rt.pool[ri].clone();
+    remember_cap(&mut rt.seen_first, &left.id, SEEN_CAP);
+    remember_cap(&mut rt.seen_first, &right.id, SEEN_CAP);
+    rt.first_round_num += 1;
+    rt.trivia_posters.retain(|k, _| k == &left.id || k == &right.id);
+    rt.first_round = Some(FirstRound { left, right, secs: 0 });
+    true
+}
+
+fn tick_first(laptop: &LaptopWindow) {
+    let changed = RT.with_borrow_mut(|rt| {
+        if !rt.active || rt.face != "first" {
+            return false;
+        }
+        if let Some(r) = rt.first_round.as_mut() {
+            r.secs += 1;
+            if r.secs >= first::ROUND_SECS {
+                advance_first(rt);
+            }
+            true
+        } else if !rt.pool.is_empty() {
+            advance_first(rt)
+        } else {
+            false
+        }
+    });
+    if changed {
+        render_first(laptop);
+    }
+}
+
+fn render_first(laptop: &LaptopWindow) {
+    let s = laptop.global::<Saver>();
+    RT.with_borrow(|rt| {
+        let Some(r) = &rt.first_round else {
+            s.set_first_has_pair(false);
+            s.set_first_sub(if rt.pool.is_empty() { "Finding a pair…" } else { "" }.into());
+            return;
+        };
+        let st = first::stage(r.secs);
+        let lf = first::Film { id: r.left.id.clone(), title: r.left.title.clone(), year: r.left.extra.year.unwrap_or(0) };
+        let rf = first::Film { id: r.right.id.clone(), title: r.right.title.clone(), year: r.right.extra.year.unwrap_or(0) };
+        let lp = rt.trivia_posters.get(&r.left.id);
+        let rp = rt.trivia_posters.get(&r.right.id);
+        s.set_first_has_pair(true);
+        s.set_first_revealed(st.revealed);
+        s.set_first_ring(st.ring);
+        s.set_first_round(format!("Round {}", rt.first_round_num).into());
+        if st.revealed {
+            s.set_first_heading(first::answer_heading(&lf, &rf).into());
+            s.set_first_sub(format!("Next pair in {} s", st.next_in).into());
+            s.set_first_gap(first::gap_text(&lf, &rf).into());
+        } else {
+            s.set_first_heading("Which came out first?".into());
+            s.set_first_sub(format!("Answer in {} s · both from your library", st.next_in).into());
+            s.set_first_gap("".into());
+        }
+        s.set_first_left(SaverFirstFilm {
+            title: r.left.title.as_str().into(),
+            year: if st.revealed { lf.year.to_string() } else { "????".into() }.into(),
+            has_poster: lp.is_some(),
+            poster: lp.cloned().unwrap_or_default(),
+            older: lf.year <= rf.year,
+        });
+        s.set_first_right(SaverFirstFilm {
+            title: r.right.title.as_str().into(),
+            year: if st.revealed { rf.year.to_string() } else { "????".into() }.into(),
+            has_poster: rp.is_some(),
+            poster: rp.cloned().unwrap_or_default(),
+            older: rf.year < lf.year,
+        });
+    });
+}
+
+fn start_thread(laptop: &LaptopWindow, generation: u64) {
+    let films_model = RT.with_borrow(|rt| rt.thread_films.clone());
+    let s = laptop.global::<Saver>();
+    s.set_thread_films(ModelRc::from(films_model));
+    s.set_thread_has_round(false);
+    s.set_thread_revealed(false);
+    s.set_thread_hint("".into());
+    s.set_thread_answer("".into());
+    s.set_thread_sub("Hanging the gallery…".into());
+    RT.with_borrow_mut(|rt| rt.thread_retries = 0);
+    RT.with_borrow(|rt| rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_THREAD }));
+
+    let tick_timer = Timer::default();
+    let weak = laptop.as_weak();
+    tick_timer.start(TimerMode::Repeated, Duration::from_secs(1), move || {
+        let Some(l) = weak.upgrade() else { return };
+        tick_thread(&l);
+    });
+    let pool_timer = Timer::default();
+    pool_timer.start(TimerMode::Repeated, POOL_REFRESH, move || {
+        RT.with_borrow(|rt| {
+            if rt.active && rt.generation == generation {
+                rt.send(Command::LoadSaverPool { generation, size: POOL_SIZE_THREAD });
+            }
+        });
+    });
+    RT.with_borrow_mut(|rt| rt.timers = vec![tick_timer, pool_timer]);
+}
+
+fn advance_thread(rt: &mut SaverRuntime) -> bool {
+    if let Some(p) = rt.pending_pool.take() {
+        rt.pool = p;
+    }
+    let films: Vec<thread::Film> = rt
+        .pool
+        .iter()
+        .map(|m| thread::Film {
+            id: m.id.clone(),
+            title: m.title.clone(),
+            year: m.extra.year,
+            cast: m.extra.cast.clone(),
+            directors: m.extra.directors.clone(),
+            collections: m.extra.collections.clone(),
+        })
+        .collect();
+    let recent: Vec<String> = rt.seen_thread.iter().cloned().collect();
+    let Some(t) = thread::find(&films, &recent) else {
+        rt.thread_round = None;
+        return false;
+    };
+    remember_cap(&mut rt.seen_thread, &t.value, THREAD_SEEN_CAP);
+    let picked = [rt.pool[t.films[0]].clone(), rt.pool[t.films[1]].clone(), rt.pool[t.films[2]].clone()];
+    let keep: HashSet<String> = picked.iter().map(|f| f.id.clone()).collect();
+    rt.trivia_posters.retain(|k, _| keep.contains(k));
+    let hints = thread::hints(&t);
+    let answer = thread::answer(&t);
+    rt.thread_round = Some(ThreadRound { films: picked, hints, answer, secs: 0 });
+    true
+}
+
+fn tick_thread(laptop: &LaptopWindow) {
+    let changed = RT.with_borrow_mut(|rt| {
+        if !rt.active || rt.face != "thread" {
+            return false;
+        }
+        if let Some(r) = rt.thread_round.as_mut() {
+            r.secs += 1;
+            if r.secs >= thread::ROUND_SECS {
+                advance_thread(rt);
+            }
+            true
+        } else {
+            false
+        }
+    });
+    if changed {
+        render_thread(laptop);
+    }
+}
+
+fn render_thread(laptop: &LaptopWindow) {
+    let s = laptop.global::<Saver>();
+    RT.with_borrow(|rt| {
+        let Some(r) = &rt.thread_round else {
+            s.set_thread_has_round(false);
+            s.set_thread_sub(
+                if rt.thread_retries >= THREAD_MAX_RETRIES {
+                    "The gallery is rehanging…"
+                } else {
+                    "Hanging the gallery…"
+                }
+                .into(),
+            );
+            rt.thread_films.set_vec(Vec::new());
+            return;
+        };
+        let st = thread::stage(r.secs);
+        s.set_thread_has_round(true);
+        s.set_thread_revealed(st.revealed);
+        s.set_thread_hint_no(st.hints as i32);
+        let hint_idx = (st.hints.saturating_sub(1) as usize).min(2);
+        s.set_thread_hint(r.hints[hint_idx].as_str().into());
+        s.set_thread_answer(r.answer.as_str().into());
+        s.set_thread_sub(
+            if st.revealed {
+                format!("Next gallery in {} s", st.next_in)
+            } else {
+                format!("Answer in {} s", st.next_in)
+            }
+            .into(),
+        );
+        let rows: Vec<SaverThreadFilm> = r
+            .films
+            .iter()
+            .map(|f| {
+                let p = rt.trivia_posters.get(&f.id);
+                SaverThreadFilm {
+                    title: f.title.as_str().into(),
+                    year: f.extra.year.map(|y| y.to_string()).unwrap_or_default().into(),
+                    has_poster: p.is_some(),
+                    poster: p.cloned().unwrap_or_default(),
+                }
+            })
+            .collect();
+        rt.thread_films.set_vec(rows);
+    });
 }
 
 #[cfg(test)]

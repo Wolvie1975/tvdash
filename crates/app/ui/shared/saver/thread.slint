@@ -1,0 +1,274 @@
+// G · Common thread — three framed posters in a gallery linked by a gold thread.
+// Boards: docs/trivia-screensavers/G-common-thread-hint.png, G-common-thread-reveal.png (1920×1080 × TvUi.u).
+
+import "../../../../../assets/fonts/Archivo.ttf";
+// Drop DM Serif Display into assets/fonts/ and uncomment to bundle it:
+// import "../../../../../assets/fonts/DMSerifDisplay-Regular.ttf";
+// import "../../../../../assets/fonts/DMSerifDisplay-Italic.ttf";
+import { Saver, SaverThreadFilm, TvUi } from "../../state.slint";
+
+component GalleryFrame inherits Rectangle {
+    in property <SaverThreadFilm> film;
+    in property <bool> pinned;
+    property <float> u: TvUi.u;
+
+    width: 400px * u;
+    height: 640px * u;
+    background: transparent;
+
+    // Soft warm spotlight behind frame
+    Rectangle {
+        x: -30px * u;
+        y: -40px * u;
+        width: 460px * u;
+        height: 580px * u;
+        background: @radial-gradient(circle, #FFD89B1C 0%, transparent 70%);
+    }
+
+    // Gold frame + mat + poster
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 400px * u;
+        height: 562px * u;
+        background: @linear-gradient(135deg, #C9A15A 0%, #8A6A2E 100%);
+        drop-shadow-blur: 32px * u;
+        drop-shadow-offset-y: 16px * u;
+        drop-shadow-color: #000000AA;
+
+        Rectangle {
+            x: 22px * u;
+            y: 22px * u;
+            width: 356px * u;
+            height: 518px * u;
+            background: #F1EAD8;
+
+            Rectangle {
+                x: 16px * u;
+                y: 16px * u;
+                width: 324px * u;
+                height: 486px * u;
+                background: #241B16;
+                clip: true;
+
+                if film.has-poster: Image {
+                    width: 100%;
+                    height: 100%;
+                    source: film.poster;
+                    image-fit: cover;
+                }
+            }
+        }
+    }
+
+    // Gold pin on top of frame when revealed
+    if pinned: Rectangle {
+        x: 188px * u;
+        y: -12px * u;
+        width: 24px * u;
+        height: 24px * u;
+        border-radius: 12px * u;
+        background: #E3B866;
+        border-width: 3px * u;
+        border-color: #5A4233;
+    }
+
+    // Museum placard
+    Rectangle {
+        x: 50px * u;
+        y: 580px * u;
+        width: 300px * u;
+        height: 76px * u;
+        background: #EFE6CF;
+        border-radius: 2px * u;
+        drop-shadow-blur: 10px * u;
+        drop-shadow-offset-y: 4px * u;
+        drop-shadow-color: #00000066;
+
+        VerticalLayout {
+            padding: 8px * u;
+            spacing: 2px * u;
+            alignment: center;
+
+            Text {
+                text: film.title;
+                font-family: "DM Serif Display";
+                font-size: 26px * u;
+                color: #261C15;
+                horizontal-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                text: film.year;
+                font-family: "Archivo";
+                font-size: 18px * u;
+                font-weight: 600;
+                color: #7A6A52;
+                horizontal-alignment: center;
+            }
+        }
+    }
+}
+
+export component ThreadSaver inherits Rectangle {
+    property <float> u: TvUi.u;
+    width: 1920px * u;
+    height: 1080px * u;
+    background: @linear-gradient(180deg, #3A2A22 0%, #2B1F19 55%, #1C1410 100%);
+    clip: true;
+
+    // Skirting line
+    Rectangle {
+        x: 0;
+        y: 890px * u;
+        width: 100%;
+        height: 6px * u;
+        background: #5A4233;
+    }
+
+    // Heading & sub
+    Text {
+        x: 80px * u;
+        y: 56px * u;
+        width: 1180px * u;
+        text: "What links these three?";
+        font-family: "DM Serif Display";
+        font-size: 66px * u;
+        color: #F4ECDC;
+    }
+    Text {
+        x: 82px * u;
+        y: 146px * u;
+        width: 1180px * u;
+        text: Saver.thread-sub;
+        font-family: "Archivo";
+        font-size: 28px * u;
+        font-weight: 600;
+        color: #E3B866;
+    }
+
+    // Clock top-right
+    Text {
+        x: 1320px * u;
+        y: 42px * u;
+        width: 520px * u;
+        text: Saver.time;
+        font-family: "DM Serif Display";
+        font-size: 122px * u;
+        color: #F4ECDC;
+        horizontal-alignment: right;
+    }
+    Text {
+        x: 1320px * u;
+        y: 176px * u;
+        width: 520px * u;
+        text: (Saver.ampm != "" ? (Saver.ampm + " · " + Saver.date-line) : Saver.date-line).to-uppercase();
+        font-family: "Archivo";
+        font-size: 22px * u;
+        font-weight: 600;
+        letter-spacing: 5px * u;
+        color: #A8977A;
+        horizontal-alignment: right;
+    }
+
+    // Gold thread connecting the three frames on reveal
+    if Saver.thread-has-round && Saver.thread-revealed: Rectangle {
+        x: 450px * u;
+        y: 234px * u;
+        width: 1020px * u;
+        height: 5px * u;
+        background: #E3B866;
+    }
+
+    // Three framed posters (empty gold frames while loading)
+    if Saver.thread-has-round: Rectangle {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+
+        for film[i] in Saver.thread-films: GalleryFrame {
+            x: (250px + i * 510px) * u;
+            y: 236px * u;
+            film: film;
+            pinned: Saver.thread-revealed;
+        }
+    }
+    if !Saver.thread-has-round: Rectangle {
+        for i in [0, 1, 2]: Rectangle {
+            x: (250px + i * 510px) * u;
+            y: 236px * u;
+            width: 400px * u;
+            height: 562px * u;
+            background: @linear-gradient(135deg, #C9A15A 0%, #8A6A2E 100%);
+            Rectangle {
+                x: 22px * u;
+                y: 22px * u;
+                width: 356px * u;
+                height: 518px * u;
+                background: #F1EAD8;
+                Rectangle {
+                    x: 16px * u;
+                    y: 16px * u;
+                    width: 324px * u;
+                    height: 486px * u;
+                    background: #241B16;
+                }
+            }
+        }
+    }
+
+    // Bottom hint / answer
+    if Saver.thread-has-round && !Saver.thread-revealed: VerticalLayout {
+        x: 360px * u;
+        y: 922px * u;
+        width: 1200px * u;
+        spacing: 6px * u;
+        alignment: center;
+
+        Text {
+            text: "HINT " + Saver.thread-hint-no + " OF 3";
+            font-family: "Archivo";
+            font-size: 22px * u;
+            font-weight: 700;
+            letter-spacing: 8px * u;
+            color: #A8977A;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: Saver.thread-hint;
+            font-family: "DM Serif Display";
+            font-size: 52px * u;
+            font-italic: true;
+            color: #F4ECDC;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    if Saver.thread-has-round && Saver.thread-revealed: VerticalLayout {
+        x: 260px * u;
+        y: 916px * u;
+        width: 1400px * u;
+        spacing: 4px * u;
+        alignment: center;
+
+        Text {
+            text: "THE THREAD";
+            font-family: "Archivo";
+            font-size: 22px * u;
+            font-weight: 700;
+            letter-spacing: 8px * u;
+            color: #E3B866;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: Saver.thread-answer;
+            font-family: "DM Serif Display";
+            font-size: 64px * u;
+            color: #F4ECDC;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}

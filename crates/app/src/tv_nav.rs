@@ -591,11 +591,16 @@ pub fn open_quick_switch_picker(laptop: &LaptopWindow) {
 }
 
 fn clock_face_rects() -> Vec<Rect> {
-    let mut r: Vec<Rect> = (0..tvdash_core::config::ScreensaverConfig::FACES.len())
-        .map(|i| Rect { x: 160.0 + i as f32 * 410.0, y: 400.0, w: 370.0, h: 290.0 })
+    let n = tvdash_core::config::ScreensaverConfig::FACES.len();
+    let mut r: Vec<Rect> = (0..n)
+        .map(|i| {
+            let col = (i % 4) as f32;
+            let row = (i / 4) as f32;
+            Rect { x: 160.0 + col * 410.0, y: 300.0 + row * 330.0, w: 370.0, h: 290.0 }
+        })
         .collect();
-    // Tile 4: Back button
-    r.push(Rect { x: 160.0, y: 740.0, w: 220.0, h: 64.0 });
+    // Tile FACES.len() (7): Back button
+    r.push(Rect { x: 160.0, y: 960.0, w: 220.0, h: 64.0 });
     r
 }
 
@@ -3007,7 +3012,10 @@ fn gnome_activate_chrome(laptop: &LaptopWindow, idx: usize) -> bool {
                 laptop.global::<crate::HomeState>().invoke_launch_app(app.id);
             }
         }
-        i if i == n_apps => crate::bridge::start_ambient(laptop),
+        i if i == n_apps => {
+            laptop.global::<TvUi>().set_ambient(true);
+            crate::bridge::start_ambient(laptop);
+        }
         i if i == n_apps + 1 => laptop.global::<SleepState>().invoke_open_picker(),
         _ => gnome_switch_to(laptop, Tab::Apps, None),
     }

@@ -685,9 +685,10 @@ pub enum Command {
         subject: String,
         body: String,
     },
-    /// Load a fresh pool of 40 random Plex movies and their posters for the screensavers.
+    /// Load a fresh pool of random Plex movies and their posters for the screensavers.
     LoadSaverPool {
         generation: u64,
+        size: usize,
     },
     /// Load a 1920×1080 backdrop and 4 box-averaged mosaics for one screensaver movie.
     LoadSaverArt {
