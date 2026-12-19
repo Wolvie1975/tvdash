@@ -114,10 +114,11 @@ export component RiverShell inherits Rectangle {
 
     // Top-right clock (44 px) + Central Time note.
     HorizontalLayout {
-        x: root.width - self.preferred-width - 96px * TvUi.u;
+        x: root.width - 580px * TvUi.u - 96px * TvUi.u;
         y: 48px * TvUi.u;
+        width: 580px * TvUi.u;
         height: 52px * TvUi.u;
-        spacing: 14px * TvUi.u;
+        spacing: 16px * TvUi.u;
         alignment: end;
 
         if RiverState.section-note != "": Text {

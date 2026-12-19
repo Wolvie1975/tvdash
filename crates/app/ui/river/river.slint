@@ -299,17 +299,18 @@ export component RiverLine inherits Rectangle {
             animate width, height, x, y { duration: 120ms; easing: ease-out; }
         }
 
-        // Label block above the line
-        if node.side == RiverSide.above && (node.title != "" || node.kicker != ""): HorizontalLayout {
+        // Label block above the line (fixed height so poster & text stay locked together)
+        if node.side == RiverSide.above && !is-focus && (node.title != "" || node.kicker != ""): HorizontalLayout {
             x: 8px * root.u;
-            y: parent.height / 2 - 34px * root.u - self.preferred-height;
+            y: parent.height / 2 - 28px * root.u - 72px * root.u;
             width: 224px * root.u;
+            height: 72px * root.u;
             spacing: 10px * root.u;
             alignment: center;
 
             if node.has-poster: Rectangle {
-                width: 44px * root.u;
-                height: 66px * root.u;
+                width: 46px * root.u;
+                height: 69px * root.u;
                 border-radius: 4px * root.u;
                 clip: true;
                 Image {
@@ -321,8 +322,9 @@ export component RiverLine inherits Rectangle {
             }
 
             VerticalLayout {
+                height: 72px * root.u;
                 spacing: 2px * root.u;
-                alignment: end;
+                alignment: center;
                 if node.kicker != "": Text {
                     text: node.kicker;
                     font-family: RiverTheme.font;
@@ -330,16 +332,16 @@ export component RiverLine inherits Rectangle {
                     font-weight: 500;
                     letter-spacing: 1.8px * root.u;
                     color: is-hover ? RiverTheme.ink : node.accent-color;
-                    horizontal-alignment: center;
+                    horizontal-alignment: node.has-poster ? left : center;
                     overflow: elide;
                 }
                 if node.title != "": Text {
                     text: node.title;
                     font-family: RiverTheme.font;
-                    font-size: 20px * root.u;
-                    font-weight: is-focus || is-hover ? 700 : 500;
-                    color: is-focus || is-hover ? RiverTheme.ink : RiverTheme.ink-2;
-                    horizontal-alignment: center;
+                    font-size: 19px * root.u;
+                    font-weight: is-hover ? 700 : 500;
+                    color: is-hover ? RiverTheme.ink : RiverTheme.ink-2;
+                    horizontal-alignment: node.has-poster ? left : center;
                     overflow: elide;
                 }
                 if node.sub != "": Text {
@@ -347,23 +349,24 @@ export component RiverLine inherits Rectangle {
                     font-family: RiverTheme.font;
                     font-size: 14px * root.u;
                     color: RiverTheme.muted;
-                    horizontal-alignment: center;
+                    horizontal-alignment: node.has-poster ? left : center;
                     overflow: elide;
                 }
             }
         }
 
-        // Label block below the line
-        if node.side == RiverSide.below && (node.title != "" || node.kicker != ""): HorizontalLayout {
+        // Label block below the line (fixed height so poster & text stay locked above scale ticks)
+        if node.side == RiverSide.below && !is-focus && (node.title != "" || node.kicker != ""): HorizontalLayout {
             x: 8px * root.u;
-            y: parent.height / 2 + 34px * root.u;
+            y: parent.height / 2 + 28px * root.u;
             width: 224px * root.u;
+            height: 72px * root.u;
             spacing: 10px * root.u;
             alignment: center;
 
             if node.has-poster: Rectangle {
-                width: 44px * root.u;
-                height: 66px * root.u;
+                width: 46px * root.u;
+                height: 69px * root.u;
                 border-radius: 4px * root.u;
                 clip: true;
                 Image {
@@ -375,8 +378,9 @@ export component RiverLine inherits Rectangle {
             }
 
             VerticalLayout {
+                height: 72px * root.u;
                 spacing: 2px * root.u;
-                alignment: start;
+                alignment: center;
                 if node.kicker != "": Text {
                     text: node.kicker;
                     font-family: RiverTheme.font;
@@ -384,16 +388,16 @@ export component RiverLine inherits Rectangle {
                     font-weight: 500;
                     letter-spacing: 1.8px * root.u;
                     color: is-hover ? RiverTheme.ink : node.accent-color;
-                    horizontal-alignment: center;
+                    horizontal-alignment: node.has-poster ? left : center;
                     overflow: elide;
                 }
                 if node.title != "": Text {
                     text: node.title;
                     font-family: RiverTheme.font;
-                    font-size: 20px * root.u;
-                    font-weight: is-focus || is-hover ? 700 : 500;
-                    color: is-focus || is-hover ? RiverTheme.ink : RiverTheme.ink-2;
-                    horizontal-alignment: center;
+                    font-size: 19px * root.u;
+                    font-weight: is-hover ? 700 : 500;
+                    color: is-hover ? RiverTheme.ink : RiverTheme.ink-2;
+                    horizontal-alignment: node.has-poster ? left : center;
                     overflow: elide;
                 }
                 if node.sub != "": Text {
@@ -401,7 +405,7 @@ export component RiverLine inherits Rectangle {
                     font-family: RiverTheme.font;
                     font-size: 14px * root.u;
                     color: RiverTheme.muted;
-                    horizontal-alignment: center;
+                    horizontal-alignment: node.has-poster ? left : center;
                     overflow: elide;
                 }
             }
@@ -424,12 +428,12 @@ export component RiverLine inherits Rectangle {
         }
     }
 
-    // Time / category scale labels below the line.
+    // Time / category scale labels below the line (clear of below-node labels).
     for t in RiverState.scale-ticks: Rectangle {
         x: t.x * root.u - root.offset - 56px * root.u;
-        y: root.ly + 150px * root.u;
+        y: root.ly + 148px * root.u;
         width: 112px * root.u;
-        height: 30px * root.u;
+        height: 28px * root.u;
 
         Text {
             width: 100%;

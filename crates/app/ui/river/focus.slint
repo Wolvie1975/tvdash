@@ -9,12 +9,12 @@ export component RiverFocusOverlay inherits Rectangle {
     property <length> ly: RiverState.line-y * root.u;
     background: transparent;
 
-    // Focused block (anchored above the Now point, starting at x 285/325)
+    // Focused block (lifted clear of the river's above-node labels)
     HorizontalLayout {
         x: 96px * root.u;
-        y: max(124px * root.u, root.ly - 380px * root.u);
-        width: 1480px * root.u;
-        height: 310px * root.u;
+        y: max(124px * root.u, root.ly - 420px * root.u);
+        width: 1620px * root.u;
+        height: 260px * root.u;
         spacing: 36px * root.u;
         alignment: start;
 
@@ -62,6 +62,7 @@ export component RiverFocusOverlay inherits Rectangle {
             }
 
             if !RiverState.hero-score-mode && RiverState.hero-title != "": Text {
+                width: 1160px * root.u;
                 text: RiverState.hero-title;
                 font-family: RiverTheme.font;
                 font-size: RiverState.hero-title-size * 1px * root.u;
