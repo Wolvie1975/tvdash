@@ -48,6 +48,7 @@ struct RiverRuntime {
     scrub_dx: f32,
     accent: String,
     sports_league: String,
+    collections_sort: String,
 }
 
 thread_local! {
@@ -163,6 +164,13 @@ pub fn wire(laptop: &LaptopWindow) {
                 }
                 RT.with_borrow_mut(|rt| rt.focus = 0);
                 rebuild_screen(&l, &screen);
+            } else if screen == "collections" {
+                let mode = id_s.strip_prefix("csort:").unwrap_or("az").to_string();
+                RT.with_borrow_mut(|rt| {
+                    rt.collections_sort = mode;
+                    rt.focus = 0;
+                });
+                rebuild_screen(&l, &screen);
             }
         }
     });
@@ -200,7 +208,37 @@ pub fn wire(laptop: &LaptopWindow) {
                         l.global::<crate::HomeState>().invoke_launch_app(a.id.clone());
                     }
                 }
+                "settings" => match focus {
+                    0 => l.global::<crate::Display>().invoke_open_dashboard_picker(),
+                    1 => crate::tv_nav::open_clock_face_picker(&l),
+                    9 => l.global::<Dash>().invoke_quit(),
+                    _ => {}
+                },
                 _ => {}
+            }
+        }
+    });
+
+    let w = laptop.as_weak();
+    rs.on_hero_secondary_clicked(move || {
+        if let Some(l) = w.upgrade() {
+            let screen = l.global::<TvUi>().get_screen().to_string();
+            let focus = RT.with_borrow(|rt| rt.focus);
+            if screen == "settings" {
+                match focus {
+                    0 => {
+                        let next = match l.global::<RiverTheme>().get_accent_name().as_str() {
+                            "amber" => "teal",
+                            "teal" => "violet",
+                            "violet" => "rose",
+                            _ => "amber",
+                        };
+                        set_accent(&l, next);
+                        rebuild_screen(&l, "settings");
+                    }
+                    1 => l.global::<crate::ClockFace>().invoke_preview(),
+                    _ => {}
+                }
             }
         }
     });
@@ -241,7 +279,7 @@ pub fn focus_index(laptop: &LaptopWindow, idx: usize) {
     rs.set_focus(idx as i32);
     rs.set_target_offset(offset);
     rs.set_lit_to(if is_detail { rs.get_lit_to() } else { layout::NOW_X + offset });
-    if matches!(screen.as_str(), "apps" | "sports" | "library") {
+    if matches!(screen.as_str(), "apps" | "sports" | "library" | "collections" | "settings") {
         rebuild_screen(laptop, &screen);
     }
 }
@@ -269,14 +307,18 @@ pub fn sync(laptop: &LaptopWindow) {
         }
     });
     if screen_changed
-        || matches!(screen.as_str(), "home" | "info" | "apps" | "sports" | "library" | "movie" | "show")
+        || matches!(
+            screen.as_str(),
+            "home" | "info" | "apps" | "sports" | "library" | "movie" | "show" | "collections" | "collection" | "settings"
+        )
     {
         rebuild_screen(laptop, &screen);
     }
 }
 
 fn rebuild_screen(laptop: &LaptopWindow, screen: &str) {
-    let (focus, sports_league) = RT.with_borrow(|rt| (rt.focus, rt.sports_league.clone()));
+    let (focus, sports_league, col_sort) =
+        RT.with_borrow(|rt| (rt.focus, rt.sports_league.clone(), rt.collections_sort.clone()));
     let node_xs = match screen {
         "home" => pages::build_home(laptop, focus),
         "info" => pages::build_info(laptop, focus),
@@ -285,6 +327,9 @@ fn rebuild_screen(laptop: &LaptopWindow, screen: &str) {
         "library" => pages::build_library(laptop, focus),
         "movie" => pages::build_movie(laptop, focus),
         "show" => pages::build_show(laptop, focus),
+        "collections" => pages::build_collections(laptop, focus, &col_sort),
+        "collection" => pages::build_collection(laptop, focus),
+        "settings" => pages::build_settings(laptop, focus),
         _ => return populate_screen_placeholder(laptop, screen),
     };
     RT.with_borrow_mut(|rt| {

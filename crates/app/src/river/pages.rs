@@ -1023,3 +1023,255 @@ pub fn build_show(laptop: &LaptopWindow, focus: usize) -> Vec<f32> {
     rs.set_now_x(lit_to);
     node_xs
 }
+
+/// 6.9 Collections — default A–Z with letter gates and Plex collection covers.
+/// No "Last opened" sort (removed per Jason's decision).
+pub fn build_collections(laptop: &LaptopWindow, focus: usize, sort_mode: &str) -> Vec<f32> {
+    let theme = laptop.global::<RiverTheme>();
+    let accent = theme.get_accent();
+    let muted = theme.get_muted();
+    let rs = laptop.global::<RiverState>();
+    let lib = laptop.global::<crate::Library>();
+
+    clear_hero(&rs);
+
+    let pills = vec![
+        RiverPill { id: "csort:az".into(), label: "A–Z".into(), active: sort_mode == "az" || sort_mode.is_empty() },
+        RiverPill { id: "csort:updated".into(), label: "Recently updated".into(), active: sort_mode == "updated" },
+        RiverPill { id: "csort:unwatched".into(), label: "Unwatched".into(), active: sort_mode == "unwatched" },
+    ];
+    rs.set_footer_pills(ModelRc::new(VecModel::from(pills)));
+
+    let cols_model = lib.get_collections();
+    let mut cols: Vec<crate::CollectionCardData> = (0..cols_model.row_count()).filter_map(|i| cols_model.row_data(i)).collect();
+    match sort_mode {
+        "unwatched" => cols.retain(|c| c.progress < 0.99),
+        "updated" => {}
+        _ => cols.sort_by(|a, b| a.title.to_lowercase().cmp(&b.title.to_lowercase())),
+    }
+
+    let mut drafts = Vec::new();
+    let mut x = layout::NOW_X;
+    let mut last_letter = String::new();
+    let use_gates = sort_mode == "az" || sort_mode.is_empty();
+
+    for (i, c) in cols.iter().enumerate() {
+        let first = c.title.chars().next().map(|ch| if ch.is_ascii_alphabetic() { ch.to_ascii_uppercase().to_string() } else { "#".into() }).unwrap_or_else(|| "#".into());
+        if use_gates && first != last_letter {
+            last_letter = first.clone();
+            drafts.push(DraftNode {
+                id: format!("cgate-{first}"),
+                kind: RiverKind::Gate,
+                x,
+                y: 0.0,
+                kicker: "".into(),
+                title: "".into(),
+                sub: "".into(),
+                color: accent,
+                poster: Image::default(),
+                has_poster: false,
+                dim: false,
+                live: false,
+                lit: i == 0,
+                label: first.clone(),
+                force_side: Some(Side::None),
+                scale_label: Some(first),
+            });
+            x += 160.0;
+        }
+        let done = c.progress >= 0.99;
+        drafts.push(DraftNode {
+            id: c.rating_key.to_string(),
+            kind: RiverKind::Dot,
+            x,
+            y: 0.0,
+            kicker: if done { "✓ FINISHED".into() } else { c.detail.to_string() },
+            title: c.title.to_string(),
+            sub: format!("{} items", c.child_count),
+            color: if done { accent } else { muted },
+            poster: c.poster.clone(),
+            has_poster: c.has_poster,
+            dim: done,
+            live: false,
+            lit: done,
+            label: "".into(),
+            force_side: None,
+            scale_label: None,
+        });
+        x += 300.0;
+    }
+
+    if let Some(sel) = cols.get(focus.min(cols.len().saturating_sub(1))) {
+        rs.set_hero_eyebrow(format!("{} OF {} COLLECTIONS", focus.min(cols.len().saturating_sub(1)) + 1, cols.len()).into());
+        rs.set_hero_eyebrow_color(accent);
+        rs.set_hero_title(sel.title.clone());
+        rs.set_hero_title_size(68.0);
+        rs.set_hero_meta(sel.detail.clone());
+        rs.set_hero_progress(if sel.progress > 0.0 { sel.progress } else { -1.0 });
+        rs.set_hero_has_art(sel.has_poster);
+        rs.set_hero_art(sel.poster.clone());
+        rs.set_hero_art_wide(false);
+        rs.set_hero_primary("Open collection".into());
+    } else {
+        rs.set_hero_eyebrow("COLLECTIONS".into());
+        rs.set_hero_title("No collections".into());
+    }
+
+    commit_nodes(&rs, drafts, 700.0, layout::NOW_X, accent, focus)
+}
+
+/// 6.10 Collection page — release years line lit to the first unwatched movie.
+pub fn build_collection(laptop: &LaptopWindow, focus: usize) -> Vec<f32> {
+    let theme = laptop.global::<RiverTheme>();
+    let accent = theme.get_accent();
+    let muted = theme.get_muted();
+    let rs = laptop.global::<RiverState>();
+    let cp = laptop.global::<crate::CollectionPageState>();
+
+    clear_hero(&rs);
+    rs.set_hero_eyebrow(if cp.get_years().is_empty() { "COLLECTION".into() } else { cp.get_years() });
+    rs.set_hero_eyebrow_color(accent);
+    rs.set_hero_title(cp.get_title());
+    rs.set_hero_title_size(68.0);
+    rs.set_hero_meta(cp.get_meta());
+    rs.set_hero_sub(cp.get_progress_text());
+    rs.set_hero_has_art(cp.get_has_poster());
+    rs.set_hero_art(cp.get_poster());
+    rs.set_hero_art_wide(false);
+    if !cp.get_next_title().is_empty() {
+        rs.set_hero_primary(format!("Play {}", cp.get_next_title()).into());
+    }
+
+    let items = cp.get_items();
+    let mut drafts = Vec::new();
+    let mut x = 140.0;
+    let mut lit_to = x;
+    let mut seen_unwatched = false;
+
+    for i in 0..items.row_count() {
+        if let Some(it) = items.row_data(i) {
+            if !seen_unwatched {
+                lit_to = x;
+                if !it.watched {
+                    seen_unwatched = true;
+                }
+            }
+            drafts.push(DraftNode {
+                id: it.rating_key.to_string(),
+                kind: RiverKind::Dot,
+                x,
+                y: 0.0,
+                kicker: if it.watched { format!("{} ✓", it.year) } else { it.year.to_string() },
+                title: it.title.to_string(),
+                sub: it.status.to_string(),
+                color: if it.watched { accent } else { muted },
+                poster: it.poster,
+                has_poster: it.has_poster,
+                dim: false,
+                live: false,
+                lit: it.watched,
+                label: "".into(),
+                force_side: None,
+                scale_label: Some(it.year.to_string()),
+            });
+            x += 170.0;
+        }
+    }
+
+    let node_xs = commit_nodes(&rs, drafts, 780.0, lit_to, accent, focus);
+    rs.set_now_x(lit_to);
+    node_xs
+}
+
+/// 7 Settings & Accounts — categories along the line; active category summary above Now.
+pub fn build_settings(laptop: &LaptopWindow, focus: usize) -> Vec<f32> {
+    let theme = laptop.global::<RiverTheme>();
+    let accent = theme.get_accent();
+    let live_col = theme.get_live();
+    let ok_col = theme.get_leaf();
+    let adv_col = theme.get_advisory();
+    let muted = theme.get_muted();
+    let rs = laptop.global::<RiverState>();
+    let display = laptop.global::<crate::Display>();
+    let accounts = laptop.global::<crate::Accounts>();
+
+    clear_hero(&rs);
+
+    let accent_label = match theme.get_accent_name().as_str() {
+        "teal" => "Teal",
+        "violet" => "Violet",
+        "rose" => "Rose",
+        _ => "Amber",
+    };
+
+    let cats: Vec<(&str, &str, Color)> = vec![
+        ("Display", "River · Dashboard UI · Accent", accent),
+        ("Screensaver", "Now showing · Guess · Stack · Bounce", accent),
+        ("Ticker", "Float / Strip style & sources", muted),
+        ("Accounts", "Plex · TMDB · Tautulli · Sports", ok_col),
+        ("Streaming sites", "Manage browser sites", muted),
+        ("Server", "Libraries & activity", muted),
+        ("Sports", "Schedule & tab visibility", muted),
+        ("What's new", "Release notes", muted),
+        ("Diagnostics", "Service health", adv_col),
+        ("Quit tvdash", "Close tvdash", live_col),
+    ];
+
+    let idx = focus.min(cats.len().saturating_sub(1));
+    let drafts: Vec<DraftNode> = cats
+        .iter()
+        .enumerate()
+        .map(|(i, (name, desc, col))| DraftNode {
+            id: format!("set-{i}"),
+            kind: RiverKind::Dot,
+            x: layout::NOW_X + i as f32 * 260.0,
+            y: 0.0,
+            kicker: if i == idx { "OPEN".into() } else { "".into() },
+            title: (*name).into(),
+            sub: (*desc).into(),
+            color: *col,
+            poster: Image::default(),
+            has_poster: false,
+            dim: false,
+            live: false,
+            lit: i == idx,
+            label: "".into(),
+            force_side: None,
+            scale_label: Some((*name).to_uppercase()),
+        })
+        .collect();
+
+    let (cat_name, cat_desc, cat_col) = cats[idx];
+    rs.set_hero_eyebrow(format!("SETTINGS › {}", cat_name.to_uppercase()).into());
+    rs.set_hero_eyebrow_color(cat_col);
+    rs.set_hero_title(cat_name.into());
+    rs.set_hero_title_size(72.0);
+    rs.set_hero_meta(cat_desc.into());
+
+    match cat_name {
+        "Display" => {
+            rs.set_hero_sub(format!("Dashboard: {}  ·  Accent: {accent_label}", display.get_dashboard_ui()).into());
+            rs.set_hero_primary("Dashboard UI".into());
+            rs.set_hero_secondary(format!("Accent: {accent_label}").into());
+        }
+        "Screensaver" => {
+            rs.set_hero_sub(format!("Current: {}", laptop.global::<crate::ClockFace>().get_face_label()).into());
+            rs.set_hero_primary("Choose screensaver".into());
+            rs.set_hero_secondary("Preview".into());
+        }
+        "Accounts" => {
+            let rows = accounts.get_rows();
+            let summary: Vec<String> = (0..rows.row_count().min(4))
+                .filter_map(|i| rows.row_data(i))
+                .map(|r| format!("{} · {}", r.name, r.status))
+                .collect();
+            rs.set_hero_sub(summary.join("  |  ").into());
+        }
+        "Quit tvdash" => {
+            rs.set_hero_primary("Quit tvdash".into());
+        }
+        _ => {}
+    }
+
+    commit_nodes(&rs, drafts, 700.0, layout::NOW_X, cat_col, idx)
+}
