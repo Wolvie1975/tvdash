@@ -35,6 +35,12 @@ export struct RiverScaleTick {
     jump-index: int,
 }
 
+export struct RiverPill {
+    id: string,
+    label: string,
+    active: bool,
+}
+
 export global RiverState {
     in property <[RiverNode]> nodes;
     in property <[RiverScaleTick]> scale-ticks;
@@ -55,12 +61,44 @@ export global RiverState {
     in property <string> section-note;
     in property <string> river-accent: "amber";
 
+    // Focused block above the Now point (shared across Home, Info, Apps, Sports, etc.)
+    in property <string> hero-eyebrow;
+    in property <color> hero-eyebrow-color: #FFBA66;
+    in property <string> hero-title;
+    in property <float> hero-title-size: 84;
+    in property <string> hero-meta;
+    in property <string> hero-sub;
+    in property <float> hero-progress: -1.0; // 0..1 when shown, <0 when hidden
+    in property <bool> hero-has-art: false;
+    in property <image> hero-art;
+    in property <bool> hero-art-wide: true; // true = 400×225 still/brand, false = 200×300 poster
+    in property <color> hero-art-bg: #171B2E;
+    in property <string> hero-art-label;
+    in property <string> hero-primary;
+    in property <string> hero-secondary;
+
+    // Sports focused scoreboard lines (shown only when hero-score-mode is true)
+    in property <bool> hero-score-mode: false;
+    in property <string> score-away-name;
+    in property <string> score-away-val;
+    in property <string> score-home-name;
+    in property <string> score-home-val;
+
+    // Bottom strip (Home "New today…", Apps "Not opened yet…", Sports leagues, Browse A–Z)
+    in property <string> footer-note;
+    in property <[RiverPill]> footer-pills;
+    in property <string> footer-action;
+
     callback node-clicked(int);
     callback node-hovered(int);
     callback scale-clicked(int);
     callback scrub(length);
     callback scrub-end();
     callback wheel-step(int);
+    callback hero-primary-clicked();
+    callback hero-secondary-clicked();
+    callback footer-pill-clicked(string);
+    callback footer-action-clicked();
 }
 
 // One horizontal line that draws the active page's River nodes, optional temperature curve,

@@ -1,0 +1,264 @@
+import { RiverTheme } from "theme.slint";
+import { RiverState } from "river.slint";
+import { TvUi } from "../state.slint";
+
+// Focused item block rendered above the Now point, plus its primary/secondary action buttons
+// and the page's bottom strip (Home "New today…", Apps "Not opened yet…", Sports league filters).
+export component RiverFocusOverlay inherits Rectangle {
+    in property <float> u: TvUi.u;
+    property <length> ly: RiverState.line-y * root.u;
+    background: transparent;
+
+    // Focused block (anchored above the Now point, starting at x 285/325)
+    HorizontalLayout {
+        x: 96px * root.u;
+        y: max(124px * root.u, root.ly - 380px * root.u);
+        width: 1480px * root.u;
+        height: 310px * root.u;
+        spacing: 36px * root.u;
+        alignment: start;
+
+        // Optional wide still / brand tile (400×225) or portrait poster (200×300)
+        if RiverState.hero-has-art || RiverState.hero-art-label != "": Rectangle {
+            width: (RiverState.hero-art-wide ? 400px : 200px) * root.u;
+            height: (RiverState.hero-art-wide ? 225px : 300px) * root.u;
+            border-radius: 10px * root.u;
+            background: RiverState.hero-art-bg;
+            clip: true;
+
+            if RiverState.hero-has-art: Image {
+                width: 100%;
+                height: 100%;
+                source: RiverState.hero-art;
+                image-fit: cover;
+            }
+            if !RiverState.hero-has-art && RiverState.hero-art-label != "": Text {
+                width: 100%;
+                height: 100%;
+                text: RiverState.hero-art-label;
+                font-family: RiverTheme.font;
+                font-size: 38px * root.u;
+                font-weight: 700;
+                color: RiverTheme.ink;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // Text / scoreboard stack
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 8px * root.u;
+            alignment: end;
+
+            if RiverState.hero-eyebrow != "": Text {
+                text: RiverState.hero-eyebrow;
+                font-family: RiverTheme.font;
+                font-size: 17px * root.u;
+                font-weight: 500;
+                letter-spacing: 3px * root.u;
+                color: RiverState.hero-eyebrow-color;
+                overflow: elide;
+            }
+
+            if !RiverState.hero-score-mode && RiverState.hero-title != "": Text {
+                text: RiverState.hero-title;
+                font-family: RiverTheme.font;
+                font-size: RiverState.hero-title-size * 1px * root.u;
+                font-weight: 700;
+                letter-spacing: -1.6px * root.u;
+                color: RiverTheme.ink;
+                overflow: elide;
+            }
+
+            if RiverState.hero-score-mode: VerticalLayout {
+                spacing: 4px * root.u;
+                HorizontalLayout {
+                    width: 680px * root.u;
+                    alignment: space-between;
+                    Text {
+                        text: RiverState.score-away-name;
+                        font-family: RiverTheme.font;
+                        font-size: 62px * root.u;
+                        font-weight: 700;
+                        color: RiverTheme.ink;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: RiverState.score-away-val;
+                        font-family: RiverTheme.font;
+                        font-size: 62px * root.u;
+                        font-weight: 700;
+                        color: RiverTheme.ink;
+                    }
+                }
+                HorizontalLayout {
+                    width: 680px * root.u;
+                    alignment: space-between;
+                    Text {
+                        text: RiverState.score-home-name;
+                        font-family: RiverTheme.font;
+                        font-size: 62px * root.u;
+                        font-weight: 700;
+                        color: RiverTheme.ink;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: RiverState.score-home-val;
+                        font-family: RiverTheme.font;
+                        font-size: 62px * root.u;
+                        font-weight: 700;
+                        color: RiverTheme.ink;
+                    }
+                }
+            }
+
+            if RiverState.hero-meta != "": Text {
+                text: RiverState.hero-meta;
+                font-family: RiverTheme.font;
+                font-size: 24px * root.u;
+                font-weight: 400;
+                color: RiverTheme.ink-2;
+                overflow: elide;
+            }
+
+            if RiverState.hero-sub != "": Text {
+                text: RiverState.hero-sub;
+                font-family: RiverTheme.font;
+                font-size: 18px * root.u;
+                color: RiverTheme.muted;
+                overflow: elide;
+            }
+
+            if RiverState.hero-progress >= 0.0: Rectangle {
+                width: 360px * root.u;
+                height: 4px * root.u;
+                border-radius: 2px * root.u;
+                background: RiverTheme.ink.with-alpha(0.18);
+                Rectangle {
+                    x: 0;
+                    width: parent.width * min(1.0, max(0.0, RiverState.hero-progress));
+                    height: 100%;
+                    border-radius: 2px * root.u;
+                    background: RiverTheme.accent;
+                }
+            }
+        }
+    }
+
+    // Action buttons below the line at the Now point (Resume / Open / Watch / Details)
+    if RiverState.hero-primary != "" || RiverState.hero-secondary != "": HorizontalLayout {
+        x: 96px * root.u;
+        y: root.ly + 206px * root.u;
+        height: 48px * root.u;
+        spacing: 14px * root.u;
+        alignment: start;
+
+        if RiverState.hero-primary != "": Rectangle {
+            width: p-lbl.preferred-width + 44px * root.u;
+            height: 48px * root.u;
+            border-radius: 24px * root.u;
+            background: p-ta.has-hover ? RiverTheme.accent.brighter(0.12) : RiverTheme.accent;
+            p-lbl := Text {
+                text: RiverState.hero-primary;
+                font-family: RiverTheme.font;
+                font-size: 19px * root.u;
+                font-weight: 700;
+                color: RiverTheme.on-accent;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            p-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { RiverState.hero-primary-clicked(); }
+            }
+        }
+
+        if RiverState.hero-secondary != "": Rectangle {
+            width: s-lbl.preferred-width + 40px * root.u;
+            height: 48px * root.u;
+            border-radius: 24px * root.u;
+            background: s-ta.has-hover ? RiverTheme.ink.with-alpha(0.16) : RiverTheme.ink.with-alpha(0.08);
+            border-width: 1px;
+            border-color: RiverTheme.ink.with-alpha(0.28);
+            s-lbl := Text {
+                text: RiverState.hero-secondary;
+                font-family: RiverTheme.font;
+                font-size: 19px * root.u;
+                font-weight: 500;
+                color: RiverTheme.ink;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            s-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { RiverState.hero-secondary-clicked(); }
+            }
+        }
+    }
+
+    // Bottom strip (y 996): muted note, filter pills (Sports leagues / Browse A–Z), or "+ Add site".
+    if RiverState.footer-note != "" || RiverState.footer-pills.length > 0 || RiverState.footer-action != "": HorizontalLayout {
+        x: 96px * root.u;
+        y: root.height - 76px * root.u;
+        width: root.width - 192px * root.u;
+        height: 40px * root.u;
+        spacing: 14px * root.u;
+        alignment: start;
+
+        if RiverState.footer-note != "": Text {
+            text: RiverState.footer-note;
+            font-family: RiverTheme.font;
+            font-size: 18px * root.u;
+            color: RiverTheme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        for pill in RiverState.footer-pills: Rectangle {
+            width: pill-lbl.preferred-width + 26px * root.u;
+            height: 36px * root.u;
+            border-radius: 18px * root.u;
+            background: pill.active ? RiverTheme.accent : pill-ta.has-hover ? RiverTheme.ink.with-alpha(0.14) : transparent;
+            border-width: 1px;
+            border-color: pill.active ? RiverTheme.accent : RiverTheme.ink.with-alpha(0.22);
+
+            pill-lbl := Text {
+                text: pill.label;
+                font-family: RiverTheme.font;
+                font-size: 16px * root.u;
+                font-weight: pill.active ? 700 : 500;
+                color: pill.active ? RiverTheme.on-accent : RiverTheme.ink-2;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            pill-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { RiverState.footer-pill-clicked(pill.id); }
+            }
+        }
+
+        if RiverState.footer-action != "": Rectangle {
+            width: act-lbl.preferred-width + 28px * root.u;
+            height: 36px * root.u;
+            border-radius: 18px * root.u;
+            background: act-ta.has-hover ? RiverTheme.ink.with-alpha(0.16) : RiverTheme.ink.with-alpha(0.08);
+            border-width: 1px;
+            border-color: RiverTheme.accent.with-alpha(0.55);
+
+            act-lbl := Text {
+                text: RiverState.footer-action;
+                font-family: RiverTheme.font;
+                font-size: 16px * root.u;
+                font-weight: 600;
+                color: RiverTheme.accent;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            act-ta := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { RiverState.footer-action-clicked(); }
+            }
+        }
+    }
+}

@@ -77,8 +77,8 @@ impl IntroGate {
             Skin::Paper => Duration::from_millis(2100),
             // Logo + dots up to the hold point (1.5 s); the logo fade-out is part of the reveal (§8).
             Skin::Gnome => Duration::from_millis(1500),
-            // Line draws left -> right (0.9 s), Now point ignites (0.7 -> 1.2 s).
-            Skin::River => Duration::from_millis(1200),
+            // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
+            Skin::River => Duration::from_millis(1500),
         }
     }
 
@@ -92,8 +92,8 @@ impl IntroGate {
             Skin::Paper => Duration::from_millis(1450),
             // Logo fade-out, rail in, workspace sweep, bars and windows: 1.5 s → 5.3 s (§8).
             Skin::Gnome => Duration::from_millis(3800),
-            // Focused block and labels fade in (1.2 -> 2.4 s).
-            Skin::River => Duration::from_millis(1200),
+            // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
+            Skin::River => Duration::from_millis(1400),
         }
     }
 

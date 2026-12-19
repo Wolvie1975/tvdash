@@ -70,7 +70,7 @@ Answer each row, write the answer into this table, and commit it with the first 
 | F3 | Plex chapters: does `/library/metadata/{id}?includeChapters=1` work on Jason's server, and what fields come back? | Not fetched anywhere yet; will add a Plex call when building Movie page, falling back to 10-min ticks when missing |
 | F4 | Followed teams: where is the list kept? | **Removed** — followed teams is no longer used |
 | F5 | Hourly forecast: how many hours and days are available? | Currently `forecast_hours = 8` and `forecast_days = 5` in `crates/widgets/src/weather.rs`; bumped to **72 hours (3 days)** for River's curve |
-| F7 | How is an event's **type** stored (golf / tennis / motorsport / MMA / boxing) — a column, or inferred from the league? Competitions colour and filter by it (§6.4.1) | |
+| F7 | How is an event's **type** stored (golf / tennis / motorsport / MMA / boxing) — a column, or inferred from the league? Competitions colour and filter by it (§6.4.1) | No separate enum — `SportsRowData` / `SportsGameRow` carry `sport` and `league` strings, so Competitions infers type color and filter from `sport` / `league` |
 | F6 | Does any shell already animate a horizontal offset with `animate x { … }` over a `for` of 50+ items without frame drops on the laptop? | No — existing shells only animate small indicators and intro wipes, so Rust filters visible nodes (`-200 .. 2120`) |
 
 ---

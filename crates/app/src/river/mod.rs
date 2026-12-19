@@ -5,6 +5,7 @@
 #![allow(dead_code)] // Populated progressively across Tasks 5–9.
 
 pub mod layout;
+pub mod pages;
 
 use std::cell::RefCell;
 
@@ -46,6 +47,7 @@ struct RiverRuntime {
     scrub_start_offset: Option<f32>,
     scrub_dx: f32,
     accent: String,
+    sports_league: String,
 }
 
 thread_local! {
@@ -125,6 +127,58 @@ pub fn wire(laptop: &LaptopWindow) {
             }
         }
     });
+
+    let w = laptop.as_weak();
+    rs.on_footer_pill_clicked(move |id| {
+        if let Some(l) = w.upgrade() {
+            let screen = l.global::<TvUi>().get_screen().to_string();
+            if screen == "sports" {
+                RT.with_borrow_mut(|rt| {
+                    rt.sports_league = id.to_string();
+                    rt.focus = 0;
+                });
+                rebuild_screen(&l, &screen);
+            }
+        }
+    });
+
+    let w = laptop.as_weak();
+    rs.on_footer_action_clicked(move || {
+        if let Some(l) = w.upgrade() {
+            let screen = l.global::<TvUi>().get_screen().to_string();
+            if screen == "apps" {
+                pages::open_add_site(&l);
+            }
+        }
+    });
+
+    let w = laptop.as_weak();
+    rs.on_hero_primary_clicked(move || {
+        if let Some(l) = w.upgrade() {
+            let screen = l.global::<TvUi>().get_screen().to_string();
+            let focus = RT.with_borrow(|rt| rt.focus);
+            match screen.as_str() {
+                "home" => {
+                    use slint::Model;
+                    let home = l.global::<crate::HomeState>();
+                    if let Some(item) = home.get_up_next().row_data(focus) {
+                        home.invoke_activate_up_next(item.key);
+                    }
+                }
+                "apps" => {
+                    use slint::Model;
+                    let ap = l.global::<crate::AppsPage>();
+                    let last_id = ap.get_last_app_id().to_string();
+                    let mut apps: Vec<_> = (0..ap.get_apps().row_count()).filter_map(|i| ap.get_apps().row_data(i)).collect();
+                    apps.sort_by_key(|a| if !last_id.is_empty() && a.id.as_str() == last_id { 0 } else { 1 });
+                    if let Some(a) = apps.get(focus) {
+                        l.global::<crate::HomeState>().invoke_launch_app(a.id.clone());
+                    }
+                }
+                _ => {}
+            }
+        }
+    });
 }
 
 /// Move focus left (`delta < 0`) or right (`delta > 0`) along the active line.
@@ -162,6 +216,9 @@ pub fn focus_index(laptop: &LaptopWindow, idx: usize) {
     rs.set_focus(idx as i32);
     rs.set_target_offset(offset);
     rs.set_lit_to(if is_detail { rs.get_lit_to() } else { layout::NOW_X + offset });
+    if matches!(screen.as_str(), "apps" | "sports") {
+        rebuild_screen(laptop, &screen);
+    }
 }
 
 /// Sync River's header note (Central Time) and active page line from `tv_nav::sync`.
@@ -186,9 +243,25 @@ pub fn sync(laptop: &LaptopWindow) {
             false
         }
     });
-    if screen_changed {
-        populate_screen_placeholder(laptop, &screen);
+    if screen_changed || matches!(screen.as_str(), "home" | "info" | "apps" | "sports") {
+        rebuild_screen(laptop, &screen);
     }
+}
+
+fn rebuild_screen(laptop: &LaptopWindow, screen: &str) {
+    let (focus, sports_league) = RT.with_borrow(|rt| (rt.focus, rt.sports_league.clone()));
+    let node_xs = match screen {
+        "home" => pages::build_home(laptop, focus),
+        "info" => pages::build_info(laptop, focus),
+        "apps" => pages::build_apps(laptop, focus),
+        "sports" => pages::build_sports(laptop, focus, &sports_league),
+        _ => return populate_screen_placeholder(laptop, screen),
+    };
+    RT.with_borrow_mut(|rt| {
+        rt.focus = if node_xs.is_empty() { 0 } else { focus.min(node_xs.len() - 1) };
+        rt.offset = node_xs.get(rt.focus).map(|&x| layout::offset_for_focus(x, layout::NOW_X)).unwrap_or(0.0);
+        rt.node_xs = node_xs;
+    });
 }
 
 /// Minimal placeholder line for each screen until Tasks 5–9 wire the real data models.

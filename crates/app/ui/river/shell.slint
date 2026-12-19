@@ -1,6 +1,7 @@
 import { Dash, SportsSettings, TickerState, TvUi } from "../state.slint";
 import { RiverTheme } from "theme.slint";
 import { RiverLine, RiverState } from "river.slint";
+import { RiverFocusOverlay } from "focus.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
@@ -57,6 +58,13 @@ export component RiverShell inherits Rectangle {
 
     // The horizontal river (fills the canvas behind header/footer).
     RiverLine {
+        width: 100%;
+        height: 100%;
+        u: root.scale;
+    }
+
+    // Focused block above Now, action buttons below, and bottom strip.
+    if TvUi.screen != "dashboard_picker" && TvUi.screen != "quick_switch_picker" && TvUi.screen != "clock_face_picker": RiverFocusOverlay {
         width: 100%;
         height: 100%;
         u: root.scale;
