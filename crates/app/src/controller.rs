@@ -1030,9 +1030,7 @@ impl Controller {
             Command::SetLayoutSetting(setting) => {
                 self.update_config(|c| c.display.layout = setting);
                 let name = match setting {
-                    tvdash_core::LayoutSetting::Auto => "Automatic",
                     tvdash_core::LayoutSetting::Tv => "TV only",
-                    tvdash_core::LayoutSetting::Deck => "Control Deck",
                 };
                 self.toast(format!("Layout: {name}"));
             }

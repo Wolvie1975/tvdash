@@ -20,7 +20,7 @@ fn windows() -> (LaptopWindow, TvWindow) {
             paths: vec!["Log file: /tmp/tvdash.log".into()],
             units: Units::Fahrenheit,
             theme: ThemeMode::Dark,
-            layout_setting: tvdash_core::LayoutSetting::Auto,
+            layout_setting: tvdash_core::LayoutSetting::Tv,
             dashboard_ui: tvdash_core::config::DashboardUi::Metro,
             metro_accent: tvdash_core::config::MetroAccent::Blue,
             tv_connected: true,

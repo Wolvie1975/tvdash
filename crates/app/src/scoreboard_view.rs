@@ -1,4 +1,4 @@
-//! Shared Scoreboard view model for Blades and Classic (§2–§4, §7, §10).
+//! Shared Scoreboard view model for Metro.
 
 use chrono::{DateTime, Duration, Timelike};
 use chrono_tz::Tz;
@@ -318,7 +318,7 @@ fn game_count_label(n: usize) -> String {
     if n == 1 { "1 game".into() } else { format!("{n} games") }
 }
 
-/// Build the shared [`ScoreboardView`] for both Blades and Classic (§10).
+/// Build the shared [`ScoreboardView`] for Metro.
 pub fn build_view(
     page: &ScoreboardPage,
     filter: &str,

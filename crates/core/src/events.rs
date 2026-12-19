@@ -563,7 +563,7 @@ pub enum Command {
     SetLayout(crate::config::Layout),
     /// User changed Settings › Display › Layout (`auto` | `dual` | `tv`).
     SetLayoutSetting(crate::layout::LayoutSetting),
-    /// User changed Settings › Display › Dashboard UI (`classic` | `blades`).
+    /// User changed Settings › Display › Dashboard UI.
     SetDashboardUi(crate::config::DashboardUi),
     SetMetroAccent(crate::config::MetroAccent),
     /// Remember the laptop theme picked in the header.

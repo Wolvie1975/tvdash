@@ -1,6 +1,6 @@
 # Installing `tvdash` on Windows
 
-Download `tvdash-1.18.0-windows-x64-setup.exe` from this folder and double-click it (Windows 10/11, x64). It installs for your user account without admin into `%LOCALAPPDATA%\Programs\tvdash`, adds a Start menu entry, and can add a desktop shortcut and start tvdash when you sign in. Uninstall it from Settings > Apps > Installed apps; your config and sign-ins are kept. The installer isn't code-signed: if SmartScreen warns, click "More info" > "Run anyway". Streaming tiles need Brave (recommended), Edge or Chrome.
+Download `tvdash-1.18.1-windows-x64-setup.exe` from this folder and double-click it (Windows 10/11, x64). It installs for your user account without admin into `%LOCALAPPDATA%\Programs\tvdash`, adds a Start menu entry, and can add a desktop shortcut and start tvdash when you sign in. Uninstall it from Settings > Apps > Installed apps; your config and sign-ins are kept. The installer isn't code-signed: if SmartScreen warns, click "More info" > "Run anyway". Streaming tiles need Brave (recommended), Edge or Chrome.
 
 ---
 
@@ -8,10 +8,10 @@ Download `tvdash-1.18.0-windows-x64-setup.exe` from this folder and double-click
 
 ## 1. Install the RPM
 
-Download `tvdash-1.18.0-1.x86_64.rpm` from this folder, then install it on Fedora (`x86_64`, GNOME Wayland):
+Download `tvdash-1.18.1-1.x86_64.rpm` from this folder, then install it on Fedora (`x86_64`, GNOME Wayland):
 
 ```bash
-sudo dnf install ./tvdash-1.18.0-1.x86_64.rpm
+sudo dnf install ./tvdash-1.18.1-1.x86_64.rpm
 ```
 
 This installs `/usr/bin/tvdash`, the app-menu entry, and pulls in `mpv` and `mpv-libs` automatically.
@@ -58,7 +58,7 @@ sudo dnf install -y brave-browser
     ```
 - **Upgrade later:** Download the newer `.rpm` and run:
   ```bash
-  sudo dnf upgrade ./tvdash-1.18.0-1.x86_64.rpm
+  sudo dnf upgrade ./tvdash-1.18.1-1.x86_64.rpm
   ```
   Your settings (`~/.config/tvdash/`), browser profile (`~/.local/share/tvdash/`), and keyring sign-ins are preserved across upgrades.
 - **Uninstall:**
