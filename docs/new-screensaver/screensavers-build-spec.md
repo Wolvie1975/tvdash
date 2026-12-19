@@ -358,3 +358,4 @@ cargo run -j 2 -- --windowed --layout deck
 | 2026-12-15 | Spec written. Jason kept all four, with Stack replacing a skyline idea; they replace the current faces; any key only goes back to the dashboard |
 | 2026-12-15 | Bounce simplified: the plain tvdash logo bouncing off the edges. No movies, colour change or corner screen |
 | 2026-12-15 | Review answers: a mouse move with no button held closes it (1 s grace after opening); Plex only, no Jellyfin; the 200-movie skip list stays (2000+ title library); rotation uses the two Just added posters; episode booth uses the show's details. Added poster size, section split, fixed Guess letter counts, and added the default-features and Deck live tests |
+| 2026-12-18 | Control Deck and the Car dash were removed in v1.18.1 (see `docs/remove-paper-blades-deck/`) |

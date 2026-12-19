@@ -524,7 +524,6 @@ fn first_run(l: &LaptopWindow, page: &str) {
     ]));
     fr.set_dashboards(model(vec![
         DashboardChoice { id: "metro".into(), name: "Metro".into(), sub: "".into(), description: "Big thin headings, square live tiles and one accent colour.".into(), current: true },
-        DashboardChoice { id: "blades".into(), name: "Blades".into(), sub: "".into(), description: "Side blades with a wide centre panel.".into(), current: false },
         DashboardChoice { id: "orbit".into(), name: "Orbit".into(), sub: "".into(), description: "Full-bleed art with a pill nav and dial.".into(), current: false },
     ]));
     fr.set_dash_pick("metro".into());

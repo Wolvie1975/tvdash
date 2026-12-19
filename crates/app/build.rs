@@ -7,13 +7,10 @@ fn main() {
     // (Cargo feature, library name used in laptop.slint, real shell, stub)
     let shells = [
         ("UI_METRO", "shell-metro", "metro/shell.slint", "stubs/metro.slint"),
-        ("UI_BLADES", "shell-blades", "v3/shell.slint", "stubs/blades.slint"),
         ("UI_PS5", "shell-ps5", "ps5/shell.slint", "stubs/ps5.slint"),
         ("UI_ORBIT", "shell-orbit", "orbit/shell.slint", "stubs/orbit.slint"),
         ("UI_FLOAT", "shell-float", "float/shell.slint", "stubs/float.slint"),
-        ("UI_PAPER", "shell-paper", "paper/shell.slint", "stubs/paper.slint"),
         ("UI_GNOME", "shell-gnome", "gnome/shell.slint", "stubs/gnome.slint"),
-        ("UI_DECK", "shell-deck", "deck/shell.slint", "stubs/deck.slint"),
     ];
 
     let mut any = false;
@@ -25,7 +22,7 @@ fn main() {
     }
     assert!(
         any,
-        "tvdash needs at least one dashboard UI feature (ui-metro, ui-blades, ui-ps5, ui-orbit, ui-float, ui-paper, ui-gnome, ui-deck)"
+        "tvdash needs at least one dashboard UI feature (ui-metro, ui-ps5, ui-orbit, ui-float, ui-gnome)"
     );
 
     let config = slint_build::CompilerConfiguration::new().with_library_paths(library_paths);

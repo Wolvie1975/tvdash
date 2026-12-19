@@ -147,7 +147,7 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
         meta_parts.push(aud.clone());
     }
 
-    // Blades chips: ["2019", "PG-13", "Drama", "Thriller", "1 h 52 m", "★ 7.8", "4K · Dolby Vision", "5.1"]
+    // Chips: ["2019", "PG-13", "Drama", "Thriller", "1 h 52 m", "★ 7.8", "4K · Dolby Vision", "5.1"]
     let mut chips: Vec<SharedString> = Vec::new();
     if let Some(y) = detail.year {
         chips.push(y.to_string().into());
@@ -200,14 +200,6 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
     } else {
         mp.set_backdrop(Image::default());
         mp.set_has_backdrop(false);
-    }
-    let pa = laptop.global::<crate::PaperArt>();
-    if let Some(ht) = s.paper_backdrops.peek(&key).or_else(|| s.paper_posters.peek(&key)).cloned() {
-        pa.set_movie_art(ht);
-        pa.set_has_movie_art(true);
-    } else {
-        pa.set_movie_art(Image::default());
-        pa.set_has_movie_art(false);
     }
     super::set_frost(s, laptop, Some(&key));
     let hue = s.backdrop_hues.get(&key).or_else(|| s.hues.get(&key)).copied().unwrap_or(tint::DEFAULT);
@@ -400,10 +392,6 @@ pub(super) fn on_backdrop(
         let mp = laptop.global::<MoviePageState>();
         mp.set_backdrop(to_image(image));
         mp.set_has_backdrop(true);
-        let pa = laptop.global::<crate::PaperArt>();
-        // Paper shows content art in full colour, cropped around its detail for the band.
-        pa.set_movie_art(to_image(&crate::paper::crop::smart_crop(image, crate::paper::crop::Slot::Band)));
-        pa.set_has_movie_art(true);
     }
 }
 

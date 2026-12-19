@@ -12,11 +12,9 @@ pub fn enabled_uis() -> Vec<DashboardUi> {
         .copied()
         .filter(|ui| match ui {
             DashboardUi::Metro => cfg!(feature = "ui-metro"),
-            DashboardUi::Blades => cfg!(feature = "ui-blades"),
             DashboardUi::Ps5 => cfg!(feature = "ui-ps5"),
             DashboardUi::Orbit => cfg!(feature = "ui-orbit"),
             DashboardUi::Float => cfg!(feature = "ui-float"),
-            DashboardUi::Paper => cfg!(feature = "ui-paper"),
             DashboardUi::Gnome => cfg!(feature = "ui-gnome"),
         })
         .collect()
@@ -33,7 +31,7 @@ pub fn dashboard_ui_label(ui: DashboardUi) -> String {
 }
 
 pub fn dashboard_choices(current: DashboardUi) -> Vec<DashboardChoice> {
-    let mut choices: Vec<DashboardChoice> = enabled_uis()
+    enabled_uis()
         .into_iter()
         .map(|ui| DashboardChoice {
             id: ui.as_str().into(),
@@ -42,18 +40,7 @@ pub fn dashboard_choices(current: DashboardUi) -> Vec<DashboardChoice> {
             description: ui.description().into(),
             current: ui == current,
         })
-        .collect();
-    #[cfg(feature = "ui-deck")]
-    if tvdash_core::layout::is_steam_deck(crate::layout::read_dmi().as_ref()) {
-        choices.push(DashboardChoice {
-            id: "deck".into(),
-            name: "Control Deck".into(),
-            sub: "Hardware panel · Steam Deck".into(),
-            description: "1280×800 handheld control deck layout with cream insert cards and Car dash.".into(),
-            current: false,
-        });
-    }
-    choices
+        .collect()
 }
 
 pub fn refresh_dashboard_choices(laptop: &LaptopWindow, current: DashboardUi) {

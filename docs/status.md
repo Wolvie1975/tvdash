@@ -1,9 +1,15 @@
 # tvdash: where things stand
 
-Last updated 2026-12-15 (`v1.18.0` on `feature/plex-screensavers`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-19 (`v1.18.1` on `feature/remove-paper-blades-deck`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.18.1` (`feature/remove-paper-blades-deck`, remove Paper, Blades, Control Deck & Car dash) — unit-tested & version bumped; ready for live check and release build:**
+  - Removed **Paper** (`ui-paper`), **Blades** (`ui-blades`), **Control Deck** (`ui-deck`, `Layout::Deck`, `LayoutSetting::Auto`/`Deck`, `deck_*` config keys), and **Car dash** (`car_dash.rs`, `shared/car_dash.slint`, `CarDash` global), plus `NunitoSans-*.ttf` and `RobotoMono.ttf`.
+  - Remaining UIs: **Metro** (default), **PS5**, **Orbit**, **Float**, and **GNOME**.
+  - Old configs with `dashboard_ui = "paper"` / `"blades"` load as **Metro**, `layout = "deck"` / `"auto"` load as **TV**, and `deck_*` keys are ignored.
+  - Waiting on you: live TV checks, release build (`cargo build --release -j 2`), and RPM build (`./packaging/rpm.sh`).
 
 - **`v1.18.0` (`feature/plex-screensavers`, Plex screensavers + Car dash fixes) — unit-tested and live-tested; ready for release build & installer:**
   - Four new screensavers (**Now showing**, **Guess the movie**, **Stack**, **Bounce**) replace the five old clock faces across all TV UIs, with a 4-card thumbnail picker + Back button, plain-pointer-move wake (1 s grace), separate saver image caches freed on close, and Plex-offline fallback.
