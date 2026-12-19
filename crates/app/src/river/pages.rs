@@ -37,6 +37,7 @@ fn clear_hero(rs: &RiverState) {
     rs.set_curve_commands("".into());
     rs.set_dotted_from(-1.0);
     rs.set_dotted_to(-1.0);
+    rs.set_now_x(layout::NOW_X);
 }
 
 #[derive(Clone)]
@@ -638,4 +639,387 @@ pub fn build_sports(laptop: &LaptopWindow, focus: usize, league_filter: &str) ->
 /// Handle `+ Add site` footer action on Apps.
 pub fn open_add_site(laptop: &LaptopWindow) {
     laptop.global::<SiteEditor>().invoke_add();
+}
+
+/// 6.5 Library landings (Movies / TV Series) & 6.6 Browse all (lazy A–Z).
+pub fn build_library(laptop: &LaptopWindow, focus: usize) -> Vec<f32> {
+    let theme = laptop.global::<RiverTheme>();
+    let accent = theme.get_accent();
+    let new_col = theme.get_new_color();
+    let wx_col = theme.get_weather();
+    let muted = theme.get_muted();
+    let rs = laptop.global::<RiverState>();
+    let lib = laptop.global::<crate::Library>();
+    let browse = laptop.global::<crate::Browse>();
+
+    clear_hero(&rs);
+
+    let is_browse = lib.get_browse_all();
+    let media_tab = lib.get_media_tab().to_string();
+
+    if is_browse {
+        // 6.6 Browse all: lazy A–Z line with letter gate and bottom A–Z strip.
+        let letters = ["#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
+        let cur_letter = browse.get_letter().clamp(0, 26) as usize;
+        let pills: Vec<RiverPill> = letters
+            .iter()
+            .enumerate()
+            .map(|(i, l)| RiverPill { id: format!("az:{i}").into(), label: (*l).into(), active: i == cur_letter })
+            .collect();
+        rs.set_footer_pills(ModelRc::new(VecModel::from(pills)));
+
+        let items_model = browse.get_items();
+        let n = items_model.row_count();
+        let mut drafts = Vec::with_capacity(n + 1);
+        let mut x = layout::NOW_X;
+
+        // Letter gate at the start of the active letter.
+        drafts.push(DraftNode {
+            id: format!("gate-{}", letters[cur_letter]),
+            kind: RiverKind::Gate,
+            x,
+            y: 0.0,
+            kicker: "".into(),
+            title: "".into(),
+            sub: "".into(),
+            color: accent,
+            poster: Image::default(),
+            has_poster: false,
+            dim: false,
+            live: false,
+            lit: true,
+            label: letters[cur_letter].into(),
+            force_side: Some(Side::None),
+            scale_label: Some(letters[cur_letter].into()),
+        });
+        x += 180.0;
+
+        for i in 0..n {
+            if let Some(it) = items_model.row_data(i) {
+                drafts.push(DraftNode {
+                    id: it.key.to_string(),
+                    kind: RiverKind::Dot,
+                    x,
+                    y: 0.0,
+                    kicker: if it.watched { "WATCHED".into() } else { "".into() },
+                    title: it.title.to_string(),
+                    sub: it.meta.to_string(),
+                    color: if it.watched { accent } else { muted },
+                    poster: it.poster,
+                    has_poster: it.has_poster,
+                    dim: it.watched,
+                    live: false,
+                    lit: it.watched,
+                    label: "".into(),
+                    force_side: None,
+                    scale_label: None,
+                });
+                x += 280.0;
+            }
+        }
+
+        let item_idx = focus.saturating_sub(1).min(n.saturating_sub(1));
+        if let Some(sel) = items_model.row_data(item_idx) {
+            rs.set_hero_eyebrow(format!("{} · {} OF {} {}", letters[cur_letter], item_idx + 1, n, if media_tab == "tv" { "SHOWS" } else { "MOVIES" }).into());
+            rs.set_hero_eyebrow_color(accent);
+            rs.set_hero_title(sel.title.clone());
+            rs.set_hero_title_size(68.0);
+            rs.set_hero_meta(sel.meta.clone());
+            rs.set_hero_has_art(sel.has_poster);
+            rs.set_hero_art(sel.poster.clone());
+            rs.set_hero_art_wide(false);
+            rs.set_hero_primary(if media_tab == "tv" { "Episodes" } else { "Play" }.into());
+            rs.set_hero_secondary("Back to library".into());
+        } else {
+            rs.set_hero_eyebrow(format!("BROWSE · {}", letters[cur_letter]).into());
+            rs.set_hero_title("No titles".into());
+            rs.set_hero_secondary("Back to library".into());
+        }
+
+        return commit_nodes(&rs, drafts, 700.0, layout::NOW_X, accent, focus);
+    }
+
+    // 6.5 Library landings (Movies / TV Series)
+    let pills = vec![
+        RiverPill { id: "lib:movies".into(), label: "Movies".into(), active: media_tab != "tv" },
+        RiverPill { id: "lib:tv".into(), label: "TV Series".into(), active: media_tab == "tv" },
+        RiverPill { id: "lib:browse".into(), label: "Browse all".into(), active: false },
+    ];
+    rs.set_footer_pills(ModelRc::new(VecModel::from(pills)));
+
+    let mut cards: Vec<(String, crate::PosterCardData, Color)> = Vec::new();
+    let cw = lib.get_continue_watching();
+    for i in 0..cw.row_count().min(6) {
+        if let Some(c) = cw.row_data(i) {
+            cards.push(("CONTINUE".into(), c, accent));
+        }
+    }
+    let aw = lib.get_added_week();
+    for i in 0..aw.row_count().min(6) {
+        if let Some(c) = aw.row_data(i) {
+            cards.push(("ADDED".into(), c, new_col));
+        }
+    }
+    let wa = lib.get_watch_again();
+    for i in 0..wa.row_count().min(4) {
+        if let Some(c) = wa.row_data(i) {
+            cards.push(("WATCH AGAIN".into(), c, wx_col));
+        }
+    }
+
+    let mut x = layout::NOW_X;
+    let drafts: Vec<DraftNode> = cards
+        .iter()
+        .enumerate()
+        .map(|(i, (k, c, col))| {
+            let nx = x;
+            x += 290.0;
+            DraftNode {
+                id: format!("lib-{i}"),
+                kind: RiverKind::Dot,
+                x: nx,
+                y: 0.0,
+                kicker: k.clone(),
+                title: c.title.to_string(),
+                sub: c.subtitle.to_string(),
+                color: *col,
+                poster: c.poster.clone(),
+                has_poster: c.has_poster,
+                dim: false,
+                live: false,
+                lit: k == "CONTINUE",
+                label: "".into(),
+                force_side: None,
+                scale_label: if i == 0 {
+                    Some("NOW".into())
+                } else if k == "ADDED" && cards.get(i.saturating_sub(1)).is_some_and(|p| p.0 != "ADDED") {
+                    Some("THIS WEEK".into())
+                } else {
+                    None
+                },
+            }
+        })
+        .collect();
+
+    if let Some((k, sel, _)) = cards.get(focus.min(cards.len().saturating_sub(1))) {
+        rs.set_hero_eyebrow(k.clone().into());
+        rs.set_hero_eyebrow_color(accent);
+        rs.set_hero_title(sel.title.clone());
+        rs.set_hero_title_size(68.0);
+        rs.set_hero_meta(sel.subtitle.clone());
+        rs.set_hero_progress(if sel.progress > 0.0 { sel.progress } else { -1.0 });
+        rs.set_hero_has_art(sel.has_poster);
+        rs.set_hero_art(sel.poster.clone());
+        rs.set_hero_art_wide(false);
+        rs.set_hero_primary(if sel.progress > 0.0 { "Resume" } else { "Play" }.into());
+        rs.set_hero_secondary(if media_tab == "tv" { "Episodes" } else { "Details" }.into());
+    } else {
+        rs.set_hero_eyebrow(if media_tab == "tv" { "TV SERIES" } else { "MOVIES" }.into());
+        rs.set_hero_title("Library is empty".into());
+    }
+
+    commit_nodes(&rs, drafts, 700.0, layout::NOW_X, accent, focus)
+}
+
+/// 6.7 Movie page — runtime line from x 96 to x 1300 with 10-min ticks, END diamond,
+/// and a dotted line into collection / more like this.
+pub fn build_movie(laptop: &LaptopWindow, focus: usize) -> Vec<f32> {
+    let theme = laptop.global::<RiverTheme>();
+    let accent = theme.get_accent();
+    let new_col = theme.get_new_color();
+    let rs = laptop.global::<RiverState>();
+    let mv = laptop.global::<crate::MoviePageState>();
+
+    clear_hero(&rs);
+    rs.set_hero_eyebrow(mv.get_kicker());
+    rs.set_hero_eyebrow_color(accent);
+    rs.set_hero_title(mv.get_title());
+    rs.set_hero_title_size(76.0);
+    rs.set_hero_meta(mv.get_short_meta());
+    rs.set_hero_sub(mv.get_summary());
+    rs.set_hero_has_art(mv.get_has_poster());
+    rs.set_hero_art(mv.get_poster());
+    rs.set_hero_art_wide(false);
+    rs.set_hero_primary(mv.get_play_label());
+    if mv.get_show_from_start() {
+        rs.set_hero_secondary("From start".into());
+    }
+
+    let start_x = 96.0;
+    let end_x = 1300.0;
+    let prog = mv.get_progress().clamp(0.0, 1.0);
+    let lit_to = start_x + (end_x - start_x) * prog;
+
+    // 10-minute tick marks (fallback when Plex chapters aren't fetched yet, spec §6.7).
+    let tick_count = 10usize;
+    let mut drafts = Vec::with_capacity(tick_count + 2);
+    for i in 0..tick_count {
+        let tx = start_x + (end_x - start_x) * (i as f32 / tick_count as f32);
+        let lit = tx <= lit_to;
+        let mins = i * 10;
+        drafts.push(DraftNode {
+            id: format!("mv-tick-{i}"),
+            kind: RiverKind::Tick,
+            x: tx,
+            y: 0.0,
+            kicker: if i == 0 { "START".into() } else { "".into() },
+            title: if i == 0 { "0:00".into() } else { format!("{}:{:02}", mins / 60, mins % 60) },
+            sub: "".into(),
+            color: if lit { accent } else { theme.get_muted() },
+            poster: Image::default(),
+            has_poster: false,
+            dim: false,
+            live: false,
+            lit,
+            label: "".into(),
+            force_side: Some(Side::Below),
+            scale_label: None,
+        });
+    }
+
+    // END diamond
+    drafts.push(DraftNode {
+        id: "mv-end".into(),
+        kind: RiverKind::End,
+        x: end_x,
+        y: 0.0,
+        kicker: "END".into(),
+        title: "".into(),
+        sub: "".into(),
+        color: new_col,
+        poster: Image::default(),
+        has_poster: false,
+        dim: false,
+        live: false,
+        lit: prog >= 0.99,
+        label: "".into(),
+        force_side: Some(Side::Below),
+        scale_label: Some("END".into()),
+    });
+
+    if mv.get_in_collection() {
+        drafts.push(DraftNode {
+            id: "mv-col".into(),
+            kind: RiverKind::Dot,
+            x: end_x + 260.0,
+            y: 0.0,
+            kicker: "COLLECTION".into(),
+            title: mv.get_collection_title().to_string(),
+            sub: mv.get_collection_position().to_string(),
+            color: new_col,
+            poster: mv.get_collection_poster(),
+            has_poster: true,
+            dim: false,
+            live: false,
+            lit: false,
+            label: "".into(),
+            force_side: Some(Side::Above),
+            scale_label: None,
+        });
+    }
+
+    let node_xs = commit_nodes(&rs, drafts, 780.0, lit_to, accent, focus);
+    rs.set_now_x(lit_to);
+    rs.set_dotted_from(end_x);
+    rs.set_dotted_to(end_x + 320.0);
+    node_xs
+}
+
+/// 6.8 Show page — season pills (finished seasons folded into ticks) and current season episodes.
+pub fn build_show(laptop: &LaptopWindow, focus: usize) -> Vec<f32> {
+    let theme = laptop.global::<RiverTheme>();
+    let accent = theme.get_accent();
+    let new_col = theme.get_new_color();
+    let muted = theme.get_muted();
+    let rs = laptop.global::<RiverState>();
+    let sh = laptop.global::<crate::ShowPageState>();
+
+    clear_hero(&rs);
+    rs.set_hero_eyebrow(if sh.get_up_next_label().is_empty() {
+        "SERIES".into()
+    } else {
+        format!("UP NEXT · {}", sh.get_up_next_label()).into()
+    });
+    rs.set_hero_eyebrow_color(accent);
+    rs.set_hero_title(sh.get_title());
+    rs.set_hero_title_size(76.0);
+    rs.set_hero_meta(sh.get_meta());
+    rs.set_hero_sub(sh.get_up_next_left());
+    rs.set_hero_progress(if sh.get_up_next_progress() > 0.0 { sh.get_up_next_progress() } else { -1.0 });
+    rs.set_hero_primary(if sh.get_can_resume() {
+        format!("Resume {}", sh.get_up_next_label()).into()
+    } else {
+        "Play".into()
+    });
+    rs.set_hero_secondary("From S1 · E1".into());
+
+    let seasons = sh.get_seasons();
+    let selected = sh.get_selected_season().to_string();
+    let eps = sh.get_episodes();
+
+    let mut drafts = Vec::new();
+    let mut x = 140.0;
+    let mut lit_to = x;
+
+    for i in 0..seasons.row_count() {
+        if let Some(s) = seasons.row_data(i) {
+            let is_cur = s.rating_key.as_str() == selected;
+            drafts.push(DraftNode {
+                id: s.rating_key.to_string(),
+                kind: if s.watched && !is_cur { RiverKind::Tick } else { RiverKind::Gate },
+                x,
+                y: 0.0,
+                kicker: if is_cur { s.progress.to_string() } else { "".into() },
+                title: if is_cur { s.title.to_string() } else { "".into() },
+                sub: if s.watched && !is_cur { "watched".into() } else { s.caption.to_string() },
+                color: if s.watched { accent } else { new_col },
+                poster: Image::default(),
+                has_poster: false,
+                dim: s.watched && !is_cur,
+                live: false,
+                lit: s.watched || is_cur,
+                label: format!("S{}", s.index),
+                force_side: if is_cur { Some(Side::Above) } else { Some(Side::Below) },
+                scale_label: None,
+            });
+            if s.watched {
+                lit_to = x;
+            }
+            x += if s.watched && !is_cur { 96.0 } else { 140.0 };
+
+            if is_cur {
+                for j in 0..eps.row_count().min(20) {
+                    if let Some(ep) = eps.row_data(j) {
+                        let is_up_next = ep.rating_key == sh.get_up_next_key();
+                        if ep.watched || is_up_next {
+                            lit_to = x;
+                        }
+                        drafts.push(DraftNode {
+                            id: ep.rating_key.to_string(),
+                            kind: RiverKind::Dot,
+                            x,
+                            y: 0.0,
+                            kicker: ep.num.to_string(),
+                            title: ep.title.to_string(),
+                            sub: ep.left.to_string(),
+                            color: if ep.watched || is_up_next { accent } else { muted },
+                            poster: Image::default(),
+                            has_poster: false,
+                            dim: false,
+                            live: false,
+                            lit: ep.watched || is_up_next,
+                            label: "".into(),
+                            force_side: None,
+                            scale_label: None,
+                        });
+                        x += 170.0;
+                    }
+                }
+            }
+        }
+    }
+
+    let node_xs = commit_nodes(&rs, drafts, 780.0, lit_to, accent, focus);
+    rs.set_now_x(lit_to);
+    node_xs
 }

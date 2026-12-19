@@ -132,11 +132,36 @@ pub fn wire(laptop: &LaptopWindow) {
     rs.on_footer_pill_clicked(move |id| {
         if let Some(l) = w.upgrade() {
             let screen = l.global::<TvUi>().get_screen().to_string();
+            let id_s = id.to_string();
             if screen == "sports" {
                 RT.with_borrow_mut(|rt| {
-                    rt.sports_league = id.to_string();
+                    rt.sports_league = id_s;
                     rt.focus = 0;
                 });
+                rebuild_screen(&l, &screen);
+            } else if screen == "library" {
+                let lib = l.global::<crate::Library>();
+                if let Some(idx_str) = id_s.strip_prefix("az:")
+                    && let Ok(i) = idx_str.parse::<i32>()
+                {
+                    l.global::<crate::Browse>().invoke_set_letter(i);
+                } else {
+                    match id_s.as_str() {
+                        "lib:movies" => {
+                            lib.invoke_set_browse_all(false);
+                            lib.invoke_set_media_tab("movies".into());
+                        }
+                        "lib:tv" => {
+                            lib.invoke_set_browse_all(false);
+                            lib.invoke_set_media_tab("tv".into());
+                        }
+                        "lib:browse" => {
+                            lib.invoke_set_browse_all(true);
+                        }
+                        _ => {}
+                    }
+                }
+                RT.with_borrow_mut(|rt| rt.focus = 0);
                 rebuild_screen(&l, &screen);
             }
         }
@@ -216,7 +241,7 @@ pub fn focus_index(laptop: &LaptopWindow, idx: usize) {
     rs.set_focus(idx as i32);
     rs.set_target_offset(offset);
     rs.set_lit_to(if is_detail { rs.get_lit_to() } else { layout::NOW_X + offset });
-    if matches!(screen.as_str(), "apps" | "sports") {
+    if matches!(screen.as_str(), "apps" | "sports" | "library") {
         rebuild_screen(laptop, &screen);
     }
 }
@@ -243,7 +268,9 @@ pub fn sync(laptop: &LaptopWindow) {
             false
         }
     });
-    if screen_changed || matches!(screen.as_str(), "home" | "info" | "apps" | "sports") {
+    if screen_changed
+        || matches!(screen.as_str(), "home" | "info" | "apps" | "sports" | "library" | "movie" | "show")
+    {
         rebuild_screen(laptop, &screen);
     }
 }
@@ -255,6 +282,9 @@ fn rebuild_screen(laptop: &LaptopWindow, screen: &str) {
         "info" => pages::build_info(laptop, focus),
         "apps" => pages::build_apps(laptop, focus),
         "sports" => pages::build_sports(laptop, focus, &sports_league),
+        "library" => pages::build_library(laptop, focus),
+        "movie" => pages::build_movie(laptop, focus),
+        "show" => pages::build_show(laptop, focus),
         _ => return populate_screen_placeholder(laptop, screen),
     };
     RT.with_borrow_mut(|rt| {
