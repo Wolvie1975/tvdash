@@ -16,13 +16,13 @@ use slint::winit_030::{
 use tokio::sync::mpsc::UnboundedSender;
 use tracing::{info, warn};
 use tvdash_core::{
-    AppEvent, Command, DeckUnplugged, Layout, LayoutSetting,
+    AppEvent, Command, Layout, LayoutSetting,
     config::DisplayConfig,
     layout::is_internal,
     models::Geometry,
 };
 
-use crate::{Accounts, DeckUi, LaptopWindow, SiteEditor, TvWindow, Watch};
+use crate::{Accounts, LaptopWindow, SiteEditor, TvWindow, Watch};
 
 #[cfg(target_os = "linux")]
 const DEBOUNCE: Duration = Duration::from_secs(3);
@@ -246,31 +246,9 @@ fn recheck_displays(laptop: &LaptopWindow, force_eval: bool) {
 
             let target = s.cli_override.unwrap_or(decision.layout);
             let current = crate::tv_nav::current(&laptop);
-            if current == Layout::Deck || target == Layout::Deck {
-                let mon = crate::layout::deck_content_monitor(&names, &s.display);
-                let deck_ui = laptop.global::<DeckUi>();
-                deck_ui.set_monitor_connected(mon.is_some());
-                deck_ui.set_monitor_name(
-                    mon.as_ref()
-                        .map(|(c, _)| format!("MONITOR · {c}"))
-                        .unwrap_or_else(|| "No monitor".into())
-                        .into(),
-                );
-                if current == Layout::Deck
-                    && mon.is_none()
-                    && s.display.deck_unplugged == DeckUnplugged::Pause
-                {
-                    let _ = s.commands.send(Command::Pause);
-                }
-            }
             if target == current {
                 s.defer_started = None;
                 s.defer_timer = None;
-                return Action::None;
-            }
-
-            // Respect switch_while_running = false when in auto mode (unless user just changed the setting).
-            if !force_eval && s.setting == LayoutSetting::Auto && !s.display.switch_while_running {
                 return Action::None;
             }
 
@@ -283,15 +261,7 @@ fn recheck_displays(laptop: &LaptopWindow, force_eval: bool) {
             s.defer_started = None;
             s.defer_timer = None;
 
-            let toast = if !force_eval && s.setting == LayoutSetting::Auto {
-                Some(match target {
-                    Layout::Tv => "Switched to TV only — laptop screen is off",
-                    Layout::Dual => "Switched to two screens — laptop screen is back",
-                    Layout::Deck => "Switched to Control Deck",
-                })
-            } else {
-                None
-            };
+            let toast = None;
             Action::Switch { layout: target, toast }
         });
 
@@ -351,13 +321,6 @@ pub fn switch_layout(laptop: &LaptopWindow, layout: Layout) {
                 }
                 place(&s.tv, laptop, &s.display, s.fullscreen, s.commands.clone());
             }
-            Layout::Deck => {
-                let _ = s.tv.hide();
-                if !s.fullscreen {
-                    laptop.window().set_size(slint::LogicalSize::new(1280.0, 800.0));
-                }
-                place_deck(laptop, &s.display, s.fullscreen, s.commands.clone());
-            }
         }
         let _ = s.commands.send(Command::SetLayout(layout));
         laptop.window().request_redraw();
@@ -385,16 +348,6 @@ pub fn place_tv_only(
     commands: UnboundedSender<Command>,
 ) {
     spawn_placement(laptop, "tv", display.tv_output.clone(), fullscreen, Some(commands));
-}
-
-/// Steam Deck layout: the main window goes full screen on `deck_ui_output`.
-pub fn place_deck(
-    laptop: &LaptopWindow,
-    display: &DisplayConfig,
-    fullscreen: bool,
-    commands: UnboundedSender<Command>,
-) {
-    spawn_placement(laptop, "deck", display.deck_ui_output.clone(), fullscreen, Some(commands));
 }
 
 /// Desktop (logical) geometry. winit reports Wayland outputs as logical × scale.

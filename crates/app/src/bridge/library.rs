@@ -285,7 +285,7 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
     let is_tv = !movies;
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
     // These UIs pick letters through `Browse` (per-library letter index); GNOME does too.
-    let is_orbit = matches!(ui.as_str(), "orbit" | "float" | "metro" | "paper" | "gnome");
+    let is_orbit = matches!(ui.as_str(), "orbit" | "float" | "metro" | "gnome");
     STATE.with_borrow_mut(|s| {
         let (letter, sort_str, genre) = if is_orbit {
             let idx = if movies { s.browse_letter_movies } else { s.browse_letter_tv };
@@ -426,7 +426,6 @@ pub(super) fn on_shelves(s: &mut UiState, laptop: &LaptopWindow, shelves: Librar
                 detail.push_str(" · smart");
             }
             let poster = s.posters.peek(&(SourceKind::Plex, c.rating_key.clone()));
-            let paper_poster = s.paper_posters.peek(&(SourceKind::Plex, c.rating_key.clone()));
             CollectionCardData {
                 rating_key: c.rating_key.as_str().into(),
                 title: c.title.as_str().into(),
@@ -436,7 +435,6 @@ pub(super) fn on_shelves(s: &mut UiState, laptop: &LaptopWindow, shelves: Librar
                 smart: c.smart,
                 has_poster: poster.is_some(),
                 poster: poster.cloned().unwrap_or_default(),
-                paper_poster: paper_poster.cloned().unwrap_or_default(),
             }
         })
         .collect();
@@ -499,10 +497,6 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     let bd = s.backdrops.get(&key);
     sp.set_has_backdrop(bd.is_some());
     sp.set_backdrop(bd.unwrap_or_default());
-    let pa = laptop.global::<crate::PaperArt>();
-    let paper_bd = s.paper_backdrops.peek(&key).cloned();
-    pa.set_has_show_art(paper_bd.is_some());
-    pa.set_show_art(paper_bd.unwrap_or_default());
     super::set_frost(s, laptop, Some(&key));
 
     if let Some(ep) = &detail.up_next_episode {
@@ -915,13 +909,6 @@ pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: 
         .or_else(|| detail.items.first().and_then(|i| s.posters.peek(&(i.source, i.id.clone()))));
     cp.set_has_poster(col_poster.is_some());
     cp.set_poster(col_poster.cloned().unwrap_or_default());
-    let paper_col_poster = s
-        .paper_posters
-        .peek(&(SourceKind::Plex, detail.collection.rating_key.clone()))
-        .or_else(|| detail.items.first().and_then(|i| s.paper_posters.peek(&(i.source, i.id.clone()))));
-    let pa = laptop.global::<crate::PaperArt>();
-    pa.set_has_collection_poster(paper_col_poster.is_some());
-    pa.set_collection_poster(paper_col_poster.cloned().unwrap_or_default());
     cp.set_summary(detail.collection.summary.as_deref().unwrap_or("").into());
     if let Some(k) = &detail.up_next_key {
         cp.set_up_next_key(k.as_str().into());
@@ -1557,7 +1544,7 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
     }
 
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-    if matches!(ui.as_str(), "orbit" | "float" | "metro" | "paper") {
+    if matches!(ui.as_str(), "orbit" | "float" | "metro") {
         rebuild_orbit_rail(s, laptop, is_tv);
     }
 }
@@ -1601,14 +1588,12 @@ fn build_orbit_grid(s: &UiState, is_tv: bool, shelf_idx: usize) -> Vec<RailGridI
                 };
                 (meta, lit, unlit, 0)
             };
-            let paper_poster = s.paper_posters.peek(&(item.source, item.id.clone())).cloned();
             RailGridItem {
                 rating_key: item.id.as_str().into(),
                 title: item.title.as_str().into(),
                 meta: meta.into(),
                 has_poster: poster.is_some(),
                 poster: poster.unwrap_or_default(),
-                paper_poster: paper_poster.unwrap_or_default(),
                 ring_lit: ring_lit.into(),
                 ring_unlit: ring_unlit.into(),
                 badge,
@@ -1823,9 +1808,8 @@ pub fn on_library_focus_changed(
         return;
     }
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-    if matches!(ui.as_str(), "orbit" | "float" | "metro" | "paper") {
+    if matches!(ui.as_str(), "orbit" | "float" | "metro") {
         let is_float = ui == "float" || ui == "metro";
-        let is_paper = ui == "paper";
         STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
             let ll = laptop.global::<LibraryLanding>();
@@ -1834,8 +1818,6 @@ pub fn on_library_focus_changed(
             let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
             let grid_base = if is_float {
                 4 + rail_cnt
-            } else if is_paper {
-                3 + rail_cnt + usize::from(ll.get_watching_now_count() > 0)
             } else {
                 orbit_bubble_base(&ll, is_tv, grid_len)
             };
@@ -1861,15 +1843,13 @@ pub fn on_library_focus_changed(
         let to_prefetch: Vec<MediaItem> = STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
             let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-            if matches!(ui.as_str(), "orbit" | "float" | "metro" | "paper") {
+            if matches!(ui.as_str(), "orbit" | "float" | "metro") {
                 let ll = laptop.global::<LibraryLanding>();
                 let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
                 let items = &s.orbit_rail_items[shelf_idx];
                 let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
                 let grid_base = if ui == "float" || ui == "metro" {
                     4 + rail_cnt
-                } else if ui == "paper" {
-                    3 + rail_cnt + usize::from(ll.get_watching_now_count() > 0)
                 } else {
                     orbit_bubble_base(&ll, is_tv, items.len())
                 };
@@ -1965,13 +1945,8 @@ pub(super) fn on_backdrop(
     let hue = tint::poster_hue(image);
     let img = to_image(image);
     let frost_img = to_image(&crate::float::frost::blur_backdrop(image));
-    // Paper shows content art in full colour, cropped around its detail for each slot.
-    use crate::paper::crop::{Slot, smart_crop};
-    let paper_img = to_image(&smart_crop(image, Slot::Band));
-    s.paper_heroes.insert(key.clone(), to_image(&smart_crop(image, Slot::Hero)));
     s.backdrop_hues.insert(key.clone(), hue);
     s.frost_backdrops.insert(key.clone(), frost_img);
-    s.paper_backdrops.insert(key.clone(), paper_img);
     let evicted = s.backdrops.insert(key.clone(), img.clone());
     for k in &evicted {
         s.backdrop_hues.remove(k);
@@ -2013,11 +1988,6 @@ pub(super) fn on_backdrop(
     if sp.get_open() && sp.get_rating_key().as_str() == key.1.as_str() {
         sp.set_has_backdrop(true);
         sp.set_backdrop(img);
-        if let Some(pbd) = s.paper_backdrops.peek(&key).cloned() {
-            let pa = laptop.global::<crate::PaperArt>();
-            pa.set_has_show_art(true);
-            pa.set_show_art(pbd);
-        }
         super::set_frost(s, laptop, Some(&key));
     }
 }

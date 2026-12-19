@@ -1,6 +1,6 @@
 import { Theme } from "theme.slint";
 import { ArtworkPicker } from "artwork_picker.slint";
-import { Artwork, Dash, DeckUi, Display, FirstRun, Saver, SiteEditor, SleepState, TvUi } from "state.slint";
+import { Artwork, Dash, Display, FirstRun, Saver, SiteEditor, SleepState, TvUi } from "state.slint";
 import { SetupShell } from "setup/shell.slint";
 import { SetupTheme } from "setup/theme.slint";
 import { SiteEditorDialog } from "site_editor.slint";
@@ -15,39 +15,30 @@ import { TickerSettings, WeatherAlertState, WeatherCardState } from "state.slint
 // Resolved by build.rs: the real shell, or ui/stubs/* when its Cargo feature is off.
 import { MetroShell } from "@shell-metro";
 import { MetroTheme } from "metro/theme.slint";
-import { V3Theme } from "v3/theme.slint";
-import { V3Shell } from "@shell-blades";
 import { PsTheme } from "ps5/theme.slint";
 import { Ps5Shell } from "@shell-ps5";
 import { OrbitTheme } from "orbit/theme.slint";
 import { OrbitShell } from "@shell-orbit";
 import { FloatTheme } from "float/theme.slint";
 import { FloatShell } from "@shell-float";
-import { PaperTheme } from "paper/theme.slint";
-import { PaperShell } from "@shell-paper";
 import { GnomeTheme } from "gnome/theme.slint";
 import { GnomeShell } from "@shell-gnome";
-import { DeckShell } from "@shell-deck";
 
-// The main window. Renders Metro (MetroShell), Blades (V3Shell), PS5 (Ps5Shell), Orbit (OrbitShell), Float (FloatShell),
-// Paper (PaperShell) or GNOME (GnomeShell)
-// based on Display.dashboard-ui ("metro" | "blades" | "ps5" | "orbit" | "float" | "paper" | "gnome").
+// The main window. Renders Metro (MetroShell), PS5 (Ps5Shell), Orbit (OrbitShell),
+// Float (FloatShell) or GNOME (GnomeShell)
+// based on Display.dashboard-ui ("metro" | "ps5" | "orbit" | "float" | "gnome").
 export component LaptopWindow inherits Window {
     title: "tvdash";
     background: FirstRun.active ? SetupTheme.bg
         : Display.dashboard-ui == "gnome" ? GnomeTheme.bg
-        : Display.dashboard-ui == "paper" ? PaperTheme.paper
         : Display.dashboard-ui == "float" ? FloatTheme.bg
         : Display.dashboard-ui == "orbit" ? OrbitTheme.bg
-        : Display.dashboard-ui == "ps5" ? PsTheme.bg
-        : Display.dashboard-ui == "blades" ? V3Theme.bg : MetroTheme.bg;
+        : Display.dashboard-ui == "ps5" ? PsTheme.bg : MetroTheme.bg;
     default-font-family: FirstRun.active ? SetupTheme.font
         : Display.dashboard-ui == "gnome" ? GnomeTheme.font
-        : Display.dashboard-ui == "paper" ? PaperTheme.mono
         : Display.dashboard-ui == "float" ? FloatTheme.font
         : Display.dashboard-ui == "orbit" ? OrbitTheme.font
-        : Display.dashboard-ui == "ps5" ? PsTheme.font
-        : Display.dashboard-ui == "blades" ? V3Theme.font : MetroTheme.font;
+        : Display.dashboard-ui == "ps5" ? PsTheme.font : MetroTheme.font;
     preferred-width: 1600px;
     preferred-height: 1000px;
     // Small enough for a 1080p panel at 200% (960 × 540); shells scale via TvUi.u.
@@ -62,14 +53,11 @@ export component LaptopWindow inherits Window {
         }
     }
 
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui != "blades" && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "paper" && Display.dashboard-ui != "gnome": MetroShell { width: root.width; height: root.height; }
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "blades": V3Shell { width: root.width; height: root.height; }
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "float": FloatShell { width: root.width; height: root.height; }
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "paper": PaperShell { width: root.width; height: root.height; }
-    if !FirstRun.active && !DeckUi.active && Display.dashboard-ui == "gnome": GnomeShell { width: root.width; height: root.height; }
-    if !FirstRun.active && DeckUi.active: DeckShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "gnome": MetroShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "float": FloatShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "gnome": GnomeShell { width: root.width; height: root.height; }
     if FirstRun.active: SetupShell { width: root.width; height: root.height; }
 
     if (Dash.tv.mode == "playing" || Dash.tv.mode == "paused") && !(TvUi.video-on && TvUi.video-full): DualPlayerBar {
