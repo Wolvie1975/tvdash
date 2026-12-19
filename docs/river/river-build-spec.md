@@ -21,7 +21,9 @@ River is a **new UI** beside Metro, PS5, Orbit, Float, Paper and GNOME. It repla
 | Home | **"Tonight"**: what's up next, new episodes, weather changes, the Leaf. **No sports scores on Home** — sports live only in the Sports section |
 | Apps | The line is **last use**: last opened app at Now, the rest by recency; never-opened apps in a row along the bottom with **+ Add site** |
 | Information | **The line follows the temperature** (it rises and falls with the forecast); Now = current conditions; advisory, Leaf "full by", days ahead along it |
-| Sports | The line is the **schedule**: finals fade left, live game at Now (big scoreboard), tonight → weekend to the right; **league filter row** along the bottom |
+| Sports | Two views under the nav: **Scoreboard · Competitions**. Scoreboard: the line is the **schedule**: finals fade left, live game at Now (big scoreboard), tonight → weekend to the right; **league filter row** along the bottom |
+| Competitions | Golf, Tennis, Motorsport, MMA and Boxing events on the line by date, each dot in its **type colour**; the next/current event at Now; **type filter** along the bottom (§6.4.1). No leaderboards |
+| Empty states | Every page has a designed empty state: nothing up next → **Just added** at Now; no games today → the next game at a hollow Now point + "quiet until …"; no Leaf → weather nodes fill its place (§6.11) |
 | Library landings | Movies / TV Series: Continue watching (Up next) at Now, then continue → added today → this week → earlier. Posters hang off the line with each label |
 | Browse all | **The line runs A→Z**, round **letter markers** on the line, **A–Z strip** along the bottom, sort pills (A–Z · Year · Recently added · Unwatched). Loads the current letter and its neighbors lazily; clicking a letter jumps and loads it |
 | Movie page | **The line is the movie's runtime**: chapters as ticks, lit up to where you stopped, an END diamond, then a dotted line into **More like this** |
@@ -33,7 +35,7 @@ River is a **new UI** beside Metro, PS5, Orbit, Float, Paper and GNOME. It repla
 | Mouse | **Hover** highlights a dot (no movement). **Click** a dot → it slides to Now. **Wheel / sideways swipe** = one item per notch. **Drag** the line to scrub, snaps on release. **Click time-scale / A–Z labels** to jump. Edge arrows appear near the ends. Pointer hides after idle |
 | Motion | One offset drives the line; keys, wheel, drag and clicks all animate it. Live dots pulse. Reduce motion is skipped for v1 |
 | Accent | Settings › Display › Accent: **Amber** (default), Teal, Violet, Rose (*default*: River-only setting) |
-| Startup | *default*: the line draws left → right, the Now point ignites, labels fade in (§9) |
+| Startup | **Sunrise** (Jason's pick from three concepts): a sun rises from below the line at the Now point, its light spreads along the line, then labels fade in (§9, `RiverOpenSunrise`) |
 | Time zone | **Central Time** (`America/Chicago`) everywhere in River |
 
 ---
@@ -67,7 +69,8 @@ Answer each row, write the answer into this table, and commit it with the first 
 | F2 | Is there a "last opened" time per **collection**? | **Removed** — collection "last opened" is no longer used |
 | F3 | Plex chapters: does `/library/metadata/{id}?includeChapters=1` work on Jason's server, and what fields come back? | Not fetched anywhere yet; will add a Plex call when building Movie page, falling back to 10-min ticks when missing |
 | F4 | Followed teams: where is the list kept? | **Removed** — followed teams is no longer used |
-| F5 | Hourly forecast: how many hours and days are available? | Currently `forecast_hours = 8` and `forecast_days = 5` in `crates/widgets/src/weather.rs`; bump to **72 hours (3 days)** for River's curve |
+| F5 | Hourly forecast: how many hours and days are available? | Currently `forecast_hours = 8` and `forecast_days = 5` in `crates/widgets/src/weather.rs`; bumped to **72 hours (3 days)** for River's curve |
+| F7 | How is an event's **type** stored (golf / tennis / motorsport / MMA / boxing) — a column, or inferred from the league? Competitions colour and filter by it (§6.4.1) | |
 | F6 | Does any shell already animate a horizontal offset with `animate x { … }` over a `for` of 50+ items without frame drops on the laptop? | No — existing shells only animate small indicators and intro wipes, so Rust filters visible nodes (`-200 .. 2120`) |
 
 ---
@@ -198,12 +201,14 @@ Each page has up to four regions, top to bottom: **section nav** → **page cont
 - Left of Now, faded: `EARLIER` + the last thing you were watching.
 - Along the line (time scale NOW · 9 PM · MIDNIGHT · MORNING · SAT · SUN): **new episodes** of shows you watch (violet), **weather changes** (teal), **Leaf full by** (green), coming days' weather. **No sports.**
 - Bottom: "New today drifted in: …" (recently added titles, max 3).
+- **Nothing up next** (board `RiverHomeEmpty`): the newest addition takes the Now point — still, eyebrow `NOTHING UP NEXT · JUST ADDED`, title, `2024 · Brady Corbet · 3h 35m · added today`, **Play** · Details below the line. EARLIER shows what you finished (`Finished Dune: Part Two · last night`). The bottom line becomes `You're all caught up · also new: …` (the next additions). The rest of the line is unchanged.
 
 ### 6.2 Information (board `RiverInfo`, curve)
 
 - **The line is a curve**: y = `700 − (temp − 33) × 6` scaled to the forecast's min / max, smoothed (Catmull-Rom → Bézier; the board's path is the reference). Nodes sit on the curve.
 - Now: big temperature (150 / 700) + condition, `Feels like · wind · humidity`; under the line: H / L today and Leaf charge.
 - Nodes: hours (teal), **advisory** (amber, always above), **Leaf full** (green), days ahead across **3 days (72 hourly points)**. Time scale follows those 3 days.
+- **No Leaf** (board `RiverInfoNoLeaf`; no Leaf account, or no report in 24 h): no Leaf line under the H / L, and the Leaf node's slot goes to the next weather event (`7:31 AM · Sunrise · 34° · fog`). Nothing else moves.
 
 ### 6.3 Apps (board `RiverApps`, line y 640)
 
@@ -216,6 +221,16 @@ Each page has up to four regions, top to bottom: **section nav** → **page cont
 - Now: the live (or next) game: eyebrow `● LIVE · NFL · Q3 8:12` (live colour, pulsing), two team rows at 76 px with scores right-aligned, venue · channel, **Watch** / **Box score** below the line. The Now point is the live colour.
 - Left: finals, faded. Right: other live games, then tonight, then the weekend.
 - Bottom: league filters **All · NFL · NBA · NHL · NCAA · EPL** (from the leagues the app already knows). ▼ from the line enters it.
+- **Views:** sub-tabs under the nav (x 96, y 132, 22 px, like Library's): **Scoreboard** (default) · **Competitions**. ▲ from the line (or from the Now block's buttons) reaches them. Competitions events are not on the Scoreboard line.
+- **No games today** (board `RiverSportsQuiet`): the Now point is **hollow** (3 px accent ring, no glow, no pulse); above it `NO GAMES TODAY · NEXT UP`, the next game and its day · time · league · venue · channel; **Remind me** · Details. A dim italic `quiet until Saturday` sits on the empty stretch of line, then the weekend's games. Nothing in the next 7 days → title `Nothing scheduled`, no buttons, the line stays empty with the time scale.
+
+#### 6.4.1 Competitions (board `RiverCompetitions`, line y 640)
+
+- **Type colours** (shared with Cinematic): Golf `#7EE8A8` · Tennis `#E8D66A` · Motorsport `#FF8F8F` · MMA `#C9A7FF` · Boxing `#FFBA66` (F7). Dots and label kickers use them; the Now point stays the accent.
+- Now: the event on now or next — eyebrow `TONIGHT · 9 PM · BOXING` (or `ON NOW · …`, pulsing), title (68 / 700, one line), venue · channel · main-event time; **Remind me** (or **Watch** while on now, when the channel maps to an app) · Details.
+- Line: events by date, kicker `SAT 11 AM · GOLF` + name; multi-day events (golf, tennis, rallies) get one dot per day with the day's round. Left of Now, faded: last week's events. Time scale LAST WEEK · NOW · SATURDAY · SUNDAY · JANUARY (week / month labels as the line gets longer).
+- Bottom: type filter **All · ● Golf · ● Tennis · ● Motorsport · ● MMA · ● Boxing** (only types that have events).
+- No live leaderboards, standings or results in v1 (the events source has none).
 
 ### 6.5 Library landings (boards `RiverLibraryMovies`, `RiverLibraryTV`, line y 700)
 
@@ -262,6 +277,20 @@ Each page has up to four regions, top to bottom: **section nav** → **page cont
 - Past the visible years: dotted line + `2021 → 2025 · 10 MORE ›` at the right edge; moving that way scrolls.
 - **Timeline** sort keeps the line but orders movies by story order (from the collection's own sort, if Plex has one; else hide the pill).
 
+### 6.11 Empty states (summary)
+
+| Page | When | What shows |
+|---|---|---|
+| Home | nothing up next | Just added at Now (§6.1, `RiverHomeEmpty`) |
+| Home | nothing up next **and** nothing added in 30 days | a random unwatched film at Now, eyebrow `YOUR LIBRARY` |
+| Information | no Leaf | weather nodes fill its slot (§6.2, `RiverInfoNoLeaf`) |
+| Information | no weather | the line is flat and dim; Now shows `Weather unavailable` + reason + **Retry** |
+| Sports | no games today / none this week | hollow Now point, next game (§6.4, `RiverSportsQuiet`) |
+| Competitions | no events in 30 days | hollow Now point, `No competitions scheduled`, filter hidden |
+| Library landings | a group is empty | its time label and dots are skipped; all empty → `Your library is empty` + **Open Settings › Server** |
+| Collections | no collections | `No collections yet` at Now, `Collections you make in Plex appear here`; no gates |
+| Apps | nothing opened yet | the first app A–Z at Now with `NOT OPENED YET`; the line runs A–Z |
+
 ## 7. Settings (boards `RiverSettings`, `RiverAccounts`, line y 700 / 730)
 
 - The line holds the categories: Display · Screensaver · Ticker · Accounts · Streaming sites · Server · Sports · What's new · Diagnostics · **Quit tvdash** (live colour). Each label = name + one-line status.
@@ -274,18 +303,26 @@ Each page has up to four regions, top to bottom: **section nav** → **page cont
 
 River has no Search page of its own in v1 (*default*); the shared search keeps working where it opens today.
 
-## 9. Startup animation (*default*, `Skin::River`)
+## 9. Startup animation (*Jason's pick: **Sunrise***, `Skin::River`)
+
+**See it move:** `concepts/RiverOpenSunrise.dc.html` plays it on a 5 s loop (open it in a browser, or the canvas page **Openings**, board *River · CHOSEN · Sunrise*); `concepts/RiverOpenSunrise-frames.png` shows four key frames. The thin timeline along the bottom of the preview is not part of the UI.
+
+The line is a **horizon**: a warm sun rises from below it at the Now point, its light runs along the line, and the sun shrinks into the Now dot.
 
 | Stage | Time | What moves |
 |---|---|---|
-| Line | 0 → 0.9 s | The line draws from the left edge to the right (width 0 → full), dim ink |
-| Now | 0.7 → 1.2 s | The Now point scales 0 → 1 and its glow blooms; the lit part fills from the left to it |
-| Hold | to 1.2 s, then only while Home data isn't ready (max `startup.max_hold_secs`) | Now point breathes |
-| Labels | 1.2 → 2.4 s | Focused block fades up 12 px; node labels fade in left → right, 60 ms apart |
+| Horizon | 0 → 0.5 s | The line fades in across the screen (no drawing), dim ink |
+| Sunrise | 0.2 → 1.2 s | A soft sun (160 px radial: `#FFF1D6` core → accent → transparent, drawn at 1.6× scale) rises 170 px from **below** the line to sit on it at x 325. Everything under the line is clipped, so only its top shows, like a real horizon. A warm sky glow (radial, ~28 % accent at the horizon) grows above it |
+| Light | 0.8 → 2.0 s | A band of warm light spreads out along the line from the sun in both directions (scaleX 0.05 → 1.3 from x 325) and fades; the sky glow settles to 35 % and stays |
+| Now | 1.2 → 1.75 s | The sun shrinks (1.6 → 0.25) into the Now point; the Now dot pops (0 → 1.25 → 1) and the lit part fills from the left edge to it |
+| Hold | to 1.5 s, then only while Home data isn't ready (max `startup.max_hold_secs`) | The sun stays on the horizon, breathing gently (scale ±4 %, 1.6 s) |
+| Labels | 1.6 → 2.9 s | Focused block rises 12 px into place; nav, clock and time scale fade in; node labels fade up left → right, 60 ms apart (the preview spaces them 150 ms so the order is visible) |
+
+Slint: the clip is a `Rectangle { clip: true; height: line-y; }` holding the sun; the light band and sky glow are `Rectangle`s with radial `@radial-gradient` brushes animated on `opacity` / `width`. Reduce motion: no rise or spread — the line, Now point and labels fade in together over 300 ms.
 
 ```rust
 // src/intro.rs
-Skin::River => (Duration::from_millis(1200), Duration::from_millis(1200)), // logo_len, reveal_len
+Skin::River => (Duration::from_millis(1500), Duration::from_millis(1400)), // logo_len, reveal_len
 ```
 
 Settings › Startup animation **Off** goes straight to Home; **Preview** replays it.
@@ -320,13 +357,14 @@ In `ui/shared/dashboard_picker.slint` add the `"river"` preview (board `RiverPic
 2. **Plumbing** (§2–3): enum, feature, stub, laptop mount, font, `Skin::River`.
 3. **River component + layout** (§4.3–4.4): `ui/river/river.slint`, `src/river/{mod.rs, layout.rs}` with unit tests for side assignment, spacing and offset maths.
 4. **Shell + focus** (§4.5, §5): nav, clock, overlays, `river_tile_rects`, the `"river"` branches (R6).
-5. **Home** (§6.1) · **Information** (§6.2) · **Apps** (§6.3) · **Sports** (§6.4).
+5. **Home** (§6.1) · **Information** (§6.2) · **Apps** (§6.3) · **Sports** (§6.4) · **Competitions** (§6.4.1, F7).
 6. **Library landings** (§6.5) · **Browse all** (§6.6).
 7. **Movie** (§6.7, incl. chapters F3) · **Show** (§6.8).
 8. **Collections** (§6.9) · **Collection** (§6.10).
 9. **Settings + Accounts** (§7) · **picker tile** (§10) · **startup** (§9).
 10. **Mouse pass** (§4.4): hover, click, wheel, drag + snap, label jumps, edge arrows, pointer hide.
-11. **Polish**: 1080p / 1440p / 4K, Reduce motion, long titles (ellipsis), empty states (nothing up next, no games, no collections), tests per crate.
+11. **Empty states** (§6.11) — each reachable with a debug flag or by clearing the data source.
+12. **Polish**: 1080p / 1440p / 4K, Reduce motion, long titles (ellipsis), tests per crate.
 
 ## 13. Done when
 
@@ -337,6 +375,8 @@ In `ui/shared/dashboard_picker.slint` add the `"river"` preview (board `RiverPic
 - [ ] Home shows **no sports**; Sports filters by league.
 - [ ] Movie page plays from a chapter (or a 10-min tick); Show page folds finished seasons; Collection page lights up to the first unwatched in release order.
 - [ ] Collections default to **A–Z**.
+- [ ] Sports has **Scoreboard · Competitions**; Competitions shows golf, tennis, motorsport, MMA and boxing events in their type colours and filters by type.
+- [ ] Every row of §6.11 matches its board or description.
 - [ ] The intro respects Off / Preview.
 - [ ] Builds with `--no-default-features --features ui-river` and with default features.
 
@@ -346,3 +386,5 @@ In `ui/shared/dashboard_picker.slint` add the `"river"` preview (board `RiverPic
 |---|---|
 | 2026-12-18 | First version, from the River boards (Home, Apps, Information, Sports, Settings, Accounts, Library ×2, Browse all ×2, Movie, Show, Collections, Collection, picker) |
 | 2026-12-18 | Review answers & F1–F6: removed followed teams and collection "last opened"; Information curve set to 3 days (72 hourly points); Central Time (`America/Chicago`); Reduce motion skipped for v1; lazy Browse all by letter |
+| 2026-12-18 | Added Competitions (§6.4.1), Scoreboard · Competitions tabs, empty states (§6.11: `RiverHomeEmpty`, `RiverInfoNoLeaf`, `RiverSportsQuiet`), startup storyboard `RiverIntro` and animated `RiverIntroLive` |
+| 2026-12-18 | Startup replaced with **Sunrise** (picked from three concepts on the canvas Openings page); `RiverIntro` / `RiverIntroLive` removed, `RiverOpenSunrise` + key-frame sheet added |
