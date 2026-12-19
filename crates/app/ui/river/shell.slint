@@ -171,31 +171,85 @@ export component RiverShell inherits Rectangle {
 
     if TvUi.ambient: ClockScreensaver { }
 
-    // Startup line draw + Now point bloom (Task 9 completes full label stagger).
+    // Sunrise startup animation (spec §9, RiverOpenSunrise).
     if Intro.stage != IntroStage.done: Rectangle {
+        property <length> hy: 640px * TvUi.u;
+        property <length> nx: 325px * TvUi.u;
+        property <bool> rising: Intro.stage == IntroStage.logo || Intro.stage == IntroStage.hold || Intro.stage == IntroStage.reveal;
+        property <bool> revealing: Intro.stage == IntroStage.reveal;
+
         width: 100%;
         height: 100%;
         background: RiverTheme.bg;
-        opacity: Intro.stage == IntroStage.reveal ? 0.0 : 1.0;
-        animate opacity { duration: 600ms; easing: ease-out; }
+        opacity: revealing ? 0.0 : 1.0;
+        animate opacity { duration: 700ms; delay: 400ms; easing: ease-out; }
 
+        // Warm sky glow above the horizon
+        Rectangle {
+            x: nx - 460px * TvUi.u;
+            y: hy - 340px * TvUi.u;
+            width: 920px * TvUi.u;
+            height: 340px * TvUi.u;
+            opacity: rising ? (revealing ? 0.35 : 0.85) : 0.0;
+            background: @radial-gradient(circle, RiverTheme.accent.with-alpha(0.32) 0%, transparent 70%);
+            animate opacity { duration: 1000ms; easing: ease-out; }
+        }
+
+        // Clipped sky region above the horizon so the sun rises out of the line
         Rectangle {
             x: 0;
-            y: 640px * TvUi.u - 1.5px * TvUi.u;
-            width: Intro.stage == IntroStage.logo || Intro.stage == IntroStage.hold || Intro.stage == IntroStage.reveal ? parent.width : 0px;
-            height: 3px * TvUi.u;
-            background: @linear-gradient(90deg, RiverTheme.accent 0%, RiverTheme.ink.with-alpha(0.35) 100%);
-            animate width { duration: 900ms; easing: ease-out; }
+            y: 0;
+            width: parent.width;
+            height: hy;
+            clip: true;
+
+            Rectangle {
+                property <length> sun-s: (revealing ? 64px : 240px) * TvUi.u;
+                x: nx - sun-s / 2;
+                y: rising ? hy - sun-s / 2 : hy + 90px * TvUi.u;
+                width: sun-s;
+                height: sun-s;
+                border-radius: sun-s / 2;
+                background: @radial-gradient(circle, #FFF1D6 0%, RiverTheme.accent 42%, transparent 72%);
+                animate y { duration: 1000ms; delay: 200ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+                animate width, height, x { duration: 550ms; easing: ease-in-out; }
+            }
         }
+
+        // Horizon line fading in across the screen
         Rectangle {
-            x: 325px * TvUi.u - 11px * TvUi.u;
-            y: 640px * TvUi.u - 11px * TvUi.u;
+            x: 0;
+            y: hy - 1.5px * TvUi.u;
+            width: parent.width;
+            height: 3px * TvUi.u;
+            opacity: rising ? 1.0 : 0.0;
+            background: RiverTheme.ink.with-alpha(0.35);
+            animate opacity { duration: 500ms; easing: ease-out; }
+        }
+
+        // Light band spreading horizontally from the sun
+        Rectangle {
+            property <length> band-w: revealing ? parent.width * 1.3 : 120px * TvUi.u;
+            x: nx - band-w / 2;
+            y: hy - 3px * TvUi.u;
+            width: band-w;
+            height: 6px * TvUi.u;
+            opacity: revealing ? 0.0 : rising ? 0.9 : 0.0;
+            background: @linear-gradient(90deg, transparent 0%, RiverTheme.accent 50%, transparent 100%);
+            animate width, x { duration: 1100ms; easing: ease-out; }
+            animate opacity { duration: 900ms; easing: ease-out; }
+        }
+
+        // Now dot popping into place as the sun shrinks
+        Rectangle {
+            x: nx - 11px * TvUi.u;
+            y: hy - 11px * TvUi.u;
             width: 22px * TvUi.u;
             height: 22px * TvUi.u;
             border-radius: 11px * TvUi.u;
             background: RiverTheme.accent;
             opacity: Intro.stage == IntroStage.hold || Intro.stage == IntroStage.reveal ? 1.0 : 0.0;
-            animate opacity { duration: 500ms; easing: ease-out; }
+            animate opacity { duration: 400ms; easing: ease-out; }
         }
     }
 

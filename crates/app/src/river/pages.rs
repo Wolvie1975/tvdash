@@ -1260,7 +1260,7 @@ pub fn build_settings(laptop: &LaptopWindow, focus: usize) -> Vec<f32> {
             rs.set_hero_secondary("Preview".into());
         }
         "Accounts" => {
-            let rows = accounts.get_rows();
+            let rows = accounts.get_accounts();
             let summary: Vec<String> = (0..rows.row_count().min(4))
                 .filter_map(|i| rows.row_data(i))
                 .map(|r| format!("{} · {}", r.name, r.status))
