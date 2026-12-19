@@ -1,13 +1,201 @@
+import { Dash, SportsSettings, TickerState, TvUi } from "../state.slint";
 import { RiverTheme } from "theme.slint";
-import { TvUi } from "../state.slint";
+import { RiverLine, RiverState } from "river.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
+import { TvPlayerHud } from "../shared/player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
+import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
+import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 
-// Placeholder shell for plumbing commit; built out in Tasks 4–9.
-export component RiverShell inherits Rectangle {
-    background: RiverTheme.bg;
-    Text {
-        text: "River";
+component NavLink inherits Rectangle {
+    in property <string> label;
+    in property <bool> active;
+    in property <int> tab-index;
+
+    width: lbl.preferred-width + 4px * TvUi.u;
+    height: 36px * TvUi.u;
+
+    lbl := Text {
+        text: root.label;
         font-family: RiverTheme.font;
-        font-size: 48px * TvUi.u;
-        color: RiverTheme.ink;
+        font-size: 20px * TvUi.u;
+        font-weight: root.active ? 700 : 400;
+        color: root.active ? RiverTheme.ink : ta.has-hover ? RiverTheme.ink-2 : RiverTheme.muted;
+        vertical-alignment: center;
+    }
+
+    if root.active: Rectangle {
+        y: parent.height - 2px * TvUi.u;
+        width: parent.width;
+        height: 2px * TvUi.u;
+        background: RiverTheme.accent;
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { TvUi.tab-clicked(root.tab-index); }
+    }
+}
+
+// River Dashboard shell (docs/river/river-build-spec.md §5).
+// Every page is one horizontal line anchored around the Now point (x 325).
+export component RiverShell inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: RiverTheme.bg;
+
+    property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
+    changed scale => { TvUi.u = self.scale; }
+    init => { TvUi.u = self.scale; keys.focus(); }
+
+    property <int> focus-ticket: TvUi.focus-ticket;
+    changed focus-ticket => { keys.focus(); }
+
+    property <bool> is-detail: TvUi.screen == "movie" || TvUi.screen == "show" || TvUi.screen == "collection";
+
+    // The horizontal river (fills the canvas behind header/footer).
+    RiverLine {
+        width: 100%;
+        height: 100%;
+        u: root.scale;
+    }
+
+    // Top section nav (or ‹ Back breadcrumb on detail pages).
+    if !root.is-detail: HorizontalLayout {
+        x: 96px * TvUi.u;
+        y: 56px * TvUi.u;
+        height: 36px * TvUi.u;
+        spacing: 28px * TvUi.u;
+        alignment: start;
+
+        NavLink { label: "Tonight"; active: TvUi.screen == "home"; tab-index: 0; }
+        NavLink { label: "Library"; active: TvUi.screen == "library"; tab-index: 3; }
+        NavLink { label: "Collections"; active: TvUi.screen == "collections"; tab-index: 4; }
+        if SportsSettings.tab-visible: NavLink { label: "Sports"; active: TvUi.screen == "sports"; tab-index: 5; }
+        NavLink { label: "Apps"; active: TvUi.screen == "apps"; tab-index: 1; }
+        NavLink { label: "Information"; active: TvUi.screen == "info"; tab-index: 2; }
+        NavLink { label: "Settings"; active: TvUi.screen == "settings"; tab-index: 6; }
+    }
+
+    if root.is-detail: HorizontalLayout {
+        x: 96px * TvUi.u;
+        y: 56px * TvUi.u;
+        height: 36px * TvUi.u;
+        spacing: 12px * TvUi.u;
+        alignment: start;
+
+        Rectangle {
+            width: back-lbl.preferred-width + 8px * TvUi.u;
+            height: 36px * TvUi.u;
+            back-lbl := Text {
+                text: TvUi.screen == "collection" ? "‹ Collections" : "‹ Library";
+                font-family: RiverTheme.font;
+                font-size: 20px * TvUi.u;
+                font-weight: 500;
+                color: RiverTheme.accent;
+                vertical-alignment: center;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.back-clicked(); }
+            }
+        }
+    }
+
+    // Top-right clock (44 px) + Central Time note.
+    HorizontalLayout {
+        x: root.width - self.preferred-width - 96px * TvUi.u;
+        y: 48px * TvUi.u;
+        height: 52px * TvUi.u;
+        spacing: 14px * TvUi.u;
+        alignment: end;
+
+        if RiverState.section-note != "": Text {
+            text: RiverState.section-note;
+            font-family: RiverTheme.font;
+            font-size: 20px * TvUi.u;
+            font-weight: 400;
+            color: RiverTheme.muted;
+            vertical-alignment: center;
+        }
+
+        Text {
+            text: Dash.clock-hh + ":" + Dash.clock-mm;
+            font-family: RiverTheme.font;
+            font-size: 44px * TvUi.u;
+            font-weight: 500;
+            color: RiverTheme.ink;
+            vertical-alignment: center;
+        }
+    }
+
+    // Shared overlays
+    if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
+
+    if TvUi.video-on && TvUi.video-full: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000;
+
+        Image {
+            source: TvUi.video;
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: TickerState.reserve ? parent.height - 72px * TvUi.u : parent.height;
+            animate height { duration: 200ms; easing: ease-in-out; }
+            image-fit: contain;
+        }
+        TouchArea {
+            clicked => {
+                TvUi.hud-open = !TvUi.hud-open;
+                if TvUi.hud-open { TvUi.focused-tile = 0; }
+                TvUi.overlay();
+            }
+        }
+        TickerBar { }
+        if TvUi.hud-open: TvPlayerHud { }
+    }
+
+    if TvUi.ambient: ClockScreensaver { }
+
+    // Startup line draw + Now point bloom (Task 9 completes full label stagger).
+    if Intro.stage != IntroStage.done: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: RiverTheme.bg;
+        opacity: Intro.stage == IntroStage.reveal ? 0.0 : 1.0;
+        animate opacity { duration: 600ms; easing: ease-out; }
+
+        Rectangle {
+            x: 0;
+            y: 640px * TvUi.u - 1.5px * TvUi.u;
+            width: Intro.stage == IntroStage.logo || Intro.stage == IntroStage.hold || Intro.stage == IntroStage.reveal ? parent.width : 0px;
+            height: 3px * TvUi.u;
+            background: @linear-gradient(90deg, RiverTheme.accent 0%, RiverTheme.ink.with-alpha(0.35) 100%);
+            animate width { duration: 900ms; easing: ease-out; }
+        }
+        Rectangle {
+            x: 325px * TvUi.u - 11px * TvUi.u;
+            y: 640px * TvUi.u - 11px * TvUi.u;
+            width: 22px * TvUi.u;
+            height: 22px * TvUi.u;
+            border-radius: 11px * TvUi.u;
+            background: RiverTheme.accent;
+            opacity: Intro.stage == IntroStage.hold || Intro.stage == IntroStage.reveal ? 1.0 : 0.0;
+            animate opacity { duration: 500ms; easing: ease-out; }
+        }
+    }
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if TvUi.key(event.text) { accept } else { reject }
+        }
     }
 }
