@@ -48,7 +48,6 @@ const REFRESH_EVERY: Duration = Duration::from_secs(120);
 const PROGRESS_EVERY: Duration = Duration::from_secs(10);
 const POSTER_HEIGHT: u32 = 480;
 const SAVER_POSTER_HEIGHT: u32 = 450; // 300×450 (spec §3.1)
-const SAVER_POOL_SIZE: usize = 40;
 const QUICK_CONNECT_POLL: Duration = Duration::from_secs(2);
 const QUICK_CONNECT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const SESSIONS_EVERY: Duration = Duration::from_secs(10);
@@ -1030,9 +1029,7 @@ impl Controller {
             Command::SetLayoutSetting(setting) => {
                 self.update_config(|c| c.display.layout = setting);
                 let name = match setting {
-                    tvdash_core::LayoutSetting::Auto => "Automatic",
                     tvdash_core::LayoutSetting::Tv => "TV only",
-                    tvdash_core::LayoutSetting::Deck => "Control Deck",
                 };
                 self.toast(format!("Layout: {name}"));
             }
@@ -1377,12 +1374,13 @@ impl Controller {
                     });
                 }
             }
-            Command::LoadSaverPool { generation } => self.load_saver_pool(generation),
+            Command::LoadSaverPool { generation, size } => self.load_saver_pool(generation, size),
             Command::LoadSaverArt { generation, item } => self.load_saver_art(generation, item),
         }
     }
 
-    fn load_saver_pool(&self, generation: u64) {
+    fn load_saver_pool(&self, generation: u64, size: usize) {
+        let pool_size = size.max(1);
         self.saver_generation.fetch_max(generation, Ordering::Relaxed);
         let Some(plex) = self.plex.clone() else {
             self.emit(AppEvent::SaverPool { generation, items: Vec::new() });
@@ -1399,10 +1397,10 @@ impl Controller {
                 return;
             }
             let counts: Vec<u32> = sections.iter().map(|s| s.item_count).collect();
-            let shares = section_shares(&counts, SAVER_POOL_SIZE);
+            let shares = section_shares(&counts, pool_size);
 
             let mut seen = HashSet::new();
-            let mut items = Vec::with_capacity(SAVER_POOL_SIZE);
+            let mut items = Vec::with_capacity(pool_size);
             for (sec, share) in sections.iter().zip(shares) {
                 if share == 0 {
                     continue;
@@ -1433,9 +1431,51 @@ impl Controller {
                 use rand::seq::SliceRandom;
                 items.shuffle(&mut rand::thread_rng());
             }
-            items.truncate(SAVER_POOL_SIZE);
+            items.truncate(pool_size);
             if saver_gen.load(Ordering::Relaxed) > generation {
                 return;
+            }
+            // Fallback (F1/F2): if random list omitted directors/summary, enrich via items_by_keys.
+            let need_enrich = items.iter().all(|m| m.extra.directors.is_empty())
+                || items.iter().all(|m| m.summary.as_deref().unwrap_or("").is_empty());
+            if need_enrich && !items.is_empty() {
+                let keys: Vec<String> = items.iter().map(|m| m.id.clone()).collect();
+                let mut by_id = std::collections::HashMap::new();
+                for chunk in keys.chunks(40) {
+                    if saver_gen.load(Ordering::Relaxed) > generation {
+                        return;
+                    }
+                    if let Ok(full) = plex.items_by_keys(chunk).await {
+                        for it in full {
+                            by_id.insert(it.id.clone(), it);
+                        }
+                    }
+                }
+                for m in &mut items {
+                    if let Some(full) = by_id.remove(&m.id) {
+                        if m.summary.as_deref().unwrap_or("").is_empty() {
+                            m.summary = full.summary;
+                        }
+                        if m.extra.directors.is_empty() {
+                            m.extra.directors = full.extra.directors;
+                        }
+                        if m.extra.collections.is_empty() {
+                            m.extra.collections = full.extra.collections;
+                        }
+                        if m.extra.characters.is_empty() {
+                            m.extra.characters = full.extra.characters;
+                        }
+                        if m.extra.cast.is_empty() {
+                            m.extra.cast = full.extra.cast;
+                        }
+                        if m.extra.genres.is_empty() {
+                            m.extra.genres = full.extra.genres;
+                        }
+                        if m.extra.content_rating.is_none() {
+                            m.extra.content_rating = full.extra.content_rating;
+                        }
+                    }
+                }
             }
             let _ = events.send(AppEvent::SaverPool { generation, items: items.clone() });
 
@@ -1498,7 +1538,11 @@ impl Controller {
                 }
             };
             // Spec F1: if `/all?sort=random` omitted Genre or Role, fetch full metadata for this movie.
-            let enriched = if decoded.is_some() && (item.extra.genres.is_empty() || item.extra.cast.is_empty()) {
+            let enriched = if decoded.is_some()
+                && (item.extra.genres.is_empty()
+                    || item.extra.cast.is_empty()
+                    || item.summary.as_deref().unwrap_or("").is_empty())
+            {
                 plex.items_by_keys(std::slice::from_ref(&item.id)).await.ok().and_then(|mut v| v.pop())
             } else {
                 None

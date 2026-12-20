@@ -1,5 +1,21 @@
 # tvdash Changelog
 
+## v1.18.2 — 2026-12-19
+- **Three new trivia screensavers** join the existing four (Now showing, Guess the movie, Stack, Bounce):
+  - **Redacted:** typed case file showing the Plex plot summary with character/cast/director names and title blacked out; bars lift in order without moving text, then the title types in, the stamp switches to `DECLASSIFIED`, and the poster clips on.
+  - **Which came first?:** two movie posters face off; the years reveal and the older film gets a gold ring and `CAME FIRST` badge with the year gap.
+  - **Common thread:** three framed posters in a gallery linked by a shared actor (top 3 billed), director, collection, or release year; three hints appear before a gold thread pins them together with the answer.
+- **Screensaver picker:** updated to **two rows of four** for all seven screensavers, with Back after the last card.
+- **Plex metadata & pool:** added `characters`, `directors`, and `collections` to `MediaExtra`, raised the Plex cast limit from 2 to 3, added per-face `LoadSaverPool` size (120 for Common thread, 40 for others), and added an `items_by_keys` fallback when random lists omit metadata.
+- **Fix (GNOME):** the dash screensaver button now opens the screensaver overlay (`set_ambient(true)` before `start_ambient`).
+
+## v1.18.1 — 2026-12-19
+- **Removed Paper, Blades, Control Deck, and Car dash:** tvdash now runs one dashboard on one screen (the TV) across the five remaining UIs (**Metro**, **PS5**, **Orbit**, **Float**, and **GNOME**).
+  - Removed the `ui-paper`, `ui-blades`, and `ui-deck` Cargo features, their UI files (`ui/paper/`, `ui/v3/`, `ui/deck/`, `ui/shared/car_dash.slint`), their Rust modules (`src/paper/`, `src/car_dash.rs`, `src/deck_nav.rs`, `src/bridge/deck.rs`), and their exclusive fonts (`NunitoSans-*.ttf`, `RobotoMono.ttf`).
+  - Removed `Layout::Deck`, `LayoutSetting::{Auto, Deck}`, `DeckUnplugged`, `DmiInfo`, and the `deck_*` config keys.
+- **Backwards-compatible configs:** existing configs with `dashboard_ui = "paper"` or `"blades"` load as **Metro**, `layout = "deck"` or `"auto"` load as **tv**, and old `deck_*` keys are ignored without error. `--layout deck` prints a note and falls back to `tv`.
+- **Docs & packaging:** updated `docs/status.md`, `docs/new-screensaver/screensavers-build-spec.md`, and `GEMINI.md` feature list.
+
 ## v1.18.0 — 2026-12-15
 - **Four new Plex screensavers replace the five old clock faces** across every TV dashboard UI (Metro, PS5, Orbit, Float, Paper, GNOME, Blades):
   - **Now showing** (default): a theater marquee with Tilt Neon clock and Plex server header, 98 chasing bulbs, Oswald title board rotating Up Next (60 s) and the two Just added movies (30 s) with live end-time (`Resume/Start now, out by …`), four poster cases (Just added + Start watching), and a ticket booth.

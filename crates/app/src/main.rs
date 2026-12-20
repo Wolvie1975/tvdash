@@ -8,11 +8,9 @@ mod brand;
 mod bridge;
 mod browse_rotation;
 mod callbacks;
-mod car_dash;
 mod clock;
 mod clock_face;
 mod controller;
-mod deck_nav;
 mod displays;
 mod float;
 mod focus;
@@ -28,7 +26,6 @@ mod layout;
 mod intro_math;
 mod movie;
 mod orbit;
-mod paper;
 mod portal;
 mod ps5;
 mod recent;
@@ -62,7 +59,7 @@ Usage: tvdash [OPTIONS]
 
 Options:
   --windowed        Don't go full screen (development on a single display)
-  --layout tv|deck  Override [display] layout for this run
+  --layout tv       Override [display] layout for this run
   --setup           Show first-run setup for this run (it's off otherwise)
   --home            Tell the running tvdash to go Home (stops what's on the TV);
                     bind it to a GNOME keyboard shortcut
@@ -133,9 +130,12 @@ fn parse_args() -> anyhow::Result<Args> {
             }
             "--layout" => {
                 let v = argv.next().unwrap_or_default();
+                if v == "deck" {
+                    eprintln!("Control Deck was removed; using tv.");
+                }
                 args.layout = Some(
                     tvdash_core::config::Layout::parse(&v)
-                        .ok_or_else(|| anyhow::anyhow!("--layout takes tv or deck\n\n{USAGE}"))?,
+                        .ok_or_else(|| anyhow::anyhow!("--layout takes tv\n\n{USAGE}"))?,
                 );
             }
             "--check-keyring" => args.check_keyring = true,
@@ -638,12 +638,6 @@ fn main() -> anyhow::Result<()> {
             laptop.window().set_size(slint::LogicalSize::new(1920.0, 1080.0));
             laptop.show()?;
             displays::place_tv_only(&laptop, &config.display, !args.windowed, cmd_tx);
-        }
-        tvdash_core::config::Layout::Deck => {
-            // Control Deck on the Deck panel (1280x800); content plays full screen on the monitor.
-            laptop.window().set_size(slint::LogicalSize::new(1280.0, 800.0));
-            laptop.show()?;
-            displays::place_deck(&laptop, &config.display, !args.windowed, cmd_tx);
         }
     }
     if startup_state.is_none() {

@@ -39,6 +39,13 @@ pub struct MediaExtra {
     pub year: Option<u32>,
     pub genres: Vec<String>,
     pub cast: Vec<String>,
+    /// Character names matching `cast` (from Plex `Role.role`).
+    #[serde(default)]
+    pub characters: Vec<String>,
+    #[serde(default)]
+    pub directors: Vec<String>,
+    #[serde(default)]
+    pub collections: Vec<String>,
     pub content_rating: Option<String>,
     pub added_at: Option<i64>,
     pub leaf_count: Option<u32>,

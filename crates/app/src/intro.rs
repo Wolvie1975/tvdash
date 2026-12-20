@@ -18,11 +18,9 @@ const ORBIT_BADGE: (f32, f32, f32) = (1768.0, 102.0, 144.0);
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Skin {
     Metro,
-    Blades,
     Ps5,
     Orbit,
     Float,
-    Paper,
     Gnome,
     River,
 }
@@ -31,11 +29,9 @@ impl From<DashboardUi> for Skin {
     fn from(ui: DashboardUi) -> Self {
         match ui {
             DashboardUi::Metro => Self::Metro,
-            DashboardUi::Blades => Self::Blades,
             DashboardUi::Ps5 => Self::Ps5,
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
-            DashboardUi::Paper => Self::Paper,
             DashboardUi::Gnome => Self::Gnome,
             DashboardUi::River => Self::River,
         }
@@ -70,11 +66,9 @@ impl IntroGate {
     pub fn logo_len(&self) -> Duration {
         match self.skin {
             Skin::Metro => Duration::from_millis(1300),
-            Skin::Blades => Duration::from_millis(1600),
             Skin::Ps5 => Duration::from_millis(2000),
             Skin::Orbit => Duration::from_millis(1800),
             Skin::Float => Duration::from_millis(2200),
-            Skin::Paper => Duration::from_millis(2100),
             // Logo + dots up to the hold point (1.5 s); the logo fade-out is part of the reveal (§8).
             Skin::Gnome => Duration::from_millis(1500),
             // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
@@ -85,11 +79,9 @@ impl IntroGate {
     pub fn reveal_len(&self) -> Duration {
         match self.skin {
             Skin::Metro => Duration::from_millis(1000),
-            Skin::Blades => Duration::from_millis(2000),
             Skin::Ps5 => Duration::from_millis(2150),
             Skin::Orbit => Duration::from_millis(1900),
             Skin::Float => Duration::from_millis(1700),
-            Skin::Paper => Duration::from_millis(1450),
             // Logo fade-out, rail in, workspace sweep, bars and windows: 1.5 s → 5.3 s (§8).
             Skin::Gnome => Duration::from_millis(3800),
             // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
@@ -394,7 +386,7 @@ mod tests {
 
     #[test]
     fn logo_done_before_data_enters_hold_then_reveals_on_data_or_cap() {
-        let mut g = IntroGate::new(Skin::Blades);
+        let mut g = IntroGate::new(Skin::Metro);
         g.logo_done = true;
         assert_eq!(g.next_stage(), Some(IntroStage::Hold));
         assert!(!g.revealed);
@@ -417,10 +409,6 @@ mod tests {
         let metro = IntroGate::new(Skin::Metro);
         assert_eq!(metro.logo_len(), Duration::from_millis(1300));
         assert_eq!(metro.reveal_len(), Duration::from_millis(1000));
-
-        let blades = IntroGate::new(Skin::Blades);
-        assert_eq!(blades.logo_len(), Duration::from_millis(1600));
-        assert_eq!(blades.reveal_len(), Duration::from_millis(2000));
 
         let float = IntroGate::new(Skin::Float);
         assert_eq!(float.logo_len(), Duration::from_millis(2200));

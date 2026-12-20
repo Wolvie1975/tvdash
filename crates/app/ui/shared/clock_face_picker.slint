@@ -1,4 +1,4 @@
-// Settings › Display › Screensaver: pick one of the four screensavers.
+// Settings › Display › Screensaver: pick one of the seven screensavers.
 
 import { ClockFace, TvUi } from "../state.slint";
 import { ClockTheme } from "clock/theme.slint";
@@ -14,16 +14,19 @@ export component ClockFacePicker inherits Rectangle {
         { id: "guess", name: "Guess the movie", thumb: @image-url("../../../../assets/screensavers/guess.png") },
         { id: "stack", name: "Stack", thumb: @image-url("../../../../assets/screensavers/stack.png") },
         { id: "bounce", name: "Bounce", thumb: @image-url("../../../../assets/screensavers/bounce.png") },
+        { id: "redacted", name: "Redacted", thumb: @image-url("../../../../assets/screensavers/redacted.png") },
+        { id: "first", name: "Which came first?", thumb: @image-url("../../../../assets/screensavers/first.png") },
+        { id: "thread", name: "Common thread", thumb: @image-url("../../../../assets/screensavers/thread.png") },
     ];
 
     ClockLabel {
         x: 160px * TvUi.u;
-        y: 200px * TvUi.u;
+        y: 100px * TvUi.u;
         text: "SETTINGS › DISPLAY › SCREENSAVER";
     }
     Text {
         x: 160px * TvUi.u;
-        y: 232px * TvUi.u;
+        y: 132px * TvUi.u;
         text: "Choose a screensaver";
         font-family: ClockTheme.mono;
         font-size: 48px * TvUi.u;
@@ -33,8 +36,10 @@ export component ClockFacePicker inherits Rectangle {
 
     for f[i] in root.faces: Rectangle {
         property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == i;
-        x: (160px + i * 410px) * TvUi.u;
-        y: 400px * TvUi.u;
+        property <int> grid-col: mod(i, 4);
+        property <int> grid-row: Math.floor(i / 4);
+        x: (160px + self.grid-col * 410px) * TvUi.u;
+        y: (300px + self.grid-row * 330px) * TvUi.u;
         width: 370px * TvUi.u;
         height: 290px * TvUi.u;
         border-radius: ClockTheme.radius;
@@ -78,11 +83,11 @@ export component ClockFacePicker inherits Rectangle {
         }
     }
 
-    // Back button (tile 4; ↓ from any card reaches it)
+    // Back button (tile = faces.length; ↓ from row 2 reaches it)
     Rectangle {
-        property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == 4;
+        property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == root.faces.length;
         x: 160px * TvUi.u;
-        y: 740px * TvUi.u;
+        y: 960px * TvUi.u;
         width: 220px * TvUi.u;
         height: 64px * TvUi.u;
         border-radius: ClockTheme.radius;
@@ -101,14 +106,14 @@ export component ClockFacePicker inherits Rectangle {
 
         TouchArea {
             mouse-cursor: pointer;
-            changed has-hover => { if self.has-hover { TvUi.tile-hovered(4); } }
-            clicked => { TvUi.tile-activated(4); }
+            changed has-hover => { if self.has-hover { TvUi.tile-hovered(root.faces.length); } }
+            clicked => { TvUi.tile-activated(root.faces.length); }
         }
     }
 
     ClockLabel {
         x: 160px * TvUi.u;
-        y: 844px * TvUi.u;
+        y: 1036px * TvUi.u;
         text: "OK Use this · ‹ › Pick · Back Cancel";
     }
 }

@@ -52,7 +52,6 @@ fn build_item(s: &UiState, item: &MediaItem) -> BrowseItem {
     let img = s.posters.peek(&key_pair);
     let has_poster = img.is_some();
     let poster = img.cloned().unwrap_or_default();
-    let paper_poster = s.paper_posters.peek(&key_pair).cloned().unwrap_or_default();
     let is_movie = item.kind == MediaKind::Movie;
 
     if is_movie {
@@ -94,7 +93,6 @@ fn build_item(s: &UiState, item: &MediaItem) -> BrowseItem {
             meta: parts.join(" · ").into(),
             status: status.into(),
             poster,
-            paper_poster,
             has_poster,
             ring_lit: rp.lit.into(),
             ring_unlit: rp.unlit.into(),
@@ -148,7 +146,6 @@ fn build_item(s: &UiState, item: &MediaItem) -> BrowseItem {
             meta: parts.join(" · ").into(),
             status: status.into(),
             poster,
-            paper_poster,
             has_poster,
             ring_lit: rp.lit.into(),
             ring_unlit: rp.unlit.into(),
@@ -389,9 +386,6 @@ pub(super) fn on_image(
         {
             row.has_poster = true;
             row.poster = img.clone();
-            if let Some(pp) = s.paper_posters.peek(&(source, id.to_string())).cloned() {
-                row.paper_poster = pp;
-            }
             s.orbit_browse_cards.set_row_data(i, row);
         }
     }
