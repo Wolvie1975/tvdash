@@ -1,5 +1,19 @@
 # tvdash Changelog
 
+## v1.19.0 — 2026-12-19
+- **New River dashboard UI (`ui-river`, enabled in default features):**
+  - Horizontal timeline layout centered around a glowing **Now** point, **Space Grotesk** typography, **Central Time (`America/Chicago`)** throughout, and a configurable **Accent** setting (`[display] river_accent`: Amber, Teal, Violet, or Rose).
+  - **Sunrise** startup animation (`1500 ms` + `1400 ms`) and shared dashboard-picker tile preview.
+  - **Tonight (Home):** Up Next, active playback, and weather along the timeline (no sports).
+  - **Information:** 3-day / 72-hour temperature curve with forecast markers.
+  - **Apps:** launch tiles ordered by last use.
+  - **Sports:** live and upcoming games with league filters and competitions support.
+  - **Library & Browse all:** lazy A–Z letter loading across large Plex libraries.
+  - **Movie & Show pages:** Movie runtime ticks (10-minute fallback when chapters are missing) and folded Show seasons.
+  - **Collections:** A–Z default ordering and collection release-year ranges.
+  - **Settings & Accounts:** full River-styled Settings and account rows, plus empty states for offline/missing data.
+- **Navigation & layout fixes (River):** aligned top-bar tab indices with `shell_tv::Tab`, wired `OK`/`Back` keys and live hero updates on `◀ ▶`, fixed poster/text and clock/label overlap issues, and kept titles untruncated.
+
 ## v1.18.2 — 2026-12-19
 - **Three new trivia screensavers** join the existing four (Now showing, Guess the movie, Stack, Bounce):
   - **Redacted:** typed case file showing the Plex plot summary with character/cast/director names and title blacked out; bars lift in order without moving text, then the title types in, the stamp switches to `DECLASSIFIED`, and the poster clips on.
