@@ -190,7 +190,6 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
 pub fn current(laptop: &LaptopWindow) -> Layout {
     match laptop.global::<Nav>().get_layout().as_str() {
         "tv" => Layout::Tv,
-        "deck" => Layout::Deck,
         _ => Layout::Dual,
     }
 }
@@ -202,7 +201,6 @@ pub fn set_layout(laptop: &LaptopWindow, layout: Layout) {
     }
     let nav = laptop.global::<Nav>();
     nav.set_layout(layout.as_str().into());
-    laptop.global::<crate::DeckUi>().set_active(layout == Layout::Deck);
     let tv = laptop.global::<TvUi>();
     tv.set_focus_ticket(tv.get_focus_ticket() + 1);
     sync(laptop);
@@ -277,19 +275,14 @@ pub fn set_sports_visible(laptop: &LaptopWindow, on: bool) {
 
 pub fn tick(laptop: &LaptopWindow) {
     let cur = current(laptop);
-    if (cur != Layout::Tv && cur != Layout::Deck) || crate::setup::is_active(laptop) {
+    if cur != Layout::Tv || crate::setup::is_active(laptop) {
         return;
     }
     let tv = laptop.global::<TvUi>();
     if tv.get_ambient() || tv.get_video_full() {
         return;
     }
-    let idle = if cur == Layout::Deck {
-        laptop.global::<crate::DeckNowPlaying>().get_active()
-            && STATE.with_borrow(|s| s.last_key.elapsed() >= AMBIENT_AFTER)
-    } else {
-        STATE.with_borrow(|s| s.shell.current() == &Page::Home && s.last_key.elapsed() >= AMBIENT_AFTER)
-    };
+    let idle = STATE.with_borrow(|s| s.shell.current() == &Page::Home && s.last_key.elapsed() >= AMBIENT_AFTER);
     if idle {
         tv.set_ambient(true);
         crate::bridge::start_ambient(laptop);
@@ -334,60 +327,6 @@ fn quick_switch_rects(laptop: &LaptopWindow) -> Vec<Rect> {
                 y: 376.0 + row * 182.0,
                 w: 332.0,
                 h: 166.0,
-            });
-        }
-    }
-    rects
-}
-
-fn blades_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
-    let mp = laptop.global::<MoviePageState>();
-    let ox = 228.0;
-    let oy = 24.0;
-    let mut rects = vec![Rect { x: ox + 44.0, y: oy + 318.0, w: 300.0, h: 58.0 }]; // 0: Play
-    let has_col = mp.get_in_collection();
-    // Matches V3Movie.y-shift: 24 px below the spec's y 404 / 504 / 580; 100 up without a card.
-    let y_shift = if has_col { 24.0 } else { -76.0 };
-    // From start / Trailer sit at the right end of the switch row (panel 1464 wide, 44 px
-    // margins: right edge at x 1420). Focus indices stay 1 and 2, right after Play.
-    let switch_y = oy + 504.0 + y_shift;
-    let trailer_w = 150.0;
-    let from_start_w = 140.0;
-    let right = ox + 1420.0;
-    if mp.get_show_from_start() {
-        let trailer_space = if mp.get_has_trailer() { trailer_w + 12.0 } else { 0.0 };
-        rects.push(Rect { x: right - trailer_space - from_start_w, y: switch_y, w: from_start_w, h: 48.0 });
-    }
-    if mp.get_has_trailer() {
-        rects.push(Rect { x: right - trailer_w, y: switch_y, w: trailer_w, h: 48.0 });
-    }
-    if has_col {
-        rects.push(Rect { x: ox + 44.0, y: oy + 428.0, w: 760.0, h: 76.0 });
-    }
-    rects.push(Rect { x: ox + 44.0, y: switch_y, w: 160.0, h: 48.0 }); // Cast & crew
-    let has_extras = mp.get_extras().row_count() > 0;
-    if has_extras {
-        rects.push(Rect { x: ox + 210.0, y: switch_y, w: 120.0, h: 48.0 }); // Extras
-    }
-    let content_y = oy + 580.0 + y_shift;
-    if mp.get_tab() == "extras" && has_extras {
-        for i in 0..mp.get_extras().row_count() {
-            let col = (i % 3) as f32;
-            let row = (i / 3) as f32;
-            rects.push(Rect { x: ox + 334.0 + col * 322.0, y: content_y + row * 246.0, w: 296.0, h: 222.0 });
-        }
-    } else {
-        for i in 0..mp.get_crew().row_count() {
-            rects.push(Rect { x: ox + 44.0, y: content_y + 34.0 + i as f32 * 84.0, w: 260.0, h: 72.0 });
-        }
-        for i in 0..mp.get_cast().row_count() {
-            let col = (i % 6) as f32;
-            let row = (i / 6) as f32;
-            rects.push(Rect {
-                x: ox + 334.0 + col * 160.0,
-                y: content_y + 34.0 + row * 288.0,
-                w: 142.0,
-                h: 264.0,
             });
         }
     }
@@ -476,59 +415,6 @@ fn orbit_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
 fn movie_activate_tile(laptop: &LaptopWindow, idx: usize) {
     let mp = laptop.global::<MoviePageState>();
     let ui = laptop.global::<Display>().get_dashboard_ui();
-    if ui == "paper" {
-        let mut cur = 0usize;
-        if idx == cur {
-            mp.invoke_play();
-            return;
-        }
-        cur += 1;
-        if mp.get_show_from_start() {
-            if idx == cur {
-                mp.invoke_play_from_start();
-                return;
-            }
-            cur += 1;
-        }
-        if mp.get_has_trailer() {
-            if idx == cur {
-                mp.invoke_play_trailer();
-                return;
-            }
-            cur += 1;
-        }
-        if idx == cur {
-            mp.invoke_toggle_watched();
-            return;
-        }
-        cur += 1;
-        if mp.get_in_collection() {
-            if idx == cur {
-                mp.invoke_open_collection();
-                return;
-            }
-            cur += 1;
-        }
-        if idx == cur {
-            mp.invoke_set_tab("cast".into());
-            return;
-        }
-        cur += 1;
-        if idx == cur {
-            mp.invoke_set_tab("extras".into());
-            return;
-        }
-        cur += 1;
-        let rel = idx.saturating_sub(cur);
-        if mp.get_tab() == "extras" {
-            if let Some(ex) = mp.get_extras().row_data(rel) {
-                mp.invoke_play_extra(ex.key);
-            }
-        } else if let Some(p) = mp.get_cast().row_data(rel) {
-            mp.invoke_search_person(p.name);
-        }
-        return;
-    }
     let is_orbit = ui == "orbit";
     let mut cur = 0usize;
     if idx == cur {
@@ -705,11 +591,16 @@ pub fn open_quick_switch_picker(laptop: &LaptopWindow) {
 }
 
 fn clock_face_rects() -> Vec<Rect> {
-    let mut r: Vec<Rect> = (0..tvdash_core::config::ScreensaverConfig::FACES.len())
-        .map(|i| Rect { x: 160.0 + i as f32 * 410.0, y: 400.0, w: 370.0, h: 290.0 })
+    let n = tvdash_core::config::ScreensaverConfig::FACES.len();
+    let mut r: Vec<Rect> = (0..n)
+        .map(|i| {
+            let col = (i % 4) as f32;
+            let row = (i / 4) as f32;
+            Rect { x: 160.0 + col * 410.0, y: 300.0 + row * 330.0, w: 370.0, h: 290.0 }
+        })
         .collect();
-    // Tile 4: Back button
-    r.push(Rect { x: 160.0, y: 740.0, w: 220.0, h: 64.0 });
+    // Tile FACES.len() (7): Back button
+    r.push(Rect { x: 160.0, y: 960.0, w: 220.0, h: 64.0 });
     r
 }
 
@@ -729,14 +620,14 @@ pub fn open_clock_face_picker(laptop: &LaptopWindow) {
     crate::clock_face::refresh(laptop);
 }
 
-/// After a face is chosen: back to Settings › Display, focus on the row (Classic/Blades).
+/// After a face is chosen: back to Settings › Display, focus on the row (Metro).
 pub fn close_clock_face_picker(laptop: &LaptopWindow) {
     let ui = laptop.global::<Display>().get_dashboard_ui();
     STATE.with_borrow_mut(|s| {
         if matches!(s.shell.current(), Page::ClockFacePicker) {
             s.shell.back();
         }
-        if ui == "metro" || ui == "blades" {
+        if ui == "metro" {
             s.shell.focused_tile = 22;
         }
     });
@@ -747,12 +638,10 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
     laptop.global::<TvUi>().set_settings_tab("display".into());
     let picker_tile = match tvdash_core::config::DashboardUi::parse(&laptop.global::<Display>().get_dashboard_ui()) {
         tvdash_core::config::DashboardUi::Metro => 0,
-        tvdash_core::config::DashboardUi::Blades => 13,
         tvdash_core::config::DashboardUi::Ps5 => 0,
         // Orbit's Settings focus table only covers the left-rail categories (0 = Display).
         tvdash_core::config::DashboardUi::Orbit => 0,
         tvdash_core::config::DashboardUi::Float => 0,
-        tvdash_core::config::DashboardUi::Paper => 0,
         // GNOME Settings: 0 = the Dashboard UI pill (§7).
         tvdash_core::config::DashboardUi::Gnome => 0,
     };
@@ -855,18 +744,9 @@ pub fn sync(laptop: &LaptopWindow) {
                     s.col_scroll = 0.0;
                 }
                 Page::Sports if laptop.global::<Display>().get_dashboard_ui() != "gnome" => {
-                    if laptop.global::<Display>().get_dashboard_ui() == "paper"
-                        && tv.get_sports_tab() != "competitions"
-                    {
-                        let sb = laptop.global::<Scoreboard>();
-                        if sb.get_groups().row_count() == 0 && !sb.get_loading() && sb.get_error().is_empty() {
-                            sb.invoke_load(sb.get_day(), sb.get_show(), sb.get_final_only());
-                        }
-                    } else {
-                        let sp = laptop.global::<Sports>();
-                        if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
-                            sp.invoke_load(sp.get_schedule(), 0);
-                        }
+                    let sp = laptop.global::<Sports>();
+                    if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
+                        sp.invoke_load(sp.get_schedule(), 0);
                     }
                     if laptop.global::<Display>().get_dashboard_ui() == "metro" && tv.get_sports_tab() == "scoreboard" {
                         // sports.slint columns: viewport y 360 → 1020 (660); tiles 7.. are cards.
@@ -3132,7 +3012,10 @@ fn gnome_activate_chrome(laptop: &LaptopWindow, idx: usize) -> bool {
                 laptop.global::<crate::HomeState>().invoke_launch_app(app.id);
             }
         }
-        i if i == n_apps => crate::bridge::start_ambient(laptop),
+        i if i == n_apps => {
+            laptop.global::<TvUi>().set_ambient(true);
+            crate::bridge::start_ambient(laptop);
+        }
         i if i == n_apps + 1 => laptop.global::<SleepState>().invoke_open_picker(),
         _ => gnome_switch_to(laptop, Tab::Apps, None),
     }
@@ -3299,268 +3182,6 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
-    }
-}
-
-fn paper_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
-    match page {
-        Page::Home => {
-            let hs = laptop.global::<crate::HomeState>();
-            let wo = hs.get_whats_on();
-            let has_item = wo.has_item;
-            let has_prog = has_item && wo.progress > 0.0;
-            let mut rects = Vec::new();
-            if has_item {
-                rects.push(Rect { x: 960.0, y: 671.0, w: 160.0, h: 60.0 }); // 0: Resume / Play
-                if has_prog {
-                    rects.push(Rect { x: 1134.0, y: 671.0, w: 160.0, h: 60.0 }); // 1: From start
-                }
-            }
-            let up_n = hs.get_up_next().row_count().min(4);
-            for i in 0..up_n {
-                rects.push(Rect { x: 1344.0, y: 336.0 + i as f32 * 106.0, w: 502.0, h: 106.0 });
-            }
-            // Bottom 1: Information
-            rects.push(Rect { x: 216.0, y: 776.0, w: 552.0, h: 254.0 });
-            // Bottom 2: Just added
-            if hs.get_just_added().visible {
-                rects.push(Rect { x: 768.0, y: 776.0, w: 275.0, h: 254.0 });
-            }
-            // Bottom 3: Apps (2 cols x 4 rows)
-            let apps_n = hs.get_apps_bar().row_count().min(8);
-            for i in 0..apps_n {
-                let col = (i % 2) as f32;
-                let row = (i / 2) as f32;
-                rects.push(Rect { x: 1065.0 + col * 260.0, y: 824.0 + row * 48.0, w: 244.0, h: 46.0 });
-            }
-            // Bottom 4: Actions (Search, Screensaver, Sleep, All apps)
-            for i in 0..4 {
-                rects.push(Rect { x: 1615.0, y: 800.0 + i as f32 * 54.0, w: 235.0, h: 52.0 });
-            }
-            rects
-        }
-        Page::Apps => {
-            let apps_page = laptop.global::<crate::AppsPage>();
-            let n = apps_page.get_apps().row_count();
-            (0..n)
-                .map(|i| {
-                    let col = (i % 2) as f32;
-                    let row = ((i / 2) % 5) as f32;
-                    Rect { x: 248.0 + col * 540.0, y: 342.0 + row * 133.0, w: 500.0, h: 133.0 }
-                })
-                .collect()
-        }
-        Page::Information => vec![Rect { x: 1071.0, y: 742.0, w: 180.0, h: 60.0 }],
-        Page::Library => {
-            let lib = laptop.global::<Library>();
-            if lib.get_browse_all() {
-                let mut rects = vec![
-                    Rect { x: 236.0, y: 304.0, w: 220.0, h: 30.0 }, // 0: Back to Library
-                    Rect { x: 236.0, y: 378.0, w: 260.0, h: 36.0 }, // 1: Movies
-                    Rect { x: 236.0, y: 420.0, w: 260.0, h: 36.0 }, // 2: TV Series
-                ];
-                for i in 0..28 {
-                    let col = (i % 4) as f32;
-                    let row = (i / 4) as f32;
-                    rects.push(Rect { x: 236.0 + col * 50.0, y: 508.0 + row * 50.0, w: 44.0, h: 44.0 });
-                }
-                let br = laptop.global::<crate::Browse>();
-                let n = br.get_items().row_count();
-                for i in 0..n {
-                    let col = (i % 2) as f32;
-                    let row = ((i / 2) % 11) as f32;
-                    rects.push(Rect { x: 684.0 + col * 590.0, y: 308.0 + row * 62.0, w: 570.0, h: 60.0 });
-                }
-                return rects;
-            }
-            let ll = laptop.global::<LibraryLanding>();
-            let mut rects = vec![
-                Rect { x: 238.0, y: 336.0, w: 240.0, h: 40.0 }, // 0: Movies
-                Rect { x: 238.0, y: 388.0, w: 240.0, h: 40.0 }, // 1: TV Series
-                Rect { x: 238.0, y: 440.0, w: 240.0, h: 40.0 }, // 2: Browse all
-            ];
-            let rail = ll.get_rail();
-            let mut ry = 550.0;
-            for i in 0..rail.row_count() {
-                if rail.row_data(i).is_some_and(|r| r.enabled) {
-                    rects.push(Rect { x: 238.0, y: ry, w: 240.0, h: 42.0 });
-                    ry += 52.0;
-                }
-            }
-            if ll.get_watching_now_count() > 0 {
-                rects.push(Rect { x: 238.0, y: 940.0, w: 240.0, h: 60.0 });
-            }
-            let grid_n = ll.get_grid().row_count();
-            for i in 0..grid_n {
-                let col = (i % 4) as f32;
-                let row = ((i / 4) % 2) as f32;
-                rects.push(Rect { x: 518.0 + col * 198.0, y: 340.0 + row * 334.0, w: 178.0, h: 318.0 });
-            }
-            if grid_n > 0 {
-                rects.push(Rect { x: 1346.0, y: 944.0, w: 180.0, h: 60.0 }); // Play
-                rects.push(Rect { x: 1540.0, y: 944.0, w: 180.0, h: 60.0 }); // Details / Seasons
-            }
-            rects
-        }
-        Page::Movie => {
-            let mp = laptop.global::<crate::MoviePageState>();
-            let mut rects = vec![Rect { x: 242.0, y: 780.0, w: 160.0, h: 60.0 }]; // Play/Resume
-            let mut bx = 414.0;
-            if mp.get_show_from_start() {
-                rects.push(Rect { x: bx, y: 780.0, w: 180.0, h: 60.0 });
-                bx += 192.0;
-            }
-            if mp.get_has_trailer() {
-                rects.push(Rect { x: bx, y: 780.0, w: 150.0, h: 60.0 });
-                bx += 162.0;
-            }
-            rects.push(Rect { x: bx, y: 780.0, w: 190.0, h: 60.0 }); // Mark watched
-            if mp.get_in_collection() {
-                rects.push(Rect { x: 242.0, y: 974.0, w: 772.0, h: 44.0 });
-            }
-            rects.push(Rect { x: 1069.0, y: 636.0, w: 220.0, h: 40.0 }); // Cast & Crew
-            rects.push(Rect { x: 1317.0, y: 636.0, w: 280.0, h: 40.0 }); // Trailer & Extras
-            if mp.get_tab() == "extras" {
-                for i in 0..mp.get_extras().row_count().min(4) {
-                    rects.push(Rect { x: 1069.0, y: 684.0 + i as f32 * 76.0, w: 775.0, h: 72.0 });
-                }
-            } else {
-                for i in 0..mp.get_cast().row_count().min(8) {
-                    let col = (i % 2) as f32;
-                    let row = (i / 2) as f32;
-                    rects.push(Rect { x: 1069.0 + col * 395.0, y: 684.0 + row * 74.0, w: 375.0, h: 70.0 });
-                }
-            }
-            rects
-        }
-        Page::Show(_) => {
-            let sp = laptop.global::<crate::ShowPageState>();
-            let mut rects = vec![Rect { x: 240.0, y: 954.0, w: 160.0, h: 60.0 }];
-            if sp.get_can_resume() {
-                rects.push(Rect { x: 412.0, y: 954.0, w: 180.0, h: 60.0 });
-            }
-            let season_n = sp.get_seasons().row_count().min(4);
-            for i in 0..season_n {
-                rects.push(Rect { x: 240.0, y: 664.0 + i as f32 * 44.0, w: 500.0, h: 38.0 });
-            }
-            let ep_n = sp.get_episodes().row_count();
-            for i in 0..ep_n {
-                let col = (i % 2) as f32;
-                let row = ((i / 2) % 5) as f32;
-                rects.push(Rect { x: 792.0 + col * 536.0, y: 668.0 + row * 68.0, w: 516.0, h: 68.0 });
-            }
-            rects
-        }
-        Page::Collections => {
-            let lib = laptop.global::<Library>();
-            let n = lib.get_collections().row_count();
-            (0..n)
-                .map(|i| {
-                    let col = (i % 2) as f32;
-                    let row = ((i / 2) % 6) as f32;
-                    Rect { x: 242.0 + col * 536.0, y: 340.0 + row * 111.0, w: 516.0, h: 111.0 }
-                })
-                .collect()
-        }
-        Page::Collection(_) => {
-            let col = laptop.global::<CollectionPageState>();
-            let mut rects = vec![
-                Rect { x: 240.0, y: 944.0, w: 180.0, h: 60.0 },  // 0: Play next
-                Rect { x: 432.0, y: 944.0, w: 240.0, h: 60.0 },  // 1: Play all in order
-                Rect { x: 1750.0, y: 300.0, w: 92.0, h: 40.0 },  // 2: ···
-            ];
-            for i in 0..col.get_items().row_count() {
-                let row = (i % 9) as f32;
-                rects.push(Rect { x: 796.0, y: 354.0 + row * 70.0, w: 1046.0, h: 70.0 });
-            }
-            rects
-        }
-        Page::Sports => {
-            let tv = laptop.global::<TvUi>();
-            let is_sb = tv.get_sports_tab() != "competitions";
-            let mut rects = vec![
-                Rect { x: 238.0, y: 336.0, w: 230.0, h: 38.0 }, // 0: Scoreboard
-                Rect { x: 238.0, y: 380.0, w: 230.0, h: 38.0 }, // 1: Competitions
-            ];
-            if is_sb {
-                let sb = laptop.global::<Scoreboard>();
-                let cn = sb.get_choices().row_count().min(8);
-                for i in 0..cn {
-                    rects.push(Rect { x: 238.0, y: 482.0 + i as f32 * 46.0, w: 230.0, h: 38.0 });
-                }
-                let groups = sb.get_groups();
-                let mut col = 0usize;
-                for gi in 0..groups.row_count() {
-                    if let Some(grp) = groups.row_data(gi) {
-                        let cards = grp.cards;
-                        if cards.row_count() == 0 {
-                            continue;
-                        }
-                        for ci in 0..cards.row_count().min(4) {
-                            if let Some(c) = cards.row_data(ci) {
-                                let fid = c.game_focus_id.max(0) as usize;
-                                while rects.len() <= fid {
-                                    rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 });
-                                }
-                                rects[fid] = Rect {
-                                    x: 512.0 + col as f32 * 450.0,
-                                    y: 360.0 + ci as f32 * 156.0,
-                                    w: 410.0,
-                                    h: 150.0,
-                                };
-                            }
-                        }
-                        col += 1;
-                    }
-                }
-            } else {
-                let sp = laptop.global::<Sports>();
-                for i in 0..sp.get_choices().row_count().min(8) {
-                    rects.push(Rect { x: 238.0, y: 482.0 + i as f32 * 46.0, w: 230.0, h: 38.0 });
-                }
-            }
-            rects
-        }
-        Page::Search => {
-            let mut rects = Vec::with_capacity(52);
-            for ki in 0..36 {
-                let gx = (ki % 6) as f32;
-                let gy = (ki / 6) as f32;
-                rects.push(Rect { x: 242.0 + gx * 72.0, y: 428.0 + gy * 72.0, w: 64.0, h: 64.0 });
-            }
-            rects.push(Rect { x: 242.0, y: 876.0, w: 140.0, h: 60.0 }); // 36: Space
-            rects.push(Rect { x: 392.0, y: 876.0, w: 120.0, h: 60.0 }); // 37: Del
-            rects.push(Rect { x: 522.0, y: 876.0, w: 140.0, h: 60.0 }); // 38: Clear
-            rects.push(Rect { x: 1450.0, y: 332.0, w: 390.0, h: 40.0 }); // 39: Only now
-            let w = laptop.global::<Watch>();
-            let lib_n = w.get_library().row_count().min(6);
-            for i in 0..lib_n {
-                rects.push(Rect { x: 720.0, y: 456.0 + i as f32 * 88.0, w: 548.0, h: 88.0 });
-            }
-            let inc_n = w.get_included().row_count().min(6);
-            for i in 0..inc_n {
-                rects.push(Rect { x: 1298.0, y: 456.0 + i as f32 * 88.0, w: 548.0, h: 88.0 });
-            }
-            rects
-        }
-        Page::Settings => {
-            let tv = laptop.global::<TvUi>();
-            if tv.get_confirm_quit() {
-                return vec![
-                    Rect { x: 808.0, y: 598.0, w: 160.0, h: 60.0 },
-                    Rect { x: 984.0, y: 598.0, w: 140.0, h: 60.0 },
-                ];
-            }
-            // The section markers, then Quit (tile SETTINGS_FIRST). The sections' own controls
-            // are mouse-only in Paper.
-            let mut rects = Vec::with_capacity(SETTINGS_FIRST + 1);
-            for i in 0..SETTINGS_FIRST {
-                rects.push(Rect { x: 240.0, y: 340.0 + i as f32 * 64.0, w: 500.0, h: 52.0 });
-            }
-            rects.push(Rect { x: 240.0, y: 946.0, w: 500.0, h: 72.0 });
-            rects
-        }
-        _ => vec![Rect { x: 216.0, y: 288.0, w: 200.0, h: 60.0 }],
     }
 }
 
@@ -4058,390 +3679,6 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     }
 }
 
-fn blades_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
-    let tv = laptop.global::<TvUi>();
-    match page {
-        Page::Home => {
-            let ox = 24.0;
-            let oy = 24.0;
-            let hs = laptop.global::<crate::HomeState>();
-            let up_n = hs.get_up_next().row_count().min(4);
-            let offscreen = Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 };
-
-            let hero_h = if up_n > 0 { 440.0 } else { 477.0 };
-            let mut rects = vec![Rect { x: ox + 44.0, y: oy + 96.0, w: 848.0, h: hero_h }]; // 0: Hero
-
-            // 1..=4: Up next cards
-            for i in 0..4 {
-                if i < up_n {
-                    let cx = if i == 0 { 44.0 } else { 326.0 + (i - 1) as f32 * 193.0 };
-                    let cw = if i == 0 { 268.0 } else { 179.0 };
-                    rects.push(Rect { x: ox + cx, y: oy + 596.0, w: cw, h: 196.0 });
-                } else {
-                    rects.push(offscreen);
-                }
-            }
-
-            // 5: (was Next Game; kept off screen so the numbering below stays put)
-            rects.push(offscreen);
-
-            // 6..=9: Bottom Quick actions bar (Search, Screensaver, Sleep timer, Theme)
-            for i in 0..4 {
-                rects.push(Rect {
-                    x: ox + 44.0 + i as f32 * 365.0,
-                    y: oy + 850.0,
-                    w: 349.0,
-                    h: 88.0,
-                });
-            }
-
-            // 10..=16: Right rail Apps 2x4 stack (7 recent-first)
-            let apps_y = 308.0;
-            let apps_h = 488.0;
-            let tile_h = (apps_h - 36.0) / 4.0;
-            let bar_n = hs.get_apps_bar().row_count().min(7);
-            for i in 0..7 {
-                if i < bar_n {
-                    rects.push(Rect {
-                        x: ox + 920.0 + (i % 2) as f32 * 292.0,
-                        y: oy + apps_y + (i / 2) as f32 * (tile_h + 12.0),
-                        w: 276.0,
-                        h: tile_h,
-                    });
-                } else {
-                    rects.push(offscreen);
-                }
-            }
-
-            // 17: All apps ›
-            rects.push(Rect {
-                x: ox + 920.0 + 292.0,
-                y: oy + apps_y + 3.0 * (tile_h + 12.0),
-                w: 276.0,
-                h: tile_h,
-            });
-            rects
-        }
-        Page::Information => Vec::new(),
-        Page::Apps => {
-            let ox = 92.0;
-            let oy = 24.0;
-            let apps_page = laptop.global::<crate::AppsPage>();
-            let n = apps_page.get_apps().row_count();
-            let mut rects: Vec<Rect> = (0..n)
-                .map(|i| Rect {
-                    x: ox + 40.0 + (i % 4) as f32 * 366.0,
-                    y: oy + 200.0 + (i / 4) as f32 * 218.0,
-                    w: 344.0,
-                    h: 166.0,
-                })
-                .collect();
-            if apps_page.get_has_last_app() {
-                rects.push(Rect { x: ox + 40.0, y: oy + 94.0, w: 440.0, h: 82.0 });
-            }
-            rects
-        }
-        Page::Library => {
-            let ox = 160.0;
-            let oy = 24.0;
-            let lib = laptop.global::<Library>();
-            let mut rects = vec![
-                Rect { x: ox + 208.0, y: oy + 38.0, w: 112.0, h: 36.0 }, // 0: Movies
-                Rect { x: ox + 322.0, y: oy + 38.0, w: 126.0, h: 36.0 }, // 1: TV Series
-                Rect { x: ox + 450.0, y: oy + 38.0, w: 132.0, h: 36.0 },
-                Rect { x: ox + 610.0, y: oy + 34.0, w: 200.0, h: 44.0 },
-            ];
-            if lib.get_browse_all() {
-                for i in 0..28 {
-                    rects.push(Rect {
-                        x: ox + 48.0 + i as f32 * 44.0,
-                        y: oy + 106.0,
-                        w: 40.0,
-                        h: 36.0,
-                    });
-                }
-                let n = lib.get_browse_items().row_count();
-                for i in 0..n {
-                    rects.push(Rect {
-                        x: ox + 40.0 + (i % 8) as f32 * 184.0,
-                        y: oy + 210.0 + (i / 8) as f32 * 316.0,
-                        w: 168.0,
-                        h: 248.0,
-                    });
-                }
-            } else {
-                let lib_scroll = tv.get_lib_scroll();
-                let ll = laptop.global::<LibraryLanding>();
-                let s1_n = ll.get_shelf1().row_count().min(4);
-                let s2_n = ll.get_shelf2().row_count().min(6);
-                let s3_n = ll.get_shelf3().row_count().min(6);
-                let s2_y = oy + 452.0 + if s1_n > 0 { 316.0 } else { 10.0 } + 36.0;
-                let s3_y = s2_y + if s2_n > 0 { 276.0 } else { 0.0 };
-                for i in 0..s1_n {
-                    rects.push(Rect {
-                        x: ox + 40.0 + i as f32 * 384.0,
-                        y: oy + 492.0 - lib_scroll,
-                        w: 368.0,
-                        h: 206.0,
-                    });
-                }
-                for i in 0..s2_n {
-                    rects.push(Rect {
-                        x: ox + 148.0 + i as f32 * 256.0,
-                        y: s2_y - lib_scroll,
-                        w: 134.0,
-                        h: 200.0,
-                    });
-                }
-                for i in 0..s3_n {
-                    rects.push(Rect {
-                        x: ox + 148.0 + i as f32 * 256.0,
-                        y: s3_y - lib_scroll,
-                        w: 134.0,
-                        h: 200.0,
-                    });
-                }
-            }
-            rects
-        }
-        Page::Collections => {
-            let ox = 228.0;
-            let oy = 24.0;
-            let n = laptop.global::<Library>().get_collections().row_count();
-            (0..n)
-                .map(|i| Rect {
-                    x: ox + 40.0 + (i % 7) as f32 * 218.0,
-                    y: oy + 112.0 + (i / 7) as f32 * 352.0,
-                    w: 198.0,
-                    h: 280.0,
-                })
-                .collect()
-        }
-        Page::Movie => blades_movie_rects(laptop),
-        Page::Show(_) => {
-            let ox = 228.0;
-            let oy = 24.0;
-            let show = laptop.global::<ShowPageState>();
-            let mut rects = vec![
-                Rect { x: ox + 40.0, y: oy + 304.0, w: 280.0, h: 52.0 },
-                Rect { x: ox + 340.0, y: oy + 304.0, w: 170.0, h: 52.0 },
-            ];
-            let season_n = show.get_seasons().row_count();
-            for i in 0..season_n {
-                rects.push(Rect {
-                    x: ox + 40.0 + i as f32 * 130.0,
-                    y: oy + 380.0,
-                    w: 120.0,
-                    h: 42.0,
-                });
-            }
-            let ep_n = show.get_episodes().row_count();
-            for i in 0..ep_n {
-                rects.push(Rect {
-                    x: ox + 360.0 + (i % 3) as f32 * 384.0,
-                    y: oy + 446.0 + (i / 3) as f32 * 280.0,
-                    w: 366.0,
-                    h: 204.0,
-                });
-            }
-            if !show.get_next_season_label().is_empty() {
-                rects.push(Rect {
-                    x: ox + 360.0 + (ep_n % 3) as f32 * 384.0,
-                    y: oy + 446.0 + (ep_n / 3) as f32 * 280.0,
-                    w: 366.0,
-                    h: 204.0,
-                });
-            }
-            if show.get_has_trailer() {
-                rects.push(Rect {
-                    x: ox + 530.0,
-                    y: oy + 304.0,
-                    w: 180.0,
-                    h: 52.0,
-                });
-            }
-            rects
-        }
-        Page::Collection(_) => {
-            let ox = 296.0;
-            let oy = 24.0;
-            let col = laptop.global::<CollectionPageState>();
-            let mut rects = vec![Rect { x: ox + 40.0, y: oy + 320.0, w: 220.0, h: 48.0 }];
-            let n = col.get_items().row_count();
-            for i in 0..n {
-                rects.push(Rect {
-                    x: ox + 410.0 + (i % 3) as f32 * 366.0,
-                    y: oy + 124.0 + (i / 3) as f32 * 260.0,
-                    w: 348.0,
-                    h: 190.0,
-                });
-            }
-            rects
-        }
-        Page::Search => {
-            let ox = 92.0;
-            let oy = 24.0;
-            let mut rects = Vec::with_capacity(51);
-            for i in 0..36 {
-                rects.push(Rect {
-                    x: ox + 40.0 + (i % 6) as f32 * 82.0,
-                    y: oy + 214.0 + (i / 6) as f32 * 80.0,
-                    w: 72.0,
-                    h: 70.0,
-                });
-            }
-            for i in 0..3 {
-                rects.push(Rect {
-                    x: ox + 40.0 + i as f32 * 166.0,
-                    y: oy + 706.0,
-                    w: 154.0,
-                    h: 58.0,
-                });
-            }
-            let n = laptop.global::<Watch>().get_included().row_count().min(12);
-            for i in 0..n {
-                rects.push(Rect {
-                    x: ox + 568.0 + (i % 4) as f32 * 238.0,
-                    y: oy + 172.0 + (i / 4) as f32 * 268.0,
-                    w: 222.0,
-                    h: 196.0,
-                });
-            }
-            rects
-        }
-        Page::Sports => {
-            let ox = 296.0;
-            let oy = 24.0;
-            let mut rects = vec![
-                Rect { x: ox + 200.0, y: oy + 38.0, w: 144.0, h: 36.0 },
-                Rect { x: ox + 346.0, y: oy + 38.0, w: 126.0, h: 36.0 },
-            ];
-            if tv.get_sports_tab() == "scoreboard" {
-                let sb = laptop.global::<Scoreboard>();
-                let offscreen = Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 };
-                rects.push(Rect { x: ox + 44.0, y: oy + 100.0, w: 44.0, h: 44.0 });   // 2: Prev
-                rects.push(Rect { x: ox + 220.0, y: oy + 100.0, w: 44.0, h: 44.0 });  // 3: Next
-                rects.push(if !sb.get_is_today() {
-                    Rect { x: ox + 280.0, y: oy + 96.0, w: 96.0, h: 52.0 }
-                } else {
-                    offscreen
-                }); // 4: Today
-                rects.push(Rect { x: ox + 388.0, y: oy + 96.0, w: 240.0, h: 52.0 }); // 5: Dropdown
-                rects.push(Rect { x: ox + 640.0, y: oy + 96.0, w: 124.0, h: 52.0 }); // 6: Refresh
-
-                let groups = sb.get_groups();
-                let mut y = oy + 170.0;
-                for gi in 0..groups.row_count() {
-                    if let Some(grp) = groups.row_data(gi) {
-                        y += 46.0;
-                        let cards = grp.cards;
-                        let n = cards.row_count();
-                        for ci in 0..n {
-                            if let Some(c) = cards.row_data(ci) {
-                                let col = (ci % 3) as f32;
-                                let row = (ci / 3) as f32;
-                                let cx = ox + 40.0 + col * 490.0;
-                                let cy = y + row * 236.0;
-                                rects.push(Rect { x: cx + 260.0, y: cy + 174.0, w: 92.0, h: 38.0 });
-                                if !c.game_url.is_empty() {
-                                    rects.push(Rect { x: cx + 360.0, y: cy + 174.0, w: 92.0, h: 38.0 });
-                                }
-                            }
-                        }
-                        y += n.div_ceil(3) as f32 * 236.0 + 14.0;
-                    }
-                }
-            }
-            rects
-        }
-        Page::DashboardPicker => dashboard_picker_rects(laptop),
-        Page::QuickSwitchPicker => quick_switch_rects(laptop),
-        Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => {
-            // One blade fewer on the left while the Sports tab is hidden.
-            let ox = if laptop.global::<SportsSettings>().get_tab_visible() { 364.0 } else { 296.0 };
-            let oy = 24.0;
-            let mut rects = (0..SETTINGS_FIRST)
-                .map(|i| Rect {
-                    x: ox + 40.0,
-                    y: oy + 106.0 + i as f32 * 56.0,
-                    w: 240.0,
-                    h: 48.0,
-                })
-                .collect::<Vec<_>>();
-            match tv.get_settings_tab().as_str() {
-                "accounts" => {
-                    let n = laptop.global::<Accounts>().get_accounts().row_count();
-                    for i in 0..n {
-                        rects.push(Rect {
-                            x: ox + 316.0 + (i % 2) as f32 * 610.0,
-                            y: oy + 106.0 + (i / 2) as f32 * 144.0,
-                            w: 590.0,
-                            h: 128.0,
-                        });
-                    }
-                }
-                "sites" => {
-                    rects.push(Rect { x: ox + 1420.0, y: oy + 106.0, w: 140.0, h: 40.0 });
-                    let n = laptop.global::<Accounts>().get_sites().row_count();
-                    for i in 0..n {
-                        rects.push(Rect {
-                            x: ox + 316.0,
-                            y: oy + 162.0 + i as f32 * 64.0,
-                            w: 1232.0,
-                            h: 56.0,
-                        });
-                    }
-                }
-                "server" => {
-                    rects.push(Rect { x: ox + 1420.0, y: oy + 106.0, w: 140.0, h: 40.0 });
-                }
-                "sports" => {
-                    // SETTINGS_FIRST: Sports tab (shown/hidden)
-                    rects.push(Rect { x: ox + 316.0, y: oy + 106.0, w: 820.0, h: 82.0 });
-                }
-                "ticker" => rects.extend(ticker_settings_rects(ox + 316.0, oy + 106.0, 1232.0, true)),
-                "diagnostics" | "changelog" => {}
-                _ => {
-                    rects.extend([
-                        Rect { x: ox + 316.0, y: oy + 106.0, w: 820.0, h: 82.0 },
-                        Rect { x: ox + 316.0, y: oy + 200.0, w: 820.0, h: 82.0 },
-                        Rect { x: ox + 316.0, y: oy + 294.0, w: 820.0, h: 82.0 },
-                        Rect { x: ox + 316.0, y: oy + 388.0, w: 820.0, h: 82.0 },
-                        Rect { x: ox + 1168.0, y: oy + 486.0, w: 392.0, h: 56.0 },
-                        Rect { x: ox + 1168.0, y: oy + 554.0, w: 392.0, h: 56.0 },
-                        Rect { x: ox + 1168.0, y: oy + 190.0, w: 392.0, h: 254.0 },
-                        Rect { x: ox + 316.0, y: oy + 482.0, w: 820.0, h: 82.0 }, // 13: Sleep warning
-                    ]);
-                    let places_n = laptop.global::<Display>().get_places().row_count().min(4);
-                    for i in 0..places_n {
-                        rects.push(Rect {
-                            x: ox + 316.0,
-                            y: oy + 680.0 + i as f32 * 54.0,
-                            w: 820.0,
-                            h: 46.0,
-                        });
-                    }
-                    for _ in places_n..4 {
-                        rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 });
-                    }
-                    rects.push(Rect { x: ox + 1168.0, y: oy + 622.0, w: 392.0, h: 56.0 }); // 19: Startup animation
-                    rects.push(Rect { x: ox + 1168.0, y: oy + 690.0, w: 392.0, h: 56.0 }); // 20: Preview startup animation
-                    rects.push(Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }); // 21: Quick switch (hidden)
-                    rects.push(Rect { x: ox + 1168.0, y: oy + 758.0, w: 392.0, h: 56.0 }); // 22: Screensaver clock
-                    rects.push(Rect { x: ox + 1168.0, y: oy + 826.0, w: 392.0, h: 56.0 }); // 23: Preview screensaver
-                    rects.push(if crate::setup::ENABLED {
-                        Rect { x: ox + 1168.0, y: oy + 894.0, w: 392.0, h: 56.0 } // 24: Run setup again
-                    } else {
-                        Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 } // 24: Run setup again (setup off)
-                    });
-                }
-            }
-            rects
-        }
-    }
-}
-
 fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if laptop.global::<crate::WeatherCardState>().get_visible() {
         let bottom = if laptop.global::<TvUi>().get_hud_open() { 250.0 } else { 120.0 };
@@ -4469,9 +3706,6 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         return rects;
     }
     let ui = laptop.global::<Display>().get_dashboard_ui();
-    if ui == "blades" {
-        return blades_tile_rects(laptop, page);
-    }
     if ui == "ps5" {
         return ps5_tile_rects(laptop, page);
     }
@@ -4480,9 +3714,6 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     }
     if ui == "float" {
         return float_tile_rects(laptop, page);
-    }
-    if ui == "paper" {
-        return paper_tile_rects(laptop, page);
     }
     if ui == "gnome" {
         return gnome_tile_rects(laptop, page);
@@ -4496,7 +3727,6 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
 
 fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     let tv = laptop.global::<TvUi>();
-    let dash = laptop.global::<Dash>();
     match page {
         Page::Home => {
             let hs = laptop.global::<crate::HomeState>();
@@ -5422,51 +4652,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 }
                 return;
             }
-            if ui == "paper" {
-                let hs = laptop.global::<crate::HomeState>();
-                let wo = hs.get_whats_on();
-                let hero_btns = if !wo.has_item { 0 } else if wo.progress > 0.0 { 2 } else { 1 };
-                let up_n = hs.get_up_next().row_count().min(4);
-                let up_base = hero_btns;
-                let info_idx = up_base + up_n;
-                let has_ja = hs.get_just_added().visible;
-                let ja_idx = info_idx + 1;
-                let apps_base = ja_idx + usize::from(has_ja);
-                let apps_n = hs.get_apps_bar().row_count().min(8);
-                let actions_base = apps_base + apps_n;
-                if wo.has_item && idx == 0 {
-                    hs.invoke_activate_hero();
-                } else if wo.has_item && wo.progress > 0.0 && idx == 1 {
-                    dash.invoke_transport("restart".into());
-                } else if idx >= up_base && idx < up_base + up_n {
-                    if let Some(card) = hs.get_up_next().row_data(idx - up_base) {
-                        hs.invoke_activate_up_next(card.key);
-                    }
-                } else if idx == info_idx {
-                    STATE.with_borrow_mut(|s| {
-                        s.shell.bar_focused = false;
-                        s.shell.switch_tab(Tab::Information);
-                    });
-                    sync(laptop);
-                } else if has_ja && idx == ja_idx {
-                    hs.invoke_activate_just_added();
-                } else if idx >= apps_base && idx < apps_base + apps_n {
-                    if let Some(app) = hs.get_apps_bar().row_data(idx - apps_base) {
-                        hs.invoke_launch_app(app.id);
-                    }
-                } else if idx == actions_base {
-                    STATE.with_borrow_mut(|s| s.shell.push(Page::Search));
-                    sync(laptop);
-                } else if idx == actions_base + 1 {
-                    tv.set_ambient(true);
-                    crate::bridge::start_ambient(laptop);
-                } else if idx == actions_base + 2 {
-                    laptop.global::<SleepState>().invoke_open_picker();
-                } else if idx == actions_base + 3 {
-                    hs.invoke_open_apps_page();
-                }
-                return;
-            }
             if ui == "float" {
                 let hs = laptop.global::<crate::HomeState>();
                 let wo = hs.get_whats_on();
@@ -5571,7 +4756,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Information => {
             let ui = laptop.global::<Display>().get_dashboard_ui();
-            if ui == "metro" || (ui == "paper" && idx == 0) {
+            if ui == "metro" {
                 laptop.global::<crate::InfoState>().invoke_check_leaf();
             }
         }
@@ -5622,28 +4807,8 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
             let is_tv = lib.get_media_tab() == "tv";
             if lib.get_browse_all() {
-                if matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "metro" | "paper") {
+                if matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "metro") {
                     let br = laptop.global::<crate::Browse>();
-                    if laptop.global::<Display>().get_dashboard_ui() == "paper" {
-                        match idx {
-                            0 => lib.invoke_set_browse_all(false),
-                            1 => {
-                                lib.invoke_set_media_tab("movies".into());
-                                br.invoke_set_library("movies".into());
-                            }
-                            2 => {
-                                lib.invoke_set_media_tab("tv".into());
-                                br.invoke_set_library("tv".into());
-                            }
-                            3..=30 => br.invoke_set_letter((idx - 3) as i32),
-                            _ => {
-                                if let Some(item) = br.get_items().row_data(idx - 31) {
-                                    br.invoke_activate(item.key);
-                                }
-                            }
-                        }
-                        return;
-                    }
                     if idx == 3 {
                         lib.invoke_set_browse_all(false);
                     } else if idx < 32 {
@@ -5693,43 +4858,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                             lib.invoke_open_show(key);
                         } else {
                             lib.invoke_open_movie(key);
-                        }
-                    }
-                }
-                return;
-            }
-
-            if laptop.global::<Display>().get_dashboard_ui() == "paper" {
-                let rail = ll.get_rail();
-                let mut enabled_indices = Vec::new();
-                for i in 0..rail.row_count() {
-                    if rail.row_data(i).is_some_and(|r| r.enabled) {
-                        enabled_indices.push(i);
-                    }
-                }
-                let has_watch = ll.get_watching_now_count() > 0;
-                let grid_base = 3 + enabled_indices.len() + usize::from(has_watch);
-                let grid_n = ll.get_grid().row_count();
-                let detail_base = grid_base + grid_n;
-                if (3..3 + enabled_indices.len()).contains(&idx) {
-                    ll.invoke_rail_selected(enabled_indices[idx - 3] as i32);
-                } else if has_watch && idx == 3 + enabled_indices.len() {
-                    ll.invoke_open_watching_now();
-                } else if (grid_base..detail_base).contains(&idx) {
-                    ll.invoke_grid_activated((idx - grid_base) as i32);
-                } else if grid_n > 0 && idx >= detail_base {
-                    let key = ll.get_focus().rating_key;
-                    if !key.is_empty() {
-                        if idx == detail_base {
-                            lib.invoke_play_key(key, false);
-                        } else if is_tv {
-                            lib.invoke_open_show(key);
-                            STATE.with_borrow_mut(|s| s.shell.push(Page::Show(String::new())));
-                            sync(laptop);
-                        } else {
-                            lib.invoke_open_movie(key);
-                            STATE.with_borrow_mut(|s| s.shell.push(Page::Movie));
-                            sync(laptop);
                         }
                     }
                 }
@@ -5808,28 +4936,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         Page::Show(_) => {
             let show = laptop.global::<ShowPageState>();
             let ui = laptop.global::<Display>().get_dashboard_ui();
-            if ui == "paper" {
-                let season_base = if show.get_can_resume() { 2 } else { 1 };
-                let season_n = show.get_seasons().row_count().min(4);
-                let ep_base = season_base + season_n;
-                if idx == 0 {
-                    let key = show.get_up_next_key();
-                    if !key.is_empty() {
-                        show.invoke_play_episode(key, show.get_can_resume());
-                    }
-                } else if show.get_can_resume() && idx == 1 {
-                    show.invoke_play_from_start();
-                } else if (season_base..ep_base).contains(&idx) {
-                    if let Some(s) = show.get_seasons().row_data(idx - season_base) {
-                        show.invoke_select_season(s.rating_key);
-                    }
-                } else if idx >= ep_base {
-                    if let Some(ep) = show.get_episodes().row_data(idx - ep_base) {
-                        show.invoke_play_episode(ep.rating_key, !ep.watched && ep.progress > 0.0);
-                    }
-                }
-                return;
-            }
             if ui == "float" {
                 match idx {
                     0 => {
@@ -5893,8 +4999,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Collection(_) => {
             let col = laptop.global::<CollectionPageState>();
-            let is_paper = laptop.global::<Display>().get_dashboard_ui() == "paper";
-            if is_paper || laptop.global::<Display>().get_dashboard_ui() == "metro" {
+            if laptop.global::<Display>().get_dashboard_ui() == "metro" {
                 match idx {
                     0 => {
                         let key = col.get_up_next_key();
@@ -5903,24 +5008,10 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         }
                     }
                     1 => {
-                        if is_paper {
-                            if let Some(first) = col.get_items().row_data(0) {
-                                col.invoke_play_item(first.rating_key, false);
-                            }
-                        } else {
-                            let next = match col.get_order().as_str() {
-                                "collection" => "release",
-                                "release" => "alpha",
-                                _ => "collection",
-                            };
-                            col.invoke_set_order(next.into());
-                        }
-                    }
-                    2 if is_paper => {
                         let next = match col.get_order().as_str() {
+                            "collection" => "release",
                             "release" => "alpha",
-                            "alpha" => "collection",
-                            _ => "release",
+                            _ => "collection",
                         };
                         col.invoke_set_order(next.into());
                     }
@@ -6011,23 +5102,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
         }
         Page::Settings => {
-            // Paper: Quit (after the sections), and its confirmation's Cancel (0) / Quit (1).
-            if laptop.global::<Display>().get_dashboard_ui() == "paper" {
-                if tv.get_confirm_quit() {
-                    match idx {
-                        0 => tv.set_confirm_quit(false),
-                        1 => dash.invoke_quit(),
-                        _ => {}
-                    }
-                    return;
-                }
-                if idx == SETTINGS_FIRST {
-                    tv.set_confirm_quit(true);
-                    STATE.with_borrow_mut(|s| s.shell.focused_tile = 0);
-                    sync(laptop);
-                    return;
-                }
-            }
             if let Some(&next_tab) = SETTINGS_SECTIONS.get(idx) {
                 tv.set_confirm_quit(false);
                 tv.set_settings_tab(next_tab.into());
@@ -6222,55 +5296,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
         }
         Page::Sports => {
-            if laptop.global::<Display>().get_dashboard_ui() == "paper" {
-                let is_sb = tv.get_sports_tab() != "competitions";
-                if idx == 0 {
-                    tv.set_sports_tab("scoreboard".into());
-                    let sb = laptop.global::<Scoreboard>();
-                    if sb.get_groups().row_count() == 0 && !sb.get_loading() && sb.get_error().is_empty() {
-                        sb.invoke_load(sb.get_day(), sb.get_show(), sb.get_final_only());
-                    }
-                } else if idx == 1 {
-                    tv.set_sports_tab("competitions".into());
-                    let sp = laptop.global::<Sports>();
-                    if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
-                        sp.invoke_load(sp.get_schedule(), 0);
-                    }
-                } else if is_sb {
-                    let sb = laptop.global::<Scoreboard>();
-                    let cn = sb.get_choices().row_count().min(8);
-                    if (2..2 + cn).contains(&idx) {
-                        if let Some(ch) = sb.get_choices().row_data(idx - 2) {
-                            sb.invoke_set_filter(ch.value);
-                        }
-                    } else {
-                        let groups = sb.get_groups();
-                        'p_outer: for gi in 0..groups.row_count() {
-                            if let Some(grp) = groups.row_data(gi) {
-                                let cards = grp.cards;
-                                for ci in 0..cards.row_count() {
-                                    if let Some(c) = cards.row_data(ci)
-                                        && c.game_focus_id == idx as i32
-                                        && !c.game_url.is_empty()
-                                    {
-                                        sb.invoke_open_url(
-                                            format!("{} vs {}", c.away.full, c.home.full).into(),
-                                            c.game_url,
-                                        );
-                                        break 'p_outer;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    let sp = laptop.global::<Sports>();
-                    if let Some(ch) = sp.get_choices().row_data(idx.saturating_sub(2)) {
-                        sp.invoke_load(ch.value, 0);
-                    }
-                }
-                return;
-            }
             if idx < 2 {
                 let next_tab = if laptop.global::<Display>().get_dashboard_ui() == "metro" {
                     if idx == 0 { "scoreboard" } else { "competitions" }
@@ -6863,7 +5888,7 @@ mod tests {
                 paths: vec![],
                 units: Units::Fahrenheit,
                 theme: ThemeMode::Dark,
-                layout_setting: tvdash_core::LayoutSetting::Auto,
+                layout_setting: tvdash_core::LayoutSetting::Tv,
                 dashboard_ui: tvdash_core::config::DashboardUi::Metro,
                 metro_accent: tvdash_core::config::MetroAccent::Blue,
                 tv_connected: true,

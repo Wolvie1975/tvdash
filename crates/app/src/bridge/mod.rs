@@ -13,7 +13,6 @@ mod accounts;
 mod ambient;
 pub use ambient::start_ambient;
 pub mod browse;
-pub mod deck;
 pub mod display;
 mod home;
 pub mod info;
@@ -165,11 +164,6 @@ pub struct UiState {
     lib_shelves_loading: bool,
     backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     frost_backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
-    /// Paper Movie / Show band crops (`paper::crop::Slot::Band`).
-    paper_backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
-    /// Paper Home "now showing" crops (`paper::crop::Slot::Hero`).
-    paper_heroes: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
-    paper_posters: FixedImageCache<(SourceKind, String), POSTER_CAP>,
     backdrop_hues: HashMap<(SourceKind, String), Hue>,
     raw_sessions: Vec<tvdash_core::models::Session>,
     selected: Option<MediaItem>,
@@ -239,12 +233,6 @@ pub fn set_tv_layout(laptop: &LaptopWindow, is_tv: bool) {
 /// True during night-mode hours (screensaver dimming).
 pub fn night_active() -> bool {
     STATE.with_borrow(|s| s.night_active)
-}
-
-/// `(is_day, rain_soon)` for Control Deck's Car dash (spec §8).
-/// Without weather data, returns `(false, false)` (night theme, rain light off).
-pub fn car_dash_weather() -> (bool, bool) {
-    STATE.with_borrow(|s| crate::car_dash::weather_flags(s.weather.as_ref().map(|(w, _)| w)))
 }
 
 pub fn set_night_config(laptop: &LaptopWindow, display: tvdash_core::config::DisplayConfig) {

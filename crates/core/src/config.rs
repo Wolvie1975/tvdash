@@ -145,39 +145,24 @@ pub struct DisplayConfig {
     /// End of night-mode hours in `HH:MM` 24-hour format (default `"07:00"`).
     #[serde(default = "default_night_end")]
     pub night_end: String,
-    /// Dashboard UI skin (`"metro"`, `"blades"`, `"ps5"`, `"orbit"`, `"float"`, `"paper"`, `"gnome"`).
+    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"gnome"`).
     #[serde(default)]
     pub dashboard_ui: DashboardUi,
     /// Metro accent colour (`"blue"`, `"lime"`, `"orange"`, `"pink"`).
     #[serde(default)]
     pub metro_accent: MetroAccent,
-    /// Connector name of the Steam Deck panel (`eDP-1`).
-    #[serde(default = "default_deck_ui_output")]
-    pub deck_ui_output: String,
-    /// Connector name of the Deck's content monitor (empty = first non-Deck output).
-    #[serde(default)]
-    pub deck_content_output: String,
-    /// What to do if the Deck's content monitor disappears while playing.
-    #[serde(default)]
-    pub deck_unplugged: crate::layout::DeckUnplugged,
-}
-
-fn default_deck_ui_output() -> String {
-    "eDP-1".into()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum DashboardUi {
     #[default]
-    // Configs written before v1.15.0 say "classic"; Metro replaced Classic.
-    #[serde(alias = "classic")]
+    // Older configs may say "classic", "paper" or "blades"; all load as Metro.
+    #[serde(alias = "classic", alias = "paper", alias = "blades")]
     Metro,
-    Blades,
     Ps5,
     Orbit,
     Float,
-    Paper,
     Gnome,
 }
 
@@ -185,22 +170,18 @@ impl DashboardUi {
     /// Every UI this build can show, in picker order.
     pub const ALL: &'static [DashboardUi] = &[
         DashboardUi::Metro,
-        DashboardUi::Blades,
         DashboardUi::Ps5,
         DashboardUi::Orbit,
         DashboardUi::Float,
-        DashboardUi::Paper,
         DashboardUi::Gnome,
     ];
 
     pub fn as_str(self) -> &'static str {
         match self {
             Self::Metro => "metro",
-            Self::Blades => "blades",
             Self::Ps5 => "ps5",
             Self::Orbit => "orbit",
             Self::Float => "float",
-            Self::Paper => "paper",
             Self::Gnome => "gnome",
         }
     }
@@ -208,11 +189,9 @@ impl DashboardUi {
     pub fn name(self) -> &'static str {
         match self {
             Self::Metro => "Metro",
-            Self::Blades => "Blades",
             Self::Ps5 => "PS5",
             Self::Orbit => "Orbit",
             Self::Float => "Float",
-            Self::Paper => "Paper",
             Self::Gnome => "GNOME",
         }
     }
@@ -220,11 +199,9 @@ impl DashboardUi {
     pub fn sub(self) -> &'static str {
         match self {
             Self::Metro => "Pivots · live tiles",
-            Self::Blades => "Side tabs",
             Self::Ps5 => "Header tabs · app row",
             Self::Orbit => "Pill nav · dials · rings",
             Self::Float => "Panels · Now Bar · pill nav",
-            Self::Paper => "Newsprint · big clock · markers",
             Self::Gnome => "Workspaces · dash · windows",
         }
     }
@@ -232,23 +209,19 @@ impl DashboardUi {
     pub fn description(self) -> &'static str {
         match self {
             Self::Metro => "Big thin headings, square live tiles and one accent colour.",
-            Self::Blades => "Your tabs as blades down each side, one wide panel in the middle.",
             Self::Ps5 => "Full-screen art, a row of apps and cards along the bottom.",
             Self::Orbit => "Round everything: dials, rings and a floating pill nav.",
             Self::Float => "Graphite panels, Now Bar capsules and a frosted bottom pill nav.",
-            Self::Paper => "Black ink on warm paper, one red, a huge clock and the day printed down the side.",
             Self::Gnome => "Each section is a workspace: a dash on the left, workspace thumbnails on the right, tiled windows in between.",
         }
     }
 
     pub fn parse(s: &str) -> Self {
         match s {
-            "metro" | "classic" => Self::Metro,
-            "blades" => Self::Blades,
+            "metro" | "classic" | "paper" | "blades" => Self::Metro,
             "ps5" => Self::Ps5,
             "orbit" => Self::Orbit,
             "float" => Self::Float,
-            "paper" => Self::Paper,
             "gnome" => Self::Gnome,
             other => {
                 if !other.is_empty() {
@@ -262,12 +235,10 @@ impl DashboardUi {
     /// Settings cycle order.
     pub fn next(self) -> Self {
         match self {
-            Self::Metro => Self::Blades,
-            Self::Blades => Self::Ps5,
+            Self::Metro => Self::Ps5,
             Self::Ps5 => Self::Orbit,
             Self::Orbit => Self::Float,
-            Self::Float => Self::Paper,
-            Self::Paper => Self::Gnome,
+            Self::Float => Self::Gnome,
             Self::Gnome => Self::Metro,
         }
     }
@@ -275,11 +246,9 @@ impl DashboardUi {
     pub fn label(self) -> &'static str {
         match self {
             Self::Metro => "Metro · pivots · live tiles",
-            Self::Blades => "Blades · side tabs",
             Self::Ps5 => "PS5 · header tabs · app row",
             Self::Orbit => "Orbit · pill nav · dials · rings",
             Self::Float => "Float · panels · Now Bar · pill nav",
-            Self::Paper => "Paper · newsprint · markers",
             Self::Gnome => "GNOME · workspaces · dash · windows",
         }
     }
@@ -669,11 +638,14 @@ pub struct ScreensaverConfig {
 
 impl ScreensaverConfig {
     /// Face ids and display names, in picker order.
-    pub const FACES: [(&'static str, &'static str); 4] = [
+    pub const FACES: [(&'static str, &'static str); 7] = [
         ("now-showing", "Now showing"),
         ("guess", "Guess the movie"),
         ("stack", "Stack"),
         ("bounce", "Bounce"),
+        ("redacted", "Redacted"),
+        ("first", "Which came first?"),
+        ("thread", "Common thread"),
     ];
 
     /// The saved face, or `now-showing` if it isn't one we know.
@@ -958,9 +930,6 @@ impl Default for DisplayConfig {
             night_end: default_night_end(),
             dashboard_ui: DashboardUi::Metro,
             metro_accent: MetroAccent::Blue,
-            deck_ui_output: default_deck_ui_output(),
-            deck_content_output: String::new(),
-            deck_unplugged: crate::layout::DeckUnplugged::Pause,
         }
     }
 }
@@ -1325,20 +1294,19 @@ mod tests {
     fn dashboard_ui_orbit_round_trips_and_cycles() {
         assert_eq!(DashboardUi::parse("orbit"), DashboardUi::Orbit);
         assert_eq!(DashboardUi::Orbit.as_str(), "orbit");
-        assert_eq!(DashboardUi::Metro.next(), DashboardUi::Blades);
-        assert_eq!(DashboardUi::Blades.next(), DashboardUi::Ps5);
+        assert_eq!(DashboardUi::Metro.next(), DashboardUi::Ps5);
         assert_eq!(DashboardUi::Ps5.next(), DashboardUi::Orbit);
         assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Float);
-        assert_eq!(DashboardUi::Float.next(), DashboardUi::Paper);
-        assert_eq!(DashboardUi::Paper.next(), DashboardUi::Gnome);
+        assert_eq!(DashboardUi::Float.next(), DashboardUi::Gnome);
         assert_eq!(DashboardUi::Gnome.next(), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
-        assert_eq!(DashboardUi::parse("paper"), DashboardUi::Paper);
+        assert_eq!(DashboardUi::parse("paper"), DashboardUi::Metro);
+        assert_eq!(DashboardUi::parse("blades"), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("gnome"), DashboardUi::Gnome);
         assert_eq!(DashboardUi::Gnome.as_str(), "gnome");
         assert_eq!(DashboardUi::parse("classic"), DashboardUi::Metro);
 
-        for ui in [DashboardUi::Metro, DashboardUi::Paper, DashboardUi::Gnome] {
+        for ui in [DashboardUi::Metro, DashboardUi::Ps5, DashboardUi::Gnome] {
             let mut c = Config::default();
             c.display.dashboard_ui = ui;
             let text = toml::to_string_pretty(&c).unwrap();
@@ -1383,6 +1351,16 @@ mod tests {
             s.clock_face = old.into();
             assert_eq!((s.face(), s.face_label()), ("now-showing", "Now showing"), "old id {old}");
         }
+        for (id, label) in [
+            ("redacted", "Redacted"),
+            ("first", "Which came first?"),
+            ("thread", "Common thread"),
+        ] {
+            s.clock_face = id.into();
+            assert_eq!((s.face(), s.face_label()), (id, label));
+        }
+        s.dim();
+        assert_eq!(s.dim(), 0.65);
         s.night_dim = 3.0;
         assert_eq!(s.dim(), 0.9);
         let toml = toml::to_string(&Config::default()).unwrap();
@@ -1425,21 +1403,19 @@ mod tests {
     }
 
     #[test]
-    fn deck_display_config_round_trip() {
-        let mut c = Config::default();
-        assert_eq!(c.display.deck_ui_output, "eDP-1");
-        assert_eq!(c.display.deck_content_output, "");
-        assert_eq!(c.display.deck_unplugged, crate::layout::DeckUnplugged::Pause);
+    fn removed_deck_paper_blades_config_loads_as_tv_and_metro() {
+        let old: Config = toml::from_str(
+            "[display]\nlayout = \"deck\"\ndeck_ui_output = \"eDP-1\"\ndashboard_ui = \"paper\"\n",
+        )
+        .unwrap();
+        assert_eq!(old.display.layout, LayoutSetting::Tv);
+        assert_eq!(old.display.dashboard_ui, DashboardUi::Metro);
 
-        c.display.layout = LayoutSetting::Deck;
-        c.display.deck_ui_output = "eDP-1".into();
-        c.display.deck_content_output = "DP-1".into();
-        c.display.deck_unplugged = crate::layout::DeckUnplugged::PlayOnDeck;
-        let text = toml::to_string_pretty(&c).unwrap();
-        let back: Config = toml::from_str(&text).unwrap();
-        assert_eq!(back.display.layout, LayoutSetting::Deck);
-        assert_eq!(back.display.deck_ui_output, "eDP-1");
-        assert_eq!(back.display.deck_content_output, "DP-1");
-        assert_eq!(back.display.deck_unplugged, crate::layout::DeckUnplugged::PlayOnDeck);
+        let blades: Config = toml::from_str(
+            "[display]\nlayout = \"auto\"\ndashboard_ui = \"blades\"\n",
+        )
+        .unwrap();
+        assert_eq!(blades.display.layout, LayoutSetting::Tv);
+        assert_eq!(blades.display.dashboard_ui, DashboardUi::Metro);
     }
 }

@@ -1720,11 +1720,19 @@ impl Metadata {
             MediaKind::Episode => self.grandparent_art.or(self.art),
             _ => self.art,
         };
+        let roles: Vec<_> = self.role.into_iter().filter(|r| !r.tag.is_empty()).take(3).collect();
+        let characters = roles.iter().filter_map(|r| r.role.as_deref().map(str::trim).filter(|s| !s.is_empty()).map(str::to_owned)).collect();
+        let cast = roles.into_iter().map(|r| r.tag).collect();
+        let directors = self.director.into_iter().map(|d| d.tag).filter(|s| !s.is_empty()).collect();
+        let collections = self.collection.into_iter().map(|c| c.tag).filter(|s| !s.is_empty()).collect();
         let extra = tvdash_core::models::MediaExtra {
             art,
             year: self.year,
             genres: self.genre.into_iter().map(|g| g.tag).filter(|s| !s.is_empty()).take(3).collect(),
-            cast: self.role.into_iter().map(|r| r.tag).filter(|s| !s.is_empty()).take(2).collect(),
+            cast,
+            characters,
+            directors,
+            collections,
             content_rating: self.content_rating.filter(|s| !s.is_empty()),
             added_at: self.added_at,
             leaf_count: self.leaf_count,
@@ -2096,7 +2104,10 @@ mod tests {
         assert_eq!(m.duration_ms, Some(6_720_000));
         assert_eq!(m.extra.year, Some(2019));
         assert_eq!(m.extra.genres, vec!["Mystery".to_string()]);
-        assert_eq!(m.extra.cast, vec!["Ana Reyes".to_string(), "Tom Hale".to_string()]);
+        assert_eq!(
+            m.extra.cast,
+            vec!["Ana Reyes".to_string(), "Tom Hale".to_string(), "Third".to_string()]
+        );
         assert_eq!(m.extra.content_rating.as_deref(), Some("PG-13"));
         assert!(m.extra.art.is_some() && m.poster.is_some());
     }

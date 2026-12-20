@@ -1,0 +1,219 @@
+// F · Which came first? — two movie posters face off; years drop in and the older gets a gold ring.
+// Boards: docs/trivia-screensavers/F-which-came-first-question.png, F-which-came-first-answer.png (1920×1080 × TvUi.u).
+
+import "../../../../../assets/fonts/Archivo.ttf";
+// Drop Anton into assets/fonts/ and uncomment to bundle it:
+// import "../../../../../assets/fonts/Anton-Regular.ttf";
+import { Saver, SaverFirstFilm, TvUi } from "../../state.slint";
+
+component PosterSlot inherits Rectangle {
+    in property <SaverFirstFilm> film;
+    in property <bool> revealed;
+    property <float> u: TvUi.u;
+    property <bool> highlight: revealed && film.older;
+    property <bool> dim: revealed && !film.older;
+
+    width: 400px * u;
+    height: 820px * u;
+    background: transparent;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 400px * u;
+        height: 600px * u;
+        border-radius: 18px * u;
+        background: #141A3D;
+        border-width: highlight ? 10px * u : 2px * u;
+        border-color: highlight ? #FFD23F : #2C3678;
+        opacity: dim ? 0.55 : 1.0;
+        clip: true;
+        animate opacity { duration: 250ms; }
+        animate border-color { duration: 250ms; }
+
+        if film.has-poster: Image {
+            width: 100%;
+            height: 100%;
+            source: film.poster;
+            image-fit: cover;
+        }
+    }
+
+    if highlight: Rectangle {
+        x: 90px * u;
+        y: -22px * u;
+        width: 220px * u;
+        height: 44px * u;
+        border-radius: 22px * u;
+        background: #FFD23F;
+
+        Text {
+            text: "CAME FIRST";
+            font-family: "Archivo";
+            font-size: 22px * u;
+            font-weight: 800;
+            letter-spacing: 2px * u;
+            color: #0C1029;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    Text {
+        x: 0;
+        y: 620px * u;
+        width: 400px * u;
+        text: film.title;
+        font-family: "Archivo";
+        font-size: 36px * u;
+        font-weight: 700;
+        color: dim ? #7F89C9 : #F4F6FF;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+
+    Text {
+        x: 0;
+        y: 668px * u;
+        width: 400px * u;
+        text: film.year;
+        font-family: "Anton";
+        font-size: highlight ? 132px * u : 112px * u;
+        color: !revealed ? #2C3678 : (highlight ? #FFD23F : #9AA6E6);
+        horizontal-alignment: center;
+        animate color { duration: 250ms; }
+    }
+}
+
+export component FirstSaver inherits Rectangle {
+    property <float> u: TvUi.u;
+    width: 1920px * u;
+    height: 1080px * u;
+    background: @radial-gradient(circle, #2A1638 0%, #0C1029 70%);
+    clip: true;
+
+    // Heading & sub
+    Text {
+        x: 80px * u;
+        y: 52px * u;
+        width: 1220px * u;
+        text: Saver.first-heading;
+        font-family: "Archivo";
+        font-size: 62px * u;
+        font-weight: 800;
+        color: #F4F6FF;
+        overflow: elide;
+    }
+    Text {
+        x: 80px * u;
+        y: 136px * u;
+        width: 1220px * u;
+        text: Saver.first-sub;
+        font-family: "Archivo";
+        font-size: 30px * u;
+        font-weight: 600;
+        color: #FFD23F;
+    }
+
+    // Clock top-right
+    HorizontalLayout {
+        x: 1380px * u;
+        y: 44px * u;
+        width: 460px * u;
+        alignment: end;
+        spacing: 10px * u;
+
+        Text {
+            text: Saver.time;
+            font-family: "Archivo";
+            font-size: 118px * u;
+            font-weight: 700;
+            color: #F4F6FF;
+            vertical-alignment: bottom;
+        }
+        if Saver.ampm != "": Text {
+            text: Saver.ampm;
+            font-family: "Archivo";
+            font-size: 36px * u;
+            font-weight: 700;
+            color: #FFD23F;
+            vertical-alignment: bottom;
+        }
+    }
+    Text {
+        x: 1380px * u;
+        y: 168px * u;
+        width: 460px * u;
+        text: Saver.first-round;
+        font-family: "Archivo";
+        font-size: 26px * u;
+        font-weight: 600;
+        color: #7F89C9;
+        horizontal-alignment: right;
+    }
+
+    // Left & right posters
+    PosterSlot {
+        x: 320px * u;
+        y: 222px * u;
+        film: Saver.first-left;
+        revealed: Saver.first-revealed;
+    }
+    PosterSlot {
+        x: 1200px * u;
+        y: 222px * u;
+        film: Saver.first-right;
+        revealed: Saver.first-revealed;
+    }
+
+    // Middle: VS disc during question
+    if Saver.first-has-pair && !Saver.first-revealed: Rectangle {
+        x: 860px * u;
+        y: 422px * u;
+        width: 200px * u;
+        height: 200px * u;
+        border-radius: 100px * u;
+        background: #FF5D73;
+        border-width: 10px * u;
+        border-color: #FFD23F;
+
+        Text {
+            text: "VS";
+            font-family: "Anton";
+            font-size: 86px * u;
+            color: #FFFFFF;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // Middle: year gap bar during answer
+    if Saver.first-has-pair && Saver.first-revealed: VerticalLayout {
+        x: 780px * u;
+        y: 448px * u;
+        width: 360px * u;
+        spacing: 8px * u;
+        alignment: center;
+
+        Text {
+            text: Saver.first-gap;
+            font-family: "Anton";
+            font-size: 76px * u;
+            color: #FFD23F;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: "apart";
+            font-family: "Archivo";
+            font-size: 28px * u;
+            font-weight: 600;
+            color: #AAB4EE;
+            horizontal-alignment: center;
+        }
+        Rectangle {
+            height: 6px * u;
+            border-radius: 3px * u;
+            background: @linear-gradient(90deg, #FF5D73 0%, #FFD23F 100%);
+        }
+    }
+}
