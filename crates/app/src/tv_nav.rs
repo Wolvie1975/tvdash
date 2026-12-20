@@ -644,6 +644,7 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
         tvdash_core::config::DashboardUi::Float => 0,
         // GNOME Settings: 0 = the Dashboard UI pill (§7).
         tvdash_core::config::DashboardUi::Gnome => 0,
+        tvdash_core::config::DashboardUi::River => 0,
     };
     STATE.with_borrow_mut(|s| {
         s.shell.switch_tab(Tab::Settings);
@@ -820,6 +821,9 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     if laptop.global::<Display>().get_dashboard_ui() == "gnome" {
         gnome_sync(laptop);
+    }
+    if laptop.global::<Display>().get_dashboard_ui() == "river" {
+        crate::river::sync(laptop);
     }
 }
 
@@ -3718,11 +3722,23 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "gnome" {
         return gnome_tile_rects(laptop, page);
     }
+    if ui == "river" {
+        return river_tile_rects(laptop, page);
+    }
     if ui == "metro" {
         return metro_tile_rects(laptop, page);
     }
     debug_assert!(false, "unknown dashboard_ui: {ui}");
     metro_tile_rects(laptop, page)
+}
+
+fn river_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
+    match page {
+        Page::DashboardPicker => dashboard_picker_rects(laptop),
+        Page::QuickSwitchPicker => quick_switch_rects(laptop),
+        Page::ClockFacePicker => clock_face_rects(),
+        _ => Vec::new(),
+    }
 }
 
 fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
@@ -5731,6 +5747,30 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
 
     if let Some(handled) = gnome_key(laptop, text) {
         return handled;
+    }
+    if laptop.global::<Display>().get_dashboard_ui() == "river" {
+        let cur = STATE.with_borrow(|s| s.shell.current().clone());
+        if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
+            match decode_dir(text) {
+                Some(Dir::Left) => {
+                    crate::river::step_focus(laptop, -1);
+                    return true;
+                }
+                Some(Dir::Right) => {
+                    crate::river::step_focus(laptop, 1);
+                    return true;
+                }
+                _ => {}
+            }
+            if is_ok(text) {
+                laptop.global::<crate::RiverState>().invoke_hero_primary_clicked();
+                return true;
+            }
+            if is_back(text) {
+                go_back(laptop);
+                return true;
+            }
+        }
     }
 
     if is_back(text) {

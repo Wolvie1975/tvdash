@@ -54,6 +54,7 @@ pub fn request_quit(cmd_tx: &UnboundedSender<Command>) {
 pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     crate::saver::set_cmd_tx(cmd_tx.clone());
+    crate::river::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
             error!("command handler stopped");

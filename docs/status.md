@@ -1,9 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-12-19 (`v1.18.2` on `feature/trivia-screensavers`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-19 (`v1.19.0` on `feature/river-ui`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.19.0` (`feature/river-ui`, River dashboard UI) — merged with `origin/development` (`v1.18.1` + `v1.18.2`), unit-tested & version bumped; ready for release build & RPM:**
+  - Added the **River** dashboard UI (`ui-river`, enabled in default features) with horizontal timeline around the Now point, Space Grotesk typography, Central Time (`America/Chicago`), Accent setting (`Amber` / `Teal` / `Violet` / `Rose`), Sunrise startup animation, Tonight/Home (no sports), Information (3-day / 72-hour temperature curve), Apps (last use), Sports (league filters & competitions), Library & Browse all (lazy A–Z), Movie (runtime ticks fallback), Show (folded seasons), Collections (A–Z default + release years), Settings & Accounts, empty states, and shared picker preview tile.
+  - Resolved merge conflicts with `origin/development` (`0c0dc1d`), keeping Paper/Blades/Control Deck/Car dash removed and keeping the three trivia screensavers.
+  - Waiting on you: release build (`cargo build --release -j 2`), RPM build (`./packaging/rpm.sh`), and `dnf upgrade`.
 
 - **`v1.18.2` (`feature/trivia-screensavers`, Redacted, Which came first?, Common thread) — unit-tested & version bumped; ready for fonts & release build:**
   - Added three movie-trivia screensavers (**Redacted**, **Which came first?**, **Common thread**) alongside the existing four, and updated the picker to two rows of four (Back at tile 7).

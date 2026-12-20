@@ -11,6 +11,7 @@ fn main() {
         ("UI_ORBIT", "shell-orbit", "orbit/shell.slint", "stubs/orbit.slint"),
         ("UI_FLOAT", "shell-float", "float/shell.slint", "stubs/float.slint"),
         ("UI_GNOME", "shell-gnome", "gnome/shell.slint", "stubs/gnome.slint"),
+        ("UI_RIVER", "shell-river", "river/shell.slint", "stubs/river.slint"),
     ];
 
     let mut any = false;
@@ -22,7 +23,7 @@ fn main() {
     }
     assert!(
         any,
-        "tvdash needs at least one dashboard UI feature (ui-metro, ui-ps5, ui-orbit, ui-float, ui-gnome)"
+        "tvdash needs at least one dashboard UI feature (ui-metro, ui-ps5, ui-orbit, ui-float, ui-gnome, ui-river)"
     );
 
     let config = slint_build::CompilerConfiguration::new().with_library_paths(library_paths);

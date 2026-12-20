@@ -29,6 +29,7 @@ mod orbit;
 mod portal;
 mod ps5;
 mod recent;
+mod river;
 mod saver;
 mod scoreboard_view;
 mod setup;
