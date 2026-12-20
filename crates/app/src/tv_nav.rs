@@ -6737,6 +6737,14 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
                 }
                 _ => {}
             }
+            if is_ok(text) {
+                laptop.global::<crate::RiverState>().invoke_hero_primary_clicked();
+                return true;
+            }
+            if is_back(text) {
+                go_back(laptop);
+                return true;
+            }
         }
     }
 

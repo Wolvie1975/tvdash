@@ -143,16 +143,17 @@ pub fn build_home(laptop: &LaptopWindow, focus: usize) -> Vec<f32> {
     let mut drafts = Vec::new();
     let mut x = layout::NOW_X;
 
-    // Now: Up next from HomeState (no sports).
+    // Now: Up next from HomeState (no sports). Update hero block to follow focused node.
     if let Some(first) = up_next.row_data(0) {
-        rs.set_hero_eyebrow("NOW · UP NEXT".into());
+        let hero_item = up_next.row_data(focus).unwrap_or_else(|| first.clone());
+        rs.set_hero_eyebrow(if focus == 0 { "NOW · UP NEXT" } else { "UP NEXT" }.into());
         rs.set_hero_eyebrow_color(accent);
-        rs.set_hero_title(first.title.clone());
+        rs.set_hero_title(hero_item.title.clone());
         rs.set_hero_title_size(76.0);
-        rs.set_hero_meta(first.meta.clone());
-        rs.set_hero_progress(first.progress);
-        rs.set_hero_has_art(first.has_thumb);
-        rs.set_hero_art(first.thumb.clone());
+        rs.set_hero_meta(hero_item.meta.clone());
+        rs.set_hero_progress(hero_item.progress);
+        rs.set_hero_has_art(hero_item.has_thumb);
+        rs.set_hero_art(hero_item.thumb.clone());
         rs.set_hero_art_wide(true);
         rs.set_hero_primary("Resume".into());
 

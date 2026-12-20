@@ -279,7 +279,10 @@ pub fn focus_index(laptop: &LaptopWindow, idx: usize) {
     rs.set_focus(idx as i32);
     rs.set_target_offset(offset);
     rs.set_lit_to(if is_detail { rs.get_lit_to() } else { layout::NOW_X + offset });
-    if matches!(screen.as_str(), "apps" | "sports" | "library" | "collections" | "settings") {
+    if matches!(
+        screen.as_str(),
+        "home" | "info" | "apps" | "sports" | "library" | "collections" | "settings"
+    ) {
         rebuild_screen(laptop, &screen);
     }
 }

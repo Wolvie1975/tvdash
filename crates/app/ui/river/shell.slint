@@ -79,12 +79,12 @@ export component RiverShell inherits Rectangle {
         alignment: start;
 
         NavLink { label: "Tonight"; active: TvUi.screen == "home"; tab-index: 0; }
-        NavLink { label: "Library"; active: TvUi.screen == "library"; tab-index: 3; }
-        NavLink { label: "Collections"; active: TvUi.screen == "collections"; tab-index: 4; }
-        if SportsSettings.tab-visible: NavLink { label: "Sports"; active: TvUi.screen == "sports"; tab-index: 5; }
+        NavLink { label: "Library"; active: TvUi.screen == "library"; tab-index: 2; }
+        NavLink { label: "Collections"; active: TvUi.screen == "collections"; tab-index: 3; }
+        if SportsSettings.tab-visible: NavLink { label: "Sports"; active: TvUi.screen == "sports"; tab-index: 4; }
         NavLink { label: "Apps"; active: TvUi.screen == "apps"; tab-index: 1; }
-        NavLink { label: "Information"; active: TvUi.screen == "info"; tab-index: 2; }
-        NavLink { label: "Settings"; active: TvUi.screen == "settings"; tab-index: 6; }
+        NavLink { label: "Information"; active: TvUi.screen == "info"; tab-index: 7; }
+        NavLink { label: "Settings"; active: TvUi.screen == "settings"; tab-index: 5; }
     }
 
     if root.is-detail: HorizontalLayout {
