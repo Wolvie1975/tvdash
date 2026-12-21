@@ -1,0 +1,255 @@
+import { Browse, Library, LibraryLanding, TvUi } from "../state.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbShape, GbShapes } from "shapes.slint";
+import { GbButton, GbCard, GbFocusRing, GbHit } from "components.slint";
+
+// Googlebook Browse all (spec §6.5, board GbookBrowse2): ‹ Library · Movies | TV Series ·
+// note, then keypad | results | details. Filled by `src/googlebook/browse.rs` + `Browse`.
+
+export struct GbBrowseRow { key: string, title: string, year: string, poster: image, has-poster: bool }
+
+export global GbBrowse {
+    in property <[GbBrowseRow]> rows;
+    in property <int> first;           // first visible result (10 fit)
+    in property <string> note;         // "All · 10 random picks, A–Z"
+    in property <bool> has-detail;
+}
+
+// Header pill: outline (‹ Library) or a segment half (selected = accent).
+component GbPill inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    in property <bool> outline;
+    in property <string> focus-id;
+    in property <length> w: 135px;     // design px
+    property <bool> focused: GbState.focus-id == root.focus-id;
+    width: root.w * TvUi.u;
+    height: 64px * TvUi.u;
+    border-radius: self.height / 2;
+    background: root.on ? GbTheme.accent : root.outline ? transparent : root.focused ? GbTheme.tonal-sel : GbTheme.tonal;
+    border-width: root.outline ? 2px * TvUi.u : 0;
+    border-color: GbTheme.tonal-sel;
+    Text {
+        text: root.text;
+        font-size: 23px * TvUi.u;
+        font-weight: root.on ? 700 : 500;
+        color: root.on ? GbTheme.on-accent : GbTheme.ink-2;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.focused: GbFocusRing { radius: root.border-radius; w: root.width; h: root.height; }
+    GbHit { focus-id: root.focus-id; }
+}
+
+export component GbBrowsePage inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <bool> tv: Library.media-tab == "tv";
+    property <[string]> letters: ["All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L",
+        "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
+    property <int> n: GbBrowse.rows.length;
+
+    // ── Header row (y 150): ‹ Library · Movies | TV Series · note ─────
+    GbPill { x: 232px * u; y: 150px * u; w: 130px; text: "‹ Library"; outline: true; focus-id: "br:back"; }
+    GbPill { x: 379px * u; y: 150px * u; w: 135px; text: "Movies"; on: !root.tv; focus-id: "br:movies"; }
+    GbPill { x: 517px * u; y: 150px * u; w: 152px; text: "TV Series"; on: root.tv; focus-id: "br:tv"; }
+    Text {
+        x: 698px * u;
+        y: 150px * u;
+        height: 64px * u;
+        width: 1100px * u;
+        text: GbBrowse.note;
+        font-size: 21px * u;
+        color: GbTheme.muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    // ── Keypad (232, 250, 470 × 774): 84 px keys in shapes, 4 across ─
+    GbCard {
+        x: 232px * u;
+        y: 250px * u;
+        width: 470px * u;
+        height: 774px * u;
+        radius: 44px;
+
+        for l[i] in root.letters: GbShape {
+            property <bool> current: i == Browse.letter;
+            property <bool> empty: i > 0 && Browse.letter-counts.length > i && Browse.letter-counts[i] == 0;
+            x: (76px + mod(i, 4) * 106px - 42px) * u;
+            y: (72px + floor(i / 4) * 98px - 42px) * u;
+            size: 84px;
+            // "All" is a circle; the letters cycle the §4.3 shapes.
+            kind: i == 0 ? "circle" : GbShapes.for-index(i - 1);
+            fill: self.current ? GbTheme.accent : GbTheme.tonal;
+            focused: GbState.focus-id == "key:" + i;
+            opacity: self.empty && !self.current ? 0.4 : 1;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: l;
+                font-size: (i == 0 ? 22px : 26px) * u;
+                font-weight: parent.current ? 800 : 700;
+                color: parent.current ? GbTheme.on-accent : GbTheme.ink;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            GbHit { focus-id: parent.empty ? "" : "key:" + i; }
+        }
+    }
+
+    // ── Results (742, 250, 620 × 774): rows 72 high, 10 at a time ───
+    GbCard {
+        x: 742px * u;
+        y: 250px * u;
+        width: 620px * u;
+        height: 774px * u;
+        radius: 44px;
+
+        Rectangle {
+            y: 18px * u;
+            height: 738px * u;
+            clip: true;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 && GbBrowse.first + 10 < root.n {
+                        GbState.hover("res:" + min(root.n - 1, GbBrowse.first + 10));
+                        return accept;
+                    }
+                    if ev.delta-y > 0 && GbBrowse.first > 0 {
+                        GbState.hover("res:" + (GbBrowse.first - 1));
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            for r[i] in GbBrowse.rows: Rectangle {
+                property <int> k: i - GbBrowse.first;
+                property <string> fid: "res:" + i;
+                property <bool> focused: GbState.focus-id == self.fid;
+                visible: self.k >= -1 && self.k <= 10;
+                x: 16px * u;
+                y: self.k * 72px * u;
+                width: 588px * u;
+                height: 72px * u;
+                border-radius: self.height / 2;
+                background: self.focused ? GbTheme.tonal-sel : transparent;
+
+                Rectangle {
+                    x: 12px * u;
+                    y: 6px * u;
+                    width: 40px * u;
+                    height: 60px * u;
+                    border-radius: 8px * u;
+                    clip: true;
+                    background: GbTheme.shape-colors[mod(i, GbTheme.shape-colors.length)].darker(0.4);
+                    if r.has-poster: Image {
+                        width: 100%;
+                        height: 100%;
+                        source: r.poster;
+                        image-fit: cover;
+                    }
+                }
+                Text {
+                    x: 74px * u;
+                    width: parent.width - 200px * u;
+                    text: r.title;
+                    font-size: 25px * u;
+                    font-weight: parent.focused ? 700 : 500;
+                    color: GbTheme.ink;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 120px * u;
+                    width: 87px * u;
+                    text: r.year;
+                    font-size: 20px * u;
+                    color: GbTheme.dim;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+                if self.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }
+                GbHit { focus-id: parent.fid; }
+            }
+        }
+
+        if root.n == 0: Text {
+            text: Library.browse-status != "" ? Library.browse-status : "Loading…";
+            font-size: 22px * u;
+            color: GbTheme.dim;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // ── Details (1402, 250, 422 × 774): backdrop 260, title, meta, summary, Play ─
+    GbCard {
+        x: 1402px * u;
+        y: 250px * u;
+        width: 422px * u;
+        height: 774px * u;
+        radius: 44px;
+        clip: true;
+
+        if GbBrowse.has-detail: Rectangle {
+            height: 260px * u;
+            y: 0;
+            clip: true;
+            background: @radial-gradient(circle, LibraryLanding.focus.tint-accent.with-alpha(0.55) 0%, GbTheme.surface-hi 80%);
+            if LibraryLanding.has-backdrop: Image {
+                width: 100%;
+                height: 100%;
+                source: LibraryLanding.backdrop-show-b ? LibraryLanding.backdrop-b : LibraryLanding.backdrop-a;
+                image-fit: cover;
+            }
+        }
+        if GbBrowse.has-detail: VerticalLayout {
+            x: 34px * u;
+            y: 284px * u;
+            width: parent.width - 68px * u;
+            height: 200px * u;
+            alignment: start;
+            spacing: 10px * u;
+            Text {
+                text: LibraryLanding.focus.title;
+                font-size: 52px * u;
+                font-weight: 800;
+                color: GbTheme.ink;
+                overflow: elide;
+            }
+            Text {
+                text: LibraryLanding.focus.meta;
+                font-size: 20px * u;
+                color: GbTheme.ink-2;
+                overflow: elide;
+            }
+            Text {
+                text: LibraryLanding.focus.summary;
+                font-size: 20px * u;
+                color: GbTheme.muted;
+                wrap: word-wrap;
+                height: min(self.preferred-height, 84px * u); // three lines
+                overflow: elide;
+            }
+        }
+        if GbBrowse.has-detail: GbButton {
+            x: 34px * u;
+            y: 495px * u;
+            kind: "primary";
+            h: 72px;
+            text: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "Play";
+            focus-id: "br:play";
+        }
+        if !GbBrowse.has-detail: Text {
+            text: "Pick a title";
+            font-size: 22px * u;
+            color: GbTheme.dim;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

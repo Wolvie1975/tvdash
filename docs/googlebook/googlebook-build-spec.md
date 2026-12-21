@@ -199,12 +199,14 @@ Regions, left to right then top to bottom: **rail** (7 sections) → **page head
 - **Hero** (232, 160, 1592 × 520, radius 52): the Up next item's backdrop with the left scrim; eyebrow `UP NEXT · S2 E5`; title 136 / 850; episode line; wavy progress 860 wide; **Resume** (88 high, radius 28, focus) · Episodes · Trailer.
 - **Cards** at y 720, height 300: **Recent apps** (600 wide, last 4 apps, each logo in a different shape, name below), **Tonight** (560 wide, temperature line for the next 8 hours with values and hours), **Leaf** (352 wide, wavy ring 220, `82%` + `full by 6:10 AM`). OK on Tonight → Information; on Leaf → Information.
 - Nothing up next → the hero shows the newest addition (eyebrow `JUST ADDED`, **Play**), like the other UIs.
+- *Built 2026-12-21 (defaults):* the hero reads `bridge::hero_item()` (series name as the title, `“episode” · n min left` below). While something plays or a site is open it shows `NOW PLAYING` / `OPEN NOW` with one **Back to it** button; with nothing at all, **Open Library**. Movies get **Details** instead of Episodes; non-Plex items get Resume only. **Trailer** opens the Movie / Show page and plays its trailer once the page has loaded (gives up after 15 s, or if there is none). Hero titles step down 136 → 112 → 104 px by length. No Leaf → the ring card shows `—` · `Not connected`.
 
 ### 6.2 Apps (`GbookApps2.png`)
 
 - **List** (232, 150, 700 × 874): `A–Z · 10 APPS` label; rows 70 high with the logo in its shape (54), name, last-used time right (`20 min ago`, `Yesterday`, `Not opened yet`).
 - **Detail** (972, 150, 852 × 874, radial tint of the app's brand colour): logo in a **cookie** 300; name 72 / 800; `Last opened …`; how it opens (`Live TV · opens full screen in Brave · F12 or the pill comes back`, Edge on Windows); **Open**.
 - ▲ ▼ list, the detail follows focus; ▶ / OK → Open.
+- *Built 2026-12-21 (defaults):* the list starts on the last-opened app and scrolls 10 rows at a time. Row shapes cycle squircle · cookie · circle · clover · flower · sunny. Last-used times come from the recent-apps history (Central Time days: `20 min ago`, `This morning`, `Yesterday`, a weekday, `Last week`, `3 weeks ago`, `Last month`); apps that have dropped off it (it keeps 12) read `Not opened yet`. The browser name comes from `Dash.browser-name`; `Live TV ·` is added for YouTube TV, Sling, Fubo, Philo and DirecTV.
 
 ### 6.3 Information (`GbookInfo.png`)
 
@@ -213,6 +215,7 @@ Regions, left to right then top to bottom: **rail** (7 sections) → **page head
 - **Next 5 days** card (232, 550, 1100 × 474): day · condition · high · low rows, then the advisory pill when there is one.
 - **Leaf** card (1372, 170, 452 × 854): **tall battery pill** 200 × 360 filled to the charge in `leaf` with the % inside; `Charging · full by 6:10 AM · ~190 mi`; alert chips **75 % · 85 % · 100 %** (passed ones filled with ✓); `Last checked 8:31 PM`; **Check now** (respects the existing 10-minute gap).
 - No Leaf account → the Leaf card shows the hourly forecast as a list instead (same rule as the other UIs).
+- *Built 2026-12-21 (defaults):* tvdash tracks a charge **session** (plug-in % → target %, stop time), not live range or alert thresholds, so the pill fills to the estimated charge with a line at the target; the line under it is `Charging · 2 h 10 min left · to 80%` (done: `Turn the charger off`); the chips are **From 42 %** (filled ✓) and **To 80 %** (✓ once reached) instead of 75 · 85 · 100, and there is no `~190 mi`. Bars fill 35–75 % of the track, coolest to warmest hour. The 5-day list starts with Today. **Check now** is the page’s only focus target.
 
 ### 6.4 Library (`GbookLib3.png` Movies, `GbookLibTV.png` TV Series)
 
@@ -220,6 +223,7 @@ Regions, left to right then top to bottom: **rail** (7 sections) → **page head
 - **Grid** (652, 150, 1172 wide): 5 × 2 **arched posters** 200 × 300; progress bar along the bottom of each poster for in-progress items; TV **Start watching** shows the numbers 1–6 on the posters.
 - **Details bar** (652, 836, 1172 × 188): title 38 / 800, meta + time left, summary (2 lines), **Resume** / **Play**.
 - ▲ ▼ in the panel switches shelf; ▶ into the grid; ▼ from the last grid row goes to the details bar.
+- *Built 2026-12-21 (defaults):* the shelves are the shared shelf rail Orbit, Float and Metro use (Movies: Continue watching · Recently added · Recently released; TV: Continue watching · Start watching · Recently released), so each holds up to **6** titles, not 10; the second grid row fills only past 5. Empty shelves are dimmed and skipped. Focusing a shelf row switches the grid; OK on it jumps to its remembered poster. The details bar meta adds the time left or `Season 2 · Episode 5 next` after the year · genre · length · rating line. Its button is the shared play label (`Resume`, `Play`, `Resume S2 · E5`, `Play S1 · E1` on Start watching) and plays from where you left off; OK on a poster opens its Movie / Show page. Posters without art show a tinted arch with the title.
 
 ### 6.5 Browse all (`GbookBrowse2.png`)
 
@@ -227,6 +231,7 @@ Regions, left to right then top to bottom: **rail** (7 sections) → **page head
 - **Keypad** (232, 250, 470 × 774): All, #, A–Z as 84 px keys in shapes (order of §4.3), 4 columns; the current key in accent.
 - **Results** (742, 250, 620 × 774): rows 72 high: small poster, title, year. Scrolls vertically for long letters.
 - **Details** (1402, 250, 422 × 774): backdrop 260 high, title, meta, summary, **Play**.
+- *Built 2026-12-21 (defaults):* data is the shared `Browse` letter index (GNOME and Orbit use it). Browse all is part of the Library page: the header title reads `Browse all`, and **‹ Library** or Back returns to the shelves on **Browse all**. Focus starts on the current letter key; OK picks a letter. Letters with nothing in them are dimmed and skipped. Rows show the year only. **Play** plays from where you left off; OK on a row opens its Movie / Show page. The details panel shows a tinted glow until the backdrop arrives.
 
 ### 6.6 Movie page (`GbookMovie1.png`)
 
@@ -234,6 +239,7 @@ Regions, left to right then top to bottom: **rail** (7 sections) → **page head
 - Eyebrow `CONTINUE WATCHING · 1H 12M LEFT`; title 112 / 850; meta with director; summary (860 wide); **Resume** · From start · Trailer.
 - **Tabs** at y 680: **Cast & crew** (default) · Trailer & extras · Collection, 4 px accent underline.
 - Cast & crew: up to 7 people as 120 px shaped avatars with initials (or the person's Plex photo cropped into the shape when there is one), name and role. Trailer & extras: thumbnails 16:9 with titles and lengths. Collection: one card that opens the collection page.
+- *Built 2026-12-21 (defaults):* the backdrop is drawn by the shell under the header, with a left-to-right scrim. Eyebrow: `CONTINUE WATCHING · 1H 12M LEFT`, else `WATCHED`, else `MOVIE`. People: six actors then the director (other crew fill in when there are fewer actors); photos are cropped to a circle inside the shape. Focusing a tab shows it; the Collection tab appears only when the movie is in one. OK on a person searches for them; OK on an extra plays it. Up to 5 extras show. Long titles (over 24 characters) drop to 84 px.
 
 ### 6.7 Show page (`GbookShow2.png`, Grimm)
 
@@ -243,12 +249,14 @@ Regions, left to right then top to bottom: **rail** (7 sections) → **page head
   - **Episodes** (flex): rows 62 high: number, 16:9 thumbnail with progress or watched bar, title, `✓ Watched` / time left / runtime. **22 episodes scroll vertically**; on entry the list scrolls so the up-next episode is visible.
   - **Episode** (380 wide): still 200 high, title, `S3 · 43 min · 26 min left`, **Resume**.
 - Cast & crew and Trailer & extras open from the hero (▲) as on the Movie page.
+- *Built 2026-12-21 (defaults):* Cast & crew is not built for shows yet: the shared show data has no cast, and the Extras pill (after the last season) lists the trailer and extras as rows instead. The eyebrow is `UP NEXT · S3 E10 · 26 MIN LEFT` (`SERIES` with nothing up next); the main button is `Resume S3 E10`, `Play S3 E10` or `Play S1 E1`. OK on a season pill selects it (focus alone does not load episodes); focusing an episode fills the Episode panel; OK on an episode plays it. The list scrolls to show the up-next episode with one row above it.
 
 ### 6.8 Collections (`GbookColl1.png`)
 
 - `10 of 24 collections · A–Z` (sort A–Z default).
 - **Grid** (232, 210, 1080 wide): 5 × 2 posters 180 × 270 with a **stacked-card edge** (two lighter strips behind the top); `n movies` below.
 - **Details pane** (1352, 150, 472 × 874): poster 220 × 330, name, `25 movies · 1962–2021 · 3 watched`, the first 4 titles with years, `+ n more`, **Open collection**.
+- *Built 2026-12-21 (defaults):* the grid scrolls by rows of five (2 show). The details pane loads the focused collection in the background after a 250 ms pause (as GNOME does), so the count line reads `n movies` until it arrives, then `25 movies · 1962–2021 · 3 watched` and the first 4 titles in release order. OK on a poster or **Open collection** opens the collection page.
 
 ### 6.9 Collection page (`GbookColPage3.png`)
 
@@ -257,6 +265,7 @@ Regions, left to right then top to bottom: **rail** (7 sections) → **page head
 - **Timeline** (line at x 760): a year pill at each stop and a movie card (640 × 88: poster, title, ✓). Vertical scroll; focus starts on the **first unwatched movie in release order**.
 - **Details** (1540, 150, 284 wide): poster, title, meta, summary, **Play**.
 - Collections with 200+ titles: decade jump + scroll; a decade with more than ~40 titles shows year buttons instead (*default*).
+- *Built 2026-12-21 (defaults):* the timeline is the collection in release order, watched included (same as GNOME). A year pill shows only where the year changes. OK on a decade puts its first movie at the top and focuses it; the current decade (of the focused movie) is filled in accent. OK on a movie card opens its Movie page; **Play** plays it (resuming when part-watched). Details meta is year · length · rating. **Not built yet:** year buttons for decades over ~40 titles.
 
 ### 6.10 Sports — Scoreboard (`GbookSports2.png`) and Competitions (`GbookComp.png`)
 
@@ -265,12 +274,14 @@ Regions, left to right then top to bottom: **rail** (7 sections) → **page head
 - **Other live** (1304, 250, 520 wide): smaller cards of the same kind, stacked.
 - **Upcoming** (232, 560, 1010 wide) and **Final / Results** (1304, 640, 520 wide): pill rows 74 high; the winning score bold; Competitions lists sorted by event type.
 - No live games → the next game takes the big card (`NEXT · 9:00 PM`, no score). Nothing today → `No games today` + this weekend's games.
+- *Built 2026-12-21 (defaults):* Scoreboard is the shared `Scoreboard` (live / upcoming / final cards); Competitions is the shared `Sports` schedule, which has no live state, scores or progress, so there the big card is the next event (badge letter, event name, `day · time · place`), the two after it fill the right column, and the rest are listed as **Later** (no Results list). The wavy progress is estimated from the period in the status (`Q2` → 3/8, `P2` → 1/2, innings / 9, `Half` → 1/2, `OT` → nearly full), since the scoreboard has no clock fraction. Chips sit in one row and scroll sideways to keep focus in view. Team discs use the team logo, or the abbreviation on a steady colour from the team name. OK on any card or row opens its game page; on a chip, filters; on a segment, switches (loading it the first time).
 
 ### 6.11 Settings (`GbookSet3.png`)
 
 - **Cards** (232, 160, 4 columns, 300 high, gap 36): **Display · Accounts · Streaming sites · Sports & Ticker · Server · Diagnostics · What's new · Quit tvdash**. Each: 120 px shape in its shape colour with the section icon, name 25 / 750, one-line summary (`Dashboard, theme, screensaver`, `10 apps · Brave` …). Quit is `danger-bg` with a power icon and `Asks first`.
 - OK opens the section **full width** in the same shell: rows 88 high with switches / connected segments / `value ›` like the other UIs' Settings. Display: Dashboard UI (`Googlebook ›` → shared picker), Accent, Screensaver, Startup animation, Time format, Sleep warning, Clear recent apps. Accounts, Streaming sites, Sports & Ticker, Server, Diagnostics, What's new: the same rows as the other UIs.
 - Quit → the shared Quit dialog, **Cancel** focused first.
+- *Built 2026-12-21 (defaults):* there is no shared Quit dialog (each UI draws its own), so Googlebook draws one (640 × 300, Cancel focused, Back cancels). Display rows: Dashboard UI, Accent (cycles Teal → Coral → Lavender → Sand), Screensaver, Startup animation (switch) + Preview startup animation, Time format, Display layout, Sleep warning, Clear recent apps. Accounts: each account with its buttons; Change / Set up opens a text row under it (Enter saves, Esc cancels); then Weather units, Location (type a city, Enter) and the places found. Streaming sites: + Add, then one row per site (OK edits in the shared site editor). Sports & Ticker: Show Sports switch, then the shared ticker pane (mouse only, as in GNOME). Server: Scan all, then a row per library (OK scans it). Diagnostics: Run setup again, services with a status dot, file paths. What’s new: one card per release. Rows scroll to keep focus in view.
 
 ## 7. Search
 
@@ -288,6 +299,7 @@ No search in Googlebook v1 (Jason, 2026-12-21): the rail has **no search button*
 | Home | 2.8 → 4.0 s | Header and hero rise 60 px into place, then the three cards; the hero's wavy progress draws in last |
 
 Hold on the bloomed row while Home data isn't ready (max `startup.max_hold_secs`). Reduce motion: no movement, cut straight to Home. Settings › Startup animation **Off** skips it; **Preview** replays it.
+*Built 2026-12-21 (defaults):* animated in Slint from the shared intro stages (like GNOME). Shape k pops at 0.2 + 0.2k s; on the reveal it flies to its rail item (k × 0.1 s apart, 0.7 s), the rail slides in at +0.6 s and the header and whole page rise together at +0.8 s (the three Home cards are not staggered and the hero wave does not draw in). With Sports hidden the last two shapes land on Settings. tvdash has no Reduce motion setting yet, so only Startup animation **Off** (instant) skips it.
 
 ```rust
 // src/intro.rs
@@ -301,6 +313,7 @@ Skin::Googlebook => (Duration::from_millis(2100), Duration::from_millis(1900)), 
 ## 9. Picker: Googlebook tile
 
 In `ui/shared/dashboard_picker.slint` add the `"googlebook"` preview: background `#0F1617`, a 20 % wide rail strip in `#141D1F` with a teal rounded square at the top, a teal-grey rounded hero block, three small rounded cards below, and a short wavy line in teal on the hero. Name / sub / description from §2.
+*Built 2026-12-21:* as described, with four rail dots under the teal square.
 
 ---
 

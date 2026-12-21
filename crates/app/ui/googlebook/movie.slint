@@ -1,0 +1,312 @@
+import { MoviePageState, TvUi } from "../state.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbShape } from "shapes.slint";
+import { GbButton, GbFocusRing, GbHit } from "components.slint";
+
+// Googlebook Movie page (spec §6.6, board GbookMovie1). The backdrop and ‹ Library are the
+// shell's; this draws the hero text, buttons, tabs and the tab's row.
+// Filled by `src/googlebook/movie.rs` + `MoviePageState`.
+
+export struct GbPerson { name: string, role: string, initials: string, photo: image, has-photo: bool, shape: string }
+
+export global GbMovie {
+    in property <string> eyebrow;     // "CONTINUE WATCHING · 1H 12M LEFT"
+    in property <string> meta;        // "2024 · 2h 46m · PG-13 · Sci-fi · Directed by …"
+    in property <[GbPerson]> people;  // up to 7
+}
+
+// Hero eyebrow: 20 px, accent, letter-spaced (§4.2).
+export component GbHeroEyebrow inherits Text {
+    font-size: 20px * TvUi.u;
+    font-weight: 500;
+    letter-spacing: 3px * TvUi.u;
+    color: GbTheme.accent;
+}
+
+// A tab label with the 4 px accent underline when current.
+export component GbTab inherits Rectangle {
+    in property <string> text;
+    in property <bool> current;
+    in property <string> focus-id;
+    property <bool> focused: GbState.focus-id == root.focus-id;
+    height: 60px * TvUi.u;
+    border-radius: 12px * TvUi.u;
+    background: root.focused ? GbTheme.ink.with-alpha(0.08) : transparent;
+    Text {
+        text: root.text;
+        font-size: 24px * TvUi.u;
+        font-weight: root.current ? 700 : 500;
+        color: root.current ? GbTheme.ink : GbTheme.muted;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.current: Rectangle {
+        y: parent.height - 2px * TvUi.u;
+        height: 4px * TvUi.u;
+        border-radius: 2px * TvUi.u;
+        background: GbTheme.accent;
+    }
+    if root.focused: GbFocusRing { radius: root.border-radius; w: root.width; h: root.height; }
+    GbHit { focus-id: root.focus-id; }
+}
+
+export component GbMoviePage inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <string> tab: MoviePageState.tab;
+    property <bool> coll: MoviePageState.in-collection;
+
+    if MoviePageState.loading: Text {
+        x: 232px * u;
+        y: 200px * u;
+        text: "Loading…";
+        font-size: 28px * u;
+        color: GbTheme.dim;
+    }
+
+    if !MoviePageState.loading: Rectangle {
+        // ── Hero ──────────────────────────────────────────────────────
+        GbHeroEyebrow { x: 232px * u; y: 170px * u; text: GbMovie.eyebrow; }
+        Text {
+            x: 228px * u;
+            y: 188px * u;
+            width: 1300px * u;
+            text: MoviePageState.title;
+            font-size: (MoviePageState.title.character-count > 24 ? 84px : 112px) * u;
+            font-weight: 800;
+            color: GbTheme.ink;
+            overflow: elide;
+        }
+        Text {
+            x: 232px * u;
+            y: 320px * u;
+            width: 1300px * u;
+            text: GbMovie.meta;
+            font-size: 23px * u;
+            color: GbTheme.ink-2;
+            overflow: elide;
+        }
+        Text {
+            x: 232px * u;
+            y: 360px * u;
+            width: 860px * u;
+            height: 64px * u;
+            text: MoviePageState.summary;
+            font-size: 21px * u;
+            color: GbTheme.muted;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            x: 232px * u;
+            y: 445px * u;
+            height: 80px * u;
+            spacing: 12px * u;
+            alignment: start;
+            GbButton {
+                kind: "primary";
+                h: 80px;
+                text: MoviePageState.play-label != "" ? MoviePageState.play-label : "Play";
+                focus-id: "mv:play";
+            }
+            if MoviePageState.show-from-start: GbButton { on-image: true; h: 80px; text: "From start"; focus-id: "mv:start"; }
+            if MoviePageState.has-trailer: GbButton { on-image: true; h: 80px; text: "Trailer"; focus-id: "mv:trailer"; }
+        }
+
+        // ── Tabs (y 680) ─────────────────────────────────────────────
+        Rectangle {
+            x: 232px * u;
+            y: 742px * u;
+            width: (root.coll ? 582px : 418px) * u;
+            height: 2px * u;
+            background: GbTheme.ink.with-alpha(0.14);
+        }
+        GbTab { x: 232px * u; y: 680px * u; width: 188px * u; text: "Cast & crew"; current: root.tab != "extras" && root.tab != "collection"; focus-id: "tab:cast"; }
+        GbTab { x: 420px * u; y: 680px * u; width: 230px * u; text: "Trailer & extras"; current: root.tab == "extras"; focus-id: "tab:extras"; }
+        if root.coll: GbTab { x: 650px * u; y: 680px * u; width: 164px * u; text: "Collection"; current: root.tab == "collection"; focus-id: "tab:collection"; }
+
+        // ── Cast & crew: 120 px shaped avatars ───────────────────────
+        if root.tab != "extras" && root.tab != "collection": Rectangle {
+            for p[i] in GbMovie.people: Rectangle {
+                property <length> cx: (327px + i * 233.7px) * u;
+                x: self.cx - 117px * u;
+                y: 780px * u;
+                width: 234px * u;
+                height: 200px * u;
+
+                GbShape {
+                    x: (parent.width - self.width) / 2;
+                    y: 0;
+                    kind: p.shape;
+                    size: 120px;
+                    fill: GbTheme.shape-colors[mod(i, GbTheme.shape-colors.length)];
+                    focused: GbState.focus-id == "person:" + i;
+
+                    if p.has-photo: Rectangle {
+                        // Photo cropped to a circle inside the shape.
+                        x: 8px * u;
+                        y: 8px * u;
+                        width: parent.width - 16px * u;
+                        height: parent.height - 16px * u;
+                        border-radius: self.width / 2;
+                        clip: true;
+                        Image { width: 100%; height: 100%; source: p.photo; image-fit: cover; }
+                    }
+                    if !p.has-photo: Text {
+                        width: 100%;
+                        height: 100%;
+                        text: p.initials;
+                        font-size: 36px * u;
+                        font-weight: 800;
+                        color: #102226;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    GbHit { focus-id: "person:" + i; }
+                }
+                Text {
+                    y: 132px * u;
+                    width: 100%;
+                    text: p.name;
+                    font-size: 21px * u;
+                    font-weight: 700;
+                    color: GbTheme.ink;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    y: 166px * u;
+                    width: 100%;
+                    text: p.role;
+                    font-size: 18px * u;
+                    color: GbTheme.muted;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                }
+            }
+            if GbMovie.people.length == 0: Text {
+                x: 232px * u;
+                y: 800px * u;
+                text: "No cast listed";
+                font-size: 22px * u;
+                color: GbTheme.dim;
+            }
+        }
+
+        // ── Trailer & extras: 16:9 thumbnails ────────────────────────
+        if root.tab == "extras": Rectangle {
+            for ex[i] in MoviePageState.extras: tile := Rectangle {
+                property <bool> focused: GbState.focus-id == "extra:" + i;
+                visible: i < 5;
+                x: (232px + i * 320px) * u;
+                y: 780px * u;
+                width: 296px * u;
+                height: 230px * u;
+
+                Rectangle {
+                    height: 166px * u;
+                    border-radius: 20px * u;
+                    clip: true;
+                    background: GbTheme.surface-hi;
+                    Image { width: 100%; height: 100%; source: ex.thumb; image-fit: cover; }
+                    if ex.duration != "": Rectangle {
+                        x: parent.width - self.width - 10px * u;
+                        y: parent.height - self.height - 10px * u;
+                        width: dur.preferred-width + 16px * u;
+                        height: 30px * u;
+                        border-radius: 8px * u;
+                        background: #000000AA;
+                        dur := Text { text: ex.duration; font-size: 16px * u; color: #FFFFFF; horizontal-alignment: center; vertical-alignment: center; }
+                    }
+                }
+                if tile.focused: Rectangle {
+                    x: -GbTheme.focus-gap * u;
+                    y: -GbTheme.focus-gap * u;
+                    width: parent.width + 2 * GbTheme.focus-gap * u;
+                    height: 166px * u + 2 * GbTheme.focus-gap * u;
+                    border-radius: 20px * u + GbTheme.focus-gap * u;
+                    border-width: GbTheme.focus-w * u;
+                    border-color: GbTheme.focus;
+                }
+                Text {
+                    y: 178px * u;
+                    width: 100%;
+                    text: ex.title;
+                    font-size: 19px * u;
+                    font-weight: 600;
+                    color: GbTheme.ink;
+                    overflow: elide;
+                }
+                Text {
+                    y: 204px * u;
+                    width: 100%;
+                    text: ex.kind;
+                    font-size: 16px * u;
+                    color: GbTheme.dim;
+                    overflow: elide;
+                }
+                GbHit { height: 166px * u; y: 0; focus-id: "extra:" + i; }
+            }
+            if MoviePageState.extras.length == 0: Text {
+                x: 232px * u;
+                y: 800px * u;
+                text: "No trailer or extras";
+                font-size: 22px * u;
+                color: GbTheme.dim;
+            }
+        }
+
+        // ── Collection: one card that opens the collection page ──────
+        if root.tab == "collection": Rectangle {
+            property <bool> focused: GbState.focus-id == "mv:collection";
+            x: 232px * u;
+            y: 780px * u;
+            width: 640px * u;
+            height: 200px * u;
+            border-radius: 36px * u;
+            background: self.focused ? GbTheme.surface-hi : GbTheme.surface;
+
+            Rectangle {
+                x: 20px * u;
+                y: 20px * u;
+                width: 107px * u;
+                height: 160px * u;
+                border-top-left-radius: self.width / 2;
+                border-top-right-radius: self.width / 2;
+                border-bottom-left-radius: 16px * u;
+                border-bottom-right-radius: 16px * u;
+                clip: true;
+                background: GbTheme.tonal;
+                Image { width: 100%; height: 100%; source: MoviePageState.collection-poster; image-fit: cover; }
+            }
+            VerticalLayout {
+                x: 152px * u;
+                y: 24px * u;
+                width: parent.width - 180px * u;
+                height: parent.height - 48px * u;
+                spacing: 6px * u;
+                alignment: center;
+                Text { text: MoviePageState.collection-title; font-size: 28px * u; font-weight: 800; color: GbTheme.ink; overflow: elide; }
+                Text {
+                    text: MoviePageState.collection-total + (MoviePageState.collection-total == 1 ? " movie" : " movies")
+                        + " · " + MoviePageState.collection-watched + " watched";
+                    font-size: 19px * u;
+                    color: GbTheme.ink-2;
+                }
+                if MoviePageState.collection-position != "": Text {
+                    text: "This is " + MoviePageState.collection-position;
+                    font-size: 18px * u;
+                    color: GbTheme.muted;
+                }
+                if MoviePageState.collection-next != "": Text {
+                    text: "Next unwatched: " + MoviePageState.collection-next;
+                    font-size: 18px * u;
+                    color: GbTheme.muted;
+                    overflow: elide;
+                }
+            }
+            if self.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }
+            GbHit { focus-id: "mv:collection"; }
+        }
+    }
+}

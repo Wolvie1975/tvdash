@@ -1,0 +1,376 @@
+import { InfoState, TvUi } from "../state.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbShape } from "shapes.slint";
+import { GbButton, GbCard } from "components.slint";
+
+// Googlebook Information (spec §6.3, board GbookInfo): current conditions · Tonight ·
+// Next 5 days · Leaf. Filled by `src/googlebook/info.rs` (plus InfoState directly).
+
+export struct GbHourCol {
+    hour: string,     // "9 PM", "10", …
+    temp: string,     // "41°"
+    rain: string,     // "60%"
+    wet: bool,        // rain ≥ 50 %: shown in the rain colour
+    frac: float,      // bar height, 0.35–0.75 of the track
+    cond: string,     // "Rain" (No-Leaf hourly list)
+}
+
+export struct GbDayRow { day: string, cond: string, hi: string, lo: string }
+
+export global GbInfo {
+    in property <[GbHourCol]> hours;
+    in property <[GbDayRow]> days;
+    in property <string> advisory;      // "Dense fog advisory · until 9 AM Tue", "" = none
+    in property <bool> has-leaf;
+    in property <string> leaf-line;     // "Charging · 2 h left · to 80%"
+    in property <string> leaf-checked;  // "Last checked 8:31 PM"
+}
+
+component GbTitle inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> note;
+    spacing: 8px * TvUi.u;
+    alignment: start;
+    Text {
+        text: root.title;
+        font-size: 24px * TvUi.u;
+        font-weight: 600;
+        color: GbTheme.ink;
+    }
+    if root.note != "": Text {
+        text: root.note;
+        font-size: 22px * TvUi.u;
+        color: GbTheme.muted;
+        vertical-alignment: center;
+    }
+}
+
+// A small tonal chip, filled in `leaf` when `done` (passed).
+component GbLeafChip inherits Rectangle {
+    in property <string> text;
+    in property <bool> done;
+    height: 52px * TvUi.u;
+    width: label.preferred-width + 48px * TvUi.u;
+    border-radius: self.height / 2;
+    background: root.done ? GbTheme.leaf : GbTheme.tonal;
+    label := Text {
+        text: root.text + (root.done ? "  ✓" : "");
+        font-size: 20px * TvUi.u;
+        font-weight: 600;
+        color: root.done ? #0E3A1C : GbTheme.ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component GbInfoPage inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <string> leaf: InfoState.leaf-state;
+    property <bool> session: self.leaf == "charging" || self.leaf == "done";
+
+    // ── Current (232, 170): a 340 px sunny shape ──────────────────────
+    GbShape {
+        x: 232px * u;
+        y: 170px * u;
+        kind: "sunny";
+        size: 340px;
+        fill: GbTheme.surface-hi;
+
+        Text {
+            y: 70px * u;
+            width: 100%;
+            text: InfoState.temp;
+            font-size: 120px * u;
+            font-weight: 300;
+            color: GbTheme.ink;
+            horizontal-alignment: center;
+        }
+        Text {
+            y: 214px * u;
+            x: 20px * u;
+            width: parent.width - 40px * u;
+            text: InfoState.has-weather
+                ? InfoState.condition + (InfoState.feels != "" ? " · " + InfoState.feels.to-lowercase() : "")
+                : "Weather unavailable";
+            font-size: 24px * u;
+            color: GbTheme.ink-2;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    // ── Tonight (612, 170, 720 × 340): 8 hourly columns ───────────────
+    GbCard {
+        x: 612px * u;
+        y: 170px * u;
+        width: 720px * u;
+        height: 340px * u;
+        radius: 44px;
+
+        GbTitle { x: 40px * u; y: 26px * u; title: "Tonight"; note: "· rain chance under each hour"; }
+
+        if GbInfo.hours.length == 0: Text {
+            x: 40px * u;
+            y: 150px * u;
+            text: "No forecast right now";
+            font-size: 22px * u;
+            color: GbTheme.dim;
+        }
+
+        for h[i] in GbInfo.hours: Rectangle {
+            x: (60px + i * 86px - 43px) * u;
+            y: 0;
+            width: 86px * u;
+            height: parent.height;
+
+            Text {
+                y: 70px * u;
+                width: 100%;
+                text: h.hour;
+                font-size: 19px * u;
+                color: GbTheme.muted;
+                horizontal-alignment: center;
+            }
+            // Track + bar (height from temperature).
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: 106px * u;
+                width: 20px * u;
+                height: 118px * u;
+                border-radius: self.width / 2;
+                background: GbTheme.tonal;
+                Rectangle {
+                    y: parent.height * (1 - h.frac);
+                    height: parent.height * h.frac;
+                    border-radius: self.width / 2;
+                    background: GbTheme.rain;
+                }
+            }
+            Text {
+                y: 232px * u;
+                width: 100%;
+                text: h.temp;
+                font-size: 22px * u;
+                font-weight: 700;
+                color: GbTheme.ink;
+                horizontal-alignment: center;
+            }
+            Text {
+                y: 266px * u;
+                width: 100%;
+                text: h.rain;
+                font-size: 16px * u;
+                color: h.wet ? GbTheme.rain : GbTheme.dim;
+                horizontal-alignment: center;
+            }
+        }
+    }
+
+    // ── Next 5 days (232, 550, 1100 × 474) ───────────────────────────
+    GbCard {
+        x: 232px * u;
+        y: 550px * u;
+        width: 1100px * u;
+        height: 474px * u;
+        radius: 44px;
+
+        GbTitle { x: 48px * u; y: 30px * u; title: "Next 5 days"; }
+
+        if GbInfo.days.length == 0: Text {
+            x: 48px * u;
+            y: 96px * u;
+            text: "Weather unavailable";
+            font-size: 22px * u;
+            color: GbTheme.dim;
+        }
+
+        for d[i] in GbInfo.days: Rectangle {
+            x: 48px * u;
+            y: (78px + i * 58px) * u;
+            width: parent.width - 96px * u;
+            height: 36px * u;
+
+            Text {
+                x: 0;
+                text: d.day;
+                font-size: 22px * u;
+                color: GbTheme.ink-2;
+                vertical-alignment: center;
+            }
+            Text {
+                x: 90px * u;
+                width: parent.width - 330px * u;
+                text: d.cond;
+                font-size: 22px * u;
+                color: GbTheme.ink;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                x: parent.width - 170px * u;
+                width: 100px * u;
+                text: d.hi;
+                font-size: 22px * u;
+                font-weight: 700;
+                color: GbTheme.ink;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            Text {
+                x: parent.width - 100px * u;
+                width: 100px * u;
+                text: d.lo;
+                font-size: 22px * u;
+                color: GbTheme.dim;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+        }
+
+        if GbInfo.advisory != "": Rectangle {
+            x: 48px * u;
+            y: 377px * u;
+            width: parent.width - 96px * u;
+            height: 60px * u;
+            border-radius: self.height / 2;
+            background: GbTheme.advisory-bg;
+            Text {
+                x: 26px * u;
+                width: parent.width - 52px * u;
+                text: GbInfo.advisory;
+                font-size: 20px * u;
+                font-weight: 600;
+                color: GbTheme.advisory;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+
+    // ── Leaf (1372, 170, 452 × 854) ───────────────────────────────────
+    GbCard {
+        x: 1372px * u;
+        y: 170px * u;
+        width: 452px * u;
+        height: 854px * u;
+        radius: 44px;
+
+        GbTitle { x: 44px * u; y: 42px * u; title: GbInfo.has-leaf ? "Leaf" : "Next hours"; }
+
+        // Tall battery pill 200 × 360, filled to the charge.
+        if GbInfo.has-leaf: Rectangle {
+            x: 126px * u;
+            y: 96px * u;
+            width: 200px * u;
+            height: 360px * u;
+            border-radius: 100px * u;
+            clip: true;
+            background: GbTheme.tonal;
+
+            Rectangle {
+                y: parent.height * (1 - clamp(InfoState.leaf-now, 0, 1));
+                height: parent.height * clamp(InfoState.leaf-now, 0, 1);
+                background: root.leaf == "offline" ? GbTheme.dim : GbTheme.leaf;
+            }
+            // Charging: a thin line at the target.
+            if root.leaf == "charging" && InfoState.leaf-target > InfoState.leaf-now: Rectangle {
+                y: parent.height * (1 - clamp(InfoState.leaf-target, 0, 1));
+                height: 3px * u;
+                background: GbTheme.leaf.with-alpha(0.7);
+            }
+            Text {
+                y: 140px * u;
+                width: 100%;
+                text: InfoState.leaf-centre;
+                font-size: 72px * u;
+                font-weight: 800;
+                color: InfoState.leaf-now >= 0.55 ? #0E3A1C : GbTheme.ink;
+                horizontal-alignment: center;
+            }
+        }
+        if GbInfo.has-leaf: Text {
+            x: 24px * u;
+            y: 476px * u;
+            width: parent.width - 48px * u;
+            text: GbInfo.leaf-line;
+            font-size: 20px * u;
+            color: GbTheme.ink-2;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        // From → to (the board's alert chips, mapped to the session we have).
+        if GbInfo.has-leaf && root.session: HorizontalLayout {
+            x: 0;
+            y: 532px * u;
+            width: parent.width;
+            height: 52px * u;
+            alignment: center;
+            spacing: 12px * u;
+            GbLeafChip { text: "From " + InfoState.leaf-start-pct; done: true; }
+            GbLeafChip { text: "To " + Math.round(InfoState.leaf-target * 100) + "%"; done: root.leaf == "done"; }
+        }
+        if GbInfo.has-leaf: Text {
+            x: 24px * u;
+            y: 600px * u;
+            width: parent.width - 48px * u;
+            text: GbInfo.leaf-checked;
+            font-size: 18px * u;
+            color: GbTheme.dim;
+            horizontal-alignment: center;
+        }
+        if GbInfo.has-leaf: GbButton {
+            x: (parent.width - self.width) / 2;
+            y: 640px * u;
+            kind: "primary";
+            text: "Check now";
+            h: 80px;
+            focus-id: "info:check";
+        }
+
+        // No Leaf account: the hourly forecast as a list instead.
+        if !GbInfo.has-leaf: VerticalLayout {
+            x: 44px * u;
+            y: 100px * u;
+            width: parent.width - 88px * u;
+            spacing: 0;
+            alignment: start;
+            for h in GbInfo.hours: HorizontalLayout {
+                height: 84px * u;
+                spacing: 16px * u;
+                Text {
+                    width: 90px * u;
+                    text: h.hour;
+                    font-size: 22px * u;
+                    color: GbTheme.ink-2;
+                    vertical-alignment: center;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: h.cond;
+                    font-size: 22px * u;
+                    color: GbTheme.ink;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    width: 70px * u;
+                    text: h.temp;
+                    font-size: 22px * u;
+                    font-weight: 700;
+                    color: GbTheme.ink;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+                Text {
+                    width: 64px * u;
+                    text: h.rain;
+                    font-size: 18px * u;
+                    color: h.wet ? GbTheme.rain : GbTheme.dim;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+            }
+        }
+    }
+}

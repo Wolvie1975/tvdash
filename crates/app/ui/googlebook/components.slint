@@ -41,15 +41,17 @@ export component GbButton inherits Rectangle {
     in property <string> icon;            // Icon name, "" = none
     in property <string> focus-id;
     in property <length> h: 64px;         // design px, 64–88
+    in property <bool> on-image;          // tonal over a backdrop: translucent ink (Home hero)
     property <bool> focused: root.focus-id != "" && GbState.focus-id == root.focus-id;
     property <bool> primary: root.kind == "primary";
-    property <length> pad: (root.primary ? 44px : 32px) * TvUi.u;
+    property <length> pad: (root.primary ? 44px : root.h >= 80px ? 40px : 32px) * TvUi.u;
 
     height: root.h * TvUi.u;
     width: row.preferred-width;
     border-radius: root.primary ? 28px * TvUi.u : self.height / 2;
     background: root.primary ? GbTheme.accent
         : root.kind == "outline" ? transparent
+        : root.on-image ? GbTheme.ink.with-alpha(root.focused ? 0.28 : 0.16)
         : root.focused ? GbTheme.tonal-sel : GbTheme.tonal;
     border-width: root.kind == "outline" ? 2px * TvUi.u : 0px;
     border-color: GbTheme.tonal-sel;
@@ -71,8 +73,8 @@ export component GbButton inherits Rectangle {
         }
         Text {
             text: root.text;
-            font-size: (root.primary && root.h >= 80px ? 28px : 22px) * TvUi.u;
-            font-weight: root.primary ? 750 : (root.focused ? 600 : 500);
+            font-size: (root.h >= 80px ? (root.primary ? 28px : 26px) : 22px) * TvUi.u;
+            font-weight: root.primary ? 750 : (root.focused || root.h >= 80px ? 600 : 500);
             color: root.primary ? GbTheme.on-accent : GbTheme.ink;
             vertical-alignment: center;
         }

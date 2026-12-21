@@ -1,0 +1,231 @@
+import { TvUi } from "../state.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbShape } from "shapes.slint";
+import { GbButton, GbCard, GbFocusRing, GbHit } from "components.slint";
+
+// Googlebook Apps (spec §6.2, board GbookApps2): A–Z list | the focused app's detail.
+// Filled by `src/googlebook/apps.rs`. Positions are the board's, in design px × TvUi.u.
+
+export struct GbAppRow {
+    id: string,
+    name: string,
+    initials: string,
+    logo: image,
+    has-logo: bool,
+    color: color,
+    shape: string,
+    ago: string,      // "20 min ago" | "Yesterday" | "Not opened yet"
+    opened: string,   // "Last opened 20 min ago"
+}
+
+export global GbApps {
+    in property <[GbAppRow]> rows;
+    in property <string> count-label;   // "A–Z · 10 APPS"
+    in property <int> selected;         // the row the detail shows
+    in property <int> first;            // first visible row (10 fit)
+    in property <string> how;           // "Live TV · opens full screen in Edge · F12 or the pill comes back"
+    in property <bool> first-sync: true;
+}
+
+// An app's logo inside its shape: the logo when there is one, else white initials.
+component GbAppMark inherits Rectangle {
+    in property <GbAppRow> app;
+    in property <string> kind: root.app.shape;
+    in property <length> size: 54px;      // design px
+    in property <length> logo: 32px;      // design px
+    in property <length> type: 16px;      // design px
+
+    width: root.size * TvUi.u;
+    height: root.size * TvUi.u;
+
+    GbShape {
+        x: 0;
+        y: 0;
+        kind: root.kind;
+        size: root.size;
+        fill: root.app.color;
+    }
+    if root.app.has-logo: Image {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: root.logo * TvUi.u;
+        height: root.logo * TvUi.u;
+        source: root.app.logo;
+        image-fit: contain;
+    }
+    if !root.app.has-logo: Text {
+        width: 100%;
+        height: 100%;
+        text: root.app.initials;
+        font-size: root.type * TvUi.u;
+        font-weight: 800;
+        color: #FFFFFF;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+export component GbAppsPage inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <int> n: GbApps.rows.length;
+    property <GbAppRow> sel: GbApps.rows[GbApps.selected];
+
+    // ── List (232, 170, 700 × 854) ────────────────────────────────────
+    GbCard {
+        x: 232px * u;
+        y: 170px * u;
+        width: 700px * u;
+        height: 854px * u;
+        radius: 44px;
+
+        Text {
+            x: 40px * u;
+            y: 26px * u;
+            text: GbApps.count-label;
+            font-size: 18px * u;
+            font-weight: 500;
+            letter-spacing: 3px * u;
+            color: GbTheme.dim;
+        }
+
+        if root.n == 0: Text {
+            x: 40px * u;
+            y: 90px * u;
+            text: "No apps set up yet · Settings › Apps";
+            font-size: 22px * u;
+            color: GbTheme.dim;
+        }
+
+        // Rows 70 high on a 76 px pitch from y 233 (card y 63); 10 show at a time.
+        Rectangle {
+            x: 0;
+            y: 55px * u;
+            width: parent.width;
+            height: 790px * u;
+            clip: true;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 && GbApps.selected < root.n - 1 {
+                        GbState.hover("app:" + GbApps.rows[GbApps.selected + 1].id);
+                        return accept;
+                    }
+                    if ev.delta-y > 0 && GbApps.selected > 0 {
+                        GbState.hover("app:" + GbApps.rows[GbApps.selected - 1].id);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            for app[i] in GbApps.rows: Rectangle {
+                property <int> k: i - GbApps.first;
+                property <string> fid: "app:" + app.id;
+                property <bool> focused: GbState.focus-id == self.fid;
+                visible: self.k >= -1 && self.k <= 10;
+                x: 30px * u;
+                y: (8px + self.k * 76px) * u;
+                width: 640px * u;
+                height: 70px * u;
+                border-radius: self.height / 2;
+                background: self.focused || (i == GbApps.selected && GbState.focus-id == "apps:open")
+                    ? GbTheme.tonal-sel : transparent;
+
+                GbAppMark {
+                    x: 6px * u;
+                    y: 8px * u;
+                    size: 54px;
+                    app: app;
+                    logo: 32px;
+                    type: 15px;
+                }
+                Text {
+                    x: 80px * u;
+                    width: parent.width - 300px * u;
+                    text: app.name;
+                    font-size: 26px * u;
+                    font-weight: parent.focused ? 700 : 500;
+                    color: GbTheme.ink;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 226px * u;
+                    width: 200px * u;
+                    text: app.ago;
+                    font-size: 18px * u;
+                    color: GbTheme.dim;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+
+                if self.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }
+                GbHit { focus-id: parent.fid; }
+            }
+        }
+    }
+
+    // ── Detail (972, 170, 852 × 854), tinted with the app's brand colour ─
+    if root.n > 0: Rectangle {
+        x: 972px * u;
+        y: 170px * u;
+        width: 852px * u;
+        height: 854px * u;
+        border-radius: 44px * u;
+        clip: true;
+        background: GbTheme.surface;
+
+        Rectangle {
+            background: @radial-gradient(circle, root.sel.color.with-alpha(0.22) 0%, root.sel.color.with-alpha(0.06) 45%, transparent 75%);
+        }
+
+        GbAppMark {
+            x: (parent.width - self.width) / 2;
+            y: 72px * u;
+            size: 300px;
+            kind: "cookie";
+            app: root.sel;
+            logo: 170px;
+            type: 96px;
+        }
+        Text {
+            x: 40px * u;
+            y: 405px * u;
+            width: parent.width - 80px * u;
+            text: root.sel.name;
+            font-size: 72px * u;
+            font-weight: 800;
+            color: GbTheme.ink;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            x: 40px * u;
+            y: 516px * u;
+            width: parent.width - 80px * u;
+            text: root.sel.opened;
+            font-size: 26px * u;
+            color: GbTheme.ink-2;
+            horizontal-alignment: center;
+        }
+        Text {
+            x: 40px * u;
+            y: 562px * u;
+            width: parent.width - 80px * u;
+            text: GbApps.how;
+            font-size: 20px * u;
+            color: GbTheme.muted;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        GbButton {
+            x: (parent.width - self.width) / 2;
+            y: 631px * u;
+            kind: "primary";
+            text: "Open";
+            h: 88px;
+            focus-id: "apps:open";
+        }
+    }
+}

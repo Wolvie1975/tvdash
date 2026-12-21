@@ -6,9 +6,20 @@
 //! hands the same rects to `tv_nav`, and Slint highlights whatever matches
 //! `GbState.focus-id`. Hover sets the same id, so hover = focus (§0).
 
+pub mod apps;
+pub mod browse;
+pub mod collections;
+pub mod home;
+pub mod info;
+pub mod library;
+pub mod movie;
+pub mod settings;
 pub mod shapes;
+pub mod show;
+pub mod sports;
 
 use std::cell::RefCell;
+use std::time::{Duration, Instant};
 
 use chrono::{Timelike, Utc};
 use chrono_tz::America::Chicago;
@@ -17,7 +28,10 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use crate::focus::{self, Dir, Rect};
 use crate::shell_tv::Page;
 use crate::tv_nav::{decode_dir, is_back, is_ok};
-use crate::{Dash, Display, GbRailItem, GbShapes, GbState, InfoState, LaptopWindow, SportsSettings, TvUi};
+use crate::{
+    Dash, Display, GbRailItem, GbShapes, GbState, InfoState, LaptopWindow, MoviePageState, ShowPageState, SportsSettings, TvUi,
+};
+use home::{HeroKind, HomeAction, PageKind};
 use shapes::{ShapeKind, WavePreset};
 
 /// Rail sections in order: (id, label, icon, `TvUi.tab-clicked` index) (§5).
@@ -38,16 +52,29 @@ const RAIL_ITEM_Y: f32 = 56.0;
 const RAIL_PITCH: f32 = 110.0;
 
 #[derive(Clone, Debug, PartialEq)]
-struct Target {
-    id: String,
-    rect: Rect,
+pub(crate) struct Target {
+    pub(crate) id: String,
+    pub(crate) rect: Rect,
 }
+
+/// A trailer asked for from Home: play it once the opened detail page has loaded.
+struct PendingTrailer {
+    page: PageKind,
+    since: Instant,
+}
+
+/// How long to wait for the detail page before giving up on its trailer.
+const TRAILER_WAIT: Duration = Duration::from_secs(15);
 
 #[derive(Default)]
 struct GbRuntime {
     screen: String,
     targets: Vec<Target>,
     focus: usize,
+    hero: HeroKind,
+    pending_trailer: Option<PendingTrailer>,
+    /// The page's start target at the last build (a loading page starts on `back`).
+    start: String,
 }
 
 thread_local! {
@@ -138,14 +165,123 @@ fn rail_targets(sports_visible: bool) -> Vec<Target> {
     t
 }
 
-/// Focus targets for the current page, rail first (§4.5 order).
-fn build_targets(screen: &str, sports_visible: bool) -> Vec<Target> {
+/// Focus targets for the current page, rail first (§4.5 order), and the page's first focus.
+fn build_targets(laptop: &LaptopWindow, screen: &str, sports_visible: bool) -> (Vec<Target>, String) {
     let mut t = rail_targets(sports_visible);
     if !back_label(screen).is_empty() {
         t.push(Target { id: "back".into(), rect: Rect { x: 232.0, y: 58.0, w: 180.0, h: 60.0 } });
     }
-    // Page bodies arrive with Tasks 5–10.
-    t
+    let mut first = format!("rail:{}", rail_for_screen(screen));
+    if screen == "settings" {
+        let focused = RT.with_borrow(|rt| {
+            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
+        });
+        let (page, start) = settings::sync(laptop, focused.as_deref().unwrap_or(""));
+        // The Quit dialog is modal: only its two buttons.
+        if laptop.global::<TvUi>().get_confirm_quit() {
+            return (page, start);
+        }
+        first = start;
+        t.extend(page);
+    } else if screen == "home" {
+        let (page, hero) = home::sync(laptop);
+        RT.with_borrow_mut(|rt| rt.hero = hero);
+        if let Some(t0) = page.first() {
+            first = t0.id.clone();
+        }
+        t.extend(page);
+    } else if screen == "apps" {
+        let focused = RT.with_borrow(|rt| {
+            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
+        });
+        t.extend(apps::sync(laptop, focused.as_deref().unwrap_or("")));
+        if let Some(id) = apps::first_target(laptop) {
+            first = id;
+        }
+    } else if screen == "library" && laptop.global::<crate::Library>().get_browse_all() {
+        let focused = RT.with_borrow(|rt| {
+            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
+        });
+        let (page, start) = browse::sync(laptop, focused.as_deref().unwrap_or(""));
+        first = start;
+        t.extend(page);
+    } else if screen == "library" {
+        let entering = RT.with_borrow(|rt| rt.screen != "library");
+        let (page, start) = library::sync(laptop, entering);
+        if let Some(id) = start {
+            first = id;
+        }
+        t.extend(page);
+    } else if screen == "collections" || screen == "collection" {
+        let focused = RT.with_borrow(|rt| {
+            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
+        });
+        let focused = focused.as_deref().unwrap_or("");
+        let (page, start) =
+            if screen == "collections" { collections::sync_grid(laptop, focused) } else { collections::sync_page(laptop, focused) };
+        first = start;
+        t.extend(page);
+    } else if screen == "sports" {
+        let focused = RT.with_borrow(|rt| {
+            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
+        });
+        let (page, start) = sports::sync(laptop, focused.as_deref().unwrap_or(""));
+        first = start;
+        t.extend(page);
+    } else if screen == "movie" {
+        let (page, start) = movie::sync(laptop);
+        first = start;
+        t.extend(page);
+    } else if screen == "show" {
+        let focused = RT.with_borrow(|rt| {
+            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
+        });
+        let (page, start) = show::sync(laptop, focused.as_deref().unwrap_or(""));
+        first = start;
+        t.extend(page);
+    } else if screen == "info" {
+        let page = info::sync(laptop);
+        if let Some(t0) = page.first() {
+            first = t0.id.clone();
+        }
+        t.extend(page);
+    }
+    // Other page bodies arrive with Tasks 6–10.
+    (t, first)
+}
+
+/// Play a trailer asked for from Home once its detail page has loaded (or give up).
+fn check_pending_trailer(laptop: &LaptopWindow, screen: &str) {
+    let Some((page, since)) = RT.with_borrow(|rt| rt.pending_trailer.as_ref().map(|p| (p.page, p.since))) else {
+        return;
+    };
+    let on_page = matches!((page, screen), (PageKind::Movie, "movie") | (PageKind::Show, "show"));
+    if !on_page || since.elapsed() > TRAILER_WAIT {
+        RT.with_borrow_mut(|rt| rt.pending_trailer = None);
+        return;
+    }
+    let (loaded, has_trailer) = match page {
+        PageKind::Movie => {
+            let mp = laptop.global::<MoviePageState>();
+            (!mp.get_title().is_empty(), mp.get_has_trailer())
+        }
+        PageKind::Show => {
+            let sp = laptop.global::<ShowPageState>();
+            (!sp.get_loading(), sp.get_has_trailer())
+        }
+        PageKind::None => (true, false),
+    };
+    if !loaded {
+        return;
+    }
+    RT.with_borrow_mut(|rt| rt.pending_trailer = None);
+    if has_trailer {
+        match page {
+            PageKind::Movie => laptop.global::<MoviePageState>().invoke_play_trailer(),
+            PageKind::Show => laptop.global::<ShowPageState>().invoke_play_trailer(),
+            PageKind::None => {}
+        }
+    }
 }
 
 /// Wire `GbState` callbacks (called once from `callbacks::wire`).
@@ -190,17 +326,105 @@ fn publish_shapes(laptop: &LaptopWindow) {
 
 /// Move focus to the target with `id`, if the page has one.
 fn focus_id(laptop: &LaptopWindow, id: &str) {
+    // Some(changed): the id is a target; changed = it was not already focused.
     let found = RT.with_borrow_mut(|rt| {
         let idx = rt.targets.iter().position(|t| t.id == id)?;
+        let changed = rt.focus != idx;
         rt.focus = idx;
-        Some(())
+        Some(changed)
     });
-    if found.is_some() {
+    if found == Some(true) || (found.is_some() && laptop.global::<GbState>().get_focus_id() != id) {
         laptop.global::<GbState>().set_focus_id(id.into());
+        // Apps: the detail follows the focused row and the list scrolls to keep it in view.
+        let screen = laptop.global::<TvUi>().get_screen();
+        if id.starts_with("app:") && screen == "apps" {
+            sync(laptop);
+        }
+        // Library: a shelf row selects its shelf; a poster fills the details bar.
+        if (screen == "movie" && movie::on_focus(laptop, id))
+            || (screen == "show" && show::on_focus(id))
+            || (screen == "collections" && collections::grid_on_focus(id))
+            || (screen == "collection" && collections::page_on_focus(id))
+            || (screen == "sports" && sports::on_focus(id))
+            || (screen == "settings" && settings::on_focus(id))
+        {
+            sync(laptop);
+        }
+        if screen == "library" {
+            let changed = if laptop.global::<crate::Library>().get_browse_all() {
+                browse::on_focus(laptop, id)
+            } else {
+                library::on_focus(laptop, id)
+            };
+            if changed {
+                sync(laptop);
+            }
+        }
     }
 }
 
 fn activate(laptop: &LaptopWindow, id: &str) {
+    if laptop.global::<TvUi>().get_screen() == "home" && !id.starts_with("rail:") {
+        let hero = RT.with_borrow(|rt| rt.hero);
+        if let HomeAction::PendingTrailer(page) = home::activate(laptop, id, hero) {
+            RT.with_borrow_mut(|rt| rt.pending_trailer = Some(PendingTrailer { page, since: Instant::now() }));
+        }
+        return;
+    }
+    if id.starts_with("app:") || id.starts_with("apps:") {
+        apps::activate(laptop, id);
+        return;
+    }
+    let lib_page = id.starts_with("lib:") || id.starts_with("shelf:") || id.starts_with("poster:");
+    let browse_page = id.starts_with("br:") || id.starts_with("key:") || id.starts_with("res:");
+    if lib_page || browse_page {
+        let next = if lib_page { library::activate(laptop, id) } else { browse::activate(laptop, id) };
+        // Entering / leaving Browse all or switching Movies | TV changes the page: rebuild first.
+        sync(laptop);
+        if let Some(next) = next {
+            focus_id(laptop, &next);
+        }
+        return;
+    }
+    if id.starts_with("mv:") || id.starts_with("tab:") || id.starts_with("extra:") || id.starts_with("person:") {
+        movie::activate(laptop, id);
+        return;
+    }
+    if id.starts_with("sh:") || id.starts_with("season:") || id.starts_with("ep:") {
+        show::activate(laptop, id);
+        return;
+    }
+    if laptop.global::<TvUi>().get_screen() == "sports" && !id.starts_with("rail:") && id != "back" {
+        let next = sports::activate(laptop, id);
+        sync(laptop);
+        if let Some(next) = next {
+            focus_id(laptop, &next);
+        }
+        return;
+    }
+    if laptop.global::<TvUi>().get_screen() == "settings" && !id.starts_with("rail:") {
+        let next = settings::activate(laptop, id);
+        sync(laptop);
+        if let Some(next) = next {
+            focus_id(laptop, &next);
+        }
+        return;
+    }
+    if id.starts_with("col:") {
+        collections::grid_activate(laptop, id);
+        return;
+    }
+    if id.starts_with("dec:") || id.starts_with("item:") || id.starts_with("cp:") {
+        if let Some(next) = collections::page_activate(laptop, id) {
+            sync(laptop);
+            focus_id(laptop, &next);
+        }
+        return;
+    }
+    if id.starts_with("info:") {
+        info::activate(laptop, id);
+        return;
+    }
     if id == "back" {
         crate::tv_nav::go_back(laptop);
     } else if let Some(section) = id.strip_prefix("rail:") {
@@ -221,7 +445,18 @@ pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
     }
 
     if is_back(text) {
-        crate::tv_nav::go_back(laptop);
+        // Browse all is part of the Library page: Back returns to the shelves, not Home.
+        if screen == "library" && laptop.global::<crate::Library>().get_browse_all() {
+            let next = browse::close(laptop);
+            sync(laptop);
+            focus_id(laptop, &next);
+        } else if let Some(next) = (screen == "settings").then(|| settings::back(laptop)).flatten() {
+            // Settings: the Quit dialog cancels, an open section closes.
+            sync(laptop);
+            focus_id(laptop, &next);
+        } else {
+            crate::tv_nav::go_back(laptop);
+        }
         return Some(true);
     }
 
@@ -266,10 +501,17 @@ pub fn sync(laptop: &LaptopWindow) {
 
     // Header (§5).
     let dash = laptop.global::<Dash>();
-    let title = if screen == "home" { greeting(central_now().hour()) } else { page_title(&screen) };
+    let title = if screen == "home" {
+        greeting(central_now().hour())
+    } else if screen == "library" && laptop.global::<crate::Library>().get_browse_all() {
+        "Browse all"
+    } else {
+        page_title(&screen)
+    };
     gs.set_screen(screen.clone().into());
     gs.set_title(title.into());
-    gs.set_back_label(back_label(&screen).into());
+    let settings_open = screen == "settings" && !settings::section().is_empty();
+    gs.set_back_label(if settings_open { "‹ Settings" } else { back_label(&screen) }.into());
     gs.set_clock(central_clock(laptop.global::<Display>().get_h12()).into());
     gs.set_weather_chip(if dash.get_weather_on() {
         format!("{} {}", dash.get_weather_temp(), dash.get_weather_condition().to_lowercase()).into()
@@ -292,18 +534,30 @@ pub fn sync(laptop: &LaptopWindow) {
     gs.set_rail(ModelRc::new(VecModel::from(rail)));
     gs.set_rail_current(rail_for_screen(&screen).into());
 
-    // Focus targets: keep the focused id across rebuilds; a new screen starts on its rail item
-    // until the page bodies pick their own first focus (Tasks 5–10).
-    let targets = build_targets(&screen, sports_visible);
+    // Focus targets: keep the focused id across rebuilds; a new screen starts on its page's
+    // first target (Home: the hero's Resume), or its rail item until that page is built.
+    if screen != "apps" && RT.with_borrow(|rt| rt.screen == "apps") {
+        apps::reset(laptop);
+    }
+    if screen != "settings" {
+        settings::reset(laptop);
+    }
+    let (targets, first) = build_targets(laptop, &screen, sports_visible);
     let focus = RT.with_borrow_mut(|rt| {
         let keep = if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None };
-        let start = keep.unwrap_or_else(|| format!("rail:{}", rail_for_screen(&screen)));
+        // Still on the old start target while the start moved (a page finished loading): follow it.
+        let keep = keep.filter(|id| !(*id == rt.start && first != rt.start));
+        let keep = keep.filter(|id| targets.iter().any(|t| &t.id == id));
+        rt.start = first.clone();
+        let start = keep.unwrap_or(first);
         rt.focus = targets.iter().position(|t| t.id == start).unwrap_or(0);
         rt.screen = screen.clone();
         rt.targets = targets;
         rt.targets.get(rt.focus).map(|t| t.id.clone()).unwrap_or_default()
     });
     gs.set_focus_id(focus.into());
+
+    check_pending_trailer(laptop, &screen);
 }
 
 #[cfg(test)]

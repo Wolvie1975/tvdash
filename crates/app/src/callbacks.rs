@@ -28,7 +28,8 @@ const QUIT_FALLBACK: std::time::Duration = std::time::Duration::from_secs(8);
 /// Quit even if the controller never answers [`Command::Quit`] (e.g. it panicked).
 /// GNOME shows a collection in release order with nothing hidden (§6.7–6.8).
 fn gnome_collection_order(l: &LaptopWindow) {
-    if l.global::<Display>().get_dashboard_ui() == "gnome" {
+    // GNOME and Googlebook show collections in release order, watched included.
+    if matches!(l.global::<Display>().get_dashboard_ui().as_str(), "gnome" | "googlebook") {
         let cp = l.global::<CollectionPageState>();
         cp.set_order("release".into());
         cp.set_hide_watched(false);

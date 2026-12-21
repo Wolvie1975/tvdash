@@ -1,0 +1,194 @@
+import { Library, LibraryLanding, TvUi } from "../state.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbButton, GbCard, GbFocusRing, GbHit, GbPoster } from "components.slint";
+
+// Googlebook Library (spec §6.4, boards GbookLib3 / GbookLibTV): shelf panel · 5 × 2 arched
+// posters · details bar. Filled by `src/googlebook/library.rs` from the shared shelf rail.
+
+export struct GbShelf { title: string, count: int, enabled: bool }
+
+export struct GbLibPoster {
+    key: string,
+    title: string,
+    poster: image,
+    has-poster: bool,
+    progress: float,   // < 0 = no bar
+    badge: string,     // TV Start watching: "1"–"6"
+}
+
+export global GbLibrary {
+    in property <[GbShelf]> shelves;
+    in property <int> selected;        // the shelf the grid shows
+    in property <int> browse-row: 3;   // row index of Browse all
+    in property <[GbLibPoster]> posters;
+    in property <string> meta;         // details bar meta line
+}
+
+// Movies | TV Series pill toggle (selected = accent fill).
+component GbToggle inherits Rectangle {
+    in property <string> text;
+    in property <bool> on;
+    in property <string> focus-id;
+    property <bool> focused: GbState.focus-id == root.focus-id;
+    width: 164px * TvUi.u;
+    height: 60px * TvUi.u;
+    border-radius: self.height / 2;
+    background: root.on ? GbTheme.accent : root.focused ? GbTheme.tonal-sel : GbTheme.tonal;
+    Text {
+        text: root.text;
+        font-size: 22px * TvUi.u;
+        font-weight: root.on ? 700 : 500;
+        color: root.on ? GbTheme.on-accent : GbTheme.ink-2;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if root.focused: GbFocusRing { radius: root.border-radius; w: root.width; h: root.height; }
+    GbHit { focus-id: root.focus-id; }
+}
+
+// One shelf row: title, count (or › for Browse all); the selected shelf is tonal.
+component GbShelfRow inherits Rectangle {
+    in property <string> title;
+    in property <string> trailing;
+    in property <bool> selected;
+    in property <bool> enabled: true;
+    in property <string> focus-id;
+    property <bool> focused: root.enabled && GbState.focus-id == root.focus-id;
+    width: 336px * TvUi.u;
+    height: 72px * TvUi.u;
+    border-radius: self.height / 2;
+    background: root.selected || root.focused ? GbTheme.tonal-sel : transparent;
+    opacity: root.enabled ? 1 : 0.4;
+    Text {
+        x: 26px * TvUi.u;
+        width: parent.width - 90px * TvUi.u;
+        text: root.title;
+        font-size: 23px * TvUi.u;
+        font-weight: root.selected ? 700 : 500;
+        color: GbTheme.ink;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    Text {
+        x: parent.width - 66px * TvUi.u;
+        width: 40px * TvUi.u;
+        text: root.trailing;
+        font-size: 21px * TvUi.u;
+        color: GbTheme.muted;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    if root.focused: GbFocusRing { radius: root.border-radius; w: root.width; h: root.height; }
+    if root.enabled: GbHit { focus-id: root.focus-id; }
+}
+
+export component GbLibraryPage inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <bool> tv: Library.media-tab == "tv";
+    property <bool> has: LibraryLanding.focus.rating-key != "" && GbLibrary.posters.length > 0;
+
+    // ── Shelf panel (232, 150, 380 × 874) ─────────────────────────────
+    GbCard {
+        x: 232px * u;
+        y: 150px * u;
+        width: 380px * u;
+        height: 874px * u;
+        radius: 44px;
+
+        GbToggle { x: 22px * u; y: 22px * u; text: "Movies"; on: !root.tv; focus-id: "lib:movies"; }
+        GbToggle { x: 193px * u; y: 22px * u; text: "TV Series"; on: root.tv; focus-id: "lib:tv"; }
+
+        for s[i] in GbLibrary.shelves: GbShelfRow {
+            x: 22px * u;
+            y: (106px + i * 78px) * u;
+            title: s.title;
+            trailing: s.count;
+            selected: i == GbLibrary.selected && s.enabled;
+            enabled: s.enabled;
+            focus-id: "shelf:" + i;
+        }
+        GbShelfRow {
+            x: 22px * u;
+            y: (106px + GbLibrary.browse-row * 78px) * u;
+            title: "Browse all";
+            trailing: "›";
+            focus-id: "shelf:browse";
+        }
+    }
+
+    // ── Grid (652, 150): 5 × 2 arched posters 200 × 300 ──────────────
+    for p[i] in GbLibrary.posters: GbPoster {
+        x: (652px + mod(i, 5) * 243px) * u;
+        y: (150px + floor(i / 5) * 336px) * u;
+        width: 200px * u;
+        height: 300px * u;
+        arch: true;
+        image: p.poster;
+        has-image: p.has-poster;
+        tint: GbTheme.shape-colors[mod(i, GbTheme.shape-colors.length)].darker(0.35);
+        title: p.title;
+        progress: p.progress;
+        badge: p.badge;
+        focus-id: "poster:" + i;
+    }
+    if GbLibrary.posters.length == 0: Text {
+        x: 652px * u;
+        y: 150px * u;
+        width: 1172px * u;
+        height: 636px * u;
+        text: GbLibrary.shelves.length == 0 ? "Loading your library…" : "Nothing on this shelf yet";
+        font-size: 26px * u;
+        color: GbTheme.dim;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    // ── Details bar (652, 836, 1172 × 188) ───────────────────────────
+    if root.has: GbCard {
+        x: 652px * u;
+        y: 836px * u;
+        width: 1172px * u;
+        height: 188px * u;
+        radius: 44px;
+
+        Text {
+            x: 36px * u;
+            y: 26px * u;
+            width: parent.width - 300px * u;
+            text: LibraryLanding.focus.title;
+            font-size: 38px * u;
+            font-weight: 800;
+            color: GbTheme.ink;
+            overflow: elide;
+        }
+        Text {
+            x: 36px * u;
+            y: 78px * u;
+            width: parent.width - 300px * u;
+            text: GbLibrary.meta;
+            font-size: 20px * u;
+            color: GbTheme.ink-2;
+            overflow: elide;
+        }
+        Text {
+            x: 36px * u;
+            y: 108px * u;
+            width: parent.width - 300px * u;
+            height: 54px * u;
+            text: LibraryLanding.focus.summary;
+            font-size: 19px * u;
+            color: GbTheme.muted;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        GbButton {
+            x: parent.width - self.width - 36px * u;
+            y: 56px * u;
+            kind: "primary";
+            h: 76px;
+            text: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "Play";
+            focus-id: "lib:play";
+        }
+    }
+}

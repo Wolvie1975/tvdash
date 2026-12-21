@@ -1,0 +1,304 @@
+import { ShowPageState, TvUi } from "../state.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbButton, GbFocusRing, GbHit } from "components.slint";
+import { GbHeroEyebrow } from "movie.slint";
+
+// Googlebook Show page (spec §6.7, board GbookShow2). The backdrop and ‹ Library are the
+// shell's; this draws the hero and the bottom sheet (Seasons · Episodes · Episode).
+// Filled by `src/googlebook/show.rs` + `ShowPageState`.
+
+export struct GbEpRow { num: string, title: string, status: string, watched: bool, progress: float, thumb: image, has-thumb: bool }
+
+export global GbShow {
+    in property <string> eyebrow;       // "UP NEXT · S3 E10 · 26 MIN LEFT"
+    in property <string> play-label;    // "Resume S3 E10"
+    in property <[GbEpRow]> rows;
+    in property <int> ep-first;         // first visible episode row (6 show)
+    in property <int> season-first;     // first visible season row (3 show)
+    in property <int> season-num;       // selected season number (0 = specials / extras)
+    in property <string> episode-line;  // "S3 · 43 min · 26 min left"
+}
+
+export component GbShowPage inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <int> ns: ShowPageState.seasons.length;
+    property <int> ne: GbShow.rows.length;
+
+    if ShowPageState.loading || ShowPageState.title == "": Text {
+        x: 232px * u;
+        y: 200px * u;
+        text: "Loading…";
+        font-size: 28px * u;
+        color: GbTheme.dim;
+    }
+
+    if !ShowPageState.loading && ShowPageState.title != "": Rectangle {
+        // ── Hero ──────────────────────────────────────────────────────
+        GbHeroEyebrow { x: 232px * u; y: 150px * u; text: GbShow.eyebrow; }
+        Text {
+            x: 228px * u;
+            y: 168px * u;
+            width: 1300px * u;
+            text: ShowPageState.title;
+            font-size: (ShowPageState.title.character-count > 26 ? 72px : 92px) * u;
+            font-weight: 800;
+            color: GbTheme.ink;
+            overflow: elide;
+        }
+        Text {
+            x: 232px * u;
+            y: 278px * u;
+            width: 1300px * u;
+            text: ShowPageState.meta;
+            font-size: 23px * u;
+            color: GbTheme.ink-2;
+            overflow: elide;
+        }
+        Text {
+            x: 232px * u;
+            y: 314px * u;
+            width: 860px * u;
+            height: 62px * u;
+            text: ShowPageState.summary;
+            font-size: 21px * u;
+            color: GbTheme.muted;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            x: 232px * u;
+            y: 392px * u;
+            height: 80px * u;
+            spacing: 12px * u;
+            alignment: start;
+            GbButton { kind: "primary"; h: 80px; text: GbShow.play-label; focus-id: "sh:play"; }
+            if ShowPageState.has-trailer: GbButton { on-image: true; h: 80px; text: "Trailer"; focus-id: "sh:trailer"; }
+        }
+
+        // ── Bottom sheet: from the rail's edge to the right, 470 high ──
+        Rectangle {
+            x: 168px * u;
+            y: 610px * u;
+            width: parent.width - self.x;
+            height: 470px * u;
+            border-top-left-radius: 48px * u;
+            border-top-right-radius: 48px * u;
+            background: GbTheme.sheet;
+        }
+
+        // Seasons (340 wide): 2-across pills 96 high.
+        Text {
+            x: 232px * u;
+            y: 644px * u;
+            text: "Seasons";
+            font-size: 21px * u;
+            font-weight: 700;
+            color: GbTheme.ink;
+        }
+        Rectangle {
+            x: 232px * u;
+            y: 680px * u;
+            width: 360px * u;
+            height: 370px * u;
+            clip: true;
+
+            for s[i] in ShowPageState.seasons: Rectangle {
+                property <int> srow: floor(i / 2) - GbShow.season-first;
+                property <string> fid: "season:" + i;
+                property <bool> focused: GbState.focus-id == self.fid;
+                property <bool> selected: s.rating-key == ShowPageState.selected-season;
+                visible: self.srow >= -1 && self.srow <= 3;
+                x: mod(i, 2) * 180px * u;
+                y: (5px + self.srow * 125px) * u;
+                width: 160px * u;
+                height: 96px * u;
+                border-radius: 24px * u;
+                background: self.selected || self.focused ? GbTheme.tonal-sel : GbTheme.surface;
+
+                Rectangle {
+                    x: 12px * u;
+                    y: 10px * u;
+                    width: 46px * u;
+                    height: 76px * u;
+                    border-top-left-radius: self.width / 2;
+                    border-top-right-radius: self.width / 2;
+                    border-bottom-left-radius: 10px * u;
+                    border-bottom-right-radius: 10px * u;
+                    clip: true;
+                    background: GbTheme.shape-colors[mod(i, GbTheme.shape-colors.length)].darker(0.45);
+                    if s.has-poster: Image { width: 100%; height: 100%; source: s.poster; image-fit: cover; }
+                }
+                Text {
+                    x: 70px * u;
+                    y: 14px * u;
+                    text: (s.index < 0 ? "Extras" : s.index == 0 ? "Specials" : "S" + s.index) + (s.watched ? "  ✓" : "");
+                    font-size: (s.index > 0 ? 20px : 17px) * u;
+                    font-weight: 700;
+                    color: GbTheme.ink;
+                }
+                Text {
+                    x: 70px * u;
+                    y: 40px * u;
+                    width: parent.width - 78px * u;
+                    text: s.caption;
+                    font-size: 15px * u;
+                    color: GbTheme.muted;
+                    wrap: word-wrap;
+                }
+                if self.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }
+                GbHit { focus-id: parent.fid; }
+            }
+        }
+
+        // Episodes (flex): rows 62 high, scrolled to keep focus in view.
+        Text {
+            x: 616px * u;
+            y: 644px * u;
+            text: (GbShow.season-num > 0 ? "Season " + GbShow.season-num + " · " : "")
+                + root.ne + (root.ne == 1 ? " episode" : " episodes");
+            font-size: 21px * u;
+            font-weight: 700;
+            color: GbTheme.ink;
+        }
+        Rectangle {
+            x: 616px * u;
+            y: 676px * u;
+            width: 790px * u;
+            height: 376px * u;
+            clip: true;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 && GbShow.ep-first + 6 < root.ne {
+                        GbState.hover("ep:" + min(root.ne - 1, GbShow.ep-first + 6));
+                        return accept;
+                    }
+                    if ev.delta-y > 0 && GbShow.ep-first > 0 {
+                        GbState.hover("ep:" + (GbShow.ep-first - 1));
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            for e[i] in GbShow.rows: Rectangle {
+                property <int> k: i - GbShow.ep-first;
+                property <string> fid: "ep:" + i;
+                property <bool> focused: GbState.focus-id == self.fid;
+                visible: self.k >= -1 && self.k <= 6;
+                x: 20px * u;
+                y: (2px + self.k * 62px) * u;
+                width: 750px * u;
+                height: 58px * u;
+                border-radius: 16px * u;
+                background: self.focused ? GbTheme.tonal-sel : transparent;
+
+                Text {
+                    x: 0;
+                    width: 40px * u;
+                    text: e.num;
+                    font-size: 21px * u;
+                    color: GbTheme.muted;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+                Rectangle {
+                    x: 46px * u;
+                    y: 1px * u;
+                    width: 104px * u;
+                    height: 56px * u;
+                    border-radius: 12px * u;
+                    clip: true;
+                    background: GbTheme.surface-hi;
+                    if e.has-thumb: Image { width: 100%; height: 100%; source: e.thumb; image-fit: cover; }
+                    if e.watched || e.progress > 0: Rectangle {
+                        y: parent.height - self.height;
+                        height: 5px * u;
+                        background: #00000088;
+                        Rectangle {
+                            x: 0;
+                            width: parent.width * (e.watched ? 1 : clamp(e.progress, 0, 1));
+                            background: e.watched ? GbTheme.leaf : GbTheme.accent;
+                        }
+                    }
+                }
+                Text {
+                    x: 170px * u;
+                    width: parent.width - 370px * u;
+                    text: e.title;
+                    font-size: 23px * u;
+                    font-weight: parent.focused ? 700 : 500;
+                    color: GbTheme.ink;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                Text {
+                    x: parent.width - 190px * u;
+                    width: 180px * u;
+                    text: e.status;
+                    font-size: 18px * u;
+                    color: e.watched ? GbTheme.leaf : GbTheme.muted;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+                if self.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }
+                GbHit { focus-id: parent.fid; }
+            }
+            if root.ne == 0: Text {
+                text: "Loading episodes…";
+                font-size: 21px * u;
+                color: GbTheme.dim;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        // Episode (380 wide): still 200 high, title, line, Resume.
+        if ShowPageState.focused-episode.rating-key != "": Rectangle {
+            x: 1444px * u;
+            y: 646px * u;
+            width: 380px * u;
+            height: 380px * u;
+
+            Rectangle {
+                height: 200px * u;
+                y: 0;
+                border-radius: 28px * u;
+                clip: true;
+                background: @radial-gradient(circle, ShowPageState.tint.accent.with-alpha(0.45) 0%, GbTheme.surface-hi 85%);
+                if ShowPageState.focused-episode.has-thumb: Image {
+                    width: 100%;
+                    height: 100%;
+                    source: ShowPageState.focused-episode.thumb;
+                    image-fit: cover;
+                }
+            }
+            Text {
+                y: 208px * u;
+                width: 100%;
+                text: ShowPageState.focused-episode.title;
+                font-size: 30px * u;
+                font-weight: 800;
+                color: GbTheme.ink;
+                overflow: elide;
+            }
+            Text {
+                y: 250px * u;
+                width: 100%;
+                text: GbShow.episode-line;
+                font-size: 19px * u;
+                color: GbTheme.ink-2;
+                overflow: elide;
+            }
+            GbButton {
+                x: 0;
+                y: 290px * u;
+                kind: "primary";
+                h: 64px;
+                text: ShowPageState.focused-episode.can-resume ? "Resume" : "Play";
+                focus-id: "sh:ep-play";
+            }
+        }
+    }
+}
