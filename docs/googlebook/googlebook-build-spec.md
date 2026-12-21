@@ -265,7 +265,7 @@ Regions, left to right then top to bottom: **rail** (7 sections) → **page head
 - **Timeline** (line at x 760): a year pill at each stop and a movie card (640 × 88: poster, title, ✓). Vertical scroll; focus starts on the **first unwatched movie in release order**.
 - **Details** (1540, 150, 284 wide): poster, title, meta, summary, **Play**.
 - Collections with 200+ titles: decade jump + scroll; a decade with more than ~40 titles shows year buttons instead (*default*).
-- *Built 2026-12-21 (defaults):* the timeline is the collection in release order, watched included (same as GNOME). A year pill shows only where the year changes. OK on a decade puts its first movie at the top and focuses it; the current decade (of the focused movie) is filled in accent. OK on a movie card opens its Movie page; **Play** plays it (resuming when part-watched). Details meta is year · length · rating. **Not built yet:** year buttons for decades over ~40 titles.
+- *Built 2026-12-21 (defaults):* the timeline is the collection in release order, watched included (same as GNOME). A year pill shows only where the year changes. OK on a decade puts its first movie at the top and focuses it; the current decade (of the focused movie) is filled in accent. OK on a movie card opens its Movie page; **Play** plays it (resuming when part-watched). Details meta is year · length · rating. When the focused movie’s decade has more than 40 titles, year buttons (76 wide, title count under the year) follow the decades in the same row, as many as fit before the details pane, keeping the current year in view; OK jumps to that year’s first movie.
 
 ### 6.10 Sports — Scoreboard (`GbookSports2.png`) and Competitions (`GbookComp.png`)
 
@@ -299,7 +299,7 @@ No search in Googlebook v1 (Jason, 2026-12-21): the rail has **no search button*
 | Home | 2.8 → 4.0 s | Header and hero rise 60 px into place, then the three cards; the hero's wavy progress draws in last |
 
 Hold on the bloomed row while Home data isn't ready (max `startup.max_hold_secs`). Reduce motion: no movement, cut straight to Home. Settings › Startup animation **Off** skips it; **Preview** replays it.
-*Built 2026-12-21 (defaults):* animated in Slint from the shared intro stages (like GNOME). Shape k pops at 0.2 + 0.2k s; on the reveal it flies to its rail item (k × 0.1 s apart, 0.7 s), the rail slides in at +0.6 s and the header and whole page rise together at +0.8 s (the three Home cards are not staggered and the hero wave does not draw in). With Sports hidden the last two shapes land on Settings. tvdash has no Reduce motion setting yet, so only Startup animation **Off** (instant) skips it.
+*Built 2026-12-21 (defaults):* animated in Slint from the shared intro stages (like GNOME). Shape k pops at 0.2 + 0.2k s; on the reveal it flies to its rail item (k × 0.1 s apart, 0.7 s), the rail slides in at +0.6 s and the header and page rise at +0.8 s, then Recent apps (+1.1 s) and Tonight + Leaf (+1.3 s), and the hero wave draws in from +1.5 s. With Sports hidden the last two shapes land on Settings. tvdash has no Reduce motion setting yet, so only Startup animation **Off** (instant) skips it.
 
 ```rust
 // src/intro.rs

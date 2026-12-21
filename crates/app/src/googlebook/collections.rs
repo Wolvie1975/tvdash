@@ -33,6 +33,13 @@ const DEC_Y: f32 = 150.0;
 const DEC_W: f32 = 85.0;
 const DEC_DX: f32 = 97.0;
 const DEC_H: f32 = 64.0;
+/// Year buttons (§10 Q3): after the decades in the same row, only for a decade with more
+/// than YEARS_OVER titles; 76 wide on an 84 pitch, ending before the details pane (x 1500).
+const YEARS_OVER: usize = 40;
+const YEAR_W: f32 = 76.0;
+const YEAR_DX: f32 = 84.0;
+const YEAR_GAP: f32 = 24.0;
+const YEAR_END: f32 = 1500.0;
 const CARD_X: f32 = 840.0;
 const CARD_Y: f32 = 262.0;
 const CARD_W: f32 = 640.0;
@@ -68,6 +75,32 @@ pub fn decades(years: &[Option<u32>]) -> Vec<(u32, usize, usize)> {
     }
     out.sort_by_key(|e| e.0);
     out
+}
+
+/// Years with movies in `decade`, in order: (year, count, index of the first item).
+pub fn years_in(years: &[Option<u32>], decade: u32) -> Vec<(u32, usize, usize)> {
+    let mut out: Vec<(u32, usize, usize)> = Vec::new();
+    for (i, y) in years.iter().enumerate() {
+        let Some(y) = *y else { continue };
+        if y / 10 * 10 != decade {
+            continue;
+        }
+        match out.iter_mut().find(|(yy, ..)| *yy == y) {
+            Some(e) => e.1 += 1,
+            None => out.push((y, 1, i)),
+        }
+    }
+    out.sort_by_key(|e| e.0);
+    out
+}
+
+/// Year buttons that fit after `n_decades` decade buttons: (x of the first, first year shown,
+/// how many), keeping the year at `cur` in view.
+pub fn year_window(n_decades: usize, n_years: usize, cur: usize) -> (f32, usize, usize) {
+    let x = DEC_X + n_decades as f32 * DEC_DX - (DEC_DX - DEC_W) + YEAR_GAP;
+    let fit = (((YEAR_END - x + (YEAR_DX - YEAR_W)) / YEAR_DX).floor().max(0.0) as usize).min(n_years);
+    let from = if fit == 0 { 0 } else { cur.saturating_sub(fit - 1).min(n_years - fit) };
+    (x, from, fit)
 }
 
 /// Keep `sel` in a window of `rows` starting at `first`.
@@ -227,6 +260,25 @@ pub fn sync_page(laptop: &LaptopWindow, focused: &str) -> (Vec<Target>, String) 
             .map(|&(d, count, _)| GbDecade { label: format!("{d}s").into(), count: count as i32, current: Some(d) == cur_decade })
             .collect::<Vec<_>>(),
     )));
+    // Year buttons for a big decade (the focused movie's).
+    let mut year_targets = Vec::new();
+    let mut year_items = Vec::new();
+    let mut years_x = 0.0;
+    if let Some(d) = cur_decade
+        && decs.iter().any(|&(dd, count, _)| dd == d && count > YEARS_OVER)
+    {
+        let ys = years_in(&years, d);
+        let sel_year = years.get(sel).copied().flatten();
+        let cur = ys.iter().position(|e| Some(e.0) == sel_year).unwrap_or(0);
+        let (x, from, fit) = year_window(decs.len(), ys.len(), cur);
+        years_x = x;
+        for (k, &(y, count, _)) in ys.iter().skip(from).take(fit).enumerate() {
+            year_items.push(GbDecade { label: y.to_string().into(), count: count as i32, current: Some(y) == sel_year });
+            year_targets.push(Target { id: format!("yr:{y}"), rect: Rect { x: x + k as f32 * YEAR_DX, y: DEC_Y, w: YEAR_W, h: DEC_H } });
+        }
+    }
+    gc.set_years(ModelRc::new(VecModel::from(year_items)));
+    gc.set_years_x(years_x);
     gc.set_items(ModelRc::new(VecModel::from(
         rows.iter()
             .enumerate()
@@ -249,6 +301,7 @@ pub fn sync_page(laptop: &LaptopWindow, focused: &str) -> (Vec<Target>, String) 
     }
 
     let mut t: Vec<Target> = (0..decs.len()).map(|i| Target { id: format!("dec:{i}"), rect: dec_rect(i) }).collect();
+    t.extend(year_targets);
     t.extend((0..n).map(|i| Target { id: format!("item:{i}"), rect: card_rect(i, first) }));
     if n > 0 {
         t.push(Target { id: "cp:play".into(), rect: PLAY });
@@ -277,6 +330,14 @@ pub fn page_activate(laptop: &LaptopWindow, id: &str) -> Option<String> {
             gc.set_item_sel(first_item as i32);
             return Some(format!("item:{first_item}"));
         }
+    } else if let Some(y) = id.strip_prefix("yr:").and_then(|s| s.parse::<u32>().ok()) {
+        let items = cp.get_items();
+        let years: Vec<Option<u32>> = (0..items.row_count()).filter_map(|j| items.row_data(j)).map(|r| year_of(&r.year)).collect();
+        if let Some(first_item) = years.iter().position(|v| *v == Some(y)) {
+            gc.set_item_first(keep_visible(first_item, first_item, years.len(), STOPS) as i32);
+            gc.set_item_sel(first_item as i32);
+            return Some(format!("item:{first_item}"));
+        }
     } else if let Some(i) = id.strip_prefix("item:").and_then(|s| s.parse::<usize>().ok())
         && let Some(r) = cp.get_items().row_data(i)
     {
@@ -288,6 +349,21 @@ pub fn page_activate(laptop: &LaptopWindow, id: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn year_buttons_fit_and_follow_the_year() {
+        let ys: Vec<Option<u32>> = vec![Some(1999), Some(2001), Some(2001), Some(2005), None, Some(2009)];
+        let y = years_in(&ys, 2000);
+        assert_eq!(y, vec![(2001, 2, 1), (2005, 1, 3), (2009, 1, 5)]);
+        // Two decades: years start at 700 + 2·97 − 12 + 24 = 906; (1500 − 906 + 8) / 84 → 7 fit.
+        let (x, from, fit) = year_window(2, 10, 0);
+        assert_eq!(x, 906.0);
+        assert_eq!((from, fit), (0, 7));
+        assert!(x + (fit - 1) as f32 * YEAR_DX + YEAR_W <= YEAR_END);
+        // The year at 9 stays in view.
+        assert_eq!(year_window(2, 10, 9), (906.0, 3, 7));
+        assert_eq!(year_window(2, 3, 2), (906.0, 0, 3));
+    }
 
     #[test]
     fn decades_count_and_point_at_first_movie() {

@@ -414,7 +414,7 @@ fn activate(laptop: &LaptopWindow, id: &str) {
         collections::grid_activate(laptop, id);
         return;
     }
-    if id.starts_with("dec:") || id.starts_with("item:") || id.starts_with("cp:") {
+    if id.starts_with("dec:") || id.starts_with("yr:") || id.starts_with("item:") || id.starts_with("cp:") {
         if let Some(next) = collections::page_activate(laptop, id) {
             sync(laptop);
             focus_id(laptop, &next);

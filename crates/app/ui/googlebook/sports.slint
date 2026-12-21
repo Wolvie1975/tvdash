@@ -156,6 +156,7 @@ component GbGameCard inherits Rectangle {
             width: parent.width;
             height: root.disc * TvUi.u;
             text: root.g.show-score ? "–" : root.g.matchup;
+            overflow: elide;
             font-size: (root.g.show-score ? 26px : 28px) * TvUi.u;
             font-weight: root.g.show-score ? 400 : 600;
             color: root.g.show-score ? GbTheme.dim : GbTheme.ink;
@@ -349,6 +350,9 @@ export component GbSportsPage inherits Rectangle {
         background: GbTheme.surface;
         Text {
             text: GbSports.empty;
+            width: parent.width - 80px * u;
+            x: 40px * u;
+            wrap: word-wrap;
             font-size: 26px * u;
             color: GbTheme.dim;
             horizontal-alignment: center;

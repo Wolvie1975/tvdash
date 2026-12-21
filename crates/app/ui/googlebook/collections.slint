@@ -20,6 +20,8 @@ export global GbColls {
     in property <int> more;             // "+ 21 more"
     // Collection page
     in property <[GbDecade]> decades;
+    in property <[GbDecade]> years;     // year buttons for a decade over ~40 titles (§10 Q3)
+    in property <float> years-x;        // design px: the first year button's x
     in property <[GbColItem]> items;
     in property <int> item-first;       // first visible timeline stop (7 show)
     in property <int> item-sel;         // the stop Details shows
@@ -79,6 +81,8 @@ export component GbCollectionsPage inherits Rectangle {
     Text {
         x: 232px * u;
         y: 148px * u;
+        width: 1592px * u;
+        overflow: elide;
         text: GbColls.note;
         font-size: 21px * u;
         color: GbTheme.muted;
@@ -294,6 +298,37 @@ export component GbCollectionPage inherits Rectangle {
                 text: d.count;
                 font-size: 14px * u;
                 color: d.current ? GbTheme.on-accent : GbTheme.muted;
+                horizontal-alignment: center;
+            }
+            if self.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }
+            GbHit { focus-id: parent.fid; }
+        }
+
+        // Year buttons for a big decade, after the decades (same look, 76 wide).
+        for y[i] in GbColls.years: Rectangle {
+            property <string> fid: "yr:" + y.label;
+            property <bool> focused: GbState.focus-id == self.fid;
+            x: (GbColls.years-x * 1px + i * 84px) * u;
+            y: 150px * u;
+            width: 76px * u;
+            height: 64px * u;
+            border-radius: 18px * u;
+            background: y.current ? GbTheme.accent : self.focused ? GbTheme.tonal-sel : GbTheme.tonal;
+            Text {
+                y: 10px * u;
+                width: 100%;
+                text: y.label;
+                font-size: 18px * u;
+                font-weight: 700;
+                color: y.current ? GbTheme.on-accent : GbTheme.ink;
+                horizontal-alignment: center;
+            }
+            Text {
+                y: 36px * u;
+                width: 100%;
+                text: y.count;
+                font-size: 14px * u;
+                color: y.current ? GbTheme.on-accent : GbTheme.muted;
                 horizontal-alignment: center;
             }
             if self.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }

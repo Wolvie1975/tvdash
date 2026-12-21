@@ -1,4 +1,5 @@
 import { TvUi } from "../state.slint";
+import { Intro } from "../shared/intro.slint";
 import { GbTheme } from "theme.slint";
 import { GbState } from "state.slint";
 import { GbShape, GbWave, GbWaveRing } from "shapes.slint";
@@ -60,11 +61,23 @@ component GbCardTitle inherits HorizontalLayout {
         font-size: 20px * TvUi.u;
         color: GbTheme.muted;
         vertical-alignment: center;
+        overflow: elide;
     }
 }
 
 export component GbHomePage inherits Rectangle {
     property <float> u: TvUi.u;
+
+    // Startup (§8): after the page rises, the three cards follow (Recent apps, then Tonight and
+    // Leaf) and the hero wave draws in last. Outside the intro these sit at their end values.
+    property <bool> shown: Intro.revealing;
+    property <bool> still: Intro.instant || !root.shown;
+    property <length> c1-dy: root.shown ? 0 : 60px;
+    property <length> c2-dy: root.shown ? 0 : 60px;
+    property <float> wave-in: root.shown ? 1 : 0;
+    animate c1-dy { duration: root.still ? 0ms : 700ms; delay: root.still ? 0ms : 1100ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+    animate c2-dy { duration: root.still ? 0ms : 700ms; delay: root.still ? 0ms : 1300ms; easing: cubic-bezier(0.2, 0.8, 0.2, 1); }
+    animate wave-in { duration: root.still ? 0ms : 700ms; delay: root.still ? 0ms : 1500ms; easing: ease-out; }
 
     // ── Hero (232, 160, 1592 × 520, radius 52) ───────────────────────
     Rectangle {
@@ -128,7 +141,7 @@ export component GbHomePage inherits Rectangle {
             x: 72px * u;
             y: 289px * u;
             width: 860px * u;
-            fraction: GbHome.progress;
+            fraction: GbHome.progress * root.wave-in;
             preset: "lg";
             track: GbTheme.ink.with-alpha(0.25);
         }
@@ -153,7 +166,8 @@ export component GbHomePage inherits Rectangle {
     // ── Recent apps (232, 720, 600 × 300) ────────────────────────────
     GbCard {
         x: 232px * u;
-        y: 720px * u;
+        y: (720px + root.c1-dy) * u;
+        opacity: 1 - root.c1-dy / 60px;
         width: 600px * u;
         height: 300px * u;
         radius: 44px;
@@ -222,7 +236,8 @@ export component GbHomePage inherits Rectangle {
     // ── Tonight (872, 720, 560 × 300) ────────────────────────────────
     GbCard {
         x: 872px * u;
-        y: 720px * u;
+        y: (720px + root.c2-dy) * u;
+        opacity: 1 - root.c2-dy / 60px;
         width: 560px * u;
         height: 300px * u;
         radius: 44px;
@@ -282,7 +297,8 @@ export component GbHomePage inherits Rectangle {
     // ── Leaf (1472, 720, 352 × 300) ──────────────────────────────────
     GbCard {
         x: 1472px * u;
-        y: 720px * u;
+        y: (720px + root.c2-dy) * u;
+        opacity: 1 - root.c2-dy / 60px;
         width: 352px * u;
         height: 300px * u;
         radius: 44px;
