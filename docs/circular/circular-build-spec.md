@@ -17,7 +17,7 @@ Circular is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and (on 
 |---|---|
 | Role | **New UI** (`dashboard_ui = "circular"`). Metro stays the default |
 | Idea | The section menu is a **huge dial at the left edge**; ▲ ▼ turns it, the current section sits at the 3 o'clock pointer, neighbours shrink and fade as they turn away |
-| Home | **B · Edge dial**: dial at Home; on the right **Up next** (still with a round left end, title 96, episode line, progress, **Resume** · Episodes), then **Tonight** (3 lines) and **Recent apps** (4 round logos). No sports on Home |
+| Home | **v2 · Up next as the backdrop** (revised 2026-12-20, replaces B): the Up next item's backdrop fills the whole screen behind the dial and the page (no small still); title 130, episode line, progress, **Resume** · Episodes; along the bottom **Tonight** (3 lines), **Recently played** (last 4 titles as small posters with progress) and **Apps** (4 round logos, 2 × 2). No sports on Home |
 | Apps | **1 · App arc**: all apps A–Z on a **second arc** just outside the dial's rim; ▶ moves onto it, ▲ ▼ slides along it, the focused app grows; its details (name, last opened, how it opens, **Open**) on the right |
 | Information | **3 · Clock face**: a 12-hour clock with each hour's temperature around the outside, the rain window marked on the rim, an inner arc showing **Leaf charging from now until full**, the hand at now; key + advisory + **Check Leaf** on the right; 5-day forecast along the bottom |
 | Library | **2 · Facing dials**: a **second dial at the right edge** (mirror of the section dial) turns the posters past its pointer; Movies · TV Series · Browse all tabs and shelf chips at the top, the focused title's details in the middle on a soft glow of its colour. Movies is the default |
@@ -68,6 +68,7 @@ Answer each row, write the answer into this table, and commit it with the first 
 | F4 | Is there a game-clock fraction (period + time left) for live games? The rings fill by it; without it they fill by period only | |
 | F5 | For competitions: holes played / laps / sets — which events give a progress number? Without one the ring shows a slow pulse instead of a fill | |
 | F6 | Does the Leaf data give a "full by" time? The clock face's inner arc ends there; without it the arc stops at the current charge level | |
+| F7 | **Recently played** on Home: does tvdash already load Plex watch history (`/status/sessions/history/all`, newest first), or only On Deck? Home needs the last 4 played items (movie or episode) with their progress / watched state | |
 
 ---
 
@@ -173,16 +174,21 @@ Regions: **section dial** (the current label is the target; ▲ ▼ turns) → *
 
 - Section dial on the left (§4.3), clock top-right (right 96, top 52), hint line bottom-right (18 / `dim`).
 - Content area from x 680 to 1824.
-- Detail pages (Movie, Show) put the item's backdrop full screen at 85 % behind a left-to-right scrim (`bg` 96 % → 35 %); the dial is drawn over it.
+- Home and the detail pages (Movie, Show) put the item's backdrop full screen at 85 % behind a left-to-right scrim (`bg` 96 % → 35 %); the dial is drawn over it.
 - Shared overlays mount as in every shell: ticker, screensaver, player HUD, Up Next, sleep warning, toasts, Quit dialog, Quick switch, weather card.
 
 ## 6. Pages
 
-### 6.1 Home (`CircEdge.png`)
+### 6.1 Home (`CircHome2.png`)
 
-- Eyebrow `UP NEXT` (680, 250); still 480 × 270 with a fully round left end (radius 135 left, 24 right); title 96 / 700; episode line; progress 560 wide (6 px, accent); **Resume** (accent) · Episodes (outline).
-- **Tonight** (3 rows: time · what) and **Recent apps** (4 round logos, 72) side by side at y ~620.
-- Nothing up next → the newest addition with **Play** (eyebrow `JUST ADDED`).
+- **Backdrop:** the Up next item's art full screen, under a left gradient (`bg` 92 % → 72 % at 38 % width → 15 % at 75 % → 0) and a bottom gradient (380 px, `bg` 90 % → 0). The section dial is drawn over it. No small still.
+- **Up next** (680, 210, 1000 wide): eyebrow `UP NEXT`; title 130 / 700; episode line 25; progress 600 wide (6 px, accent on `ink` @ 20 %); **Resume** (accent, focused) · Episodes (outline on a dark wash).
+- **Bottom row** at y 720, three groups with small uppercase labels:
+  - **Tonight** (680, 440 wide): 3 lines, time (86 wide, `muted`) + what (`9 PM The Bear · S4 E3 is new`, `11 PM Drizzle starts · 38°`, `Added The Brutalist · Conclave · Flow`).
+  - **Recently played** (1150): the last **4** played titles (F7) as posters 104 × 156 with a progress bar at the bottom (accent; grey when watched), title (16 / 600, up to 2 lines) and `1h 12m left` / `S4 E2 · 18m left` / `Watched`. OK opens the item's page; Play key resumes it.
+  - **Apps** (1676): the 4 most recent apps as 64 px round logos in a 2 × 2 grid.
+- Focus: Resume on entry; ▼ moves to the bottom row (Tonight items → Recently played → Apps, ◀ ▶ across).
+- Nothing up next → the newest addition takes the backdrop and title (eyebrow `JUST ADDED`, **Play**). Nothing played yet → Recently played is hidden and Tonight widens.
 
 ### 6.2 Apps (`CircApps1.png`)
 
@@ -333,4 +339,5 @@ In `ui/shared/dashboard_picker.slint` add the `"circular"` preview: background `
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Home revised to **v2**: Up next backdrop full screen, small still removed, Recently played (last 4) added between Tonight and Apps (F7) |
 | 2026-12-20 | First version, from the chosen Circular boards (Home, Apps, Information, Library ×2, Browse all, Movie, Show, Collections, Collection page, Scoreboard, Competitions, Settings, Startup) and the Pie ring reference |

@@ -6,7 +6,7 @@ The `.dc.html` files use the canvas runtime (`support.js`), so they don't open o
 
 | File | Screen | Spec |
 |---|---|---|
-| `CircEdge.png` · `CircEdge.dc.html` | Home | §6.1 |
+| `CircHome2.png` · `CircHome2.dc.html` | Home (v2 · Up next as the backdrop) | §6.1 |
 | `CircApps1.png` · `CircApps1.dc.html` | Apps | §6.2 |
 | `CircInfo3.png` · `CircInfo3.dc.html` | Information (clock face) | §6.3 |
 | `CircLib2.png` · `CircLib2.dc.html` | Library · Movies | §6.4 |
