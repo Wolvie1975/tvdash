@@ -1,5 +1,10 @@
 # tvdash Changelog
 
+## v1.21.1 — 2026-12-21
+
+- **Cinematic Library › Browse all**: moved the letter filter strip below the **Movies · TV Series · Browse all** sub-tabs (`y: 200px`), tightened letter spacing to stay clear of the credits roll, and added a dark translucent pill backing with higher-contrast letter colors so the strip stays legible over light posters.
+- **Circular UI**: removed `ui-circular` from default Cargo features (no longer selectable in default builds/RPMs; all Circular source code remains intact behind the opt-in `ui-circular` feature while design work continues). Fixed window rescaling (`CircState.rescale()`), intro progress animation/skip, and right-dial item counts on `library`, `browse`, and `collection`.
+
 ## v1.21.0 — 2026-12-21
 
 - **New dashboard UI: Circular** (`dashboard_ui = "circular"`, feature `ui-circular`). Built around a large left-edge section dial, arcs, mirror right-edge dials, and wedge rings, with Mint (default) / Amber / Sky / Rose accent options (`[display] circular_accent`).
