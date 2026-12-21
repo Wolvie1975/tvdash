@@ -226,6 +226,7 @@ export global CircState {
     in-out property <float> intro-progress: 1.0;
 
     // Callbacks into Rust (src/circular/mod.rs)
+    callback rescale();
     callback section-step(int);
     callback section-select(int);
     callback right-step(int);

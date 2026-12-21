@@ -197,9 +197,14 @@ export component CinematicLibrary inherits Rectangle {
 
     // ─── BROWSE ALL CREDITS ROLL (§6.6) ───
     if root.is-browse: Rectangle {
+        property <[string]> letters: ["All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L",
+            "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
         property <int> sel: Math.clamp(TvUi.focused-tile, 0, Math.max(0, Browse.items.length - 1));
         property <bool> has-items: Browse.items.length > 0;
         property <string> sel-title: has-items ? Browse.items[sel].title : "Empty";
+        property <string> active-letter: Browse.letter > 0 && Browse.letter < letters.length
+            ? letters[Browse.letter]
+            : (Browse.sort-label == "A–Z" ? "A" : "");
 
         // Soft dark scrim behind the right-hand credits roll
         Rectangle {
@@ -209,6 +214,59 @@ export component CinematicLibrary inherits Rectangle {
                 CinematicTheme.bg.with-alpha(0.78) 0%,
                 CinematicTheme.bg.with-alpha(0.45) 36%,
                 transparent 55%);
+        }
+
+        // Letter filter strip (All · # · A–Z) with dark translucent backing for light posters
+        Rectangle {
+            x: 84px * TvUi.u;
+            y: 200px * TvUi.u;
+            width: lstrip.preferred-width + 24px * TvUi.u;
+            height: 44px * TvUi.u;
+            border-radius: 10px * TvUi.u;
+            background: CinematicTheme.bg.with-alpha(0.62);
+            border-width: 1px * TvUi.u;
+            border-color: CinematicTheme.ink.with-alpha(0.10);
+
+            lstrip := HorizontalLayout {
+                x: 12px * TvUi.u;
+                y: 4px * TvUi.u;
+                height: 36px * TvUi.u;
+                spacing: 6px * TvUi.u;
+                alignment: start;
+
+                for ch[i] in letters: Rectangle {
+                    property <bool> current: i == Browse.letter;
+                    property <bool> empty: i > 0 && Browse.letter-counts.length > i && Browse.letter-counts[i] == 0;
+                    width: i == 0 ? 44px * TvUi.u : 28px * TvUi.u;
+                    height: 36px * TvUi.u;
+                    opacity: self.empty && !self.current ? 0.38 : 1.0;
+
+                    Text {
+                        width: parent.width;
+                        height: parent.height;
+                        text: ch;
+                        font-family: CinematicTheme.sans;
+                        font-size: 16px * TvUi.u;
+                        font-weight: parent.current ? 700 : 400;
+                        color: parent.current ? CinematicTheme.accent
+                            : lta.has-hover ? CinematicTheme.ink
+                            : CinematicTheme.soft;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    if i == Browse.letter: Rectangle {
+                        x: 4px * TvUi.u;
+                        y: parent.height - 2px * TvUi.u;
+                        width: parent.width - 8px * TvUi.u;
+                        height: 2px * TvUi.u;
+                        background: CinematicTheme.accent;
+                    }
+                    lta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Browse.set-letter(i); }
+                    }
+                }
+            }
         }
 
         // Left: focused item title card
@@ -255,10 +313,10 @@ export component CinematicLibrary inherits Rectangle {
         }
 
         // Giant faint letter watermark behind credits roll
-        if has-items: Text {
+        if has-items && active-letter != "": Text {
             x: 1100px * TvUi.u;
             y: 90px * TvUi.u;
-            text: Browse.sort-label == "A–Z" ? "A" : "";
+            text: active-letter;
             font-family: CinematicTheme.serif;
             font-size: 680px * TvUi.u;
             font-weight: 600;

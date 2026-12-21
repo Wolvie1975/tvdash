@@ -244,6 +244,13 @@ pub fn wire(laptop: &LaptopWindow) {
     cs.set_right_ticks_minor(r_min.into());
 
     let w = laptop.as_weak();
+    cs.on_rescale(move || {
+        if let Some(l) = w.upgrade() {
+            sync(&l);
+        }
+    });
+
+    let w = laptop.as_weak();
     cs.on_section_step(move |d| {
         if let Some(l) = w.upgrade() {
             step_section(&l, d);
@@ -538,7 +545,20 @@ fn step_right_dial(laptop: &LaptopWindow, delta: i32) {
             rt.settings_row_idx = 0;
         }
         _ => {
-            let len = laptop.global::<CircState>().get_right_posters().row_count() as i32;
+            let len = match screen.as_str() {
+                "library" => {
+                    let lib = laptop.global::<Library>();
+                    let cw = lib.get_continue_watching();
+                    if cw.row_count() > 0 {
+                        cw.row_count()
+                    } else {
+                        lib.get_recently_added().row_count()
+                    }
+                }
+                "browse" => laptop.global::<Browse>().get_items().row_count(),
+                "collection" => laptop.global::<CollectionPageState>().get_items().row_count(),
+                _ => laptop.global::<CircState>().get_right_posters().row_count(),
+            } as i32;
             if len > 0 {
                 rt.poster_idx = ((rt.poster_idx as i32 + delta).rem_euclid(len)) as usize;
             }

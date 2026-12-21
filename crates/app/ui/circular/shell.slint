@@ -1,5 +1,6 @@
 import { Dash, Display, Nav, TvUi, QuickSwitch } from "../state.slint";
 import { Icon } from "../icons.slint";
+import { Intro } from "../shared/intro.slint";
 import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
 import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
@@ -48,15 +49,27 @@ component CircPillButton inherits Rectangle {
 }
 
 export component CircularShell inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
     property <float> u: TvUi.u;
     background: CircTheme.bg;
     clip: true;
+
+    changed scale => {
+        TvUi.u = self.scale;
+        CircState.rescale();
+    }
 
     // Bind accent from Display.circular-accent
     property <string> _accent: Display.circular-accent;
     changed _accent => { CircTheme.accent-name = self._accent; }
 
-    init => { CircTheme.accent-name = Display.circular-accent; }
+    init => {
+        TvUi.u = self.scale;
+        CircTheme.accent-name = Display.circular-accent;
+        CircState.rescale();
+    }
 
     // Top-right soft radial glow (§4.1)
     Rectangle {
@@ -1350,6 +1363,10 @@ export component CircularShell inherits Rectangle {
             font-weight: 700;
             horizontal-alignment: center;
             opacity: text-alpha;
+        }
+
+        TouchArea {
+            clicked => { Intro.skip(); }
         }
     }
 }
