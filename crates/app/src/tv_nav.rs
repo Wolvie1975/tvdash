@@ -206,6 +206,20 @@ pub fn set_layout(laptop: &LaptopWindow, layout: Layout) {
     sync(laptop);
 }
 
+pub(crate) fn switch_tab(laptop: &LaptopWindow, tab: Tab) {
+    let tv = laptop.global::<TvUi>();
+    tv.set_ambient(false);
+    tv.set_video_full(false);
+    STATE.with_borrow_mut(|s| {
+        s.shell.bar_focused = false;
+        s.shell.switch_tab(tab);
+        s.shell.focused_tile = 0;
+        s.last_key = Instant::now();
+    });
+    sync(laptop);
+    tv.set_focus_ticket(tv.get_focus_ticket() + 1);
+}
+
 pub fn go_home(laptop: &LaptopWindow) {
     let tv = laptop.global::<TvUi>();
     tv.set_ambient(false);
@@ -647,6 +661,8 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
         tvdash_core::config::DashboardUi::River => 0,
         // Cinematic Settings: 0 = Display / Dashboard UI row.
         tvdash_core::config::DashboardUi::Cinematic => 0,
+        // Circular Settings: 0 = Display / Dashboard UI row.
+        tvdash_core::config::DashboardUi::Circular => 0,
     };
     STATE.with_borrow_mut(|s| {
         s.shell.switch_tab(Tab::Settings);
@@ -826,6 +842,9 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     if laptop.global::<Display>().get_dashboard_ui() == "river" {
         crate::river::sync(laptop);
+    }
+    if laptop.global::<Display>().get_dashboard_ui() == "circular" {
+        crate::circular::sync(laptop);
     }
 }
 
@@ -3730,6 +3749,9 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "cinematic" {
         return cinematic_tile_rects(laptop, page);
     }
+    if ui == "circular" {
+        return crate::circular::tile_rects(laptop, page);
+    }
     if ui == "metro" {
         return metro_tile_rects(laptop, page);
     }
@@ -4628,7 +4650,7 @@ fn orbit_library_nav(laptop: &LaptopWindow, from: usize, dir: Dir) -> Option<usi
     None
 }
 
-fn go_back(laptop: &LaptopWindow) -> bool {
+pub(crate) fn go_back(laptop: &LaptopWindow) -> bool {
     let is_orbit_lib = STATE.with_borrow(|s| {
         matches!(s.shell.current(), Page::Library)
             && !s.shell.bar_focused
@@ -5521,7 +5543,7 @@ fn is_named_key(text: &str, name: &str) -> bool {
     }
 }
 
-fn decode_dir(text: &str) -> Option<Dir> {
+pub(crate) fn decode_dir(text: &str) -> Option<Dir> {
     if is_key(text, Key::UpArrow) {
         Some(Dir::Up)
     } else if is_key(text, Key::DownArrow) {
@@ -5535,11 +5557,11 @@ fn decode_dir(text: &str) -> Option<Dir> {
     }
 }
 
-fn is_ok(text: &str) -> bool {
+pub(crate) fn is_ok(text: &str) -> bool {
     text == "\n" || text == "\r" || text == " " || is_key(text, Key::Return)
 }
 
-fn is_back(text: &str) -> bool {
+pub(crate) fn is_back(text: &str) -> bool {
     is_key(text, Key::Escape) || is_key(text, Key::Backspace) || is_key(text, Key::Back)
 }
 
@@ -5872,6 +5894,9 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = gnome_key(laptop, text) {
         return handled;
     }
+    if let Some(handled) = crate::circular::handle_key(laptop, text) {
+        return handled;
+    }
     if laptop.global::<Display>().get_dashboard_ui() == "river" {
         let cur = STATE.with_borrow(|s| s.shell.current().clone());
         if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
@@ -6056,6 +6081,7 @@ mod tests {
                 dashboard_ui: tvdash_core::config::DashboardUi::Metro,
                 metro_accent: tvdash_core::config::MetroAccent::Blue,
                 cinematic_accent: tvdash_core::config::CinematicAccent::Amber,
+                circular_accent: tvdash_core::config::CircularAccent::Mint,
                 backdrop_motion: tvdash_core::config::BackdropMotion::Gentle,
                 tv_connected: true,
                 sites: ["YouTube TV", "YouTube", "Disney+", "Hulu", "Netflix"]

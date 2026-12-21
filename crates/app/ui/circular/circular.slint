@@ -1,0 +1,240 @@
+// Circular UI state structs & global (follows River's single-global pattern).
+
+export struct CircDialLabel {
+    index: int,
+    label: string,
+    sub: string,
+    x: length,
+    y: length,
+    font-size: length,
+    opacity: float,
+    selected: bool,
+    danger: bool,
+}
+
+export struct CircArcItem {
+    index: int,
+    id: string,
+    label: string,
+    sub: string,
+    initials: string,
+    art: image,
+    has-art: bool,
+    tint: color,
+    x: length,
+    y: length,
+    size: length,
+    height: length,
+    label-size: length,
+    opacity: float,
+    focused: bool,
+    round: bool,
+}
+
+export struct CircPosterItem {
+    index: int,
+    id: string,
+    title: string,
+    year: string,
+    sub: string,
+    progress: float,
+    watched: bool,
+    art: image,
+    has-art: bool,
+    tint: color,
+    x: length,
+    y: length,
+    w: length,
+    h: length,
+    opacity: float,
+    focused: bool,
+}
+
+export struct CircRingCard {
+    index: int,
+    id: string,
+    league: string,
+    title: string,
+    score: string,
+    status: string,
+    home-abbr: string,
+    away-abbr: string,
+    home-color: color,
+    away-color: color,
+    fraction: float,
+    ring-color: color,
+    pulse: bool,
+    arc-commands: string,
+    cx: length,
+    cy: length,
+    focused: bool,
+}
+
+export struct CircWedge {
+    index: int,
+    label: string,
+    commands: string,
+    lx: length,
+    ly: length,
+    fill: color,
+    stroke: color,
+    label-color: color,
+    label-size: length,
+    focused: bool,
+    in-progress: bool,
+}
+
+export struct CircSimpleRow {
+    index: int,
+    id: string,
+    col1: string,
+    col2: string,
+    col3: string,
+    initials: string,
+    tint: color,
+    art: image,
+    has-art: bool,
+    value: string,
+    kind: string, // "pill" | "switch" | "nav" | "button" | "info" | "danger"
+    active: bool,
+    focused: bool,
+}
+
+export struct CircChip {
+    index: int,
+    id: string,
+    label: string,
+    sub: string,
+    active: bool,
+    focused: bool,
+}
+
+export struct CircClockTemp {
+    label: string,
+    temp: string,
+    x: length,
+    y: length,
+    is-now: bool,
+    is-rain: bool,
+}
+
+export global CircState {
+    // Active screen id ("home" | "apps" | "info" | "library" | "browse" | "movie" | "show" | "collections" | "collection" | "sports" | "settings")
+    in-out property <string> screen: "home";
+    // Focus region: "dial" | "header" | "body" | "right_dial" | "action"
+    in-out property <string> region: "dial";
+
+    // Clock & header status (always above dials)
+    in-out property <string> clock-hm: "7:34";
+    in-out property <string> clock-meta: "PM · 41° cloudy · Leaf 82%";
+    in-out property <string> hint: "▲ ▼ turn dial · ▶ enter · OK select";
+
+    // Section dial (left edge)
+    in-out property <[CircDialLabel]> section-labels;
+    in-out property <string> section-ticks-major: "";
+    in-out property <string> section-ticks-minor: "";
+    in-out property <int> section-index: 0;
+
+    // Right dial (Library, Browse, Movie, Collection, Settings)
+    in-out property <bool> has-right-dial: false;
+    in-out property <[CircDialLabel]> right-labels;
+    in-out property <[CircPosterItem]> right-posters;
+    in-out property <string> right-ticks-major: "";
+    in-out property <string> right-ticks-minor: "";
+
+    // Arc items (Apps, Browse letters, Collections)
+    in-out property <[CircArcItem]> arc-items;
+    in-out property <string> arc-guide-commands: "";
+
+    // Header tabs / chips / decades
+    in-out property <[CircChip]> header-tabs;
+    in-out property <[CircChip]> header-chips;
+    in-out property <string> header-back: "";
+    in-out property <string> header-note: "";
+
+    // Hero / detail panel content
+    in-out property <string> eyebrow: "";
+    in-out property <string> title: "";
+    in-out property <string> meta: "";
+    in-out property <string> summary: "";
+    in-out property <string> primary-label: "";
+    in-out property <string> secondary-label: "";
+    in-out property <string> tertiary-label: "";
+    in-out property <bool> primary-focused: false;
+    in-out property <bool> secondary-focused: false;
+    in-out property <bool> tertiary-focused: false;
+    in-out property <float> progress: 0.0;
+    in-out property <image> hero-art;
+    in-out property <bool> has-hero-art: false;
+    in-out property <image> backdrop-art;
+    in-out property <bool> has-backdrop: false;
+    in-out property <color> glow-color: #1D2A2B;
+
+    // Home secondary lists
+    in-out property <[CircSimpleRow]> tonight-rows;
+    in-out property <[CircPosterItem]> home-recent;
+    in-out property <[CircArcItem]> recent-apps;
+
+    // Generic rows (Movie Cast/Extras, Settings rows, Sports Upcoming/Final, Collection preview)
+    in-out property <[CircSimpleRow]> rows;
+    in-out property <[CircSimpleRow]> rows-right;
+    in-out property <string> rows-heading: "";
+    in-out property <string> rows-right-heading: "";
+
+    // Information clock face
+    in-out property <string> info-temp: "";
+    in-out property <string> info-condition: "";
+    in-out property <string> info-top-label: "";
+    in-out property <string> info-rain-arc: "";
+    in-out property <string> info-leaf-arc: "";
+    in-out property <length> info-leaf-end-x: 0px;
+    in-out property <length> info-leaf-end-y: 0px;
+    in-out property <bool> info-has-leaf: false;
+    in-out property <string> info-hand-commands: "";
+    in-out property <string> info-advisory: "";
+    in-out property <[CircClockTemp]> info-hours;
+    in-out property <[CircSimpleRow]> info-days;
+
+    // Show rings (seasons inner, episodes outer)
+    in-out property <[CircWedge]> show-season-wedges;
+    in-out property <[CircWedge]> show-episode-wedges;
+    in-out property <string> show-hub-eyebrow: "UP NEXT";
+    in-out property <string> show-hub-title: "";
+    in-out property <string> show-hub-sub: "";
+    in-out property <color> show-hub-color: #1A282D;
+    in-out property <string> show-ep-title: "";
+    in-out property <string> show-ep-meta: "";
+    in-out property <image> show-ep-art;
+    in-out property <bool> show-ep-has-art: false;
+    in-out property <bool> show-focus-seasons: false;
+
+    // Sports rings
+    in-out property <[CircRingCard]> live-rings;
+    in-out property <string> sports-empty-text: "";
+
+    // Startup animation progress (0..1)
+    in-out property <bool> intro-active: false;
+    in-out property <float> intro-progress: 1.0;
+
+    // Callbacks into Rust (src/circular/mod.rs)
+    callback section-step(int);
+    callback section-select(int);
+    callback right-step(int);
+    callback primary-clicked();
+    callback secondary-clicked();
+    callback tertiary-clicked();
+    callback back-clicked();
+    callback tab-clicked(int);
+    callback chip-clicked(int);
+    callback arc-clicked(int);
+    callback arc-step(int);
+    callback poster-clicked(int);
+    callback row-clicked(int);
+    callback row-right-clicked(int);
+    callback recent-app-clicked(int);
+    callback home-recent-clicked(int);
+    callback season-wedge-clicked(int);
+    callback episode-wedge-clicked(int);
+    callback live-ring-clicked(int);
+    callback check-leaf-clicked();
+}

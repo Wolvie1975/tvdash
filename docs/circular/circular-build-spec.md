@@ -5,8 +5,8 @@
 Circular is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and (on its own branch) Cinematic. It replaces nothing, and Metro stays the default. "Circular" is the working name; renaming it later only touches §2 and §9. It must not look like Orbit: Orbit uses bubbles and a curved app dial on the page; Circular's navigation itself is the dial.
 
 - **Concepts:** design canvas https://claude.ai/artifact/HDa1q7Nz2wDREHNDQt4b3x (second row, **Circular menu · every section**; the **Pie ring** board below it is the reference the Show page grew from). Every chosen board is in [`concepts/`](concepts/) as a `.png` picture plus its `.dc.html` markup; [`concepts/README.md`](concepts/README.md) maps each file to its screen. Titles, times, scores, weather and counts are **sample data**. Posters and backdrops are **placeholder gradients**, app and team logos are coloured initials.
-- **Base:** `development` at `a5d7f18` (v1.19.0, River merged). Branch: **`feature/circular-ui`**.
-- **Not in this branch:** Cinematic (`feature/cinematic-ui`, in testing) and Googlebook (`feature/googlebook-ui`). All three add an enum variant, a feature, a stub, a mount line and a picker tile (§2, §3, §9). Whichever lands second merges those lists by keeping both entries; they share no other code.
+- **Base:** `development` at `bbae37e` (v1.20.0, River and Cinematic merged). Branch: **`feature/circular-ui`**.
+- **Already in this branch:** River (`ui-river`) and Cinematic (`ui-cinematic`). **Not in this branch:** Googlebook (`feature/googlebook-ui`). Each UI adds an enum variant, a feature, a stub, a mount line and a picker tile (§2, §3, §9); they share no other code.
 - Sizes are px at **1920×1080**. Scale with `TvUi.u`. For any size this spec doesn't give, **read the board's markup**: every element is inline-styled in px at 1920×1080.
 
 ---
@@ -62,12 +62,12 @@ Answer each row, write the answer into this table, and commit it with the first 
 
 | # | Question | Answer |
 |---|---|---|
-| F1 | Performance of a **1640 px circle** clipped mostly off screen (the dial) plus ~40 tick `Path`s, animated by rotation, at 1080p and 4K on the laptop. If it drops frames, pre-render the dial face to an image once and rotate only the labels | |
-| F2 | Can Slint `Path` arcs (wedges for the Show rings, live-game rings) be built from a Rust command string (River does this for its line)? | |
-| F3 | Does an episode in the season list carry watched state and `viewOffset`, so the episode ring can shade without a second request? | |
-| F4 | Is there a game-clock fraction (period + time left) for live games? The rings fill by it; without it they fill by period only | |
-| F5 | For competitions: holes played / laps / sets — which events give a progress number? Without one the ring shows a slow pulse instead of a fill | |
-| F6 | Does the Leaf data give a "full by" time? The clock face's inner arc ends there; without it the arc stops at the current charge level | |
+| F1 | Performance of a **1640 px circle** clipped mostly off screen (the dial) plus ~40 tick `Path`s, animated by rotation, at 1080p and 4K on the laptop. If it drops frames, pre-render the dial face to an image once and rotate only the labels | Pending live host test at 1080p/4K; fallback (confirmed): pre-render the dial face and rotate labels only |
+| F2 | Can Slint `Path` arcs (wedges for the Show rings, live-game rings) be built from a Rust command string (River does this for its line)? | **Yes** — River uses `curve-commands` from Rust (`src/river/layout.rs`, `pages.rs`). `ui/shared/arc_ring.slint` is also available for simple rings |
+| F3 | Does an episode in the season list carry watched state and `viewOffset`, so the episode ring can shade without a second request? | **Yes** — `crates/media/src/plex.rs` carries `view_offset_ms` and watched state (`view_count` / `viewed`) on episode records |
+| F4 | Is there a game-clock fraction (period + time left) for live games? The rings fill by it; without it they fill by period only | **Yes** — `crates/events/src/scoreboard.rs` provides `period: Option<i32>`, `display_clock: Option<String>`, and `parse_clock_secs()`; fallback (confirmed): fill by period |
+| F5 | For competitions: holes played / laps / sets — which events give a progress number? Without one the ring shows a slow pulse instead of a fill | **Partial** — `live_details_json` (via `parse_live_details`), `status_text`, and `period`/`display_clock` carry whatever the feed supplies; events with no numeric progress show a slow pulse |
+| F6 | Does the Leaf data give a "full by" time? The clock face's inner arc ends there; without it the arc stops at the current charge level | **Yes** — `crates/app/src/leaf.rs` provides `stop_at: DateTime<Utc>` and `target_pct: u8` on `ChargeSession` (with `compute_now()` computing `target_frac` and time left) |
 
 ---
 
@@ -228,7 +228,7 @@ Regions: **section dial** (the current label is the target; ▲ ▼ turns) → *
 - Backdrop behind the page; header `‹ LIBRARY · TV SERIES`, title 64, meta (680, 120).
 - **Rings** centre (1110, 650): **inner** seasons ring r 132–222, one wedge per season (S1…S6), current season filled mint; **outer** episodes ring r 234–340, one wedge per episode of the focused season: watched `#6EE7C8` @ 30 %, in progress full mint and pulled out 8–14 px, not started `#141C20` with a thin line. Wedge gap ~1–1.5°. Numbers upright in each wedge (17 / 700; focused 22).
 - **Hub** (r 120): the season's poster colour, `UP NEXT`, `S3 · E10`, time left.
-- **22 episodes fit** as wedges (16.4° each). A season longer than ~26 episodes shows 24 wedges and pages when turning past the end (*default*).
+- **22 episodes fit** comfortably as wedges (16.4° each). Draw **as many wedges as there are episodes** (Jason's decision — no 24-wedge cap or paging).
 - **Episode** (1540, 300, 284 wide): still, title, `Season 3 · 43 min`, **Resume**, **Cast & extras ›**.
 - ◀ ▶ hops between rings, ▲ ▼ turns the ring that has focus; OK on an episode plays it.
 
@@ -295,7 +295,7 @@ In `ui/shared/dashboard_picker.slint` add the `"circular"` preview: background `
 | # | Question | Default |
 |---|---|---|
 | 1 | Accent options | Mint, Amber, Sky, Rose |
-| 2 | Seasons longer than ~26 episodes | 24 wedges at a time, paging past the end |
+| 2 | Seasons longer than ~26 episodes | **As many wedges as there are episodes** (no cap / no paging) |
 | 3 | Big decades on the collection page | Year steps when a decade has more than ~40 titles |
 | 4 | No game-clock fraction (F4) | Rings fill by period |
 | 5 | Dial too slow to animate (F1) | Pre-render the face, rotate labels only |
@@ -334,3 +334,4 @@ In `ui/shared/dashboard_picker.slint` add the `"circular"` preview: background `
 | Date | Change |
 |---|---|
 | 2026-12-20 | First version, from the chosen Circular boards (Home, Apps, Information, Library ×2, Browse all, Movie, Show, Collections, Collection page, Scoreboard, Competitions, Settings, Startup) and the Pie ring reference |
+| 2026-12-20 | Updated base to `bbae37e` (v1.20.0 with Cinematic), filled §1.1 F2–F6 findings, and recorded Jason's decisions (all episodes as wedges, fallback font if Sora unavailable, Mint default, skip custom Search in v1) |
