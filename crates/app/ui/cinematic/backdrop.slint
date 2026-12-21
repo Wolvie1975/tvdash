@@ -1,0 +1,140 @@
+// Shared full-bleed backdrop for the Cinematic UI (§4.3).
+// Layers (bottom → top): bg → image (or radial tint) → left gradient → bottom gradient → top gradient.
+
+import { CinematicTheme } from "theme.slint";
+
+export global Backdrop {
+    in property <image> current;
+    in property <image> previous;
+    in property <color> tint: #1C2430;
+    in property <bool> has-image: false;
+    in property <int> motion: 1; // 0 off, 1 gentle, 2 lively
+    in property <float> shade-left: 0.88;
+    in property <float> shade-bottom: 0.96;
+    in property <length> bottom-from: 560px;
+    in property <bool> floodlights: false;
+    in property <string> watermark: "";
+    in property <float> crossfade: 1.0; // 0 = previous, 1 = current
+}
+
+export component CinematicBackdrop inherits Rectangle {
+    background: CinematicTheme.bg;
+    clip: true;
+
+    // Slow drift phase for Gentle / Lively motion (driven by Timer while active)
+    property <float> drift: 0.0;
+    property <bool> drift-forward: true;
+    Timer {
+        interval: 60ms;
+        running: Backdrop.has-image && Backdrop.motion > 0;
+        triggered => {
+            if parent.drift-forward {
+                parent.drift = parent.drift + (Backdrop.motion == 2 ? 0.0033 : 0.002);
+                if parent.drift >= 1.0 {
+                    parent.drift = 1.0;
+                    parent.drift-forward = false;
+                }
+            } else {
+                parent.drift = parent.drift - (Backdrop.motion == 2 ? 0.0033 : 0.002);
+                if parent.drift <= 0.0 {
+                    parent.drift = 0.0;
+                    parent.drift-forward = true;
+                }
+            }
+        }
+    }
+
+    property <float> drift-scale: !Backdrop.has-image || Backdrop.motion == 0 ? 1.0
+        : Backdrop.motion == 2 ? 1.0 + 0.10 * drift
+        : 1.0 + 0.06 * drift;
+    property <length> drift-x: !Backdrop.has-image || Backdrop.motion == 0 ? 0px
+        : (drift - 0.5) * -0.02 * root.width;
+
+    // Fallback radial tint when there is no image (Apps, Settings, empty states)
+    if !Backdrop.has-image: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @radial-gradient(circle, Backdrop.tint 0%, CinematicTheme.bg.mix(Backdrop.tint, 0.35) 55%, CinematicTheme.bg 100%);
+    }
+
+    // Apps brand watermark (huge faint serif name bleeding off the right edge)
+    if !Backdrop.has-image && Backdrop.watermark != "": Text {
+        x: parent.width * 0.32;
+        y: (parent.height - self.height) / 2 - 20px;
+        text: Backdrop.watermark;
+        font-family: CinematicTheme.serif;
+        font-size: Math.min(parent.height * 0.39, 420px);
+        font-weight: 600;
+        color: CinematicTheme.ink.with-alpha(0.06);
+        vertical-alignment: center;
+    }
+
+    // Previous image (for 400 ms crossfade)
+    if Backdrop.has-image && Backdrop.crossfade < 1.0: Image {
+        x: root.drift-x - (root.drift-scale - 1.0) * root.width / 2;
+        y: -(root.drift-scale - 1.0) * root.height / 2;
+        width: root.width * root.drift-scale;
+        height: root.height * root.drift-scale;
+        source: Backdrop.previous;
+        image-fit: cover;
+        opacity: 1.0 - Backdrop.crossfade;
+    }
+
+    // Current image
+    if Backdrop.has-image: Image {
+        x: root.drift-x - (root.drift-scale - 1.0) * root.width / 2;
+        y: -(root.drift-scale - 1.0) * root.height / 2;
+        width: root.width * root.drift-scale;
+        height: root.height * root.drift-scale;
+        source: Backdrop.current;
+        image-fit: cover;
+        opacity: Backdrop.crossfade;
+    }
+
+    // Left gradient: bg at shade-left → transparent by 70% width (full-screen rect, zero seams)
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @linear-gradient(90deg,
+            CinematicTheme.bg.with-alpha(Backdrop.shade-left) 0%,
+            CinematicTheme.bg.with-alpha(Backdrop.shade-left * 0.55) 38%,
+            transparent 70%);
+    }
+
+    // Bottom gradient: full-screen rect starting transparent through upper half → bg at shade-bottom
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @linear-gradient(180deg,
+            transparent 0%,
+            transparent 48%,
+            CinematicTheme.bg.with-alpha(Backdrop.shade-bottom * 0.65) 76%,
+            CinematicTheme.bg.with-alpha(Backdrop.shade-bottom) 100%);
+    }
+
+    // Top gradient: full-screen rect keeping nav and clock readable
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @linear-gradient(180deg,
+            CinematicTheme.bg.with-alpha(0.72) 0%,
+            transparent 22%,
+            transparent 100%);
+    }
+
+    // Optional stadium floodlights for Sports & Competitions (§6.4)
+    if Backdrop.floodlights: Rectangle {
+        width: parent.width;
+        height: parent.height * 0.45;
+        background: @radial-gradient(circle, #FFF5E61A 0%, #FFF5E600 65%);
+        x: -parent.width * 0.25;
+        y: -parent.height * 0.22;
+    }
+    if Backdrop.floodlights: Rectangle {
+        width: parent.width * 0.65;
+        height: parent.height * 0.45;
+        background: @radial-gradient(circle, #FFF5E614 0%, #FFF5E600 65%);
+        x: parent.width * 0.45;
+        y: -parent.height * 0.24;
+    }
+}

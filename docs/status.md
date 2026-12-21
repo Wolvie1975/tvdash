@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-19 (`v1.19.0` on `feature/river-ui`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-20 (`v1.20.0` on `feature/cinematic-ui`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.20.0` (`feature/cinematic-ui`, Cinematic dashboard UI) — merged with `origin/development` (`v1.19.0`: River UI), live-tested & version bumped; ready for release build & RPM:**
+  - Added the **Cinematic** dashboard UI (`ui-cinematic`, enabled in default features) alongside Metro, PS5, Orbit, Float, GNOME, and River — Fraunces/Inter title cards, 8 bundled weather sky backdrops, vertical scrolling lists/grids across Show, Collections, Collection, Apps, and Competitions, chronological Sports competitions with league labels, all 10 Settings categories wired with Quit confirmation, Leader + Letterbox startup intro, and shared picker preview tile.
+  - Waiting on you: release build (`cargo build --release -j 2`), RPM build (`./packaging/rpm.sh`), and `dnf upgrade` on Fedora.
 
 - **`v1.19.0` (`feature/river-ui`, River dashboard UI) — merged with `origin/development` (`v1.18.1` + `v1.18.2`), unit-tested & version bumped; ready for release build & RPM:**
   - Added the **River** dashboard UI (`ui-river`, enabled in default features) with horizontal timeline around the Now point, Space Grotesk typography, Central Time (`America/Chicago`), Accent setting (`Amber` / `Teal` / `Violet` / `Rose`), Sunrise startup animation, Tonight/Home (no sports), Information (3-day / 72-hour temperature curve), Apps (last use), Sports (league filters & competitions), Library & Browse all (lazy A–Z), Movie (runtime ticks fallback), Show (folded seasons), Collections (A–Z default + release years), Settings & Accounts, empty states, and shared picker preview tile.

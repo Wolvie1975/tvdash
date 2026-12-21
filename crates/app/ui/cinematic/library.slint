@@ -1,0 +1,308 @@
+// Cinematic Library landings & Browse all credits roll (§6.5, §6.6).
+
+import { CinematicTheme } from "theme.slint";
+import { CineButton, CineEyebrow, CineMeta, CineProgress } from "components.slint";
+import { Browse, Library, LibraryLanding, TvUi } from "../state.slint";
+
+export component CinematicLibrary inherits Rectangle {
+    width: 100%;
+    height: 100%;
+
+    property <bool> is-browse: Library.browse-all;
+    property <bool> is-tv: Library.media-tab == "tv";
+    in-out property <int> shelf-sel: 0;
+    changed is-tv => { self.shelf-sel = 0; }
+
+    // Sub-tabs: Movies · TV Series · Browse all
+    HorizontalLayout {
+        x: 96px * TvUi.u;
+        y: 150px * TvUi.u;
+        spacing: 34px * TvUi.u;
+        alignment: start;
+
+        Rectangle {
+            width: mv-t.preferred-width; height: 34px * TvUi.u;
+            mv-t := Text {
+                text: "Movies"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
+                font-weight: !root.is-browse && !root.is-tv ? 600 : 400;
+                color: !root.is-browse && !root.is-tv ? CinematicTheme.ink : CinematicTheme.muted;
+            }
+            if !root.is-browse && !root.is-tv: Rectangle { y: parent.height - 2px * TvUi.u; width: parent.width; height: 3px * TvUi.u; background: CinematicTheme.accent; }
+            TouchArea { mouse-cursor: pointer; clicked => { Library.set-browse-all(false); Library.set-media-tab("movies"); } }
+        }
+        Rectangle {
+            width: tv-t.preferred-width; height: 34px * TvUi.u;
+            tv-t := Text {
+                text: "TV Series"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
+                font-weight: !root.is-browse && root.is-tv ? 600 : 400;
+                color: !root.is-browse && root.is-tv ? CinematicTheme.ink : CinematicTheme.muted;
+            }
+            if !root.is-browse && root.is-tv: Rectangle { y: parent.height - 2px * TvUi.u; width: parent.width; height: 3px * TvUi.u; background: CinematicTheme.accent; }
+            TouchArea { mouse-cursor: pointer; clicked => { Library.set-browse-all(false); Library.set-media-tab("tv"); } }
+        }
+        Rectangle {
+            width: br-t.preferred-width; height: 34px * TvUi.u;
+            br-t := Text {
+                text: "Browse all"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
+                font-weight: root.is-browse ? 600 : 400;
+                color: root.is-browse ? CinematicTheme.ink : CinematicTheme.muted;
+            }
+            if root.is-browse: Rectangle { y: parent.height - 2px * TvUi.u; width: parent.width; height: 3px * TvUi.u; background: CinematicTheme.accent; }
+            TouchArea { mouse-cursor: pointer; clicked => { Library.set-browse-all(true); } }
+        }
+    }
+
+    // ─── LANDING VIEW (§6.5) ───
+    if !root.is-browse: Rectangle {
+        x: 96px * TvUi.u;
+        y: 235px * TvUi.u;
+        width: 1380px * TvUi.u;
+        height: 360px * TvUi.u;
+
+        CineEyebrow {
+            x: 0; y: 0; width: parent.width;
+            text: LibraryLanding.focus.kicker != "" ? LibraryLanding.focus.kicker : (root.is-tv ? "TV SERIES" : "MOVIES");
+        }
+        Text {
+            x: 0;
+            y: 38px * TvUi.u;
+            width: parent.width;
+            text: LibraryLanding.focus.title != "" ? LibraryLanding.focus.title : "Your library";
+            font-family: CinematicTheme.serif;
+            font-size: LibraryLanding.focus.title.character-count > 30 ? 72px * TvUi.u
+                : LibraryLanding.focus.title.character-count > 22 ? 88px * TvUi.u
+                : LibraryLanding.focus.title.character-count > 14 ? 108px * TvUi.u
+                : 136px * TvUi.u;
+            font-weight: 600;
+            letter-spacing: -2px * TvUi.u;
+            color: CinematicTheme.ink;
+            overflow: elide;
+        }
+        if LibraryLanding.focus.meta != "": CineMeta {
+            x: 0;
+            y: 190px * TvUi.u;
+            width: 820px * TvUi.u;
+            text: LibraryLanding.focus.meta;
+        }
+        HorizontalLayout {
+            x: 0;
+            y: 256px * TvUi.u;
+            height: 68px * TvUi.u;
+            spacing: 20px * TvUi.u;
+            CineButton {
+                primary: true;
+                focused: !TvUi.bar-focused;
+                text: root.is-tv ? "Resume" : "Play";
+                clicked => {
+                    if LibraryLanding.focus.rating-key != "" {
+                        if root.is-tv { Library.open-show(LibraryLanding.focus.rating-key); }
+                        else { Library.open-movie(LibraryLanding.focus.rating-key); }
+                    }
+                }
+            }
+            CineButton {
+                primary: false;
+                text: root.is-tv ? "Episodes" : "Details";
+                clicked => {
+                    if LibraryLanding.focus.rating-key != "" {
+                        if root.is-tv { Library.open-show(LibraryLanding.focus.rating-key); }
+                        else { Library.open-movie(LibraryLanding.focus.rating-key); }
+                    }
+                }
+            }
+        }
+    }
+
+    // Poster shelf along bottom (Landing)
+    if !root.is-browse: Rectangle {
+        x: 96px * TvUi.u;
+        y: 625px * TvUi.u;
+        width: parent.width - 192px * TvUi.u;
+        height: 370px * TvUi.u;
+
+        Text {
+            x: 0;
+            y: 0;
+            text: (LibraryLanding.shelf1-title != "" ? LibraryLanding.shelf1-title : "CONTINUE WATCHING")
+                + (LibraryLanding.shelf1-count != "" ? " · " + LibraryLanding.shelf1-count : "");
+            font-family: CinematicTheme.sans;
+            font-size: 15px * TvUi.u;
+            font-weight: 600;
+            letter-spacing: 2.8px * TvUi.u;
+            color: CinematicTheme.muted;
+        }
+
+        HorizontalLayout {
+            x: 0;
+            y: 34px * TvUi.u;
+            height: 320px * TvUi.u;
+            spacing: 24px * TvUi.u;
+            alignment: start;
+
+            for item[i] in LibraryLanding.shelf1: Rectangle {
+                visible: i < 10;
+                property <bool> is-foc: i == root.shelf-sel;
+                width: (is-foc ? 172px : 136px) * TvUi.u;
+                height: 320px * TvUi.u;
+                animate width { duration: 120ms; easing: ease-out; }
+
+                Rectangle {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: (is-foc ? 258px : 204px) * TvUi.u;
+                    animate height { duration: 120ms; easing: ease-out; }
+                    border-radius: 6px * TvUi.u;
+                    clip: true;
+                    border-width: is-foc ? 4px * TvUi.u : 0px;
+                    border-color: CinematicTheme.ink;
+                    background: #1A1E24;
+
+                    if item.has-poster: Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: item.poster;
+                        image-fit: cover;
+                        opacity: is-foc ? 1.0 : (Math.abs(i - root.shelf-sel) <= 2 ? 0.85 : 0.55);
+                    }
+                }
+                Text {
+                    x: 0;
+                    y: (is-foc ? 270px : 216px) * TvUi.u;
+                    animate y { duration: 120ms; easing: ease-out; }
+                    width: parent.width;
+                    text: item.title;
+                    font-family: CinematicTheme.serif;
+                    font-size: 17px * TvUi.u;
+                    font-weight: is-foc ? 600 : 400;
+                    color: is-foc ? CinematicTheme.ink : CinematicTheme.ink-2;
+                    overflow: elide;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if root.is-tv { Library.open-show(item.rating-key); }
+                        else { Library.open-movie(item.rating-key); }
+                    }
+                    pointer-event(ev) => {
+                        if ev.kind == PointerEventKind.move && root.shelf-sel != i {
+                            root.shelf-sel = i;
+                            LibraryLanding.focus-changed(i + 4);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ─── BROWSE ALL CREDITS ROLL (§6.6) ───
+    if root.is-browse: Rectangle {
+        property <int> sel: Math.clamp(TvUi.focused-tile, 0, Math.max(0, Browse.items.length - 1));
+        property <bool> has-items: Browse.items.length > 0;
+        property <string> sel-title: has-items ? Browse.items[sel].title : "Empty";
+
+        // Soft dark scrim behind the right-hand credits roll
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: @linear-gradient(270deg,
+                CinematicTheme.bg.with-alpha(0.78) 0%,
+                CinematicTheme.bg.with-alpha(0.45) 36%,
+                transparent 55%);
+        }
+
+        // Left: focused item title card
+        Rectangle {
+            x: 96px * TvUi.u;
+            y: 280px * TvUi.u;
+            width: 980px * TvUi.u;
+            height: 440px * TvUi.u;
+
+            CineEyebrow {
+                x: 0; y: 0; width: parent.width;
+                text: Browse.sort-label + " · " + Browse.items.length + " TITLES";
+            }
+            Text {
+                x: 0;
+                y: 42px * TvUi.u;
+                width: parent.width;
+                height: 180px * TvUi.u;
+                text: sel-title;
+                font-family: CinematicTheme.serif;
+                font-size: sel-title.character-count > 34 ? 54px * TvUi.u
+                    : sel-title.character-count > 24 ? 66px * TvUi.u
+                    : sel-title.character-count > 16 ? 82px * TvUi.u
+                    : 104px * TvUi.u;
+                font-weight: 600;
+                color: CinematicTheme.ink;
+                wrap: word-wrap;
+                vertical-alignment: top;
+            }
+            if has-items && Browse.items[sel].meta != "": CineMeta {
+                x: 0;
+                y: 234px * TvUi.u;
+                width: 820px * TvUi.u;
+                text: Browse.items[sel].meta;
+            }
+            if has-items: CineButton {
+                x: 0;
+                y: 304px * TvUi.u;
+                primary: true;
+                focused: !TvUi.bar-focused;
+                text: Browse.items[sel].is-movie ? "Details" : "Episodes";
+                clicked => { Browse.activate(Browse.items[sel].key); }
+            }
+        }
+
+        // Giant faint letter watermark behind credits roll
+        if has-items: Text {
+            x: 1100px * TvUi.u;
+            y: 90px * TvUi.u;
+            text: Browse.sort-label == "A–Z" ? "A" : "";
+            font-family: CinematicTheme.serif;
+            font-size: 680px * TvUi.u;
+            font-weight: 600;
+            color: CinematicTheme.ink.with-alpha(0.05);
+        }
+
+        // Right: credits roll list
+        VerticalLayout {
+            x: 1140px * TvUi.u;
+            y: 215px * TvUi.u;
+            width: 684px * TvUi.u;
+            spacing: 12px * TvUi.u;
+
+            for item[i] in Browse.items: Rectangle {
+                visible: i < 14;
+                height: i == sel ? 52px * TvUi.u : 40px * TvUi.u;
+                width: parent.width;
+
+                if i == sel: Rectangle {
+                    x: -18px * TvUi.u; y: 6px * TvUi.u; width: 3px * TvUi.u; height: 40px * TvUi.u;
+                    background: CinematicTheme.accent;
+                }
+                Text {
+                    x: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: item.title;
+                    font-family: CinematicTheme.serif;
+                    font-size: i == sel
+                        ? (item.title.character-count > 28 ? 30px * TvUi.u : 36px * TvUi.u)
+                        : 27px * TvUi.u;
+                    font-weight: i == sel ? 600 : 400;
+                    color: i == sel ? CinematicTheme.ink : CinematicTheme.ink-2.with-alpha(0.75);
+                    overflow: elide;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { Browse.activate(item.key); }
+                    pointer-event(ev) => {
+                        if ev.kind == PointerEventKind.move { TvUi.tile-hovered(i); }
+                    }
+                }
+            }
+        }
+    }
+}

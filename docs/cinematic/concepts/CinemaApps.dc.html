@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cinematic · Apps</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0} button{font-family:inherit}</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #07090c; font-family: Inter, system-ui, sans-serif; color: #f4efe8">
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: radial-gradient(60% 80% at 74% 38%, #c0392b 0%, #6e1410 35%, #240707 65%, #0b0606 100%)"></div>
+  <div aria-hidden="true" style="position: absolute; right: 180px; top: 170px; font-family: Fraunces, serif; font-weight: 600; font-size: 420px; line-height: 1; color: rgba(255,255,255,0.06); letter-spacing: -0.04em">TV</div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,10,0.92) 0%, rgba(5,7,10,0.6) 40%, rgba(5,7,10,0) 72%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 460px; background: linear-gradient(0deg, rgba(5,7,10,0.96), rgba(5,7,10,0))"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 200px; background: linear-gradient(180deg, rgba(5,7,10,0.7), rgba(5,7,10,0))"></div>
+
+  <header style="position: absolute; left: 96px; right: 96px; top: 64px; display: flex; align-items: baseline; gap: 56px">
+    <nav aria-label="Sections" style="display: flex; gap: 44px; font-size: 22px; letter-spacing: 0.02em">
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Home</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Library</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Collections</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Sports</a>
+      <a href="#" style="color: #f4efe8; text-decoration: none; font-weight: 600; border-bottom: 2px solid {{accent}}; padding-bottom: 8px">Apps</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Information</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Settings</a>
+    </nav>
+    <div style="margin-left: auto; text-align: right">
+      <div style="font-family: Fraunces, serif; font-weight: 300; font-size: 64px; line-height: 1">8:42</div>
+      <div style="font-size: 17px; color: #c9c1b6; margin-top: 6px">PM · 41° Cloudy</div>
+    </div>
+  </header>
+
+  <section aria-label="Last opened" style="position: absolute; left: 96px; bottom: 330px; width: 1100px; display: flex; flex-direction: column; gap: 18px">
+    <div style="font-size: 17px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: {{accent}}">Last opened · 20 minutes ago</div>
+    <h1 style="margin: 0; font-family: Fraunces, serif; font-weight: 600; font-size: 168px; line-height: 0.92; letter-spacing: -0.02em">YouTube TV</h1>
+    <div style="font-family: Fraunces, serif; font-weight: 300; font-style: italic; font-size: 34px; color: #e2dbd1">Live television — opens in Brave, Guide brings you back</div>
+    <div style="display: flex; gap: 18px; margin-top: 14px">
+      <button style="height: 64px; padding: 0 44px; border-radius: 32px; border: 0; background: #f4efe8; color: #0b0d10; font-size: 21px; font-weight: 600; box-shadow: 0 0 0 4px rgba(244,239,232,0.25)">Open</button>
+      <button style="height: 64px; padding: 0 34px; border-radius: 32px; border: 1.5px solid rgba(244,239,232,0.5); background: transparent; color: #f4efe8; font-size: 21px">Edit site</button>
+    </div>
+  </section>
+
+  <nav aria-label="Your apps" style="position: absolute; left: 96px; right: 96px; bottom: 150px; display: flex; align-items: baseline; gap: 46px; font-family: Fraunces, serif; font-size: 40px; font-weight: 300; color: #d6cec3; white-space: nowrap">
+    <a href="#" style="color: #f4efe8; text-decoration: none; font-weight: 600; border-bottom: 2px solid {{accent}}; padding-bottom: 6px">YouTube TV</a>
+    <a href="#" style="color: #d6cec3; text-decoration: none">Netflix</a>
+    <a href="#" style="color: #d6cec3; text-decoration: none">Max</a>
+    <a href="#" style="color: #d6cec3; text-decoration: none">Disney+</a>
+    <a href="#" style="color: #d6cec3; text-decoration: none">Prime Video</a>
+    <a href="#" style="color: #b0a89d; text-decoration: none">Hulu</a>
+    <a href="#" style="color: #948c82; text-decoration: none">Peacock</a>
+    <a href="#" style="color: #7d766d; text-decoration: none">YouTube</a>
+  </nav>
+  <div style="position: absolute; left: 96px; right: 96px; bottom: 120px; height: 1px; background: rgba(244,239,232,0.18)"></div>
+
+  <footer style="position: absolute; left: 96px; right: 96px; bottom: 52px; display: flex; align-items: baseline; gap: 40px; font-size: 19px; color: #a59d92">
+    <span>In order of last use</span>
+    <span style="color: #6f6860">/</span>
+    <span>Not opened yet: <span style="font-family: Fraunces, serif; font-style: italic; color: #d6cec3">Tubi, Pluto TV, Crunchyroll, ESPN</span></span>
+    <span style="color: #6f6860">/</span>
+    <a href="#" style="color: #f4efe8; text-decoration: none">+ Add site</a>
+    <span style="margin-left: auto; font-size: 16px; color: #7d766d">◀ ▶ apps · the backdrop follows focus · OK opens</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#f2b066","options":["#f2b066","#7cc6d6","#e8796b","#c9a7ff"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#f2b066' };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,476 @@
+// Cinematic Settings (§7, boards CinemaSettings & CinemaAccounts).
+// Serif category list on the left; open category rows on the right using the shared tvdash globals.
+
+import { CinematicTheme } from "theme.slint";
+import { CineButton, CineEyebrow } from "components.slint";
+import {
+    Accounts, ClockFace, Dash, Diagnostics, Display,
+    Server, SiteEditor, SportsSettings, TickerSettings, TvUi
+} from "../state.slint";
+import { Intro } from "../shared/intro.slint";
+
+component SettingRow inherits Rectangle {
+    in property <string> label;
+    in property <string> note: "";
+    in property <string> value: "";
+    in property <bool> accent-value: false;
+    callback clicked();
+
+    height: (root.note != "" ? 92px : 78px) * TvUi.u;
+    background: ta.has-hover ? CinematicTheme.ink.with-alpha(0.06) : transparent;
+
+    if ta.has-hover: Rectangle {
+        x: 0; y: 12px * TvUi.u; width: 3px * TvUi.u; height: parent.height - 24px * TvUi.u;
+        background: CinematicTheme.accent;
+    }
+
+    Text {
+        x: ta.has-hover ? 18px * TvUi.u : 0px;
+        y: root.note != "" ? 16px * TvUi.u : 0px;
+        height: root.note != "" ? 30px * TvUi.u : parent.height;
+        vertical-alignment: center;
+        text: root.label;
+        font-family: CinematicTheme.sans;
+        font-size: 21px * TvUi.u;
+        color: CinematicTheme.ink;
+    }
+
+    if root.note != "": Text {
+        x: ta.has-hover ? 18px * TvUi.u : 0px;
+        y: 50px * TvUi.u;
+        width: parent.width - 280px * TvUi.u;
+        text: root.note;
+        font-family: CinematicTheme.sans;
+        font-size: 16px * TvUi.u;
+        color: CinematicTheme.muted;
+        overflow: elide;
+    }
+
+    if root.value != "": Text {
+        x: parent.width - self.preferred-width;
+        y: 0;
+        height: parent.height;
+        vertical-alignment: center;
+        text: root.value;
+        font-family: CinematicTheme.serif;
+        font-size: 28px * TvUi.u;
+        font-italic: true;
+        color: root.accent-value ? CinematicTheme.accent : CinematicTheme.soft;
+    }
+
+    Rectangle {
+        y: parent.height - 1px;
+        width: parent.width;
+        height: 1px;
+        background: CinematicTheme.ink.with-alpha(0.12);
+    }
+
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component CinematicSettings inherits Rectangle {
+    width: 100%;
+    height: 100%;
+
+    // Faint warm radial background (no art on Settings)
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @radial-gradient(circle, #2A2018 0%, CinematicTheme.bg 65%);
+    }
+
+    property <[string]> cats: [
+        "Display", "Screensaver", "Ticker", "Accounts",
+        "Streaming sites", "Server", "Sports", "Diagnostics", "What's new", "Quit tvdash"
+    ];
+    in-out property <int> active-cat: 0;
+
+    // Left: serif category list (left-aligned cleanly against the accent bar)
+    VerticalLayout {
+        x: 96px * TvUi.u;
+        y: 220px * TvUi.u;
+        width: 460px * TvUi.u;
+        spacing: 14px * TvUi.u;
+        alignment: start;
+
+        for cat[i] in root.cats: Rectangle {
+            height: 46px * TvUi.u;
+            width: parent.width;
+
+            if i == root.active-cat: Rectangle {
+                x: 0;
+                y: 8px * TvUi.u;
+                width: 3px * TvUi.u;
+                height: 30px * TvUi.u;
+                background: CinematicTheme.accent;
+            }
+
+            Text {
+                x: 20px * TvUi.u;
+                y: 0;
+                width: parent.width - 20px * TvUi.u;
+                height: parent.height;
+                horizontal-alignment: left;
+                vertical-alignment: center;
+                text: cat;
+                font-family: CinematicTheme.serif;
+                font-size: 30px * TvUi.u;
+                font-weight: i == root.active-cat ? 600 : 400;
+                font-italic: i == 9;
+                color: i == 9 ? CinematicTheme.live
+                    : i == root.active-cat ? CinematicTheme.ink
+                    : CinematicTheme.ink-2.with-alpha(0.75);
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => {
+                    root.active-cat = i;
+                    if i != 9 { TvUi.confirm-quit = false; }
+                    if i == 2 { TickerSettings.opened(); }
+                    if i == 5 { Server.refresh(); }
+                }
+            }
+        }
+    }
+
+    // Right: open category panel
+    Rectangle {
+        x: 680px * TvUi.u;
+        y: 220px * TvUi.u;
+        width: 1144px * TvUi.u;
+        height: 760px * TvUi.u;
+
+        CineEyebrow {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            text: "SETTINGS";
+        }
+
+        Text {
+            x: 0;
+            y: 34px * TvUi.u;
+            text: root.cats[root.active-cat];
+            font-family: CinematicTheme.serif;
+            font-size: 64px * TvUi.u;
+            font-weight: 600;
+            color: CinematicTheme.ink;
+        }
+
+        // 0: Display
+        if root.active-cat == 0: VerticalLayout {
+            x: 0; y: 132px * TvUi.u; width: parent.width; spacing: 0; alignment: start;
+
+            SettingRow {
+                label: "Dashboard UI";
+                note: "Switch between Metro, PS5, Orbit, Float, GNOME and Cinematic";
+                value: "Cinematic ›";
+                accent-value: true;
+                clicked => { Display.open-dashboard-picker(); }
+            }
+            SettingRow {
+                label: "Accent";
+                note: "Amber, Teal, Red or Violet";
+                value: Display.cinematic-accent + " ›";
+                accent-value: true;
+                clicked => {
+                    Display.set-cinematic-accent(
+                        Display.cinematic-accent == "amber" ? "teal"
+                        : Display.cinematic-accent == "teal" ? "red"
+                        : Display.cinematic-accent == "red" ? "violet"
+                        : "amber");
+                }
+            }
+            SettingRow {
+                label: "Backdrop motion";
+                note: "Slow cinematic drift behind title cards";
+                value: Display.backdrop-motion + " ›";
+                clicked => {
+                    Display.set-backdrop-motion(
+                        Display.backdrop-motion == "off" ? "gentle"
+                        : Display.backdrop-motion == "gentle" ? "lively"
+                        : "off");
+                }
+            }
+            SettingRow {
+                label: "Startup animation";
+                note: "Leader + Letterbox countdown intro";
+                value: "Preview ›";
+                clicked => { Intro.preview(); }
+            }
+        }
+
+        // 1: Screensaver
+        if root.active-cat == 1: VerticalLayout {
+            x: 0; y: 132px * TvUi.u; width: parent.width; spacing: 0; alignment: start;
+
+            SettingRow {
+                label: "Screensaver face";
+                note: "Choose the ambient clock & trivia face";
+                value: ClockFace.face-label + " ›";
+                accent-value: true;
+                clicked => { ClockFace.open-picker(); }
+            }
+            SettingRow {
+                label: "Preview screensaver";
+                note: "Launch the current screensaver right now";
+                value: "Preview ›";
+                clicked => { ClockFace.preview(); }
+            }
+            SettingRow {
+                label: "Night dimming";
+                note: ClockFace.night ? "Active during night hours" : "Currently off";
+                value: ClockFace.night ? "On" : "Off";
+            }
+        }
+
+        // 2: Ticker
+        if root.active-cat == 2: VerticalLayout {
+            x: 0; y: 132px * TvUi.u; width: parent.width; spacing: 0; alignment: start;
+
+            SettingRow {
+                label: "Show over";
+                value: TickerSettings.show-over + " ›";
+                accent-value: true;
+                clicked => { TickerSettings.cycle-show-over(); }
+            }
+            SettingRow {
+                label: "Ticker style";
+                value: TickerSettings.style + " ›";
+                clicked => { TickerSettings.toggle-style(); }
+            }
+            SettingRow {
+                label: "Scroll speed";
+                value: TickerSettings.speed + " ›";
+                clicked => { TickerSettings.cycle-speed(); }
+            }
+            SettingRow {
+                label: "Headline age";
+                value: TickerSettings.age + " ›";
+                clicked => { TickerSettings.cycle-age(); }
+            }
+            SettingRow {
+                label: "Skip in apps";
+                note: TickerSettings.skip;
+                value: "Choose ›";
+                clicked => { TickerSettings.open-skip(); }
+            }
+        }
+
+        // 3: Accounts
+        if root.active-cat == 3: Flickable {
+            x: 0; y: 132px * TvUi.u; width: parent.width; height: 610px * TvUi.u;
+            interactive: true;
+            content-height: Accounts.accounts.length * 92px * TvUi.u;
+
+            VerticalLayout {
+                width: parent.width; spacing: 0; alignment: start;
+                for row[i] in Accounts.accounts: Rectangle {
+                    height: 92px * TvUi.u;
+                    width: parent.width;
+
+                    Rectangle {
+                        x: 0; y: 26px * TvUi.u; width: 10px * TvUi.u; height: 10px * TvUi.u;
+                        border-radius: 5px * TvUi.u;
+                        background: row.state == "ok" ? CinematicTheme.watched
+                            : row.state == "warn" ? CinematicTheme.accent
+                            : CinematicTheme.muted;
+                    }
+                    Text {
+                        x: 24px * TvUi.u; y: 14px * TvUi.u;
+                        text: row.name + " — " + row.status;
+                        font-family: CinematicTheme.serif; font-size: 28px * TvUi.u; color: CinematicTheme.ink;
+                    }
+                    Text {
+                        x: 24px * TvUi.u; y: 52px * TvUi.u;
+                        width: 660px * TvUi.u;
+                        text: row.detail;
+                        font-family: CinematicTheme.sans; font-size: 16px * TvUi.u; color: CinematicTheme.muted;
+                        overflow: elide;
+                    }
+                    if row.primary != "": CineButton {
+                        x: parent.width - self.preferred-width;
+                        y: 14px * TvUi.u;
+                        primary: true;
+                        text: row.primary;
+                        clicked => { Accounts.action(row.id, row.primary-id); }
+                    }
+                    Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: CinematicTheme.ink.with-alpha(0.12); }
+                }
+            }
+        }
+
+        // 4: Streaming sites
+        if root.active-cat == 4: Rectangle {
+            x: 0; y: 132px * TvUi.u; width: parent.width; height: 610px * TvUi.u;
+
+            CineButton {
+                x: 0; y: 0;
+                primary: true;
+                text: "+ Add site";
+                clicked => { SiteEditor.add(); }
+            }
+
+            Flickable {
+                x: 0; y: 84px * TvUi.u; width: parent.width; height: 520px * TvUi.u;
+                interactive: true;
+                content-height: Accounts.sites.length * 80px * TvUi.u;
+
+                VerticalLayout {
+                    width: parent.width; spacing: 0; alignment: start;
+                    for site[i] in Accounts.sites: SettingRow {
+                        label: site.name + (site.hidden ? " (hidden)" : "");
+                        note: site.url;
+                        value: "Edit ›";
+                        clicked => { Accounts.open-site(site.index); }
+                    }
+                }
+            }
+        }
+
+        // 5: Server
+        if root.active-cat == 5: VerticalLayout {
+            x: 0; y: 132px * TvUi.u; width: parent.width; spacing: 0; alignment: start;
+
+            SettingRow {
+                label: Server.name;
+                note: Server.status;
+                value: "Refresh ›";
+                clicked => { Server.refresh(); }
+            }
+            SettingRow {
+                label: "Active streams";
+                note: Server.transcodes + " transcoding · " + Server.bandwidth + " Mbps";
+                value: "" + Server.streams;
+                accent-value: Server.streams > 0;
+            }
+            SettingRow {
+                label: "CPU & Memory";
+                value: "CPU " + Server.cpu + "%  ·  RAM " + Server.ram + "%";
+            }
+            SettingRow {
+                label: "Scan all libraries";
+                note: "Ask Plex to check for new media";
+                value: "Scan ›";
+                clicked => { Server.scan-all(); }
+            }
+        }
+
+        // 6: Sports
+        if root.active-cat == 6: VerticalLayout {
+            x: 0; y: 132px * TvUi.u; width: parent.width; spacing: 0; alignment: start;
+
+            SettingRow {
+                label: "Show Sports tab";
+                note: "Display Sports in the top navigation bar";
+                value: SportsSettings.tab-visible ? "On ›" : "Off ›";
+                accent-value: SportsSettings.tab-visible;
+                clicked => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); }
+            }
+        }
+
+        // 7: Diagnostics
+        if root.active-cat == 7: Flickable {
+            x: 0; y: 132px * TvUi.u; width: parent.width; height: 610px * TvUi.u;
+            interactive: true;
+            content-height: Diagnostics.rows.length * 88px * TvUi.u;
+
+            VerticalLayout {
+                width: parent.width; spacing: 0; alignment: start;
+                for row[i] in Diagnostics.rows: Rectangle {
+                    height: 88px * TvUi.u;
+                    width: parent.width;
+
+                    Rectangle {
+                        x: 0; y: 24px * TvUi.u; width: 10px * TvUi.u; height: 10px * TvUi.u;
+                        border-radius: 5px * TvUi.u;
+                        background: row.state == "ok" ? CinematicTheme.watched
+                            : row.state == "warn" ? CinematicTheme.accent
+                            : CinematicTheme.muted;
+                    }
+                    Text {
+                        x: 24px * TvUi.u; y: 12px * TvUi.u;
+                        text: row.name;
+                        font-family: CinematicTheme.serif; font-size: 26px * TvUi.u; color: CinematicTheme.ink;
+                    }
+                    Text {
+                        x: 24px * TvUi.u; y: 48px * TvUi.u;
+                        width: parent.width - 40px * TvUi.u;
+                        text: row.last-error != "" ? row.last-error : row.last-ok;
+                        font-family: CinematicTheme.sans; font-size: 16px * TvUi.u;
+                        color: row.last-error != "" ? CinematicTheme.live : CinematicTheme.muted;
+                        overflow: elide;
+                    }
+                    Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: CinematicTheme.ink.with-alpha(0.12); }
+                }
+            }
+        }
+
+        // 8: What's new
+        if root.active-cat == 8: Flickable {
+            x: 0; y: 132px * TvUi.u; width: parent.width; height: 610px * TvUi.u;
+            interactive: true;
+            content-height: Math.max(400px * TvUi.u, Dash.changelog.length * 100px * TvUi.u);
+
+            VerticalLayout {
+                width: parent.width; spacing: 18px * TvUi.u; alignment: start;
+                for entry[i] in Dash.changelog: VerticalLayout {
+                    spacing: 4px * TvUi.u;
+                    Text {
+                        text: entry.version + (entry.date != "" ? "  ·  " + entry.date : "");
+                        font-family: CinematicTheme.sans; font-size: 15px * TvUi.u; font-weight: 600;
+                        color: CinematicTheme.accent;
+                    }
+                    Text {
+                        width: parent.width;
+                        text: entry.notes;
+                        font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
+                        color: CinematicTheme.ink-2;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+
+        // 9: Quit tvdash (with confirmation prompt)
+        if root.active-cat == 9: Rectangle {
+            x: 0; y: 148px * TvUi.u; width: parent.width; height: 260px * TvUi.u;
+
+            Text {
+                x: 0; y: 0;
+                text: TvUi.confirm-quit
+                    ? "Are you sure you want to quit tvdash?"
+                    : "Exit tvdash and return to the desktop.";
+                font-family: CinematicTheme.serif; font-size: 28px * TvUi.u; font-italic: true;
+                color: TvUi.confirm-quit ? CinematicTheme.ink : CinematicTheme.soft;
+            }
+            if !TvUi.confirm-quit: CineButton {
+                x: 0; y: 74px * TvUi.u;
+                primary: true;
+                text: "Quit tvdash";
+                clicked => { TvUi.confirm-quit = true; }
+            }
+            if TvUi.confirm-quit: HorizontalLayout {
+                x: 0; y: 74px * TvUi.u;
+                height: 68px * TvUi.u;
+                spacing: 20px * TvUi.u;
+                alignment: start;
+
+                CineButton {
+                    primary: true;
+                    text: "Quit now";
+                    clicked => { Dash.quit(); }
+                }
+                CineButton {
+                    primary: false;
+                    text: "Cancel";
+                    clicked => { TvUi.confirm-quit = false; }
+                }
+            }
+        }
+    }
+}
