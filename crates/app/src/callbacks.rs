@@ -543,6 +543,26 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
             }
             s_acc(Command::SetMetroAccent(accent));
         });
+
+        let weak_ca = laptop.as_weak();
+        let s_ca = send.clone();
+        laptop.global::<crate::Display>().on_set_cinematic_accent(move |a| {
+            let accent = tvdash_core::config::CinematicAccent::parse(&a);
+            if let Some(l) = weak_ca.upgrade() {
+                l.global::<crate::Display>().set_cinematic_accent(accent.as_str().into());
+            }
+            s_ca(Command::SetCinematicAccent(accent));
+        });
+
+        let weak_bm = laptop.as_weak();
+        let s_bm = send.clone();
+        laptop.global::<crate::Display>().on_set_backdrop_motion(move |m| {
+            let motion = tvdash_core::config::BackdropMotion::parse(&m);
+            if let Some(l) = weak_bm.upgrade() {
+                l.global::<crate::Display>().set_backdrop_motion(motion.as_str().into());
+            }
+            s_bm(Command::SetBackdropMotion(motion));
+        });
     }
 
     {

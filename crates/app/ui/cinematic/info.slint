@@ -1,0 +1,406 @@
+// Cinematic Information (§6.3, boards CinemaInfo & CinemaInfoNoLeaf).
+// Huge temperature on the left; Nissan Leaf with animated charging effect on the right
+// (or Tonight, hour by hour when Leaf is off/unavailable); days row along the bottom.
+
+import { CinematicTheme } from "theme.slint";
+import { CineButton, CineEyebrow } from "components.slint";
+import { InfoState, TvUi, WeatherCardState } from "../state.slint";
+
+export component CinematicInfo inherits Rectangle {
+    width: 100%;
+    height: 100%;
+
+    property <bool> has-leaf: InfoState.leaf-state != "off";
+    property <bool> charging: InfoState.leaf-state == "charging";
+
+    // Charging animation phase (stops when not charging)
+    property <float> phase: 0.0;
+    Timer {
+        interval: 40ms;
+        running: root.charging;
+        triggered => {
+            root.phase = Math.mod(root.phase + 0.02, 1.0);
+        }
+    }
+
+    // Pick bundled atmospheric sky backdrop from glyph (fallback: clear-night)
+    property <image> sky-img:
+        InfoState.glyph == "clear" ? CinematicTheme.sky-clear-night
+        : InfoState.glyph == "partly" ? CinematicTheme.sky-cloudy-day
+        : InfoState.glyph == "cloud" || InfoState.glyph == "fog" ? CinematicTheme.sky-cloudy-night
+        : InfoState.glyph == "rain" || InfoState.glyph == "storm" ? CinematicTheme.sky-rain-night
+        : InfoState.glyph == "snow" ? CinematicTheme.sky-snow-night
+        : CinematicTheme.sky-clear-night;
+
+    // Sky backdrop with cinematic left/bottom shade (full-height gradients, zero seams)
+    Image {
+        width: parent.width;
+        height: parent.height;
+        source: root.sky-img;
+        image-fit: cover;
+        opacity: 0.85;
+    }
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @linear-gradient(90deg, #05080AD8 0%, #05080A88 45%, #05080A44 100%);
+    }
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @linear-gradient(180deg, transparent 0%, transparent 48%, #05080AE8 100%);
+    }
+
+    // Left: weather hero (or Weather unavailable empty state)
+    if InfoState.has-weather: Rectangle {
+        x: 96px * TvUi.u;
+        y: 230px * TvUi.u;
+        width: 900px * TvUi.u;
+        height: 480px * TvUi.u;
+
+        CineEyebrow {
+            x: 0;
+            y: 0;
+            text: (InfoState.place != "" ? InfoState.place : "WEATHER") + " · RIGHT NOW";
+        }
+
+        Text {
+            x: -8px * TvUi.u;
+            y: 36px * TvUi.u;
+            text: InfoState.temp;
+            font-family: CinematicTheme.serif;
+            font-size: 256px * TvUi.u;
+            font-weight: 300;
+            color: CinematicTheme.ink;
+        }
+
+        Text {
+            x: 0;
+            y: 332px * TvUi.u;
+            text: InfoState.condition;
+            font-family: CinematicTheme.serif;
+            font-size: 38px * TvUi.u;
+            font-weight: 300;
+            font-italic: true;
+            color: #F0E2CF;
+        }
+
+        Text {
+            x: 0;
+            y: 392px * TvUi.u;
+            width: 820px * TvUi.u;
+            text: InfoState.feels + "  ·  " + InfoState.wind + "  ·  " + InfoState.humidity + (InfoState.today-range != "" ? "  ·  " + InfoState.today-range : "");
+            font-family: CinematicTheme.sans;
+            font-size: 20px * TvUi.u;
+            color: CinematicTheme.soft;
+            overflow: elide;
+        }
+
+        if InfoState.has-alert: Text {
+            x: 0;
+            y: 432px * TvUi.u;
+            width: 820px * TvUi.u;
+            text: InfoState.alert-event + (InfoState.alert-until != "" ? " · until " + InfoState.alert-until : "");
+            font-family: CinematicTheme.serif;
+            font-size: 22px * TvUi.u;
+            font-italic: true;
+            color: CinematicTheme.advisory;
+            overflow: elide;
+        }
+    }
+
+    if !InfoState.has-weather: Rectangle {
+        x: 96px * TvUi.u;
+        y: 280px * TvUi.u;
+        width: 820px * TvUi.u;
+        height: 280px * TvUi.u;
+
+        CineEyebrow { text: "INFORMATION"; }
+        Text {
+            y: 44px * TvUi.u;
+            text: "Weather unavailable";
+            font-family: CinematicTheme.serif;
+            font-size: 96px * TvUi.u;
+            font-weight: 600;
+            color: CinematicTheme.ink;
+        }
+        Text {
+            y: 168px * TvUi.u;
+            text: "Set a location in Settings › Display or check your connection.";
+            font-family: CinematicTheme.serif;
+            font-size: 28px * TvUi.u;
+            font-italic: true;
+            color: CinematicTheme.soft;
+        }
+        CineButton {
+            y: 230px * TvUi.u;
+            primary: true;
+            text: "Retry";
+            clicked => { InfoState.check-leaf(); }
+        }
+    }
+
+    // Right (when Leaf is set up): Nissan Leaf status & charging animation
+    if root.has-leaf: Rectangle {
+        x: 1120px * TvUi.u;
+        y: 245px * TvUi.u;
+        width: 704px * TvUi.u;
+        height: 440px * TvUi.u;
+
+        Text {
+            x: 0;
+            y: 0;
+            text: "NISSAN LEAF · " + (root.charging ? "CHARGING" : InfoState.leaf-state == "done" ? "PLUGGED IN" : InfoState.leaf-state == "offline" ? "OFFLINE" : "NOT PLUGGED IN");
+            font-family: CinematicTheme.sans;
+            font-size: 16px * TvUi.u;
+            font-weight: 600;
+            letter-spacing: 3.4px * TvUi.u;
+            color: CinematicTheme.watched;
+        }
+
+        // Stylized Leaf silhouette outline + animated charging beam
+        Rectangle {
+            x: 0;
+            y: 46px * TvUi.u;
+            width: 340px * TvUi.u;
+            height: 126px * TvUi.u;
+            clip: true;
+
+            Path {
+                width: 340px * TvUi.u;
+                height: 110px * TvUi.u;
+                commands: "M 18 82 L 32 52 L 96 42 L 178 18 L 258 24 L 308 54 L 326 82 Z";
+                stroke: CinematicTheme.watched.with-alpha(0.75);
+                stroke-width: 2.5px * TvUi.u;
+                fill: CinematicTheme.watched.with-alpha(root.charging ? 0.12 : 0.05);
+            }
+            // Wheels
+            Rectangle {
+                x: 68px * TvUi.u; y: 74px * TvUi.u; width: 42px * TvUi.u; height: 42px * TvUi.u;
+                border-radius: 21px * TvUi.u; border-width: 2.5px * TvUi.u;
+                border-color: CinematicTheme.watched.with-alpha(0.8);
+                background: CinematicTheme.bg;
+            }
+            Rectangle {
+                x: 242px * TvUi.u; y: 74px * TvUi.u; width: 42px * TvUi.u; height: 42px * TvUi.u;
+                border-radius: 21px * TvUi.u; border-width: 2.5px * TvUi.u;
+                border-color: CinematicTheme.watched.with-alpha(0.8);
+                background: CinematicTheme.bg;
+            }
+            // Projector shimmer sweep while charging (lfBeam)
+            if root.charging: Rectangle {
+                x: -80px * TvUi.u + root.phase * 480px * TvUi.u;
+                y: 0;
+                width: 64px * TvUi.u;
+                height: parent.height;
+                background: @linear-gradient(90deg, #8FC7A600 0%, #8FC7A640 50%, #8FC7A600 100%);
+            }
+        }
+
+        // Cable & post
+        Rectangle {
+            x: 332px * TvUi.u;
+            y: 108px * TvUi.u;
+            width: 86px * TvUi.u;
+            height: 3px * TvUi.u;
+            background: CinematicTheme.watched.with-alpha(root.charging ? 0.7 : 0.3);
+        }
+        Rectangle {
+            x: 416px * TvUi.u;
+            y: 72px * TvUi.u;
+            width: 14px * TvUi.u;
+            height: 82px * TvUi.u;
+            border-radius: 4px * TvUi.u;
+            border-width: 2px * TvUi.u;
+            border-color: CinematicTheme.watched.with-alpha(0.6);
+            background: root.charging ? CinematicTheme.watched.with-alpha(0.35 + 0.3 * Math.sin(root.phase * 6.28rad)) : transparent;
+        }
+
+        // Big percentage + range (or clean idle state when no charge session is active)
+        if InfoState.leaf-centre != "—": Text {
+            x: 0;
+            y: 184px * TvUi.u;
+            text: InfoState.leaf-centre;
+            font-family: CinematicTheme.serif;
+            font-size: 96px * TvUi.u;
+            font-weight: 300;
+            color: CinematicTheme.ink;
+        }
+        if InfoState.leaf-centre == "—": Text {
+            x: 0;
+            y: 204px * TvUi.u;
+            text: "Not charging";
+            font-family: CinematicTheme.serif;
+            font-size: 56px * TvUi.u;
+            font-weight: 300;
+            color: CinematicTheme.ink-2;
+        }
+        if InfoState.leaf-centre != "—": Text {
+            x: 240px * TvUi.u;
+            y: 238px * TvUi.u;
+            text: InfoState.leaf-centre-sub;
+            font-family: CinematicTheme.serif;
+            font-size: 28px * TvUi.u;
+            font-italic: true;
+            color: CinematicTheme.soft;
+        }
+
+        Text {
+            x: 0;
+            y: 298px * TvUi.u;
+            width: parent.width;
+            text: InfoState.leaf-headline + (InfoState.leaf-line2 != "" ? " · " + InfoState.leaf-line2 : "");
+            font-family: CinematicTheme.sans;
+            font-size: 18px * TvUi.u;
+            color: CinematicTheme.soft;
+            overflow: elide;
+        }
+
+        // Charge bar (shown only when a charge session / target is active)
+        if InfoState.leaf-target > 0.0: Rectangle {
+            x: 0;
+            y: 350px * TvUi.u;
+            width: parent.width;
+            height: 10px * TvUi.u;
+            border-radius: 5px * TvUi.u;
+            background: CinematicTheme.ink.with-alpha(0.16);
+
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: parent.width * Math.clamp(InfoState.leaf-now, 0.0, 1.0);
+                height: parent.height;
+                border-radius: 5px * TvUi.u;
+                background: CinematicTheme.watched;
+            }
+        }
+        if InfoState.leaf-target > 0.0: Text {
+            x: 0;
+            y: 372px * TvUi.u;
+            text: "NOW " + Math.round(InfoState.leaf-now * 100) + "%";
+            font-family: CinematicTheme.sans;
+            font-size: 15px * TvUi.u;
+            font-weight: 600;
+            color: CinematicTheme.watched;
+        }
+        if InfoState.leaf-target > 0.0: Text {
+            x: parent.width - self.preferred-width;
+            y: 372px * TvUi.u;
+            text: Math.round(InfoState.leaf-target * 100) + "%" + (InfoState.leaf-stop-time != "" ? " · " + InfoState.leaf-stop-time : "");
+            font-family: CinematicTheme.sans;
+            font-size: 15px * TvUi.u;
+            color: CinematicTheme.muted;
+        }
+    }
+
+    // Right (No Leaf): Tonight, hour by hour (§6.3, board CinemaInfoNoLeaf)
+    if !root.has-leaf && InfoState.has-weather: Rectangle {
+        x: 1180px * TvUi.u;
+        y: 250px * TvUi.u;
+        width: 644px * TvUi.u;
+        height: 490px * TvUi.u;
+
+        CineEyebrow {
+            x: 0;
+            y: 0;
+            text: "TONIGHT, HOUR BY HOUR";
+        }
+
+        VerticalLayout {
+            x: 0;
+            y: 38px * TvUi.u;
+            width: parent.width;
+            spacing: 0;
+
+            for hr[i] in InfoState.hours: Rectangle {
+                visible: i < 7;
+                height: 62px * TvUi.u;
+                width: parent.width;
+
+                Text {
+                    x: 0;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: hr.label;
+                    font-family: CinematicTheme.sans;
+                    font-size: 15px * TvUi.u;
+                    font-weight: 600;
+                    color: hr.now ? CinematicTheme.accent : CinematicTheme.muted;
+                }
+                Text {
+                    x: 120px * TvUi.u;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: hr.temp;
+                    font-family: CinematicTheme.serif;
+                    font-size: 38px * TvUi.u;
+                    font-weight: 300;
+                    color: CinematicTheme.ink;
+                }
+                Text {
+                    x: 240px * TvUi.u;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: hr.precip > 0 ? hr.precip + "% precip" : hr.glyph;
+                    font-family: CinematicTheme.serif;
+                    font-size: 23px * TvUi.u;
+                    font-italic: true;
+                    color: hr.precip >= 60 ? CinematicTheme.advisory : CinematicTheme.soft;
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: CinematicTheme.ink.with-alpha(0.12);
+                }
+            }
+        }
+    }
+
+    // Days row along the bottom
+    if InfoState.has-weather: HorizontalLayout {
+        x: 96px * TvUi.u;
+        y: 785px * TvUi.u;
+        spacing: 56px * TvUi.u;
+        alignment: start;
+
+        for day[i] in InfoState.days: Rectangle {
+            visible: i < 6;
+            width: 150px * TvUi.u;
+            height: 92px * TvUi.u;
+
+            Text {
+                x: 0;
+                y: 0;
+                text: day.label;
+                font-family: CinematicTheme.sans;
+                font-size: 14px * TvUi.u;
+                font-weight: 600;
+                letter-spacing: 2px * TvUi.u;
+                color: day.today ? CinematicTheme.accent : CinematicTheme.muted;
+            }
+            Text {
+                x: 0;
+                y: 22px * TvUi.u;
+                text: day.hi;
+                font-family: CinematicTheme.serif;
+                font-size: 46px * TvUi.u;
+                font-weight: 300;
+                color: CinematicTheme.ink;
+            }
+            Text {
+                x: 78px * TvUi.u;
+                y: 44px * TvUi.u;
+                text: day.lo;
+                font-family: CinematicTheme.serif;
+                font-size: 24px * TvUi.u;
+                font-weight: 300;
+                color: CinematicTheme.dim;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { WeatherCardState.visible = !WeatherCardState.visible; }
+            }
+        }
+    }
+}

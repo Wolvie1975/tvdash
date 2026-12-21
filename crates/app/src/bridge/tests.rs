@@ -23,6 +23,8 @@ fn windows() -> (LaptopWindow, TvWindow) {
             layout_setting: tvdash_core::LayoutSetting::Tv,
             dashboard_ui: tvdash_core::config::DashboardUi::Metro,
             metro_accent: tvdash_core::config::MetroAccent::Blue,
+            cinematic_accent: tvdash_core::config::CinematicAccent::Amber,
+            backdrop_motion: tvdash_core::config::BackdropMotion::Gentle,
             tv_connected: true,
             sites: sites
                 .into_iter()

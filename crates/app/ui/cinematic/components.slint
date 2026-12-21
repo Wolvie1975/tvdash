@@ -1,0 +1,169 @@
+// Shared Cinematic UI components (§4.4).
+
+import { CinematicTheme } from "theme.slint";
+import { TvUi } from "../state.slint";
+
+export struct CineWordItem {
+    title: string,
+    year: string,
+    dim: bool,
+}
+
+export component CineEyebrow inherits Text {
+    font-family: CinematicTheme.sans;
+    font-size: 17px * TvUi.u;
+    font-weight: 600;
+    letter-spacing: 3.7px * TvUi.u;
+    color: CinematicTheme.accent;
+    overflow: elide;
+}
+
+export component CineTitle inherits Text {
+    font-family: CinematicTheme.serif;
+    font-size: 148px * TvUi.u;
+    font-weight: 600;
+    letter-spacing: -2.8px * TvUi.u;
+    color: CinematicTheme.ink;
+    overflow: elide;
+}
+
+export component CineMeta inherits Text {
+    font-family: CinematicTheme.serif;
+    font-size: 32px * TvUi.u;
+    font-weight: 300;
+    font-italic: true;
+    color: #F0E2CF;
+    overflow: elide;
+}
+
+export component CineButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> primary: false;
+    in property <bool> focused: false;
+    callback clicked();
+
+    height: 64px * TvUi.u;
+    width: lbl.preferred-width + 64px * TvUi.u;
+    border-radius: 32px * TvUi.u;
+    background: root.primary ? CinematicTheme.ink
+        : (root.focused ? CinematicTheme.ink.with-alpha(0.14) : transparent);
+    border-width: root.primary ? 0px : 1.5px * TvUi.u;
+    border-color: root.focused ? CinematicTheme.ink : CinematicTheme.ink.with-alpha(0.50);
+
+    // Outer 4 px focus ring when focused (§0, §4.4)
+    if root.focused: Rectangle {
+        x: -5px * TvUi.u;
+        y: -5px * TvUi.u;
+        width: parent.width + 10px * TvUi.u;
+        height: parent.height + 10px * TvUi.u;
+        border-radius: 37px * TvUi.u;
+        border-width: 4px * TvUi.u;
+        border-color: CinematicTheme.ink.with-alpha(0.28);
+    }
+
+    lbl := Text {
+        text: root.text;
+        font-family: CinematicTheme.sans;
+        font-size: 21px * TvUi.u;
+        font-weight: root.primary ? 600 : 400;
+        color: root.primary ? CinematicTheme.on-ink : CinematicTheme.ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component CineProgress inherits Rectangle {
+    in property <float> fraction: 0.0;
+    in property <length> bar-width: 420px * TvUi.u;
+    in property <string> label: "";
+
+    width: root.bar-width;
+    height: (root.label != "" ? 28px : 4px) * TvUi.u;
+
+    Rectangle {
+        y: 0;
+        width: parent.width;
+        height: 3px * TvUi.u;
+        border-radius: 1.5px * TvUi.u;
+        background: CinematicTheme.ink.with-alpha(0.20);
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width * Math.clamp(root.fraction, 0.0, 1.0);
+            height: parent.height;
+            border-radius: 1.5px * TvUi.u;
+            background: CinematicTheme.accent;
+        }
+    }
+
+    if root.label != "": Text {
+        y: 10px * TvUi.u;
+        text: root.label;
+        font-family: CinematicTheme.sans;
+        font-size: 15px * TvUi.u;
+        font-weight: 400;
+        color: CinematicTheme.soft;
+    }
+}
+
+export component CineWordRow inherits HorizontalLayout {
+    in property <[CineWordItem]> items;
+    in property <int> focused: -1;
+    callback item-clicked(int);
+
+    spacing: 40px * TvUi.u;
+    alignment: start;
+
+    for item[i] in root.items: Rectangle {
+        property <int> dist: root.focused >= 0 ? Math.abs(i - root.focused) : i;
+        width: row-lbl.preferred-width + (item.year != "" ? yr-lbl.preferred-width + 10px * TvUi.u : 0px);
+        height: 48px * TvUi.u;
+
+        row-lbl := Text {
+            x: 0;
+            y: 0;
+            height: parent.height;
+            vertical-alignment: bottom;
+            text: item.title;
+            font-family: CinematicTheme.serif;
+            font-size: 32px * TvUi.u;
+            font-weight: i == root.focused ? 600 : 400;
+            color: i == root.focused ? CinematicTheme.ink
+                : dist == 1 ? CinematicTheme.ink-2
+                : dist == 2 ? CinematicTheme.body
+                : dist == 3 ? CinematicTheme.soft
+                : CinematicTheme.dim;
+        }
+
+        yr-lbl := Text {
+            x: row-lbl.preferred-width + 10px * TvUi.u;
+            y: 0;
+            height: parent.height - 3px * TvUi.u;
+            vertical-alignment: bottom;
+            text: item.year;
+            font-family: CinematicTheme.serif;
+            font-size: 20px * TvUi.u;
+            font-weight: 300;
+            font-italic: true;
+            color: CinematicTheme.muted;
+        }
+
+        if i == root.focused: Rectangle {
+            y: parent.height + 4px * TvUi.u;
+            width: row-lbl.preferred-width;
+            height: 3px * TvUi.u;
+            background: CinematicTheme.accent;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.item-clicked(i); }
+        }
+    }
+}

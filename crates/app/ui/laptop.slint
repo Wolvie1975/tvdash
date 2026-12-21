@@ -23,18 +23,22 @@ import { FloatTheme } from "float/theme.slint";
 import { FloatShell } from "@shell-float";
 import { GnomeTheme } from "gnome/theme.slint";
 import { GnomeShell } from "@shell-gnome";
+import { CinematicTheme } from "cinematic/theme.slint";
+import { CinematicShell } from "@shell-cinematic";
 
 // The main window. Renders Metro (MetroShell), PS5 (Ps5Shell), Orbit (OrbitShell),
-// Float (FloatShell) or GNOME (GnomeShell)
-// based on Display.dashboard-ui ("metro" | "ps5" | "orbit" | "float" | "gnome").
+// Float (FloatShell), GNOME (GnomeShell) or Cinematic (CinematicShell)
+// based on Display.dashboard-ui ("metro" | "ps5" | "orbit" | "float" | "gnome" | "cinematic").
 export component LaptopWindow inherits Window {
     title: "tvdash";
     background: FirstRun.active ? SetupTheme.bg
+        : Display.dashboard-ui == "cinematic" ? CinematicTheme.bg
         : Display.dashboard-ui == "gnome" ? GnomeTheme.bg
         : Display.dashboard-ui == "float" ? FloatTheme.bg
         : Display.dashboard-ui == "orbit" ? OrbitTheme.bg
         : Display.dashboard-ui == "ps5" ? PsTheme.bg : MetroTheme.bg;
     default-font-family: FirstRun.active ? SetupTheme.font
+        : Display.dashboard-ui == "cinematic" ? CinematicTheme.sans
         : Display.dashboard-ui == "gnome" ? GnomeTheme.font
         : Display.dashboard-ui == "float" ? FloatTheme.font
         : Display.dashboard-ui == "orbit" ? OrbitTheme.font
@@ -53,11 +57,12 @@ export component LaptopWindow inherits Window {
         }
     }
 
-    if !FirstRun.active && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "gnome": MetroShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "gnome" && Display.dashboard-ui != "cinematic": MetroShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "float": FloatShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "gnome": GnomeShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "cinematic": CinematicShell { width: root.width; height: root.height; }
     if FirstRun.active: SetupShell { width: root.width; height: root.height; }
 
     if (Dash.tv.mode == "playing" || Dash.tv.mode == "paused") && !(TvUi.video-on && TvUi.video-full): DualPlayerBar {

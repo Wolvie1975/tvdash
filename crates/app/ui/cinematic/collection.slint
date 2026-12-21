@@ -1,0 +1,188 @@
+// Cinematic Collection page (§6.10).
+// All films in a vertical-scrolling 7-column grid with Roman numerals & years; watched films dimmed with ✓.
+
+import { CinematicTheme } from "theme.slint";
+import { CineButton, CineEyebrow, CineProgress } from "components.slint";
+import { CollectionPageState, TvUi } from "../state.slint";
+
+export component CinematicCollection inherits Rectangle {
+    width: 100%;
+    height: 100%;
+
+    property <int> count: CollectionPageState.items.length;
+    property <int> sel: Math.clamp(TvUi.focused-tile, 0, Math.max(0, count - 1));
+    property <[string]> romans: ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
+    property <int> cols: 7;
+    property <int> rows: Math.ceil(count / cols);
+    property <length> cell-w: 220px * TvUi.u;
+    property <length> head-h: 40px * TvUi.u;
+    property <length> poster-h: 300px * TvUi.u;
+    property <length> cell-h: 388px * TvUi.u;
+    property <length> col-gap: 31px * TvUi.u;
+    property <length> row-gap: 24px * TvUi.u;
+    in-out property <length> scroll-y: 0px;
+
+    changed sel => {
+        if Math.floor(self.sel / self.cols) * (self.cell-h + self.row-gap) < -self.scroll-y {
+            self.scroll-y = -Math.floor(self.sel / self.cols) * (self.cell-h + self.row-gap);
+        } else if (Math.floor(self.sel / self.cols) + 1) * (self.cell-h + self.row-gap) > -self.scroll-y + (self.height - 548px * TvUi.u) {
+            self.scroll-y = (self.height - 548px * TvUi.u) - (Math.floor(self.sel / self.cols) + 1) * (self.cell-h + self.row-gap);
+        }
+    }
+
+    // Title card
+    Rectangle {
+        x: 96px * TvUi.u;
+        y: 165px * TvUi.u;
+        width: 1380px * TvUi.u;
+        height: 296px * TvUi.u;
+
+        CineEyebrow {
+            x: 0; y: 0; width: parent.width;
+            text: "COLLECTION · " + count + (count == 1 ? " FILM" : " FILMS") + (CollectionPageState.years != "" ? " · " + CollectionPageState.years : "");
+        }
+        Text {
+            x: 0;
+            y: 34px * TvUi.u;
+            width: parent.width;
+            text: CollectionPageState.title;
+            font-family: CinematicTheme.serif;
+            font-size: CollectionPageState.title.character-count > 30 ? 62px * TvUi.u
+                : CollectionPageState.title.character-count > 22 ? 78px * TvUi.u
+                : CollectionPageState.title.character-count > 14 ? 96px * TvUi.u
+                : 114px * TvUi.u;
+            font-weight: 600;
+            color: CinematicTheme.ink;
+            overflow: elide;
+        }
+        CineProgress {
+            x: 0;
+            y: 168px * TvUi.u;
+            bar-width: 320px * TvUi.u;
+            fraction: count > 0 ? CollectionPageState.watched-count / count : 0.0;
+            label: CollectionPageState.progress-text;
+        }
+        HorizontalLayout {
+            x: 0;
+            y: 222px * TvUi.u;
+            height: 68px * TvUi.u;
+            spacing: 20px * TvUi.u;
+            alignment: start;
+
+            CineButton {
+                primary: true;
+                focused: false;
+                text: CollectionPageState.up-next-label;
+                clicked => {
+                    if CollectionPageState.up-next-key != "" {
+                        CollectionPageState.play-item(CollectionPageState.up-next-key, false);
+                    }
+                }
+            }
+            CineButton {
+                primary: false;
+                text: CollectionPageState.order == "release" ? "Release order" : "A–Z order";
+                clicked => {
+                    CollectionPageState.set-order(CollectionPageState.order == "release" ? "alpha" : "release");
+                }
+            }
+        }
+    }
+
+    // Vertical-scrolling 7-column films grid
+    if count > 0: grid-scroll := Flickable {
+        x: 96px * TvUi.u;
+        y: 484px * TvUi.u;
+        width: parent.width - 192px * TvUi.u;
+        height: parent.height - 548px * TvUi.u;
+        interactive: true;
+        content-y <=> root.scroll-y;
+        content-height: root.rows * (root.cell-h + root.row-gap) + 24px * TvUi.u;
+
+        for item[i] in CollectionPageState.items: Rectangle {
+            property <bool> is-foc: i == root.sel;
+            property <int> gx: Math.mod(i, root.cols);
+            property <int> gy: Math.floor(i / root.cols);
+
+            x: gx * (root.cell-w + root.col-gap);
+            y: gy * (root.cell-h + root.row-gap) + 6px * TvUi.u;
+            width: root.cell-w;
+            height: root.cell-h;
+
+            // Roman numeral & year above poster
+            Text {
+                x: 0;
+                y: 0;
+                width: root.cell-w;
+                height: root.head-h;
+                vertical-alignment: center;
+                text: CollectionPageState.order == "release"
+                    ? ((i < 12 ? root.romans[i] : (i + 1)) + "  " + item.year)
+                    : item.year;
+                font-family: CinematicTheme.serif;
+                font-size: (is-foc ? 26px : 22px) * TvUi.u;
+                font-italic: true;
+                color: is-foc ? CinematicTheme.accent : CinematicTheme.soft;
+                overflow: elide;
+            }
+
+            Rectangle {
+                x: 0;
+                y: root.head-h;
+                width: root.cell-w;
+                height: root.poster-h;
+                border-radius: 6px * TvUi.u;
+                clip: true;
+                border-width: is-foc ? 4px * TvUi.u : 0px;
+                border-color: CinematicTheme.ink;
+                background: #1A1E24;
+
+                if item.has-poster: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    source: item.poster;
+                    image-fit: cover;
+                    opacity: item.watched ? 0.72 : (is-foc ? 1.0 : 0.85);
+                }
+                if item.watched: Rectangle {
+                    x: parent.width - 34px * TvUi.u;
+                    y: 8px * TvUi.u;
+                    width: 26px * TvUi.u;
+                    height: 26px * TvUi.u;
+                    border-radius: 13px * TvUi.u;
+                    background: CinematicTheme.bg.with-alpha(0.82);
+                    Text {
+                        text: "✓";
+                        font-size: 16px * TvUi.u;
+                        color: CinematicTheme.watched;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // Film title cleanly underneath poster
+            Text {
+                x: 0;
+                y: root.head-h + root.poster-h + 10px * TvUi.u;
+                width: root.cell-w;
+                height: 32px * TvUi.u;
+                vertical-alignment: top;
+                text: item.title;
+                font-family: CinematicTheme.serif;
+                font-size: 18px * TvUi.u;
+                font-weight: is-foc ? 600 : 400;
+                color: is-foc ? CinematicTheme.ink : CinematicTheme.ink-2;
+                overflow: elide;
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { CollectionPageState.play-item(item.rating-key, false); }
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(i); }
+                }
+            }
+        }
+    }
+}

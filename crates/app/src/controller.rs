@@ -983,6 +983,8 @@ impl Controller {
             Command::SetTheme(mode) => self.update_config(|c| c.general.theme = mode),
             Command::SetDashboardUi(ui) => self.update_config(|c| c.display.dashboard_ui = ui),
             Command::SetMetroAccent(accent) => self.update_config(|c| c.display.metro_accent = accent),
+            Command::SetCinematicAccent(accent) => self.update_config(|c| c.display.cinematic_accent = accent),
+            Command::SetBackdropMotion(motion) => self.update_config(|c| c.display.backdrop_motion = motion),
             Command::FindPlace(query) => {
                 let events = self.events.clone();
                 tokio::spawn(async move {
