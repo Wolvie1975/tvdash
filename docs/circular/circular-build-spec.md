@@ -2,11 +2,11 @@
 
 **What it is:** a new dashboard UI built around a **huge dial at the left edge** of the screen. Only the dial's rim shows; the sections are written around it, and **▲ ▼ turns the dial** so the current section sits at the **3 o'clock pointer**. Everything else on the page follows the same idea: lists run along **arcs**, some pages put a **second dial on the right edge** that turns posters or pages past a pointer, the Show page is a set of **rings**, live games are **filling rings**, and the startup is a ring that becomes the dial. Dark, quiet, one mint accent.
 
-Circular is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and (on its own branch) Cinematic. It replaces nothing, and Metro stays the default. "Circular" is the working name; renaming it later only touches §2 and §9. It must not look like Orbit: Orbit uses bubbles and a curved app dial on the page; Circular's navigation itself is the dial.
+Circular is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and Cinematic. It replaces nothing, and Metro stays the default. "Circular" is the working name; renaming it later only touches §2 and §9. It must not look like Orbit: Orbit uses bubbles and a curved app dial on the page; Circular's navigation itself is the dial.
 
 - **Concepts:** design canvas https://claude.ai/artifact/HDa1q7Nz2wDREHNDQt4b3x (second row, **Circular menu · every section**; the **Pie ring** board below it is the reference the Show page grew from). Every chosen board is in [`concepts/`](concepts/) as a `.png` picture plus its `.dc.html` markup; [`concepts/README.md`](concepts/README.md) maps each file to its screen. Titles, times, scores, weather and counts are **sample data**. Posters and backdrops are **placeholder gradients**, app and team logos are coloured initials.
-- **Base:** `development` at `a5d7f18` (v1.19.0, River merged). Branch: **`feature/circular-ui`**.
-- **Not in this branch:** Cinematic (`feature/cinematic-ui`, in testing) and Googlebook (`feature/googlebook-ui`). All three add an enum variant, a feature, a stub, a mount line and a picker tile (§2, §3, §9). Whichever lands second merges those lists by keeping both entries; they share no other code.
+- **Base:** `development` merged into the branch at `4f07fa9` (**v1.20.0**, River and Cinematic merged). Branch: **`feature/circular-ui`**.
+- **Not in this branch:** Googlebook (`feature/googlebook-ui`). Both add an enum variant, a feature, a stub, a mount line and a picker tile (§2, §3, §9); whichever lands second merges those lists by keeping both entries. They share no other code. Cinematic is already in (C1, C2): add Circular **after** it in every list.
 - Sizes are px at **1920×1080**. Scale with `TvUi.u`. For any size this spec doesn't give, **read the board's markup**: every element is inline-styled in px at 1920×1080.
 
 ---
@@ -40,12 +40,12 @@ Circular is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and (on 
 
 ## 1. What was checked while writing this
 
-Checked against `development` at `a5d7f18` (v1.19.0).
+Checked against the branch at `4f07fa9` (v1.20.0). Line numbers in C3–C5 are from v1.19.0 and may have moved a few lines with Cinematic's merge; search for the River entries.
 
 | # | Fact | Where |
 |---|---|---|
-| C1 | `DashboardUi { #[default] Metro (aliases "classic", "paper", "blades"), Ps5, Orbit, Float, Gnome, River }` with `ALL`, `as_str`, `name`, `sub`, `description`, `parse` | `crates/core/src/config.rs:161` |
-| C2 | Features `ui-metro, ui-ps5, ui-orbit, ui-float, ui-gnome, ui-river`, all in `default`. `build.rs` maps `("UI_RIVER", "shell-river", "river/shell.slint", "stubs/river.slint")` and lists every feature in the "needs at least one" message | `crates/app/Cargo.toml`, `crates/app/build.rs:14,26` |
+| C1 | `DashboardUi { #[default] Metro (aliases "classic", "paper", "blades"), Ps5, Orbit, Float, Gnome, River, Cinematic }` with `ALL`, `as_str`, `name`, `sub`, `description`, `parse` | `crates/core/src/config.rs:167` |
+| C2 | Features `ui-metro, ui-ps5, ui-orbit, ui-float, ui-gnome, ui-river, ui-cinematic`, all in `default`. `build.rs` maps `("UI_RIVER", …)` and `("UI_CINEMATIC", "shell-cinematic", "cinematic/shell.slint", "stubs/cinematic.slint")` and lists every feature in the "needs at least one" message | `crates/app/Cargo.toml`, `crates/app/build.rs` |
 | C3 | `ui/laptop.slint`: `import { RiverShell } from "@shell-river"`, bg/font per UI, Metro's mount excludes every other UI, `if !FirstRun.active && Display.dashboard-ui == "river": RiverShell { … }` | `ui/laptop.slint:26–65` |
 | C4 | `enum Skin { …, River }`, `From<DashboardUi>`, `logo_len` / `reveal_len` per skin | `crates/app/src/intro.rs:19,36,75,88` |
 | C5 | **River's pattern** (use it): its own Rust module `src/river/` (`wire`, `sync`, `step_focus`, `focus_index`, `layout.rs`, `pages.rs`), wired from `callbacks.rs:57`, synced from `tv_nav.rs:825`, keys at `tv_nav.rs:5751`, rects at `tv_nav.rs:3725`. River also builds its line as a Slint `Path` from a Rust command string (`curve-commands`). **Don't** add dozens of functions to `tv_nav.rs` the way GNOME did | `src/river/`, `ui/river/river.slint`, `src/tv_nav.rs` |
@@ -339,5 +339,6 @@ In `ui/shared/dashboard_picker.slint` add the `"circular"` preview: background `
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Base updated to v1.20.0 (Cinematic merged into the branch): C1, C2 and the branch notes |
 | 2026-12-20 | Home revised to **v2**: Up next backdrop full screen, small still removed, Recently played (last 4) added between Tonight and Apps (F7) |
 | 2026-12-20 | First version, from the chosen Circular boards (Home, Apps, Information, Library ×2, Browse all, Movie, Show, Collections, Collection page, Scoreboard, Competitions, Settings, Startup) and the Pie ring reference |
