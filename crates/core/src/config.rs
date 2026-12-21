@@ -145,7 +145,7 @@ pub struct DisplayConfig {
     /// End of night-mode hours in `HH:MM` 24-hour format (default `"07:00"`).
     #[serde(default = "default_night_end")]
     pub night_end: String,
-    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"gnome"`, `"river"`).
+    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"gnome"`, `"river"`, `"cinematic"`, `"circular"`).
     #[serde(default)]
     pub dashboard_ui: DashboardUi,
     /// Metro accent colour (`"blue"`, `"lime"`, `"orange"`, `"pink"`).
@@ -154,6 +154,15 @@ pub struct DisplayConfig {
     /// River accent colour (`"amber"`, `"teal"`, `"violet"`, `"rose"`).
     #[serde(default)]
     pub river_accent: RiverAccent,
+    /// Cinematic accent colour (`"amber"`, `"teal"`, `"red"`, `"violet"`).
+    #[serde(default)]
+    pub cinematic_accent: CinematicAccent,
+    /// Circular accent colour (`"mint"`, `"amber"`, `"sky"`, `"rose"`).
+    #[serde(default)]
+    pub circular_accent: CircularAccent,
+    /// Cinematic backdrop motion (`"off"`, `"gentle"`, `"lively"`).
+    #[serde(default)]
+    pub backdrop_motion: BackdropMotion,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -168,6 +177,8 @@ pub enum DashboardUi {
     Float,
     Gnome,
     River,
+    Cinematic,
+    Circular,
 }
 
 impl DashboardUi {
@@ -179,6 +190,8 @@ impl DashboardUi {
         DashboardUi::Float,
         DashboardUi::Gnome,
         DashboardUi::River,
+        DashboardUi::Cinematic,
+        DashboardUi::Circular,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -189,6 +202,8 @@ impl DashboardUi {
             Self::Float => "float",
             Self::Gnome => "gnome",
             Self::River => "river",
+            Self::Cinematic => "cinematic",
+            Self::Circular => "circular",
         }
     }
 
@@ -200,6 +215,8 @@ impl DashboardUi {
             Self::Float => "Float",
             Self::Gnome => "GNOME",
             Self::River => "River",
+            Self::Cinematic => "Cinematic",
+            Self::Circular => "Circular",
         }
     }
 
@@ -211,6 +228,8 @@ impl DashboardUi {
             Self::Float => "Panels · Now Bar · pill nav",
             Self::Gnome => "Workspaces · dash · windows",
             Self::River => "Timeline · Now point",
+            Self::Cinematic => "Backdrops · Title cards",
+            Self::Circular => "Edge dial · Rings",
         }
     }
 
@@ -222,6 +241,8 @@ impl DashboardUi {
             Self::Float => "Graphite panels, Now Bar capsules and a frosted bottom pill nav.",
             Self::Gnome => "Each section is a workspace: a dash on the left, workspace thumbnails on the right, tiled windows in between.",
             Self::River => "Your evening as one line through time; everything sits where it happens.",
+            Self::Cinematic => "Full-screen backdrops with big film-title type laid over them; no panels or tiles.",
+            Self::Circular => "A big dial at the edge of the screen turns through the sections; lists run along arcs and rings.",
         }
     }
 
@@ -233,6 +254,8 @@ impl DashboardUi {
             "float" => Self::Float,
             "gnome" => Self::Gnome,
             "river" => Self::River,
+            "cinematic" => Self::Cinematic,
+            "circular" => Self::Circular,
             other => {
                 if !other.is_empty() {
                     tracing::warn!(dashboard_ui = %other, "unknown dashboard_ui; falling back to metro");
@@ -250,7 +273,9 @@ impl DashboardUi {
             Self::Orbit => Self::Float,
             Self::Float => Self::Gnome,
             Self::Gnome => Self::River,
-            Self::River => Self::Metro,
+            Self::River => Self::Cinematic,
+            Self::Cinematic => Self::Circular,
+            Self::Circular => Self::Metro,
         }
     }
 
@@ -262,6 +287,8 @@ impl DashboardUi {
             Self::Float => "Float · panels · Now Bar · pill nav",
             Self::Gnome => "GNOME · workspaces · dash · windows",
             Self::River => "River · timeline · Now point",
+            Self::Cinematic => "Cinematic · backdrops · title cards",
+            Self::Circular => "Circular · edge dial · rings",
         }
     }
 }
@@ -344,6 +371,159 @@ impl MetroAccent {
             "orange" => Self::Orange,
             "pink" => Self::Pink,
             _ => Self::Blue,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CinematicAccent {
+    #[default]
+    Amber,
+    Teal,
+    Red,
+    Violet,
+}
+
+impl CinematicAccent {
+    pub const ALL: &'static [CinematicAccent] = &[Self::Amber, Self::Teal, Self::Red, Self::Violet];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Amber => "amber",
+            Self::Teal => "teal",
+            Self::Red => "red",
+            Self::Violet => "violet",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Amber => "Amber",
+            Self::Teal => "Teal",
+            Self::Red => "Red",
+            Self::Violet => "Violet",
+        }
+    }
+
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "teal" => Self::Teal,
+            "red" => Self::Red,
+            "violet" => Self::Violet,
+            _ => Self::Amber,
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Amber => Self::Teal,
+            Self::Teal => Self::Red,
+            Self::Red => Self::Violet,
+            Self::Violet => Self::Amber,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CircularAccent {
+    #[default]
+    Mint,
+    Amber,
+    Sky,
+    Rose,
+}
+
+impl CircularAccent {
+    pub const ALL: &'static [CircularAccent] = &[Self::Mint, Self::Amber, Self::Sky, Self::Rose];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Mint => "mint",
+            Self::Amber => "amber",
+            Self::Sky => "sky",
+            Self::Rose => "rose",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Mint => "Mint",
+            Self::Amber => "Amber",
+            Self::Sky => "Sky",
+            Self::Rose => "Rose",
+        }
+    }
+
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "amber" => Self::Amber,
+            "sky" => Self::Sky,
+            "rose" => Self::Rose,
+            _ => Self::Mint,
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Mint => Self::Amber,
+            Self::Amber => Self::Sky,
+            Self::Sky => Self::Rose,
+            Self::Rose => Self::Mint,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum BackdropMotion {
+    Off,
+    #[default]
+    Gentle,
+    Lively,
+}
+
+impl BackdropMotion {
+    pub const ALL: &'static [BackdropMotion] = &[Self::Off, Self::Gentle, Self::Lively];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Off => "off",
+            Self::Gentle => "gentle",
+            Self::Lively => "lively",
+        }
+    }
+
+    pub fn as_int(self) -> i32 {
+        match self {
+            Self::Off => 0,
+            Self::Gentle => 1,
+            Self::Lively => 2,
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Off => "Off",
+            Self::Gentle => "Gentle",
+            Self::Lively => "Lively",
+        }
+    }
+
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "off" => Self::Off,
+            "lively" => Self::Lively,
+            _ => Self::Gentle,
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Off => Self::Gentle,
+            Self::Gentle => Self::Lively,
+            Self::Lively => Self::Off,
         }
     }
 }
@@ -993,6 +1173,9 @@ impl Default for DisplayConfig {
             dashboard_ui: DashboardUi::Metro,
             metro_accent: MetroAccent::Blue,
             river_accent: RiverAccent::Amber,
+            cinematic_accent: CinematicAccent::Amber,
+            circular_accent: CircularAccent::Mint,
+            backdrop_motion: BackdropMotion::Gentle,
         }
     }
 }
@@ -1362,7 +1545,9 @@ mod tests {
         assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Float);
         assert_eq!(DashboardUi::Float.next(), DashboardUi::Gnome);
         assert_eq!(DashboardUi::Gnome.next(), DashboardUi::River);
-        assert_eq!(DashboardUi::River.next(), DashboardUi::Metro);
+        assert_eq!(DashboardUi::River.next(), DashboardUi::Cinematic);
+        assert_eq!(DashboardUi::Cinematic.next(), DashboardUi::Circular);
+        assert_eq!(DashboardUi::Circular.next(), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
         assert_eq!(DashboardUi::parse("paper"), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("blades"), DashboardUi::Metro);
@@ -1370,9 +1555,13 @@ mod tests {
         assert_eq!(DashboardUi::Gnome.as_str(), "gnome");
         assert_eq!(DashboardUi::parse("river"), DashboardUi::River);
         assert_eq!(DashboardUi::River.as_str(), "river");
+        assert_eq!(DashboardUi::parse("cinematic"), DashboardUi::Cinematic);
+        assert_eq!(DashboardUi::Cinematic.as_str(), "cinematic");
+        assert_eq!(DashboardUi::parse("circular"), DashboardUi::Circular);
+        assert_eq!(DashboardUi::Circular.as_str(), "circular");
         assert_eq!(DashboardUi::parse("classic"), DashboardUi::Metro);
 
-        for ui in [DashboardUi::Metro, DashboardUi::Ps5, DashboardUi::Gnome, DashboardUi::River] {
+        for ui in [DashboardUi::Metro, DashboardUi::Ps5, DashboardUi::Gnome, DashboardUi::River, DashboardUi::Cinematic, DashboardUi::Circular] {
             let mut c = Config::default();
             c.display.dashboard_ui = ui;
             let text = toml::to_string_pretty(&c).unwrap();

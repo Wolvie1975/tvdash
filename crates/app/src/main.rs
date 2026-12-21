@@ -17,6 +17,7 @@ mod focus;
 mod format;
 mod leaf;
 mod home_cmd;
+mod circular;
 mod hotkey;
 mod idle_suggestions;
 mod image_cache;
@@ -410,6 +411,9 @@ fn main() -> anyhow::Result<()> {
             layout_setting: config.display.layout,
             dashboard_ui,
             metro_accent: config.display.metro_accent,
+            cinematic_accent: config.display.cinematic_accent,
+            circular_accent: config.display.circular_accent,
+            backdrop_motion: config.display.backdrop_motion,
             tv_connected: decision.tv_connected,
             sites: config.streaming.clone(),
             browse_sort_tv: config.general.browse_sort_tv.clone(),

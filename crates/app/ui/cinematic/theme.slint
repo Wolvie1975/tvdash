@@ -1,0 +1,49 @@
+// Cinematic UI tokens (docs/cinematic/cinematic-build-spec.md §4.1).
+// Fraunces (serif) for titles, clock, list items and numerals; Inter (sans) for everything else.
+
+import "../../../../assets/fonts/Fraunces.ttf";
+import "../../../../assets/fonts/Fraunces-Italic.ttf";
+import { Display } from "../state.slint";
+
+export global CinematicTheme {
+    // Palette
+    out property <color> bg: #05080A;
+    out property <color> ink: #F4EFE8;
+    out property <color> ink-2: #E8E1D7;
+    out property <color> body: #D6CEC3;
+    out property <color> soft: #C9C1B6;
+    out property <color> muted: #A59D92;
+    out property <color> dim: #7D766D;
+    out property <color> faint: #6F6860;
+    out property <color> watched: #8FC7A6;
+    out property <color> live: #FF6B5E;
+    out property <color> on-ink: #0B0D10;
+    out property <color> advisory: #F5A524;
+
+    // Accent (Settings › Display › Accent)
+    out property <color> accent: Display.cinematic-accent == "teal" ? #7CC6D6
+        : Display.cinematic-accent == "red" ? #E8796B
+        : Display.cinematic-accent == "violet" ? #C9A7FF
+        : #F2B066; // Amber default
+
+    // Competition type dot colours (§6.4.1)
+    out property <color> comp-golf: #7EE8A8;
+    out property <color> comp-tennis: #E8D66A;
+    out property <color> comp-motorsport: #FF8F8F;
+    out property <color> comp-mma: #C9A7FF;
+    out property <color> comp-boxing: #FFBA66;
+
+    // Typography
+    out property <string> serif: "Fraunces";
+    out property <string> sans: "Inter";
+
+    // Bundled weather sky backdrops (day/night × clear, cloudy, rain, snow)
+    out property <image> sky-clear-day: @image-url("../../../../assets/cinematic/weather/clear-day.jpg");
+    out property <image> sky-cloudy-day: @image-url("../../../../assets/cinematic/weather/cloudy-day.jpg");
+    out property <image> sky-rain-day: @image-url("../../../../assets/cinematic/weather/rain-day.jpg");
+    out property <image> sky-snow-day: @image-url("../../../../assets/cinematic/weather/snow-day.jpg");
+    out property <image> sky-clear-night: @image-url("../../../../assets/cinematic/weather/clear-night.jpg");
+    out property <image> sky-cloudy-night: @image-url("../../../../assets/cinematic/weather/cloudy-night.jpg");
+    out property <image> sky-rain-night: @image-url("../../../../assets/cinematic/weather/rain-night.jpg");
+    out property <image> sky-snow-night: @image-url("../../../../assets/cinematic/weather/snow-night.jpg");
+}

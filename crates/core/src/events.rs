@@ -566,6 +566,9 @@ pub enum Command {
     /// User changed Settings › Display › Dashboard UI.
     SetDashboardUi(crate::config::DashboardUi),
     SetMetroAccent(crate::config::MetroAccent),
+    SetCinematicAccent(crate::config::CinematicAccent),
+    SetCircularAccent(crate::config::CircularAccent),
+    SetBackdropMotion(crate::config::BackdropMotion),
     /// Remember the laptop theme picked in the header.
     SetTheme(crate::config::ThemeMode),
     /// Settings › Display: temperature units, clock format, seconds.

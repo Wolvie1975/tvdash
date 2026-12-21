@@ -206,6 +206,20 @@ pub fn set_layout(laptop: &LaptopWindow, layout: Layout) {
     sync(laptop);
 }
 
+pub(crate) fn switch_tab(laptop: &LaptopWindow, tab: Tab) {
+    let tv = laptop.global::<TvUi>();
+    tv.set_ambient(false);
+    tv.set_video_full(false);
+    STATE.with_borrow_mut(|s| {
+        s.shell.bar_focused = false;
+        s.shell.switch_tab(tab);
+        s.shell.focused_tile = 0;
+        s.last_key = Instant::now();
+    });
+    sync(laptop);
+    tv.set_focus_ticket(tv.get_focus_ticket() + 1);
+}
+
 pub fn go_home(laptop: &LaptopWindow) {
     let tv = laptop.global::<TvUi>();
     tv.set_ambient(false);
@@ -645,6 +659,10 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
         // GNOME Settings: 0 = the Dashboard UI pill (§7).
         tvdash_core::config::DashboardUi::Gnome => 0,
         tvdash_core::config::DashboardUi::River => 0,
+        // Cinematic Settings: 0 = Display / Dashboard UI row.
+        tvdash_core::config::DashboardUi::Cinematic => 0,
+        // Circular Settings: 0 = Display / Dashboard UI row.
+        tvdash_core::config::DashboardUi::Circular => 0,
     };
     STATE.with_borrow_mut(|s| {
         s.shell.switch_tab(Tab::Settings);
@@ -824,6 +842,9 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     if laptop.global::<Display>().get_dashboard_ui() == "river" {
         crate::river::sync(laptop);
+    }
+    if laptop.global::<Display>().get_dashboard_ui() == "circular" {
+        crate::circular::sync(laptop);
     }
 }
 
@@ -3725,11 +3746,114 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "river" {
         return river_tile_rects(laptop, page);
     }
+    if ui == "cinematic" {
+        return cinematic_tile_rects(laptop, page);
+    }
+    if ui == "circular" {
+        return crate::circular::tile_rects(laptop, page);
+    }
     if ui == "metro" {
         return metro_tile_rects(laptop, page);
     }
     debug_assert!(false, "unknown dashboard_ui: {ui}");
     metro_tile_rects(laptop, page)
+}
+
+/// Focusable target rects for the Cinematic UI (§4.5).
+fn cinematic_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
+    match page {
+        Page::Home => {
+            let hs = laptop.global::<crate::HomeState>();
+            let mut rects = vec![
+                Rect { x: 96.0, y: 650.0, w: 200.0, h: 64.0 }, // 0: Primary (Resume / Play)
+                Rect { x: 316.0, y: 650.0, w: 200.0, h: 64.0 }, // 1: Secondary (Episodes / Details)
+                Rect { x: 96.0, y: 972.0, w: 220.0, h: 44.0 }, // 2: Weather
+                Rect { x: 340.0, y: 972.0, w: 220.0, h: 44.0 }, // 3: Leaf
+            ];
+            if hs.get_just_added().visible {
+                rects.push(Rect { x: 580.0, y: 972.0, w: 320.0, h: 44.0 }); // 4: Just added
+            }
+            rects
+        }
+        Page::Apps => {
+            let count = laptop.global::<crate::AppsPage>().get_apps().row_count();
+            if count == 0 {
+                vec![Rect { x: 96.0, y: 550.0, w: 200.0, h: 64.0 }]
+            } else {
+                (0..count)
+                    .map(|i| Rect { x: 1180.0, y: 244.0 + i as f32 * 64.0, w: 644.0, h: 64.0 })
+                    .collect()
+            }
+        }
+        Page::Information => {
+            let count = laptop.global::<crate::InfoState>().get_days().row_count().min(6);
+            if count == 0 {
+                vec![Rect { x: 96.0, y: 510.0, w: 200.0, h: 64.0 }]
+            } else {
+                (0..count)
+                    .map(|i| Rect { x: 96.0 + i as f32 * 206.0, y: 785.0, w: 150.0, h: 92.0 })
+                    .collect()
+            }
+        }
+        Page::Library => {
+            let lib = laptop.global::<crate::Library>();
+            if lib.get_browse_all() {
+                let count = laptop.global::<crate::Browse>().get_items().row_count().min(14);
+                (0..count)
+                    .map(|i| Rect { x: 1180.0, y: 215.0 + i as f32 * 52.0, w: 644.0, h: 40.0 })
+                    .collect()
+            } else {
+                let count = laptop.global::<crate::LibraryLanding>().get_shelf1().row_count().min(10);
+                if count == 0 {
+                    vec![Rect { x: 96.0, y: 491.0, w: 200.0, h: 64.0 }]
+                } else {
+                    (0..count)
+                        .map(|i| Rect { x: 96.0 + i as f32 * 160.0, y: 669.0, w: 136.0, h: 204.0 })
+                        .collect()
+                }
+            }
+        }
+        Page::Movie => {
+            vec![Rect { x: 96.0, y: 603.0, w: 240.0, h: 64.0 }]
+        }
+        Page::Show(_) => {
+            let count = laptop.global::<crate::ShowPageState>().get_episodes().row_count();
+            (0..count)
+                .map(|i| Rect { x: 96.0, y: 622.0 + i as f32 * 72.0, w: 1728.0, h: 68.0 })
+                .collect()
+        }
+        Page::Collections => {
+            let count = laptop.global::<crate::Library>().get_collections().row_count();
+            (0..count)
+                .map(|i| Rect {
+                    x: 96.0 + (i % 7) as f32 * 251.0,
+                    y: 458.0 + (i / 7) as f32 * 380.0,
+                    w: 220.0,
+                    h: 356.0,
+                })
+                .collect()
+        }
+        Page::Collection(_) => {
+            let count = laptop.global::<crate::CollectionPageState>().get_items().row_count();
+            (0..count)
+                .map(|i| Rect {
+                    x: 96.0 + (i % 7) as f32 * 251.0,
+                    y: 490.0 + (i / 7) as f32 * 412.0,
+                    w: 220.0,
+                    h: 388.0,
+                })
+                .collect()
+        }
+        Page::Sports => {
+            vec![Rect { x: 96.0, y: 637.0, w: 220.0, h: 64.0 }]
+        }
+        Page::Settings => {
+            (0..10)
+                .map(|i| Rect { x: 96.0, y: 220.0 + i as f32 * 60.0, w: 500.0, h: 46.0 })
+                .collect()
+        }
+        _ => metro_tile_rects(laptop, page),
+    }
 }
 
 fn river_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
@@ -4526,7 +4650,7 @@ fn orbit_library_nav(laptop: &LaptopWindow, from: usize, dir: Dir) -> Option<usi
     None
 }
 
-fn go_back(laptop: &LaptopWindow) -> bool {
+pub(crate) fn go_back(laptop: &LaptopWindow) -> bool {
     let is_orbit_lib = STATE.with_borrow(|s| {
         matches!(s.shell.current(), Page::Library)
             && !s.shell.bar_focused
@@ -4596,6 +4720,28 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         s.shell.current().clone()
     });
     if gnome_activate_chrome(laptop, idx) {
+        return;
+    }
+    if laptop.global::<Display>().get_dashboard_ui() == "cinematic" && page == Page::Home {
+        let hs = laptop.global::<crate::HomeState>();
+        match idx {
+            0 => hs.invoke_activate_hero(),
+            1 => {
+                if let Some(item) = crate::bridge::hero_item() {
+                    let lib = laptop.global::<Library>();
+                    if laptop.global::<crate::GnomeNav>().get_hero_page() == "movie" {
+                        lib.invoke_open_movie(item.id.into());
+                    } else {
+                        lib.invoke_open_show(item.id.into());
+                    }
+                } else {
+                    laptop.global::<TvUi>().invoke_tab_clicked(2);
+                }
+            }
+            2 | 3 => laptop.global::<TvUi>().invoke_tab_clicked(7),
+            4 => hs.invoke_activate_just_added(),
+            _ => {}
+        }
         return;
     }
     if laptop.global::<Display>().get_dashboard_ui() == "gnome" {
@@ -5397,7 +5543,7 @@ fn is_named_key(text: &str, name: &str) -> bool {
     }
 }
 
-fn decode_dir(text: &str) -> Option<Dir> {
+pub(crate) fn decode_dir(text: &str) -> Option<Dir> {
     if is_key(text, Key::UpArrow) {
         Some(Dir::Up)
     } else if is_key(text, Key::DownArrow) {
@@ -5411,11 +5557,11 @@ fn decode_dir(text: &str) -> Option<Dir> {
     }
 }
 
-fn is_ok(text: &str) -> bool {
+pub(crate) fn is_ok(text: &str) -> bool {
     text == "\n" || text == "\r" || text == " " || is_key(text, Key::Return)
 }
 
-fn is_back(text: &str) -> bool {
+pub(crate) fn is_back(text: &str) -> bool {
     is_key(text, Key::Escape) || is_key(text, Key::Backspace) || is_key(text, Key::Back)
 }
 
@@ -5748,6 +5894,9 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = gnome_key(laptop, text) {
         return handled;
     }
+    if let Some(handled) = crate::circular::handle_key(laptop, text) {
+        return handled;
+    }
     if laptop.global::<Display>().get_dashboard_ui() == "river" {
         let cur = STATE.with_borrow(|s| s.shell.current().clone());
         if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
@@ -5931,6 +6080,9 @@ mod tests {
                 layout_setting: tvdash_core::LayoutSetting::Tv,
                 dashboard_ui: tvdash_core::config::DashboardUi::Metro,
                 metro_accent: tvdash_core::config::MetroAccent::Blue,
+                cinematic_accent: tvdash_core::config::CinematicAccent::Amber,
+                circular_accent: tvdash_core::config::CircularAccent::Mint,
+                backdrop_motion: tvdash_core::config::BackdropMotion::Gentle,
                 tv_connected: true,
                 sites: ["YouTube TV", "YouTube", "Disney+", "Hulu", "Netflix"]
                     .into_iter()

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cinematic · Information · No Leaf</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0} button{font-family:inherit}
+.lf-cable{stroke-dasharray:3 7;animation:lfFlow 1.1s linear infinite}
+@keyframes lfFlow{from{stroke-dashoffset:0}to{stroke-dashoffset:20}}
+.lf-wave{animation:lfWave 2.4s linear infinite}
+@keyframes lfWave{from{transform:translateY(0)}to{transform:translateY(-24px)}}
+.lf-edge{animation:lfEdge 3.2s ease-in-out infinite}
+@keyframes lfEdge{0%,100%{transform:translateX(0)}50%{transform:translateX(2px)}}
+.lf-beam{animation:lfBeam 5.5s ease-in-out infinite}
+@keyframes lfBeam{0%{transform:translateX(-80px);opacity:0}15%{opacity:1}70%{opacity:1}100%{transform:translateX(230px);opacity:0}}
+.lf-glint{stroke-dasharray:5 95;animation:lfGlint 6s linear infinite}
+@keyframes lfGlint{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+.lf-bolt{animation:lfPulse 1.6s ease-in-out infinite}
+.lf-dot{animation:lfPulse 1.6s ease-in-out infinite}
+@keyframes lfPulse{0%,100%{opacity:1}50%{opacity:0.45}}
+@media (prefers-reduced-motion: reduce){.lf-cable,.lf-wave,.lf-edge,.lf-beam,.lf-glint,.lf-bolt,.lf-dot{animation:none}.lf-beam{opacity:0}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #0a0d12; font-family: Inter, system-ui, sans-serif; color: #f4efe8">
+  <div data-picture-slot style="position: absolute; inset: 0; background: radial-gradient(70% 60% at 70% 20%, #5d6b7c 0%, #2f3a48 35%, #121821 70%), #121821; display: flex; align-items: flex-end; justify-content: flex-end; padding: 24px; box-sizing: border-box; font-size: 13px; color: rgba(255,255,255,0.3)">Backdrop · the sky right now</div>
+  <div aria-hidden="true" style="position: absolute; left: 900px; top: 120px; width: 900px; height: 260px; border-radius: 50%; background: #8c98a8; opacity: 0.22; filter: blur(60px)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 1250px; top: 230px; width: 700px; height: 200px; border-radius: 50%; background: #6f7b8c; opacity: 0.25; filter: blur(50px)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,10,0.88) 0%, rgba(5,7,10,0.55) 42%, rgba(5,7,10,0) 75%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 480px; background: linear-gradient(0deg, rgba(5,7,10,0.96), rgba(5,7,10,0))"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 200px; background: linear-gradient(180deg, rgba(5,7,10,0.7), rgba(5,7,10,0))"></div>
+
+  <header style="position: absolute; left: 96px; right: 96px; top: 64px; display: flex; align-items: baseline; gap: 56px">
+    <nav aria-label="Sections" style="display: flex; gap: 44px; font-size: 22px; letter-spacing: 0.02em">
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Home</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Library</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Collections</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Sports</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Apps</a>
+      <a href="#" style="color: #f4efe8; text-decoration: none; font-weight: 600; border-bottom: 2px solid {{accent}}; padding-bottom: 8px">Information</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Settings</a>
+    </nav>
+    <div style="margin-left: auto; text-align: right">
+      <div style="font-family: Fraunces, serif; font-weight: 300; font-size: 64px; line-height: 1">8:42</div>
+      <div style="font-size: 17px; color: #c9c1b6; margin-top: 6px">PM · Thursday</div>
+    </div>
+  </header>
+
+  <section aria-label="Now" style="position: absolute; left: 96px; top: 230px; width: 1100px; display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 17px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: {{accent}}">Kansas City · Right now</div>
+    <h1 style="margin: 0; font-family: Fraunces, serif; font-weight: 300; font-size: 260px; line-height: 0.9; letter-spacing: -0.04em">41°</h1>
+    <div style="font-family: Fraunces, serif; font-weight: 300; font-style: italic; font-size: 44px; color: #e8e1d7">Cloudy, with drizzle after eleven</div>
+    <div style="font-size: 20px; color: #c9c1b6; margin-top: 6px">Feels like 36° · wind NW 9 mph · humidity 72% · high 47° low 33°</div>
+    <div style="font-family: Fraunces, serif; font-style: italic; font-size: 26px; color: #f5b45a; margin-top: 18px">Freezing drizzle advisory — midnight until 9 AM</div>
+  </section>
+
+  <section aria-label="Tonight hour by hour" style="position: absolute; left: 1180px; top: 250px; width: 644px; display: flex; flex-direction: column">
+    <div style="font-size: 15px; font-weight: 600; letter-spacing: 0.22em; color: #c9c1b6; margin-bottom: 8px">TONIGHT, HOUR BY HOUR</div>
+    <div style="display: grid; grid-template-columns: 150px 110px 1fr; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><span style="font-size: 15px; font-weight: 600; letter-spacing: 0.16em; color: #a59d92">9 PM</span><span style="font-family: Fraunces, serif; font-weight: 300; font-size: 40px; color: #f4efe8">40°</span><span style="font-family: Fraunces, serif; font-style: italic; font-size: 24px; color: #e8e1d7">cloudy</span></div><div style="display: grid; grid-template-columns: 150px 110px 1fr; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><span style="font-size: 15px; font-weight: 600; letter-spacing: 0.16em; color: #a59d92">10 PM</span><span style="font-family: Fraunces, serif; font-weight: 300; font-size: 40px; color: #f4efe8">39°</span><span style="font-family: Fraunces, serif; font-style: italic; font-size: 24px; color: #e8e1d7">cloudy</span></div><div style="display: grid; grid-template-columns: 150px 110px 1fr; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><span style="font-size: 15px; font-weight: 600; letter-spacing: 0.16em; color: #a59d92">11 PM</span><span style="font-family: Fraunces, serif; font-weight: 300; font-size: 40px; color: #f4efe8">38°</span><span style="font-family: Fraunces, serif; font-style: italic; font-size: 24px; color: #e8e1d7">drizzle starts</span></div><div style="display: grid; grid-template-columns: 150px 110px 1fr; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><span style="font-size: 15px; font-weight: 600; letter-spacing: 0.16em; color: #a59d92">MIDNIGHT</span><span style="font-family: Fraunces, serif; font-weight: 300; font-size: 40px; color: #f4efe8">36°</span><span style="font-family: Fraunces, serif; font-style: italic; font-size: 24px; color: #f5a524">freezing drizzle</span></div><div style="display: grid; grid-template-columns: 150px 110px 1fr; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><span style="font-size: 15px; font-weight: 600; letter-spacing: 0.16em; color: #a59d92">3 AM</span><span style="font-family: Fraunces, serif; font-weight: 300; font-size: 40px; color: #f4efe8">35°</span><span style="font-family: Fraunces, serif; font-style: italic; font-size: 24px; color: #e8e1d7">the low</span></div><div style="display: grid; grid-template-columns: 150px 110px 1fr; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><span style="font-size: 15px; font-weight: 600; letter-spacing: 0.16em; color: #a59d92">6 AM</span><span style="font-family: Fraunces, serif; font-weight: 300; font-size: 40px; color: #f4efe8">34°</span><span style="font-family: Fraunces, serif; font-style: italic; font-size: 24px; color: #e8e1d7">fog</span></div><div style="display: grid; grid-template-columns: 150px 110px 1fr; align-items: baseline; padding: 9px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><span style="font-size: 15px; font-weight: 600; letter-spacing: 0.16em; color: #a59d92">9 AM</span><span style="font-family: Fraunces, serif; font-weight: 300; font-size: 40px; color: #f4efe8">37°</span><span style="font-family: Fraunces, serif; font-style: italic; font-size: 24px; color: #e8e1d7">advisory ends</span></div>
+  </section>
+  <nav aria-label="Forecast" style="position: absolute; left: 96px; right: 96px; bottom: 150px; display: flex; gap: 72px; align-items: flex-end">
+    <a href="#" style="text-decoration: none; color: #f4efe8; border-bottom: 2px solid {{accent}}; padding-bottom: 10px"><div style="font-size: 15px; font-weight: 600; letter-spacing: 0.18em; color: #c9c1b6">TONIGHT</div><div style="font-family: Fraunces, serif; font-weight: 600; font-size: 52px; line-height: 1.1">33°</div><div style="font-family: Fraunces, serif; font-style: italic; font-size: 20px; color: #d6cec3">drizzle</div></a>
+    <a href="#" style="text-decoration: none; color: #e8e1d7; padding-bottom: 12px"><div style="font-size: 15px; font-weight: 600; letter-spacing: 0.18em; color: #a59d92">SAT</div><div style="font-family: Fraunces, serif; font-weight: 300; font-size: 52px; line-height: 1.1">45°</div><div style="font-family: Fraunces, serif; font-style: italic; font-size: 20px; color: #b0a89d">rain all day</div></a>
+    <a href="#" style="text-decoration: none; color: #e8e1d7; padding-bottom: 12px"><div style="font-size: 15px; font-weight: 600; letter-spacing: 0.18em; color: #a59d92">SUN</div><div style="font-family: Fraunces, serif; font-weight: 300; font-size: 52px; line-height: 1.1">49°</div><div style="font-family: Fraunces, serif; font-style: italic; font-size: 20px; color: #b0a89d">sunny</div></a>
+    <a href="#" style="text-decoration: none; color: #e8e1d7; padding-bottom: 12px"><div style="font-size: 15px; font-weight: 600; letter-spacing: 0.18em; color: #a59d92">MON</div><div style="font-family: Fraunces, serif; font-weight: 300; font-size: 52px; line-height: 1.1">53°</div><div style="font-family: Fraunces, serif; font-style: italic; font-size: 20px; color: #b0a89d">sunny</div></a>
+    <a href="#" style="text-decoration: none; color: #c9c1b6; padding-bottom: 12px"><div style="font-size: 15px; font-weight: 600; letter-spacing: 0.18em; color: #948c82">TUE</div><div style="font-family: Fraunces, serif; font-weight: 300; font-size: 52px; line-height: 1.1">56°</div><div style="font-family: Fraunces, serif; font-style: italic; font-size: 20px; color: #948c82">clear</div></a>
+  </nav>
+  <div style="position: absolute; left: 96px; right: 96px; bottom: 120px; height: 1px; background: rgba(244,239,232,0.18)"></div>
+
+  <footer style="position: absolute; left: 96px; right: 96px; bottom: 52px; display: flex; align-items: baseline; gap: 40px; font-size: 19px; color: #a59d92">
+    <span>Sunset 4:59 PM</span>
+    <span style="color: #6f6860">/</span>
+    <span>Sunrise 7:31 AM</span>
+    <span style="margin-left: auto; font-size: 16px; color: #7d766d">◀ ▶ days · ▲ hours · OK for details</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#f2b066","options":["#f2b066","#7cc6d6","#e8796b","#c9a7ff"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#f2b066' };
+}
+}
+</script>
+</body>
+</html>

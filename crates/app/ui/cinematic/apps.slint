@@ -1,0 +1,227 @@
+// Cinematic Apps (§6.2).
+// Brand-colour backdrop with the focused app's logo (or huge faint serif wordmark) on the right;
+// scrollable vertical list of all apps on the right so every configured site is easy to reach.
+
+import { CinematicTheme } from "theme.slint";
+import { CineButton, CineEyebrow, CineMeta } from "components.slint";
+import { AppsPage, HomeState, SiteEditor, TvUi } from "../state.slint";
+
+export component CinematicApps inherits Rectangle {
+    width: 100%;
+    height: 100%;
+
+    property <int> count: AppsPage.apps.length;
+    property <int> sel: Math.clamp(TvUi.focused-tile, 0, Math.max(0, count - 1));
+    property <string> cur-name: count > 0 ? AppsPage.apps[sel].name : (AppsPage.has-last-app ? AppsPage.last-app-name : "Streaming apps");
+    property <string> cur-id: count > 0 ? AppsPage.apps[sel].id : AppsPage.last-app-id;
+    property <color> cur-color: count > 0 ? AppsPage.apps[sel].color : AppsPage.last-app-bg;
+    property <bool> cur-has-logo: count > 0 ? AppsPage.apps[sel].has-logo : AppsPage.last-app-has-logo;
+    property <image> cur-logo: count > 0 ? AppsPage.apps[sel].logo : AppsPage.last-app-logo;
+    property <string> eyebrow: AppsPage.has-last-app
+        ? "LAST OPENED" + (AppsPage.last-app-ago != "" ? " · " + AppsPage.last-app-ago : "")
+        : "STREAMING APPS";
+    in-out property <length> scroll-y: 0px;
+
+    changed sel => {
+        if self.sel * 64px * TvUi.u < -self.scroll-y {
+            self.scroll-y = -self.sel * 64px * TvUi.u;
+        } else if (self.sel + 1) * 64px * TvUi.u > -self.scroll-y + 620px * TvUi.u {
+            self.scroll-y = 620px * TvUi.u - (self.sel + 1) * 64px * TvUi.u;
+        }
+    }
+
+    // Brand-colour radial backdrop
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @radial-gradient(circle, root.cur-color.with-alpha(0.38) 0%, CinematicTheme.bg 70%);
+    }
+
+    // App logo/image softly filling the background when available (matches content backdrops)
+    if root.cur-has-logo: Image {
+        x: parent.width * 0.22;
+        y: (parent.height - self.height) / 2;
+        width: parent.width * 0.72;
+        height: parent.height * 0.72;
+        source: root.cur-logo;
+        image-fit: contain;
+        opacity: 0.26;
+    }
+
+    // Fallback: huge faint serif wordmark when app has no logo
+    if !root.cur-has-logo: Text {
+        x: parent.width * 0.28;
+        y: (parent.height - self.height) / 2 - 40px * TvUi.u;
+        text: root.cur-name;
+        font-family: CinematicTheme.serif;
+        font-size: 400px * TvUi.u;
+        font-weight: 600;
+        color: CinematicTheme.ink.with-alpha(0.06);
+        vertical-alignment: center;
+    }
+
+    // Soft left & right dark scrims for crisp readability
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @linear-gradient(90deg,
+            CinematicTheme.bg.with-alpha(0.84) 0%,
+            CinematicTheme.bg.with-alpha(0.45) 42%,
+            transparent 70%);
+    }
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @linear-gradient(270deg,
+            CinematicTheme.bg.with-alpha(0.80) 0%,
+            CinematicTheme.bg.with-alpha(0.42) 30%,
+            transparent 48%);
+    }
+
+    // Left: focused app title card
+    Rectangle {
+        x: 96px * TvUi.u;
+        y: 270px * TvUi.u;
+        width: 980px * TvUi.u;
+        height: 380px * TvUi.u;
+
+        CineEyebrow {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            text: root.eyebrow;
+        }
+
+        Text {
+            x: 0;
+            y: 42px * TvUi.u;
+            width: parent.width;
+            text: root.cur-name;
+            font-family: CinematicTheme.serif;
+            font-size: root.cur-name.character-count > 20 ? 84px * TvUi.u
+                : root.cur-name.character-count > 13 ? 108px * TvUi.u
+                : 136px * TvUi.u;
+            font-weight: 600;
+            letter-spacing: -2.4px * TvUi.u;
+            color: CinematicTheme.ink;
+            overflow: elide;
+        }
+
+        CineMeta {
+            x: 0;
+            y: 210px * TvUi.u;
+            width: parent.width;
+            text: "Opens in browser — press Guide to return";
+        }
+
+        HorizontalLayout {
+            x: 0;
+            y: 280px * TvUi.u;
+            height: 68px * TvUi.u;
+            spacing: 20px * TvUi.u;
+            alignment: start;
+
+            CineButton {
+                primary: true;
+                focused: !TvUi.bar-focused;
+                text: "Open";
+                clicked => {
+                    if root.cur-id != "" {
+                        HomeState.launch-app(root.cur-id);
+                    }
+                }
+            }
+
+            CineButton {
+                primary: false;
+                text: "+ Add site";
+                clicked => { SiteEditor.add(); }
+            }
+        }
+    }
+
+    // Right: scrollable list of all apps
+    if count > 0: Text {
+        x: 1180px * TvUi.u;
+        y: 206px * TvUi.u;
+        text: "ALL APPS · " + count;
+        font-family: CinematicTheme.sans;
+        font-size: 15px * TvUi.u;
+        font-weight: 600;
+        letter-spacing: 2.8px * TvUi.u;
+        color: CinematicTheme.accent;
+    }
+
+    if count > 0: Flickable {
+        x: 1180px * TvUi.u;
+        y: 244px * TvUi.u;
+        width: 644px * TvUi.u;
+        height: 620px * TvUi.u;
+        interactive: true;
+        content-y <=> root.scroll-y;
+        content-height: count * 64px * TvUi.u;
+
+        VerticalLayout {
+            width: parent.width;
+            spacing: 0;
+
+            for app[i] in AppsPage.apps: Rectangle {
+                property <bool> is-foc: i == root.sel;
+                height: 64px * TvUi.u;
+                width: parent.width;
+                background: is-foc ? CinematicTheme.ink.with-alpha(0.08) : transparent;
+
+                if is-foc: Rectangle {
+                    x: 0;
+                    y: 12px * TvUi.u;
+                    width: 3px * TvUi.u;
+                    height: 40px * TvUi.u;
+                    background: CinematicTheme.accent;
+                }
+
+                Text {
+                    x: 20px * TvUi.u;
+                    y: 0;
+                    width: parent.width - 36px * TvUi.u;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: app.name;
+                    font-family: CinematicTheme.serif;
+                    font-size: is-foc ? 32px * TvUi.u : 26px * TvUi.u;
+                    font-weight: is-foc ? 600 : 400;
+                    color: is-foc ? CinematicTheme.ink : CinematicTheme.ink-2;
+                    overflow: elide;
+                }
+
+                Rectangle {
+                    y: parent.height - 1px;
+                    width: parent.width;
+                    height: 1px;
+                    background: CinematicTheme.ink.with-alpha(0.10);
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { HomeState.launch-app(app.id); }
+                    pointer-event(ev) => {
+                        if ev.kind == PointerEventKind.move { TvUi.tile-hovered(i); }
+                    }
+                }
+            }
+        }
+    }
+
+    // Footer metadata line
+    Text {
+        x: 96px * TvUi.u;
+        y: parent.height - 104px * TvUi.u;
+        text: "In order of last use  /  + Add site";
+        font-family: CinematicTheme.sans;
+        font-size: 18px * TvUi.u;
+        color: CinematicTheme.muted;
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { SiteEditor.add(); }
+        }
+    }
+}

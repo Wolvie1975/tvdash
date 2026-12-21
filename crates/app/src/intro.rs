@@ -23,6 +23,8 @@ pub enum Skin {
     Float,
     Gnome,
     River,
+    Cinematic,
+    Circular,
 }
 
 impl From<DashboardUi> for Skin {
@@ -34,6 +36,8 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Float => Self::Float,
             DashboardUi::Gnome => Self::Gnome,
             DashboardUi::River => Self::River,
+            DashboardUi::Cinematic => Self::Cinematic,
+            DashboardUi::Circular => Self::Circular,
         }
     }
 }
@@ -73,6 +77,10 @@ impl IntroGate {
             Skin::Gnome => Duration::from_millis(1500),
             // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
             Skin::River => Duration::from_millis(1500),
+            // Leader countdown + flash + title card hold point (§9).
+            Skin::Cinematic => Duration::from_millis(2750),
+            // Ring draws around "tvdash" before growing into the edge dial (§8).
+            Skin::Circular => Duration::from_millis(2000),
         }
     }
 
@@ -86,6 +94,10 @@ impl IntroGate {
             Skin::Gnome => Duration::from_millis(3800),
             // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
             Skin::River => Duration::from_millis(1400),
+            // Bars open + title fade + Home settle (§9).
+            Skin::Cinematic => Duration::from_millis(1150),
+            // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
+            Skin::Circular => Duration::from_millis(1900),
         }
     }
 

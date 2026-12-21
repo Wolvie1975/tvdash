@@ -278,6 +278,9 @@ pub struct UiConfig {
     pub layout_setting: tvdash_core::LayoutSetting,
     pub dashboard_ui: tvdash_core::config::DashboardUi,
     pub metro_accent: tvdash_core::config::MetroAccent,
+    pub cinematic_accent: tvdash_core::config::CinematicAccent,
+    pub circular_accent: tvdash_core::config::CircularAccent,
+    pub backdrop_motion: tvdash_core::config::BackdropMotion,
     pub tv_connected: bool,
     pub sites: Vec<StreamingSite>,
     pub browse_sort_tv: String,
@@ -395,6 +398,9 @@ pub fn init(laptop: &LaptopWindow, c: UiConfig) {
         d.set_layout_setting(c.layout_setting.as_str().into());
         display::refresh_dashboard_choices(laptop, c.dashboard_ui);
         d.set_metro_accent(c.metro_accent.as_str().into());
+        d.set_cinematic_accent(c.cinematic_accent.as_str().into());
+        d.set_circular_accent(c.circular_accent.as_str().into());
+        d.set_backdrop_motion(c.backdrop_motion.as_str().into());
         d.set_celsius(c.units == Units::Celsius);
         d.set_h12(c.clock == ClockFormat::H12);
         d.set_seconds(c.seconds);
@@ -1147,9 +1153,9 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
         .map(|c| c.label.as_str())
         .unwrap_or("All schedules");
 
-    let mut games = Vec::new();
+    let mut games: Vec<(usize, u32, crate::SportsGameRow)> = Vec::new();
     let mut rows = Vec::new();
-    for day in &page.days {
+    for (day_idx, day) in page.days.iter().enumerate() {
         rows.push(SportsRowData {
             kind: "day".into(),
             header_text: day.date_heading.as_str().into(),
@@ -1162,20 +1168,24 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
                 ..Default::default()
             });
             for g in &lg.games {
-                games.push(crate::SportsGameRow {
-                    day: day.date_heading.as_str().into(),
-                    league: lg.league.as_str().into(),
-                    time: g.time_text.as_str().into(),
-                    matchup: format!("{} vs {}", g.away_name, g.home_name).into(),
-                    place: if g.tv.is_empty() { g.venue.as_str() } else { g.tv.as_str() }.into(),
-                    url: [&g.details_url, &g.stream_url, &g.stats_url]
-                        .into_iter()
-                        .flatten()
-                        .find(|u| !u.is_empty())
-                        .map(String::as_str)
-                        .unwrap_or_default()
-                        .into(),
-                });
+                games.push((
+                    day_idx,
+                    parse_game_time_minutes(&g.time_text),
+                    crate::SportsGameRow {
+                        day: day.date_heading.as_str().into(),
+                        league: lg.league.as_str().into(),
+                        time: g.time_text.as_str().into(),
+                        matchup: format!("{} vs {}", g.away_name, g.home_name).into(),
+                        place: if g.tv.is_empty() { g.venue.as_str() } else { g.tv.as_str() }.into(),
+                        url: [&g.details_url, &g.stream_url, &g.stats_url]
+                            .into_iter()
+                            .flatten()
+                            .find(|u| !u.is_empty())
+                            .map(String::as_str)
+                            .unwrap_or_default()
+                            .into(),
+                    },
+                ));
                 let away_logo = g.away_logo_url.as_ref().and_then(|u| s.sports_logos.peek(u));
                 let home_logo = g.home_logo_url.as_ref().and_then(|u| s.sports_logos.peek(u));
                 rows.push(SportsRowData {
@@ -1222,7 +1232,27 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
     sp.set_last_updated(page.last_updated.as_str().into());
     sp.set_first_game_index(first_game_index);
     sp.set_rows(ModelRc::new(VecModel::from(rows)));
+    games.sort_by_key(|(day_idx, mins, _)| (*day_idx, *mins));
+    let games: Vec<crate::SportsGameRow> = games.into_iter().map(|(_, _, g)| g).collect();
     sp.set_games(ModelRc::new(VecModel::from(games)));
+}
+
+/// Parse display times like `"3:05 P.M. CT"`, `"12:00 A.M. CT"` into minutes since midnight
+/// for chronological sorting. Unknown/TBD times sort to the end of their day.
+fn parse_game_time_minutes(s: &str) -> u32 {
+    let lower = s.trim().to_ascii_lowercase();
+    let is_pm = lower.contains("p.m") || lower.contains("pm");
+    let is_am = lower.contains("a.m") || lower.contains("am");
+    let Some(colon) = lower.find(':') else { return u32::MAX };
+    let hh_str: String = lower[..colon].chars().rev().take_while(|c| c.is_ascii_digit()).collect::<String>().chars().rev().collect();
+    let mm_str: String = lower[colon + 1..].chars().take_while(|c| c.is_ascii_digit()).collect();
+    let (Ok(mut hh), Ok(mm)) = (hh_str.parse::<u32>(), mm_str.parse::<u32>()) else { return u32::MAX };
+    if is_pm && hh < 12 {
+        hh += 12;
+    } else if is_am && hh == 12 {
+        hh = 0;
+    }
+    hh * 60 + mm
 }
 
 fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {

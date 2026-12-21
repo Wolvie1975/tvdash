@@ -1,0 +1,277 @@
+// Cinematic Show page (§6.8).
+// Title card; serif season row; vertical scrolling episodes list with expanded focused row.
+
+import { CinematicTheme } from "theme.slint";
+import { CineButton, CineEyebrow, CineProgress } from "components.slint";
+import { ShowPageState, TvUi } from "../state.slint";
+
+export component CinematicShow inherits Rectangle {
+    width: 100%;
+    height: 100%;
+
+    property <int> ep-count: ShowPageState.episodes.length;
+    property <int> ep-foc: Math.clamp(TvUi.focused-tile, 0, Math.max(0, ep-count - 1));
+    property <string> cur-season: ShowPageState.selected-season;
+    changed cur-season => { ep-scroll.content-y = 0px; }
+    changed ep-foc => {
+        if self.ep-foc * 76px * TvUi.u < -ep-scroll.content-y {
+            ep-scroll.content-y = -self.ep-foc * 76px * TvUi.u;
+        } else if (self.ep-foc + 1) * 76px * TvUi.u + 56px * TvUi.u > -ep-scroll.content-y + ep-scroll.height {
+            ep-scroll.content-y = ep-scroll.height - (self.ep-foc + 1) * 76px * TvUi.u - 56px * TvUi.u;
+        }
+    }
+
+    // Subtle dark scrim behind the lower seasons & episodes region for legibility over bright art
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @linear-gradient(180deg,
+            transparent 0%,
+            transparent 42%,
+            CinematicTheme.bg.with-alpha(0.78) 64%,
+            CinematicTheme.bg.with-alpha(0.95) 100%);
+    }
+
+    // Title card
+    Rectangle {
+        x: 96px * TvUi.u;
+        y: 165px * TvUi.u;
+        width: 1120px * TvUi.u;
+        height: 350px * TvUi.u;
+
+        CineEyebrow { x: 0; y: 0; width: parent.width; text: ShowPageState.meta; }
+
+        Text {
+            x: 0;
+            y: 38px * TvUi.u;
+            width: parent.width;
+            text: ShowPageState.title;
+            font-family: CinematicTheme.serif;
+            font-size: ShowPageState.title.character-count > 30 ? 72px * TvUi.u
+                : ShowPageState.title.character-count > 22 ? 88px * TvUi.u
+                : ShowPageState.title.character-count > 14 ? 108px * TvUi.u
+                : 136px * TvUi.u;
+            font-weight: 600;
+            letter-spacing: -2.2px * TvUi.u;
+            color: CinematicTheme.ink;
+            overflow: elide;
+        }
+
+        Text {
+            x: 0;
+            y: 196px * TvUi.u;
+            width: 820px * TvUi.u;
+            height: 76px * TvUi.u;
+            text: ShowPageState.summary;
+            font-family: CinematicTheme.sans;
+            font-size: 20px * TvUi.u;
+            color: CinematicTheme.body;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+
+        HorizontalLayout {
+            x: 0;
+            y: 288px * TvUi.u;
+            height: 68px * TvUi.u;
+            spacing: 20px * TvUi.u;
+            alignment: start;
+
+            CineButton {
+                primary: true;
+                focused: false; // Focus sits on the expanded episode row (§ Ground rules)
+                text: ShowPageState.can-resume && ShowPageState.up-next-label != ""
+                    ? "Resume " + ShowPageState.up-next-label
+                    : "Play";
+                clicked => {
+                    if ShowPageState.up-next-key != "" {
+                        ShowPageState.play-episode(ShowPageState.up-next-key, false);
+                    } else {
+                        ShowPageState.play-first();
+                    }
+                }
+            }
+            if ShowPageState.has-trailer: CineButton {
+                primary: false;
+                text: "Trailer";
+                clicked => { ShowPageState.play-trailer(); }
+            }
+        }
+    }
+
+    // Season row
+    HorizontalLayout {
+        x: 96px * TvUi.u;
+        y: 552px * TvUi.u;
+        height: 50px * TvUi.u;
+        width: parent.width - 360px * TvUi.u;
+        spacing: 42px * TvUi.u;
+        alignment: start;
+
+        for s[i] in ShowPageState.seasons: Rectangle {
+            width: s-lbl.preferred-width;
+            height: 50px * TvUi.u;
+            property <bool> cur: s.rating-key == ShowPageState.selected-season;
+
+            s-lbl := Text {
+                text: s.title;
+                font-family: CinematicTheme.serif;
+                font-size: 34px * TvUi.u;
+                font-weight: cur ? 600 : 400;
+                color: cur ? CinematicTheme.ink : CinematicTheme.ink-2.with-alpha(0.88);
+                vertical-alignment: center;
+            }
+            if cur: Rectangle {
+                y: parent.height - 2px * TvUi.u;
+                width: parent.width;
+                height: 3px * TvUi.u;
+                background: CinematicTheme.accent;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { ShowPageState.select-season(s.rating-key); }
+            }
+        }
+    }
+
+    // Episode count on right of season bar
+    if root.ep-count > 0: Text {
+        x: parent.width - 96px * TvUi.u - self.preferred-width;
+        y: 568px * TvUi.u;
+        text: root.ep-count + (root.ep-count == 1 ? " episode" : " episodes");
+        font-family: CinematicTheme.sans;
+        font-size: 16px * TvUi.u;
+        color: CinematicTheme.soft;
+    }
+
+    Rectangle {
+        x: 96px * TvUi.u;
+        y: 608px * TvUi.u;
+        width: parent.width - 192px * TvUi.u;
+        height: 1px;
+        background: CinematicTheme.ink.with-alpha(0.18);
+    }
+
+    // Vertical scrolling episode list (mouse wheel, drag, and ▲ / ▼)
+    ep-scroll := Flickable {
+        x: 96px * TvUi.u;
+        y: 622px * TvUi.u;
+        width: parent.width - 192px * TvUi.u;
+        height: parent.height - 696px * TvUi.u;
+        interactive: true;
+        content-height: ep-list.preferred-height;
+
+        ep-list := VerticalLayout {
+            x: 0;
+            y: 0;
+            width: ep-scroll.width;
+            spacing: 4px * TvUi.u;
+            alignment: start;
+
+            for ep[i] in ShowPageState.episodes: Rectangle {
+                property <bool> is-foc: i == root.ep-foc;
+                width: parent.width;
+                height: (is-foc ? (ep.summary != "" ? 132px : 84px) : 68px) * TvUi.u;
+                border-radius: 12px * TvUi.u;
+                background: is-foc ? CinematicTheme.ink.with-alpha(0.10) : transparent;
+                border-width: is-foc ? 1.5px * TvUi.u : 0px;
+                border-color: CinematicTheme.ink.with-alpha(0.45);
+
+                // Accent left bar on focused episode
+                if is-foc: Rectangle {
+                    x: 0;
+                    y: 14px * TvUi.u;
+                    width: 4px * TvUi.u;
+                    height: parent.height - 28px * TvUi.u;
+                    border-radius: 2px * TvUi.u;
+                    background: CinematicTheme.accent;
+                }
+
+                // Episode numeral (italic serif)
+                Text {
+                    x: 24px * TvUi.u;
+                    y: is-foc ? 12px * TvUi.u : 0;
+                    width: 72px * TvUi.u;
+                    height: is-foc ? 48px * TvUi.u : parent.height;
+                    vertical-alignment: center;
+                    text: ep.num;
+                    font-family: CinematicTheme.serif;
+                    font-size: is-foc ? 38px * TvUi.u : 30px * TvUi.u;
+                    font-weight: 300;
+                    font-italic: true;
+                    color: is-foc ? CinematicTheme.accent : (ep.watched ? CinematicTheme.soft : CinematicTheme.ink);
+                }
+
+                // Episode title
+                Text {
+                    x: 108px * TvUi.u;
+                    y: is-foc ? 14px * TvUi.u : 0;
+                    width: parent.width - 340px * TvUi.u;
+                    height: is-foc ? 44px * TvUi.u : parent.height;
+                    vertical-alignment: center;
+                    text: ep.title;
+                    font-family: CinematicTheme.serif;
+                    font-size: is-foc ? 30px * TvUi.u : 25px * TvUi.u;
+                    font-weight: is-foc ? 600 : 400;
+                    color: is-foc ? CinematicTheme.ink : (ep.watched ? CinematicTheme.ink-2 : CinematicTheme.ink);
+                    overflow: elide;
+                }
+
+                // Right-aligned status / runtime
+                Text {
+                    x: parent.width - 216px * TvUi.u;
+                    y: is-foc ? 14px * TvUi.u : 0;
+                    width: 192px * TvUi.u;
+                    height: is-foc ? 44px * TvUi.u : parent.height;
+                    vertical-alignment: center;
+                    horizontal-alignment: right;
+                    text: ep.watched ? "✓ watched" : (ep.left != "" ? ep.left : ep.meta);
+                    font-family: CinematicTheme.sans;
+                    font-size: 16px * TvUi.u;
+                    font-weight: ep.watched ? 500 : 400;
+                    color: ep.watched ? CinematicTheme.watched : (is-foc ? CinematicTheme.accent : CinematicTheme.soft);
+                    overflow: elide;
+                }
+
+                // Summary shown on the focused episode
+                if is-foc && ep.summary != "": Text {
+                    x: 108px * TvUi.u;
+                    y: 62px * TvUi.u;
+                    width: parent.width - 140px * TvUi.u;
+                    height: 46px * TvUi.u;
+                    text: ep.summary;
+                    font-family: CinematicTheme.sans;
+                    font-size: 16px * TvUi.u;
+                    color: CinematicTheme.ink-2;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+
+                // Progress bar on focused in-progress episode
+                if is-foc && ep.progress > 0.0: CineProgress {
+                    x: 108px * TvUi.u;
+                    y: parent.height - 16px * TvUi.u;
+                    bar-width: 360px * TvUi.u;
+                    fraction: ep.progress;
+                }
+
+                // Subtle divider on unfocused rows
+                if !is-foc: Rectangle {
+                    x: 24px * TvUi.u;
+                    y: parent.height - 1px;
+                    width: parent.width - 48px * TvUi.u;
+                    height: 1px;
+                    background: CinematicTheme.ink.with-alpha(0.10);
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { ShowPageState.play-episode(ep.rating-key, false); }
+                    pointer-event(ev) => {
+                        if ev.kind == PointerEventKind.move { TvUi.tile-hovered(i); }
+                    }
+                }
+            }
+        }
+    }
+}
