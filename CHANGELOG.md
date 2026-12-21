@@ -1,5 +1,19 @@
 # tvdash Changelog
 
+## v1.20.0 — 2026-12-20
+
+- **New dashboard UI: Cinematic** (`dashboard_ui = "cinematic"`, feature `ui-cinematic`). Full-bleed backdrops behind big **Fraunces** serif title cards with **Inter** body text, amber/teal/red/violet accent options, and configurable backdrop motion (`off` / `gentle` / `lively`).
+  - **Home**: title card with matched backdrop, progress bar, Resume / Details buttons, and weather / Leaf / New tonight footer (no sports on Home).
+  - **Library & Browse all**: poster landing shelf with hover preview & backdrop swap, plus Browse all credits roll.
+  - **Movie & Show**: movie detail with billing-block credits over a right-side scrim; show detail with vertical-scrolling episode list and expanded focused row.
+  - **Collections & Collection**: 7-column vertical-scrolling grids with labels below posters, Roman numerals and watched ✓ badges on collection detail pages.
+  - **Sports**: Scoreboard (separate score column + interactive live list) and Competitions (chronologically ordered with prominent league labels).
+  - **Apps**: brand-colour backdrop with soft app logo and vertical-scrolling app list.
+  - **Information**: 8 bundled day/night weather sky backdrops, Nissan Leaf silhouette & charging indicator, and 5-day forecast row.
+  - **Settings**: all 10 categories wired (Display with Accent & Backdrop motion, Screensaver, Ticker, Accounts, Streaming sites, Server, Sports, Diagnostics, What's new, and Quit tvdash with confirmation).
+  - **Startup & Picker**: Leader + Letterbox countdown intro (`Skin::Cinematic`) and shared Dashboard picker preview tile alongside Metro, PS5, Orbit, Float, GNOME, and River.
+  - Merged `origin/development` (`v1.19.0`: River dashboard UI) cleanly alongside Cinematic.
+
 ## v1.19.0 — 2026-12-19
 - **New River dashboard UI (`ui-river`, enabled in default features):**
   - Horizontal timeline layout centered around a glowing **Now** point, **Space Grotesk** typography, **Central Time (`America/Chicago`)** throughout, and a configurable **Accent** setting (`[display] river_accent`: Amber, Teal, Violet, or Rose).
