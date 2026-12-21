@@ -1,0 +1,309 @@
+import { Dash, Display, SportsSettings, TickerState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
+import { TvPlayerHud } from "../shared/player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
+import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
+import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbShapes, GbShape, GbWave } from "shapes.slint";
+import { GbButton, GbCard, GbChip, GbSegment, GbListRow, GbPoster, GbEyebrow } from "components.slint";
+
+// One rail section: 96 × 52 pill (tonal-sel when current), 8 px gap, 17 px label (§5).
+component GbRailButton inherits Rectangle {
+    in property <string> id;
+    in property <string> label;
+    in property <string> icon;
+    property <bool> current: GbState.rail-current == root.id;
+    property <bool> focused: GbState.focus-id == "rail:" + root.id;
+
+    width: 168px * TvUi.u;
+    height: 80px * TvUi.u;
+
+    pill := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        width: 96px * TvUi.u;
+        height: 52px * TvUi.u;
+        border-radius: self.height / 2;
+        background: root.current ? GbTheme.tonal-sel : transparent;
+
+        Icon {
+            name: root.icon;
+            size: 28px * TvUi.u;
+            tint: root.current ? GbTheme.ink : GbTheme.muted;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+        }
+    }
+
+    if root.focused: Rectangle {
+        x: pill.x - GbTheme.focus-gap * TvUi.u;
+        y: pill.y - GbTheme.focus-gap * TvUi.u;
+        width: pill.width + 2 * GbTheme.focus-gap * TvUi.u;
+        height: pill.height + 2 * GbTheme.focus-gap * TvUi.u;
+        border-radius: self.height / 2;
+        border-width: GbTheme.focus-w * TvUi.u;
+        border-color: GbTheme.focus;
+    }
+
+    Text {
+        y: 60px * TvUi.u;
+        width: parent.width;
+        text: root.label;
+        font-size: 17px * TvUi.u;
+        font-weight: root.current ? 700 : 500;
+        color: root.current ? GbTheme.ink : GbTheme.dim;
+        horizontal-alignment: center;
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        changed has-hover => { if self.has-hover { GbState.hover("rail:" + root.id); } }
+        clicked => { GbState.activate("rail:" + root.id); }
+    }
+}
+
+// Header chip: 60 high, radius 30, tonal (§5).
+component GbHeaderChip inherits Rectangle {
+    in property <string> text;
+    height: 60px * TvUi.u;
+    width: lbl.preferred-width + 48px * TvUi.u;
+    border-radius: self.height / 2;
+    background: GbTheme.tonal;
+    lbl := Text {
+        text: root.text;
+        font-size: 22px * TvUi.u;
+        font-weight: 500;
+        color: GbTheme.ink-2;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// Googlebook dashboard shell (docs/googlebook/googlebook-build-spec.md §5).
+export component GooglebookShell inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: GbTheme.bg;
+    clip: true;
+
+    property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
+    changed scale => { TvUi.u = self.scale; }
+    init => {
+        TvUi.u = self.scale;
+        GbTheme.accent-name = Display.googlebook-accent;
+        keys.focus();
+    }
+
+    property <string> accent: Display.googlebook-accent;
+    changed accent => { GbTheme.accent-name = self.accent; }
+
+    property <int> focus-ticket: TvUi.focus-ticket;
+    changed focus-ticket => { keys.focus(); }
+
+    // ── Navigation rail ───────────────────────────────────────────────
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 168px * TvUi.u;
+        height: parent.height;
+        background: GbTheme.rail;
+
+        for item[i] in GbState.rail: GbRailButton {
+            x: 0;
+            // Items 80 high, 30 apart (GbookRail markup), from y 56 now that search is gone (§7).
+            y: (56px + i * 110px) * TvUi.u;
+            id: item.id;
+            label: item.label;
+            icon: item.icon;
+        }
+    }
+
+    // ── Header (232, 56) → right edge 96 ──────────────────────────────
+    if GbState.back-label == "": Text {
+        x: 232px * TvUi.u;
+        y: 56px * TvUi.u;
+        height: 64px * TvUi.u;
+        text: GbState.title;
+        font-size: 52px * TvUi.u;
+        font-weight: GbState.screen == "home" ? 500 : 600;
+        color: GbTheme.ink;
+        vertical-alignment: center;
+    }
+
+    if GbState.back-label != "": GbButton {
+        x: 232px * TvUi.u;
+        y: 58px * TvUi.u;
+        kind: "outline";
+        h: 60px;
+        text: GbState.back-label;
+        focus-id: "back";
+    }
+
+    HorizontalLayout {
+        x: root.width - self.width - 96px * TvUi.u;
+        y: 56px * TvUi.u;
+        width: 900px * TvUi.u;
+        height: 64px * TvUi.u;
+        spacing: 16px * TvUi.u;
+        alignment: end;
+
+        if GbState.weather-chip != "": VerticalLayout {
+            alignment: center;
+            GbHeaderChip { text: GbState.weather-chip; }
+        }
+        if GbState.leaf-chip != "": VerticalLayout {
+            alignment: center;
+            GbHeaderChip { text: GbState.leaf-chip; }
+        }
+        Text {
+            text: GbState.clock;
+            font-size: 44px * TvUi.u;
+            font-weight: 500;
+            color: GbTheme.ink;
+            vertical-alignment: center;
+        }
+    }
+
+    // ── Page body (Tasks 5–10 fill these in) ──────────────────────────
+    // Until a page lands, it shows the component preview (§4.3–4.4) so shapes,
+    // waves and pieces can be checked on the TV. Not focusable.
+    Rectangle {
+        x: 232px * TvUi.u;
+        y: 160px * TvUi.u;
+        width: root.width - 328px * TvUi.u;
+        height: root.height - 216px * TvUi.u;
+
+        GbEyebrow { x: 0; y: 0; text: "COMPONENT PREVIEW · " + GbState.screen; }
+
+        HorizontalLayout {
+            y: 48px * TvUi.u;
+            height: 140px * TvUi.u;
+            spacing: 32px * TvUi.u;
+            alignment: start;
+            for kind[i] in ["circle", "cookie", "clover", "flower", "sunny", "squircle"]: GbShape {
+                kind: kind;
+                size: 120px;
+                fill: GbTheme.shape-colors[i];
+                Text {
+                    width: 100%;
+                    height: 100%;
+                    text: kind;
+                    font-size: 17px * TvUi.u;
+                    font-weight: 600;
+                    color: GbTheme.on-accent;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        VerticalLayout {
+            y: 220px * TvUi.u;
+            width: 860px * TvUi.u;
+            height: 120px * TvUi.u;
+            spacing: 24px * TvUi.u;
+            GbWave { fraction: 0.62; preset: "lg"; }
+            GbWave { fraction: 0.35; preset: "md"; }
+            GbWave { fraction: 0.8; preset: "sm"; }
+        }
+
+        HorizontalLayout {
+            y: 380px * TvUi.u;
+            height: 88px * TvUi.u;
+            spacing: 16px * TvUi.u;
+            alignment: start;
+            GbButton { kind: "primary"; h: 88px; icon: "play"; text: "Resume"; }
+            VerticalLayout { alignment: center; GbButton { kind: "tonal"; text: "Episodes"; } }
+            VerticalLayout { alignment: center; GbButton { kind: "outline"; text: "Trailer"; } }
+            VerticalLayout { alignment: center; GbChip { text: "NFL"; selected: true; } }
+            VerticalLayout { alignment: center; GbChip { text: "NBA"; } }
+            VerticalLayout { alignment: center; GbSegment { options: ["Movies", "TV Series"]; selected: 0; id-prefix: "preview-seg"; } }
+        }
+
+        GbCard {
+            y: 500px * TvUi.u;
+            width: 700px * TvUi.u;
+            height: 330px * TvUi.u;
+            VerticalLayout {
+                padding: 20px * TvUi.u;
+                spacing: 6px * TvUi.u;
+                for name[i] in ["Netflix", "YouTube TV", "Disney+", "Prime Video"]: GbListRow {
+                    title: name;
+                    trailing: i == 0 ? "20 min ago" : i == 3 ? "Not opened yet" : "Yesterday";
+                    selected: i == 0;
+                    leading-w: 54px;
+                    GbShape {
+                        y: (72px - 54px) / 2 * TvUi.u;
+                        kind: GbShapes.for-index(i);
+                        size: 54px;
+                        fill: GbTheme.shape-colors[i];
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            x: 760px * TvUi.u;
+            y: 500px * TvUi.u;
+            height: 300px * TvUi.u;
+            spacing: 28px * TvUi.u;
+            GbPoster { width: 200px * TvUi.u; arch: true; tint: #5B6B8C; title: "Arched poster"; progress: 0.4; }
+            GbPoster { width: 200px * TvUi.u; arch: true; tint: #8C5B6B; badge: "2"; }
+            GbPoster { width: 200px * TvUi.u; tint: #5B8C7A; title: "Square poster"; watched: true; }
+        }
+    }
+
+    // ── Shared overlays ───────────────────────────────────────────────
+    if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
+
+    if TvUi.video-on && TvUi.video-full: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000;
+
+        Image {
+            source: TvUi.video;
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: TickerState.reserve ? parent.height - 72px * TvUi.u : parent.height;
+            animate height { duration: 200ms; easing: ease-in-out; }
+            image-fit: contain;
+        }
+        TouchArea {
+            clicked => {
+                TvUi.hud-open = !TvUi.hud-open;
+                if TvUi.hud-open { TvUi.focused-tile = 0; }
+                TvUi.overlay();
+            }
+        }
+        TickerBar { }
+        if TvUi.hud-open: TvPlayerHud { }
+    }
+
+    if TvUi.ambient: ClockScreensaver { }
+
+    // Startup (§8): placeholder fade until Task 10 builds "Shapes bloom to the rail".
+    if Intro.stage != IntroStage.done: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: GbTheme.bg;
+        opacity: Intro.stage == IntroStage.reveal ? 0.0 : 1.0;
+        animate opacity { duration: 600ms; easing: ease-out; }
+    }
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if TvUi.key(event.text) { accept } else { reject }
+        }
+    }
+}

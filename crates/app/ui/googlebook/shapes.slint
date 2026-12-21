@@ -1,0 +1,162 @@
+import { TvUi } from "../state.slint";
+import { GbTheme } from "theme.slint";
+
+// Expressive shapes and wavy lines (spec §4.3). Rust (`src/googlebook/shapes.rs`) builds
+// every path once at startup and stores it here; components pick theirs by name.
+export global GbShapes {
+    // Fixed shapes, 100 × 100 viewbox.
+    in property <string> circle;
+    in property <string> cookie;
+    in property <string> clover;
+    in property <string> flower;
+    in property <string> sunny;
+    in property <string> squircle;
+
+    // Wavy progress presets: one 2000 px wave each, clipped to the progress in Slint.
+    in property <string> wave-lg;
+    in property <string> wave-md;
+    in property <string> wave-sm;
+    out property <length> wave-len: 2000px;
+
+    // Shape order for lists (apps, avatars, letter keys): squircle, cookie, circle, clover, flower, sunny.
+    out property <[string]> list-order: ["squircle", "cookie", "circle", "clover", "flower", "sunny"];
+
+    public pure function commands(kind: string) -> string {
+        if kind == "cookie" { return self.cookie; }
+        if kind == "clover" { return self.clover; }
+        if kind == "flower" { return self.flower; }
+        if kind == "sunny" { return self.sunny; }
+        if kind == "squircle" { return self.squircle; }
+        return self.circle;
+    }
+
+    public pure function for-index(i: int) -> string {
+        return self.list-order[Math.mod(i, 6)];
+    }
+}
+
+// An expressive shape filled with `fill`; children (icon, initials, logo) sit centred on top.
+// Square: set `size` (design px, scaled by TvUi.u here).
+export component GbShape inherits Rectangle {
+    in property <string> kind: "circle";
+    in property <color> fill: GbTheme.tonal;
+    in property <length> size: 120px;     // design px
+    in property <bool> focused;
+    in property <color> outline: transparent;  // optional ring in the same shape (e.g. selected)
+
+    width: root.size * TvUi.u;
+    height: root.size * TvUi.u;
+
+    // Focus: the same shape, grown by the focus gap, stroked in `focus` (Ground rules).
+    if root.focused: Path {
+        property <length> grow: (GbTheme.focus-gap + GbTheme.focus-w / 2) * TvUi.u;
+        x: -self.grow;
+        y: -self.grow;
+        width: root.width + 2 * self.grow;
+        height: root.height + 2 * self.grow;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        fill: transparent;
+        stroke: GbTheme.focus;
+        stroke-width: GbTheme.focus-w * TvUi.u;
+        commands: GbShapes.commands(root.kind);
+    }
+
+    Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        fill: root.fill;
+        stroke: root.outline;
+        stroke-width: root.outline == transparent ? 0px : 3px * TvUi.u;
+        commands: GbShapes.commands(root.kind);
+    }
+
+    @children
+}
+
+// Wavy progress: an accent sine from 0 to fraction × width, then a straight tonal track (§4.3).
+// `preset` is "lg" (hero), "md" (cards) or "sm" (posters, rows).
+export component GbWave inherits Rectangle {
+    in property <float> fraction;
+    in property <string> preset: "md";
+    in property <color> fill: GbTheme.accent;
+    in property <color> track: GbTheme.tonal;
+
+    property <float> amp: preset == "lg" ? 6 : preset == "sm" ? 4 : 5;
+    property <float> stroke: preset == "lg" ? 7 : preset == "sm" ? 5 : 6;
+    property <float> vb-h: 2 * self.amp + self.stroke + 2;
+    property <float> f: Math.clamp(root.fraction, 0, 1);
+    property <length> cut: root.width * self.f;
+
+    height: self.vb-h * 1px * TvUi.u;
+
+    // Track from the end of the wave to the right edge, with a small gap like Material's.
+    if root.f < 1: Rectangle {
+        x: root.cut + (root.f > 0 ? 6px * TvUi.u : 0px);
+        y: (root.height - self.height) / 2;
+        width: max(0px, root.width - self.x);
+        height: (root.stroke - 1) * 1px * TvUi.u;
+        border-radius: self.height / 2;
+        background: root.track;
+    }
+
+    Rectangle {
+        x: 0;
+        width: root.cut;
+        height: root.height;
+        clip: true;
+
+        Path {
+            x: 0;
+            y: 0;
+            width: GbShapes.wave-len * TvUi.u;
+            height: root.height;
+            viewbox-width: 2000;
+            viewbox-height: root.vb-h;
+            fill: transparent;
+            stroke: root.fill;
+            stroke-width: root.stroke * 1px * TvUi.u;
+            stroke-line-cap: round;
+            commands: root.preset == "lg" ? GbShapes.wave-lg : root.preset == "sm" ? GbShapes.wave-sm : GbShapes.wave-md;
+        }
+    }
+}
+
+// Wavy ring (Leaf on Home): a tonal circle with the charged part drawn as a wavy accent line.
+// `commands` comes from Rust (`wave_ring_commands`) in a `size` × `size` viewbox.
+export component GbWaveRing inherits Rectangle {
+    in property <length> size: 220px;     // design px
+    in property <string> commands;
+    in property <color> fill: GbTheme.leaf;
+    in property <length> radius: 96px;    // design px, centre line of the ring
+    in property <length> stroke: 10px;    // design px
+
+    width: root.size * TvUi.u;
+    height: root.size * TvUi.u;
+
+    Rectangle {
+        x: (root.size / 2 - root.radius - root.stroke / 2) * TvUi.u;
+        y: self.x;
+        width: (root.radius * 2 + root.stroke) * TvUi.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: root.stroke * TvUi.u;
+        border-color: GbTheme.tonal;
+    }
+
+    if root.commands != "": Path {
+        width: root.width;
+        height: root.height;
+        viewbox-width: root.size / 1px;
+        viewbox-height: root.size / 1px;
+        fill: transparent;
+        stroke: root.fill;
+        stroke-width: root.stroke * TvUi.u;
+        stroke-line-cap: round;
+        commands: root.commands;
+    }
+
+    @children
+}

@@ -985,6 +985,7 @@ impl Controller {
             Command::SetMetroAccent(accent) => self.update_config(|c| c.display.metro_accent = accent),
             Command::SetCinematicAccent(accent) => self.update_config(|c| c.display.cinematic_accent = accent),
             Command::SetCircularAccent(accent) => self.update_config(|c| c.display.circular_accent = accent),
+            Command::SetGooglebookAccent(accent) => self.update_config(|c| c.display.googlebook_accent = accent),
             Command::SetBackdropMotion(motion) => self.update_config(|c| c.display.backdrop_motion = motion),
             Command::FindPlace(query) => {
                 let events = self.events.clone();

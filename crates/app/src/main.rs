@@ -18,6 +18,7 @@ mod format;
 mod leaf;
 mod home_cmd;
 mod circular;
+mod googlebook;
 mod hotkey;
 mod idle_suggestions;
 mod image_cache;
@@ -413,6 +414,7 @@ fn main() -> anyhow::Result<()> {
             metro_accent: config.display.metro_accent,
             cinematic_accent: config.display.cinematic_accent,
             circular_accent: config.display.circular_accent,
+            googlebook_accent: config.display.googlebook_accent,
             backdrop_motion: config.display.backdrop_motion,
             tv_connected: decision.tv_connected,
             sites: config.streaming.clone(),

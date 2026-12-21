@@ -663,6 +663,8 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
         tvdash_core::config::DashboardUi::Cinematic => 0,
         // Circular Settings: 0 = Display / Dashboard UI row.
         tvdash_core::config::DashboardUi::Circular => 0,
+        // Googlebook Settings: 0 = the Display section card.
+        tvdash_core::config::DashboardUi::Googlebook => 0,
     };
     STATE.with_borrow_mut(|s| {
         s.shell.switch_tab(Tab::Settings);
@@ -845,6 +847,9 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     if laptop.global::<Display>().get_dashboard_ui() == "circular" {
         crate::circular::sync(laptop);
+    }
+    if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
+        crate::googlebook::sync(laptop);
     }
 }
 
@@ -3752,6 +3757,9 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "circular" {
         return crate::circular::tile_rects(laptop, page);
     }
+    if ui == "googlebook" {
+        return crate::googlebook::tile_rects(laptop, page);
+    }
     if ui == "metro" {
         return metro_tile_rects(laptop, page);
     }
@@ -5897,6 +5905,9 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = crate::circular::handle_key(laptop, text) {
         return handled;
     }
+    if let Some(handled) = crate::googlebook::handle_key(laptop, text) {
+        return handled;
+    }
     if laptop.global::<Display>().get_dashboard_ui() == "river" {
         let cur = STATE.with_borrow(|s| s.shell.current().clone());
         if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
@@ -6082,6 +6093,7 @@ mod tests {
                 metro_accent: tvdash_core::config::MetroAccent::Blue,
                 cinematic_accent: tvdash_core::config::CinematicAccent::Amber,
                 circular_accent: tvdash_core::config::CircularAccent::Mint,
+                googlebook_accent: tvdash_core::config::GooglebookAccent::Teal,
                 backdrop_motion: tvdash_core::config::BackdropMotion::Gentle,
                 tv_connected: true,
                 sites: ["YouTube TV", "YouTube", "Disney+", "Hulu", "Netflix"]

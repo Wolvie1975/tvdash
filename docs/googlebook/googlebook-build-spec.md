@@ -2,11 +2,11 @@
 
 **What it is:** a new dashboard UI in the style of **Googlebook OS / Material 3 Expressive**: a **navigation rail** on the left, dark **tonal surfaces** with big rounded corners, **expressive shapes** (cookie, clover, squircle, flower, sunny) for icons and logos, **wavy progress lines**, and large, heavy type for the thing in focus. It reads like an Android desktop app on the TV. No blur anywhere.
 
-Googlebook is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and (on its own branch) Cinematic. It replaces nothing, and Metro stays the default. "Googlebook" is the working name; renaming it later only touches §2 and §9.
+Googlebook is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River, Cinematic and Circular. It replaces nothing, and Metro stays the default. "Googlebook" is the working name; renaming it later only touches §2 and §9.
 
 - **Concepts:** design canvas https://claude.ai/artifact/HDa1q7Nz2wDREHNDQt4b3x (top row, **Googlebook OS · every section**). Every chosen board is in [`concepts/`](concepts/) as a `.png` picture plus its `.dc.html` markup; [`concepts/README.md`](concepts/README.md) maps each file to its screen. Titles, times, scores, weather and counts are **sample data**. Backdrops and posters are **placeholder gradients**, and app logos are coloured initials; the real ones come from Plex and the existing app logos.
-- **Base:** `development` at `a5d7f18` (v1.19.0, River merged). Branch: **`feature/googlebook-ui`**.
-- **Not in this branch:** Cinematic (`feature/cinematic-ui`, in testing) and Circular (`feature/circular-ui`). All three add an enum variant, a feature, a stub, a mount line and a picker tile (§2, §3, §9). Whichever lands second merges those lists by keeping both entries; they share no other code.
+- **Base:** `development` at `599bb67` (v1.21.0, River, Cinematic, and Circular merged). Branch: **`feature/googlebook-ui`**.
+- **Already in this branch:** River (`ui-river`), Cinematic (`ui-cinematic`), and Circular (`ui-circular`). Append Googlebook **after** Circular in every enum/feature/stub/mount/picker list (§2, §3, §9).
 - Sizes are px at **1920×1080**. Scale with `TvUi.u`. For any size this spec doesn't give, **read the board's markup**: every element is inline-styled in px at 1920×1080.
 
 ---
@@ -40,11 +40,11 @@ Googlebook is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and (o
 
 ## 1. What was checked while writing this
 
-Checked against `development` at `a5d7f18` (v1.19.0).
+Checked against `development` at `a5d7f18` (v1.19.0); re-checked at `599bb67` (v1.21.0) on 2026-12-21, where C1–C3 also list Cinematic and Circular.
 
 | # | Fact | Where |
 |---|---|---|
-| C1 | `DashboardUi { #[default] Metro (aliases "classic", "paper", "blades"), Ps5, Orbit, Float, Gnome, River }` with `ALL`, `as_str`, `name`, `sub`, `description`, `parse` | `crates/core/src/config.rs:161` |
+| C1 | `DashboardUi { #[default] Metro (aliases "classic", "paper", "blades"), Ps5, Orbit, Float, Gnome, River, Cinematic, Circular }` with `ALL`, `as_str`, `name`, `sub`, `description`, `parse`, `next`, `label` | `crates/core/src/config.rs:161` |
 | C2 | Features `ui-metro, ui-ps5, ui-orbit, ui-float, ui-gnome, ui-river`, all in `default`. `build.rs` maps `("UI_RIVER", "shell-river", "river/shell.slint", "stubs/river.slint")` and lists every feature in the "needs at least one" message | `crates/app/Cargo.toml`, `crates/app/build.rs:14,26` |
 | C3 | `ui/laptop.slint`: `import { RiverShell } from "@shell-river"`, bg/font per UI (`RiverTheme.bg`, `RiverTheme.font`), Metro's mount excludes every other UI, `if !FirstRun.active && Display.dashboard-ui == "river": RiverShell { … }` | `ui/laptop.slint:26–65` |
 | C4 | `enum Skin { …, River }`, `From<DashboardUi>`, `logo_len` / `reveal_len` per skin (River 1500 / 1400) | `crates/app/src/intro.rs:19,36,75,88` |
@@ -52,7 +52,7 @@ Checked against `development` at `a5d7f18` (v1.19.0).
 | C6 | Slint side of River: `ui/river/{shell,river,focus,theme}.slint`, globals exported from `ui/app.slint:8–9` | `crates/app/ui/river/`, `ui/app.slint` |
 | C7 | `Page { Home, Apps, Information, Library, Show(String), Movie, Collection(String), Collections, Sports, Search, Settings, DashboardPicker, QuickSwitchPicker, ClockFacePicker }` | `crates/app/src/shell_tv.rs:68` |
 | C8 | Shared picker `TvDashboardPicker`: rows of 4, preview drawn per `choice.id`, Back button after the last tile | `ui/shared/dashboard_picker.slint` |
-| C9 | Fonts bundled today: Archivo, Inter, JetBrains Mono, Manrope, Open Sans, Oswald, Rubik, Space Grotesk, Tilt Neon. **Roboto Flex is not bundled** | `assets/fonts/` |
+| C9 | Fonts bundled today: Archivo, Fraunces, Inter (static weights 300–800), JetBrains Mono, Manrope, Open Sans, Oswald, Rubik, Space Grotesk, Tilt Neon. **Roboto Flex is not bundled**; Googlebook uses Inter (§10 Q6) | `assets/fonts/` |
 | C10 | Weather (current, hourly, daily, advisory) via `bridge/info.rs` and `bridge::river_weather()`; Leaf state and milestones via the Info bridge | `crates/app/src/bridge/info.rs`, `bridge/mod.rs:239` |
 | C11 | App last-opened data exists | `recent.rs`, `bridge/accounts.rs` |
 | C12 | Sports and competitions come from the events schedule (MyNewsFeed DB). No sports follows | sports models, `bridge/accounts.rs` |
@@ -63,12 +63,12 @@ Answer each row, write the answer into this table, and commit it with the first 
 
 | # | Question | Answer |
 |---|---|---|
-| F1 | Can a Slint `Path` take its `commands` from a Rust string property (River's `curve-commands` does this)? Expressive shapes and wavy lines are built that way (§4.3) | |
-| F2 | Does the Plex client fetch `art` (16:9 background) for movies and shows? Home's hero, the Movie page and the Show page use it as the backdrop | |
-| F3 | Does an episode in the season list carry `duration`, `viewOffset` and watched state, so the bottom sheet can show progress without a second request? | |
-| F4 | Is there a per-period score and game clock for live games, or only the score? The big live card shows clock + a wavy progress line only | |
-| F5 | How is an event's type stored (golf / tennis / motorsport / combat / darts)? Competitions filter and colour by it | |
-| F6 | Is there a "last opened" time for every app, including ones never opened ("Not opened yet")? | |
+| F1 | Can a Slint `Path` take its `commands` from a Rust string property (River's `curve-commands` does this)? Expressive shapes and wavy lines are built that way (§4.3) | **Yes** — proven in both River (`curve-commands`) and Circular (`dial.rs` / `rings.slint`) |
+| F2 | Does the Plex client fetch `art` (16:9 background) for movies and shows? Home's hero, the Movie page and the Show page use it as the backdrop | **Yes** — exposed via `MoviePageState.backdrop`, `ShowPageState.backdrop`, and `HomeState.up_next` thumb |
+| F3 | Does an episode in the season list carry `duration`, `viewOffset` and watched state, so the bottom sheet can show progress without a second request? | **Yes** — `EpisodeRowData` carries `progress`, `watched`, `can_resume`, `left`, `summary`, and `thumb` |
+| F4 | Is there a per-period score and game clock for live games, or only the score? The big live card shows clock + a wavy progress line only | **Yes** — `ScoreCard` has `status` + `ScoreSide` (`total`, `periods`, `initials`, `short`); raw `period`/`display_clock` exist in `crates/events/src/scoreboard.rs` |
+| F5 | How is an event's type stored (golf / tennis / motorsport / combat / darts)? Competitions filter and colour by it | **`g.Sport` / `g.League`** in `crates/events/src/scoreboard.rs`. **Decision:** use real `Scoreboard.get_choices()` wrapped pills (like Circular) instead of hardcoded sample categories |
+| F6 | Is there a "last opened" time for every app, including ones never opened ("Not opened yet")? | **Yes** — `crates/app/src/recent.rs` tracks `Recent` entries with `ago(at, now)` (`"5 min ago"`, `"3 h ago"`, `"Yesterday"`, `"Earlier"`); apps absent from `recent` show `"Not opened yet"` |
 
 ---
 
@@ -106,7 +106,7 @@ Answer each row, write the answer into this table, and commit it with the first 
 | `src/callbacks.rs` | `crate::googlebook::wire(laptop);` |
 | `src/tv_nav.rs` | The three River-style hooks: sync, keys, `googlebook_tile_rects` (C5) |
 | `src/intro.rs` | `Skin::Googlebook` + timings (§8) |
-| `assets/fonts/` | `RobotoFlex[…].ttf` (variable, OFL, from google/fonts) + `OFL-RobotoFlex.txt`. Import from `ui/googlebook/theme.slint` |
+| `assets/fonts/` | Nothing new: `ui/googlebook/theme.slint` imports the bundled Inter weights (§10 Q6). Inter tops out at 800, so the 850 hero weight renders as 800 |
 
 ---
 
@@ -129,7 +129,7 @@ Answer each row, write the answer into this table, and commit it with the first 
 | `muted` | `#B9D3D8` | Meta lines |
 | `dim` | `#9FB7BC` | Labels, last-used times |
 | `focus` | `#E9FBFF` | Focus outline (4 px) |
-| `accent` | Teal `#8FD3DD` · Coral `#F0B9A6` · Lavender `#C7B8F5` · Sand `#F3D28A` | Primary buttons, wavy progress, rail search button, selected chips |
+| `accent` | Teal `#8FD3DD` · Coral `#F0B9A6` · Lavender `#C7B8F5` · Sand `#F3D28A` | Primary buttons, wavy progress, selected chips |
 | `on-accent` | `#00363D` | Text on accent |
 | `leaf` | `#9BE7A8` | Leaf fill, ✓ watched |
 | `rain` | `#9FC8F4` | Temperature line, hourly bars |
@@ -137,7 +137,7 @@ Answer each row, write the answer into this table, and commit it with the first 
 | `live` | `#FF8A80` | Live dot / text |
 | `danger-bg` / `danger` | `#3A2424` / `#FFB4AB` | Quit card |
 | Shape colours | `#8FD3DD #F0B9A6 #C7B8F5 #A9D8B0 #F3D28A #9FC8F4 #D3C7BF` | Settings icons, avatars, startup shapes (in this order) |
-| `font` | `"Roboto Flex"` | Everything |
+| `font` | `"Inter"` (stand-in for Roboto Flex, §10 Q6) | Everything |
 
 ### 4.2 Type scale
 
@@ -182,11 +182,11 @@ Scallop = polar curve `r(θ) = R − depth + depth·cos(lobes·θ)` sampled at 3
 
 ### 4.5 Focus regions and `googlebook_tile_rects`
 
-Regions, left to right then top to bottom: **rail** (search + 7 sections) → **page header controls** (back button, segments, chips) → **page body** (list, grid, cards) → **detail/action** (detail card buttons, bottom bar). ◀ from the leftmost body item goes to the rail. Rects are returned only for visible targets.
+Regions, left to right then top to bottom: **rail** (7 sections) → **page header controls** (back button, segments, chips) → **page body** (list, grid, cards) → **detail/action** (detail card buttons, bottom bar). ◀ from the leftmost body item goes to the rail. Rects are returned only for visible targets.
 
 ## 5. Shell (`ui/googlebook/shell.slint`)
 
-- **Rail** (0, 0, 168 × full height, `rail`): search button 96 × 96 radius 30 in accent at top 56, then 7 items 52 px apart: **Home · Apps · Information · Library · Collections · Sports · Settings** (Sports only when `SportsSettings.tab-visible`). Each item: 96 × 52 pill (tonal-sel when current) + label 17 px.
+- **Rail** (0, 0, 168 × full height, `rail`): **no search button** (removed, §7); 7 items from top 56, 80 high on a 110 px pitch: **Home · Apps · Information · Library · Collections · Sports · Settings** (Sports only when `SportsSettings.tab-visible`). Each item: 96 × 52 pill (tonal-sel when current) + label 17 px.
 - **Header** at (232, 56) to the right edge 96: page title on the left; on the right, chips `41° cloudy` and `Leaf 82%` (60 high, radius 30, `tonal`) and the clock (44 / 500, Central Time). Detail pages show a **‹ Library** / **‹ Collections** outline button instead of the title.
 - Detail pages (Movie, Show) put the item's **backdrop** behind everything right of the rail, with a left-to-right scrim (`bg` 95 % → 15 %).
 - Shared overlays mount as in every shell: ticker, screensaver, player HUD, Up Next, sleep warning, toasts, Quit dialog, Quick switch, weather card.
@@ -260,7 +260,7 @@ Regions, left to right then top to bottom: **rail** (search + 7 sections) → **
 
 ### 6.10 Sports — Scoreboard (`GbookSports2.png`) and Competitions (`GbookComp.png`)
 
-- Header row (232, 150): **Scoreboard | Competitions** segments, then filter chips: leagues (All · NFL · NBA · NHL · College) or event types (All · Golf · Tennis · Motorsport · Combat · Darts).
+- Header row (232, 150): **Scoreboard | Competitions** segments, then wrapped filter chips pulled directly from **`Scoreboard.get_choices()`** (same pattern as Circular — no hardcoded sample categories).
 - **Big card** (232, 250, 1010 wide): league / event type, `● LIVE · Q2 3:05`, team logos 76 and scores 72 / 750 (Competitions: type badge, event name 44, stage), wavy progress = share of the game or event played.
 - **Other live** (1304, 250, 520 wide): smaller cards of the same kind, stacked.
 - **Upcoming** (232, 560, 1010 wide) and **Final / Results** (1304, 640, 520 wide): pill rows 74 high; the winning score bold; Competitions lists sorted by event type.
@@ -274,7 +274,7 @@ Regions, left to right then top to bottom: **rail** (search + 7 sections) → **
 
 ## 7. Search
 
-No Search page of its own in v1 (*default*); the rail's search button opens the shared search.
+No search in Googlebook v1 (Jason, 2026-12-21): the rail has **no search button**. There is no shared search page to open (only Metro, PS5, Orbit and Float draw `Page::Search` in their own shells).
 
 ## 8. Startup animation (*Jason's pick: **C · Shapes bloom to the rail***, `Skin::Googlebook`)
 
@@ -308,11 +308,15 @@ In `ui/shared/dashboard_picker.slint` add the `"googlebook"` preview: background
 
 | # | Question | Default |
 |---|---|---|
-| 1 | Accent options | Teal, Coral, Lavender, Sand |
-| 2 | Cast photos in shapes | Use the Plex photo when present, else initials |
-| 3 | Big decades on the collection page | Year buttons when a decade has more than ~40 titles |
-| 4 | Search page | Shared search, none of its own |
-| 5 | Name | "Googlebook" until Jason renames it |
+| 1 | Accent options | Teal (default), Coral, Lavender, Sand (confirmed) |
+| 2 | Cast photos in shapes | Use the Plex photo when present, else initials (confirmed) |
+| 3 | Big decades on the collection page | Year buttons when a decade has more than ~40 titles (confirmed) |
+| 4 | Search page | Skip custom Search page in v1 (confirmed) |
+| 5 | Name | "Googlebook" (confirmed) |
+| 6 | Font | Bundled **`Inter`** fallback for `Roboto Flex` (confirmed) |
+| 7 | Sports pills | Real `Scoreboard.get_choices()` wrapped pills, like Circular (confirmed) |
+| 8 | Show page | Bottom sheet with 2-across season pills + scrolling episodes + episode detail pane, synced to `selected_season`, `Sp` for Specials, and episode summary (confirmed) |
+| 9 | Search, given no shared page exists (§7) | **Removed** in v1: no rail search button (confirmed) |
 
 ## 11. Task list
 
@@ -346,3 +350,5 @@ In `ui/shared/dashboard_picker.slint` add the `"googlebook"` preview: background
 | Date | Change |
 |---|---|
 | 2026-12-20 | First version, from the chosen Googlebook boards (Home, Apps, Information, Library ×2, Browse all, Movie, Show, Collections, Collection page, Scoreboard, Competitions, Settings, Startup) |
+| 2026-12-21 | Re-checked C1–C9 at `599bb67`; font row now Inter; noted that no shared Search page exists (§7, Q9). Focus model: per-page targets (id + rect) in `src/googlebook/`, fed to `focus::next` and `tile_rects` |
+| 2026-12-21 | Updated base to `599bb67` (v1.21.0 with River, Cinematic, and Circular), filled §1.1 F1–F6 findings, and recorded Jason's confirmed decisions (Inter fallback font, real `Scoreboard.choices` pills like Circular, skip Search in v1, Show bottom sheet synced to `selected_season`) |

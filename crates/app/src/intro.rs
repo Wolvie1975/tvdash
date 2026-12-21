@@ -25,6 +25,7 @@ pub enum Skin {
     River,
     Cinematic,
     Circular,
+    Googlebook,
 }
 
 impl From<DashboardUi> for Skin {
@@ -38,6 +39,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::River => Self::River,
             DashboardUi::Cinematic => Self::Cinematic,
             DashboardUi::Circular => Self::Circular,
+            DashboardUi::Googlebook => Self::Googlebook,
         }
     }
 }
@@ -81,6 +83,8 @@ impl IntroGate {
             Skin::Cinematic => Duration::from_millis(2750),
             // Ring draws around "tvdash" before growing into the edge dial (§8).
             Skin::Circular => Duration::from_millis(2000),
+            // Shapes bloom in a row across the centre (0.2 -> 2.1 s), then hold (§8).
+            Skin::Googlebook => Duration::from_millis(2100),
         }
     }
 
@@ -98,6 +102,8 @@ impl IntroGate {
             Skin::Cinematic => Duration::from_millis(1150),
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
             Skin::Circular => Duration::from_millis(1900),
+            // Shapes fly to the rail, rail slides in, Home rises (2.0 -> 4.0 s, §8).
+            Skin::Googlebook => Duration::from_millis(1900),
         }
     }
 

@@ -13,7 +13,7 @@ path = "src/main.rs"
 [features]
 # Which dashboard UIs to compile.
 # For a lighter dev loop: --no-default-features --features ui-ps5 (or ui-orbit)
-default = ["ui-metro", "ui-ps5", "ui-orbit", "ui-float", "ui-gnome", "ui-river", "ui-cinematic", "ui-circular"]
+default = ["ui-metro", "ui-ps5", "ui-orbit", "ui-float", "ui-gnome", "ui-river", "ui-cinematic", "ui-circular", "ui-googlebook"]
 ui-metro = []
 ui-ps5 = []
 ui-orbit = []
@@ -22,6 +22,7 @@ ui-gnome = []
 ui-river = []
 ui-cinematic = []
 ui-circular = []
+ui-googlebook = []
 
 [dependencies]
 anyhow.workspace = true

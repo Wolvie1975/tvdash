@@ -145,7 +145,7 @@ pub struct DisplayConfig {
     /// End of night-mode hours in `HH:MM` 24-hour format (default `"07:00"`).
     #[serde(default = "default_night_end")]
     pub night_end: String,
-    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"gnome"`, `"river"`, `"cinematic"`, `"circular"`).
+    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"gnome"`, `"river"`, `"cinematic"`, `"circular"`, `"googlebook"`).
     #[serde(default)]
     pub dashboard_ui: DashboardUi,
     /// Metro accent colour (`"blue"`, `"lime"`, `"orange"`, `"pink"`).
@@ -160,6 +160,9 @@ pub struct DisplayConfig {
     /// Circular accent colour (`"mint"`, `"amber"`, `"sky"`, `"rose"`).
     #[serde(default)]
     pub circular_accent: CircularAccent,
+    /// Googlebook accent colour (`"teal"`, `"coral"`, `"lavender"`, `"sand"`).
+    #[serde(default)]
+    pub googlebook_accent: GooglebookAccent,
     /// Cinematic backdrop motion (`"off"`, `"gentle"`, `"lively"`).
     #[serde(default)]
     pub backdrop_motion: BackdropMotion,
@@ -179,6 +182,7 @@ pub enum DashboardUi {
     River,
     Cinematic,
     Circular,
+    Googlebook,
 }
 
 impl DashboardUi {
@@ -192,6 +196,7 @@ impl DashboardUi {
         DashboardUi::River,
         DashboardUi::Cinematic,
         DashboardUi::Circular,
+        DashboardUi::Googlebook,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -204,6 +209,7 @@ impl DashboardUi {
             Self::River => "river",
             Self::Cinematic => "cinematic",
             Self::Circular => "circular",
+            Self::Googlebook => "googlebook",
         }
     }
 
@@ -217,6 +223,7 @@ impl DashboardUi {
             Self::River => "River",
             Self::Cinematic => "Cinematic",
             Self::Circular => "Circular",
+            Self::Googlebook => "Googlebook",
         }
     }
 
@@ -230,6 +237,7 @@ impl DashboardUi {
             Self::River => "Timeline · Now point",
             Self::Cinematic => "Backdrops · Title cards",
             Self::Circular => "Edge dial · Rings",
+            Self::Googlebook => "Rail · Expressive shapes",
         }
     }
 
@@ -243,6 +251,7 @@ impl DashboardUi {
             Self::River => "Your evening as one line through time; everything sits where it happens.",
             Self::Cinematic => "Full-screen backdrops with big film-title type laid over them; no panels or tiles.",
             Self::Circular => "A big dial at the edge of the screen turns through the sections; lists run along arcs and rings.",
+            Self::Googlebook => "A Material-style rail with rounded tonal cards, expressive shapes and wavy progress lines.",
         }
     }
 
@@ -256,6 +265,7 @@ impl DashboardUi {
             "river" => Self::River,
             "cinematic" => Self::Cinematic,
             "circular" => Self::Circular,
+            "googlebook" => Self::Googlebook,
             other => {
                 if !other.is_empty() {
                     tracing::warn!(dashboard_ui = %other, "unknown dashboard_ui; falling back to metro");
@@ -275,7 +285,8 @@ impl DashboardUi {
             Self::Gnome => Self::River,
             Self::River => Self::Cinematic,
             Self::Cinematic => Self::Circular,
-            Self::Circular => Self::Metro,
+            Self::Circular => Self::Googlebook,
+            Self::Googlebook => Self::Metro,
         }
     }
 
@@ -289,6 +300,7 @@ impl DashboardUi {
             Self::River => "River · timeline · Now point",
             Self::Cinematic => "Cinematic · backdrops · title cards",
             Self::Circular => "Circular · edge dial · rings",
+            Self::Googlebook => "Googlebook · rail · expressive shapes",
         }
     }
 }
@@ -471,6 +483,56 @@ impl CircularAccent {
             Self::Amber => Self::Sky,
             Self::Sky => Self::Rose,
             Self::Rose => Self::Mint,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum GooglebookAccent {
+    #[default]
+    Teal,
+    Coral,
+    Lavender,
+    Sand,
+}
+
+impl GooglebookAccent {
+    pub const ALL: &'static [GooglebookAccent] = &[Self::Teal, Self::Coral, Self::Lavender, Self::Sand];
+
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Teal => "teal",
+            Self::Coral => "coral",
+            Self::Lavender => "lavender",
+            Self::Sand => "sand",
+        }
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Teal => "Teal",
+            Self::Coral => "Coral",
+            Self::Lavender => "Lavender",
+            Self::Sand => "Sand",
+        }
+    }
+
+    pub fn parse(s: &str) -> Self {
+        match s {
+            "coral" => Self::Coral,
+            "lavender" => Self::Lavender,
+            "sand" => Self::Sand,
+            _ => Self::Teal,
+        }
+    }
+
+    pub fn next(self) -> Self {
+        match self {
+            Self::Teal => Self::Coral,
+            Self::Coral => Self::Lavender,
+            Self::Lavender => Self::Sand,
+            Self::Sand => Self::Teal,
         }
     }
 }
@@ -1175,6 +1237,7 @@ impl Default for DisplayConfig {
             river_accent: RiverAccent::Amber,
             cinematic_accent: CinematicAccent::Amber,
             circular_accent: CircularAccent::Mint,
+            googlebook_accent: GooglebookAccent::Teal,
             backdrop_motion: BackdropMotion::Gentle,
         }
     }
@@ -1547,7 +1610,8 @@ mod tests {
         assert_eq!(DashboardUi::Gnome.next(), DashboardUi::River);
         assert_eq!(DashboardUi::River.next(), DashboardUi::Cinematic);
         assert_eq!(DashboardUi::Cinematic.next(), DashboardUi::Circular);
-        assert_eq!(DashboardUi::Circular.next(), DashboardUi::Metro);
+        assert_eq!(DashboardUi::Circular.next(), DashboardUi::Googlebook);
+        assert_eq!(DashboardUi::Googlebook.next(), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
         assert_eq!(DashboardUi::parse("paper"), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("blades"), DashboardUi::Metro);
@@ -1559,15 +1623,24 @@ mod tests {
         assert_eq!(DashboardUi::Cinematic.as_str(), "cinematic");
         assert_eq!(DashboardUi::parse("circular"), DashboardUi::Circular);
         assert_eq!(DashboardUi::Circular.as_str(), "circular");
+        assert_eq!(DashboardUi::parse("googlebook"), DashboardUi::Googlebook);
+        assert_eq!(DashboardUi::Googlebook.as_str(), "googlebook");
         assert_eq!(DashboardUi::parse("classic"), DashboardUi::Metro);
 
-        for ui in [DashboardUi::Metro, DashboardUi::Ps5, DashboardUi::Gnome, DashboardUi::River, DashboardUi::Cinematic, DashboardUi::Circular] {
+        for ui in [DashboardUi::Metro, DashboardUi::Ps5, DashboardUi::Gnome, DashboardUi::River, DashboardUi::Cinematic, DashboardUi::Circular, DashboardUi::Googlebook] {
             let mut c = Config::default();
             c.display.dashboard_ui = ui;
             let text = toml::to_string_pretty(&c).unwrap();
             let back: Config = toml::from_str(&text).unwrap();
             assert_eq!(back.display.dashboard_ui, ui);
         }
+
+        // GooglebookAccent round-trips and falls back to teal.
+        assert_eq!(GooglebookAccent::parse("coral"), GooglebookAccent::Coral);
+        assert_eq!(GooglebookAccent::parse("lavender"), GooglebookAccent::Lavender);
+        assert_eq!(GooglebookAccent::parse("sand"), GooglebookAccent::Sand);
+        assert_eq!(GooglebookAccent::parse("unknown"), GooglebookAccent::Teal);
+        assert_eq!(GooglebookAccent::Teal.next().next().next().next(), GooglebookAccent::Teal);
 
         // RiverAccent round-trips and falls back to amber.
         assert_eq!(RiverAccent::parse("teal"), RiverAccent::Teal);
