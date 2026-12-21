@@ -24,7 +24,7 @@
 
 | Topic | Decision |
 |---|---|
-| Circular UI | Its ideas go into Orbit. The Circular code stays as it is, behind the opt-in `ui-circular` feature. **Don't delete it here** |
+| Circular UI | Its ideas go into Orbit, then **the Circular code is removed completely** as the last step (§7), once Jason has tested the new Orbit on the TV |
 | Home | Full backdrop, big title, progress bar, Resume + Episodes; bottom row = Recently played (round) · Tonight · Apps (round) |
 | Leaf | Ring around the clock. Home also has the label under it. Other pages: ring + small bolt inside the clock |
 | Show page | Wedge wheel. As many wedges as there are episodes (no paging) |
@@ -88,7 +88,7 @@ Write the answers into this table and commit it with the first change. **Stop an
 
 ### 2.2 Ring geometry (`src/ring_geom.rs`, new)
 
-Move `clock_polar`, `clock_arc_path`, `ring_fraction_path` and `wedge_path` (with their tests) out of `src/circular/dial.rs`, and re-export them there so Circular still builds. Then add:
+Move `clock_polar`, `clock_arc_path`, `ring_fraction_path` and `wedge_path` (with their tests) out of `src/circular/dial.rs`, and re-export them there so Circular still builds until §7 removes it. Then add:
 
 ```rust
 /// Which wedge is under a point? `None` in the hub, in the gap between rings, or outside.
@@ -322,7 +322,7 @@ counts down:  ((period − 1) × len + (len − left)) / (periods × len)
 
 - Halftime / intermission = the end of the period just played. Overtime and extra time = 1.0. Final = 1.0 (`#FFFFFF59`). Upcoming = 0. Clamp to 0–1.
 - **−1:** draw the track plus a slowly pulsing thin `live` ring. Never invent a fraction.
-- Fill it for every UI. Only Orbit draws it here. (Circular's hard-coded 0.5 can use it later.)
+- Fill it for every UI. Only Orbit draws it here. 
 
 Tests: NFL Q2 3:05 → 0.449; NBA Q4 5:20 → 0.889; NHL P2 11:40 → 0.472; men's college halftime → 0.5; soccer 67' → 0.744; baseball bottom of the 5th → 0.5; any OT → 1.0; missing clock mid-period → the start of that period; unknown sport → −1.
 
@@ -360,12 +360,59 @@ Same layout and code as §5, always in its "next up" form, because the data is a
 
 ---
 
-## 7. Files
+## 7. Remove the Circular UI (last, after Jason's OK)
+
+Everything Orbit needed has moved out by now (§2.2). Do this as **one commit**, so it can be reverted cleanly. Line numbers are from `c2442c2`; search for the names.
+
+### 7.1 Delete
+
+- `crates/app/src/circular/` (`mod.rs`, `dial.rs`)
+- `crates/app/ui/circular/` (`circular.slint`, `dial.slint`, `rings.slint`, `shell.slint`, `theme.slint`)
+- `crates/app/ui/stubs/circular.slint`
+
+### 7.2 Edit
+
+| File | Remove |
+|---|---|
+| `crates/app/Cargo.toml` | `ui-circular = []` |
+| `crates/app/build.rs` | The `UI_CIRCULAR` line, and `ui-circular` in the "needs at least one" message |
+| `crates/app/src/main.rs` | `mod circular;`, and `circular_accent` where the display state is built |
+| `crates/app/src/callbacks.rs` | `crate::circular::wire(laptop)` and the `on_set_circular_accent` block with its `s_circ` sender |
+| `crates/app/src/controller.rs`, `crates/core/src/events.rs` | `Command::SetCircularAccent` |
+| `crates/app/src/tv_nav.rs` | The sync, `tile_rects` and `handle_key` calls, the `DashboardUi::Circular` arm, and `circular_accent` in the test config |
+| `crates/app/src/intro.rs` | `Skin::Circular`, its timings and conversion, and every `CircState` use |
+| `crates/app/src/bridge/mod.rs`, `bridge/display.rs`, `bridge/tests.rs` | `circular_accent`, and the `DashboardUi::Circular` arm |
+| `crates/app/ui/app.slint`, `ui/laptop.slint` | The `Circ…` exports and imports, the background and font cases, the `CircularShell` mount, and `"circular"` in Metro's exclusion list |
+| `crates/app/ui/state.slint` | `circular-accent`, `set-circular-accent`, and `"circular"` in the comment |
+| `crates/app/ui/shared/dashboard_picker.slint` | The Circular preview |
+| `crates/core/src/config.rs` | `DashboardUi::Circular`, `CircularAccent`, `circular_accent`, and their tests. Cinematic's `next()` goes back to Metro |
+
+### 7.3 Old configs
+
+A saved `dashboard_ui = "circular"` must open **Orbit**, not fail or reset the config:
+
+- Add `#[serde(alias = "circular")]` to `Orbit`, and `"circular"` to Orbit's case in `parse()`. Same idea as Metro's `classic` / `paper` / `blades` aliases.
+- A leftover `circular_accent` line in `config.toml` must be ignored.
+- Test both: TOML with `dashboard_ui = "circular"` and `circular_accent = "sky"` loads as Orbit.
+
+### 7.4 Check
+
+```bash
+rg -n 'CircState|CircTheme|Circ[A-Z]\w+|circular_accent|circular-accent|ui-circular|UI_CIRCULAR|shell-circular|crate::circular' crates
+```
+
+Only the alias, its test and the ignored-key test may be left. Ordinary uses of the word stay: `orbit/collections.slint`, `orbit/shell.slint` and `shared/arc_ring.slint` say "circular" and have nothing to do with this UI.
+
+**Keep** `src/ring_geom.rs` (Orbit uses it; drop any function that nothing calls), and `docs/circular/` as design history. Add one line at the top of `docs/circular/circular-build-spec.md`: `Removed. Its best parts live in Orbit: see docs/orbit-refresh/.` Note the removal in `CHANGELOG.md` and `docs/status.md`.
+
+---
+
+## 8. Files
 
 | File | Change |
 |---|---|
 | `src/ring_geom.rs` | New: shared geometry, `wedge_hit`, `orbit_angles` (§2.2) |
-| `src/circular/dial.rs` | Re-export the moved functions |
+| `src/circular/dial.rs` | Re-export the moved functions (temporary: §7 deletes the file) |
 | `src/orbit/` | New `home.rs` (Tonight rows), `wheel.rs` (wedge models), `orbit_ring.rs` (Sports wheel state); delete `episode_ring.rs` |
 | `src/scoreboard_view.rs`, `src/bridge/mod.rs` | `progress` on the card (§5.3) |
 | `src/bridge/home.rs`, `crates/media/src/plex.rs` | Recently played (§3.2) |
@@ -374,7 +421,7 @@ Same layout and code as §5, always in its "next up" form, because the data is a
 | `ui/orbit/` | `clock_badge.slint` and `wheel.slint` (new); `home`, `show`, `sports`, `shell`, `intro` (changed) |
 | `ui/app.slint`, `ui/stubs/orbit.slint` | Export / stub the new global so builds without `ui-orbit` compile |
 
-## 8. Commits, in order
+## 9. Commits, in order
 
 1. `Shared ring geometry: wedges, hit test, orbit angles`
 2. `Orbit: Leaf ring around the clock on every page`
@@ -386,9 +433,13 @@ Same layout and code as §5, always in its "next up" form, because the data is a
 8. `Orbit Competitions: the same layout for the schedule`
 9. `Orbit: remove the old apps dial, Up next curve and episode ring`
 
-Commits 2, 5 and 7 can each ship alone if time runs short.
+**Stop here.** Jason runs the checks in §10 and tests on the TV. When he says Orbit is good:
 
-## 9. Checks for Jason to run
+10. `Remove the Circular dashboard UI` (§7)
+
+Commits 2, 5 and 7 can each ship alone if time runs short. Commit 10 only goes in after all the others.
+
+## 10. Checks for Jason to run
 
 ```bash
 cargo test -j 2 -p tvdash-media
@@ -396,9 +447,9 @@ cargo test -j 2 -p tvdash -- --test-threads=1
 cargo run -j 2 -p tvdash --no-default-features --features ui-orbit -- --windowed --layout tv
 ```
 
-Also build once with `--features ui-circular` (geometry moved) and once with default features.
+Before commit 10, also build once with `--features ui-circular` (its geometry moved) and once with default features. After commit 10, repeat the tests and the default-features build, plus `cargo test -j 2 -p tvdash-core`.
 
-## 10. Done when
+## 11. Done when
 
 - [ ] Home matches its board; the bottom row stays put with 1-line and 2-line titles.
 - [ ] Recently played shows the last 4 titles actually played, one per show, and updates after playback stops.
@@ -413,9 +464,11 @@ Also build once with `--features ui-circular` (geometry moved) and once with def
 - [ ] Competitions shows only links that exist.
 - [ ] Everything works by remote alone and by air mouse alone, at 1080p and 4K.
 - [ ] The other UIs look and behave as before.
+- [ ] After commit 10: the search in §7.4 finds only the `circular` alias and its tests, a config that says `circular` opens Orbit, and the picker has no Circular tile.
 
 ## Change log
 
 | Date | Change |
 |---|---|
+| 2026-12-21 | Added §7: remove the Circular code once the new Orbit is tested (Jason's decision) |
 | 2026-12-21 | First version: Home D, Show B, Scoreboard B and Competitions B, chosen on the Orbit and Circular canvas |
