@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>River · Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0} button{font-family:inherit}</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #0c0f1c; font-family: 'Space Grotesk', sans-serif; color: #eef0f7">
+  <div aria-hidden="true" style="position: absolute; left: -200px; right: -200px; top: 560px; height: 160px; background: radial-gradient(50% 50% at 30% 50%, rgba(255,186,102,0.22), rgba(255,186,102,0) 70%)"></div>
+
+  <header style="position: absolute; left: 96px; right: 96px; top: 56px; display: flex; align-items: baseline; gap: 40px; font-size: 20px">
+    <nav aria-label="Sections" style="display: flex; gap: 36px">
+      <a href="#" style="color: #eef0f7; text-decoration: none; font-weight: 700">Tonight</a>
+      <a href="#" style="color: #9ea3b8; text-decoration: none">Library</a>
+      <a href="#" style="color: #9ea3b8; text-decoration: none">Collections</a>
+      <a href="#" style="color: #9ea3b8; text-decoration: none">Sports</a>
+      <a href="#" style="color: #9ea3b8; text-decoration: none">Apps</a>
+      <a href="#" style="color: #9ea3b8; text-decoration: none">Information</a>
+      <a href="#" style="color: #9ea3b8; text-decoration: none">Settings</a>
+    </nav>
+    <div style="margin-left: auto; font-size: 44px; font-weight: 500">8:42 <span style="font-size: 20px; color: #9ea3b8">PM · 41° cloudy</span></div>
+  </header>
+
+  <!-- the river -->
+  <div aria-hidden="true" style="position: absolute; left: 96px; right: 0; top: 639px; height: 3px; background: linear-gradient(90deg, rgba(238,240,247,0.15), {{accent}} 12%, rgba(238,240,247,0.55) 30%, rgba(238,240,247,0.12) 100%)"></div>
+
+  <!-- earlier -->
+  <div style="position: absolute; left: 96px; top: 676px; width: 190px; opacity: 0.6"><div style="font-size: 15px; letter-spacing: 0.16em; color: #9ea3b8">EARLIER</div><div style="font-size: 20px; margin-top: 6px">Dune: Part Two</div><div style="font-size: 15px; color: #9ea3b8">1h 12m left</div></div>
+
+  <!-- now: up next -->
+  <div aria-hidden="true" style="position: absolute; left: 310px; top: 626px; width: 30px; height: 30px; border-radius: 50%; background: {{accent}}; box-shadow: 0 0 0 10px rgba(255,186,102,0.18), 0 0 40px {{accent}}"></div>
+  <div aria-hidden="true" style="position: absolute; left: 324px; top: 270px; width: 2px; height: 356px; background: linear-gradient(180deg, rgba(255,186,102,0), {{accent}})"></div>
+  <section aria-label="Up next" style="position: absolute; left: 352px; bottom: 470px; width: 620px; display: flex; flex-direction: column; gap: 12px">
+    <div aria-label="Severance still" style="width: 400px; height: 225px; border-radius: 14px; background: radial-gradient(80% 90% at 70% 40%, #3f6a73, #13252e); margin-bottom: 10px"></div>
+    <div style="font-size: 17px; letter-spacing: 0.18em; color: {{accent}}">NOW · UP NEXT</div>
+    <h1 style="margin: 0; font-size: 84px; font-weight: 700; line-height: 0.95; letter-spacing: -0.02em">Severance</h1>
+    <div style="font-size: 21px; color: #c6cadb">S2 · E5 “Trojan’s Horse” · 48 min left</div>
+  </section>
+  <button style="position: absolute; left: 352px; top: 680px; height: 58px; padding: 0 32px; border-radius: 29px; border: 0; background: {{accent}}; color: #1a1208; font-size: 20px; font-weight: 700">Resume</button>
+
+
+  <!-- 9 pm new episode -->
+  <div aria-hidden="true" style="position: absolute; left: 705px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #c9a7ff"></div>
+  <div style="position: absolute; left: 712px; top: 676px; border-left: 2px solid rgba(201,167,255,0.5); padding-left: 14px"><div style="font-size: 15px; letter-spacing: 0.16em; color: #c9a7ff">9 PM · NEW EPISODE</div><div style="font-size: 22px; margin-top: 6px">The Bear · S4 E3</div></div>
+
+  <!-- 11 pm weather -->
+  <div aria-hidden="true" style="position: absolute; left: 1165px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #5fe0cf"></div>
+  <div style="position: absolute; left: 1172px; bottom: 470px; border-left: 2px solid rgba(95,224,207,0.5); padding-left: 14px"><div style="font-size: 15px; letter-spacing: 0.16em; color: #5fe0cf">11 PM</div><div style="font-size: 22px; margin-top: 6px">38° · drizzle starts</div></div>
+
+  <!-- 6 am leaf -->
+  <div aria-hidden="true" style="position: absolute; left: 1395px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #7ee8a8"></div>
+  <div style="position: absolute; left: 1402px; top: 676px; border-left: 2px solid rgba(126,232,168,0.5); padding-left: 14px"><div style="font-size: 15px; letter-spacing: 0.16em; color: #7ee8a8">6:10 AM</div><div style="font-size: 22px; margin-top: 6px">Leaf full · 82% now</div></div>
+
+  <!-- sat -->
+  <div aria-hidden="true" style="position: absolute; left: 1585px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #5fe0cf"></div>
+  <div style="position: absolute; left: 1592px; bottom: 470px; border-left: 2px solid rgba(95,224,207,0.5); padding-left: 14px"><div style="font-size: 15px; letter-spacing: 0.16em; color: #5fe0cf">SATURDAY</div><div style="font-size: 22px; margin-top: 6px">45° · rain all day</div></div>
+
+  <!-- sun -->
+  <div aria-hidden="true" style="position: absolute; left: 1745px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #5fe0cf; opacity: 0.7"></div>
+  <div style="position: absolute; left: 1752px; top: 676px; border-left: 2px solid rgba(95,224,207,0.4); padding-left: 14px; opacity: 0.8"><div style="font-size: 15px; letter-spacing: 0.16em; color: #5fe0cf">SUN</div><div style="font-size: 22px; margin-top: 6px">49° · sunny</div></div>
+
+  <!-- time scale -->
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 860px; font-size: 16px; letter-spacing: 0.14em; color: #7c8299">
+    <span style="position: absolute; left: 300px; color: {{accent}}">NOW</span>
+    <span style="position: absolute; left: 640px">9 PM</span>
+    <span style="position: absolute; left: 1150px">MIDNIGHT</span>
+    <span style="position: absolute; left: 1395px">MORNING</span>
+    <span style="position: absolute; left: 1585px">SAT</span>
+    <span style="position: absolute; left: 1745px">SUN</span>
+  </div>
+
+  <div style="position: absolute; left: 96px; bottom: 56px; font-size: 18px; color: #9ea3b8">New today drifted in: <span style="color: #eef0f7">The Brutalist</span> · <span style="color: #eef0f7">Conclave</span> · <span style="color: #eef0f7">Flow</span></div>
+  <div style="position: absolute; right: 96px; bottom: 56px; font-size: 16px; color: #7c8299">◀ ▶ move through time · OK opens</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#ffba66","options":["#ffba66","#7cc6d6","#c9a7ff","#ff8f8f"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#ffba66' };
+}
+}
+</script>
+</body>
+</html>

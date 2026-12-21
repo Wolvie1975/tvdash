@@ -22,6 +22,7 @@ pub enum Skin {
     Orbit,
     Float,
     Gnome,
+    River,
     Cinematic,
 }
 
@@ -33,6 +34,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
             DashboardUi::Gnome => Self::Gnome,
+            DashboardUi::River => Self::River,
             DashboardUi::Cinematic => Self::Cinematic,
         }
     }
@@ -71,6 +73,8 @@ impl IntroGate {
             Skin::Float => Duration::from_millis(2200),
             // Logo + dots up to the hold point (1.5 s); the logo fade-out is part of the reveal (§8).
             Skin::Gnome => Duration::from_millis(1500),
+            // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
+            Skin::River => Duration::from_millis(1500),
             // Leader countdown + flash + title card hold point (§9).
             Skin::Cinematic => Duration::from_millis(2750),
         }
@@ -84,6 +88,8 @@ impl IntroGate {
             Skin::Float => Duration::from_millis(1700),
             // Logo fade-out, rail in, workspace sweep, bars and windows: 1.5 s → 5.3 s (§8).
             Skin::Gnome => Duration::from_millis(3800),
+            // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
+            Skin::River => Duration::from_millis(1400),
             // Bars open + title fade + Home settle (§9).
             Skin::Cinematic => Duration::from_millis(1150),
         }
