@@ -1,5 +1,18 @@
 # tvdash Changelog
 
+## v1.21.0 — 2026-12-21
+
+- **New dashboard UI: Circular** (`dashboard_ui = "circular"`, feature `ui-circular`). Built around a large left-edge section dial, arcs, mirror right-edge dials, and wedge rings, with Mint (default) / Amber / Sky / Rose accent options (`[display] circular_accent`).
+  - **Home v2**: full-screen Up Next backdrop behind the dial, large title + progress bar, Resume / Episodes (or Details for movies), Tonight summary, Recently played (4 posters with progress), and a 2×2 grid of the 4 most-recently-used apps.
+  - **Apps**: curved app arc with icon + label click targets, mouse-wheel scrolling, and auto-sized long titles.
+  - **Information**: circular weather ring with hourly vector weather icons inside the rim, outer temperatures, centered condition & high/low, rain window arc, Leaf charging arc (shown when charging/done), and 5-day forecast row.
+  - **Library & Browse all**: facing dials (section dial left, poster dial right with focused poster on top), Movies / TV Series / Browse all tabs, letter arc, and Resume / From start / Details buttons.
+  - **Movie & Show**: movie right-dial pages (Overview, Cast & crew, Trailer & extras, Collection hidden when not in a collection) with dynamic back label; show page with inner season ring (synced to `selected_season`, `Sp` for Specials) and outer episode wedge ring (all episodes rendered as wedges) plus episode summary and Trailer button.
+  - **Collections & Collection page**: collection arc, release-order year dial, and Play / Details buttons with context-aware back navigation.
+  - **Sports**: real `Scoreboard.choices` league pills wrapped neatly above live rings, plus Upcoming and Final / Results columns.
+  - **Settings**: all 8 sections wired (Display with Dashboard UI picker / Accent / Time / Units / Screensaver / Startup, Accounts, Streaming sites, Sports & Ticker, Server, Diagnostics, What's new, and Quit tvdash).
+  - **Startup & Picker**: Ring-becomes-the-dial startup intro (`Skin::Circular`) and shared Dashboard picker preview tile.
+
 ## v1.20.0 — 2026-12-20
 
 - **New dashboard UI: Cinematic** (`dashboard_ui = "cinematic"`, feature `ui-cinematic`). Full-bleed backdrops behind big **Fraunces** serif title cards with **Inter** body text, amber/teal/red/violet accent options, and configurable backdrop motion (`off` / `gentle` / `lively`).

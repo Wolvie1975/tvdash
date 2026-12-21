@@ -17,7 +17,7 @@ pub const RIGHT_LABEL_R: f32 = 720.0;
 pub const RIGHT_POSTER_R: f32 = 700.0;
 
 pub const CLOCK_CX: f32 = 1160.0;
-pub const CLOCK_CY: f32 = 545.0;
+pub const CLOCK_CY: f32 = 492.0;
 pub const CLOCK_FACE_R: f32 = 330.0;
 pub const CLOCK_TEMP_R: f32 = 370.0;
 pub const CLOCK_LEAF_R: f32 = 234.0;
@@ -82,11 +82,11 @@ pub fn right_label_style(abs_step: i32) -> (f32, f32) {
 pub fn poster_style(abs_step: i32) -> (f32, f32, f32) {
     match abs_step {
         0 => (170.0, 255.0, 1.0),
-        1 => (118.0, 177.0, 0.80),
-        2 => (108.0, 162.0, 0.55),
-        3 => (98.0, 147.0, 0.35),
-        4 => (90.0, 135.0, 0.25),
-        _ => (84.0, 126.0, 0.0),
+        1 => (112.0, 168.0, 0.82),
+        2 => (94.0, 141.0, 0.55),
+        3 => (86.0, 129.0, 0.35),
+        4 => (80.0, 120.0, 0.25),
+        _ => (76.0, 114.0, 0.0),
     }
 }
 

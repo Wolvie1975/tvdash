@@ -1,9 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-20 (`v1.20.0` on `feature/cinematic-ui`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-21 (`v1.21.0` on `feature/circular-ui`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
 
 ## Waiting on you
+
+- **`v1.21.0` (`feature/circular-ui`, Circular dashboard UI) — live-tested & version bumped; ready for Windows/release build & RPM:**
+  - Added the **Circular** dashboard UI (`ui-circular`, enabled in default features) alongside Metro, PS5, Orbit, Float, GNOME, River, and Cinematic — left-edge section dial, Home v2 with full-screen Up Next backdrop and 4 most-recently-used apps, Apps arc with wheel scrolling, circular Information weather ring, Library & Browse all facing dials, Movie right-dial pages, Show season/all-episode wedge rings synced to `selected_season`, Collections & Collection page, Sports with wrapped real league pills, all 8 Settings sections wired, Ring-becomes-the-dial startup intro, and shared picker preview tile.
+  - Waiting on you: Windows release build / installer (`cargo build --release -j 1`, `.\packaging\windows\bundle.ps1`) and Fedora RPM build (`./packaging/rpm.sh`).
 
 - **`v1.20.0` (`feature/cinematic-ui`, Cinematic dashboard UI) — merged with `origin/development` (`v1.19.0`: River UI), live-tested & version bumped; ready for release build & RPM:**
   - Added the **Cinematic** dashboard UI (`ui-cinematic`, enabled in default features) alongside Metro, PS5, Orbit, Float, GNOME, and River — Fraunces/Inter title cards, 8 bundled weather sky backdrops, vertical scrolling lists/grids across Show, Collections, Collection, Apps, and Competitions, chronological Sports competitions with league labels, all 10 Settings categories wired with Quit confirmation, Leader + Letterbox startup intro, and shared picker preview tile.

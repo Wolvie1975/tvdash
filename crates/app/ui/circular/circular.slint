@@ -90,6 +90,7 @@ export struct CircSimpleRow {
     col1: string,
     col2: string,
     col3: string,
+    icon: string,
     initials: string,
     tint: color,
     art: image,
@@ -105,6 +106,9 @@ export struct CircChip {
     id: string,
     label: string,
     sub: string,
+    x: length,
+    y: length,
+    w: length,
     active: bool,
     focused: bool,
 }
@@ -112,8 +116,11 @@ export struct CircChip {
 export struct CircClockTemp {
     label: string,
     temp: string,
+    glyph: string,
     x: length,
     y: length,
+    ix: length,
+    iy: length,
     is-now: bool,
     is-rain: bool,
 }
@@ -181,9 +188,10 @@ export global CircState {
     in-out property <string> rows-heading: "";
     in-out property <string> rows-right-heading: "";
 
-    // Information clock face
+    // Information weather ring
     in-out property <string> info-temp: "";
     in-out property <string> info-condition: "";
+    in-out property <string> info-glyph: "";
     in-out property <string> info-top-label: "";
     in-out property <string> info-rain-arc: "";
     in-out property <string> info-leaf-arc: "";
@@ -204,6 +212,7 @@ export global CircState {
     in-out property <color> show-hub-color: #1A282D;
     in-out property <string> show-ep-title: "";
     in-out property <string> show-ep-meta: "";
+    in-out property <string> show-ep-summary: "";
     in-out property <image> show-ep-art;
     in-out property <bool> show-ep-has-art: false;
     in-out property <bool> show-focus-seasons: false;

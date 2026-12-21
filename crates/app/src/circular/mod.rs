@@ -32,6 +32,14 @@ const SECTIONS: &[(&str, &str)] = &[
 
 const MOVIE_PAGES: &[&str] = &["Overview", "Cast & crew", "Trailer & extras", "Collection"];
 
+fn movie_pages(laptop: &LaptopWindow) -> &'static [&'static str] {
+    if laptop.global::<MoviePageState>().get_in_collection() {
+        MOVIE_PAGES
+    } else {
+        &MOVIE_PAGES[..3]
+    }
+}
+
 const SETTINGS_SECTIONS: &[(&str, bool)] = &[
     ("Display", false),
     ("Accounts", false),
@@ -90,6 +98,7 @@ struct CircRuntime {
     settings_section_idx: usize,
     settings_row_idx: usize,
     action_idx: usize,
+    detail_back: Option<&'static str>,
 }
 
 thread_local! {
@@ -157,6 +166,7 @@ fn screen_id_for_nav(laptop: &LaptopWindow) -> &'static str {
     match scr.as_str() {
         "apps" => "apps",
         "info" | "information" => "info",
+        "library" if laptop.global::<Library>().get_browse_all() => "browse",
         "library" => "library",
         "browse" => "browse",
         "movie" => "movie",
@@ -278,8 +288,22 @@ pub fn wire(laptop: &LaptopWindow) {
     let w = laptop.as_weak();
     cs.on_back_clicked(move || {
         if let Some(l) = w.upgrade() {
-            crate::tv_nav::go_back(&l);
-            sync(&l);
+            if l.global::<CircState>().get_screen() == "browse" {
+                l.global::<Library>().invoke_set_browse_all(false);
+                RT.with_borrow_mut(|rt| {
+                    rt.library_tab = if l.global::<Library>().get_media_tab() == "tv" {
+                        1
+                    } else {
+                        0
+                    };
+                    rt.poster_idx = 0;
+                    rt.region = Some(Region::Body);
+                });
+                sync(&l);
+            } else {
+                crate::tv_nav::go_back(&l);
+                sync(&l);
+            }
         }
     });
 
@@ -321,8 +345,13 @@ pub fn wire(laptop: &LaptopWindow) {
             let screen = l.global::<CircState>().get_screen();
             RT.with_borrow_mut(|rt| {
                 if screen == "sports" {
-                    rt.sports_pill = idx.max(0) as usize;
+                    let i = idx.max(0) as usize;
+                    rt.sports_pill = i;
                     rt.sports_ring_idx = 0;
+                    let sb = l.global::<Scoreboard>();
+                    if let Some(ch) = sb.get_choices().row_data(i) {
+                        sb.invoke_set_filter(ch.value);
+                    }
                 } else if screen == "collection" {
                     rt.decade_idx = idx.max(0) as usize;
                     rt.poster_idx = 0;
@@ -407,7 +436,10 @@ pub fn wire(laptop: &LaptopWindow) {
             let screen = l.global::<CircState>().get_screen();
             let i = idx.max(0) as usize;
             RT.with_borrow_mut(|rt| match screen.as_str() {
-                "movie" => rt.movie_page_idx = i.min(MOVIE_PAGES.len() - 1),
+                "movie" => {
+                    let len = movie_pages(&l).len();
+                    rt.movie_page_idx = i.min(len.saturating_sub(1));
+                }
                 "settings" => {
                     rt.settings_section_idx = i.min(SETTINGS_SECTIONS.len() - 1);
                     rt.settings_row_idx = 0;
@@ -456,7 +488,7 @@ pub fn wire(laptop: &LaptopWindow) {
     let w = laptop.as_weak();
     cs.on_recent_app_clicked(move |idx| {
         if let Some(l) = w.upgrade() {
-            let apps = l.global::<AppsPage>().get_apps();
+            let apps = l.global::<HomeState>().get_apps_bar();
             if let Some(a) = apps.row_data(idx.max(0) as usize) {
                 l.global::<HomeState>().invoke_launch_app(a.id);
             }
@@ -496,7 +528,7 @@ fn step_right_dial(laptop: &LaptopWindow, delta: i32) {
     let screen = laptop.global::<CircState>().get_screen();
     RT.with_borrow_mut(|rt| match screen.as_str() {
         "movie" => {
-            let len = MOVIE_PAGES.len() as i32;
+            let len = movie_pages(laptop).len() as i32;
             rt.movie_page_idx = ((rt.movie_page_idx as i32 + delta).rem_euclid(len)) as usize;
         }
         "settings" => {
@@ -534,8 +566,45 @@ fn handle_row_click(laptop: &LaptopWindow, idx: usize) {
                         .global::<Display>()
                         .invoke_set_circular_accent(next.into());
                 }
+                2 => {
+                    let d = laptop.global::<Display>();
+                    d.set_h12(!d.get_h12());
+                }
+                3 => {
+                    let d = laptop.global::<Display>();
+                    d.set_celsius(!d.get_celsius());
+                }
+                4 => {
+                    laptop.global::<crate::ClockFace>().invoke_open_picker();
+                }
                 _ => {}
             },
+            1 => {
+                let acc = laptop.global::<crate::Accounts>();
+                if let Some(a) = acc.get_accounts().row_data(idx) {
+                    if !a.primary_id.is_empty() {
+                        acc.invoke_action(a.id, a.primary_id);
+                    }
+                }
+            }
+            2 => {
+                let acc = laptop.global::<crate::Accounts>();
+                if let Some(s) = acc.get_sites().row_data(idx) {
+                    acc.invoke_open_site(s.index);
+                }
+            }
+            3 => {
+                let sp = laptop.global::<crate::SportsSettings>();
+                let tk = laptop.global::<crate::TickerSettings>();
+                match idx {
+                    0 => sp.invoke_set_tab_visible(!sp.get_tab_visible()),
+                    1 => tk.invoke_cycle_show_over(),
+                    2 => tk.invoke_cycle_age(),
+                    3 => tk.invoke_cycle_speed(),
+                    4 => tk.invoke_open_skip(),
+                    _ => {}
+                }
+            }
             7 => laptop.global::<Dash>().invoke_quit(),
             _ => {}
         }
@@ -565,14 +634,15 @@ fn activate_primary(laptop: &LaptopWindow) {
             laptop.global::<InfoState>().invoke_check_leaf();
         }
         "library" => {
-            let (_tab, idx) = RT.with_borrow(|rt| (rt.library_tab, rt.poster_idx));
+            let idx = RT.with_borrow(|rt| rt.poster_idx);
             let lib = laptop.global::<Library>();
             let sec = if lib.get_continue_watching().row_count() > 0 {
-                "continue_watching"
+                "continue"
             } else {
-                "recently_added"
+                "recent"
             };
             lib.invoke_select(sec.into(), idx as i32);
+            lib.invoke_play_detail(false);
         }
         "browse" => {
             let idx = RT.with_borrow(|rt| rt.poster_idx);
@@ -616,8 +686,44 @@ fn activate_secondary(laptop: &LaptopWindow) {
             crate::tv_nav::switch_tab(laptop, crate::shell_tv::Tab::Library);
             sync(laptop);
         }
+        "library" => {
+            let idx = RT.with_borrow(|rt| rt.poster_idx);
+            let lib = laptop.global::<Library>();
+            let sec = if lib.get_continue_watching().row_count() > 0 {
+                "continue"
+            } else {
+                "recent"
+            };
+            lib.invoke_select(sec.into(), idx as i32);
+            lib.invoke_play_detail(true);
+        }
+        "browse" => {
+            let idx = RT.with_borrow(|rt| rt.poster_idx);
+            let br = laptop.global::<Browse>();
+            if let Some(p) = br.get_items().row_data(idx) {
+                RT.with_borrow_mut(|rt| rt.detail_back = Some("Browse all"));
+                let lib = laptop.global::<Library>();
+                if p.is_movie {
+                    lib.invoke_open_movie(p.key);
+                } else {
+                    lib.invoke_open_show(p.key);
+                }
+            }
+        }
+        "collection" => {
+            let idx = RT.with_borrow(|rt| rt.poster_idx);
+            let cp = laptop.global::<CollectionPageState>();
+            if let Some(p) = cp.get_items().row_data(idx) {
+                RT.with_borrow_mut(|rt| rt.detail_back = Some("Collection"));
+                laptop.global::<Library>().invoke_open_movie(p.rating_key);
+                sync(laptop);
+            }
+        }
         "movie" => {
             laptop.global::<MoviePageState>().invoke_play_from_start();
+        }
+        "show" => {
+            laptop.global::<ShowPageState>().invoke_play_trailer();
         }
         _ => {}
     }
@@ -625,8 +731,30 @@ fn activate_secondary(laptop: &LaptopWindow) {
 
 fn activate_tertiary(laptop: &LaptopWindow) {
     let screen = laptop.global::<CircState>().get_screen();
-    if screen == "movie" {
-        laptop.global::<MoviePageState>().invoke_play_trailer();
+    match screen.as_str() {
+        "library" => {
+            let idx = RT.with_borrow(|rt| rt.poster_idx);
+            let lib = laptop.global::<Library>();
+            let sec = if lib.get_continue_watching().row_count() > 0 {
+                "continue"
+            } else {
+                "recent"
+            };
+            lib.invoke_select(sec.into(), idx as i32);
+            if let Some(it) = crate::bridge::library::selected() {
+                RT.with_borrow_mut(|rt| rt.detail_back = Some("Library"));
+                if it.kind == tvdash_core::models::MediaKind::Movie {
+                    lib.invoke_open_movie(it.id.into());
+                } else {
+                    lib.invoke_open_show(it.id.into());
+                }
+            }
+            sync(laptop);
+        }
+        "movie" => {
+            laptop.global::<MoviePageState>().invoke_play_trailer();
+        }
+        _ => {}
     }
 }
 
@@ -1043,8 +1171,8 @@ fn sync_home(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     }
     cs.set_tonight_rows(ModelRc::new(VecModel::from(tonight)));
 
-    // Recent apps (up to 4 round logos)
-    let apps = laptop.global::<AppsPage>().get_apps();
+    // Recent apps (last 4 used from HomeState.apps_bar, most recent first)
+    let apps = home.get_apps_bar();
     let mut recent = Vec::new();
     for i in 0..apps.row_count().min(4) {
         if let Some(a) = apps.row_data(i) {
@@ -1133,6 +1261,7 @@ fn sync_info(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     let info = laptop.global::<InfoState>();
     cs.set_info_temp(info.get_temp());
     cs.set_info_condition(info.get_condition());
+    cs.set_info_glyph(info.get_glyph());
     cs.set_info_advisory(if info.get_has_alert() {
         format!("{} · {}", info.get_alert_event(), info.get_alert_until()).into()
     } else {
@@ -1146,39 +1275,34 @@ fn sync_info(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     } else {
         info.get_today_range()
     });
-
-    let now = Utc::now().with_timezone(&chrono_tz::America::Chicago);
-    let now_deg = ((now.hour() % 12) as f32 + now.minute() as f32 / 60.0) * 30.0;
-    let (hx, hy) = dial::clock_polar(dial::CLOCK_CX, dial::CLOCK_CY, 160.0, now_deg);
-    cs.set_info_hand_commands(
-        format!(
-            "M {:.1} {:.1} L {hx:.1} {hy:.1}",
-            dial::CLOCK_CX,
-            dial::CLOCK_CY
-        )
-        .into(),
-    );
+    cs.set_info_hand_commands(SharedString::default());
 
     let hours = info.get_hours();
+    let count = hours.row_count().min(12);
+    let step = if count > 0 { 360.0 / (count as f32) } else { 30.0 };
     let mut temp_items = Vec::new();
     let mut rain_start: Option<f32> = None;
     let mut rain_end: Option<f32> = None;
-    for i in 0..hours.row_count().min(12) {
+    for i in 0..count {
         if let Some(h) = hours.row_data(i) {
-            let deg = now_deg + (i as f32) * 30.0;
+            let deg = (i as f32) * step;
             let (tx, ty) = dial::clock_polar(dial::CLOCK_CX, dial::CLOCK_CY, dial::CLOCK_TEMP_R, deg);
+            let (ix, iy) = dial::clock_polar(dial::CLOCK_CX, dial::CLOCK_CY, 278.0, deg);
             let is_rain = h.precip >= 50;
             if is_rain {
                 if rain_start.is_none() {
                     rain_start = Some(deg);
                 }
-                rain_end = Some(deg + 30.0);
+                rain_end = Some(deg + step);
             }
             temp_items.push(CircClockTemp {
                 label: h.label,
                 temp: h.temp,
+                glyph: if i == 0 { info.get_glyph() } else { h.glyph },
                 x: tx * u,
                 y: ty * u,
+                ix: ix * u,
+                iy: iy * u,
                 is_now: i == 0,
                 is_rain,
             });
@@ -1194,13 +1318,13 @@ fn sync_info(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     }
 
     if has_leaf {
-        let end_deg = now_deg + (info.get_leaf_now().clamp(0.0, 1.0) * 180.0).max(20.0);
+        let end_deg = (info.get_leaf_now().clamp(0.0, 1.0) * 180.0).max(20.0);
         cs.set_info_leaf_arc(
             dial::clock_arc_path(
                 dial::CLOCK_CX,
                 dial::CLOCK_CY,
                 dial::CLOCK_LEAF_R,
-                now_deg,
+                0.0,
                 end_deg,
             )
             .into(),
@@ -1221,6 +1345,7 @@ fn sync_info(laptop: &LaptopWindow, cs: &CircState, u: f32) {
                 col1: d.label,
                 col2: format!("{} / {}", d.hi, d.lo).into(),
                 col3: friendly_weather_glyph(&d.glyph).into(),
+                icon: d.glyph,
                 ..Default::default()
             });
         }
@@ -1255,6 +1380,9 @@ fn sync_library(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     for i in 0..n {
         let Some(p) = items.row_data(i) else { continue };
         let d = dial::wrapped_delta(i, focus, n);
+        if d.abs() > 2 {
+            continue;
+        }
         let (w, h, op) = dial::poster_style(d.abs());
         if op <= 0.01 {
             continue;
@@ -1263,7 +1391,7 @@ fn sync_library(laptop: &LaptopWindow, cs: &CircState, u: f32) {
             dial::RIGHT_DIAL_CX,
             dial::RIGHT_DIAL_CY,
             dial::RIGHT_POSTER_R,
-            180.0 - (d as f32) * 13.0,
+            180.0 - (d as f32) * 15.5,
         );
         let title_str = p.title.to_string();
         posters.push(CircPosterItem {
@@ -1283,14 +1411,21 @@ fn sync_library(laptop: &LaptopWindow, cs: &CircState, u: f32) {
             ..Default::default()
         });
     }
+    posters.sort_by_key(|p| if p.focused { 1 } else { 0 });
     cs.set_right_posters(ModelRc::new(VecModel::from(posters)));
 
     if let Some(p) = items.row_data(focus) {
-        cs.set_eyebrow(if tab == 1 { "TV SERIES" } else { "MOVIES" }.into());
+        let eyebrow = if is_episode_meta(&p.subtitle) || tab == 1 {
+            "TV SERIES"
+        } else {
+            "MOVIES"
+        };
+        cs.set_eyebrow(eyebrow.into());
         cs.set_title(p.title);
         cs.set_meta(p.subtitle);
         cs.set_primary_label("Resume".into());
         cs.set_secondary_label("From start".into());
+        cs.set_tertiary_label("Details".into());
     } else {
         cs.set_eyebrow("LIBRARY".into());
         cs.set_title("No titles yet".into());
@@ -1311,7 +1446,7 @@ fn sync_browse(laptop: &LaptopWindow, cs: &CircState, u: f32) {
         let (x, y) = dial::polar(
             dial::SECTION_DIAL_CX,
             dial::SECTION_DIAL_CY,
-            1000.0,
+            950.0,
             (d as f32) * 6.2,
         );
         keys.push(CircArcItem {
@@ -1339,6 +1474,9 @@ fn sync_browse(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     for i in 0..n {
         let Some(p) = items.row_data(i) else { continue };
         let d = dial::wrapped_delta(i, focus, n);
+        if d.abs() > 2 {
+            continue;
+        }
         let (w, h, op) = dial::poster_style(d.abs());
         if op <= 0.01 {
             continue;
@@ -1347,7 +1485,7 @@ fn sync_browse(laptop: &LaptopWindow, cs: &CircState, u: f32) {
             dial::RIGHT_DIAL_CX,
             dial::RIGHT_DIAL_CY,
             dial::RIGHT_POSTER_R,
-            180.0 - (d as f32) * 13.0,
+            180.0 - (d as f32) * 15.5,
         );
         posters.push(CircPosterItem {
             index: i as i32,
@@ -1364,28 +1502,38 @@ fn sync_browse(laptop: &LaptopWindow, cs: &CircState, u: f32) {
             ..Default::default()
         });
     }
+    posters.sort_by_key(|p| if p.focused { 1 } else { 0 });
     cs.set_right_posters(ModelRc::new(VecModel::from(posters)));
-    cs.set_eyebrow(format!("BROWSE · {}", LETTERS[lidx]).into());
+    cs.set_eyebrow(format!("BROWSE · {}", LETTERS[lidx].to_uppercase()).into());
     if let Some(p) = items.row_data(focus) {
         cs.set_title(p.title);
         cs.set_meta(p.meta);
         cs.set_primary_label("Play".into());
+        cs.set_secondary_label("Details".into());
     }
     cs.set_hint("▲ ▼ pick letter · ▶ results · ◀ dial".into());
 }
 
 fn sync_movie(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     cs.set_has_right_dial(true);
+    let back_label = RT.with_borrow(|rt| rt.detail_back.unwrap_or("Library"));
+    cs.set_header_back(back_label.into());
     let m = laptop.global::<MoviePageState>();
-    let pidx = RT.with_borrow(|rt| rt.movie_page_idx.min(MOVIE_PAGES.len() - 1));
+    let pages = movie_pages(laptop);
+    let pidx = RT.with_borrow_mut(|rt| {
+        if rt.movie_page_idx >= pages.len() {
+            rt.movie_page_idx = 0;
+        }
+        rt.movie_page_idx
+    });
     cs.set_has_backdrop(m.get_has_backdrop());
     if m.get_has_backdrop() {
         cs.set_backdrop_art(m.get_backdrop());
     }
 
     let mut labels = Vec::new();
-    for (i, name) in MOVIE_PAGES.iter().enumerate() {
-        let d = dial::wrapped_delta(i, pidx, MOVIE_PAGES.len());
+    for (i, name) in pages.iter().enumerate() {
+        let d = dial::wrapped_delta(i, pidx, pages.len());
         let (size, op) = dial::right_label_style(d.abs());
         let (x, y) = dial::polar(
             dial::RIGHT_DIAL_CX,
@@ -1406,9 +1554,8 @@ fn sync_movie(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     }
     cs.set_right_labels(ModelRc::new(VecModel::from(labels)));
     cs.set_eyebrow(m.get_title());
-    cs.set_title(MOVIE_PAGES[pidx].into());
+    cs.set_title(pages[pidx].into());
     cs.set_meta(m.get_short_meta());
-    cs.set_summary(m.get_summary());
     cs.set_primary_label(m.get_play_label());
     if m.get_show_from_start() {
         cs.set_secondary_label("From start".into());
@@ -1416,19 +1563,123 @@ fn sync_movie(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     if m.get_has_trailer() {
         cs.set_tertiary_label("Trailer".into());
     }
+
+    match pidx {
+        0 => {
+            cs.set_summary(m.get_summary());
+            cs.set_rows(ModelRc::default());
+        }
+        1 => {
+            cs.set_summary(SharedString::default());
+            let mut rows = Vec::new();
+            let crew = m.get_crew();
+            for i in 0..crew.row_count().min(3) {
+                if let Some(p) = crew.row_data(i) {
+                    rows.push(CircSimpleRow {
+                        index: rows.len() as i32,
+                        col1: p.name,
+                        col2: p.role,
+                        initials: p.initials,
+                        tint: p.tint,
+                        ..Default::default()
+                    });
+                }
+            }
+            let cast = m.get_cast();
+            for i in 0..cast.row_count() {
+                if rows.len() >= 7 {
+                    break;
+                }
+                if let Some(p) = cast.row_data(i) {
+                    rows.push(CircSimpleRow {
+                        index: rows.len() as i32,
+                        col1: p.name,
+                        col2: p.role,
+                        initials: p.initials,
+                        tint: p.tint,
+                        ..Default::default()
+                    });
+                }
+            }
+            if rows.is_empty() {
+                cs.set_summary("No cast or crew details available.".into());
+            }
+            cs.set_rows(ModelRc::new(VecModel::from(rows)));
+        }
+        2 => {
+            cs.set_summary(SharedString::default());
+            let extras = m.get_extras();
+            let mut rows = Vec::new();
+            for i in 0..extras.row_count().min(6) {
+                if let Some(ex) = extras.row_data(i) {
+                    rows.push(CircSimpleRow {
+                        index: i as i32,
+                        col1: ex.title,
+                        col2: format!("{} · {}", ex.kind, ex.duration).into(),
+                        ..Default::default()
+                    });
+                }
+            }
+            if rows.is_empty() {
+                cs.set_summary(if m.get_has_trailer() {
+                    "Trailer available below."
+                } else {
+                    "No trailers or extras for this title."
+                }
+                .into());
+            }
+            cs.set_rows(ModelRc::new(VecModel::from(rows)));
+        }
+        _ => {
+            cs.set_rows(ModelRc::default());
+            if m.get_in_collection() {
+                cs.set_meta(format!(
+                    "{} · {} of {} watched",
+                    m.get_collection_title(),
+                    m.get_collection_watched(),
+                    m.get_collection_total()
+                )
+                .into());
+                cs.set_summary(if m.get_collection_next().is_empty() {
+                    m.get_collection_position()
+                } else {
+                    format!("Next: {}", m.get_collection_next()).into()
+                });
+            } else {
+                cs.set_summary("Not part of a collection.".into());
+            }
+        }
+    }
     cs.set_hint("▲ ▼ turn page dial · ◀ dial · OK Play".into());
 }
 
 fn sync_show(laptop: &LaptopWindow, cs: &CircState, u: f32, accent: Color) {
+    let back_label = RT.with_borrow(|rt| rt.detail_back.unwrap_or("Library"));
+    cs.set_header_back(back_label.into());
     let sh = laptop.global::<ShowPageState>();
     let seasons = sh.get_seasons();
     let sn = seasons.row_count();
+    let selected_key = sh.get_selected_season();
     let (mut s_idx, mut e_idx, focus_seasons) =
         RT.with_borrow(|rt| (rt.show_season_idx, rt.show_ep_idx, rt.show_focus_seasons));
-    if sn > 0 && s_idx >= sn {
+    if !selected_key.is_empty() {
+        for i in 0..sn {
+            if let Some(s) = seasons.row_data(i) {
+                if s.rating_key == selected_key {
+                    s_idx = i;
+                    RT.with_borrow_mut(|rt| rt.show_season_idx = i);
+                    break;
+                }
+            }
+        }
+    } else if sn > 0 && s_idx >= sn {
         s_idx = 0;
         RT.with_borrow_mut(|rt| rt.show_season_idx = 0);
     }
+    let active_season_num = seasons
+        .row_data(s_idx)
+        .map(|s| s.index)
+        .unwrap_or((s_idx + 1) as i32);
 
     cs.set_eyebrow("LIBRARY · TV SERIES".into());
     cs.set_title(sh.get_title());
@@ -1457,9 +1708,19 @@ fn sync_show(laptop: &LaptopWindow, cs: &CircState, u: f32, accent: Color) {
                 end,
                 if focused && focus_seasons { 8.0 } else { 0.0 },
             );
+            let s_label = seasons
+                .row_data(i)
+                .map(|s| {
+                    if s.index == 0 {
+                        "Sp".to_string()
+                    } else {
+                        format!("S{}", s.index)
+                    }
+                })
+                .unwrap_or_else(|| format!("S{}", i + 1));
             s_wedges.push(CircWedge {
                 index: i as i32,
-                label: format!("S{}", i + 1).into(),
+                label: s_label.into(),
                 commands: cmd.into(),
                 lx: lx * u,
                 ly: ly * u,
@@ -1551,16 +1812,27 @@ fn sync_show(laptop: &LaptopWindow, cs: &CircState, u: f32, accent: Color) {
             });
         }
         if let Some(ep) = eps.row_data(e_idx) {
-            cs.set_show_hub_title(format!("S{} · E{}", s_idx + 1, e_idx + 1).into());
+            let s_tag = if active_season_num == 0 {
+                "Sp".to_string()
+            } else {
+                format!("S{active_season_num}")
+            };
+            let s_long = if active_season_num == 0 {
+                "Specials".to_string()
+            } else {
+                format!("Season {active_season_num}")
+            };
+            cs.set_show_hub_title(format!("{s_tag} · E{}", e_idx + 1).into());
             cs.set_show_hub_sub(if ep.left.is_empty() { ep.meta.clone() } else { ep.left });
             cs.set_show_ep_title(ep.title);
-            cs.set_show_ep_meta(format!("Season {} · {}", s_idx + 1, ep.meta).into());
+            cs.set_show_ep_meta(format!("{s_long} · {}", ep.meta).into());
+            cs.set_show_ep_summary(ep.summary);
             cs.set_show_ep_has_art(ep.has_thumb);
             if ep.has_thumb {
                 cs.set_show_ep_art(ep.thumb);
             }
             cs.set_primary_label(if ep.can_resume { "Resume" } else { "Play" }.into());
-            cs.set_secondary_label("Cast & extras ›".into());
+            cs.set_secondary_label(if sh.get_has_trailer() { "Trailer" } else { "" }.into());
         }
     }
     cs.set_show_episode_wedges(ModelRc::new(VecModel::from(e_wedges)));
@@ -1629,6 +1901,9 @@ fn sync_collection_page(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     for i in 0..n {
         let Some(p) = items.row_data(i) else { continue };
         let d = dial::wrapped_delta(i, focus, n);
+        if d.abs() > 2 {
+            continue;
+        }
         let (w, h, op) = dial::poster_style(d.abs());
         if op <= 0.01 {
             continue;
@@ -1637,7 +1912,7 @@ fn sync_collection_page(laptop: &LaptopWindow, cs: &CircState, u: f32) {
             dial::RIGHT_DIAL_CX,
             dial::RIGHT_DIAL_CY,
             dial::RIGHT_POSTER_R,
-            180.0 - (d as f32) * 13.0,
+            180.0 - (d as f32) * 15.5,
         );
         posters.push(CircPosterItem {
             index: i as i32,
@@ -1655,12 +1930,14 @@ fn sync_collection_page(laptop: &LaptopWindow, cs: &CircState, u: f32) {
             ..Default::default()
         });
     }
+    posters.sort_by_key(|p| if p.focused { 1 } else { 0 });
     cs.set_right_posters(ModelRc::new(VecModel::from(posters)));
     cs.set_eyebrow(cp.get_title());
     if let Some(p) = items.row_data(focus) {
         cs.set_title(p.title);
         cs.set_meta(p.year);
         cs.set_primary_label("Play".into());
+        cs.set_secondary_label("Details".into());
     }
     cs.set_hint("▲ ▼ movie · ◀ ▶ decade · OK Play".into());
 }
@@ -1671,25 +1948,51 @@ fn sync_sports(laptop: &LaptopWindow, cs: &CircState, u: f32) {
         CircChip { index: 0, label: "Scoreboard".into(), active: tab == 0, ..Default::default() },
         CircChip { index: 1, label: "Competitions".into(), active: tab == 1, ..Default::default() },
     ])));
-    let pills = if tab == 0 {
-        vec!["All", "NFL", "NBA", "MLB", "NHL", "Soccer"]
-    } else {
-        vec!["All", "Golf", "Tennis", "Motorsport", "Combat", "Darts"]
-    };
-    cs.set_header_chips(ModelRc::new(VecModel::from(
-        pills
-            .into_iter()
-            .enumerate()
-            .map(|(i, label)| CircChip {
-                index: i as i32,
-                label: label.into(),
-                active: i == pill,
-                ..Default::default()
-            })
-            .collect::<Vec<_>>(),
-    )));
 
     let sb = laptop.global::<Scoreboard>();
+    let choices = sb.get_choices();
+    let mut chips = Vec::new();
+    let mut active_set = false;
+    let cur_show = sb.get_show();
+    let mut cx = 0.0_f32;
+    let mut cy = 0.0_f32;
+    let max_w = 1000.0_f32;
+    let gap = 10.0_f32;
+    for i in 0..choices.row_count() {
+        if let Some(ch) = choices.row_data(i) {
+            let label_len = ch.label.chars().count() as f32;
+            let w = (label_len * 9.5 + 34.0).clamp(64.0, 260.0);
+            if cx > 0.0 && cx + w > max_w {
+                cx = 0.0;
+                cy += 44.0;
+            }
+            if cy > 88.0 {
+                break;
+            }
+            let active = if !cur_show.is_empty() {
+                ch.value == cur_show
+            } else {
+                i == pill
+            };
+            active_set |= active;
+            chips.push(CircChip {
+                index: i as i32,
+                id: ch.value,
+                label: ch.label,
+                x: cx * u,
+                y: cy * u,
+                w: w * u,
+                active,
+                ..Default::default()
+            });
+            cx += w + gap;
+        }
+    }
+    if !chips.is_empty() && !active_set {
+        chips[0].active = true;
+    }
+    cs.set_header_chips(ModelRc::new(VecModel::from(chips)));
+
     let live = sb.get_live_cards();
     let mut rings = Vec::new();
     let live_color = Color::from_rgb_u8(0xFF, 0x8A, 0x80);
@@ -1729,6 +2032,37 @@ fn sync_sports(laptop: &LaptopWindow, cs: &CircState, u: f32) {
     }
     .into());
     cs.set_live_rings(ModelRc::new(VecModel::from(rings)));
+
+    let upcoming = sb.get_upcoming_cards();
+    let mut up_rows = Vec::new();
+    for i in 0..upcoming.row_count().min(6) {
+        if let Some(g) = upcoming.row_data(i) {
+            up_rows.push(CircSimpleRow {
+                index: i as i32,
+                col1: g.league,
+                col2: format!("{} @ {}", g.away.short, g.home.short).into(),
+                col3: g.status,
+                ..Default::default()
+            });
+        }
+    }
+    cs.set_rows(ModelRc::new(VecModel::from(up_rows)));
+
+    let finals = sb.get_final_cards();
+    let mut fin_rows = Vec::new();
+    for i in 0..finals.row_count().min(6) {
+        if let Some(g) = finals.row_data(i) {
+            fin_rows.push(CircSimpleRow {
+                index: i as i32,
+                col1: g.league,
+                col2: format!("{} {} - {} {}", g.away.short, g.away.total, g.home.total, g.home.short).into(),
+                col3: g.status,
+                ..Default::default()
+            });
+        }
+    }
+    cs.set_rows_right(ModelRc::new(VecModel::from(fin_rows)));
+
     cs.set_rows_heading("UPCOMING".into());
     cs.set_rows_right_heading(if tab == 0 { "FINAL" } else { "RESULTS" }.into());
     cs.set_hint("▲ ▼ turn dial · OK select".into());
@@ -1791,13 +2125,225 @@ fn sync_settings(laptop: &LaptopWindow, cs: &CircState, u: f32) {
             },
             CircSimpleRow {
                 index: 3,
-                col1: "Startup animation".into(),
-                value: "On".into(),
-                kind: "switch".into(),
+                col1: "Temperature units".into(),
+                value: if disp.get_celsius() { "°C" } else { "°F" }.into(),
+                kind: "pill".into(),
                 focused: row_idx == 3,
                 ..Default::default()
             },
+            CircSimpleRow {
+                index: 4,
+                col1: "Screensaver".into(),
+                value: format!("{} ›", laptop.global::<crate::ClockFace>().get_face_label()).into(),
+                kind: "nav".into(),
+                focused: row_idx == 4,
+                ..Default::default()
+            },
+            CircSimpleRow {
+                index: 5,
+                col1: "Startup animation".into(),
+                value: "On".into(),
+                kind: "switch".into(),
+                focused: row_idx == 5,
+                ..Default::default()
+            },
         ],
+        1 => {
+            let acc = laptop.global::<crate::Accounts>();
+            let list = acc.get_accounts();
+            let mut out = Vec::new();
+            for i in 0..list.row_count() {
+                if let Some(a) = list.row_data(i) {
+                    let has_primary = !a.primary.is_empty();
+                    out.push(CircSimpleRow {
+                        index: i as i32,
+                        id: a.id,
+                        col1: a.name,
+                        col2: a.status,
+                        value: if has_primary {
+                            a.primary
+                        } else {
+                            a.detail
+                        },
+                        kind: if has_primary { "pill" } else { "info" }.into(),
+                        focused: row_idx == i,
+                        ..Default::default()
+                    });
+                }
+            }
+            if out.is_empty() {
+                out.push(CircSimpleRow {
+                    index: 0,
+                    col1: "No accounts configured".into(),
+                    value: "".into(),
+                    kind: "info".into(),
+                    focused: true,
+                    ..Default::default()
+                });
+            }
+            out
+        }
+        2 => {
+            let acc = laptop.global::<crate::Accounts>();
+            let list = acc.get_sites();
+            let mut out = Vec::new();
+            for i in 0..list.row_count().min(8) {
+                if let Some(s) = list.row_data(i) {
+                    out.push(CircSimpleRow {
+                        index: i as i32,
+                        col1: s.name,
+                        col2: s.status,
+                        value: "Open ›".into(),
+                        kind: "nav".into(),
+                        focused: row_idx == i,
+                        ..Default::default()
+                    });
+                }
+            }
+            out
+        }
+        3 => {
+            let sp = laptop.global::<crate::SportsSettings>();
+            let tk = laptop.global::<crate::TickerSettings>();
+            vec![
+                CircSimpleRow {
+                    index: 0,
+                    col1: "Sports tab".into(),
+                    value: if sp.get_tab_visible() { "Shown" } else { "Hidden" }.into(),
+                    kind: "switch".into(),
+                    focused: row_idx == 0,
+                    ..Default::default()
+                },
+                CircSimpleRow {
+                    index: 1,
+                    col1: "Ticker show over".into(),
+                    value: tk.get_show_over(),
+                    kind: "pill".into(),
+                    focused: row_idx == 1,
+                    ..Default::default()
+                },
+                CircSimpleRow {
+                    index: 2,
+                    col1: "Ticker age".into(),
+                    value: tk.get_age(),
+                    kind: "pill".into(),
+                    focused: row_idx == 2,
+                    ..Default::default()
+                },
+                CircSimpleRow {
+                    index: 3,
+                    col1: "Ticker speed".into(),
+                    value: tk.get_speed(),
+                    kind: "pill".into(),
+                    focused: row_idx == 3,
+                    ..Default::default()
+                },
+                CircSimpleRow {
+                    index: 4,
+                    col1: "Skip on sites".into(),
+                    value: format!("{} ›", tk.get_skip()).into(),
+                    kind: "nav".into(),
+                    focused: row_idx == 4,
+                    ..Default::default()
+                },
+            ]
+        }
+        4 => {
+            let sv = laptop.global::<crate::Server>();
+            vec![
+                CircSimpleRow {
+                    index: 0,
+                    col1: sv.get_name(),
+                    col2: sv.get_status(),
+                    value: if sv.get_plex_pass() { "Plex Pass" } else { "Standard" }.into(),
+                    kind: "info".into(),
+                    focused: row_idx == 0,
+                    ..Default::default()
+                },
+                CircSimpleRow {
+                    index: 1,
+                    col1: "Active streams".into(),
+                    value: format!("{} ({} transcodes)", sv.get_streams(), sv.get_transcodes()).into(),
+                    kind: "info".into(),
+                    focused: row_idx == 1,
+                    ..Default::default()
+                },
+                CircSimpleRow {
+                    index: 2,
+                    col1: "CPU / RAM".into(),
+                    value: format!("{}% / {}%", sv.get_cpu(), sv.get_ram()).into(),
+                    kind: "info".into(),
+                    focused: row_idx == 2,
+                    ..Default::default()
+                },
+                CircSimpleRow {
+                    index: 3,
+                    col1: "Bandwidth".into(),
+                    value: format!("{} Mbps", sv.get_bandwidth()).into(),
+                    kind: "info".into(),
+                    focused: row_idx == 3,
+                    ..Default::default()
+                },
+            ]
+        }
+        5 => {
+            let dg = laptop.global::<crate::Diagnostics>();
+            let list = dg.get_rows();
+            let mut out = Vec::new();
+            for i in 0..list.row_count().min(6) {
+                if let Some(r) = list.row_data(i) {
+                    out.push(CircSimpleRow {
+                        index: i as i32,
+                        col1: r.name,
+                        col2: if !r.last_error.is_empty() { r.last_error } else { r.last_ok },
+                        value: r.state.to_uppercase().into(),
+                        kind: "info".into(),
+                        focused: row_idx == i,
+                        ..Default::default()
+                    });
+                }
+            }
+            let paths = dg.get_paths();
+            for i in 0..paths.row_count().min(2) {
+                if let Some(p) = paths.row_data(i) {
+                    let idx = out.len();
+                    out.push(CircSimpleRow {
+                        index: idx as i32,
+                        col1: p,
+                        kind: "info".into(),
+                        focused: row_idx == idx,
+                        ..Default::default()
+                    });
+                }
+            }
+            out
+        }
+        6 => {
+            let list = laptop.global::<Dash>().get_changelog();
+            let mut out = Vec::new();
+            for i in 0..list.row_count().min(6) {
+                if let Some(c) = list.row_data(i) {
+                    let ver = c.version.to_string();
+                    let ver = if ver.starts_with('v') { ver } else { format!("v{ver}") };
+                    let first_note = c
+                        .notes
+                        .lines()
+                        .map(|l| l.trim().trim_start_matches('-').trim())
+                        .find(|l| !l.is_empty())
+                        .unwrap_or("")
+                        .replace("**", "");
+                    out.push(CircSimpleRow {
+                        index: i as i32,
+                        col1: format!("{ver} · {}", c.date).into(),
+                        col2: first_note.into(),
+                        kind: "info".into(),
+                        focused: row_idx == i,
+                        ..Default::default()
+                    });
+                }
+            }
+            out
+        }
         7 => vec![CircSimpleRow {
             index: 0,
             col1: "Quit tvdash".into(),

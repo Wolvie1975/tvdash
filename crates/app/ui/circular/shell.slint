@@ -1,4 +1,5 @@
 import { Dash, Display, Nav, TvUi, QuickSwitch } from "../state.slint";
+import { Icon } from "../icons.slint";
 import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
 import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
@@ -253,9 +254,11 @@ export component CircularShell inherits Rectangle {
         }
     }
 
-    if CircState.header-chips.length > 0: HorizontalLayout {
+    // Non-sports header chips (Collection decades, Library shelf chips)
+    if CircState.header-chips.length > 0 && CircState.screen != "sports": HorizontalLayout {
         x: 680px * u;
         y: CircState.screen == "collection" ? 156px * u : 130px * u;
+        height: CircState.screen == "collection" ? 74px * u : 42px * u;
         spacing: 12px * u;
         alignment: start;
 
@@ -284,6 +287,43 @@ export component CircularShell inherits Rectangle {
                     font-size: 13px * u;
                     horizontal-alignment: center;
                 }
+            }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { CircState.chip-clicked(chip.index); }
+            }
+        }
+    }
+
+    // Sports wrapped pills (laid out in Rust within x: 680..1800, clear of the clock)
+    if CircState.header-chips.length > 0 && CircState.screen == "sports": Rectangle {
+        x: 680px * u;
+        y: 128px * u;
+        width: 1120px * u;
+        height: 110px * u;
+
+        for chip in CircState.header-chips: Rectangle {
+            x: chip.x;
+            y: chip.y;
+            width: chip.w;
+            height: 36px * u;
+            border-radius: 18px * u;
+            background: chip.active ? CircTheme.accent : (chip.focused ? CircTheme.focus-sel : #141c20cc);
+            border-width: chip.focused ? 3px * u : 1.5px * u;
+            border-color: chip.focused ? CircTheme.accent : CircTheme.line-2;
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: chip.label;
+                color: chip.active ? CircTheme.on-accent : CircTheme.ink;
+                font-family: CircTheme.font;
+                font-size: 15px * u;
+                font-weight: chip.active || chip.focused ? 700 : 500;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
             }
 
             TouchArea {
@@ -621,10 +661,10 @@ export component CircularShell inherits Rectangle {
         width: 1920px * u;
         height: 1080px * u;
 
-        // Clock face circle at (1160, 545), r=330
+        // Weather ring circle at (1160, 492), r=330
         Rectangle {
             x: 830px * u;
-            y: 215px * u;
+            y: 162px * u;
             width: 660px * u;
             height: 660px * u;
             border-radius: 330px * u;
@@ -674,20 +714,7 @@ export component CircularShell inherits Rectangle {
             border-color: CircTheme.accent;
         }
 
-        // Now hand
-        if CircState.info-hand-commands != "": Path {
-            width: 1920px * u;
-            height: 1080px * u;
-            viewbox-x: 0;
-            viewbox-y: 0;
-            viewbox-width: 1920;
-            viewbox-height: 1080;
-            stroke: CircTheme.ink;
-            stroke-width: 3px * u;
-            commands: CircState.info-hand-commands;
-        }
-
-        // Outer hour temperatures
+        // Outer hour temperatures (around the circle, starting at 12 o'clock)
         for h in CircState.info-hours: Text {
             x: h.x - 32px * u;
             y: h.y - 16px * u;
@@ -702,29 +729,58 @@ export component CircularShell inherits Rectangle {
             vertical-alignment: center;
         }
 
-        // Top label inside clock face
-        Text {
-            x: 960px * u;
-            y: 300px * u;
-            width: 400px * u;
-            text: CircState.info-top-label;
-            color: CircTheme.accent;
-            font-family: CircTheme.font;
-            font-size: 18px * u;
-            font-weight: 600;
-            horizontal-alignment: center;
+        // Inner weather icons + hour labels inside the circle
+        for h in CircState.info-hours: VerticalLayout {
+            x: h.ix - 38px * u;
+            y: h.iy - 24px * u;
+            width: 76px * u;
+            height: 48px * u;
+            alignment: center;
+            spacing: 2px * u;
+
+            HorizontalLayout {
+                alignment: center;
+                height: 26px * u;
+                Icon {
+                    name: h.glyph;
+                    size: 24px * u;
+                    line: 1.9px * u;
+                    tint: h.is-now ? CircTheme.accent : (h.is-rain ? CircTheme.rain : CircTheme.ink-2);
+                }
+            }
+            Text {
+                height: 18px * u;
+                text: h.label;
+                color: h.is-now ? CircTheme.ink : CircTheme.muted-2;
+                font-family: CircTheme.font;
+                font-size: 13px * u;
+                font-weight: h.is-now ? 700 : 500;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
         }
 
-        // Centre temperature & condition (dead centre inside clock face at y=545)
+        // Centre weather icon, temperature, condition & high/low
         VerticalLayout {
             x: 990px * u;
-            y: 470px * u;
+            y: 372px * u;
             width: 340px * u;
-            height: 150px * u;
+            height: 240px * u;
             alignment: center;
-            spacing: 4px * u;
+            spacing: 6px * u;
+
+            if CircState.info-glyph != "": HorizontalLayout {
+                alignment: center;
+                height: 52px * u;
+                Icon {
+                    name: CircState.info-glyph;
+                    size: 48px * u;
+                    line: 1.8px * u;
+                    tint: CircTheme.accent;
+                }
+            }
             Text {
-                height: 98px * u;
+                height: 92px * u;
                 text: CircState.info-temp;
                 color: CircTheme.ink;
                 font-family: CircTheme.font;
@@ -739,6 +795,16 @@ export component CircularShell inherits Rectangle {
                 color: CircTheme.muted;
                 font-family: CircTheme.font;
                 font-size: 22px * u;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            if CircState.info-top-label != "": Text {
+                height: 26px * u;
+                text: CircState.info-top-label;
+                color: CircTheme.accent;
+                font-family: CircTheme.font;
+                font-size: 18px * u;
+                font-weight: 600;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
@@ -780,10 +846,10 @@ export component CircularShell inherits Rectangle {
             }
         }
 
-        // 5-day forecast along the bottom (680, 926)
+        // 5-day forecast along the bottom (680, 928)
         HorizontalLayout {
             x: 680px * u;
-            y: 924px * u;
+            y: 928px * u;
             width: 1140px * u;
             height: 82px * u;
             spacing: 28px * u;
@@ -793,7 +859,18 @@ export component CircularShell inherits Rectangle {
                 height: 82px * u;
                 alignment: start;
                 spacing: 4px * u;
-                Text { height: 22px * u; text: d.col1; color: CircTheme.accent; font-family: CircTheme.font; font-size: 16px * u; font-weight: 600; }
+                HorizontalLayout {
+                    height: 22px * u;
+                    spacing: 8px * u;
+                    alignment: start;
+                    if d.icon != "": Icon {
+                        name: d.icon;
+                        size: 20px * u;
+                        line: 1.8px * u;
+                        tint: CircTheme.accent;
+                    }
+                    Text { text: d.col1; color: CircTheme.accent; font-family: CircTheme.font; font-size: 16px * u; font-weight: 600; vertical-alignment: center; }
+                }
                 Text { height: 28px * u; text: d.col2; color: CircTheme.ink; font-family: CircTheme.font; font-size: 22px * u; font-weight: 600; }
                 Text { height: 22px * u; text: d.col3; color: CircTheme.muted; font-family: CircTheme.font; font-size: 16px * u; overflow: elide; }
             }
@@ -802,9 +879,10 @@ export component CircularShell inherits Rectangle {
 
     // ---------------- LIBRARY / BROWSE / COLLECTION / MOVIE / SETTINGS middle pane ----------------
     if CircState.screen == "library" || CircState.screen == "browse" || CircState.screen == "collection" || CircState.screen == "movie": VerticalLayout {
-        x: 680px * u;
+        x: CircState.screen == "browse" ? 800px * u : 680px * u;
         y: CircState.screen == "movie" ? 140px * u : 320px * u;
-        width: CircState.screen == "movie" ? 640px * u : 580px * u;
+        width: CircState.screen == "movie" ? 640px * u : (CircState.screen == "browse" ? 470px * u : 580px * u);
+        height: CircState.screen == "movie" ? 720px * u : 420px * u;
         spacing: 16px * u;
         alignment: start;
 
@@ -820,7 +898,9 @@ export component CircularShell inherits Rectangle {
             text: CircState.title;
             color: CircTheme.ink;
             font-family: CircTheme.font;
-            font-size: CircState.screen == "browse" ? 68px * u : 62px * u;
+            font-size: CircState.screen == "browse"
+                ? (CircState.title.character-count > 16 ? 48px * u : 62px * u)
+                : 62px * u;
             font-weight: 700;
             wrap: word-wrap;
         }
@@ -844,18 +924,38 @@ export component CircularShell inherits Rectangle {
             spacing: 10px * u;
             padding-top: 8px * u;
             for r in CircState.rows: Rectangle {
+                width: 100%;
                 height: 62px * u;
                 border-radius: 12px * u;
                 background: r.focused ? CircTheme.focus-sel : #141c2099;
                 border-width: r.focused ? 2px * u : 1px * u;
                 border-color: r.focused ? CircTheme.accent : CircTheme.line;
+                clip: true;
                 HorizontalLayout {
+                    width: 100%;
+                    height: 100%;
                     padding-left: 16px * u;
                     padding-right: 16px * u;
                     spacing: 14px * u;
-                    alignment: start;
-                    Text { text: r.col1; color: CircTheme.ink; font-family: CircTheme.font; font-size: 20px * u; font-weight: 600; vertical-alignment: center; }
-                    Text { text: r.col2; color: CircTheme.muted; font-family: CircTheme.font; font-size: 18px * u; vertical-alignment: center; overflow: elide; }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: r.col1;
+                        color: CircTheme.ink;
+                        font-family: CircTheme.font;
+                        font-size: 19px * u;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Text {
+                        horizontal-stretch: 0;
+                        text: r.col2;
+                        color: CircTheme.muted;
+                        font-family: CircTheme.font;
+                        font-size: 17px * u;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                    }
                 }
                 TouchArea {
                     mouse-cursor: pointer;
@@ -896,12 +996,14 @@ export component CircularShell inherits Rectangle {
 
         VerticalLayout {
             x: 680px * u;
-            y: 120px * u;
+            y: 124px * u;
             width: 820px * u;
+            height: 136px * u;
+            alignment: start;
             spacing: 6px * u;
-            Text { text: CircState.eyebrow; color: CircTheme.accent; font-family: CircTheme.font; font-size: 16px * u; letter-spacing: 3px * u; }
-            Text { text: CircState.title; color: CircTheme.ink; font-family: CircTheme.font; font-size: 62px * u; font-weight: 700; overflow: elide; }
-            Text { text: CircState.meta; color: CircTheme.muted; font-family: CircTheme.font; font-size: 19px * u; }
+            Text { height: 22px * u; text: CircState.eyebrow; color: CircTheme.accent; font-family: CircTheme.font; font-size: 16px * u; letter-spacing: 3px * u; }
+            Text { height: 70px * u; text: CircState.title; color: CircTheme.ink; font-family: CircTheme.font; font-size: CircState.title.character-count > 22 ? 48px * u : 62px * u; font-weight: 700; overflow: elide; vertical-alignment: center; }
+            Text { height: 26px * u; text: CircState.meta; color: CircTheme.muted; font-family: CircTheme.font; font-size: 19px * u; overflow: elide; }
         }
 
         // Inner season wedges
@@ -936,11 +1038,12 @@ export component CircularShell inherits Rectangle {
             }
         }
 
-        // Episode detail pane on right (1540, 300, 284 wide)
+        // Episode detail pane on right (1540, 300, 300 wide)
         VerticalLayout {
             x: 1540px * u;
-            y: 300px * u;
-            width: 300px * u;
+            y: 260px * u;
+            width: 310px * u;
+            height: 580px * u;
             spacing: 14px * u;
             alignment: start;
 
@@ -961,6 +1064,15 @@ export component CircularShell inherits Rectangle {
             }
             Text { text: CircState.show-ep-title; color: CircTheme.ink; font-family: CircTheme.font; font-size: 28px * u; font-weight: 700; wrap: word-wrap; }
             Text { text: CircState.show-ep-meta; color: CircTheme.muted; font-family: CircTheme.font; font-size: 18px * u; }
+            if CircState.show-ep-summary != "": Text {
+                text: CircState.show-ep-summary;
+                color: CircTheme.ink-2;
+                font-family: CircTheme.font;
+                font-size: 16px * u;
+                wrap: word-wrap;
+                overflow: elide;
+                max-height: 150px * u;
+            }
             if CircState.primary-label != "": CircPillButton {
                 label: CircState.primary-label;
                 primary: true;
@@ -1003,8 +1115,11 @@ export component CircularShell inherits Rectangle {
             x: 690px * u;
             y: CircState.live-rings.length > 3 ? 690px * u : (CircState.live-rings.length > 0 ? 620px * u : 320px * u);
             width: 540px * u;
+            height: 440px * u;
+            alignment: start;
             spacing: 10px * u;
             if CircState.rows-heading != "": Text {
+                height: 24px * u;
                 text: CircState.rows-heading;
                 color: CircTheme.accent;
                 font-family: CircTheme.font;
@@ -1012,18 +1127,22 @@ export component CircularShell inherits Rectangle {
                 letter-spacing: 3px * u;
             }
             for r in CircState.rows: Rectangle {
+                width: 100%;
                 height: 54px * u;
                 border-radius: 10px * u;
                 background: r.focused ? CircTheme.focus-sel : #141c2088;
                 border-width: r.focused ? 2px * u : 0px;
                 border-color: CircTheme.accent;
+                clip: true;
                 HorizontalLayout {
+                    width: 100%;
+                    height: 100%;
                     padding-left: 14px * u;
                     padding-right: 14px * u;
                     spacing: 12px * u;
-                    Text { width: 96px * u; text: r.col1; color: CircTheme.muted; font-family: CircTheme.font; font-size: 17px * u; vertical-alignment: center; }
-                    Text { text: r.col2; color: CircTheme.ink; font-family: CircTheme.font; font-size: 18px * u; font-weight: 600; vertical-alignment: center; overflow: elide; }
-                    Text { text: r.col3; color: CircTheme.muted-2; font-family: CircTheme.font; font-size: 17px * u; vertical-alignment: center; horizontal-alignment: right; }
+                    Text { width: 96px * u; text: r.col1; color: CircTheme.muted; font-family: CircTheme.font; font-size: 15px * u; vertical-alignment: center; overflow: elide; }
+                    Text { horizontal-stretch: 1; text: r.col2; color: CircTheme.ink; font-family: CircTheme.font; font-size: 17px * u; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                    Text { horizontal-stretch: 0; text: r.col3; color: CircTheme.muted-2; font-family: CircTheme.font; font-size: 15px * u; vertical-alignment: center; horizontal-alignment: right; }
                 }
             }
         }
@@ -1032,8 +1151,11 @@ export component CircularShell inherits Rectangle {
             x: 1270px * u;
             y: CircState.live-rings.length > 3 ? 690px * u : (CircState.live-rings.length > 0 ? 620px * u : 320px * u);
             width: 540px * u;
+            height: 440px * u;
+            alignment: start;
             spacing: 10px * u;
             if CircState.rows-right-heading != "": Text {
+                height: 24px * u;
                 text: CircState.rows-right-heading;
                 color: CircTheme.accent;
                 font-family: CircTheme.font;
@@ -1041,16 +1163,20 @@ export component CircularShell inherits Rectangle {
                 letter-spacing: 3px * u;
             }
             for r in CircState.rows-right: Rectangle {
+                width: 100%;
                 height: 54px * u;
                 border-radius: 10px * u;
                 background: r.focused ? CircTheme.focus-sel : #141c2088;
+                clip: true;
                 HorizontalLayout {
+                    width: 100%;
+                    height: 100%;
                     padding-left: 14px * u;
                     padding-right: 14px * u;
                     spacing: 12px * u;
-                    Text { width: 96px * u; text: r.col1; color: CircTheme.muted; font-family: CircTheme.font; font-size: 17px * u; vertical-alignment: center; }
-                    Text { text: r.col2; color: CircTheme.ink; font-family: CircTheme.font; font-size: 18px * u; font-weight: 600; vertical-alignment: center; overflow: elide; }
-                    Text { text: r.col3; color: CircTheme.muted-2; font-family: CircTheme.font; font-size: 17px * u; vertical-alignment: center; horizontal-alignment: right; }
+                    Text { width: 96px * u; text: r.col1; color: CircTheme.muted; font-family: CircTheme.font; font-size: 15px * u; vertical-alignment: center; overflow: elide; }
+                    Text { horizontal-stretch: 1; text: r.col2; color: CircTheme.ink; font-family: CircTheme.font; font-size: 17px * u; font-weight: 600; vertical-alignment: center; overflow: elide; }
+                    Text { horizontal-stretch: 0; text: r.col3; color: CircTheme.muted-2; font-family: CircTheme.font; font-size: 15px * u; vertical-alignment: center; horizontal-alignment: right; }
                 }
             }
         }
@@ -1061,10 +1187,12 @@ export component CircularShell inherits Rectangle {
         x: 680px * u;
         y: 120px * u;
         width: 640px * u;
+        height: 820px * u;
         spacing: 12px * u;
         alignment: start;
 
         Text {
+            height: 52px * u;
             text: CircState.title;
             color: CircTheme.ink;
             font-family: CircTheme.font;
@@ -1073,25 +1201,42 @@ export component CircularShell inherits Rectangle {
         }
 
         for r in CircState.rows: Rectangle {
-            height: 76px * u;
+            width: 100%;
+            height: r.col2 != "" ? 86px * u : 76px * u;
             border-radius: 16px * u;
             background: r.focused ? CircTheme.focus-sel : #141c20aa;
             border-width: r.focused ? 3px * u : 1px * u;
             border-color: r.kind == "danger" ? CircTheme.danger-strong : (r.focused ? CircTheme.accent : CircTheme.line);
+            clip: true;
 
             HorizontalLayout {
+                width: 100%;
+                height: 100%;
                 padding-left: 24px * u;
                 padding-right: 24px * u;
-                alignment: space-between;
-                Text {
-                    text: r.col1;
-                    color: r.kind == "danger" ? CircTheme.danger-strong : CircTheme.ink;
-                    font-family: CircTheme.font;
-                    font-size: 22px * u;
-                    font-weight: 500;
-                    vertical-alignment: center;
+                spacing: 16px * u;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px * u;
+                    Text {
+                        text: r.col1;
+                        color: r.kind == "danger" ? CircTheme.danger-strong : CircTheme.ink;
+                        font-family: CircTheme.font;
+                        font-size: 22px * u;
+                        font-weight: 500;
+                        overflow: elide;
+                    }
+                    if r.col2 != "": Text {
+                        text: r.col2;
+                        color: CircTheme.muted;
+                        font-family: CircTheme.font;
+                        font-size: 16px * u;
+                        overflow: elide;
+                    }
                 }
                 Text {
+                    horizontal-stretch: 0;
                     text: r.value;
                     color: r.kind == "danger" ? CircTheme.danger : CircTheme.accent;
                     font-family: CircTheme.font;
@@ -1150,17 +1295,17 @@ export component CircularShell inherits Rectangle {
         }
     }
 
-    // Bottom-right hint line (§5)
+    // Bottom hint line (§5) — centered between the dials when a right dial is visible
     Text {
-        x: 1000px * u;
+        x: CircState.has-right-dial ? 680px * u : 1000px * u;
         y: 1022px * u;
-        width: 824px * u;
+        width: CircState.has-right-dial ? 640px * u : 824px * u;
         height: 28px * u;
         text: CircState.hint;
         color: CircTheme.dim;
         font-family: CircTheme.font;
         font-size: 18px * u;
-        horizontal-alignment: right;
+        horizontal-alignment: CircState.has-right-dial ? center : right;
         vertical-alignment: center;
     }
 
