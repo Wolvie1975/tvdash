@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Circular · Startup B · Ring becomes the dial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0} button{font-family:inherit; cursor:pointer}
+@keyframes lab{0%{opacity:0;transform:translateX(-80px)} 58%{opacity:0;transform:translateX(-80px)} 70%{transform:translateX(0)} 100%{transform:translateX(0)}}
+@keyframes cont{0%{opacity:0;transform:translateY(40px)} 64%{opacity:0;transform:translateY(40px)} 78%{opacity:1;transform:translateY(0)} 100%{opacity:1;transform:translateY(0)}}
+@keyframes loop{0%{opacity:1} 95%{opacity:1} 100%{opacity:0}}
+.stage{animation: loop 5s infinite} .content,.clock{animation: cont 5s infinite cubic-bezier(.2,.8,.2,1)}
+.l0,.l1,.l2,.l3{animation: lab 5s infinite cubic-bezier(.2,.8,.2,1) both}
+@keyframes draw{0%{stroke-dashoffset:100} 6%{stroke-dashoffset:100} 36%{stroke-dashoffset:0} 100%{stroke-dashoffset:0}}
+@keyframes move{0%{transform:translate(0,0) scale(1);opacity:1} 40%{transform:translate(0,0) scale(1);opacity:1} 58%{transform:translate(-1260px,0) scale(2.733);opacity:1} 62%{transform:translate(-1260px,0) scale(2.733);opacity:0} 100%{opacity:0}}
+@keyframes dialin{0%{opacity:0} 56%{opacity:0} 62%{opacity:1} 100%{opacity:1}}
+@keyframes word{0%{opacity:0} 14%{opacity:0} 22%{opacity:1} 38%{opacity:1} 44%{opacity:0} 100%{opacity:0}}
+.ring{animation: move 5s infinite cubic-bezier(.5,0,.2,1); transform-origin: 960px 540px} .ring circle.draw{animation: draw 5s infinite} .dial,.pointer{animation: dialin 5s infinite} .word{animation: word 5s infinite}
+@media (prefers-reduced-motion: reduce){ *{animation: none !important} }
+</style>
+</helmet>
+<div class="stage" style="width: 1920px; height: 1080px; position: relative; overflow: hidden; font-family: 'Sora', sans-serif; color: #f2f5f7; background: radial-gradient(80% 90% at 85% 30%, #1d2a2b 0%, #0c1013 65%)">
+  <div class="dial" style="position: absolute; left: -1120px; top: -280px; width: 1640px; height: 1640px">
+    <div style="position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, #0c1013 0%, #121a1d 60%, #172225 100%); box-shadow: 0 0 0 2px #2a3a3d"></div>
+    <svg aria-hidden="true" width="1640" height="1640" viewBox="-1120 -280 1640 1640" style="position: absolute; inset: 0"><line x1="315.9" y1="23.2" x2="325.1" y2="15.5" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="333.6" y1="45.0" x2="343.0" y2="37.6" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="335.9" y1="78.0" x2="360.2" y2="60.4" stroke="rgba(242,245,247,0.5)" stroke-width="3"/><line x1="366.5" y1="90.4" x2="376.5" y2="83.7" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="381.8" y1="113.9" x2="392.0" y2="107.6" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="396.3" y1="138.0" x2="406.7" y2="132.0" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="409.9" y1="162.5" x2="420.5" y2="156.9" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="422.6" y1="187.5" x2="433.4" y2="182.3" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="418.0" y1="220.3" x2="445.5" y2="208.1" stroke="rgba(242,245,247,0.5)" stroke-width="3"/><line x1="445.5" y1="238.8" x2="456.6" y2="234.3" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="455.5" y1="265.0" x2="466.8" y2="260.9" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="464.6" y1="291.6" x2="476.1" y2="287.8" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="472.9" y1="318.4" x2="484.4" y2="315.1" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="480.1" y1="345.5" x2="491.8" y2="342.6" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="468.8" y1="376.6" x2="498.2" y2="370.3" stroke="rgba(242,245,247,0.5)" stroke-width="3"/><line x1="491.8" y1="400.4" x2="503.6" y2="398.3" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="496.2" y1="428.1" x2="508.1" y2="426.4" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="499.6" y1="456.0" x2="511.5" y2="454.7" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="502.0" y1="483.9" x2="514.0" y2="483.1" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="503.5" y1="511.9" x2="515.5" y2="511.5" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="486.0" y1="540.0" x2="516.0" y2="540.0" stroke="rgba(242,245,247,0.5)" stroke-width="3"/><line x1="503.5" y1="568.1" x2="515.5" y2="568.5" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="502.0" y1="596.1" x2="514.0" y2="596.9" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="499.6" y1="624.0" x2="511.5" y2="625.3" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="496.2" y1="651.9" x2="508.1" y2="653.6" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="491.8" y1="679.6" x2="503.6" y2="681.7" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="468.8" y1="703.4" x2="498.2" y2="709.7" stroke="rgba(242,245,247,0.5)" stroke-width="3"/><line x1="480.1" y1="734.5" x2="491.8" y2="737.4" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="472.9" y1="761.6" x2="484.4" y2="764.9" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="464.6" y1="788.4" x2="476.1" y2="792.2" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="455.5" y1="815.0" x2="466.8" y2="819.1" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="445.5" y1="841.2" x2="456.6" y2="845.7" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="418.0" y1="859.7" x2="445.5" y2="871.9" stroke="rgba(242,245,247,0.5)" stroke-width="3"/><line x1="422.6" y1="892.5" x2="433.4" y2="897.7" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="409.9" y1="917.5" x2="420.5" y2="923.1" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="396.3" y1="942.0" x2="406.7" y2="948.0" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="381.8" y1="966.1" x2="392.0" y2="972.4" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="366.5" y1="989.6" x2="376.5" y2="996.3" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="335.9" y1="1002.0" x2="360.2" y2="1019.6" stroke="rgba(242,245,247,0.5)" stroke-width="3"/><line x1="333.6" y1="1035.0" x2="343.0" y2="1042.4" stroke="rgba(242,245,247,0.18)" stroke-width="2"/><line x1="315.9" y1="1056.8" x2="325.1" y2="1064.5" stroke="rgba(242,245,247,0.18)" stroke-width="2"/></svg>
+  </div>
+  <svg class="pointer" aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; inset: 0"><path d="M524 540 l26 -16 v32 z" fill="#6ee7c8"/></svg>
+  <svg aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; inset: 0; overflow: visible"><g class="ring" style="opacity: 0"><circle cx="960" cy="540" r="300" fill="none" stroke="#2a3a3d" stroke-width="3"/><circle class="draw" cx="960" cy="540" r="300" fill="none" stroke="#6ee7c8" stroke-width="6" pathLength="100" stroke-dasharray="100" transform="rotate(-90 960 540)" style="stroke-dashoffset: 0"/></g></svg>
+  <div class="word" style="position: absolute; left: 0; right: 0; top: 515px; text-align: center; font-size: 40px; font-weight: 700; opacity: 0">tvdash</div>
+  <div class="l3" style="position: absolute; left: -98px; top: 103px; width: 380px; text-align: right; font-size: 20px; font-weight: 500; opacity: 0.2; line-height: 1.4">Collections</div><div class="l2" style="position: absolute; left: -22px; top: 229px; width: 380px; text-align: right; font-size: 26px; font-weight: 500; opacity: 0.38; line-height: 1.4">Sports</div><div class="l1" style="position: absolute; left: 24px; top: 367px; width: 380px; text-align: right; font-size: 34px; font-weight: 500; opacity: 0.62; line-height: 1.4">Settings</div><div class="l0" style="position: absolute; left: 40px; top: 495px; width: 380px; text-align: right; font-size: 64px; font-weight: 700; opacity: 1; line-height: 1.4">Home</div><div class="l1" style="position: absolute; left: 24px; top: 666px; width: 380px; text-align: right; font-size: 34px; font-weight: 500; opacity: 0.62; line-height: 1.4">Apps</div><div class="l2" style="position: absolute; left: -22px; top: 815px; width: 380px; text-align: right; font-size: 26px; font-weight: 500; opacity: 0.38; line-height: 1.4">Information</div><div class="l3" style="position: absolute; left: -98px; top: 949px; width: 380px; text-align: right; font-size: 20px; font-weight: 500; opacity: 0.2; line-height: 1.4">Library</div>
+  <div class="clock" style="position: absolute; right: 96px; top: 52px; font-size: 44px; font-weight: 500">8:42 <span style="font-size: 20px; color: #9fb0b4">PM · 41° cloudy · Leaf 82%</span></div>
+  <div class="content" style="position: absolute; left: 680px; top: 250px; width: 1144px">
+    <div style="font-size: 18px; letter-spacing: 0.18em; color: #6ee7c8">UP NEXT</div>
+    <div style="display: flex; gap: 44px; margin-top: 18px; align-items: flex-start"><div style="width: 480px; height: 270px; border-radius: 135px 24px 24px 135px; background: radial-gradient(80% 110% at 70% 35%, #5f939c, #1a333a)"></div>
+    <div><div style="font-size: 96px; font-weight: 700; line-height: 1">Severance</div><div style="font-size: 24px; color: #b9c6c9; margin-top: 12px">S2 · E5 · 48 min left</div><div style="margin-top: 30px; width: 200px; height: 72px; border-radius: 36px; background: #6ee7c8"></div></div></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#6ee7c8"},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#6ee7c8' };
+}
+}
+</script>
+</body>
+</html>

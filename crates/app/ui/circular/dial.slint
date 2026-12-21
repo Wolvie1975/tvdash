@@ -1,0 +1,317 @@
+import { TvUi } from "../state.slint";
+import { CircTheme } from "theme.slint";
+import { CircDialLabel, CircPosterItem } from "circular.slint";
+
+// Left-edge section dial (§4.3).
+// Centre (-300, 540), radius 820 → right edge at x = 520.
+export component CircSectionDial inherits Rectangle {
+    in property <[CircDialLabel]> labels;
+    in property <string> ticks-major;
+    in property <string> ticks-minor;
+    in property <bool> dial-focused: true;
+    callback step(int);
+    callback select(int);
+
+    property <float> u: TvUi.u;
+    clip: false;
+
+    // Wheel turns the dial (§0 Hover).
+    TouchArea {
+        x: 0px;
+        y: 0px;
+        width: 560px * u;
+        height: 1080px * u;
+        scroll-event(ev) => {
+            if ev.delta-y > 0px {
+                root.step(-1);
+                return accept;
+            }
+            if ev.delta-y < 0px {
+                root.step(1);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    // Dial face circle (1640px diameter centred at (-300, 540)).
+    Rectangle {
+        x: -1120px * u;
+        y: -280px * u;
+        width: 1640px * u;
+        height: 1640px * u;
+        border-radius: 820px * u;
+        background: @radial-gradient(circle, CircTheme.dial-inner 0%, CircTheme.dial-mid 60%, CircTheme.dial-outer 100%);
+        border-width: 2px * u;
+        border-color: CircTheme.dial-edge;
+    }
+
+    // Inner guide circle
+    Rectangle {
+        x: -1020px * u;
+        y: -180px * u;
+        width: 1440px * u;
+        height: 1440px * u;
+        border-radius: 720px * u;
+        background: transparent;
+        border-width: 1px * u;
+        border-color: CircTheme.dial-guide;
+    }
+
+    // Minor and major rim ticks
+    if root.ticks-minor != "": Path {
+        x: 0px;
+        y: 0px;
+        width: 1920px * u;
+        height: 1080px * u;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 1920;
+        viewbox-height: 1080;
+        stroke: #f2f5f72e;
+        stroke-width: 2px * u;
+        fill: transparent;
+        commands: root.ticks-minor;
+    }
+
+    if root.ticks-major != "": Path {
+        x: 0px;
+        y: 0px;
+        width: 1920px * u;
+        height: 1080px * u;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 1920;
+        viewbox-height: 1080;
+        stroke: #f2f5f780;
+        stroke-width: 3px * u;
+        fill: transparent;
+        commands: root.ticks-major;
+    }
+
+    // Soft accent band behind the current section label (x 20 → 500, 96 high)
+    Rectangle {
+        x: 20px * u;
+        y: 492px * u;
+        width: 480px * u;
+        height: 96px * u;
+        border-radius: 12px * u;
+        background: @linear-gradient(90deg, transparent 0%, CircTheme.accent.with-alpha(root.dial-focused ? 0.16 : 0.08) 100%);
+    }
+
+    // Upright section labels positioned along the arc at radius 720
+    for item in root.labels: Rectangle {
+        x: item.x - 420px * u;
+        y: item.y - 44px * u;
+        width: 420px * u;
+        height: 88px * u;
+        opacity: item.opacity;
+        animate x, y, opacity { duration: 240ms; easing: ease-out; }
+
+        Text {
+            width: parent.width;
+            height: parent.height;
+            text: item.label;
+            color: item.selected ? CircTheme.ink : CircTheme.muted;
+            font-family: CircTheme.font;
+            font-size: item.font-size;
+            font-weight: item.selected ? 700 : 500;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+            overflow: elide;
+            animate font-size { duration: 240ms; easing: ease-out; }
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.select(item.index); }
+        }
+    }
+
+    // 3 o'clock mint pointer triangle at (524, 540) pointing left
+    Path {
+        x: 0px;
+        y: 0px;
+        width: 1920px * u;
+        height: 1080px * u;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 1920;
+        viewbox-height: 1080;
+        fill: root.dial-focused ? CircTheme.accent : CircTheme.accent.with-alpha(0.6);
+        commands: "M 522 540 L 548 524 L 548 556 Z";
+    }
+}
+
+// Right-edge mirror dial (§4.3).
+// Centre (2220, 540), radius 820 → left edge at x = 1400.
+export component CircRightDial inherits Rectangle {
+    in property <[CircDialLabel]> labels;
+    in property <[CircPosterItem]> posters;
+    in property <string> ticks-major;
+    in property <string> ticks-minor;
+    in property <bool> dial-focused: false;
+    callback step(int);
+    callback poster-clicked(int);
+
+    property <float> u: TvUi.u;
+    clip: false;
+
+    TouchArea {
+        x: 1360px * u;
+        y: 0px;
+        width: 560px * u;
+        height: 1080px * u;
+        scroll-event(ev) => {
+            if ev.delta-y > 0px {
+                root.step(-1);
+                return accept;
+            }
+            if ev.delta-y < 0px {
+                root.step(1);
+                return accept;
+            }
+            reject
+        }
+    }
+
+    // Mirror dial face circle (1640px diameter centred at (2220, 540)).
+    Rectangle {
+        x: 1400px * u;
+        y: -280px * u;
+        width: 1640px * u;
+        height: 1640px * u;
+        border-radius: 820px * u;
+        background: @radial-gradient(circle, CircTheme.dial-inner 0%, CircTheme.dial-mid 60%, CircTheme.dial-outer 100%);
+        border-width: 2px * u;
+        border-color: CircTheme.dial-edge;
+    }
+
+    if root.ticks-minor != "": Path {
+        x: 0px;
+        y: 0px;
+        width: 1920px * u;
+        height: 1080px * u;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 1920;
+        viewbox-height: 1080;
+        stroke: #f2f5f72e;
+        stroke-width: 2px * u;
+        fill: transparent;
+        commands: root.ticks-minor;
+    }
+
+    if root.ticks-major != "": Path {
+        x: 0px;
+        y: 0px;
+        width: 1920px * u;
+        height: 1080px * u;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 1920;
+        viewbox-height: 1080;
+        stroke: #f2f5f780;
+        stroke-width: 3px * u;
+        fill: transparent;
+        commands: root.ticks-major;
+    }
+
+    // Text labels (Movie page dial, Settings section dial)
+    for item in root.labels: Rectangle {
+        x: item.x;
+        y: item.y - 38px * u;
+        width: 440px * u;
+        height: 76px * u;
+        opacity: item.opacity;
+        animate x, y, opacity { duration: 240ms; easing: ease-out; }
+
+        Text {
+            width: parent.width;
+            height: parent.height;
+            text: item.label;
+            color: item.danger ? CircTheme.danger-strong
+                : item.selected ? CircTheme.ink : CircTheme.muted;
+            font-family: CircTheme.font;
+            font-size: item.font-size;
+            font-weight: item.selected ? 700 : 500;
+            horizontal-alignment: left;
+            vertical-alignment: center;
+            overflow: elide;
+            animate font-size { duration: 240ms; easing: ease-out; }
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.poster-clicked(item.index); }
+        }
+    }
+
+    // Poster cards (Library, Browse all, Collection page)
+    for p in root.posters: Rectangle {
+        x: p.x - p.w / 2;
+        y: p.y - p.h / 2;
+        width: p.w;
+        height: p.h;
+        border-radius: 10px * u;
+        background: p.tint;
+        border-width: p.focused ? 4px * u : 1px * u;
+        border-color: p.focused ? (root.dial-focused ? CircTheme.focus-poster : CircTheme.accent) : CircTheme.line-2;
+        opacity: p.opacity;
+        clip: true;
+        animate x, y, width, height, opacity { duration: 240ms; easing: ease-out; }
+
+        if p.has-art: Image {
+            width: 100%;
+            height: 100%;
+            source: p.art;
+            image-fit: cover;
+        }
+        if !p.has-art: Text {
+            width: 100%;
+            height: 100%;
+            text: p.title;
+            color: CircTheme.ink;
+            font-family: CircTheme.font;
+            font-size: 16px * u;
+            font-weight: 600;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+
+        // Year badge beside non-focused posters (Collection page)
+        if p.year != "" && !p.focused: Text {
+            x: -68px * u;
+            y: (parent.height - 26px * u) / 2;
+            width: 58px * u;
+            height: 26px * u;
+            text: p.year;
+            color: CircTheme.muted-2;
+            font-family: CircTheme.font;
+            font-size: 18px * u;
+            font-weight: 500;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.poster-clicked(p.index); }
+        }
+    }
+
+    // 9 o'clock mint pointer triangle at (1374, 540) pointing right
+    Path {
+        x: 0px;
+        y: 0px;
+        width: 1920px * u;
+        height: 1080px * u;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 1920;
+        viewbox-height: 1080;
+        fill: root.dial-focused ? CircTheme.accent : CircTheme.accent.with-alpha(0.6);
+        commands: "M 1398 540 L 1372 524 L 1372 556 Z";
+    }
+}

@@ -27,13 +27,16 @@ import { RiverTheme } from "river/theme.slint";
 import { RiverShell } from "@shell-river";
 import { CinematicTheme } from "cinematic/theme.slint";
 import { CinematicShell } from "@shell-cinematic";
+import { CircTheme } from "circular/theme.slint";
+import { CircularShell } from "@shell-circular";
 
 // The main window. Renders Metro (MetroShell), PS5 (Ps5Shell), Orbit (OrbitShell),
-// Float (FloatShell), GNOME (GnomeShell), River (RiverShell) or Cinematic (CinematicShell)
-// based on Display.dashboard-ui ("metro" | "ps5" | "orbit" | "float" | "gnome" | "river" | "cinematic").
+// Float (FloatShell), GNOME (GnomeShell), River (RiverShell), Cinematic (CinematicShell),
+// or Circular (CircularShell) based on Display.dashboard-ui.
 export component LaptopWindow inherits Window {
     title: "tvdash";
     background: FirstRun.active ? SetupTheme.bg
+        : Display.dashboard-ui == "circular" ? CircTheme.bg
         : Display.dashboard-ui == "cinematic" ? CinematicTheme.bg
         : Display.dashboard-ui == "river" ? RiverTheme.bg
         : Display.dashboard-ui == "gnome" ? GnomeTheme.bg
@@ -41,6 +44,7 @@ export component LaptopWindow inherits Window {
         : Display.dashboard-ui == "orbit" ? OrbitTheme.bg
         : Display.dashboard-ui == "ps5" ? PsTheme.bg : MetroTheme.bg;
     default-font-family: FirstRun.active ? SetupTheme.font
+        : Display.dashboard-ui == "circular" ? CircTheme.font
         : Display.dashboard-ui == "cinematic" ? CinematicTheme.sans
         : Display.dashboard-ui == "river" ? RiverTheme.font
         : Display.dashboard-ui == "gnome" ? GnomeTheme.font
@@ -61,13 +65,14 @@ export component LaptopWindow inherits Window {
         }
     }
 
-    if !FirstRun.active && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "gnome" && Display.dashboard-ui != "river" && Display.dashboard-ui != "cinematic": MetroShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "gnome" && Display.dashboard-ui != "river" && Display.dashboard-ui != "cinematic" && Display.dashboard-ui != "circular": MetroShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "float": FloatShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "gnome": GnomeShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "river": RiverShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "cinematic": CinematicShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "circular": CircularShell { width: root.width; height: root.height; }
     if FirstRun.active: SetupShell { width: root.width; height: root.height; }
 
     if (Dash.tv.mode == "playing" || Dash.tv.mode == "paused") && !(TvUi.video-on && TvUi.video-full): DualPlayerBar {
