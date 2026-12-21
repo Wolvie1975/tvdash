@@ -1,0 +1,507 @@
+// Cinematic Sports (§6.4 & §6.4.1, boards CinemaSports, CinemaSportsBusy, CinemaSportsQuiet, CinemaCompetitions).
+// Views: Scoreboard · Competitions.
+// Busy rule: 0 live → next game, 1 live → that game + game so far, 2+ live → Live now list.
+
+import { CinematicTheme } from "theme.slint";
+import { CineButton, CineEyebrow, CineMeta } from "components.slint";
+import { Scoreboard, ScoreCard, Sports, TvUi } from "../state.slint";
+
+export component CinematicSports inherits Rectangle {
+    width: 100%;
+    height: 100%;
+
+    property <bool> is-comp: TvUi.sports-tab == "competitions";
+    property <int> live-n: Scoreboard.live-cards.length;
+    property <int> up-n: Scoreboard.upcoming-cards.length;
+    property <bool> has-any: live-n > 0 || up-n > 0;
+    property <int> sel-live: 0;
+
+    // Warm dark stadium backdrop + soft top floodlight glows (§6.4, full-height to avoid seams)
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @radial-gradient(circle, #2A2118 0%, #100E0C 52%, CinematicTheme.bg 100%);
+    }
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @linear-gradient(180deg, #FFF5E614 0%, #FFF5E606 18%, transparent 45%);
+    }
+
+    // Sub-tabs: Scoreboard · Competitions (§6.4)
+    HorizontalLayout {
+        x: 96px * TvUi.u;
+        y: 152px * TvUi.u;
+        height: 40px * TvUi.u;
+        spacing: 36px * TvUi.u;
+
+        Rectangle {
+            width: sb-lbl.preferred-width;
+            height: 36px * TvUi.u;
+            sb-lbl := Text {
+                text: "Scoreboard";
+                font-family: CinematicTheme.sans;
+                font-size: 19px * TvUi.u;
+                font-weight: !root.is-comp ? 600 : 400;
+                color: !root.is-comp ? CinematicTheme.ink : CinematicTheme.muted;
+                vertical-alignment: center;
+            }
+            if !root.is-comp: Rectangle {
+                y: parent.height - 2px * TvUi.u;
+                width: parent.width;
+                height: 3px * TvUi.u;
+                background: CinematicTheme.accent;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.sports-tab = "scoreboard"; }
+            }
+        }
+
+        Rectangle {
+            width: cp-lbl.preferred-width;
+            height: 36px * TvUi.u;
+            cp-lbl := Text {
+                text: "Competitions";
+                font-family: CinematicTheme.sans;
+                font-size: 19px * TvUi.u;
+                font-weight: root.is-comp ? 600 : 400;
+                color: root.is-comp ? CinematicTheme.ink : CinematicTheme.muted;
+                vertical-alignment: center;
+            }
+            if root.is-comp: Rectangle {
+                y: parent.height - 2px * TvUi.u;
+                width: parent.width;
+                height: 3px * TvUi.u;
+                background: CinematicTheme.accent;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.sports-tab = "competitions"; }
+            }
+        }
+    }
+
+    // ─── SCOREBOARD VIEW ───
+    if !root.is-comp && root.has-any: Rectangle {
+        property <ScoreCard> hero: root.live-n > 0
+            ? Scoreboard.live-cards[Math.clamp(root.sel-live, 0, root.live-n - 1)]
+            : Scoreboard.upcoming-cards[0];
+
+        x: 96px * TvUi.u;
+        y: 255px * TvUi.u;
+        width: 980px * TvUi.u;
+        height: 450px * TvUi.u;
+
+        // Eyebrow (pulsing live dot when live)
+        HorizontalLayout {
+            x: 0;
+            y: 0;
+            spacing: 10px * TvUi.u;
+            if root.live-n > 0: Rectangle {
+                y: 4px * TvUi.u;
+                width: 10px * TvUi.u;
+                height: 10px * TvUi.u;
+                border-radius: 5px * TvUi.u;
+                background: CinematicTheme.live;
+            }
+            CineEyebrow {
+                text: (root.live-n > 0 ? "LIVE · " : "NEXT · ") + hero.league + (hero.status != "" ? " · " + hero.status : "");
+            }
+        }
+
+        // Two-line serif teams + scores (separate score column so long names never push scores off)
+        Rectangle {
+            x: 0;
+            y: 48px * TvUi.u;
+            width: parent.width;
+            height: 118px * TvUi.u;
+            Text {
+                x: 0; y: 0;
+                width: parent.width - (root.live-n > 0 ? 180px : 0px) * TvUi.u;
+                height: parent.height;
+                vertical-alignment: center;
+                text: hero.home.short;
+                font-family: CinematicTheme.serif;
+                font-size: hero.home.short.character-count > 18 ? 64px * TvUi.u
+                    : hero.home.short.character-count > 13 ? 78px * TvUi.u
+                    : 96px * TvUi.u;
+                font-weight: 600;
+                color: CinematicTheme.ink;
+                overflow: elide;
+            }
+            if root.live-n > 0 && hero.home.total != "": Text {
+                x: parent.width - 160px * TvUi.u;
+                y: 0;
+                width: 160px * TvUi.u;
+                height: parent.height;
+                vertical-alignment: center;
+                horizontal-alignment: right;
+                text: hero.home.total;
+                font-family: CinematicTheme.serif;
+                font-size: 96px * TvUi.u;
+                font-weight: 600;
+                color: CinematicTheme.ink;
+            }
+        }
+        Rectangle {
+            x: 0;
+            y: 176px * TvUi.u;
+            width: parent.width;
+            height: 108px * TvUi.u;
+            Text {
+                x: 0; y: 0;
+                width: parent.width - (root.live-n > 0 ? 180px : 0px) * TvUi.u;
+                height: parent.height;
+                vertical-alignment: center;
+                text: (root.live-n > 0 ? "" : "v ") + hero.away.short;
+                font-family: CinematicTheme.serif;
+                font-size: hero.away.short.character-count > 18 ? 58px * TvUi.u
+                    : hero.away.short.character-count > 13 ? 72px * TvUi.u
+                    : 88px * TvUi.u;
+                font-weight: 300;
+                font-italic: root.live-n == 0;
+                color: CinematicTheme.soft;
+                overflow: elide;
+            }
+            if root.live-n > 0 && hero.away.total != "": Text {
+                x: parent.width - 160px * TvUi.u;
+                y: 0;
+                width: 160px * TvUi.u;
+                height: parent.height;
+                vertical-alignment: center;
+                horizontal-alignment: right;
+                text: hero.away.total;
+                font-family: CinematicTheme.serif;
+                font-size: 88px * TvUi.u;
+                font-weight: 300;
+                color: CinematicTheme.soft;
+            }
+        }
+
+        if hero.meta != "": CineMeta {
+            x: 0;
+            y: 318px * TvUi.u;
+            width: 820px * TvUi.u;
+            text: hero.meta;
+        }
+
+        HorizontalLayout {
+            x: 0;
+            y: 382px * TvUi.u;
+            spacing: 20px * TvUi.u;
+            CineButton {
+                primary: true;
+                focused: !TvUi.bar-focused;
+                text: root.live-n > 0 ? "Watch" : "Remind me";
+                clicked => {
+                    if hero.game-url != "" {
+                        Scoreboard.open-url(hero.game-url, hero.league);
+                    }
+                }
+            }
+            CineButton {
+                primary: false;
+                text: root.live-n > 0 ? "Box score" : "Details";
+            }
+        }
+    }
+
+    // Right column: 2+ live → Live now list; 1 live → period table; 0 live → Upcoming
+    if !root.is-comp && root.live-n >= 2: Rectangle {
+        x: 1140px * TvUi.u;
+        y: 255px * TvUi.u;
+        width: 684px * TvUi.u;
+        height: 490px * TvUi.u;
+
+        CineEyebrow {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            text: "LIVE NOW · " + root.live-n + " GAMES";
+        }
+        VerticalLayout {
+            x: 0;
+            y: 42px * TvUi.u;
+            width: parent.width;
+            spacing: 6px * TvUi.u;
+
+            for g[i] in Scoreboard.live-cards: Rectangle {
+                visible: i < 6;
+                height: 66px * TvUi.u;
+                width: parent.width;
+                background: i == root.sel-live ? CinematicTheme.ink.with-alpha(0.08) : transparent;
+
+                if i == root.sel-live: Rectangle {
+                    x: 0; y: 12px * TvUi.u; width: 3px * TvUi.u; height: 42px * TvUi.u;
+                    background: CinematicTheme.accent;
+                }
+                Text {
+                    x: 18px * TvUi.u;
+                    y: 0;
+                    width: parent.width - 28px * TvUi.u;
+                    height: parent.height;
+                    vertical-alignment: center;
+                    text: g.league + "  ·  " + g.home.short + " " + g.home.total + " – " + g.away.total + " " + g.away.short + "  ·  " + g.status;
+                    font-family: CinematicTheme.serif;
+                    font-size: 23px * TvUi.u;
+                    color: i == root.sel-live ? CinematicTheme.ink : CinematicTheme.ink-2;
+                    overflow: elide;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.sel-live = i; }
+                    pointer-event(ev) => {
+                        if ev.kind == PointerEventKind.move { root.sel-live = i; }
+                    }
+                }
+            }
+        }
+    }
+
+    if !root.is-comp && root.live-n == 1: Rectangle {
+        property <ScoreCard> g: Scoreboard.live-cards[0];
+        x: 1200px * TvUi.u;
+        y: 280px * TvUi.u;
+        width: 620px * TvUi.u;
+        height: 360px * TvUi.u;
+
+        CineEyebrow { x: 0; y: 0; text: "THE GAME SO FAR"; }
+        Text {
+            y: 44px * TvUi.u;
+            text: g.home.short + " " + g.home.total + "  –  " + g.away.total + " " + g.away.short;
+            font-family: CinematicTheme.serif;
+            font-size: 40px * TvUi.u;
+            color: CinematicTheme.ink;
+        }
+        Text {
+            y: 108px * TvUi.u;
+            text: g.status + (g.meta != "" ? " · " + g.meta : "");
+            font-family: CinematicTheme.sans;
+            font-size: 18px * TvUi.u;
+            color: CinematicTheme.soft;
+        }
+    }
+
+    if !root.is-comp && root.live-n == 0 && root.up-n > 0: Rectangle {
+        x: 1200px * TvUi.u;
+        y: 280px * TvUi.u;
+        width: 620px * TvUi.u;
+        height: 440px * TvUi.u;
+
+        CineEyebrow { x: 0; y: 0; text: "COMING UP"; }
+        VerticalLayout {
+            y: 40px * TvUi.u;
+            width: parent.width;
+            spacing: 0;
+            for g[i] in Scoreboard.upcoming-cards: Rectangle {
+                visible: i < 5;
+                height: 76px * TvUi.u;
+                width: parent.width;
+                Text {
+                    x: 0; y: 10px * TvUi.u;
+                    text: g.status + " · " + g.league;
+                    font-family: CinematicTheme.sans; font-size: 14px * TvUi.u; font-weight: 600; color: CinematicTheme.muted;
+                }
+                Text {
+                    x: 0; y: 32px * TvUi.u;
+                    text: g.home.short + " vs " + g.away.short;
+                    font-family: CinematicTheme.serif; font-size: 28px * TvUi.u; color: CinematicTheme.ink-2;
+                }
+                Rectangle { y: parent.height - 1px; width: parent.width; height: 1px; background: CinematicTheme.ink.with-alpha(0.12); }
+            }
+        }
+    }
+
+    // Quiet empty state (§6.4, board CinemaSportsQuiet)
+    if !root.is-comp && !root.has-any: Rectangle {
+        x: 96px * TvUi.u;
+        y: 340px * TvUi.u;
+        width: 960px * TvUi.u;
+
+        CineEyebrow { x: 0; y: 0; text: "SCOREBOARD"; }
+        Text {
+            y: 44px * TvUi.u;
+            text: "Nothing scheduled";
+            font-family: CinematicTheme.serif;
+            font-size: 120px * TvUi.u;
+            font-weight: 600;
+            color: CinematicTheme.ink;
+        }
+        CineMeta {
+            y: 190px * TvUi.u;
+            text: Scoreboard.empty-message != "" ? Scoreboard.empty-message : "The schedule is quiet for the next week.";
+        }
+    }
+
+    // ─── COMPETITIONS VIEW (§6.4.1) ───
+    if root.is-comp: Rectangle {
+        property <int> comp-count: Sports.games.length;
+        property <int> comp-sel: Math.clamp(TvUi.focused-tile, 0, Math.max(0, comp-count - 1));
+        width: parent.width;
+        height: parent.height;
+
+        // Left: focused event title card
+        Rectangle {
+            x: 96px * TvUi.u;
+            y: 280px * TvUi.u;
+            width: 980px * TvUi.u;
+            height: 420px * TvUi.u;
+
+            CineEyebrow {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                text: comp-count > 0
+                    ? (Sports.games[comp-sel].league != ""
+                        ? Sports.games[comp-sel].league + "  ·  " + Sports.games[comp-sel].time
+                        : "COMPETITIONS")
+                    : "COMPETITIONS";
+            }
+            Text {
+                x: 0;
+                y: 42px * TvUi.u;
+                width: parent.width;
+                height: 200px * TvUi.u;
+                text: comp-count > 0 ? Sports.games[comp-sel].matchup : "No competitions scheduled";
+                font-family: CinematicTheme.serif;
+                font-size: comp-count > 0
+                    ? (Sports.games[comp-sel].matchup.character-count > 30 ? 58px * TvUi.u
+                        : Sports.games[comp-sel].matchup.character-count > 22 ? 72px * TvUi.u
+                        : 92px * TvUi.u)
+                    : 84px * TvUi.u;
+                font-weight: 600;
+                color: CinematicTheme.ink;
+                wrap: word-wrap;
+                vertical-alignment: top;
+            }
+            CineMeta {
+                x: 0;
+                y: 254px * TvUi.u;
+                width: parent.width;
+                text: comp-count > 0
+                    ? Sports.games[comp-sel].day + " · " + Sports.games[comp-sel].time
+                        + (Sports.games[comp-sel].place != "" ? " · " + Sports.games[comp-sel].place : "")
+                    : "Golf, tennis, motorsport, MMA and boxing events appear here.";
+            }
+            if comp-count > 0 && Sports.games[comp-sel].url != "": CineButton {
+                x: 0;
+                y: 326px * TvUi.u;
+                primary: true;
+                focused: !TvUi.bar-focused;
+                text: "Watch";
+                clicked => {
+                    Scoreboard.open-url(Sports.games[comp-sel].url, Sports.games[comp-sel].league);
+                }
+            }
+        }
+
+        // Right: COMING UP scrollable list (§6.4.1)
+        if comp-count > 0: Text {
+            x: 1180px * TvUi.u;
+            y: 242px * TvUi.u;
+            text: "COMING UP · " + comp-count;
+            font-family: CinematicTheme.sans;
+            font-size: 15px * TvUi.u;
+            font-weight: 600;
+            letter-spacing: 2.8px * TvUi.u;
+            color: CinematicTheme.accent;
+        }
+        if comp-count > 0: Flickable {
+            x: 1180px * TvUi.u;
+            y: 280px * TvUi.u;
+            width: 644px * TvUi.u;
+            height: 600px * TvUi.u;
+            interactive: true;
+            content-height: comp-count * 84px * TvUi.u;
+
+            VerticalLayout {
+                width: parent.width;
+                spacing: 0;
+                for g[i] in Sports.games: Rectangle {
+                    property <bool> is-foc: i == comp-sel;
+                    height: 84px * TvUi.u;
+                    width: parent.width;
+                    background: is-foc ? CinematicTheme.ink.with-alpha(0.08) : transparent;
+
+                    if is-foc: Rectangle {
+                        x: 0; y: 14px * TvUi.u; width: 3px * TvUi.u; height: 56px * TvUi.u;
+                        background: CinematicTheme.accent;
+                    }
+                    Text {
+                        x: 18px * TvUi.u; y: 14px * TvUi.u;
+                        width: parent.width - 28px * TvUi.u;
+                        text: (g.league != "" ? g.league + "  ·  " : "") + g.day + " · " + g.time;
+                        font-family: CinematicTheme.sans;
+                        font-size: 14px * TvUi.u;
+                        font-weight: 600;
+                        color: is-foc ? CinematicTheme.accent : CinematicTheme.soft;
+                        overflow: elide;
+                    }
+                    Text {
+                        x: 18px * TvUi.u; y: 38px * TvUi.u;
+                        width: parent.width - 28px * TvUi.u;
+                        text: g.matchup;
+                        font-family: CinematicTheme.serif;
+                        font-size: 26px * TvUi.u;
+                        font-weight: is-foc ? 600 : 400;
+                        color: is-foc ? CinematicTheme.ink : CinematicTheme.ink-2;
+                        overflow: elide;
+                    }
+                    Rectangle {
+                        y: parent.height - 1px;
+                        width: parent.width;
+                        height: 1px;
+                        background: CinematicTheme.ink.with-alpha(0.12);
+                    }
+                    TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => {
+                            if g.url != "" { Scoreboard.open-url(g.url, g.league); }
+                        }
+                        pointer-event(ev) => {
+                            if ev.kind == PointerEventKind.move { TvUi.tile-hovered(i); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Type colour legend / filter row (§6.4.1)
+        HorizontalLayout {
+            x: 96px * TvUi.u;
+            y: parent.height - 104px * TvUi.u;
+            height: 36px * TvUi.u;
+            spacing: 28px * TvUi.u;
+            alignment: start;
+
+            Text { text: "All"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; font-weight: 600; color: CinematicTheme.ink; vertical-alignment: center; }
+            Text { text: "● Golf"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-golf; vertical-alignment: center; }
+            Text { text: "● Tennis"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-tennis; vertical-alignment: center; }
+            Text { text: "● Motorsport"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-motorsport; vertical-alignment: center; }
+            Text { text: "● MMA"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-mma; vertical-alignment: center; }
+            Text { text: "● Boxing"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-boxing; vertical-alignment: center; }
+        }
+    }
+
+    // Bottom league filter row (Scoreboard)
+    if !root.is-comp: HorizontalLayout {
+        x: 96px * TvUi.u;
+        y: parent.height - 104px * TvUi.u;
+        spacing: 30px * TvUi.u;
+        alignment: start;
+
+        for ch[i] in Scoreboard.choices: Text {
+            visible: i < 8;
+            text: ch.label;
+            font-family: CinematicTheme.sans;
+            font-size: 18px * TvUi.u;
+            font-weight: ch.value == Scoreboard.show ? 600 : 400;
+            color: ch.value == Scoreboard.show ? CinematicTheme.ink : CinematicTheme.muted;
+            TouchArea {
+                mouse-cursor: pointer;
+                clicked => { Scoreboard.set-filter(ch.value); }
+            }
+        }
+    }
+}

@@ -128,7 +128,8 @@ export component TvDashboardPicker inherits Rectangle {
                 y: 0;
                 width: parent.width;
                 height: preview-h;
-                background: choice.id == "river" ? #0C0F1C
+                background: choice.id == "cinematic" ? #05080A
+                    : choice.id == "river" ? #0C0F1C
                     : choice.id == "gnome" ? #161E35
                     : choice.id == "orbit" ? #2B313D
                     : choice.id == "float" ? #0C0E12
@@ -142,6 +143,42 @@ export component TvDashboardPicker inherits Rectangle {
                 width: 420px * TvUi.u;
                 height: 300px * TvUi.u;
                 transform-scale: preview-h / (300px * TvUi.u);
+
+                // Cinematic preview: teal-grey radial backdrop, left gradient, serif title, white pill, bottom rule (§10)
+                if choice.id == "cinematic": Rectangle {
+                    width: parent.width;
+                    height: parent.height;
+                    background: @radial-gradient(circle, #3F6A73 0%, #0B1419 72%, #05080A 100%);
+                    Rectangle {
+                        width: parent.width;
+                        height: parent.height;
+                        background: @linear-gradient(90deg, #05080AE0 0%, #05080A66 45%, #05080A00 80%);
+                    }
+                    Text {
+                        x: 24px * TvUi.u;
+                        y: 120px * TvUi.u;
+                        text: "Severance";
+                        font-family: "Fraunces";
+                        font-size: 40px * TvUi.u;
+                        font-weight: 600;
+                        color: #F4EFE8;
+                    }
+                    Rectangle {
+                        x: 24px * TvUi.u;
+                        y: 178px * TvUi.u;
+                        width: 60px * TvUi.u;
+                        height: 14px * TvUi.u;
+                        border-radius: 7px * TvUi.u;
+                        background: #F4EFE8;
+                    }
+                    Rectangle {
+                        x: 24px * TvUi.u;
+                        y: 274px * TvUi.u;
+                        width: parent.width - 48px * TvUi.u;
+                        height: 1px * TvUi.u;
+                        background: #F4EFE833;
+                    }
+                }
 
                 // River preview: navy, 3 px horizontal line at 60%, glowing amber Now dot, bold title, 4 colored dots (§10)
                 if choice.id == "river": Rectangle {

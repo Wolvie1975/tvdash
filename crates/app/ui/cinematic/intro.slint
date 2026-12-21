@@ -1,0 +1,197 @@
+// Cinematic startup animation: Leader + Letterbox (§9, Skin::Cinematic).
+// 0.00–0.55s letterbox closes in to 2.39:1 → 0.45–1.95s 3·2·1 countdown leader →
+// 1.95–2.25s warm white flash → 2.00–2.80s tvdash title card → hold → bars open onto Home.
+
+import { CinematicTheme } from "theme.slint";
+import { Backdrop } from "backdrop.slint";
+import { Dash, TvUi } from "../state.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
+
+export component CinematicIntro inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    visible: Intro.stage != IntroStage.done;
+
+    property <bool> is-logo: Intro.stage == IntroStage.logo;
+    property <bool> is-hold: Intro.stage == IntroStage.hold;
+    property <bool> is-reveal: Intro.stage == IntroStage.reveal;
+
+    // Step countdown on a 50 ms ticker while in Logo stage
+    property <float> t: 0.0;
+    changed is-logo => {
+        if self.is-logo {
+            self.t = 0.0;
+        }
+    }
+    Timer {
+        interval: 50ms;
+        running: root.is-logo;
+        triggered => {
+            root.t = root.t + 0.05;
+        }
+    }
+
+    property <string> digit: t < 0.95 ? "3" : t < 1.45 ? "2" : "1";
+    property <bool> show-leader: is-logo && t >= 0.35 && t < 1.95;
+    property <bool> show-flash: is-logo && t >= 1.95 && t < 2.25;
+    property <bool> show-title: (is-logo && t >= 2.0) || is-hold;
+
+    // Letterbox bar height (2.39:1 at 1080p = 138 px each side)
+    property <length> bar-h: is-reveal ? 0px
+        : (is-logo && t < 0.15) ? root.height / 2
+        : 138px * TvUi.u;
+    animate bar-h { duration: 550ms; easing: ease-in-out; }
+
+    // Underlying backdrop preview during title card / reveal
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: CinematicTheme.bg;
+        opacity: is-reveal ? 0.0 : 1.0;
+        animate opacity { duration: 600ms; easing: ease-out; }
+
+        if Backdrop.has-image && (show-title || is-reveal): Image {
+            width: parent.width;
+            height: parent.height;
+            source: Backdrop.current;
+            image-fit: cover;
+            opacity: is-reveal ? 1.0 : 0.45;
+            animate opacity { duration: 650ms; easing: ease-out; }
+        }
+    }
+
+    // Sepia film leader (3 · 2 · 1)
+    if show-leader: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: @radial-gradient(circle, #3A352E 0%, #24201B 58%, #1A1714 100%);
+
+        // Crosshair lines
+        Rectangle {
+            x: 0;
+            y: (parent.height - 1px) / 2;
+            width: parent.width;
+            height: 1px;
+            background: #EFE6D640;
+        }
+        Rectangle {
+            x: (parent.width - 1px) / 2;
+            y: 0;
+            width: 1px;
+            height: parent.height;
+            background: #EFE6D640;
+        }
+
+        // Outer faint ring
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 600px * TvUi.u;
+            height: 600px * TvUi.u;
+            border-radius: self.width / 2;
+            border-width: 1.5px * TvUi.u;
+            border-color: #EFE6D638;
+        }
+
+        // Main 520 px ring
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 520px * TvUi.u;
+            height: 520px * TvUi.u;
+            border-radius: self.width / 2;
+            border-width: 3px * TvUi.u;
+            border-color: #EFE6D6A8;
+        }
+
+        // Countdown numeral (cut, not faded)
+        Text {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            text: root.digit;
+            font-family: CinematicTheme.serif;
+            font-size: 330px * TvUi.u;
+            font-weight: 600;
+            color: #EFE6D6;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // Warm white flash at 1.95s
+    if show-flash: Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: #FFF6E8;
+        opacity: Math.max(0.0, 0.85 * (1.0 - (root.t - 1.95) / 0.30));
+    }
+
+    // Centered "tvdash" title card inside the letterbox
+    if show-title: Text {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        text: "tvdash";
+        font-family: CinematicTheme.serif;
+        font-size: 118px * TvUi.u;
+        font-weight: 300;
+        letter-spacing: 18px * TvUi.u;
+        color: CinematicTheme.ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    // Top letterbox bar
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: root.bar-h;
+        background: #000000;
+        clip: true;
+
+        if show-title: Text {
+            width: parent.width;
+            height: parent.height;
+            text: "NOW SHOWING";
+            font-family: CinematicTheme.sans;
+            font-size: 14px * TvUi.u;
+            font-weight: 600;
+            letter-spacing: 7px * TvUi.u;
+            color: CinematicTheme.soft;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // Bottom letterbox bar
+    Rectangle {
+        x: 0;
+        y: parent.height - root.bar-h;
+        width: parent.width;
+        height: root.bar-h;
+        background: #000000;
+        clip: true;
+
+        if show-title: Text {
+            width: parent.width;
+            height: parent.height;
+            text: Dash.clock-hh + ":" + Dash.clock-mm + (Dash.clock-ampm != "" ? " " + Dash.clock-ampm : "") + (Dash.date-short != "" ? " · " + Dash.date-short : "");
+            font-family: CinematicTheme.serif;
+            font-size: 22px * TvUi.u;
+            font-weight: 300;
+            font-italic: true;
+            color: CinematicTheme.soft;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+
+    // Click / tap anywhere to skip
+    TouchArea {
+        clicked => { Intro.skip(); }
+    }
+}

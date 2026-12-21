@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cinematic · Home · Nothing up next</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0} button{font-family:inherit}</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #07090c; font-family: Inter, system-ui, sans-serif; color: #f4efe8">
+  <div data-picture-slot style="position: absolute; inset: 0; background: radial-gradient(70% 90% at 70% 40%, #a8946a 0%, #5a4a30 36%, #17120a 72%), #17120a; display: flex; align-items: flex-end; justify-content: flex-end; padding: 24px; box-sizing: border-box; font-size: 13px; color: rgba(255,255,255,0.35)">Backdrop · The Brutalist</div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,10,0.92) 0%, rgba(5,7,10,0.65) 38%, rgba(5,7,10,0) 70%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 420px; background: linear-gradient(0deg, rgba(5,7,10,0.95), rgba(5,7,10,0))"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 200px; background: linear-gradient(180deg, rgba(5,7,10,0.7), rgba(5,7,10,0))"></div>
+
+  <header style="position: absolute; left: 96px; right: 96px; top: 64px; display: flex; align-items: baseline; gap: 56px">
+    <nav aria-label="Sections" style="display: flex; gap: 44px; font-size: 22px; letter-spacing: 0.02em">
+      <a href="#" style="color: #f4efe8; text-decoration: none; font-weight: 600; border-bottom: 2px solid {{accent}}; padding-bottom: 8px">Home</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Library</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Collections</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Sports</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Apps</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Information</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Settings</a>
+    </nav>
+    <div style="margin-left: auto; text-align: right">
+      <div style="font-family: Fraunces, serif; font-weight: 300; font-size: 64px; line-height: 1">8:42</div>
+      <div style="font-size: 17px; color: #c9c1b6; margin-top: 6px">PM · 41° Cloudy</div>
+    </div>
+  </header>
+
+  <section aria-label="Up next" style="position: absolute; left: 96px; bottom: 210px; width: 980px; display: flex; flex-direction: column; gap: 18px">
+    <div style="font-size: 17px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; color: {{accent}}">Nothing up next · Just added</div>
+    <h1 style="margin: 0; font-family: Fraunces, serif; font-weight: 600; font-size: 168px; line-height: 0.92; letter-spacing: -0.02em">The Brutalist</h1>
+    <div style="font-family: Fraunces, serif; font-weight: 300; font-style: italic; font-size: 34px; color: #e2dbd1">2024 — Brady Corbet — 3h 35m — added today</div>
+    <div style="display: flex; gap: 18px; margin-top: 14px">
+      <button style="height: 64px; padding: 0 40px; border-radius: 32px; border: 0; background: #f4efe8; color: #0b0d10; font-size: 21px; font-weight: 600; box-shadow: 0 0 0 4px rgba(244,239,232,0.25)">Play</button>
+      <button style="height: 64px; padding: 0 34px; border-radius: 32px; border: 1.5px solid rgba(244,239,232,0.5); background: transparent; color: #f4efe8; font-size: 21px">Details</button>
+    </div>
+  </section>
+
+  <div style="position: absolute; left: 96px; right: 96px; bottom: 120px; height: 2px; background: rgba(244,239,232,0.18)"></div>
+
+  <footer aria-label="Tonight" style="position: absolute; left: 96px; right: 96px; bottom: 52px; display: flex; align-items: baseline; gap: 48px; font-size: 20px; color: #d6cec3">
+    <span>41° Cloudy · drizzle after 11 PM</span>
+    <span style="color: #8a837a">/</span>
+    <span>Leaf 82% · full by 6:10 AM</span>
+    <span style="color: #8a837a">/</span>
+    <span>You’re all caught up · also new: <span style="font-family: Fraunces, serif; font-style: italic">Conclave</span>, <span style="font-family: Fraunces, serif; font-style: italic">Flow</span></span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#f2b066","options":["#f2b066","#7cc6d6","#e8796b","#c9a7ff"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#f2b066' };
+}
+}
+</script>
+</body>
+</html>

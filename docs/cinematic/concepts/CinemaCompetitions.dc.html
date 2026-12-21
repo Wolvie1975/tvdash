@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cinematic · Sports · Competitions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;1,9..144,300&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>body{margin:0} button{font-family:inherit}
+.cs-live{animation:csLive 1.8s ease-in-out infinite}
+@keyframes csLive{0%,100%{opacity:1}50%{opacity:0.4}}
+@media (prefers-reduced-motion: reduce){.cs-live{animation:none}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #0a0606; font-family: Inter, system-ui, sans-serif; color: #f4efe8">
+  <div data-picture-slot style="position: absolute; inset: 0; background: radial-gradient(60% 55% at 72% 18%, #7a2a1c 0%, #3a1410 40%, #120707 75%), #120707; display: flex; align-items: flex-end; justify-content: flex-end; padding: 24px; box-sizing: border-box; font-size: 13px; color: rgba(255,255,255,0.25)">Backdrop · the venue</div>
+  <div aria-hidden="true" style="position: absolute; left: 1000px; top: 120px; width: 900px; height: 420px; border-radius: 50%; background: #e0a03a; opacity: 0.12; filter: blur(90px)"></div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,7,10,0.9) 0%, rgba(5,7,10,0.55) 45%, rgba(5,7,10,0.2) 80%)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 480px; background: linear-gradient(0deg, rgba(5,7,10,0.97), rgba(5,7,10,0))"></div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 200px; background: linear-gradient(180deg, rgba(5,7,10,0.6), rgba(5,7,10,0))"></div>
+  <div aria-hidden="true" style="position: absolute; left: 1180px; top: 70px; width: 60px; height: 60px; border-radius: 50%; background: #fff4dc; opacity: 0.9; filter: blur(9px)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 1330px; top: 54px; width: 70px; height: 70px; border-radius: 50%; background: #fff4dc; opacity: 0.95; filter: blur(10px)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 1500px; top: 66px; width: 56px; height: 56px; border-radius: 50%; background: #fff4dc; opacity: 0.85; filter: blur(9px)"></div>
+  <div aria-hidden="true" style="position: absolute; left: 1600px; top: 150px; width: 48px; height: 48px; border-radius: 50%; background: #fff4dc; opacity: 0.8; filter: blur(8px)"></div>
+
+  <header style="position: absolute; left: 96px; right: 96px; top: 64px; display: flex; align-items: baseline; gap: 56px">
+    <nav aria-label="Sections" style="display: flex; gap: 44px; font-size: 22px; letter-spacing: 0.02em">
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Home</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Library</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Collections</a>
+      <a href="#" style="color: #f4efe8; text-decoration: none; font-weight: 600; border-bottom: 2px solid {{accent}}; padding-bottom: 8px">Sports</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Apps</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Information</a>
+      <a href="#" style="color: #b9b2a8; text-decoration: none">Settings</a>
+    </nav>
+    <div style="margin-left: auto; text-align: right">
+      <div style="font-family: Fraunces, serif; font-weight: 300; font-size: 64px; line-height: 1">8:42</div>
+      <div style="font-size: 17px; color: #c9c1b6; margin-top: 6px">PM · Thursday</div>
+    </div>
+  </header>
+  <nav aria-label="Sports views" style="position: absolute; left: 96px; top: 156px; display: flex; gap: 34px; font-size: 19px"><span style="color: #a59d92">Scoreboard</span><span style="color: #f4efe8; font-weight: 600; border-bottom: 2px solid {{accent}}; padding-bottom: 6px">Competitions</span></nav>
+
+  <section aria-label="Tonight" style="position: absolute; left: 96px; top: 250px; width: 1080px; display: flex; flex-direction: column; gap: 6px">
+    <div style="font-size: 17px; font-weight: 600; letter-spacing: 0.22em; color: {{accent}}">TONIGHT · 9 PM · BOXING</div>
+    <h1 style="margin: 8px 0 0; font-family: Fraunces, serif; font-weight: 600; font-size: 132px; line-height: 0.95; letter-spacing: -0.02em">Fight Night</h1>
+    <div style="font-family: Fraunces, serif; font-weight: 300; font-style: italic; font-size: 96px; line-height: 1; color: #b9b2a8">at the Garden</div>
+    <div style="font-family: Fraunces, serif; font-weight: 300; font-style: italic; font-size: 34px; color: #e2dbd1; margin-top: 14px">Madison Square Garden, on DAZN — main event about eleven</div>
+    <div style="display: flex; gap: 18px; margin-top: 22px">
+      <button style="height: 64px; padding: 0 44px; border-radius: 32px; border: 0; background: #f4efe8; color: #0b0d10; font-size: 21px; font-weight: 600; box-shadow: 0 0 0 4px rgba(244,239,232,0.25)">Remind me</button>
+      <button style="height: 64px; padding: 0 34px; border-radius: 32px; border: 1.5px solid rgba(244,239,232,0.5); background: transparent; color: #f4efe8; font-size: 21px">Details</button>
+    </div>
+  </section>
+
+  <section aria-label="Coming up" style="position: absolute; left: 1240px; top: 300px; width: 584px; display: flex; flex-direction: column">
+    <div style="font-size: 15px; font-weight: 600; letter-spacing: 0.22em; color: #c9c1b6; margin-bottom: 8px">COMING UP</div><div style="padding: 10px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><div style="font-size: 14px; font-weight: 600; letter-spacing: 0.14em; color: #a59d92"><span style="color: #7ee8a8">●</span> SAT 11 AM · GOLF</div><div style="font-family: Fraunces, serif; font-size: 28px; color: #e8e1d7; margin-top: 2px">PNC Championship <span style="font-style: italic; font-size: 19px; color: #a59d92">Round 1 · Orlando · Golf Channel</span></div></div><div style="padding: 10px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><div style="font-size: 14px; font-weight: 600; letter-spacing: 0.14em; color: #a59d92"><span style="color: #c9a7ff">●</span> SAT 6 PM · MMA</div><div style="font-family: Fraunces, serif; font-size: 28px; color: #e8e1d7; margin-top: 2px">UFC Fight Night <span style="font-style: italic; font-size: 19px; color: #a59d92">Prelims 6 PM · main card 9 PM · ESPN+</span></div></div><div style="padding: 10px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><div style="font-size: 14px; font-weight: 600; letter-spacing: 0.14em; color: #a59d92"><span style="color: #7ee8a8">●</span> SUN 11 AM · GOLF</div><div style="font-family: Fraunces, serif; font-size: 28px; color: #e8e1d7; margin-top: 2px">PNC Championship <span style="font-style: italic; font-size: 19px; color: #a59d92">Final round · NBC</span></div></div><div style="padding: 10px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><div style="font-size: 14px; font-weight: 600; letter-spacing: 0.14em; color: #a59d92"><span style="color: #e8d66a">●</span> JAN 2 · TENNIS</div><div style="font-family: Fraunces, serif; font-size: 28px; color: #e8e1d7; margin-top: 2px">United Cup <span style="font-style: italic; font-size: 19px; color: #a59d92">Perth & Sydney · Tennis Channel</span></div></div><div style="padding: 10px 0; border-bottom: 1px solid rgba(244,239,232,0.1)"><div style="font-size: 14px; font-weight: 600; letter-spacing: 0.14em; color: #a59d92"><span style="color: #ff8f8f">●</span> JAN 3 · MOTORSPORT</div><div style="font-family: Fraunces, serif; font-size: 28px; color: #e8e1d7; margin-top: 2px">Dakar Rally <span style="font-style: italic; font-size: 19px; color: #a59d92">Stage 1 · Saudi Arabia</span></div></div>
+  </section>
+
+  <div style="position: absolute; left: 96px; right: 96px; bottom: 150px; font-family: Fraunces, serif; font-style: italic; font-size: 28px; color: #a59d92">Last weekend: <span style="color: #d6cec3">Hero World Challenge, final round</span> · <span style="color: #d6cec3">UFC 323</span></div>
+  <div style="position: absolute; left: 96px; right: 96px; bottom: 120px; height: 1px; background: rgba(244,239,232,0.18)"></div>
+
+  <footer style="position: absolute; left: 96px; right: 96px; bottom: 50px; display: flex; align-items: baseline; gap: 30px; font-size: 19px; color: #a59d92">
+    <span style="color: #f4efe8; font-weight: 600; border-bottom: 2px solid {{accent}}; padding-bottom: 4px">All</span><span><span style="color: #7ee8a8">●</span> Golf</span><span><span style="color: #e8d66a">●</span> Tennis</span><span><span style="color: #ff8f8f">●</span> Motorsport</span><span><span style="color: #c9a7ff">●</span> MMA</span><span><span style="color: #ffba66">●</span> Boxing</span>
+    <span style="margin-left: auto; font-size: 16px; color: #7d766d">▲ ▼ coming up · ▼ types · OK sets a reminder</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#f2b066","options":["#f2b066","#7cc6d6","#e8796b","#c9a7ff"]},"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+renderVals() {
+return { accent: this.props.accent ?? '#f2b066' };
+}
+}
+</script>
+</body>
+</html>
