@@ -2,11 +2,11 @@
 
 **What it is:** a new dashboard UI built around a **huge dial at the left edge** of the screen. Only the dial's rim shows; the sections are written around it, and **▲ ▼ turns the dial** so the current section sits at the **3 o'clock pointer**. Everything else on the page follows the same idea: lists run along **arcs**, some pages put a **second dial on the right edge** that turns posters or pages past a pointer, the Show page is a set of **rings**, live games are **filling rings**, and the startup is a ring that becomes the dial. Dark, quiet, one mint accent.
 
-Circular is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and (on its own branch) Cinematic. It replaces nothing, and Metro stays the default. "Circular" is the working name; renaming it later only touches §2 and §9. It must not look like Orbit: Orbit uses bubbles and a curved app dial on the page; Circular's navigation itself is the dial.
+Circular is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and Cinematic. It replaces nothing, and Metro stays the default. "Circular" is the working name; renaming it later only touches §2 and §9. It must not look like Orbit: Orbit uses bubbles and a curved app dial on the page; Circular's navigation itself is the dial.
 
 - **Concepts:** design canvas https://claude.ai/artifact/HDa1q7Nz2wDREHNDQt4b3x (second row, **Circular menu · every section**; the **Pie ring** board below it is the reference the Show page grew from). Every chosen board is in [`concepts/`](concepts/) as a `.png` picture plus its `.dc.html` markup; [`concepts/README.md`](concepts/README.md) maps each file to its screen. Titles, times, scores, weather and counts are **sample data**. Posters and backdrops are **placeholder gradients**, app and team logos are coloured initials.
-- **Base:** `development` at `bbae37e` (v1.20.0, River and Cinematic merged). Branch: **`feature/circular-ui`**.
-- **Already in this branch:** River (`ui-river`) and Cinematic (`ui-cinematic`). **Not in this branch:** Googlebook (`feature/googlebook-ui`). Each UI adds an enum variant, a feature, a stub, a mount line and a picker tile (§2, §3, §9); they share no other code.
+- **Base:** `development` merged into the branch at `4f07fa9` (**v1.20.0**, River and Cinematic merged). Branch: **`feature/circular-ui`**.
+- **Already in this branch:** River (`ui-river`) and Cinematic (`ui-cinematic`). **Not in this branch:** Googlebook (`feature/googlebook-ui`). Both add an enum variant, a feature, a stub, a mount line and a picker tile (§2, §3, §9); whichever lands second merges those lists by keeping both entries. They share no other code. Circular sits **after** Cinematic in every list.
 - Sizes are px at **1920×1080**. Scale with `TvUi.u`. For any size this spec doesn't give, **read the board's markup**: every element is inline-styled in px at 1920×1080.
 
 ---
@@ -17,7 +17,7 @@ Circular is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and (on 
 |---|---|
 | Role | **New UI** (`dashboard_ui = "circular"`). Metro stays the default |
 | Idea | The section menu is a **huge dial at the left edge**; ▲ ▼ turns it, the current section sits at the 3 o'clock pointer, neighbours shrink and fade as they turn away |
-| Home | **B · Edge dial**: dial at Home; on the right **Up next** (still with a round left end, title 96, episode line, progress, **Resume** · Episodes), then **Tonight** (3 lines) and **Recent apps** (4 round logos). No sports on Home |
+| Home | **v2 · Up next as the backdrop** (revised 2026-12-20, replaces B): the Up next item's backdrop fills the whole screen behind the dial and the page (no small still); title 130, episode line, progress, **Resume** · Episodes; along the bottom **Tonight** (3 lines), **Recently played** (last 4 titles as small posters with progress) and **Apps** (4 round logos, 2 × 2). No sports on Home |
 | Apps | **1 · App arc**: all apps A–Z on a **second arc** just outside the dial's rim; ▶ moves onto it, ▲ ▼ slides along it, the focused app grows; its details (name, last opened, how it opens, **Open**) on the right |
 | Information | **3 · Clock face**: a 12-hour clock with each hour's temperature around the outside, the rain window marked on the rim, an inner arc showing **Leaf charging from now until full**, the hand at now; key + advisory + **Check Leaf** on the right; 5-day forecast along the bottom |
 | Library | **2 · Facing dials**: a **second dial at the right edge** (mirror of the section dial) turns the posters past its pointer; Movies · TV Series · Browse all tabs and shelf chips at the top, the focused title's details in the middle on a soft glow of its colour. Movies is the default |
@@ -40,12 +40,12 @@ Circular is a **new UI** next to Metro, PS5, Orbit, Float, GNOME, River and (on 
 
 ## 1. What was checked while writing this
 
-Checked against `development` at `a5d7f18` (v1.19.0).
+Checked against the branch at `4f07fa9` (v1.20.0). Line numbers in C3–C5 are from v1.19.0 and may have moved a few lines with Cinematic's merge; search for the River entries.
 
 | # | Fact | Where |
 |---|---|---|
-| C1 | `DashboardUi { #[default] Metro (aliases "classic", "paper", "blades"), Ps5, Orbit, Float, Gnome, River }` with `ALL`, `as_str`, `name`, `sub`, `description`, `parse` | `crates/core/src/config.rs:161` |
-| C2 | Features `ui-metro, ui-ps5, ui-orbit, ui-float, ui-gnome, ui-river`, all in `default`. `build.rs` maps `("UI_RIVER", "shell-river", "river/shell.slint", "stubs/river.slint")` and lists every feature in the "needs at least one" message | `crates/app/Cargo.toml`, `crates/app/build.rs:14,26` |
+| C1 | `DashboardUi { #[default] Metro (aliases "classic", "paper", "blades"), Ps5, Orbit, Float, Gnome, River, Cinematic }` with `ALL`, `as_str`, `name`, `sub`, `description`, `parse` | `crates/core/src/config.rs:167` |
+| C2 | Features `ui-metro, ui-ps5, ui-orbit, ui-float, ui-gnome, ui-river, ui-cinematic`, all in `default`. `build.rs` maps `("UI_RIVER", …)` and `("UI_CINEMATIC", "shell-cinematic", "cinematic/shell.slint", "stubs/cinematic.slint")` and lists every feature in the "needs at least one" message | `crates/app/Cargo.toml`, `crates/app/build.rs` |
 | C3 | `ui/laptop.slint`: `import { RiverShell } from "@shell-river"`, bg/font per UI, Metro's mount excludes every other UI, `if !FirstRun.active && Display.dashboard-ui == "river": RiverShell { … }` | `ui/laptop.slint:26–65` |
 | C4 | `enum Skin { …, River }`, `From<DashboardUi>`, `logo_len` / `reveal_len` per skin | `crates/app/src/intro.rs:19,36,75,88` |
 | C5 | **River's pattern** (use it): its own Rust module `src/river/` (`wire`, `sync`, `step_focus`, `focus_index`, `layout.rs`, `pages.rs`), wired from `callbacks.rs:57`, synced from `tv_nav.rs:825`, keys at `tv_nav.rs:5751`, rects at `tv_nav.rs:3725`. River also builds its line as a Slint `Path` from a Rust command string (`curve-commands`). **Don't** add dozens of functions to `tv_nav.rs` the way GNOME did | `src/river/`, `ui/river/river.slint`, `src/tv_nav.rs` |
@@ -68,6 +68,7 @@ Answer each row, write the answer into this table, and commit it with the first 
 | F4 | Is there a game-clock fraction (period + time left) for live games? The rings fill by it; without it they fill by period only | **Yes** — `crates/events/src/scoreboard.rs` provides `period: Option<i32>`, `display_clock: Option<String>`, and `parse_clock_secs()`; fallback (confirmed): fill by period |
 | F5 | For competitions: holes played / laps / sets — which events give a progress number? Without one the ring shows a slow pulse instead of a fill | **Partial** — `live_details_json` (via `parse_live_details`), `status_text`, and `period`/`display_clock` carry whatever the feed supplies; events with no numeric progress show a slow pulse |
 | F6 | Does the Leaf data give a "full by" time? The clock face's inner arc ends there; without it the arc stops at the current charge level | **Yes** — `crates/app/src/leaf.rs` provides `stop_at: DateTime<Utc>` and `target_pct: u8` on `ChargeSession` (with `compute_now()` computing `target_frac` and time left) |
+| F7 | **Recently played** on Home: does tvdash already load Plex watch history (`/status/sessions/history/all`, newest first), or only On Deck? Home needs the last 4 played items (movie or episode) with their progress / watched state | **Only On Deck** (`continue_watching` in `crates/media/src/plex.rs:1077`). Home v2 currently populates Recently played from `HomeState.up_next` items 1–4 (falling back to `Library.continue_watching`); true history needs a `/status/sessions/history/all` fetch |
 
 ---
 
@@ -173,16 +174,21 @@ Regions: **section dial** (the current label is the target; ▲ ▼ turns) → *
 
 - Section dial on the left (§4.3), clock top-right (right 96, top 52), hint line bottom-right (18 / `dim`).
 - Content area from x 680 to 1824.
-- Detail pages (Movie, Show) put the item's backdrop full screen at 85 % behind a left-to-right scrim (`bg` 96 % → 35 %); the dial is drawn over it.
+- Home and the detail pages (Movie, Show) put the item's backdrop full screen at 85 % behind a left-to-right scrim (`bg` 96 % → 35 %); the dial is drawn over it.
 - Shared overlays mount as in every shell: ticker, screensaver, player HUD, Up Next, sleep warning, toasts, Quit dialog, Quick switch, weather card.
 
 ## 6. Pages
 
-### 6.1 Home (`CircEdge.png`)
+### 6.1 Home (`CircHome2.png`)
 
-- Eyebrow `UP NEXT` (680, 250); still 480 × 270 with a fully round left end (radius 135 left, 24 right); title 96 / 700; episode line; progress 560 wide (6 px, accent); **Resume** (accent) · Episodes (outline).
-- **Tonight** (3 rows: time · what) and **Recent apps** (4 round logos, 72) side by side at y ~620.
-- Nothing up next → the newest addition with **Play** (eyebrow `JUST ADDED`).
+- **Backdrop:** the Up next item's art full screen, under a left gradient (`bg` 92 % → 72 % at 38 % width → 15 % at 75 % → 0) and a bottom gradient (380 px, `bg` 90 % → 0). The section dial is drawn over it. No small still.
+- **Up next** (680, 210, 1000 wide): eyebrow `UP NEXT`; title 130 / 700; episode line 25; progress 600 wide (6 px, accent on `ink` @ 20 %); **Resume** (accent, focused) · Episodes (outline on a dark wash).
+- **Bottom row** at y 720, three groups with small uppercase labels:
+  - **Tonight** (680, 440 wide): 3 lines, time (86 wide, `muted`) + what (`9 PM The Bear · S4 E3 is new`, `11 PM Drizzle starts · 38°`, `Added The Brutalist · Conclave · Flow`).
+  - **Recently played** (1150): the last **4** played titles (F7) as posters 104 × 156 with a progress bar at the bottom (accent; grey when watched), title (16 / 600, up to 2 lines) and `1h 12m left` / `S4 E2 · 18m left` / `Watched`. OK opens the item's page; Play key resumes it.
+  - **Apps** (1676): the 4 most recent apps as 64 px round logos in a 2 × 2 grid.
+- Focus: Resume on entry; ▼ moves to the bottom row (Tonight items → Recently played → Apps, ◀ ▶ across).
+- Nothing up next → the newest addition takes the backdrop and title (eyebrow `JUST ADDED`, **Play**). Nothing played yet → Recently played is hidden and Tonight widens.
 
 ### 6.2 Apps (`CircApps1.png`)
 
@@ -333,5 +339,7 @@ In `ui/shared/dashboard_picker.slint` add the `"circular"` preview: background `
 
 | Date | Change |
 |---|---|
+| 2026-12-20 | Base updated to v1.20.0 (Cinematic merged into the branch): C1, C2 and the branch notes |
+| 2026-12-20 | Home revised to **v2**: Up next backdrop full screen, small still removed, Recently played (last 4) added between Tonight and Apps (F7) |
 | 2026-12-20 | First version, from the chosen Circular boards (Home, Apps, Information, Library ×2, Browse all, Movie, Show, Collections, Collection page, Scoreboard, Competitions, Settings, Startup) and the Pie ring reference |
 | 2026-12-20 | Updated base to `bbae37e` (v1.20.0 with Cinematic), filled §1.1 F2–F6 findings, and recorded Jason's decisions (all episodes as wedges, fallback font if Sora unavailable, Mint default, skip custom Search in v1) |
