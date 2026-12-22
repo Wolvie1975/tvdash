@@ -128,8 +128,7 @@ export component TvDashboardPicker inherits Rectangle {
                 y: 0;
                 width: parent.width;
                 height: preview-h;
-                background: choice.id == "circular" ? #0C1013
-                    : choice.id == "cinematic" ? #05080A
+                background: choice.id == "cinematic" ? #05080A
                     : choice.id == "river" ? #0C0F1C
                     : choice.id == "gnome" ? #161E35
                     : choice.id == "orbit" ? #2B313D
@@ -144,61 +143,6 @@ export component TvDashboardPicker inherits Rectangle {
                 width: 420px * TvUi.u;
                 height: 300px * TvUi.u;
                 transform-scale: preview-h / (300px * TvUi.u);
-
-                // Circular preview: dark left-edge dial with ticks, mint pointer, "Home" label, still block + mint pill (§9)
-                if choice.id == "circular": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    background: #0C1013;
-                    Rectangle {
-                        x: -240px * TvUi.u;
-                        y: -30px * TvUi.u;
-                        width: 360px * TvUi.u;
-                        height: 360px * TvUi.u;
-                        border-radius: 180px * TvUi.u;
-                        background: @radial-gradient(circle, #0C1013 0%, #121A1D 60%, #172225 100%);
-                        border-width: 2px * TvUi.u;
-                        border-color: #2A3A3D;
-                    }
-                    Path {
-                        width: parent.width;
-                        height: parent.height;
-                        viewbox-x: 0;
-                        viewbox-y: 0;
-                        viewbox-width: 420;
-                        viewbox-height: 300;
-                        fill: #6EE7C8;
-                        commands: "M 122 150 L 138 140 L 138 160 Z";
-                    }
-                    Text {
-                        x: 24px * TvUi.u;
-                        y: 128px * TvUi.u;
-                        width: 88px * TvUi.u;
-                        text: "Home";
-                        color: #F2F5F7;
-                        font-size: 26px * TvUi.u;
-                        font-weight: 700;
-                        horizontal-alignment: right;
-                    }
-                    Rectangle {
-                        x: 176px * TvUi.u;
-                        y: 86px * TvUi.u;
-                        width: 196px * TvUi.u;
-                        height: 92px * TvUi.u;
-                        border-radius: 16px * TvUi.u;
-                        background: #1B282C;
-                        border-width: 1px * TvUi.u;
-                        border-color: #2A3A3D;
-                    }
-                    Rectangle {
-                        x: 176px * TvUi.u;
-                        y: 196px * TvUi.u;
-                        width: 96px * TvUi.u;
-                        height: 28px * TvUi.u;
-                        border-radius: 14px * TvUi.u;
-                        background: #6EE7C8;
-                    }
-                }
 
                 // Cinematic preview: teal-grey radial backdrop, left gradient, serif title, white pill, bottom rule (§10)
                 if choice.id == "cinematic": Rectangle {

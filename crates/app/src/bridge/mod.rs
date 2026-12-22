@@ -282,7 +282,6 @@ pub struct UiConfig {
     pub dashboard_ui: tvdash_core::config::DashboardUi,
     pub metro_accent: tvdash_core::config::MetroAccent,
     pub cinematic_accent: tvdash_core::config::CinematicAccent,
-    pub circular_accent: tvdash_core::config::CircularAccent,
     pub backdrop_motion: tvdash_core::config::BackdropMotion,
     pub tv_connected: bool,
     pub sites: Vec<StreamingSite>,
@@ -402,7 +401,6 @@ pub fn init(laptop: &LaptopWindow, c: UiConfig) {
         display::refresh_dashboard_choices(laptop, c.dashboard_ui);
         d.set_metro_accent(c.metro_accent.as_str().into());
         d.set_cinematic_accent(c.cinematic_accent.as_str().into());
-        d.set_circular_accent(c.circular_accent.as_str().into());
         d.set_backdrop_motion(c.backdrop_motion.as_str().into());
         d.set_celsius(c.units == Units::Celsius);
         d.set_h12(c.clock == ClockFormat::H12);

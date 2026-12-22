@@ -55,7 +55,6 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     crate::saver::set_cmd_tx(cmd_tx.clone());
     crate::river::wire(laptop);
-    crate::circular::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
             error!("command handler stopped");
@@ -554,16 +553,6 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
                 l.global::<crate::Display>().set_cinematic_accent(accent.as_str().into());
             }
             s_ca(Command::SetCinematicAccent(accent));
-        });
-
-        let weak_circ = laptop.as_weak();
-        let s_circ = send.clone();
-        laptop.global::<crate::Display>().on_set_circular_accent(move |a| {
-            let accent = tvdash_core::config::CircularAccent::parse(&a);
-            if let Some(l) = weak_circ.upgrade() {
-                l.global::<crate::Display>().set_circular_accent(accent.as_str().into());
-            }
-            s_circ(Command::SetCircularAccent(accent));
         });
 
         let weak_bm = laptop.as_weak();
