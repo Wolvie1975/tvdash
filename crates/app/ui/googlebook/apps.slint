@@ -100,9 +100,9 @@ export component GbAppsPage inherits Rectangle {
         // Rows 70 high on a 76 px pitch from y 233 (card y 63); 10 show at a time.
         Rectangle {
             x: 0;
-            y: 55px * u;
+            y: 51px * u;   // Clip padded 12 px past the rows so focus rings aren't cut off.
             width: parent.width;
-            height: 790px * u;
+            height: 794px * u;
             clip: true;
 
             TouchArea {
@@ -123,9 +123,9 @@ export component GbAppsPage inherits Rectangle {
                 property <int> k: i - GbApps.first;
                 property <string> fid: "app:" + app.id;
                 property <bool> focused: GbState.focus-id == self.fid;
-                visible: self.k >= -1 && self.k <= 10;
+                visible: self.k >= 0 && self.k <= 10;   // k = -1 would peek into the clip pad
                 x: 30px * u;
-                y: (8px + self.k * 76px) * u;
+                y: (12px + self.k * 76px) * u;
                 width: 640px * u;
                 height: 70px * u;
                 border-radius: self.height / 2;

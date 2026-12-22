@@ -67,14 +67,26 @@ export component GbMoviePage inherits Rectangle {
     if !MoviePageState.loading: Rectangle {
         // ── Hero ──────────────────────────────────────────────────────
         GbHeroEyebrow { x: 232px * u; y: 170px * u; text: GbMovie.eyebrow; }
+        // Title fit: measured at 100 px (invisible), scaled to the 1300 px line between
+        // 56 and 112 px, bottom-aligned so the meta line below stays put.
+        title-measure := Text {
+            visible: false;
+            text: MoviePageState.title;
+            font-size: 100px;
+            font-weight: 800;
+        }
         Text {
+            property <float> size: title-measure.preferred-width > 0
+                ? max(56, min(112, 1300px / title-measure.preferred-width * 100)) : 112;
             x: 228px * u;
             y: 188px * u;
             width: 1300px * u;
+            height: 136px * u;
             text: MoviePageState.title;
-            font-size: (MoviePageState.title.character-count > 24 ? 84px : 112px) * u;
+            font-size: self.size * 1px * u;
             font-weight: 800;
             color: GbTheme.ink;
+            vertical-alignment: bottom;
             overflow: elide;
         }
         Text {

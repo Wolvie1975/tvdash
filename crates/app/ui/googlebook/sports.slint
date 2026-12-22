@@ -381,16 +381,17 @@ export component GbSportsPage inherits Rectangle {
         if root.comp: Text { text: "· by date"; font-size: 19px * u; color: GbTheme.muted; vertical-alignment: center; }
     }
     Rectangle {
-        x: 232px * u;
-        y: 599px * u;
-        width: 1010px * u;
-        height: (GbSports.up-rows * 84px - 10px) * u;
+        x: 220px * u;   // Clip padded 12 px past the rows so focus rings aren't cut off.
+        y: 587px * u;
+        width: 1034px * u;
+        height: (GbSports.up-rows * 84px + 14px) * u;
         clip: true;
         for g[i] in GbSports.upcoming: GbGameRow {
             property <int> k: i - GbSports.up-first;
-            visible: self.k >= -1 && self.k <= GbSports.up-rows;
-            y: self.k * 84px * u;
-            width: parent.width;
+            visible: self.k >= 0 && self.k <= GbSports.up-rows;   // k = -1 would peek into the clip pad
+            x: 12px * u;
+            y: (12px + self.k * 84px) * u;
+            width: parent.width - 24px * u;
             g: g;
             comp: root.comp;
             focus-id: "up:" + i;
@@ -407,16 +408,17 @@ export component GbSportsPage inherits Rectangle {
         color: GbTheme.ink;
     }
     Rectangle {
-        x: 1304px * u;
-        y: (GbSports.fin-y + 48) * 1px * u;
-        width: 520px * u;
-        height: (GbSports.fin-rows * 84px - 10px) * u;
+        x: 1292px * u;
+        y: (GbSports.fin-y + 36) * 1px * u;
+        width: 544px * u;
+        height: (GbSports.fin-rows * 84px + 14px) * u;
         clip: true;
         for g[i] in GbSports.finals: GbGameRow {
             property <int> k: i - GbSports.fin-first;
-            visible: self.k >= -1 && self.k <= GbSports.fin-rows;
-            y: self.k * 84px * u;
-            width: parent.width;
+            visible: self.k >= 0 && self.k <= GbSports.fin-rows;
+            x: 12px * u;
+            y: (12px + self.k * 84px) * u;
+            width: parent.width - 24px * u;
             g: g;
             final: true;
             focus-id: "fin:" + i;

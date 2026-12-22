@@ -533,7 +533,13 @@ pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
 
 pub fn on_collection_loaded(laptop: &LaptopWindow) {
     let target = STATE.with_borrow_mut(|s| s.pending_collection_focus.take());
-    let Some(movie_key) = target else { return };
+    let Some(movie_key) = target else {
+        // Googlebook's Collections pane lists the focused collection's titles once it loads.
+        if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
+            sync(laptop);
+        }
+        return;
+    };
     let gnome = laptop.global::<Display>().get_dashboard_ui() == "gnome";
     let col = laptop.global::<CollectionPageState>();
     let items = col.get_items();

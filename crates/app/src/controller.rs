@@ -53,6 +53,9 @@ const QUICK_CONNECT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const SESSIONS_EVERY: Duration = Duration::from_secs(10);
 const PLEX_PIN_POLL: Duration = Duration::from_secs(2);
 const RECENTLY_ADDED: u32 = 20;
+/// Library shelf fetch size: Googlebook shows 10 per shelf, the other UIs take 6
+/// (`bridge::library::shelf_cap`).
+pub const SHELF_FETCH: u32 = 10;
 
 /// Messages from tasks the controller spawned.
 pub enum Internal {
@@ -1835,7 +1838,7 @@ impl Controller {
 
                 if is_tv {
                     shelves.genres = plex.section_genres(&sec.key).await.unwrap_or_default();
-                    shelves.added_this_week = plex.added_since(&sec.key, since_epoch, sort, 6).await.unwrap_or_default();
+                    shelves.added_this_week = plex.added_since(&sec.key, since_epoch, sort, SHELF_FETCH).await.unwrap_or_default();
 
                     let iso = chrono::Local::now().iso_week();
                     let (cur_year, cur_week) = (iso.year(), iso.week());
@@ -1870,11 +1873,11 @@ impl Controller {
                         }
                     }
                     shelves.added_this_week = plex
-                        .section_items(&sec.key, tvdash_core::models::LibrarySort::RecentlyAdded, None, 6)
+                        .section_items(&sec.key, tvdash_core::models::LibrarySort::RecentlyAdded, None, SHELF_FETCH)
                         .await
                         .unwrap_or_default();
                 }
-                shelves.recently_released = plex.recently_released(&sec.key, is_tv, 6).await.unwrap_or_default();
+                shelves.recently_released = plex.recently_released(&sec.key, is_tv, SHELF_FETCH).await.unwrap_or_default();
                 shelves.watch_again = plex.watch_again(&sec.key, is_tv, sort, 6).await.unwrap_or_default();
                 let source: Arc<dyn MediaSource> = plex;
                 fetch_posters(source.clone(), shelves.added_this_week.clone(), requested.clone(), events.clone());

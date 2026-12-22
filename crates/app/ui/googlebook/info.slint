@@ -30,6 +30,8 @@ export global GbInfo {
 component GbTitle inherits HorizontalLayout {
     in property <string> title;
     in property <string> note;
+    // A fixed height: without it the row fills its card and the note centres mid-card.
+    height: 36px * TvUi.u;
     spacing: 8px * TvUi.u;
     alignment: start;
     Text {
@@ -37,6 +39,7 @@ component GbTitle inherits HorizontalLayout {
         font-size: 24px * TvUi.u;
         font-weight: 600;
         color: GbTheme.ink;
+        vertical-alignment: center;
     }
     if root.note != "": Text {
         text: root.note;

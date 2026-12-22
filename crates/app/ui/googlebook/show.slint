@@ -36,14 +36,26 @@ export component GbShowPage inherits Rectangle {
     if !ShowPageState.loading && ShowPageState.title != "": Rectangle {
         // ── Hero ──────────────────────────────────────────────────────
         GbHeroEyebrow { x: 232px * u; y: 150px * u; text: GbShow.eyebrow; }
+        // Title fit: measured at 100 px (invisible), scaled to the 1300 px line between
+        // 48 and 92 px, bottom-aligned so the meta line below stays put.
+        title-measure := Text {
+            visible: false;
+            text: ShowPageState.title;
+            font-size: 100px;
+            font-weight: 800;
+        }
         Text {
+            property <float> size: title-measure.preferred-width > 0
+                ? max(48, min(92, 1300px / title-measure.preferred-width * 100)) : 92;
             x: 228px * u;
             y: 168px * u;
             width: 1300px * u;
+            height: 111px * u;
             text: ShowPageState.title;
-            font-size: (ShowPageState.title.character-count > 26 ? 72px : 92px) * u;
+            font-size: self.size * 1px * u;
             font-weight: 800;
             color: GbTheme.ink;
+            vertical-alignment: bottom;
             overflow: elide;
         }
         Text {
@@ -96,11 +108,12 @@ export component GbShowPage inherits Rectangle {
             font-weight: 700;
             color: GbTheme.ink;
         }
+        // Clips are padded 12 px past the first row/column so focus rings aren't cut off.
         Rectangle {
-            x: 232px * u;
-            y: 680px * u;
-            width: 360px * u;
-            height: 370px * u;
+            x: 220px * u;
+            y: 670px * u;
+            width: 384px * u;
+            height: 380px * u;
             clip: true;
 
             for s[i] in ShowPageState.seasons: Rectangle {
@@ -109,8 +122,8 @@ export component GbShowPage inherits Rectangle {
                 property <bool> focused: GbState.focus-id == self.fid;
                 property <bool> selected: s.rating-key == ShowPageState.selected-season;
                 visible: self.srow >= -1 && self.srow <= 3;
-                x: mod(i, 2) * 180px * u;
-                y: (5px + self.srow * 125px) * u;
+                x: (12px + mod(i, 2) * 180px) * u;
+                y: (15px + self.srow * 125px) * u;
                 width: 160px * u;
                 height: 96px * u;
                 border-radius: 24px * u;
@@ -163,9 +176,9 @@ export component GbShowPage inherits Rectangle {
         }
         Rectangle {
             x: 616px * u;
-            y: 676px * u;
+            y: 666px * u;
             width: 790px * u;
-            height: 376px * u;
+            height: 386px * u;
             clip: true;
 
             TouchArea {
@@ -186,9 +199,9 @@ export component GbShowPage inherits Rectangle {
                 property <int> k: i - GbShow.ep-first;
                 property <string> fid: "ep:" + i;
                 property <bool> focused: GbState.focus-id == self.fid;
-                visible: self.k >= -1 && self.k <= 6;
+                visible: self.k >= 0 && self.k <= 6;   // k = -1 would peek into the clip pad
                 x: 20px * u;
-                y: (2px + self.k * 62px) * u;
+                y: (12px + self.k * 62px) * u;
                 width: 750px * u;
                 height: 58px * u;
                 border-radius: 16px * u;
@@ -254,7 +267,7 @@ export component GbShowPage inherits Rectangle {
             }
         }
 
-        // Episode (380 wide): still 200 high, title, line, Resume.
+        // Episode (380 wide): still 150 high, title, line, 3-line summary, Resume.
         if ShowPageState.focused-episode.rating-key != "": Rectangle {
             x: 1444px * u;
             y: 646px * u;
@@ -262,7 +275,7 @@ export component GbShowPage inherits Rectangle {
             height: 380px * u;
 
             Rectangle {
-                height: 200px * u;
+                height: 150px * u;
                 y: 0;
                 border-radius: 28px * u;
                 clip: true;
@@ -275,7 +288,7 @@ export component GbShowPage inherits Rectangle {
                 }
             }
             Text {
-                y: 208px * u;
+                y: 158px * u;
                 width: 100%;
                 text: ShowPageState.focused-episode.title;
                 font-size: 30px * u;
@@ -284,16 +297,26 @@ export component GbShowPage inherits Rectangle {
                 overflow: elide;
             }
             Text {
-                y: 250px * u;
+                y: 198px * u;
                 width: 100%;
                 text: GbShow.episode-line;
                 font-size: 19px * u;
                 color: GbTheme.ink-2;
                 overflow: elide;
             }
+            Text {
+                y: 228px * u;
+                width: 100%;
+                height: 66px * u;   // three lines
+                text: ShowPageState.focused-episode.summary;
+                font-size: 17px * u;
+                color: GbTheme.muted;
+                wrap: word-wrap;
+                overflow: elide;
+            }
             GbButton {
                 x: 0;
-                y: 290px * u;
+                y: 306px * u;
                 kind: "primary";
                 h: 64px;
                 text: ShowPageState.focused-episode.can-resume ? "Resume" : "Play";

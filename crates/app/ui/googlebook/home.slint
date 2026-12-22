@@ -48,6 +48,8 @@ export global GbHome {
 component GbCardTitle inherits HorizontalLayout {
     in property <string> title;
     in property <string> note;
+    // A fixed height: without it the row fills its card and the note centres mid-card.
+    height: 36px * TvUi.u;
     spacing: 8px * TvUi.u;
     alignment: start;
     Text {
@@ -55,6 +57,7 @@ component GbCardTitle inherits HorizontalLayout {
         font-size: 24px * TvUi.u;
         font-weight: 600;
         color: GbTheme.ink;
+        vertical-alignment: center;
     }
     if root.note != "": Text {
         text: root.note;
@@ -95,14 +98,27 @@ export component GbHomePage inherits Rectangle {
             width: 100%;
             height: 100%;
             source: GbHome.art;
+            vertical-alignment: top;   // cover-crop from the bottom: keep the top (faces, titles)
             image-fit: cover;
         }
 
-        // Left scrim: bg 92 % → 55 % at half → clear at 80 %.
+        // Tone the art down to the page: an overall dim so bright or white-ground art never
+        // glares, a left scrim for the text (bg 92 % → 60 % at half → 30 % at the right edge),
+        // and a soft bottom shade.
+        if GbHome.has-art: Rectangle {
+            width: 100%;
+            height: 100%;
+            background: #0F161766;
+        }
         Rectangle {
             width: 100%;
             height: 100%;
-            background: @linear-gradient(90deg, #0F1617EB 0%, #0F17178C 50%, #0F161700 80%);
+            background: @linear-gradient(90deg, #0F1617EB 0%, #0F161799 50%, #0F16174D 100%);
+        }
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: @linear-gradient(180deg, #0F161700 55%, #0F161799 100%);
         }
 
         GbEyebrow {
@@ -113,15 +129,27 @@ export component GbHomePage inherits Rectangle {
             letter-spacing: 20px * 0.16 * u;
         }
 
+        // Title fit: measure the title at 100 px (invisible), then scale it to the 1448 px line,
+        // capped at the Rust size (136–104 by length) and never below 64 px.
+        title-measure := Text {
+            visible: false;
+            text: GbHome.title;
+            font-size: 100px;
+            font-weight: 800;
+            letter-spacing: -2px;
+        }
         Text {
+            property <float> fit: title-measure.preferred-width > 0
+                ? 1448px / title-measure.preferred-width * 100 : GbHome.title-size;
+            property <float> size: max(64, min(GbHome.title-size, self.fit));
             x: 72px * u;
             y: 98px * u;
             width: 1448px * u;
             height: 129px * u;
             text: GbHome.title;
-            font-size: GbHome.title-size * 1px * u;
+            font-size: self.size * 1px * u;
             font-weight: 800;
-            letter-spacing: -0.02 * GbHome.title-size * 1px * u;
+            letter-spacing: -0.02 * self.size * 1px * u;
             color: GbTheme.ink;
             vertical-alignment: bottom;
             overflow: elide;

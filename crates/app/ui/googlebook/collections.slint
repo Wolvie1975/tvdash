@@ -119,6 +119,7 @@ export component GbCollectionsPage inherits Rectangle {
             height: 320px * u;
 
             GbStackPoster {
+                y: 0;   // without it Slint centres the 270 px poster in the 320 px card, over the label
                 height: 270px * u;
                 image: c.poster;
                 has-image: c.has-poster;
@@ -175,11 +176,15 @@ export component GbCollectionsPage inherits Rectangle {
             height: 300px * u;
             alignment: start;
             spacing: 10px * u;
+            // Wraps to two lines and steps down in size for long names.
             Text {
+                property <int> chars: Library.collections[pane.sel].title.character-count;
                 text: Library.collections[pane.sel].title;
-                font-size: 48px * u;
+                font-size: (self.chars <= 14 ? 48px : self.chars <= 28 ? 40px : 34px) * u;
                 font-weight: 800;
                 color: GbTheme.ink;
+                wrap: word-wrap;
+                height: min(self.preferred-height, self.font-size * 2.5); // two lines
                 overflow: elide;
             }
             Text {
@@ -255,8 +260,12 @@ export component GbCollectionPage inherits Rectangle {
             x: 232px * u;
             y: 772px * u;
             width: 440px * u;
+            property <int> chars: CollectionPageState.title.character-count;
             text: CollectionPageState.title;
-            font-size: 52px * u;
+            // One line between fixed rows: step down in size for long names.
+            font-size: (self.chars <= 14 ? 52px : self.chars <= 22 ? 42px : 34px) * u;
+            height: 64px * u;
+            vertical-alignment: center;
             font-weight: 800;
             color: GbTheme.ink;
             overflow: elide;
@@ -345,9 +354,9 @@ export component GbCollectionPage inherits Rectangle {
             background: GbTheme.tonal;
         }
         Rectangle {
-            x: 690px * u;
+            x: 678px * u;   // Clip padded 12 px past the rows so focus rings aren't cut off.
             y: 250px * u;
-            width: 810px * u;
+            width: 834px * u;
             height: 776px * u;
             clip: true;
 
@@ -371,9 +380,9 @@ export component GbCollectionPage inherits Rectangle {
                 property <bool> focused: GbState.focus-id == self.fid;
                 property <bool> sel: i == GbColls.item-sel;
                 visible: self.k >= -1 && self.k <= 7;
-                x: 0;
+                x: 12px * u;
                 y: (12px + self.k * 108px) * u;
-                width: parent.width;
+                width: parent.width - 24px * u;
                 height: 88px * u;
 
                 if it.year != "": Rectangle {

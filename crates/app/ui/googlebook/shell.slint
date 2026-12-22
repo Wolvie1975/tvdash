@@ -128,6 +128,7 @@ export component GooglebookShell inherits Rectangle {
             width: 100%;
             height: 100%;
             source: backdrop.movie ? MoviePageState.backdrop : ShowPageState.backdrop;
+            vertical-alignment: top;   // cover-crop from the bottom: keep the top (faces, titles)
             image-fit: cover;
         }
         // Dark on the left where the text sits; the art shows on the right.

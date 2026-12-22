@@ -81,11 +81,13 @@ pub fn default_rail_idx(rail: &[RailShelf]) -> usize {
     rail.iter().position(|s| s.enabled).unwrap_or(0)
 }
 
-/// Build TV Continue Watching entries (one per show, max 6) with season-segment or episode-% rings.
+/// Build TV Continue Watching entries (one per show, at most `max`: 6, or 10 on Googlebook)
+/// with season-segment or episode-% rings.
 pub fn tv_continue(
     continue_items: &[MediaItem],
     finish_season: &[FinishSeasonItem],
     radius: f32,
+    max: usize,
 ) -> Vec<TvContinueEntry> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
@@ -126,7 +128,7 @@ pub fn tv_continue(
             finish_watched: fin.map(|f| f.watched_episodes),
             season_title: fin.map(|f| f.season_title.clone()),
         });
-        if out.len() >= 6 {
+        if out.len() >= max {
             break;
         }
     }
@@ -330,7 +332,7 @@ mod tests {
             total_episodes: 10,
             watched_episodes: 8,
         }];
-        let entries = tv_continue(&items, &fin, 52.0);
+        let entries = tv_continue(&items, &fin, 52.0, 6);
         assert_eq!(entries.len(), 3);
         assert_eq!(entries[0].item.id, "1");
         assert_eq!(entries[0].meta, "S2 · E1 · 31 min left");
@@ -342,7 +344,7 @@ mod tests {
         assert_eq!(entries[1].meta, "S3 · E8 next · 2 left");
 
         // 0% progress -> faint full ring (unlit non-empty, lit empty)
-        let zero = tv_continue(&[make_ep("5", "Silo", "S2 · E1", None, Some(3_600_000))], &[], 52.0);
+        let zero = tv_continue(&[make_ep("5", "Silo", "S2 · E1", None, Some(3_600_000))], &[], 52.0, 6);
         assert!(zero[0].ring_lit.is_empty());
         assert!(!zero[0].ring_unlit.is_empty());
         assert_eq!(zero[0].meta, "S2 · E1 next");
@@ -357,7 +359,7 @@ mod tests {
             total_episodes: 26,
             watched_episodes: 13,
         }];
-        let entries = tv_continue(&items, &fin, 52.0);
+        let entries = tv_continue(&items, &fin, 52.0, 6);
         assert_eq!(entries[0].ring_lit.matches("M ").count(), 1);
         assert_eq!(entries[0].ring_unlit.matches("M ").count(), 1);
     }

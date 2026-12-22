@@ -107,9 +107,11 @@ export component GbBrowsePage inherits Rectangle {
         height: 774px * u;
         radius: 44px;
 
+        // The clip starts 12 px above the first row so the focus ring (drawn outside the
+        // row) isn't cut off; rows are offset by that pad.
         Rectangle {
-            y: 18px * u;
-            height: 738px * u;
+            y: 6px * u;
+            height: 762px * u;
             clip: true;
 
             TouchArea {
@@ -130,9 +132,9 @@ export component GbBrowsePage inherits Rectangle {
                 property <int> k: i - GbBrowse.first;
                 property <string> fid: "res:" + i;
                 property <bool> focused: GbState.focus-id == self.fid;
-                visible: self.k >= -1 && self.k <= 10;
+                visible: self.k >= 0 && self.k <= 10;   // k = -1 would peek into the clip pad
                 x: 16px * u;
-                y: self.k * 72px * u;
+                y: (12px + self.k * 72px) * u;
                 width: 588px * u;
                 height: 72px * u;
                 border-radius: self.height / 2;
@@ -207,42 +209,49 @@ export component GbBrowsePage inherits Rectangle {
                 image-fit: cover;
             }
         }
-        if GbBrowse.has-detail: VerticalLayout {
-            x: 34px * u;
-            y: 284px * u;
-            width: parent.width - 68px * u;
-            height: 200px * u;
-            alignment: start;
-            spacing: 10px * u;
-            Text {
-                text: LibraryLanding.focus.title;
-                font-size: 52px * u;
-                font-weight: 800;
-                color: GbTheme.ink;
-                overflow: elide;
+        // The title wraps to two lines and steps down in size for long names; Play follows
+        // the text.
+        if GbBrowse.has-detail: Rectangle {
+            detail := VerticalLayout {
+                x: 34px * u;
+                y: 284px * u;
+                width: parent.width - 68px * u;
+                height: self.preferred-height;
+                alignment: start;
+                spacing: 10px * u;
+                Text {
+                    property <int> chars: LibraryLanding.focus.title.character-count;
+                    text: LibraryLanding.focus.title;
+                    font-size: (self.chars <= 14 ? 52px : self.chars <= 28 ? 42px : 36px) * u;
+                    font-weight: 800;
+                    color: GbTheme.ink;
+                    wrap: word-wrap;
+                    height: min(self.preferred-height, self.font-size * 2.5); // two lines
+                    overflow: elide;
+                }
+                Text {
+                    text: LibraryLanding.focus.meta;
+                    font-size: 20px * u;
+                    color: GbTheme.ink-2;
+                    overflow: elide;
+                }
+                Text {
+                    text: LibraryLanding.focus.summary;
+                    font-size: 20px * u;
+                    color: GbTheme.muted;
+                    wrap: word-wrap;
+                    height: min(self.preferred-height, 84px * u); // three lines
+                    overflow: elide;
+                }
             }
-            Text {
-                text: LibraryLanding.focus.meta;
-                font-size: 20px * u;
-                color: GbTheme.ink-2;
-                overflow: elide;
+            GbButton {
+                x: 34px * u;
+                y: detail.y + detail.preferred-height + 24px * u;
+                kind: "primary";
+                h: 72px;
+                text: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "Play";
+                focus-id: "br:play";
             }
-            Text {
-                text: LibraryLanding.focus.summary;
-                font-size: 20px * u;
-                color: GbTheme.muted;
-                wrap: word-wrap;
-                height: min(self.preferred-height, 84px * u); // three lines
-                overflow: elide;
-            }
-        }
-        if GbBrowse.has-detail: GbButton {
-            x: 34px * u;
-            y: 495px * u;
-            kind: "primary";
-            h: 72px;
-            text: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "Play";
-            focus-id: "br:play";
         }
         if !GbBrowse.has-detail: Text {
             text: "Pick a title";

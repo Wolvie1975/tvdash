@@ -28,7 +28,7 @@ const EP_Y: f32 = 678.0;
 const EP_H: f32 = 62.0;
 /// Episode rows on screen at once.
 pub const EP_ROWS: usize = 6;
-const EP_PLAY: Rect = Rect { x: 1444.0, y: 936.0, w: 152.0, h: 64.0 };
+const EP_PLAY: Rect = Rect { x: 1444.0, y: 952.0, w: 152.0, h: 64.0 }; // under the 3-line summary
 
 thread_local! {
     /// (show, season, episode count) last laid out: a change re-scrolls to the up-next episode.
