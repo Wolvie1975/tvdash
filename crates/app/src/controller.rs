@@ -984,6 +984,7 @@ impl Controller {
             Command::SetDashboardUi(ui) => self.update_config(|c| c.display.dashboard_ui = ui),
             Command::SetMetroAccent(accent) => self.update_config(|c| c.display.metro_accent = accent),
             Command::SetCinematicAccent(accent) => self.update_config(|c| c.display.cinematic_accent = accent),
+            Command::SetGooglebookAccent(accent) => self.update_config(|c| c.display.googlebook_accent = accent),
             Command::SetBackdropMotion(motion) => self.update_config(|c| c.display.backdrop_motion = motion),
             Command::FindPlace(query) => {
                 let events = self.events.clone();
@@ -1834,13 +1835,13 @@ impl Controller {
 
                 if is_tv {
                     shelves.genres = plex.section_genres(&sec.key).await.unwrap_or_default();
-                    shelves.added_this_week = plex.added_since(&sec.key, since_epoch, sort, 6).await.unwrap_or_default();
+                    shelves.added_this_week = plex.added_since(&sec.key, since_epoch, sort, shelf_limit).await.unwrap_or_default();
 
                     let iso = chrono::Local::now().iso_week();
                     let (cur_year, cur_week) = (iso.year(), iso.week());
                     let cached_keys = saved_sw
                         .as_ref()
-                        .filter(|sw| sw.year == cur_year && sw.week == cur_week && !sw.keys.is_empty())
+                        .filter(|sw| sw.year == cur_year && sw.week == cur_week && sw.keys.len() >= shelf_limit as usize)
                         .map(|sw| sw.keys.clone());
                     let mut sw_items = if let Some(keys) = cached_keys {
                         plex.items_by_keys(&keys).await.unwrap_or_default()
@@ -4237,9 +4238,14 @@ fn fetch_backdrops(
         let (source, requested, events) = (source.clone(), requested.clone(), events.clone());
         tokio::spawn(async move {
             let Ok(_permit) = BD_SEM.acquire().await else { return };
-            let decoded = match source.backdrop(&item, 1300, 660).await {
-                Ok(bytes) => tokio::task::spawn_blocking(move || decode(&bytes)).await.ok().flatten(),
-                Err(_) => match source.poster(&item, 450).await {
+            // The server's art, else TMDB's backdrop, else the poster blurred.
+            let art = match source.backdrop(&item, 1300, 660).await {
+                Ok(bytes) => Some(bytes),
+                Err(_) => crate::watch::tmdb_backdrop(&item).await,
+            };
+            let decoded = match art {
+                Some(bytes) => tokio::task::spawn_blocking(move || decode(&bytes)).await.ok().flatten(),
+                None => match source.poster(&item, 450).await {
                     Ok(bytes) => tokio::task::spawn_blocking(move || decode_blurred(&bytes)).await.ok().flatten(),
                     Err(_) => None,
                 },

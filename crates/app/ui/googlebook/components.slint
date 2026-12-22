@@ -1,0 +1,335 @@
+import { TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbWave } from "shapes.slint";
+
+// Shared Googlebook pieces (spec §4.4). Every focusable piece takes a `focus-id`:
+// it lights when `GbState.focus-id` matches, and hover / click report the same id,
+// so hover = focus everywhere (§0). Sizes are design px; `TvUi.u` scales them here.
+
+// 4 px focus outline, 6 px outside its parent (Ground rules). Put it as the last child.
+export component GbFocusRing inherits Rectangle {
+    in property <length> radius;   // the target's corner radius (real px)
+    in property <length> w;        // the target's size (real px)
+    in property <length> h;
+    x: -GbTheme.focus-gap * TvUi.u;
+    y: -GbTheme.focus-gap * TvUi.u;
+    width: root.w + 2 * GbTheme.focus-gap * TvUi.u;
+    height: root.h + 2 * GbTheme.focus-gap * TvUi.u;
+    border-radius: root.radius + GbTheme.focus-gap * TvUi.u;
+    border-width: GbTheme.focus-w * TvUi.u;
+    border-color: GbTheme.focus;
+}
+
+// Hover + click for a focus target. Put it last so it sits on top.
+export component GbHit inherits TouchArea {
+    in property <string> focus-id;
+    mouse-cursor: root.focus-id != "" ? pointer : default;
+    changed has-hover => {
+        if self.has-hover && root.focus-id != "" { GbState.hover(root.focus-id); }
+    }
+    clicked => {
+        if root.focus-id != "" { GbState.activate(root.focus-id); }
+    }
+}
+
+// Button: primary (accent, radius 28), tonal (fully round) or outline (§4.4).
+export component GbButton inherits Rectangle {
+    in property <string> kind: "tonal";   // "primary" | "tonal" | "outline"
+    in property <string> text;
+    in property <string> icon;            // Icon name, "" = none
+    in property <string> focus-id;
+    in property <length> h: 64px;         // design px, 64–88
+    in property <bool> on-image;          // tonal over a backdrop: translucent ink (Home hero)
+    property <bool> focused: root.focus-id != "" && GbState.focus-id == root.focus-id;
+    property <bool> primary: root.kind == "primary";
+    property <length> pad: (root.primary ? 44px : root.h >= 80px ? 40px : 32px) * TvUi.u;
+
+    height: root.h * TvUi.u;
+    width: row.preferred-width;
+    border-radius: root.primary ? 28px * TvUi.u : self.height / 2;
+    background: root.primary ? GbTheme.accent
+        : root.kind == "outline" ? transparent
+        : root.on-image ? GbTheme.ink.with-alpha(root.focused ? 0.28 : 0.16)
+        : root.focused ? GbTheme.tonal-sel : GbTheme.tonal;
+    border-width: root.kind == "outline" ? 2px * TvUi.u : 0px;
+    border-color: GbTheme.tonal-sel;
+
+    row := HorizontalLayout {
+        padding-left: root.pad;
+        padding-right: root.pad;
+        spacing: 12px * TvUi.u;
+        alignment: center;
+
+        if root.icon != "": VerticalLayout {
+            alignment: center;
+            Icon {
+                name: root.icon;
+                size: (root.primary ? 30px : 26px) * TvUi.u;
+                line: 2.2px;
+                tint: root.primary ? GbTheme.on-accent : GbTheme.ink;
+            }
+        }
+        Text {
+            text: root.text;
+            font-size: (root.h >= 80px ? (root.primary ? 28px : 26px) : 22px) * TvUi.u;
+            font-weight: root.primary ? 750 : (root.focused || root.h >= 80px ? 600 : 500);
+            color: root.primary ? GbTheme.on-accent : GbTheme.ink;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.focused: GbFocusRing { radius: root.border-radius; w: root.width; h: root.height; }
+    GbHit { focus-id: root.focus-id; }
+}
+
+// Filter chip: 52 high, radius 16, ✓ prefix when selected (§4.4).
+export component GbChip inherits Rectangle {
+    in property <string> text;
+    in property <bool> selected;
+    in property <string> focus-id;
+    property <bool> focused: root.focus-id != "" && GbState.focus-id == root.focus-id;
+
+    height: 52px * TvUi.u;
+    width: lbl.preferred-width + 44px * TvUi.u;
+    border-radius: 16px * TvUi.u;
+    background: root.selected ? GbTheme.accent : root.focused ? GbTheme.tonal-sel : GbTheme.tonal;
+
+    lbl := Text {
+        text: (root.selected ? "✓  " : "") + root.text;
+        font-size: 20px * TvUi.u;
+        font-weight: root.selected || root.focused ? 650 : 500;
+        color: root.selected ? GbTheme.on-accent : GbTheme.ink-2;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    if root.focused: GbFocusRing { radius: root.border-radius; w: root.width; h: root.height; }
+    GbHit { focus-id: root.focus-id; }
+}
+
+// Connected button group: outer corners 32, inner 10 (§4.4). Option i has focus id
+// `id-prefix + ":" + i` ("seg:0", "seg:1" …).
+export component GbSegment inherits HorizontalLayout {
+    in property <[string]> options;
+    in property <int> selected;
+    in property <string> id-prefix: "seg";
+    in property <length> h: 64px;
+
+    spacing: 4px * TvUi.u;
+
+    for opt[i] in root.options: Rectangle {
+        property <string> fid: root.id-prefix + ":" + i;
+        property <bool> on: i == root.selected;
+        property <bool> focused: GbState.focus-id == self.fid;
+        property <length> outer: 32px * TvUi.u;
+        property <length> inner: 10px * TvUi.u;
+        property <bool> first: i == 0;
+        property <bool> last: i == root.options.length - 1;
+
+        height: root.h * TvUi.u;
+        width: seg-lbl.preferred-width + 56px * TvUi.u;
+        border-top-left-radius: self.first ? self.outer : self.inner;
+        border-bottom-left-radius: self.first ? self.outer : self.inner;
+        border-top-right-radius: self.last ? self.outer : self.inner;
+        border-bottom-right-radius: self.last ? self.outer : self.inner;
+        background: self.on ? GbTheme.accent : self.focused ? GbTheme.tonal-sel : GbTheme.tonal;
+
+        seg-lbl := Text {
+            text: (parent.on ? "✓  " : "") + opt;
+            font-size: 22px * TvUi.u;
+            font-weight: parent.on ? 700 : 500;
+            color: parent.on ? GbTheme.on-accent : GbTheme.ink-2;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+
+        if self.focused: Rectangle {
+            x: -GbTheme.focus-gap * TvUi.u;
+            y: -GbTheme.focus-gap * TvUi.u;
+            width: parent.width + 2 * GbTheme.focus-gap * TvUi.u;
+            height: parent.height + 2 * GbTheme.focus-gap * TvUi.u;
+            border-radius: parent.inner + GbTheme.focus-gap * TvUi.u;
+            border-width: GbTheme.focus-w * TvUi.u;
+            border-color: GbTheme.focus;
+        }
+        GbHit { focus-id: parent.fid; }
+    }
+}
+
+// List row: 70–74 high, fully round, tonal-sel when selected. The leading piece (shape,
+// thumbnail, number) goes in as a child and sits in a `leading-w` slot on the left (§4.4).
+export component GbListRow inherits Rectangle {
+    in property <string> title;
+    in property <string> trailing;
+    in property <bool> selected;
+    in property <string> focus-id;
+    in property <length> h: 72px;
+    in property <length> leading-w: 0px;     // design px, 0 = no leading slot
+    in property <color> trailing-color: GbTheme.dim;
+    property <bool> focused: root.focus-id != "" && GbState.focus-id == root.focus-id;
+
+    height: root.h * TvUi.u;
+    border-radius: self.height / 2;
+    background: root.selected || root.focused ? GbTheme.tonal-sel : transparent;
+
+    HorizontalLayout {
+        padding-left: 10px * TvUi.u;
+        padding-right: 28px * TvUi.u;
+        spacing: 18px * TvUi.u;
+
+        Rectangle {
+            width: max(root.leading-w, 10px) * TvUi.u;
+            @children
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.title;
+            font-size: 23px * TvUi.u;
+            font-weight: root.selected || root.focused ? 700 : 500;
+            color: GbTheme.ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.trailing != "": Text {
+            text: root.trailing;
+            font-size: 17px * TvUi.u;
+            color: root.trailing-color;
+            vertical-alignment: center;
+        }
+    }
+
+    if root.focused: GbFocusRing { radius: root.border-radius; w: root.width; h: root.height; }
+    GbHit { focus-id: root.focus-id; }
+}
+
+// Card: surface, radius 40–52 (§4.4). Optional focus id makes the whole card a target.
+export component GbCard inherits Rectangle {
+    in property <length> radius: 44px;   // design px
+    in property <string> focus-id;
+    in property <bool> raised;           // surface-hi fill (focused cards)
+    property <bool> focused: root.focus-id != "" && GbState.focus-id == root.focus-id;
+
+    border-radius: root.radius * TvUi.u;
+    background: root.raised || root.focused ? GbTheme.surface-hi : GbTheme.surface;
+
+    @children
+
+    if root.focused: GbFocusRing { radius: root.border-radius; w: root.width; h: root.height; }
+    if root.focus-id != "": GbHit { focus-id: root.focus-id; }
+}
+
+// Poster: square-cornered (title at the top) or arched (fully round top, 26 px bottom,
+// title at the bottom so the arch doesn't clip it) (§4.4). Set width / height outside.
+export component GbPoster inherits Rectangle {
+    in property <image> image;
+    in property <bool> has-image;
+    in property <color> tint: GbTheme.tonal;   // placeholder gradient when there's no art
+    in property <bool> arch;
+    in property <float> progress: -1;          // < 0 hides the bar
+    in property <bool> watched;
+    in property <string> title;                // shown only without art
+    in property <string> badge;                // big numeral (TV Start watching: 1–6)
+    in property <string> focus-id;
+    property <bool> focused: root.focus-id != "" && GbState.focus-id == root.focus-id;
+    property <length> top-r: root.arch ? self.width / 2 : 24px * TvUi.u;
+    property <length> bottom-r: (root.arch ? 26px : 24px) * TvUi.u;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-top-left-radius: root.top-r;
+        border-top-right-radius: root.top-r;
+        border-bottom-left-radius: root.bottom-r;
+        border-bottom-right-radius: root.bottom-r;
+        clip: true;
+        background: @linear-gradient(160deg, root.tint 0%, root.tint.darker(0.6) 100%);
+
+        if root.has-image: Image {
+            width: 100%;
+            height: 100%;
+            source: root.image;
+            image-fit: cover;
+        }
+
+        if !root.has-image && root.title != "": Text {
+            x: 18px * TvUi.u;
+            y: root.arch ? parent.height - self.height - 34px * TvUi.u : 22px * TvUi.u;
+            width: parent.width - 36px * TvUi.u;
+            text: root.title;
+            wrap: word-wrap;
+            font-size: 20px * TvUi.u;
+            font-weight: 700;
+            color: GbTheme.ink;
+            horizontal-alignment: root.arch ? center : left;
+        }
+
+        if root.badge != "": Text {
+            x: 14px * TvUi.u;
+            y: parent.height - self.height - 2px * TvUi.u;
+            text: root.badge;
+            font-size: 96px * TvUi.u;
+            font-weight: 800;
+            color: GbTheme.ink.with-alpha(0.92);
+        }
+
+        // Progress along the bottom of in-progress posters; full leaf bar when watched.
+        if root.progress >= 0 || root.watched: Rectangle {
+            y: parent.height - self.height;
+            width: 100%;
+            height: 8px * TvUi.u;
+            background: #00000088;
+            Rectangle {
+                x: 0;
+                width: parent.width * (root.watched ? 1 : Math.clamp(root.progress, 0, 1));
+                height: 100%;
+                background: root.watched ? GbTheme.leaf : GbTheme.accent;
+            }
+        }
+    }
+
+    if root.focused: Rectangle {
+        x: -GbTheme.focus-gap * TvUi.u;
+        y: -GbTheme.focus-gap * TvUi.u;
+        width: parent.width + 2 * GbTheme.focus-gap * TvUi.u;
+        height: parent.height + 2 * GbTheme.focus-gap * TvUi.u;
+        border-top-left-radius: root.top-r + GbTheme.focus-gap * TvUi.u;
+        border-top-right-radius: root.top-r + GbTheme.focus-gap * TvUi.u;
+        border-bottom-left-radius: root.bottom-r + GbTheme.focus-gap * TvUi.u;
+        border-bottom-right-radius: root.bottom-r + GbTheme.focus-gap * TvUi.u;
+        border-width: GbTheme.focus-w * TvUi.u;
+        border-color: GbTheme.focus;
+    }
+    GbHit { focus-id: root.focus-id; }
+}
+
+// Eyebrow: 18–20 px, 0.16 em tracking, uppercase, accent (§4.2). Pass upper-case text.
+export component GbEyebrow inherits Text {
+    font-size: 19px * TvUi.u;
+    letter-spacing: 19px * 0.16 * TvUi.u;
+    font-weight: 500;
+    color: GbTheme.accent;
+}
+
+// Hero progress row: wavy line + optional time-left label (Home, Movie, Show).
+export component GbHeroProgress inherits HorizontalLayout {
+    in property <float> fraction;
+    in property <string> label;
+    in property <length> wave-w: 860px;   // design px
+    spacing: 20px * TvUi.u;
+    alignment: start;
+
+    VerticalLayout {
+        alignment: center;
+        GbWave { width: root.wave-w * TvUi.u; fraction: root.fraction; preset: "lg"; }
+    }
+    if root.label != "": Text {
+        text: root.label;
+        font-size: 19px * TvUi.u;
+        color: GbTheme.muted;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+}

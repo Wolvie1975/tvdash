@@ -568,6 +568,7 @@ pub enum Command {
     SetDashboardUi(crate::config::DashboardUi),
     SetMetroAccent(crate::config::MetroAccent),
     SetCinematicAccent(crate::config::CinematicAccent),
+    SetGooglebookAccent(crate::config::GooglebookAccent),
     SetBackdropMotion(crate::config::BackdropMotion),
     /// Remember the laptop theme picked in the header.
     SetTheme(crate::config::ThemeMode),

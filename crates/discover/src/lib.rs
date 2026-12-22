@@ -243,6 +243,38 @@ impl Tmdb {
         Ok(all)
     }
 
+    /// A title's backdrop path (`/abc.jpg`), by TMDB ID.
+    pub async fn backdrop_path(&self, is_tv: bool, id: u32) -> Result<Option<String>> {
+        #[derive(Deserialize)]
+        struct Resp {
+            backdrop_path: Option<String>,
+        }
+        let kind = if is_tv { "tv" } else { "movie" };
+        let r: Resp = self.get(&format!("/3/{kind}/{id}"), &[]).await?;
+        Ok(r.backdrop_path.filter(|p| !p.is_empty()))
+    }
+
+    /// The backdrop path of the best title-and-year match, for titles without a TMDB ID.
+    pub async fn find_backdrop(&self, is_tv: bool, title: &str, year: Option<u32>) -> Result<Option<String>> {
+        #[derive(Deserialize)]
+        struct Page {
+            #[serde(default)]
+            results: Vec<Raw>,
+        }
+        #[derive(Deserialize)]
+        struct Raw {
+            backdrop_path: Option<String>,
+        }
+        let kind = if is_tv { "tv" } else { "movie" };
+        let year = year.map(|y| y.to_string()).unwrap_or_default();
+        let mut q = vec![("query", title), ("include_adult", "false"), ("language", "en-US"), ("page", "1")];
+        if !year.is_empty() {
+            q.push((if is_tv { "first_air_date_year" } else { "year" }, year.as_str()));
+        }
+        let page: Page = self.get(&format!("/3/search/{kind}"), &q).await?;
+        Ok(page.results.into_iter().next().and_then(|r| r.backdrop_path).filter(|p| !p.is_empty()))
+    }
+
     /// An image from TMDB's CDN, e.g. `image("w185", "/abc.jpg")`.
     pub async fn image(&self, size: &str, path: &str) -> Result<Vec<u8>> {
         let url = format!("{}/{size}{path}", self.endpoints.images.trim_end_matches('/'));

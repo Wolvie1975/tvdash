@@ -46,8 +46,10 @@ use tvdash_events::format::college_abbreviation;
 
 use crate::image_cache::{BACKDROP_CAP, FixedImageCache, POSTER_CAP, SPORTS_LOGO_CAP};
 
+pub use info::leaf_last_ok;
+
 pub use home::{
-    HeroAction, hero_action, hero_item, just_added_item, player_duration_secs, row, set_cw_filter, site_index_by_id, up_next,
+    HeroAction, hero_action, hero_item, just_added_item, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, up_next,
     up_next_item_by_key,
 };
 
@@ -282,6 +284,7 @@ pub struct UiConfig {
     pub dashboard_ui: tvdash_core::config::DashboardUi,
     pub metro_accent: tvdash_core::config::MetroAccent,
     pub cinematic_accent: tvdash_core::config::CinematicAccent,
+    pub googlebook_accent: tvdash_core::config::GooglebookAccent,
     pub backdrop_motion: tvdash_core::config::BackdropMotion,
     pub tv_connected: bool,
     pub sites: Vec<StreamingSite>,
@@ -401,6 +404,7 @@ pub fn init(laptop: &LaptopWindow, c: UiConfig) {
         display::refresh_dashboard_choices(laptop, c.dashboard_ui);
         d.set_metro_accent(c.metro_accent.as_str().into());
         d.set_cinematic_accent(c.cinematic_accent.as_str().into());
+        d.set_googlebook_accent(c.googlebook_accent.as_str().into());
         d.set_backdrop_motion(c.backdrop_motion.as_str().into());
         d.set_celsius(c.units == Units::Celsius);
         d.set_h12(c.clock == ClockFormat::H12);

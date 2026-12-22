@@ -28,7 +28,8 @@ const QUIT_FALLBACK: std::time::Duration = std::time::Duration::from_secs(8);
 /// Quit even if the controller never answers [`Command::Quit`] (e.g. it panicked).
 /// GNOME shows a collection in release order with nothing hidden (§6.7–6.8).
 fn gnome_collection_order(l: &LaptopWindow) {
-    if l.global::<Display>().get_dashboard_ui() == "gnome" {
+    // GNOME and Googlebook show collections in release order, watched included.
+    if matches!(l.global::<Display>().get_dashboard_ui().as_str(), "gnome" | "googlebook") {
         let cp = l.global::<CollectionPageState>();
         cp.set_order("release".into());
         cp.set_hide_watched(false);
@@ -55,6 +56,7 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     crate::saver::set_cmd_tx(cmd_tx.clone());
     crate::river::wire(laptop);
+    crate::googlebook::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
             error!("command handler stopped");
@@ -553,6 +555,16 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
                 l.global::<crate::Display>().set_cinematic_accent(accent.as_str().into());
             }
             s_ca(Command::SetCinematicAccent(accent));
+        });
+
+        let weak_gb = laptop.as_weak();
+        let s_gb = send.clone();
+        laptop.global::<crate::Display>().on_set_googlebook_accent(move |a| {
+            let accent = tvdash_core::config::GooglebookAccent::parse(&a);
+            if let Some(l) = weak_gb.upgrade() {
+                l.global::<crate::Display>().set_googlebook_accent(accent.as_str().into());
+            }
+            s_gb(Command::SetGooglebookAccent(accent));
         });
 
         let weak_bm = laptop.as_weak();

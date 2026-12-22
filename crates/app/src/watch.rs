@@ -31,6 +31,40 @@ const POSTER_SIZE: &str = "w185";
 
 type Library = Arc<Mutex<HashMap<SourceKind, HashMap<LibraryKey, MediaItem>>>>;
 
+/// Backdrops from TMDB for titles the server has none for: the client and the
+/// library's TMDB IDs, shared with the backdrop fetch (None without a token).
+static ART: Mutex<Option<(Arc<Tmdb>, Library)>> = Mutex::new(None);
+const BACKDROP_SIZE: &str = "w1280";
+
+/// A movie's or show's backdrop from TMDB, matched by TMDB ID when the library
+/// has it, else by title and year. None without a token or a match.
+pub async fn tmdb_backdrop(item: &MediaItem) -> Option<Vec<u8>> {
+    let is_tv = match item.kind {
+        MediaKind::Movie => false,
+        MediaKind::Series => true,
+        _ => return None,
+    };
+    let (tmdb, library) = ART.lock().unwrap().clone()?;
+    let id = library
+        .lock()
+        .unwrap()
+        .get(&item.source)
+        .and_then(|m| m.iter().find(|((tv, _), i)| *tv == is_tv && i.id == item.id).map(|((_, id), _)| *id));
+    let path = match id {
+        Some(id) => tmdb.backdrop_path(is_tv, id).await,
+        None => tmdb.find_backdrop(is_tv, &item.title, item.extra.year).await,
+    };
+    let path = match path {
+        Ok(Some(p)) => p,
+        Ok(None) => return None,
+        Err(e) => {
+            debug!(title = %item.title, error = %e, "no TMDB backdrop");
+            return None;
+        }
+    };
+    tmdb.image(BACKDROP_SIZE, &path).await.ok()
+}
+
 pub struct Watch {
     events: UnboundedSender<AppEvent>,
     /// Back to the controller: provider IDs matched for sites that had none.
@@ -71,6 +105,12 @@ impl Watch {
         self.internal = Some(internal);
     }
 
+    /// Swap the client, keeping the backdrop fetch's copy in step.
+    fn set_tmdb(&mut self, tmdb: Option<Arc<Tmdb>>) {
+        *ART.lock().unwrap() = tmdb.clone().map(|t| (t, self.library.clone()));
+        self.tmdb = tmdb;
+    }
+
     fn emit(&self, e: AppEvent) {
         let _ = self.events.send(e);
     }
@@ -85,7 +125,7 @@ impl Watch {
         };
         match token.filter(|t| !t.trim().is_empty()) {
             Some(t) => {
-                self.tmdb = Some(Arc::new(Tmdb::new(&t, self.endpoints.clone())));
+                self.set_tmdb(Some(Arc::new(Tmdb::new(&t, self.endpoints.clone()))));
                 self.emit(AppEvent::Tmdb(AccountStatus::Connected));
                 self.logos(sites);
             }
@@ -101,7 +141,7 @@ impl Watch {
         let token = token.trim().to_owned();
         if token.is_empty() {
             let _ = tokio::task::spawn_blocking(|| secrets::delete(SecretKey::TmdbToken)).await;
-            self.tmdb = None;
+            self.set_tmdb(None);
             self.emit(AppEvent::Tmdb(AccountStatus::NotSetUp));
             self.logos(sites); // only the overrides are left
             return;
@@ -127,7 +167,7 @@ impl Watch {
             }
         }
         info!("TMDB token saved");
-        self.tmdb = Some(Arc::new(tmdb));
+        self.set_tmdb(Some(Arc::new(tmdb)));
         self.emit(AppEvent::Tmdb(AccountStatus::Connected));
         self.emit(AppEvent::Toast("TMDB connected: Where to watch is ready".into()));
         self.logos(sites);

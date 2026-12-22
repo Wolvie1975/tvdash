@@ -1,0 +1,83 @@
+// Googlebook startup "C · Shapes bloom to the rail" (spec §8, concepts/GbookStartC.dc.html).
+// Logo stage (2.1 s): seven 120 px shapes pop up across the centre, 0.2 s apart. Reveal stage
+// (1.9 s): each shrinks to 45 % and flies to its rail item, 0.1 s apart, fading as it lands; the
+// shell slides the rail in and raises the header and page (see shell.slint). Holds on the bloomed
+// row while Home data isn't ready. Intro.instant (intro off) makes every step 0 ms.
+
+import { TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbShape } from "shapes.slint";
+
+component GbIntroShape inherits Rectangle {
+    in property <int> k;
+    in property <string> kind;
+    in property <string> icon;
+    property <bool> popped: Intro.stage != IntroStage.idle;
+    property <bool> flying: Intro.revealing;
+    // Rail items: 80 high on a 110 px pitch from y 56, centred in the 168 px rail.
+    property <int> slot: min(root.k, max(GbState.rail.length - 1, 0));
+    property <float> cx: root.flying ? 84 : 510 + 150 * root.k;
+    property <float> cy: root.flying ? 96 + 110 * root.slot : 540;
+    property <float> s: root.flying ? 0.45 : root.popped ? 1 : 0;
+
+    animate cx, cy {
+        duration: Intro.instant ? 0ms : 700ms;
+        delay: Intro.instant ? 0ms : root.k * 100ms;
+        easing: cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+    animate s {
+        duration: Intro.instant ? 0ms : root.flying ? 700ms : 300ms;
+        delay: Intro.instant ? 0ms : root.flying ? root.k * 100ms : 200ms + root.k * 200ms;
+        easing: cubic-bezier(0.3, 0.7, 0.2, 1);
+    }
+    animate opacity {
+        duration: Intro.instant ? 0ms : 200ms;
+        delay: Intro.instant ? 0ms : root.k * 100ms + 560ms;
+    }
+
+    width: 120px * TvUi.u;
+    height: 120px * TvUi.u;
+    x: root.cx * 1px * TvUi.u - self.width / 2;
+    y: root.cy * 1px * TvUi.u - self.height / 2;
+    opacity: root.flying ? 0 : 1;
+    transform-scale: root.s;
+
+    GbShape {
+        kind: root.kind;
+        size: 120px;
+        fill: GbTheme.shape-colors[root.k];
+    }
+    Icon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        name: root.icon;
+        size: 44px * TvUi.u;
+        line: 2.6px;
+        tint: GbTheme.on-accent;
+    }
+}
+
+export component GbIntro inherits Rectangle {
+    width: 100%;
+    height: 100%;
+
+    // The page behind stays hidden until the reveal, then the cover fades as the shapes fly.
+    Rectangle {
+        background: GbTheme.bg;
+        opacity: Intro.revealing ? 0 : 1;
+        animate opacity { duration: Intro.instant ? 0ms : 300ms; easing: ease-out; }
+    }
+    // Swallow pointer input while it plays.
+    TouchArea {}
+
+    GbIntroShape { k: 0; kind: "circle"; icon: "tv"; }
+    GbIntroShape { k: 1; kind: "cookie"; icon: "grid"; }
+    GbIntroShape { k: 2; kind: "clover"; icon: "partly"; }
+    GbIntroShape { k: 3; kind: "squircle"; icon: "library"; }
+    GbIntroShape { k: 4; kind: "flower"; icon: "star"; }
+    GbIntroShape { k: 5; kind: "sunny"; icon: "ball"; }
+    GbIntroShape { k: 6; kind: "cookie"; icon: "gear"; }
+}

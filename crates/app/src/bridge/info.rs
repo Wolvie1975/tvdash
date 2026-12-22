@@ -281,3 +281,8 @@ mod tests {
         assert_eq!(short_place(""), "");
     }
 }
+
+/// When Leaf last answered (Googlebook Information: "Last checked 8:31 PM").
+pub fn leaf_last_ok() -> Option<DateTime<Utc>> {
+    STATE.with_borrow(|s| s.charge.last_ok)
+}

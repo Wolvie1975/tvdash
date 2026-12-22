@@ -535,7 +535,13 @@ pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
 
 pub fn on_collection_loaded(laptop: &LaptopWindow) {
     let target = STATE.with_borrow_mut(|s| s.pending_collection_focus.take());
-    let Some(movie_key) = target else { return };
+    let Some(movie_key) = target else {
+        // Googlebook's Collections pane lists the focused collection's titles once it loads.
+        if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
+            sync(laptop);
+        }
+        return;
+    };
     let gnome = laptop.global::<Display>().get_dashboard_ui() == "gnome";
     let col = laptop.global::<CollectionPageState>();
     let items = col.get_items();
@@ -663,6 +669,8 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
         tvdash_core::config::DashboardUi::River => 0,
         // Cinematic Settings: 0 = Display / Dashboard UI row.
         tvdash_core::config::DashboardUi::Cinematic => 0,
+        // Googlebook Settings: 0 = the Display section card.
+        tvdash_core::config::DashboardUi::Googlebook => 0,
     };
     STATE.with_borrow_mut(|s| {
         s.shell.switch_tab(Tab::Settings);
@@ -846,6 +854,9 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     if laptop.global::<Display>().get_dashboard_ui() == "river" {
         crate::river::sync(laptop);
+    }
+    if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
+        crate::googlebook::sync(laptop);
     }
 }
 
@@ -3718,6 +3729,9 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "cinematic" {
         return cinematic_tile_rects(laptop, page);
     }
+    if ui == "googlebook" {
+        return crate::googlebook::tile_rects(laptop, page);
+    }
     if ui == "metro" {
         return metro_tile_rects(laptop, page);
     }
@@ -5880,6 +5894,9 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = gnome_key(laptop, text) {
         return handled;
     }
+    if let Some(handled) = crate::googlebook::handle_key(laptop, text) {
+        return handled;
+    }
     if laptop.global::<Display>().get_dashboard_ui() == "river" {
         let cur = STATE.with_borrow(|s| s.shell.current().clone());
         if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
@@ -6078,6 +6095,7 @@ mod tests {
                 dashboard_ui: tvdash_core::config::DashboardUi::Metro,
                 metro_accent: tvdash_core::config::MetroAccent::Blue,
                 cinematic_accent: tvdash_core::config::CinematicAccent::Amber,
+                googlebook_accent: tvdash_core::config::GooglebookAccent::Teal,
                 backdrop_motion: tvdash_core::config::BackdropMotion::Gentle,
                 tv_connected: true,
                 sites: ["YouTube TV", "YouTube", "Disney+", "Hulu", "Netflix"]

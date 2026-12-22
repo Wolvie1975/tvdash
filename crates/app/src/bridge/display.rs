@@ -18,6 +18,7 @@ pub fn enabled_uis() -> Vec<DashboardUi> {
             DashboardUi::Gnome => cfg!(feature = "ui-gnome"),
             DashboardUi::River => cfg!(feature = "ui-river"),
             DashboardUi::Cinematic => cfg!(feature = "ui-cinematic"),
+            DashboardUi::Googlebook => cfg!(feature = "ui-googlebook"),
         })
         .collect()
 }

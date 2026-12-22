@@ -1,0 +1,499 @@
+import { CollectionPageState, Library, TvUi } from "../state.slint";
+import { GbTheme } from "theme.slint";
+import { GbState } from "state.slint";
+import { GbButton, GbCard, GbFocusRing, GbHit } from "components.slint";
+
+// Googlebook Collections (spec §6.8, board GbookColl1) and the Collection page (§6.9, board
+// GbookColPage3). Filled by `src/googlebook/collections.rs`, plus Library / CollectionPageState.
+
+export struct GbDecade { label: string, count: int, current: bool }
+export struct GbColItem { key: string, title: string, year: string, watched: bool, poster: image, has-poster: bool }
+
+export global GbColls {
+    // Collections grid
+    in property <int> selected;
+    in property <int> first-row;        // first visible row of five (2 show)
+    in property <string> note;          // "10 of 24 collections · A–Z"
+    in property <bool> loaded;          // CollectionPageState holds the selected collection
+    in property <string> line;          // "25 movies · 1962–2021 · 3 watched"
+    in property <[string]> titles;      // first 4 "Dr. No · 1962"
+    in property <int> more;             // "+ 21 more"
+    // Collection page
+    in property <[GbDecade]> decades;
+    in property <[GbDecade]> years;     // year buttons for a decade over ~40 titles (§10 Q3)
+    in property <float> years-x;        // design px: the first year button's x
+    in property <[GbColItem]> items;
+    in property <int> item-first;       // first visible timeline stop (7 show)
+    in property <int> item-sel;         // the stop Details shows
+    in property <string> page-line;
+    in property <string> detail-meta;   // "1965 · 2h 10m · PG"
+    in property <string> detail-summary;
+}
+
+// A collection poster with the stacked-card edge (two lighter strips behind the top).
+component GbStackPoster inherits Rectangle {
+    in property <image> image;
+    in property <bool> has-image;
+    in property <string> title;
+    in property <color> tint;
+    in property <bool> focused;
+    property <length> r: 26px * TvUi.u;
+
+    Rectangle {
+        x: 14px * TvUi.u;
+        y: -12px * TvUi.u;
+        width: parent.width - 28px * TvUi.u;
+        height: 40px * TvUi.u;
+        border-radius: root.r;
+        background: root.tint.brighter(0.25).with-alpha(0.55);
+    }
+    Rectangle {
+        x: 7px * TvUi.u;
+        y: -6px * TvUi.u;
+        width: parent.width - 14px * TvUi.u;
+        height: 40px * TvUi.u;
+        border-radius: root.r;
+        background: root.tint.brighter(0.12).with-alpha(0.8);
+    }
+    Rectangle {
+        border-radius: root.r;
+        clip: true;
+        background: @linear-gradient(170deg, root.tint 0%, root.tint.darker(0.65) 100%);
+        if root.has-image: Image { width: 100%; height: 100%; source: root.image; image-fit: cover; }
+        if !root.has-image: Text {
+            x: 14px * TvUi.u;
+            y: parent.height - self.height - 18px * TvUi.u;
+            width: parent.width - 28px * TvUi.u;
+            text: root.title;
+            font-size: 20px * TvUi.u;
+            font-weight: 700;
+            color: GbTheme.ink;
+            wrap: word-wrap;
+        }
+    }
+    if root.focused: GbFocusRing { radius: root.r; w: root.width; h: root.height; }
+}
+
+export component GbCollectionsPage inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <int> n: Library.collections.length;
+
+    Text {
+        x: 232px * u;
+        y: 148px * u;
+        width: 1592px * u;
+        overflow: elide;
+        text: GbColls.note;
+        font-size: 21px * u;
+        color: GbTheme.muted;
+    }
+
+    // ── Grid (232, 210, 1080 wide): 5 × 2 posters 180 × 270 ──────────
+    Rectangle {
+        x: 200px * u;
+        y: 186px * u;
+        width: 1140px * u;
+        height: 700px * u;
+        clip: true;
+
+        TouchArea {
+            scroll-event(ev) => {
+                if ev.delta-y < 0 && (GbColls.first-row + 2) * 5 < root.n {
+                    GbState.hover("col:" + min(root.n - 1, (GbColls.first-row + 2) * 5));
+                    return accept;
+                }
+                if ev.delta-y > 0 && GbColls.first-row > 0 {
+                    GbState.hover("col:" + (GbColls.first-row - 1) * 5);
+                    return accept;
+                }
+                reject
+            }
+        }
+
+        for c[i] in Library.collections: Rectangle {
+            property <int> r: floor(i / 5) - GbColls.first-row;
+            visible: self.r >= -1 && self.r <= 2;
+            x: (32px + mod(i, 5) * 225px) * u;
+            y: (24px + self.r * 344px) * u;
+            width: 180px * u;
+            height: 320px * u;
+
+            GbStackPoster {
+                y: 0;   // without it Slint centres the 270 px poster in the 320 px card, over the label
+                height: 270px * u;
+                image: c.poster;
+                has-image: c.has-poster;
+                title: c.title;
+                tint: GbTheme.shape-colors[mod(i, GbTheme.shape-colors.length)].darker(0.45);
+                focused: GbState.focus-id == "col:" + i;
+            }
+            Text {
+                y: 282px * u;
+                width: 100%;
+                text: c.child-count + (c.child-count == 1 ? " movie" : " movies");
+                font-size: 18px * u;
+                color: GbTheme.muted;
+                overflow: elide;
+            }
+            GbHit { height: 270px * u; y: 0; focus-id: "col:" + i; }
+        }
+    }
+    if root.n == 0: Text {
+        x: 232px * u;
+        y: 210px * u;
+        width: 1080px * u;
+        height: 600px * u;
+        text: "Loading collections…";
+        font-size: 24px * u;
+        color: GbTheme.dim;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    // ── Details pane (1352, 150, 472 × 874) ─────────────────────────
+    if root.n > 0: pane := GbCard {
+        property <int> sel: min(GbColls.selected, root.n - 1);
+        x: 1352px * u;
+        y: 150px * u;
+        width: 472px * u;
+        height: 874px * u;
+        radius: 44px;
+
+        GbStackPoster {
+            x: 126px * u;
+            y: 48px * u;
+            width: 220px * u;
+            height: 330px * u;
+            image: Library.collections[pane.sel].poster;
+            has-image: Library.collections[pane.sel].has-poster;
+            title: Library.collections[pane.sel].title;
+            tint: GbTheme.shape-colors[mod(pane.sel, GbTheme.shape-colors.length)].darker(0.45);
+        }
+        VerticalLayout {
+            x: 44px * u;
+            y: 412px * u;
+            width: parent.width - 88px * u;
+            height: 300px * u;
+            alignment: start;
+            spacing: 10px * u;
+            // Wraps to two lines and steps down in size for long names.
+            Text {
+                property <int> chars: Library.collections[pane.sel].title.character-count;
+                text: Library.collections[pane.sel].title;
+                font-size: (self.chars <= 14 ? 48px : self.chars <= 28 ? 40px : 34px) * u;
+                font-weight: 800;
+                color: GbTheme.ink;
+                wrap: word-wrap;
+                height: min(self.preferred-height, self.font-size * 2.5); // two lines
+                overflow: elide;
+            }
+            Text {
+                text: GbColls.line;
+                font-size: 21px * u;
+                color: GbTheme.ink-2;
+                overflow: elide;
+            }
+            Rectangle { height: 4px * u; }
+            for title in GbColls.titles: Text {
+                text: title;
+                font-size: 20px * u;
+                color: GbTheme.ink;
+                overflow: elide;
+            }
+            if GbColls.more > 0: Text {
+                text: "+ " + GbColls.more + " more";
+                font-size: 20px * u;
+                color: GbTheme.muted;
+            }
+            if !GbColls.loaded: Text {
+                text: "Loading…";
+                font-size: 20px * u;
+                color: GbTheme.dim;
+            }
+        }
+        GbButton {
+            x: 44px * u;
+            y: 711px * u;
+            kind: "primary";
+            h: 76px;
+            text: "Open collection";
+            focus-id: "col:open";
+        }
+    }
+}
+
+// ── Collection page (§6.9) ─────────────────────────────────────────────
+export component GbCollectionPage inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <int> n: GbColls.items.length;
+    property <bool> ready: !CollectionPageState.loading && CollectionPageState.title != "";
+
+    if !root.ready: Text {
+        x: 232px * u;
+        y: 200px * u;
+        text: "Loading…";
+        font-size: 28px * u;
+        color: GbTheme.dim;
+    }
+
+    if root.ready: Rectangle {
+        // Left: arched poster 400 × 600, name, count · years · watched.
+        Rectangle {
+            x: 232px * u;
+            y: 150px * u;
+            width: 400px * u;
+            height: 600px * u;
+            border-top-left-radius: self.width / 2;
+            border-top-right-radius: self.width / 2;
+            border-bottom-left-radius: 32px * u;
+            border-bottom-right-radius: 32px * u;
+            clip: true;
+            background: @linear-gradient(170deg, CollectionPageState.tint.poster 0%, CollectionPageState.tint.card 100%);
+            if CollectionPageState.has-poster: Image {
+                width: 100%;
+                height: 100%;
+                source: CollectionPageState.poster;
+                image-fit: cover;
+            }
+        }
+        Text {
+            x: 232px * u;
+            y: 772px * u;
+            width: 440px * u;
+            property <int> chars: CollectionPageState.title.character-count;
+            text: CollectionPageState.title;
+            // One line between fixed rows: step down in size for long names.
+            font-size: (self.chars <= 14 ? 52px : self.chars <= 22 ? 42px : 34px) * u;
+            height: 64px * u;
+            vertical-alignment: center;
+            font-weight: 800;
+            color: GbTheme.ink;
+            overflow: elide;
+        }
+        Text {
+            x: 232px * u;
+            y: 844px * u;
+            width: 440px * u;
+            text: GbColls.page-line;
+            font-size: 21px * u;
+            color: GbTheme.ink-2;
+            overflow: elide;
+        }
+
+        // Decade buttons across the top of the timeline (700, 150).
+        for d[i] in GbColls.decades: Rectangle {
+            property <string> fid: "dec:" + i;
+            property <bool> focused: GbState.focus-id == self.fid;
+            x: (700px + i * 97px) * u;
+            y: 150px * u;
+            width: 85px * u;
+            height: 64px * u;
+            border-radius: 18px * u;
+            background: d.current ? GbTheme.accent : self.focused ? GbTheme.tonal-sel : transparent;
+            border-width: d.current ? 0 : 2px * u;
+            border-color: GbTheme.tonal-sel;
+            Text {
+                y: 10px * u;
+                width: 100%;
+                text: d.label;
+                font-size: 19px * u;
+                font-weight: 700;
+                color: d.current ? GbTheme.on-accent : GbTheme.ink;
+                horizontal-alignment: center;
+            }
+            Text {
+                y: 36px * u;
+                width: 100%;
+                text: d.count;
+                font-size: 14px * u;
+                color: d.current ? GbTheme.on-accent : GbTheme.muted;
+                horizontal-alignment: center;
+            }
+            if self.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }
+            GbHit { focus-id: parent.fid; }
+        }
+
+        // Year buttons for a big decade, after the decades (same look, 76 wide).
+        for y[i] in GbColls.years: Rectangle {
+            property <string> fid: "yr:" + y.label;
+            property <bool> focused: GbState.focus-id == self.fid;
+            x: (GbColls.years-x * 1px + i * 84px) * u;
+            y: 150px * u;
+            width: 76px * u;
+            height: 64px * u;
+            border-radius: 18px * u;
+            background: y.current ? GbTheme.accent : self.focused ? GbTheme.tonal-sel : GbTheme.tonal;
+            Text {
+                y: 10px * u;
+                width: 100%;
+                text: y.label;
+                font-size: 18px * u;
+                font-weight: 700;
+                color: y.current ? GbTheme.on-accent : GbTheme.ink;
+                horizontal-alignment: center;
+            }
+            Text {
+                y: 36px * u;
+                width: 100%;
+                text: y.count;
+                font-size: 14px * u;
+                color: y.current ? GbTheme.on-accent : GbTheme.muted;
+                horizontal-alignment: center;
+            }
+            if self.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }
+            GbHit { focus-id: parent.fid; }
+        }
+
+        // Timeline: the line at x 760, a year pill at each stop and a 640 × 88 card.
+        Rectangle {
+            x: 757px * u;
+            y: 238px * u;
+            width: 6px * u;
+            height: 790px * u;
+            border-radius: 3px * u;
+            background: GbTheme.tonal;
+        }
+        Rectangle {
+            x: 678px * u;   // Clip padded 12 px past the rows so focus rings aren't cut off.
+            y: 250px * u;
+            width: 834px * u;
+            height: 776px * u;
+            clip: true;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0 && GbColls.item-first + 7 < root.n {
+                        GbState.hover("item:" + min(root.n - 1, GbColls.item-first + 7));
+                        return accept;
+                    }
+                    if ev.delta-y > 0 && GbColls.item-first > 0 {
+                        GbState.hover("item:" + (GbColls.item-first - 1));
+                        return accept;
+                    }
+                    reject
+                }
+            }
+
+            for it[i] in GbColls.items: card := Rectangle {
+                property <int> k: i - GbColls.item-first;
+                property <string> fid: "item:" + i;
+                property <bool> focused: GbState.focus-id == self.fid;
+                property <bool> sel: i == GbColls.item-sel;
+                visible: self.k >= -1 && self.k <= 7;
+                x: 12px * u;
+                y: (12px + self.k * 108px) * u;
+                width: parent.width - 24px * u;
+                height: 88px * u;
+
+                if it.year != "": Rectangle {
+                    x: 34px * u;
+                    y: 24px * u;
+                    width: 72px * u;
+                    height: 40px * u;
+                    border-radius: 20px * u;
+                    background: card.sel ? GbTheme.accent : GbTheme.tonal;
+                    Text {
+                        text: it.year;
+                        font-size: 19px * u;
+                        font-weight: 700;
+                        color: card.sel ? GbTheme.on-accent : GbTheme.ink;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    x: 150px * u;
+                    width: 640px * u;
+                    height: 88px * u;
+                    border-radius: self.height / 2;
+                    background: card.focused ? GbTheme.tonal-sel : GbTheme.surface;
+
+                    Rectangle {
+                        x: 12px * u;
+                        y: 12px * u;
+                        width: 46px * u;
+                        height: 64px * u;
+                        border-radius: 10px * u;
+                        clip: true;
+                        background: GbTheme.shape-colors[mod(i, GbTheme.shape-colors.length)].darker(0.5);
+                        if it.has-poster: Image { width: 100%; height: 100%; source: it.poster; image-fit: cover; }
+                    }
+                    Text {
+                        x: 76px * u;
+                        width: parent.width - 150px * u;
+                        text: it.title;
+                        font-size: 24px * u;
+                        font-weight: card.focused ? 700 : 500;
+                        color: GbTheme.ink;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    if it.watched: Text {
+                        x: parent.width - 60px * u;
+                        text: "✓";
+                        font-size: 22px * u;
+                        color: GbTheme.leaf;
+                        vertical-alignment: center;
+                    }
+                    if card.focused: GbFocusRing { radius: parent.border-radius; w: parent.width; h: parent.height; }
+                    GbHit { focus-id: card.fid; }
+                }
+            }
+        }
+
+        // Details (1540, 150, 284 wide): poster, title, meta, summary, Play.
+        if root.n > 0: det := Rectangle {
+            property <GbColItem> cur: GbColls.items[GbColls.item-sel];
+            x: 1540px * u;
+            y: 150px * u;
+            width: 284px * u;
+            height: 870px * u;
+
+            Rectangle {
+                height: 400px * u;
+                y: 0;
+                border-radius: 28px * u;
+                clip: true;
+                background: GbTheme.surface-hi;
+                if det.cur.has-poster: Image { width: 100%; height: 100%; source: det.cur.poster; image-fit: cover; }
+            }
+            VerticalLayout {
+                y: 410px * u;
+                height: 160px * u;
+                alignment: start;
+                spacing: 8px * u;
+                Text {
+                    text: det.cur.title;
+                    font-size: 32px * u;
+                    font-weight: 800;
+                    color: GbTheme.ink;
+                    wrap: word-wrap;
+                    height: min(self.preferred-height, 80px * u);
+                    overflow: elide;
+                }
+                Text {
+                    text: GbColls.detail-meta;
+                    font-size: 18px * u;
+                    color: GbTheme.ink-2;
+                    overflow: elide;
+                }
+                Text {
+                    text: GbColls.detail-summary;
+                    font-size: 18px * u;
+                    color: GbTheme.muted;
+                    wrap: word-wrap;
+                    height: min(self.preferred-height, 96px * u);
+                    overflow: elide;
+                }
+            }
+            GbButton {
+                x: 0;
+                y: 583px * u;
+                kind: "primary";
+                h: 68px;
+                text: "Play";
+                focus-id: "cp:play";
+            }
+        }
+    }
+}

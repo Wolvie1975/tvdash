@@ -52,6 +52,21 @@ debug = false                # no debug info for dependencies
 
 Changing these triggers one full rebuild. Agents should not remove or override these settings.
 
+The Windows dev machine has them in `%USERPROFILE%\.cargo\config.toml` (added December 2026).
+
+## Build speed
+
+Every `.slint` file, for every UI, compiles into one generated Rust module inside the `tvdash` crate. Any UI edit therefore rebuilds the whole crate. Dependencies stay cached, but the crate itself is one large unit. In December 2026 on the Windows machine (6 threads), with full debug info and `-j 2`, that took about 37 minutes per UI fix. A `cargo check` took about 8. Most of the gap was machine-code generation, debug info and linking.
+
+To keep the edit, build and look loop short:
+
+- **Use the recommended settings above.** Line tables only, and no debug info for dependencies.
+- **Build with `-j 4` on the 6-thread Windows machine.** That's two threads short of the maximum, which leaves memory headroom: free RAM drops below 2 GB during a build. Use `-j 2` only when other heavy work is running.
+- **Build one crate at a time** (`-p tvdash`), never `--workspace`.
+- **Batch UI fixes.** Collect several pages' issues, fix them all, then build once.
+- **Check before building.** Run `cargo check -p tvdash` to catch Slint and Rust errors first. Do the full build only when something needs to run.
+- **Close tvdash before the build links.** Windows locks a running exe, so the link step fails while the app is open.
+
 ## Checking all projects at once
 
 ```bash
