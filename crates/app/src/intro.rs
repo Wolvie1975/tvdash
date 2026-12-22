@@ -11,9 +11,12 @@ use tvdash_core::config::{DashboardUi, StartupConfig};
 
 use crate::orbit::intro_frame::{self, Frame, SLOTS};
 use crate::ps5::intro_frame as ps5_frame;
-use crate::{Intro, IntroStage, LaptopWindow, OrbitIntro, OrbitRingState, Ps5Intro, Ps5TileIntro, TvUi};
+use crate::{
+    Intro, IntroStage, LaptopWindow, OrbitIntro, OrbitRingState, Ps5Intro,
+    Ps5TileIntro, TvUi,
+};
 
-const ORBIT_BADGE: (f32, f32, f32) = (1768.0, 102.0, 144.0);
+const ORBIT_BADGE: (f32, f32, f32) = (1690.0, 150.0, 196.0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Skin {
@@ -24,7 +27,6 @@ pub enum Skin {
     Gnome,
     River,
     Cinematic,
-    Circular,
     Googlebook,
 }
 
@@ -38,7 +40,6 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Gnome => Self::Gnome,
             DashboardUi::River => Self::River,
             DashboardUi::Cinematic => Self::Cinematic,
-            DashboardUi::Circular => Self::Circular,
             DashboardUi::Googlebook => Self::Googlebook,
         }
     }
@@ -82,7 +83,6 @@ impl IntroGate {
             // Leader countdown + flash + title card hold point (§9).
             Skin::Cinematic => Duration::from_millis(2750),
             // Ring draws around "tvdash" before growing into the edge dial (§8).
-            Skin::Circular => Duration::from_millis(2000),
             // Shapes bloom in a row across the centre (0.2 -> 2.1 s), then hold (§8).
             Skin::Googlebook => Duration::from_millis(2100),
         }
@@ -101,7 +101,6 @@ impl IntroGate {
             // Bars open + title fade + Home settle (§9).
             Skin::Cinematic => Duration::from_millis(1150),
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
-            Skin::Circular => Duration::from_millis(1900),
             // Shapes fly to the rail, rail slides in, Home rises (2.0 -> 4.0 s, §8).
             Skin::Googlebook => Duration::from_millis(1900),
         }

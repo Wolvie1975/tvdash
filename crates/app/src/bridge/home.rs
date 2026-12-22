@@ -158,6 +158,9 @@ pub(super) fn on_poster(
             {
                 row.has_thumb = true;
                 row.thumb = img.clone();
+                if sp.get_focused_episode().rating_key == row.rating_key {
+                    sp.set_focused_episode(row.clone());
+                }
                 eps.set_row_data(i, row);
             }
         }
@@ -449,7 +452,8 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
             let art = art_of(&st.item);
             let prog = format::fraction(st);
             let rp = hero_ring(prog);
-            s.hero_item = None;
+            s.hero_item = (laptop.global::<crate::Display>().get_dashboard_ui() == "orbit")
+                .then(|| st.item.clone());
             (
                 crate::WhatsOn {
                     has_item: true,
@@ -594,7 +598,73 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
         _ => "",
     };
     laptop.global::<crate::GnomeNav>().set_hero_page(hero_page.into());
-    hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards)));
+    hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards.clone())));
+
+    // Orbit Home §3.2: Recently played (4 items, excluding hero). Falls back to up-next if empty.
+    let played_raw = in_order(&s.recently_played);
+    let played_filtered: Vec<&MediaItem> = played_raw
+        .iter()
+        .filter(|it| hero_id.as_deref() != Some(it.id.as_str()))
+        .take(4)
+        .collect();
+    if !played_filtered.is_empty() {
+        let cards: Vec<crate::UpNextCard> = played_filtered
+            .into_iter()
+            .map(|item| {
+                let thumb = art_of(item);
+                let prog = item.progress().unwrap_or(1.0);
+                crate::UpNextCard {
+                    key: item.id.as_str().into(),
+                    title: item.title.as_str().into(),
+                    meta: crate::orbit::home::recently_played_meta(item).into(),
+                    has_thumb: thumb.is_some(),
+                    thumb: thumb.unwrap_or_default(),
+                    progress: prog,
+                    up_next: false,
+                }
+            })
+            .collect();
+        hs.set_recently_played(ModelRc::new(VecModel::from(cards)));
+        hs.set_recently_played_label("RECENTLY PLAYED".into());
+    } else {
+        let fallback: Vec<crate::UpNextCard> = up_next_cards.into_iter().take(4).collect();
+        hs.set_recently_played(ModelRc::new(VecModel::from(fallback)));
+        hs.set_recently_played_label("UP NEXT".into());
+    }
+
+    // Orbit Home §3.3: Tonight rows (up to 3; no sports, no temps).
+    let info = laptop.global::<crate::InfoState>();
+    let now_epoch = chrono::Utc::now().timestamp();
+    let has_alert = info.get_has_alert();
+    let alert_event = info.get_alert_event().to_string();
+    use chrono::Timelike;
+    let hour = chrono::Utc::now().with_timezone(&chrono_tz::America::Chicago).hour();
+    let until_six = (6 + 24 - hour) % 24;
+    let hours_vec: Vec<(String, String, i32)> = (0..info.get_hours().row_count().min(until_six as usize))
+        .filter_map(|i| {
+            let h = info.get_hours().row_data(i)?;
+            Some((h.label.to_string(), h.glyph.to_string(), h.precip))
+        })
+        .collect();
+    let recent_all = in_order(&s.recently_added);
+    let tonight = crate::orbit::home::build_tonight_rows(
+        &recent_all,
+        now_epoch,
+        has_alert,
+        &alert_event,
+        &hours_vec,
+    );
+    let tonight_cards: Vec<crate::TonightRow> = tonight
+        .into_iter()
+        .map(|r| crate::TonightRow {
+            label: r.label.into(),
+            text: r.text.into(),
+            kind: r.kind.into(),
+            key: r.key.into(),
+        })
+        .collect();
+    hs.set_tonight_rows(ModelRc::new(VecModel::from(tonight_cards)));
+
     hs.set_just_added(just_added_card);
 
     let screen = laptop.global::<crate::TvUi>().get_screen();
@@ -648,7 +718,7 @@ pub fn hero_item() -> Option<MediaItem> {
 }
 
 pub fn up_next_item_by_key(key: &str) -> Option<MediaItem> {
-    super::STATE.with_borrow(|s| s.up_next_items.iter().find(|i| i.id == key).cloned())
+    super::STATE.with_borrow(|s| s.up_next_items.iter().chain(s.recently_played.values().flatten()).find(|i| i.id == key).cloned())
 }
 
 fn hero_art_and_hue(s: &mut UiState, item: &MediaItem) -> (Option<Image>, Hue) {

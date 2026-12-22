@@ -17,7 +17,6 @@ mod focus;
 mod format;
 mod leaf;
 mod home_cmd;
-mod circular;
 mod googlebook;
 mod hotkey;
 mod idle_suggestions;
@@ -31,6 +30,7 @@ mod orbit;
 mod portal;
 mod ps5;
 mod recent;
+mod ring_geom;
 mod river;
 mod saver;
 mod scoreboard_view;
@@ -413,7 +413,6 @@ fn main() -> anyhow::Result<()> {
             dashboard_ui,
             metro_accent: config.display.metro_accent,
             cinematic_accent: config.display.cinematic_accent,
-            circular_accent: config.display.circular_accent,
             googlebook_accent: config.display.googlebook_accent,
             backdrop_motion: config.display.backdrop_motion,
             tv_connected: decision.tv_connected,

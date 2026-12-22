@@ -113,6 +113,7 @@ pub enum AppEvent {
     NowPlaying(Vec<Session>),
     ContinueWatching(SourceKind, Vec<MediaItem>),
     RecentlyAdded(SourceKind, Vec<MediaItem>),
+    RecentlyPlayed(SourceKind, Vec<MediaItem>),
     /// Poster for the item with this source + id.
     Poster {
         source: SourceKind,
@@ -567,7 +568,6 @@ pub enum Command {
     SetDashboardUi(crate::config::DashboardUi),
     SetMetroAccent(crate::config::MetroAccent),
     SetCinematicAccent(crate::config::CinematicAccent),
-    SetCircularAccent(crate::config::CircularAccent),
     SetGooglebookAccent(crate::config::GooglebookAccent),
     SetBackdropMotion(crate::config::BackdropMotion),
     /// Remember the laptop theme picked in the header.

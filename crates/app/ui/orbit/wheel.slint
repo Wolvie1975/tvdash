@@ -1,0 +1,199 @@
+import { ShowPageState, TvUi } from "../state.slint";
+import { OrbitTheme } from "theme.slint";
+
+// One wedge on the Orbit Show page wheel (§4.2).
+export struct OrbitWedge {
+    path: string,         // SVG annulus wedge path (1920x1080 space, offset to local 872x872 box)
+    arc-path: string,     // Optional outer 8 px progress arc for part-watched episodes
+    lx: float,            // Upright label centre x (in local 872x872 px)
+    ly: float,            // Upright label centre y (in local 872x872 px)
+    label: string,        // "S3", "3", "Sp", "10", etc.
+    state: string,        // "watched" | "selected" | "focused" | "part" | "unwatched"
+    show-label: bool,
+    focused: bool,
+    has-part: bool,
+    rating-key: string,
+    index: int,
+}
+
+export global OrbitWheel {
+    in property <[OrbitWedge]> season-wedges;
+    in property <[OrbitWedge]> ep-wedges;
+    in property <bool> focus-in-seasons: false;
+    in property <int> focused-ep: 0;
+    in property <int> focused-season: 0;
+    in property <string> hub-kicker: "UP NEXT";
+    in property <string> hub-title: "";
+    in property <string> hub-sub: "";
+    in property <string> hub-key: "";
+    in property <bool> hub-can-resume: false;
+
+    callback refresh();
+    callback pointer-move(float, float);   // local design px (0..872)
+    callback pointer-click(float, float);  // local design px (0..872)
+    callback scroll(float);
+}
+
+// Dual-ring Show page wedge wheel centred at (1370, 625) in 1920x1080 space (§4.1–§4.3).
+// One TouchArea covers the entire 872×872 wheel so pointer hit testing hits exact wedges via Rust.
+export component OrbitShowWheel inherits Rectangle {
+    // Box spans ±412 px around centre (1370, 625), plus 24 px margin for 16 px pull-out.
+    property <length> box-sz: 872px * TvUi.u;
+    y: (625px - 436px) * TvUi.u;
+    width: box-sz;
+    height: box-sz;
+    background: transparent;
+
+    init => { OrbitWheel.refresh(); }
+
+    // Inner ring: Seasons (r 140..252)
+    for w in OrbitWheel.season-wedges: Path {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 872;
+        viewbox-height: 872;
+        commands: w.path;
+        fill: w.state == "focused" ? OrbitTheme.text
+            : w.state == "selected" ? OrbitTheme.accent
+            : w.state == "watched" ? #49607F
+            : #1A1F29;
+        stroke: w.state == "unwatched" ? #FFFFFF24 : transparent;
+        stroke-width: w.state == "unwatched" ? 1.5px * TvUi.u : 0px;
+    }
+
+    // Outer ring: Episodes (r 262..412)
+    for w in OrbitWheel.ep-wedges: Path {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 872;
+        viewbox-height: 872;
+        commands: w.path;
+        fill: w.state == "focused" ? OrbitTheme.text
+            : w.rating-key == ShowPageState.up-next-key ? OrbitTheme.accent
+            : w.state == "watched" ? #49607F
+            : #1A1F29;
+        stroke: w.state == "unwatched" ? #FFFFFF24 : transparent;
+        stroke-width: w.state == "unwatched" ? 1.5px * TvUi.u : 0px;
+    }
+
+    // Part-watched outer 8 px accent arcs
+    for w in OrbitWheel.ep-wedges: Path {
+        visible: w.has-part;
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: 872;
+        viewbox-height: 872;
+        commands: w.arc-path;
+        fill: transparent;
+        stroke: w.rating-key == ShowPageState.up-next-key && !w.focused ? OrbitTheme.bg : OrbitTheme.accent;
+        stroke-width: 8px * TvUi.u;
+    }
+
+    // Upright season labels
+    for w in OrbitWheel.season-wedges: Text {
+        visible: w.show-label;
+        x: w.lx * TvUi.u * 1px - 28px * TvUi.u;
+        y: w.ly * TvUi.u * 1px - 18px * TvUi.u;
+        width: 56px * TvUi.u;
+        height: 36px * TvUi.u;
+        text: w.label;
+        font-family: OrbitTheme.font;
+        font-size: (w.focused ? 30px : 22px) * TvUi.u;
+        font-weight: w.focused ? 700 : 600;
+        color: (w.state == "focused" || w.state == "selected") ? OrbitTheme.bg : OrbitTheme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    // Upright episode labels
+    for w in OrbitWheel.ep-wedges: Text {
+        visible: w.show-label;
+        x: w.lx * TvUi.u * 1px - 28px * TvUi.u;
+        y: w.ly * TvUi.u * 1px - 18px * TvUi.u;
+        width: 56px * TvUi.u;
+        height: 36px * TvUi.u;
+        text: w.label;
+        font-family: OrbitTheme.font;
+        font-size: (w.focused ? 30px : 22px) * TvUi.u;
+        font-weight: w.focused ? 700 : 600;
+        color: w.focused || w.rating-key == ShowPageState.up-next-key ? OrbitTheme.bg : OrbitTheme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    // Centre hub disc (256 px diameter)
+    Rectangle {
+        x: (root.width - 256px * TvUi.u) / 2;
+        y: (root.height - 256px * TvUi.u) / 2;
+        width: 256px * TvUi.u;
+        height: 256px * TvUi.u;
+        border-radius: 128px * TvUi.u;
+        background: OrbitTheme.glass;
+        border-width: 1px;
+        border-color: #FFFFFF22;
+
+        VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            alignment: center;
+            spacing: 6px * TvUi.u;
+
+            Text {
+                text: OrbitWheel.hub-kicker;
+                font-family: OrbitTheme.font;
+                font-size: 15px * TvUi.u;
+                font-weight: 600;
+                letter-spacing: 2.5px * TvUi.u;
+                color: OrbitTheme.accent;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: OrbitWheel.hub-title != "" ? OrbitWheel.hub-title : "—";
+                font-family: OrbitTheme.font;
+                font-size: 40px * TvUi.u;
+                font-weight: 700;
+                color: OrbitTheme.text;
+                horizontal-alignment: center;
+            }
+            if OrbitWheel.hub-sub != "": Text {
+                text: OrbitWheel.hub-sub;
+                font-family: OrbitTheme.font;
+                font-size: 18px * TvUi.u;
+                color: OrbitTheme.sub;
+                horizontal-alignment: center;
+            }
+        }
+    }
+
+    // Single wheel-wide TouchArea (§4.3)
+    TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move {
+                OrbitWheel.pointer-move(self.mouse-x / TvUi.u / 1px, self.mouse-y / TvUi.u / 1px);
+            }
+        }
+        clicked => {
+            OrbitWheel.pointer-click(self.mouse-x / TvUi.u / 1px, self.mouse-y / TvUi.u / 1px);
+        }
+        scroll-event(ev) => {
+            if ev.delta-y != 0px {
+                OrbitWheel.scroll(ev.delta-y > 0px ? -1.0 : 1.0);
+                return accept;
+            }
+            return reject;
+        }
+    }
+}

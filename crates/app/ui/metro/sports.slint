@@ -13,6 +13,10 @@ export component MetroSports inherits Rectangle {
 
     property <bool> is-scoreboard: TvUi.sports-tab == "scoreboard";
 
+    pure function game-label(label: string) -> string {
+        return label == "NCAAM" || label == "NCAAF" ? label : label.to-lowercase();
+    }
+
     // Sub-pivot: scoreboard · competitions (x 80, y 212)
     MetroSubPivot {
         x: 80px * TvUi.u;
@@ -152,7 +156,7 @@ export component MetroSports inherits Rectangle {
                     x: 16px * TvUi.u;
                     y: 10px * TvUi.u;
                     width: 360px * TvUi.u;
-                    text: c.league.to-lowercase();
+                    text: root.game-label(c.league);
                     font-size: 16px * TvUi.u;
                     font-weight: 400;
                     color: MetroTheme.muted;
@@ -268,7 +272,7 @@ export component MetroSports inherits Rectangle {
                 if row.kind != "game": Text {
                     x: 0;
                     y: 6px * TvUi.u;
-                    text: row.header-text.to-lowercase();
+                    text: root.game-label(row.header-text);
                     font-size: 28px * TvUi.u;
                     font-weight: 300;
                     color: MetroTheme.accent;
@@ -280,7 +284,7 @@ export component MetroSports inherits Rectangle {
                     Text {
                         width: 220px * TvUi.u;
                         vertical-alignment: center;
-                        text: row.sport.to-lowercase();
+                        text: root.game-label(row.sport);
                         font-size: 20px * TvUi.u;
                         color: MetroTheme.sub;
                         overflow: elide;

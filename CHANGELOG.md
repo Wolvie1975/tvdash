@@ -1,6 +1,6 @@
 # tvdash Changelog
 
-## v1.22.0 — 2026-12-22
+## v1.23.0 — 2026-12-22
 
 - **New dashboard UI: Googlebook** (`dashboard_ui = "googlebook"`, feature `ui-googlebook`). In the style of Material 3 Expressive: a navigation rail on the left, dark tonal surfaces with big rounded corners, expressive shapes (cookie, clover, squircle, flower, sunny) for icons and logos, and wavy progress lines. Teal (default) / Coral / Lavender / Sand accent options (`[display] googlebook_accent`).
   - **Home**: big Up next hero over the backdrop with wavy progress and Resume / Episodes / Trailer, plus Recent apps (4, in shapes), Tonight temperature line and a wavy Leaf ring.
@@ -13,6 +13,18 @@
   - **Settings**: section cards with shaped icons, the same options as the other UIs, and Quit tvdash asking first with Cancel focused.
   - **Startup & Picker**: "Shapes bloom to the rail" intro (`Skin::Googlebook`) and a Googlebook tile in the shared Dashboard picker.
 - **Backdrops**: titles the server has no backdrop for now get one from TMDB (when a TMDB token is set) before falling back to the blurred poster.
+
+## v1.22.0 — 2026-12-22
+
+- Refreshed Orbit Home, Information, Sports, and the season and episode selector.
+- Orbit Library shelves now show up to ten titles. Removed shelf counts, added mouse-wheel scrolling for cast and extras, and fixed Back navigation on title pages.
+- College sports labels now use NCAAM and NCAAF across dashboards.
+- Removed the Circular dashboard and its build feature. Existing Circular configurations open Orbit automatically.
+
+## v1.21.1 — 2026-12-21
+
+- **Cinematic Library › Browse all**: moved the letter filter strip below the **Movies · TV Series · Browse all** sub-tabs (`y: 200px`), tightened letter spacing to stay clear of the credits roll, and added a dark translucent pill backing with higher-contrast letter colors so the strip stays legible over light posters.
+- **Circular UI**: removed `ui-circular` from default Cargo features (no longer selectable in default builds/RPMs; all Circular source code remains intact behind the opt-in `ui-circular` feature while design work continues). Fixed window rescaling (`CircState.rescale()`), intro progress animation/skip, and right-dial item counts on `library`, `browse`, and `collection`.
 
 ## v1.21.0 — 2026-12-21
 

@@ -53,9 +53,6 @@ const QUICK_CONNECT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
 const SESSIONS_EVERY: Duration = Duration::from_secs(10);
 const PLEX_PIN_POLL: Duration = Duration::from_secs(2);
 const RECENTLY_ADDED: u32 = 20;
-/// Library shelf fetch size: Googlebook shows 10 per shelf, the other UIs take 6
-/// (`bridge::library::shelf_cap`).
-pub const SHELF_FETCH: u32 = 10;
 
 /// Messages from tasks the controller spawned.
 pub enum Internal {
@@ -987,7 +984,6 @@ impl Controller {
             Command::SetDashboardUi(ui) => self.update_config(|c| c.display.dashboard_ui = ui),
             Command::SetMetroAccent(accent) => self.update_config(|c| c.display.metro_accent = accent),
             Command::SetCinematicAccent(accent) => self.update_config(|c| c.display.cinematic_accent = accent),
-            Command::SetCircularAccent(accent) => self.update_config(|c| c.display.circular_accent = accent),
             Command::SetGooglebookAccent(accent) => self.update_config(|c| c.display.googlebook_accent = accent),
             Command::SetBackdropMotion(motion) => self.update_config(|c| c.display.backdrop_motion = motion),
             Command::FindPlace(query) => {
@@ -1825,6 +1821,7 @@ impl Controller {
             let section = sections.into_iter().find(|s| s.kind == target_type);
 
             if let Some(sec) = section {
+                let shelf_limit = crate::orbit::library_rail::SHELF_LIMIT as u32;
                 shelves.total_count = sec.item_count;
                 // Start of current week (Monday 00:00 local).
                 let today = chrono::Local::now().date_naive();
@@ -1838,13 +1835,13 @@ impl Controller {
 
                 if is_tv {
                     shelves.genres = plex.section_genres(&sec.key).await.unwrap_or_default();
-                    shelves.added_this_week = plex.added_since(&sec.key, since_epoch, sort, SHELF_FETCH).await.unwrap_or_default();
+                    shelves.added_this_week = plex.added_since(&sec.key, since_epoch, sort, shelf_limit).await.unwrap_or_default();
 
                     let iso = chrono::Local::now().iso_week();
                     let (cur_year, cur_week) = (iso.year(), iso.week());
                     let cached_keys = saved_sw
                         .as_ref()
-                        .filter(|sw| sw.year == cur_year && sw.week == cur_week && sw.keys.len() >= SHELF_FETCH as usize)
+                        .filter(|sw| sw.year == cur_year && sw.week == cur_week && sw.keys.len() >= shelf_limit as usize)
                         .map(|sw| sw.keys.clone());
                     let mut sw_items = if let Some(keys) = cached_keys {
                         plex.items_by_keys(&keys).await.unwrap_or_default()
@@ -1873,11 +1870,11 @@ impl Controller {
                         }
                     }
                     shelves.added_this_week = plex
-                        .section_items(&sec.key, tvdash_core::models::LibrarySort::RecentlyAdded, None, SHELF_FETCH)
+                        .section_items(&sec.key, tvdash_core::models::LibrarySort::RecentlyAdded, None, shelf_limit)
                         .await
                         .unwrap_or_default();
                 }
-                shelves.recently_released = plex.recently_released(&sec.key, is_tv, SHELF_FETCH).await.unwrap_or_default();
+                shelves.recently_released = plex.recently_released(&sec.key, is_tv, shelf_limit).await.unwrap_or_default();
                 shelves.watch_again = plex.watch_again(&sec.key, is_tv, sort, 6).await.unwrap_or_default();
                 let source: Arc<dyn MediaSource> = plex;
                 fetch_posters(source.clone(), shelves.added_this_week.clone(), requested.clone(), events.clone());
@@ -2622,9 +2619,20 @@ impl Controller {
                 match source.recently_added(RECENTLY_ADDED).await {
                     Ok(items) => {
                         let _ = events.send(AppEvent::RecentlyAdded(kind, items.clone()));
-                        fetch_posters(source, items, requested, events);
+                        fetch_posters(source.clone(), items, requested.clone(), events.clone());
                     }
                     Err(e) => warn!(source = kind.label(), error = %e, "recently added failed"),
+                }
+                // The bridge excludes the current hero, which can change during the request.
+                match source.recently_played(5).await {
+                    Ok(items) => {
+                        let _ = events.send(AppEvent::RecentlyPlayed(kind, items.clone()));
+                        fetch_posters(source, items, requested, events);
+                    }
+                    Err(e) => {
+                        warn!(source = kind.label(), error = %e, "recently played failed");
+                        let _ = events.send(AppEvent::RecentlyPlayed(kind, Vec::new()));
+                    }
                 }
             });
         }

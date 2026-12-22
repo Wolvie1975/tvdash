@@ -1,0 +1,20 @@
+export struct OrbitLink { label: string, url: string }
+export struct OrbitMatch {
+    key: string, league: string, headline: string, status: string, detail: string,
+    away: string, home: string, away-logo: image, home-logo: image,
+    has-away: bool, has-home: bool, links: [OrbitLink],
+    live: bool, final-game: bool, progress: float, arc: string,
+    cx: float, cy: float, diameter: float, offset: int,
+}
+export global OrbitSportsState {
+    in property <string> context;
+    in property <bool> held;
+    in property <[OrbitMatch]> rings;
+    in property <[OrbitMatch]> first;
+    in property <[OrbitMatch]> second;
+    in property <[OrbitLink]> actions;
+    in property <string> heading;
+    in property <bool> has-orbit;
+    callback refresh();
+    callback turn(int);
+}

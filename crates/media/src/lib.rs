@@ -57,6 +57,10 @@ pub trait MediaSource: Send + Sync {
     async fn now_playing(&self) -> Result<Vec<Session>>;
     async fn continue_watching(&self) -> Result<Vec<MediaItem>>;
     async fn recently_added(&self, limit: u32) -> Result<Vec<MediaItem>>;
+    /// Last played movies and episodes, newest first (optional; empty by default).
+    async fn recently_played(&self, _limit: u32) -> Result<Vec<MediaItem>> {
+        Ok(Vec::new())
+    }
     async fn search(&self, query: &str) -> Result<Vec<MediaItem>>;
     async fn poster(&self, item: &MediaItem, max_h: u32) -> Result<Vec<u8>>;
     async fn backdrop(&self, _item: &MediaItem, _w: u32, _h: u32) -> Result<Vec<u8>> {

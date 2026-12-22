@@ -124,12 +124,22 @@ pub fn safe_logo_url(raw: Option<&str>) -> Option<String> {
     }
 }
 
-/// Generate a 1–3 character initials badge for a team name.
+/// Score feeds use league IDs, while schedule groups use display names.
+/// Use the league rather than the sport to distinguish college football from the NFL.
+pub fn college_abbreviation(league: &str) -> Option<&'static str> {
+    match league.to_ascii_lowercase().as_str() {
+        "college-football" | "college football" => Some("NCAAF"),
+        "mens-college-basketball" | "men's college basketball" => Some("NCAAM"),
+        _ => None,
+    }
+}
+
 /// Short league name for a ticker chip (`SportsScoreboard.League` value).
 pub fn league_short_name(league: &str) -> String {
+    if let Some(label) = college_abbreviation(league) {
+        return label.into();
+    }
     match league {
-        "college-football" => "CFB".into(),
-        "mens-college-basketball" => "NCAAB".into(),
         "womens-college-volleyball" => "NCAA VB".into(),
         "usa.ncaa.w.1" => "NCAA SOC".into(),
         "usa.1" => "MLS".into(),
@@ -140,6 +150,7 @@ pub fn league_short_name(league: &str) -> String {
     }
 }
 
+/// Generate a 1–3 character initials badge for a team name.
 pub fn team_initials(name: &str) -> String {
     let words: Vec<String> = name
         .split_whitespace()
@@ -414,6 +425,7 @@ fn format_game(r: RawGameRow) -> SportsGame {
     let (city, venue) = split_location(r.location.as_deref());
 
     SportsGame {
+        starts_at_utc: r.starts_at_utc.map(|dt| dt.and_utc().timestamp()),
         id: r.id,
         sport: r.sport.unwrap_or_default().trim().to_string(),
         is_neutral: neutral,
@@ -444,9 +456,27 @@ mod tests {
     use chrono::NaiveTime;
 
     #[test]
+    fn college_labels_match_across_feeds() {
+        for (sport, league, label) in [
+            ("Men's Basketball", "mens-college-basketball", "NCAAM"),
+            ("Football", "college-football", "NCAAF"),
+        ] {
+            let schedule = league_name(Some("big12"), Some(sport));
+            let score = crate::scoreboard::competition_label("", league);
+            assert_eq!(college_abbreviation(&schedule), Some(label));
+            assert_eq!(college_abbreviation(&score.to_uppercase()), Some(label));
+            assert_eq!(league_short_name(league), label);
+        }
+        assert_eq!(college_abbreviation("NFL"), None);
+        assert_eq!(college_abbreviation("Football"), None);
+        assert_eq!(college_abbreviation("Women's College Basketball"), None);
+    }
+
+    #[test]
     fn initials_match_spec() {
         assert_eq!(team_initials("Kansas"), "KAN");
-        assert_eq!(league_short_name("mens-college-basketball"), "NCAAB");
+        assert_eq!(league_short_name("mens-college-basketball"), "NCAAM");
+        assert_eq!(league_short_name("college-football"), "NCAAF");
         assert_eq!(league_short_name("nhl"), "NHL");
         assert_eq!(league_short_name("eng.1"), "EPL");
         assert_eq!(team_initials("Grand Canyon"), "GC");

@@ -1,696 +1,281 @@
-import { Scoreboard, ScoreTone, Sports, TvUi } from "../state.slint";
+import { Scoreboard, Sports, TvUi } from "../state.slint";
+import { OrbitMatch, OrbitSportsState as Board } from "sports_state.slint";
 import { OrbitTheme } from "theme.slint";
-import { OrbitBubble, OrbitPill, OrbitRow } from "controls.slint";
+import { OrbitBubble, OrbitPill } from "controls.slint";
 
-// Orbit Sports page (§7):
-// Sub-switch at y 130: Competitions · Scoreboard (+ date stepper on Scoreboard).
-// Left: filter bubbles; Top-right: focused game/event card (1250x250 r125); Bottom-right: vertical list.
+component Caption inherits Text {
+    font-family: OrbitTheme.font;
+    font-size: 18px * TvUi.u;
+    font-weight: 600;
+    color: OrbitTheme.sub;
+    overflow: elide;
+    horizontal-alignment: center;
+    vertical-alignment: center;
+}
+
+component Team inherits Rectangle {
+    in property <image> logo;
+    in property <bool> available;
+    in property <string> initials;
+    height: self.width;
+    if available: Image { source: root.logo; image-fit: contain; width: 100%; height: 100%; }
+    if !available: Caption {
+        text: root.initials;
+        width: max(parent.width, 48px * TvUi.u); height: parent.height;
+        x: (parent.width - self.width) / 2;
+        font-size: clamp(root.width * 0.34, 16px * TvUi.u, 26px * TvUi.u);
+        color: OrbitTheme.text;
+    }
+}
+
+component GameRing inherits Rectangle {
+    in property <OrbitMatch> game;
+    in property <length> centre-x;
+    property <bool> big: game.offset == 0;
+    property <length> unit: self.width / 430;
+    property <bool> focused: big ? !TvUi.bar-focused && TvUi.focused-tile == 0 : tap.has-hover;
+    visible: game.diameter > 0;
+    x: root.centre-x + (game.cx - 770 - game.diameter / 2) * 1px * TvUi.u;
+    y: (game.cy - game.diameter / 2) * 1px * TvUi.u;
+    width: game.diameter * 1px * TvUi.u;
+    height: self.width;
+    animate x, y, width { duration: 260ms; easing: ease-out; }
+    border-radius: self.width / 2;
+    background: OrbitTheme.bg;
+    border-width: 16 * unit;
+    border-color: OrbitTheme.track;
+    if focused: Rectangle {
+        x: -9px * TvUi.u; y: self.x;
+        width: parent.width - 2 * self.x; height: self.width;
+        border-radius: self.width / 2; border-width: 4px * TvUi.u; border-color: OrbitTheme.text;
+    }
+    if game.progress > 0: Path {
+        width: parent.width; height: parent.height;
+        viewbox-width: 430; viewbox-height: 430;
+        commands: game.arc; fill: transparent; stroke-width: 16 * root.unit;
+        stroke: game.live ? OrbitTheme.live : game.final-game ? #FFFFFF59 : OrbitTheme.accent;
+        stroke-line-cap: round;
+    }
+    if game.progress < 0 && game.live: Rectangle {
+        width: parent.width; height: parent.height; border-radius: self.width / 2;
+        border-width: 3px * TvUi.u; border-color: OrbitTheme.live;
+        opacity: 0.6 + 0.4 * sin(animation-tick() / 1ms * 0.16deg);
+    }
+    // The top and bottom chords are narrower than the centre of the disc.
+    // Reserve two lines for the sport in the satellites, above the team marks.
+    Caption {
+        y: (root.big ? 48 : 66) * root.unit;
+        width: (root.big ? 258 : 252) * root.unit;
+        height: (root.big ? 36 : 106) * root.unit;
+        x: (parent.width - self.width) / 2;
+        text: game.league;
+        wrap: root.big ? no-wrap : word-wrap;
+        font-size: max(16px * TvUi.u, 18 * root.unit);
+        letter-spacing: root.big ? 1.6px * TvUi.u : 0px;
+    }
+    Team {
+        x: 112 * root.unit; y: (root.big ? 90 : 172) * root.unit;
+        width: (root.big ? 89 : 78) * root.unit;
+        logo: game.away-logo; available: game.has-away; initials: game.away;
+    }
+    Team {
+        x: (root.big ? 229 : 240) * root.unit; y: (root.big ? 90 : 172) * root.unit;
+        width: (root.big ? 89 : 78) * root.unit;
+        logo: game.home-logo; available: game.has-home; initials: game.home;
+    }
+    Caption {
+        x: 40 * root.unit; width: 350 * root.unit;
+        y: (root.big ? 185 : 250) * root.unit; height: (root.big ? 98 : 66) * root.unit;
+        text: game.headline; color: OrbitTheme.text; font-weight: 700;
+        font-size: max(16px * TvUi.u, root.unit * (root.big
+            ? (game.headline.character-count > 7 ? 59 : game.live || game.final-game ? 80 : 76)
+            : (game.headline.character-count > 7 ? 48 : 54)));
+    }
+    Caption {
+        width: (root.big ? 310 : 232) * root.unit;
+        x: (parent.width - self.width) / 2;
+        y: (root.big ? 284 : 316) * root.unit; height: 52 * root.unit;
+        text: (game.live ? "● " : "") + game.status;
+        font-size: max(16px * TvUi.u, 25 * root.unit);
+        color: game.live ? OrbitTheme.live : OrbitTheme.accent;
+    }
+    if root.big: Caption {
+        x: 85 * root.unit; y: 340 * root.unit; width: 260 * root.unit; text: game.detail;
+    }
+    tap := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(ev) => { if ev.kind == PointerEventKind.move && root.big { TvUi.tile-hovered(0); } }
+        clicked => {
+            TvUi.tile-hovered(0);
+            if root.big { TvUi.tile-activated(0); } else { Board.turn(root.game.offset); }
+        }
+        scroll-event(ev) => { Board.turn(ev.delta-y < 0px ? 1 : -1); return accept; }
+    }
+}
+
+component MatchList inherits Rectangle {
+    in property <[OrbitMatch]> games;
+    in property <int> base;
+    in property <string> title;
+    in property <int> capacity: 4;
+    height: (36px + root.capacity * 78px) * TvUi.u;
+    Caption {
+        x: 5px * TvUi.u; y: 0px; height: 26px * TvUi.u;
+        horizontal-alignment: left;
+        text: root.title; letter-spacing: 2px * TvUi.u;
+    }
+    Flickable {
+        y: 36px * TvUi.u; width: parent.width; height: root.capacity * 78px * TvUi.u;
+        content-height: root.games.length * 78px * TvUi.u;
+        property <int> active-row: TvUi.focused-tile - root.base;
+        changed active-row => {
+            if active-row >= 0 && active-row < root.games.length {
+                self.content-y = -max(0, active-row + 1 - root.capacity) * 78px * TvUi.u;
+            }
+        }
+        for game[i] in root.games: row := Rectangle {
+            x: 5px * TvUi.u; y: (5px + 78px * i) * TvUi.u;
+            width: root.width - 10px * TvUi.u; height: 68px * TvUi.u;
+            property <bool> focused: !TvUi.bar-focused && TvUi.focused-tile == root.base + i;
+            background: focused ? OrbitTheme.row-focus : OrbitTheme.row;
+            border-radius: 34px * TvUi.u;
+            border-width: focused ? 4px * TvUi.u : 0px; border-color: OrbitTheme.text;
+            Team { x: 20px * TvUi.u; y: 14px * TvUi.u; width: 40px * TvUi.u;
+                logo: game.away-logo; available: game.has-away; initials: game.away; }
+            Team { x: 72px * TvUi.u; y: 14px * TvUi.u; width: 40px * TvUi.u;
+                logo: game.home-logo; available: game.has-home; initials: game.home; }
+            Caption { x: 130px * TvUi.u; y: 9px * TvUi.u; width: row.width - 298px * TvUi.u;
+                horizontal-alignment: left; text: game.league; color: OrbitTheme.text; }
+            Caption { x: 130px * TvUi.u; y: 35px * TvUi.u; width: row.width - 298px * TvUi.u;
+                horizontal-alignment: left; text: game.status; }
+            Caption { x: row.width - 162px * TvUi.u; width: 136px * TvUi.u; height: parent.height;
+                horizontal-alignment: right;
+                text: game.headline; color: OrbitTheme.text; font-size: 23px * TvUi.u; }
+            TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(ev) => { if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.base + i); } }
+                clicked => { TvUi.tile-activated(root.base + i); }
+            }
+        }
+    }
+}
+
 export component OrbitSports inherits Rectangle {
-    in-out property <int> focused-sb-row: -1;
-    in-out property <int> focused-comp-row: -1;
-    in property <bool> focus-in-bubbles: false;
-    in-out property <int> focused-bubble: 0;
-
-    property <bool> is-scoreboard: TvUi.sports-tab == "scoreboard";
-
-    // ── Sub-switch pills (y 130) ─────────────────────────────────────────────
+    // Split spare horizontal space between the wheel, its gutters and the lists.
+    property <length> extra: max(0px, root.width - 1920px * TvUi.u);
+    property <length> wheel-x: 770px * TvUi.u + root.extra * 0.48;
+    property <length> list-width: 480px * TvUi.u + root.extra * 0.4;
+    property <length> list-x: root.width - 110px * TvUi.u - root.list-width;
+    property <bool> scores: TvUi.sports-tab == "scoreboard";
+    property <int> choices: scores ? Scoreboard.choices.length : Sports.choices.length;
+    property <int> actions: 8 + choices;
+    property <int> rows: actions + Board.actions.length;
+    property <string> error-text: scores ? Scoreboard.error : Sports.error;
+    property <bool> busy: scores ? Scoreboard.loading : Sports.loading;
+    init => { Board.refresh(); }
+    Timer { interval: 60s; running: !root.scores; triggered => { Board.refresh(); } }
     HorizontalLayout {
-        x: 110px * TvUi.u;
-        y: 130px * TvUi.u;
-        spacing: 12px * TvUi.u;
-
-        OrbitPill {
-            label: "Competitions";
-            selected: !is-scoreboard;
-            activated => { TvUi.sports-tab = "competitions"; }
+        x: 110px * TvUi.u; y: 130px * TvUi.u; spacing: 12px * TvUi.u;
+        for text-label[i] in ["Scoreboard","Competitions","‹",Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label,"›","Today","↻"]: OrbitPill {
+            visible: i < 2 || root.scores;
+            label: text-label;
+            selected: i == (root.scores ? 0 : 1);
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 1 + i;
+            hovered => { TvUi.tile-hovered(1 + i); }
+            activated => { TvUi.tile-activated(1 + i); }
         }
-        OrbitPill {
-            label: "Scoreboard";
-            selected: is-scoreboard;
+    }
+    Caption { x: 110px * TvUi.u; y: 214px * TvUi.u; text: root.scores ? "LEAGUE" : "SCHEDULE"; }
+    Flickable {
+        x: 100px * TvUi.u; y: 244px * TvUi.u; width: 385px * TvUi.u; height: 744px * TvUi.u;
+        content-height: root.choices * 124px * TvUi.u;
+        property <int> active-row: TvUi.focused-tile - 8;
+        changed active-row => {
+            if active-row >= 0 && active-row < root.choices {
+                self.content-y = -max(0, active-row - 5) * 124px * TvUi.u;
+            }
+        }
+        for i in root.choices: OrbitBubble {
+            x: 10px * TvUi.u; y: (10px + i * 124px) * TvUi.u;
+            width: 365px * TvUi.u; circle-size: 78px * TvUi.u;
+            count-text: root.scores ? Scoreboard.choices[i].monogram : Sports.choices[i].monogram;
+            label: root.scores ? Scoreboard.choices[i].label : Sports.choices[i].label;
+            logo: root.scores ? Scoreboard.choices[i].logo : Sports.choices[i].logo;
+            logo-tall: root.scores ? Scoreboard.choices[i].logo-tall : Sports.choices[i].logo-tall;
+            has-logo: root.scores ? Scoreboard.choices[i].has-logo : Sports.choices[i].has-logo;
+            selected: root.scores ? Scoreboard.show == Scoreboard.choices[i].value : Sports.schedule == Sports.choices[i].value;
+            focused: !TvUi.bar-focused && TvUi.focused-tile == 8 + i;
+            hovered => { TvUi.tile-hovered(8 + i); }
+            activated => { TvUi.tile-activated(8 + i); }
+        }
+    }
+    Caption {
+        x: root.wheel-x - 215px * TvUi.u; y: 214px * TvUi.u;
+        width: 310px * TvUi.u; horizontal-alignment: left; text: Board.heading;
+        color: Board.heading.starts-with("LIVE") ? #FF9A9A : OrbitTheme.accent;
+        letter-spacing: 2px * TvUi.u;
+    }
+    if Board.has-orbit: Path {
+        x: root.wheel-x; y: 180px * TvUi.u; width: 380px * TvUi.u; height: 760px * TvUi.u;
+        viewbox-width: 380; viewbox-height: 760;
+        commands: "M 0 0 A 380 380 0 0 1 0 760"; stroke-width: 2px * TvUi.u; stroke: #FFFFFF38;
+    }
+    if Board.heading == "": Rectangle {
+        x: root.wheel-x - self.width / 2; y: 345px * TvUi.u; width: 430px * TvUi.u; height: self.width;
+        border-radius: self.width / 2; border-width: 16px * TvUi.u; border-color: OrbitTheme.track;
+        Caption { x: 50px * TvUi.u; width: 330px * TvUi.u; height: parent.height; wrap: word-wrap;
+            text: root.busy ? "Loading" : root.scores && Scoreboard.empty-message != "" ? Scoreboard.empty-message : "No games"; }
+    }
+    for item in Board.rings: GameRing { game: item; centre-x: root.wheel-x; }
+    // Keep links below the main game and clear of the bottom satellite.
+    for link[i] in Board.actions: OrbitPill {
+        x: root.wheel-x - 215px * TvUi.u + mod(i, 2) * 170px * TvUi.u;
+        y: (818px + floor(i / 2) * 66px) * TvUi.u;
+        label: link.label; primary: i == 0;
+        focused: !TvUi.bar-focused && TvUi.focused-tile == root.actions + i;
+        hovered => { TvUi.tile-hovered(root.actions + i); }
+        activated => { TvUi.tile-activated(root.actions + i); }
+    }
+    Caption {
+        x: root.wheel-x - 215px * TvUi.u; y: 998px * TvUi.u;
+        width: root.list-x - self.x - 30px * TvUi.u; horizontal-alignment: left;
+        text: (root.scores ? Scoreboard.fresh : Sports.last-updated) + (root.error-text != "" ? "  " + root.error-text : "");
+        color: (root.scores && Scoreboard.stale) || root.error-text != "" ? #FFC266 : OrbitTheme.sub;
+    }
+    // Remote paging is handled at the list boundaries. These buttons give
+    // pointer users the same access without changing the current game on hover.
+    if !root.scores && Sports.total-pages > 1: HorizontalLayout {
+        x: root.list-x; y: 976px * TvUi.u; spacing: 12px * TvUi.u;
+        if Sports.page > 0: OrbitPill {
+            label: "‹ Previous";
             activated => {
-                TvUi.sports-tab = "scoreboard";
-                Scoreboard.load(Scoreboard.day, Scoreboard.show, Scoreboard.final-only);
+                if !Sports.loading {
+                    TvUi.tile-hovered(0);
+                    Sports.load(Sports.schedule, Sports.page - 1);
+                }
             }
         }
-
-        // Date stepper + Refresh on Scoreboard (§13 Q2)
-        if is-scoreboard: HorizontalLayout {
-            spacing: 8px * TvUi.u;
-            padding-left: 16px * TvUi.u;
-
-            OrbitPill {
-                label: "‹";
-                h-pad: 14px * TvUi.u;
-                activated => {
-                    root.focused-sb-row = -1;
-                    Scoreboard.prev-day-clicked();
-                }
-            }
-            OrbitPill {
-                label: Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label;
-                activated => {
-                    root.focused-sb-row = -1;
-                    Scoreboard.today-clicked();
-                }
-            }
-            OrbitPill {
-                label: "›";
-                h-pad: 14px * TvUi.u;
-                activated => {
-                    root.focused-sb-row = -1;
-                    Scoreboard.next-day-clicked();
-                }
-            }
-            if !Scoreboard.is-today: OrbitPill {
-                label: "Today";
-                activated => {
-                    root.focused-sb-row = -1;
-                    Scoreboard.today-clicked();
-                }
-            }
-            OrbitPill {
-                label: "↻";
-                h-pad: 14px * TvUi.u;
-                activated => {
-                    root.focused-sb-row = -1;
-                    Scoreboard.refresh();
+        Caption { text: (Sports.page + 1) + " / " + Sports.total-pages; }
+        if Sports.page + 1 < Sports.total-pages: OrbitPill {
+            label: "Next ›";
+            activated => {
+                if !Sports.loading {
+                    TvUi.tile-hovered(0);
+                    Sports.load(Sports.schedule, Sports.page + 1);
                 }
             }
         }
     }
-
-    // ══════════════════════════════════════════════════════════════════════════
-    // 1. SCOREBOARD (§7.2)
-    // ══════════════════════════════════════════════════════════════════════════
-    if is-scoreboard: Rectangle {
-        width: parent.width;
-        height: parent.height;
-
-        property <int> fallback-row: Scoreboard.first-game-index >= 0 ? Scoreboard.first-game-index : 0;
-        property <int> safe-row: Scoreboard.rows.length > 0
-            ? (focused-sb-row >= 0 && focused-sb-row < Scoreboard.rows.length && Scoreboard.rows[focused-sb-row].kind == "game"
-                ? focused-sb-row
-                : fallback-row)
-            : 0;
-
-        // Left: League bubbles (x 110, y 210, w 380)
-        Text {
-            x: 110px * TvUi.u;
-            y: 204px * TvUi.u;
-            text: "LEAGUE";
-            font-family: OrbitTheme.font;
-            font-size: 15px * TvUi.u;
-            font-weight: 600;
-            letter-spacing: 2.5px * TvUi.u;
-            color: OrbitTheme.sub;
-        }
-
-        Flickable {
-            x: 100px * TvUi.u;
-            y: 244px * TvUi.u;
-            width: 400px * TvUi.u;
-            height: parent.height - 270px * TvUi.u;
-            content-height: Scoreboard.choices.length * 116px * TvUi.u + 20px * TvUi.u;
-
-            for choice[ci] in Scoreboard.choices: OrbitBubble {
-                x: 10px * TvUi.u;
-                y: 10px * TvUi.u + ci * 116px * TvUi.u;
-                width: 380px * TvUi.u;
-                circle-size: 96px * TvUi.u;
-                count-text: ci == 0 ? "★" : choice.monogram;
-                has-logo: choice.has-logo;
-                logo-tall: choice.logo-tall;
-                logo: choice.logo;
-                label: choice.label;
-                meta: choice.group;
-                selected: Scoreboard.show == choice.value;
-                focused: focus-in-bubbles && focused-bubble == ci;
-                activated => {
-                    root.focused-sb-row = -1;
-                    Scoreboard.set-filter(choice.value);
-                }
-                hovered => { root.focused-bubble = ci; }
-            }
-        }
-
-        // Top-right: Focused Game Card (x 560, y 220, 1250 x 250, radius 125)
-        if Scoreboard.rows.length > 0 && Scoreboard.rows[safe-row].kind == "game": Rectangle {
-            x: 560px * TvUi.u;
-            y: 220px * TvUi.u;
-            width: 1250px * TvUi.u;
-            height: 250px * TvUi.u;
-            border-radius: 125px * TvUi.u;
-            background: OrbitTheme.row;
-            border-width: 1px;
-            border-color: OrbitTheme.row-border;
-
-            // Left 222px score disc
-            Rectangle {
-                x: 14px * TvUi.u;
-                y: 14px * TvUi.u;
-                width: 222px * TvUi.u;
-                height: 222px * TvUi.u;
-                border-radius: self.width / 2;
-                background: #2B313D8C;
-                border-width: 6px * TvUi.u;
-                border-color: Scoreboard.rows[safe-row].is-live ? OrbitTheme.live : #FFFFFF55;
-
-                VerticalLayout {
-                    width: parent.width;
-                    height: parent.height;
-                    alignment: center;
-                    spacing: 4px * TvUi.u;
-
-                    Text {
-                        text: Scoreboard.rows[safe-row].away-initials + "  " + Scoreboard.rows[safe-row].away-score;
-                        font-family: OrbitTheme.font;
-                        font-size: 32px * TvUi.u;
-                        font-weight: 700;
-                        color: OrbitTheme.text;
-                        horizontal-alignment: center;
-                    }
-                    Text {
-                        text: Scoreboard.rows[safe-row].home-initials + "  " + Scoreboard.rows[safe-row].home-score;
-                        font-family: OrbitTheme.font;
-                        font-size: 32px * TvUi.u;
-                        font-weight: 700;
-                        color: OrbitTheme.text;
-                        horizontal-alignment: center;
-                    }
-                }
-            }
-
-            // Card details
-            VerticalLayout {
-                x: 264px * TvUi.u;
-                y: 24px * TvUi.u;
-                width: 920px * TvUi.u;
-                spacing: 8px * TvUi.u;
-
-                Text {
-                    text: (Scoreboard.rows[safe-row].is-live ? "● LIVE · " : "")
-                        + Scoreboard.rows[safe-row].league-label
-                        + " · " + Scoreboard.rows[safe-row].status;
-                    font-family: OrbitTheme.font;
-                    font-size: 16px * TvUi.u;
-                    font-weight: 600;
-                    letter-spacing: 2px * TvUi.u;
-                    color: Scoreboard.rows[safe-row].is-live ? OrbitTheme.live : OrbitTheme.accent;
-                    overflow: elide;
-                }
-
-                Text {
-                    text: Scoreboard.rows[safe-row].away-name + "  vs  " + Scoreboard.rows[safe-row].home-name;
-                    font-family: OrbitTheme.font;
-                    font-size: 38px * TvUi.u;
-                    font-weight: 700;
-                    color: OrbitTheme.text;
-                    overflow: elide;
-                }
-
-                if Scoreboard.rows[safe-row].details-text != "": Text {
-                    text: Scoreboard.rows[safe-row].details-text;
-                    font-family: OrbitTheme.font;
-                    font-size: 17px * TvUi.u;
-                    color: OrbitTheme.sub;
-                    overflow: elide;
-                }
-
-                HorizontalLayout {
-                    spacing: 12px * TvUi.u;
-                    padding-top: 6px * TvUi.u;
-                    if Scoreboard.rows[safe-row].source-url != "": OrbitPill {
-                        label: "OK · Open game";
-                        primary: true;
-                        activated => {
-                            Scoreboard.open-url(Scoreboard.rows[safe-row].source-url, Scoreboard.rows[safe-row].away-name + " vs " + Scoreboard.rows[safe-row].home-name);
-                        }
-                    }
-                }
-            }
-        }
-
-        // Data age hint
-        if Scoreboard.fresh != "": Text {
-            x: 560px * TvUi.u;
-            y: 478px * TvUi.u;
-            text: Scoreboard.fresh;
-            font-family: OrbitTheme.font;
-            font-size: 14px * TvUi.u;
-            color: Scoreboard.stale ? #F2C66B : OrbitTheme.muted;
-        }
-
-        // Bottom-right: Vertical Scoreboard List (x 560, y 504, 1250 x 540)
-        Flickable {
-            x: 550px * TvUi.u;
-            y: 504px * TvUi.u;
-            width: 1270px * TvUi.u;
-            height: parent.height - 530px * TvUi.u;
-            content-height: Scoreboard.rows.length * 92px * TvUi.u;
-
-            for row[ri] in Scoreboard.rows: Rectangle {
-                x: 10px * TvUi.u;
-                y: ri * 92px * TvUi.u;
-                width: 1250px * TvUi.u;
-                height: 80px * TvUi.u;
-
-                if row.kind == "group": Text {
-                    x: 12px * TvUi.u;
-                    text: row.group-title + (row.group-subtitle != "" ? " · " + row.group-subtitle : "");
-                    font-family: OrbitTheme.font;
-                    font-size: 16px * TvUi.u;
-                    font-weight: 600;
-                    letter-spacing: 2px * TvUi.u;
-                    color: row.is-live ? OrbitTheme.live : OrbitTheme.sub;
-                    vertical-alignment: center;
-                }
-
-                if row.kind == "game": OrbitRow {
-                    width: parent.width;
-                    row-height: 80px * TvUi.u;
-                    focused: !focus-in-bubbles && safe-row == ri;
-                    activated => {
-                        if safe-row == ri && row.source-url != "" {
-                            Scoreboard.open-url(row.source-url, row.away-name + " vs " + row.home-name);
-                        } else {
-                            root.focused-sb-row = ri;
-                        }
-                    }
-                    hovered => { root.focused-sb-row = ri; }
-
-                    HorizontalLayout {
-                        x: 18px * TvUi.u;
-                        width: parent.width - 36px * TvUi.u;
-                        height: parent.height;
-                        spacing: 16px * TvUi.u;
-
-                        // Away circle
-                        Rectangle {
-                            y: 10px * TvUi.u;
-                            width: 60px * TvUi.u;
-                            height: 60px * TvUi.u;
-                            border-radius: self.width / 2;
-                            background: OrbitTheme.glass;
-                            clip: true;
-                            if row.away-has-logo: Image { source: row.away-logo; width: 42px * TvUi.u; height: 42px * TvUi.u; image-fit: contain; }
-                            if !row.away-has-logo: Text { text: row.away-initials; font-size: 15px * TvUi.u; font-weight: 700; color: OrbitTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                        }
-
-                        Text {
-                            text: row.away-score + "  –  " + row.home-score;
-                            font-family: OrbitTheme.font;
-                            font-size: 22px * TvUi.u;
-                            font-weight: 700;
-                            color: OrbitTheme.text;
-                            vertical-alignment: center;
-                            width: 110px * TvUi.u;
-                            horizontal-alignment: center;
-                        }
-
-                        // Home circle
-                        Rectangle {
-                            y: 10px * TvUi.u;
-                            width: 60px * TvUi.u;
-                            height: 60px * TvUi.u;
-                            border-radius: self.width / 2;
-                            background: OrbitTheme.glass;
-                            clip: true;
-                            if row.home-has-logo: Image { source: row.home-logo; width: 42px * TvUi.u; height: 42px * TvUi.u; image-fit: contain; }
-                            if !row.home-has-logo: Text { text: row.home-initials; font-size: 15px * TvUi.u; font-weight: 700; color: OrbitTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 2px * TvUi.u;
-                            width: 640px * TvUi.u;
-                            Text {
-                                text: row.away-name + " vs " + row.home-name;
-                                font-family: OrbitTheme.font;
-                                font-size: 20px * TvUi.u;
-                                font-weight: 600;
-                                color: OrbitTheme.text;
-                                overflow: elide;
-                            }
-                            Text {
-                                text: row.league-label + " · " + row.status;
-                                font-family: OrbitTheme.font;
-                                font-size: 15px * TvUi.u;
-                                color: row.is-live ? OrbitTheme.live : OrbitTheme.sub;
-                                overflow: elide;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    if Board.first.length > 0: MatchList {
+        x: root.list-x; y: 214px * TvUi.u; width: root.list-width;
+        capacity: Board.second.length > 0 ? 4 : 8;
+        games: Board.first;
+        title: root.scores ? "UPCOMING" : "THIS WEEK"; base: root.rows;
     }
-
-    // ══════════════════════════════════════════════════════════════════════════
-    // 2. COMPETITIONS (§7.3)
-    // ══════════════════════════════════════════════════════════════════════════
-    if !is-scoreboard: Rectangle {
-        width: parent.width;
-        height: parent.height;
-
-        property <int> fallback-row: Sports.first-game-index >= 0 ? Sports.first-game-index : 0;
-        property <int> safe-row: Sports.rows.length > 0
-            ? (focused-comp-row >= 0 && focused-comp-row < Sports.rows.length && Sports.rows[focused-comp-row].kind == "game"
-                ? focused-comp-row
-                : fallback-row)
-            : 0;
-
-        Text {
-            x: 110px * TvUi.u;
-            y: 204px * TvUi.u;
-            text: "TYPE";
-            font-family: OrbitTheme.font;
-            font-size: 15px * TvUi.u;
-            font-weight: 600;
-            letter-spacing: 2.5px * TvUi.u;
-            color: OrbitTheme.sub;
-        }
-
-        Flickable {
-            x: 100px * TvUi.u;
-            y: 244px * TvUi.u;
-            width: 400px * TvUi.u;
-            height: parent.height - 270px * TvUi.u;
-            content-height: Sports.choices.length * 144px * TvUi.u + 20px * TvUi.u;
-
-            for choice[ci] in Sports.choices: OrbitBubble {
-                x: 10px * TvUi.u;
-                y: 10px * TvUi.u + ci * 144px * TvUi.u;
-                width: 380px * TvUi.u;
-                circle-size: 120px * TvUi.u;
-                count-text: ci == 0 ? "★" : choice.monogram;
-                has-logo: choice.has-logo;
-                logo-tall: choice.logo-tall;
-                logo: choice.logo;
-                label: choice.label;
-                meta: "";
-                selected: Sports.schedule == choice.value;
-                focused: focus-in-bubbles && focused-bubble == ci;
-                activated => {
-                    root.focused-comp-row = -1;
-                    Sports.load(choice.value, 0);
-                }
-                hovered => { root.focused-bubble = ci; }
-            }
-        }
-
-        // Top-right Event Card
-        if Sports.rows.length > 0 && Sports.rows[safe-row].kind == "game": Rectangle {
-            x: 560px * TvUi.u;
-            y: 220px * TvUi.u;
-            width: 1250px * TvUi.u;
-            height: 250px * TvUi.u;
-            border-radius: 125px * TvUi.u;
-            background: OrbitTheme.row;
-            border-width: 1px;
-            border-color: OrbitTheme.row-border;
-
-            Rectangle {
-                x: 14px * TvUi.u;
-                y: 14px * TvUi.u;
-                width: 222px * TvUi.u;
-                height: 222px * TvUi.u;
-                border-radius: self.width / 2;
-                background: OrbitTheme.glass;
-                border-width: 6px * TvUi.u;
-                border-color: Sports.rows[safe-row].is-neutral ? #FFFFFF40 : OrbitTheme.accent;
-
-                VerticalLayout {
-                    width: parent.width;
-                    height: parent.height;
-                    alignment: center;
-                    spacing: 4px * TvUi.u;
-
-                    Text {
-                        text: Sports.rows[safe-row].time-text != "" ? Sports.rows[safe-row].time-text : "TBD";
-                        font-family: OrbitTheme.font;
-                        font-size: 30px * TvUi.u;
-                        font-weight: 700;
-                        color: OrbitTheme.text;
-                        horizontal-alignment: center;
-                    }
-                    Text {
-                        text: Sports.rows[safe-row].away-initials + " vs " + Sports.rows[safe-row].home-initials;
-                        font-family: OrbitTheme.font;
-                        font-size: 16px * TvUi.u;
-                        color: OrbitTheme.sub;
-                        horizontal-alignment: center;
-                    }
-                }
-            }
-
-            VerticalLayout {
-                x: 264px * TvUi.u;
-                y: 24px * TvUi.u;
-                width: 920px * TvUi.u;
-                alignment: start;
-                spacing: 8px * TvUi.u;
-
-                Text {
-                    text: Sports.rows[safe-row].sport + (Sports.rows[safe-row].is-neutral ? " · NEUTRAL" : "");
-                    font-family: OrbitTheme.font;
-                    font-size: 16px * TvUi.u;
-                    font-weight: 600;
-                    letter-spacing: 2px * TvUi.u;
-                    color: OrbitTheme.accent;
-                }
-                HorizontalLayout {
-                    spacing: 12px * TvUi.u;
-                    alignment: start;
-
-                    if Sports.rows[safe-row].away-has-logo: Rectangle {
-                        y: 3px * TvUi.u;
-                        width: 40px * TvUi.u;
-                        height: 40px * TvUi.u;
-                        border-radius: self.width / 2;
-                        background: OrbitTheme.glass;
-                        clip: true;
-                        Image {
-                            source: Sports.rows[safe-row].away-logo;
-                            width: 30px * TvUi.u;
-                            height: 30px * TvUi.u;
-                            x: 5px * TvUi.u;
-                            y: 5px * TvUi.u;
-                            image-fit: contain;
-                        }
-                    }
-                    Text {
-                        text: Sports.rows[safe-row].away-name;
-                        font-family: OrbitTheme.font;
-                        font-size: 38px * TvUi.u;
-                        font-weight: 700;
-                        color: OrbitTheme.text;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                    Text {
-                        text: "vs";
-                        font-family: OrbitTheme.font;
-                        font-size: 28px * TvUi.u;
-                        font-weight: 500;
-                        color: OrbitTheme.sub;
-                        vertical-alignment: center;
-                    }
-                    if Sports.rows[safe-row].home-has-logo: Rectangle {
-                        y: 3px * TvUi.u;
-                        width: 40px * TvUi.u;
-                        height: 40px * TvUi.u;
-                        border-radius: self.width / 2;
-                        background: OrbitTheme.glass;
-                        clip: true;
-                        Image {
-                            source: Sports.rows[safe-row].home-logo;
-                            width: 30px * TvUi.u;
-                            height: 30px * TvUi.u;
-                            x: 5px * TvUi.u;
-                            y: 5px * TvUi.u;
-                            image-fit: contain;
-                        }
-                    }
-                    Text {
-                        text: Sports.rows[safe-row].home-name;
-                        font-family: OrbitTheme.font;
-                        font-size: 38px * TvUi.u;
-                        font-weight: 700;
-                        color: OrbitTheme.text;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                }
-                Text {
-                    text: Sports.rows[safe-row].venue + (Sports.rows[safe-row].venue != "" && Sports.rows[safe-row].tv != "" ? " · " : "") + Sports.rows[safe-row].tv;
-                    font-family: OrbitTheme.font;
-                    font-size: 17px * TvUi.u;
-                    color: OrbitTheme.sub;
-                    overflow: elide;
-                }
-
-                HorizontalLayout {
-                    spacing: 12px * TvUi.u;
-                    padding-top: 6px * TvUi.u;
-                    if Sports.rows[safe-row].stream-url != "": OrbitPill {
-                        label: "Stream";
-                        primary: true;
-                        activated => { Sports.open-url(Sports.rows[safe-row].stream-url, "Stream"); }
-                    }
-                    if Sports.rows[safe-row].stats-url != "": OrbitPill {
-                        label: "Live stats";
-                        activated => { Sports.open-url(Sports.rows[safe-row].stats-url, "Live stats"); }
-                    }
-                    if Sports.rows[safe-row].audio-url != "": OrbitPill {
-                        label: "Audio";
-                        activated => { Sports.open-url(Sports.rows[safe-row].audio-url, "Audio"); }
-                    }
-                    if Sports.rows[safe-row].details-url != "": OrbitPill {
-                        label: "Details";
-                        activated => { Sports.open-url(Sports.rows[safe-row].details-url, "Details"); }
-                    }
-                }
-            }
-        }
-
-        // Bottom-right Event List
-        Flickable {
-            x: 550px * TvUi.u;
-            y: 500px * TvUi.u;
-            width: 1270px * TvUi.u;
-            height: parent.height - 526px * TvUi.u;
-            content-height: Sports.rows.length * 92px * TvUi.u;
-
-            for row[ri] in Sports.rows: Rectangle {
-                x: 10px * TvUi.u;
-                y: ri * 92px * TvUi.u;
-                width: 1250px * TvUi.u;
-                height: 80px * TvUi.u;
-
-                if row.kind != "game": Text {
-                    x: 12px * TvUi.u;
-                    text: row.header-text;
-                    font-family: OrbitTheme.font;
-                    font-size: 16px * TvUi.u;
-                    font-weight: 600;
-                    letter-spacing: 2px * TvUi.u;
-                    color: OrbitTheme.sub;
-                    vertical-alignment: center;
-                }
-
-                if row.kind == "game": OrbitRow {
-                    width: parent.width;
-                    row-height: 80px * TvUi.u;
-                    focused: !focus-in-bubbles && safe-row == ri;
-                    activated => {
-                        root.focused-comp-row = ri;
-                        if ri + 1 >= Sports.rows.length && Sports.page + 1 < Sports.total-pages {
-                            Sports.load(Sports.schedule, Sports.page + 1);
-                        }
-                    }
-                    hovered => { root.focused-comp-row = ri; }
-
-                    HorizontalLayout {
-                        x: 14px * TvUi.u;
-                        width: parent.width - 28px * TvUi.u;
-                        height: parent.height;
-                        spacing: 18px * TvUi.u;
-
-                        Rectangle {
-                            y: 8px * TvUi.u;
-                            width: 64px * TvUi.u;
-                            height: 64px * TvUi.u;
-                            border-radius: self.width / 2;
-                            border-width: 3px * TvUi.u;
-                            border-color: row.is-neutral ? #FFFFFF40 : OrbitTheme.accent;
-                            background: OrbitTheme.glass;
-                            Text {
-                                text: row.time-text != "" ? row.time-text : "TBD";
-                                font-family: OrbitTheme.font;
-                                font-size: 13px * TvUi.u;
-                                font-weight: 600;
-                                color: OrbitTheme.text;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
-                            }
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 4px * TvUi.u;
-                            width: 1080px * TvUi.u;
-                            HorizontalLayout {
-                                spacing: 10px * TvUi.u;
-                                alignment: start;
-                                height: 28px * TvUi.u;
-
-                                if row.away-has-logo: Rectangle {
-                                    width: 28px * TvUi.u;
-                                    height: 28px * TvUi.u;
-                                    border-radius: self.width / 2;
-                                    background: OrbitTheme.glass;
-                                    clip: true;
-                                    Image {
-                                        source: row.away-logo;
-                                        width: 22px * TvUi.u;
-                                        height: 22px * TvUi.u;
-                                        x: 3px * TvUi.u;
-                                        y: 3px * TvUi.u;
-                                        image-fit: contain;
-                                    }
-                                }
-                                Text {
-                                    text: row.away-name;
-                                    font-family: OrbitTheme.font;
-                                    font-size: 20px * TvUi.u;
-                                    font-weight: 600;
-                                    color: OrbitTheme.text;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
-                                Text {
-                                    text: "vs";
-                                    font-family: OrbitTheme.font;
-                                    font-size: 17px * TvUi.u;
-                                    color: OrbitTheme.sub;
-                                    vertical-alignment: center;
-                                }
-                                if row.home-has-logo: Rectangle {
-                                    width: 28px * TvUi.u;
-                                    height: 28px * TvUi.u;
-                                    border-radius: self.width / 2;
-                                    background: OrbitTheme.glass;
-                                    clip: true;
-                                    Image {
-                                        source: row.home-logo;
-                                        width: 22px * TvUi.u;
-                                        height: 22px * TvUi.u;
-                                        x: 3px * TvUi.u;
-                                        y: 3px * TvUi.u;
-                                        image-fit: contain;
-                                    }
-                                }
-                                Text {
-                                    text: row.home-name;
-                                    font-family: OrbitTheme.font;
-                                    font-size: 20px * TvUi.u;
-                                    font-weight: 600;
-                                    color: OrbitTheme.text;
-                                    vertical-alignment: center;
-                                    overflow: elide;
-                                }
-                            }
-                            Text {
-                                text: row.sport + (row.venue != "" ? " · " + row.venue : "") + (row.tv != "" ? " · " + row.tv : "");
-                                font-family: OrbitTheme.font;
-                                font-size: 15px * TvUi.u;
-                                color: OrbitTheme.sub;
-                                overflow: elide;
-                            }
-                        }
-                    }
-                }
-            }
-        }
+    if Board.second.length > 0: MatchList {
+        x: root.list-x; y: (Board.first.length > 0 ? 604px : 214px) * TvUi.u;
+        width: root.list-width; capacity: Board.first.length > 0 ? 4 : 8;
+        games: Board.second;
+        title: root.scores ? "FINAL" : "LATER"; base: root.rows + Board.first.length;
     }
 }

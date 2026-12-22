@@ -1,13 +1,24 @@
 # tvdash: where things stand
 
-Last updated 2026-12-22 (`v1.22.0` on `feature/googlebook-ui`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-22 (`v1.23.0` on `feature/googlebook-ui`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
+
+## Current development
+
+Built and verified the unsigned Fedora x86_64 RPM at `releases/tvdash-1.22.0-1.x86_64.rpm`. Installation is pending.
+
+Circular has been removed. Existing Circular settings load Orbit, which retains the shared ring geometry. The entries below describe earlier releases.
 
 ## Waiting on you
 
-- **`v1.22.0` (`feature/googlebook-ui`, Googlebook dashboard UI) — version bumped; ready for the Fedora build & RPM:**
-  - Added the **Googlebook** dashboard UI (`ui-googlebook`, enabled in default features) alongside Metro, PS5, Orbit, Float, GNOME, River, Cinematic, and Circular — navigation rail, tonal surfaces, expressive shapes and wavy progress, Teal / Coral / Lavender / Sand accents, every spec page (Home, Apps, Information, Library, Browse all, Movie, Show, Collections, Collection page, Sports, Settings), "Shapes bloom to the rail" startup, and shared picker tile. Also a TMDB backdrop fallback for titles without server art.
+- **`v1.23.0` (`feature/googlebook-ui`, Googlebook dashboard UI) — version bumped; ready for the Fedora build & RPM:**
+  - Added the **Googlebook** dashboard UI (`ui-googlebook`, enabled in default features) alongside Metro, PS5, Orbit, Float, GNOME, River, and Cinematic — navigation rail, tonal surfaces, expressive shapes and wavy progress, Teal / Coral / Lavender / Sand accents, every spec page (Home, Apps, Information, Library, Browse all, Movie, Show, Collections, Collection page, Sports, Settings), "Shapes bloom to the rail" startup, and shared picker tile. Also a TMDB backdrop fallback for titles without server art.
   - Waiting on you: release build and RPM on Fedora (`./packaging/rpm.sh`).
+
+- **`v1.21.1` (`development`) — Cinematic letter-strip polish & Circular disabled from default features; ready for RPM build:**
+  - Fixed Cinematic **Library › Browse all** letter filter strip overlap and light-poster contrast with a dark translucent pill backing.
+  - Removed `ui-circular` from default Cargo features (source stays intact behind opt-in `--features ui-circular` while design work continues). Includes Circular rescale, intro progress/skip, and right-dial length fixes.
+  - Waiting on you: default-features live test, release build (`cargo build --release -j 1`), RPM build (`./packaging/rpm.sh`), and `dnf upgrade`.
 
 - **`v1.21.0` (`feature/circular-ui`, Circular dashboard UI) — live-tested & version bumped; ready for Windows/release build & RPM:**
   - Added the **Circular** dashboard UI (`ui-circular`, enabled in default features) alongside Metro, PS5, Orbit, Float, GNOME, River, and Cinematic — left-edge section dial, Home v2 with full-screen Up Next backdrop and 4 most-recently-used apps, Apps arc with wheel scrolling, circular Information weather ring, Library & Browse all facing dials, Movie right-dial pages, Show season/all-episode wedge rings synced to `selected_season`, Collections & Collection page, Sports with wrapped real league pills, all 8 Settings sections wired, Ring-becomes-the-dial startup intro, and shared picker preview tile.

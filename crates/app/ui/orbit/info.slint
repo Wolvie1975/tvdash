@@ -4,7 +4,7 @@ import { ArcSegment } from "../shared/arc_ring.slint";
 import { OrbitTheme } from "theme.slint";
 
 // Orbit Information page (§B5.1 · Twin dials):
-// Left: 520 px weather dial + 8 hour precip bubbles on a 320 px arc + 5 days + NWS advisory.
+// Left: weather dial with hourly precipitation, daily forecasts and advisory.
 // Right: 520 px Leaf charging ring + start/stop chips + rate & source lines.
 // Nothing on this page is focusable; Back returns Home.
 export component OrbitInfo inherits Rectangle {
@@ -16,26 +16,33 @@ export component OrbitInfo inherits Rectangle {
     height: 100%;
     background: OrbitTheme.bg;
 
+    // Keep both dials round while distributing the columns across the window.
+    property <length> weather-x: root.width * 0.28;
+    property <length> leaf-x: root.width - root.weather-x;
+    property <length> dial-y: 490px * TvUi.u;
+    property <length> arc-width: min(420px * TvUi.u, root.width * 0.185);
+    property <length> day-gap: (root.arc-width * 2 - 550px * TvUi.u) / 4;
+
     // Subtle radial glows behind the two dials
     Rectangle {
-        x: 100px * TvUi.u;
-        y: 30px * TvUi.u;
+        x: root.weather-x - self.width / 2;
+        y: root.dial-y - self.height / 2;
         width: 920px * TvUi.u;
         height: 920px * TvUi.u;
         background: @radial-gradient(circle, #3C4A63 0%, #2B313D00 70%);
     }
     Rectangle {
-        x: 900px * TvUi.u;
-        y: 30px * TvUi.u;
+        x: root.leaf-x - self.width / 2;
+        y: root.dial-y - self.height / 2;
         width: 920px * TvUi.u;
         height: 920px * TvUi.u;
         background: @radial-gradient(circle, #2F4A45 0%, #2B313D00 70%);
     }
 
-    // ── Left: Weather Dial (centre 560, 490; 520 px) ─────────────────────────
+    // ── Left: Weather Dial ─────────────────────────
     Rectangle {
-        x: (560px - 260px) * TvUi.u;
-        y: (490px - 260px) * TvUi.u;
+        x: root.weather-x - self.width / 2;
+        y: root.dial-y - self.height / 2;
         width: 520px * TvUi.u;
         height: 520px * TvUi.u;
         border-radius: 260px * TvUi.u;
@@ -69,11 +76,15 @@ export component OrbitInfo inherits Rectangle {
                 alignment: center;
                 spacing: 12px * TvUi.u;
 
-                Icon {
-                    name: InfoState.has-weather ? InfoState.glyph : "cloud";
-                    tint: OrbitTheme.text;
-                    size: 84px * TvUi.u;
-                    line: 1.6px * TvUi.u;
+                Rectangle {
+                    width: 88px * TvUi.u;
+                    Icon {
+                        y: (parent.height - self.height) / 2;
+                        name: InfoState.has-weather ? InfoState.glyph : "cloud";
+                        tint: OrbitTheme.text;
+                        size: parent.width;
+                        line: 2.5px * TvUi.u;
+                    }
                 }
 
                 Text {
@@ -109,7 +120,7 @@ export component OrbitInfo inherits Rectangle {
         }
     }
 
-    // 8 hour bubbles on arc around (560, 490), radius 320, angles -112° + 32°*i (0° = up, CW)
+    // Widen the hourly arc independently of the available vertical space.
     if InfoState.has-weather: Rectangle {
         width: parent.width;
         height: parent.height;
@@ -117,9 +128,9 @@ export component OrbitInfo inherits Rectangle {
 
         for h[i] in InfoState.hours: Rectangle {
             property <angle> ang: (-112deg + 32deg * i) - 90deg;
-            property <length> sz: (h.now ? 92px : 76px) * TvUi.u;
-            property <length> cx: 560px * TvUi.u + 320px * TvUi.u * Math.cos(self.ang);
-            property <length> cy: 490px * TvUi.u + 320px * TvUi.u * Math.sin(self.ang);
+            property <length> sz: (h.now ? 102px : 88px) * TvUi.u;
+            property <length> cx: root.weather-x + root.arc-width * Math.cos(self.ang);
+            property <length> cy: root.dial-y + 328px * TvUi.u * Math.sin(self.ang);
 
             x: self.cx - self.sz / 2;
             y: self.cy - self.sz / 2;
@@ -154,7 +165,7 @@ export component OrbitInfo inherits Rectangle {
                 thickness: 4px * TvUi.u;
                 round-cap: false;
             }
-            ArcSegment {
+            if h.precip > 0: ArcSegment {
                 width: parent.width;
                 height: parent.height;
                 start-frac: 0.0;
@@ -172,14 +183,14 @@ export component OrbitInfo inherits Rectangle {
                 Text {
                     text: h.label;
                     font-family: OrbitTheme.font;
-                    font-size: 13px * TvUi.u;
+                    font-size: 15px * TvUi.u;
                     color: #B7BEC7;
                     horizontal-alignment: center;
                 }
                 Text {
                     text: h.temp;
                     font-family: OrbitTheme.font;
-                    font-size: (h.now ? 26px : 21px) * TvUi.u;
+                    font-size: (h.now ? 28px : 23px) * TvUi.u;
                     font-weight: 600;
                     color: OrbitTheme.text;
                     horizontal-alignment: center;
@@ -188,13 +199,13 @@ export component OrbitInfo inherits Rectangle {
         }
     }
 
-    // 5 days under the weather dial (top 782, centred on x 560)
+    // Match the daily forecast to the hourly arc.
     if InfoState.has-weather && InfoState.days.length > 0: HorizontalLayout {
-        property <length> row-w: 110px * InfoState.days.length * TvUi.u + 24px * Math.max(0, InfoState.days.length - 1) * TvUi.u;
-        x: 560px * TvUi.u - self.row-w / 2;
+        property <length> row-w: 110px * InfoState.days.length * TvUi.u + root.day-gap * Math.max(0, InfoState.days.length - 1);
+        x: root.weather-x - self.row-w / 2;
         y: 782px * TvUi.u;
         width: self.row-w;
-        spacing: 24px * TvUi.u;
+        spacing: root.day-gap;
 
         for d in InfoState.days: VerticalLayout {
             width: 110px * TvUi.u;
@@ -202,10 +213,10 @@ export component OrbitInfo inherits Rectangle {
             alignment: start;
 
             Rectangle {
-                x: (parent.width - 92px * TvUi.u) / 2;
-                width: 92px * TvUi.u;
-                height: 92px * TvUi.u;
-                border-radius: 46px * TvUi.u;
+                x: (parent.width - self.width) / 2;
+                width: 100px * TvUi.u;
+                height: 100px * TvUi.u;
+                border-radius: self.width / 2;
                 background: d.today ? #FFFFFF26 : #0B0E1299;
                 border-width: 1px;
                 border-color: #FFFFFF24;
@@ -219,7 +230,7 @@ export component OrbitInfo inherits Rectangle {
                     Text {
                         text: d.label;
                         font-family: OrbitTheme.font;
-                        font-size: 15px * TvUi.u;
+                        font-size: 17px * TvUi.u;
                         font-weight: 600;
                         color: OrbitTheme.text;
                         horizontal-alignment: center;
@@ -241,44 +252,51 @@ export component OrbitInfo inherits Rectangle {
                 Text {
                     text: d.hi;
                     font-family: OrbitTheme.font;
-                    font-size: 17px * TvUi.u;
+                    font-size: 19px * TvUi.u;
                     font-weight: 600;
                     color: OrbitTheme.text;
                 }
                 Text {
                     text: d.lo;
                     font-family: OrbitTheme.font;
-                    font-size: 17px * TvUi.u;
+                    font-size: 19px * TvUi.u;
                     color: #9CA3AE;
                 }
             }
         }
     }
 
-    // Advisory pill under 5 days (top 930, centred on x 560)
+    // Bound the actual layout as well as its background so padding is symmetric.
     if InfoState.has-alert: Rectangle {
-        x: 560px * TvUi.u - self.width / 2;
+        x: root.weather-x - self.width / 2;
         y: 930px * TvUi.u;
-        width: adv-row.preferred-width + 44px * TvUi.u;
-        height: 48px * TvUi.u;
-        border-radius: 24px * TvUi.u;
+        width: min(root.arc-width * 2, adv-row.preferred-width + 56px * TvUi.u);
+        height: 60px * TvUi.u;
+        border-radius: self.height / 2;
         background: root.leaf-amber;
 
         adv-row := HorizontalLayout {
-            x: 22px * TvUi.u;
-            y: 0;
+            x: 28px * TvUi.u;
+            width: parent.width - 56px * TvUi.u;
             height: parent.height;
             spacing: 10px * TvUi.u;
             alignment: center;
 
-            Icon {
-                name: "warning";
-                tint: OrbitTheme.bg;
-                size: 20px * TvUi.u;
-                line: 2px * TvUi.u;
+            Rectangle {
+                width: 24px * TvUi.u;
+                Icon {
+                    y: (parent.height - self.height) / 2;
+                    name: "warning";
+                    tint: OrbitTheme.bg;
+                    size: parent.width;
+                    line: 2px * TvUi.u;
+                }
             }
             Text {
                 text: InfoState.alert-event;
+                min-width: 0px;
+                wrap: word-wrap;
+                overflow: elide;
                 font-family: OrbitTheme.font;
                 font-size: 19px * TvUi.u;
                 font-weight: 600;
@@ -295,12 +313,13 @@ export component OrbitInfo inherits Rectangle {
         }
     }
 
-    // ── Right: Leaf Ring (centre 1360, 490; 520 px) ──────────────────────────
+    // ── Right: Leaf Ring ──────────────────────────
     Rectangle {
-        x: (1360px - 260px) * TvUi.u;
-        y: (490px - 260px) * TvUi.u;
-        width: 520px * TvUi.u;
-        height: 520px * TvUi.u;
+        x: root.leaf-x - self.width / 2;
+        y: root.dial-y - self.height / 2;
+        // ArcSegment draws at 44% of its box. Match the weather dial's outer edge.
+        width: (520px - 24px) / 0.88 * TvUi.u;
+        height: self.width;
         background: transparent;
 
         // Unlit ring track
@@ -335,17 +354,17 @@ export component OrbitInfo inherits Rectangle {
 
         // Inner disc with 4 px Storm-grey gap
         Rectangle {
-            x: 36px * TvUi.u;
-            y: 36px * TvUi.u;
-            width: parent.width - 72px * TvUi.u;
-            height: parent.height - 72px * TvUi.u;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 464px * TvUi.u;
+            height: self.width;
             border-radius: self.width / 2;
             background: #1F2530;
 
             VerticalLayout {
-                x: 32px * TvUi.u;
+                x: 52px * TvUi.u;
                 y: 0;
-                width: parent.width - 64px * TvUi.u;
+                width: parent.width - 104px * TvUi.u;
                 height: parent.height;
                 alignment: center;
                 spacing: 8px * TvUi.u;
@@ -354,11 +373,15 @@ export component OrbitInfo inherits Rectangle {
                     alignment: center;
                     spacing: 8px * TvUi.u;
 
-                    if root.is-active: Icon {
-                        name: "bolt";
-                        tint: root.leaf-green;
-                        size: 18px * TvUi.u;
-                        line: 2px * TvUi.u;
+                    if root.is-active: Rectangle {
+                        width: 18px * TvUi.u;
+                        Icon {
+                            y: (parent.height - self.height) / 2;
+                            name: "bolt";
+                            tint: root.leaf-green;
+                            size: parent.width;
+                            line: 2px * TvUi.u;
+                        }
                     }
                     Text {
                         text: InfoState.leaf-state == "charging" ? "LEAF · CHARGING"
@@ -373,7 +396,19 @@ export component OrbitInfo inherits Rectangle {
                     }
                 }
 
-                Text {
+                if !root.is-active: Rectangle {
+                    height: 104px * TvUi.u;
+                    Icon {
+                        x: (parent.width - self.width) / 2;
+                        y: (parent.height - self.height) / 2;
+                        name: "bolt";
+                        size: 80px * TvUi.u;
+                        line: 3px * TvUi.u;
+                        tint: InfoState.leaf-state == "offline" ? root.leaf-amber : OrbitTheme.sub;
+                    }
+                }
+
+                if root.is-active: Text {
                     text: InfoState.leaf-centre;
                     font-family: OrbitTheme.font;
                     font-size: 132px * TvUi.u;
@@ -402,6 +437,8 @@ export component OrbitInfo inherits Rectangle {
 
                 if InfoState.leaf-line2 != "": Text {
                     text: InfoState.leaf-line2;
+                    wrap: word-wrap;
+                    max-height: 52px * TvUi.u;
                     font-family: OrbitTheme.font;
                     font-size: 19px * TvUi.u;
                     color: #B7BEC7;
@@ -412,68 +449,63 @@ export component OrbitInfo inherits Rectangle {
         }
     }
 
-    // Ring outside chips (radius 310 around 1360, 490)
-    if root.is-active && InfoState.leaf-start-time != "": Rectangle {
-        property <angle> ang: 360deg * InfoState.leaf-start - 90deg;
-        property <length> cx: 1360px * TvUi.u + 310px * TvUi.u * Math.cos(self.ang);
-        property <length> cy: 490px * TvUi.u + 310px * TvUi.u * Math.sin(self.ang);
-        x: self.cx - self.width / 2;
-        y: self.cy - self.height / 2;
-        width: start-lbl.preferred-width + 28px * TvUi.u;
+    // Keep start and target readable even for short charging sessions.
+    HorizontalLayout {
+        x: root.leaf-x - self.width / 2;
+        y: 782px * TvUi.u;
+        width: 620px * TvUi.u;
         height: 38px * TvUi.u;
-        border-radius: 19px * TvUi.u;
-        background: #0B0E12CC;
-        border-width: 1px;
-        border-color: #FFFFFF2E;
+        spacing: 16px * TvUi.u;
+        alignment: center;
 
-        start-lbl := Text {
-            text: InfoState.leaf-start-pct + " · " + InfoState.leaf-start-time;
-            font-family: OrbitTheme.font;
-            font-size: 16px * TvUi.u;
-            color: OrbitTheme.text;
-            horizontal-alignment: center;
-            vertical-alignment: center;
+        if root.is-active && InfoState.leaf-start-time != "": Rectangle {
+            width: start-lbl.preferred-width + 28px * TvUi.u;
+            height: 38px * TvUi.u;
+            border-radius: 19px * TvUi.u;
+            background: #0B0E12CC;
+            border-width: 1px;
+            border-color: #FFFFFF2E;
+
+            start-lbl := Text {
+                width: parent.width;
+                height: parent.height;
+                text: "Start · " + InfoState.leaf-start-pct + " at " + InfoState.leaf-start-time;
+                font-family: OrbitTheme.font;
+                font-size: 16px * TvUi.u;
+                color: OrbitTheme.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        if root.is-active && InfoState.leaf-target > 0.0: Rectangle {
+            width: tgt-lbl.preferred-width + 28px * TvUi.u;
+            height: 38px * TvUi.u;
+            border-radius: 19px * TvUi.u;
+            background: root.leaf-green;
+
+            tgt-lbl := Text {
+                width: parent.width;
+                height: parent.height;
+                text: "Stop · " + Math.round(InfoState.leaf-target * 100) + "%";
+                font-family: OrbitTheme.font;
+                font-size: 16px * TvUi.u;
+                font-weight: 600;
+                color: OrbitTheme.bg;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
         }
     }
 
-    if root.is-active && InfoState.leaf-target > 0.0: Rectangle {
-        property <angle> ang: 360deg * InfoState.leaf-target - 90deg;
-        property <length> cx: 1360px * TvUi.u + 310px * TvUi.u * Math.cos(self.ang);
-        property <length> cy: 490px * TvUi.u + 310px * TvUi.u * Math.sin(self.ang);
-        x: self.cx - self.width / 2;
-        y: self.cy - self.height / 2;
-        width: tgt-lbl.preferred-width + 28px * TvUi.u;
-        height: 38px * TvUi.u;
-        border-radius: 19px * TvUi.u;
-        background: root.leaf-green;
-
-        tgt-lbl := Text {
-            text: "Stop · " + Math.round(InfoState.leaf-target * 100) + "%";
-            font-family: OrbitTheme.font;
-            font-size: 16px * TvUi.u;
-            font-weight: 600;
-            color: OrbitTheme.bg;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
-    }
-
-    // Under the Leaf ring (top 790, centred on 1360, width 520)
+    // Charge details and any connection warning
     VerticalLayout {
-        x: (1360px - 260px) * TvUi.u;
-        y: 790px * TvUi.u;
-        width: 520px * TvUi.u;
+        x: root.leaf-x - self.width / 2;
+        y: (root.is-active ? 842px : 790px) * TvUi.u;
+        width: 680px * TvUi.u;
         spacing: 6px * TvUi.u;
         alignment: start;
 
-        if InfoState.leaf-line3 != "": Text {
-            text: InfoState.leaf-line3 + " · to " + Math.round(InfoState.leaf-target * 100) + "%";
-            font-family: OrbitTheme.font;
-            font-size: 19px * TvUi.u;
-            color: OrbitTheme.text;
-            horizontal-alignment: center;
-            overflow: elide;
-        }
         if InfoState.leaf-rate != "": Text {
             text: InfoState.leaf-rate;
             font-family: OrbitTheme.font;
@@ -482,7 +514,7 @@ export component OrbitInfo inherits Rectangle {
             horizontal-alignment: center;
             overflow: elide;
         }
-        if InfoState.leaf-source != "": Text {
+        if InfoState.leaf-source != "" && InfoState.leaf-warning == "": Text {
             text: InfoState.leaf-source;
             font-family: OrbitTheme.font;
             font-size: 15px * TvUi.u;
@@ -490,7 +522,7 @@ export component OrbitInfo inherits Rectangle {
             horizontal-alignment: center;
             overflow: elide;
         }
-        if InfoState.leaf-warning != "": Text {
+        if InfoState.leaf-warning != "" && !(InfoState.leaf-state == "offline" && InfoState.leaf-warning == "Couldn't reach My-Dashboard"): Text {
             text: InfoState.leaf-warning;
             font-family: OrbitTheme.font;
             font-size: 15px * TvUi.u;
@@ -500,13 +532,14 @@ export component OrbitInfo inherits Rectangle {
         }
     }
 
-    // Bottom-right hint
-    Text {
-        x: parent.width - 110px * TvUi.u - self.width;
+    // Keep each hint under the dial it describes.
+    for hint[i] in ["Hourly rings show the chance of rain or snow", "Set or change a charge on your phone"]: Text {
+        visible: i == 0 ? InfoState.has-weather : InfoState.leaf-state != "off";
+        x: (i == 0 ? root.weather-x : root.leaf-x) - self.width / 2;
         y: parent.height - 40px * TvUi.u - self.height;
-        text: "Ring on each hour = chance of snow or rain · set or change a charge on your phone";
+        text: hint;
         font-family: OrbitTheme.font;
-        font-size: 16px * TvUi.u;
-        color: #9CA3AE;
+        font-size: 17px * TvUi.u;
+        color: OrbitTheme.muted;
     }
 }

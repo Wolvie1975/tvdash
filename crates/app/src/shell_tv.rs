@@ -201,6 +201,21 @@ mod tests {
     }
 
     #[test]
+    fn back_from_title_restores_collection_and_focused_item() {
+        let mut s = ShellState::default();
+        s.switch_tab(Tab::Collections);
+        let collection = Page::Collection("favorites".into());
+        s.push(collection.clone());
+        s.focused_tile = 7;
+        for title in [Page::Movie, Page::Show("series".into())] {
+            s.push(title);
+            assert!(s.back());
+            assert_eq!(s.current(), &collection);
+            assert_eq!(s.focused_tile, 7);
+        }
+    }
+
+    #[test]
     fn hidden_sports_tab_is_skipped() {
         let mut s = ShellState::default();
         s.tab = Tab::Collections;
