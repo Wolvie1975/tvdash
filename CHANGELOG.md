@@ -1,5 +1,19 @@
 # tvdash Changelog
 
+## v1.22.0 — 2026-12-22
+
+- **New dashboard UI: Googlebook** (`dashboard_ui = "googlebook"`, feature `ui-googlebook`). In the style of Material 3 Expressive: a navigation rail on the left, dark tonal surfaces with big rounded corners, expressive shapes (cookie, clover, squircle, flower, sunny) for icons and logos, and wavy progress lines. Teal (default) / Coral / Lavender / Sand accent options (`[display] googlebook_accent`).
+  - **Home**: big Up next hero over the backdrop with wavy progress and Resume / Episodes / Trailer, plus Recent apps (4, in shapes), Tonight temperature line and a wavy Leaf ring.
+  - **Apps**: A–Z list with each app's last-used time and a detail card with Open.
+  - **Information**: scalloped current temperature, Tonight hourly bars with rain %, Next 5 days with advisory, and a tall Leaf battery pill with alert chips and Check now.
+  - **Library & Browse all**: Movies / TV Series shelf list with arch-topped posters (up to 10 per shelf) and a details bar; Browse all with an A–Z keypad in shapes and a results list.
+  - **Movie & Show**: hero with Cast & crew / Trailer & extras / Collection tabs; Show bottom sheet with season pills and a scrolling episode list (sized for 6 seasons × 22 episodes), the up-next episode shown on entry.
+  - **Collections & Collection page**: stacked-card grid with details; release-year timeline with decade (and year) jumps, starting on the first unwatched movie.
+  - **Sports**: Scoreboard and Competitions with league / event-type chips, a big live card, Upcoming and Final / Results.
+  - **Settings**: section cards with shaped icons, the same options as the other UIs, and Quit tvdash asking first with Cancel focused.
+  - **Startup & Picker**: "Shapes bloom to the rail" intro (`Skin::Googlebook`) and a Googlebook tile in the shared Dashboard picker.
+- **Backdrops**: titles the server has no backdrop for now get one from TMDB (when a TMDB token is set) before falling back to the blurred poster.
+
 ## v1.21.0 — 2026-12-21
 
 - **New dashboard UI: Circular** (`dashboard_ui = "circular"`, feature `ui-circular`). Built around a large left-edge section dial, arcs, mirror right-edge dials, and wedge rings, with Mint (default) / Amber / Sky / Rose accent options (`[display] circular_accent`).
