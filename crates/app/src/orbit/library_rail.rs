@@ -26,11 +26,11 @@ pub struct TvContinueEntry {
     pub season_title: Option<String>,
 }
 
-/// Build the three rail shelves for Movies or TV Series (counts capped at 6).
-pub fn rail_for(is_tv: bool, cw_count: usize, mid_count: usize, rel_count: usize) -> Vec<RailShelf> {
-    let cw = cw_count.min(6);
-    let mid = mid_count.min(6);
-    let rel = rel_count.min(6);
+/// Build the three rail shelves for Movies or TV Series (counts capped at `max`: 6, or 10 on Googlebook).
+pub fn rail_for(is_tv: bool, cw_count: usize, mid_count: usize, rel_count: usize, max: usize) -> Vec<RailShelf> {
+    let cw = cw_count.min(max);
+    let mid = mid_count.min(max);
+    let rel = rel_count.min(max);
     if is_tv {
         vec![
             RailShelf {
@@ -298,7 +298,7 @@ mod tests {
 
     #[test]
     fn rail_for_movies_and_tv_titles_and_disabled() {
-        let movies = rail_for(false, 0, 8, 2);
+        let movies = rail_for(false, 0, 8, 2, 6);
         assert_eq!(movies.len(), 3);
         assert_eq!(movies[0].title, "Continue Watching");
         assert_eq!(movies[0].count, 0);
@@ -310,7 +310,7 @@ mod tests {
         assert_eq!(movies[2].count, 2);
         assert_eq!(default_rail_idx(&movies), 1);
 
-        let tv = rail_for(true, 3, 6, 0);
+        let tv = rail_for(true, 3, 6, 0, 6);
         assert_eq!(tv[0].title, "Continue Watching");
         assert_eq!(tv[1].title, "Start Watching");
         assert_eq!(tv[2].title, "Recently Released");

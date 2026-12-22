@@ -1468,7 +1468,7 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
                 .collect();
             (items, tiles, "CONTINUE WATCHING")
         };
-        let s2_items = s.lib_start_watching.clone();
+        let s2_items: Vec<MediaItem> = s.lib_start_watching.iter().take(6).cloned().collect();
         let s2_tiles = ranked_tiles(s, &s2_items);
         let s3_items: Vec<MediaItem> = s.lib_recently_released.iter().take(6).cloned().collect();
         let s3_tiles = ranked_tiles(s, &s3_items);
@@ -1694,6 +1694,7 @@ fn rebuild_orbit_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
         s.orbit_rail_items[0].len(),
         s.orbit_rail_items[1].len(),
         s.orbit_rail_items[2].len(),
+        shelf_cap(laptop),
     );
     let rail_rows: Vec<RailShelfData> = rail
         .iter()
@@ -1747,6 +1748,7 @@ pub fn select_orbit_rail_shelf(laptop: &LaptopWindow, shelf_idx: usize) {
             s.orbit_rail_items[0].len(),
             s.orbit_rail_items[1].len(),
             s.orbit_rail_items[2].len(),
+            shelf_cap(laptop),
         );
         if !rail.get(shelf_idx).is_some_and(|r| r.enabled) {
             return;

@@ -155,7 +155,7 @@ export component GbLibraryPage inherits Rectangle {
         Text {
             x: 36px * u;
             y: 26px * u;
-            width: parent.width - 300px * u;
+            width: play.x - 72px * u;
             text: LibraryLanding.focus.title;
             font-size: 38px * u;
             font-weight: 800;
@@ -165,7 +165,7 @@ export component GbLibraryPage inherits Rectangle {
         Text {
             x: 36px * u;
             y: 78px * u;
-            width: parent.width - 300px * u;
+            width: play.x - 72px * u;
             text: GbLibrary.meta;
             font-size: 20px * u;
             color: GbTheme.ink-2;
@@ -174,7 +174,7 @@ export component GbLibraryPage inherits Rectangle {
         Text {
             x: 36px * u;
             y: 108px * u;
-            width: parent.width - 300px * u;
+            width: play.x - 72px * u;
             height: 54px * u;
             text: LibraryLanding.focus.summary;
             font-size: 19px * u;
@@ -182,7 +182,7 @@ export component GbLibraryPage inherits Rectangle {
             wrap: word-wrap;
             overflow: elide;
         }
-        GbButton {
+        play := GbButton {
             x: parent.width - self.width - 36px * u;
             y: 56px * u;
             kind: "primary";

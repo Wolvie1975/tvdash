@@ -1844,7 +1844,7 @@ impl Controller {
                     let (cur_year, cur_week) = (iso.year(), iso.week());
                     let cached_keys = saved_sw
                         .as_ref()
-                        .filter(|sw| sw.year == cur_year && sw.week == cur_week && !sw.keys.is_empty())
+                        .filter(|sw| sw.year == cur_year && sw.week == cur_week && sw.keys.len() >= SHELF_FETCH as usize)
                         .map(|sw| sw.keys.clone());
                     let mut sw_items = if let Some(keys) = cached_keys {
                         plex.items_by_keys(&keys).await.unwrap_or_default()
@@ -4230,9 +4230,14 @@ fn fetch_backdrops(
         let (source, requested, events) = (source.clone(), requested.clone(), events.clone());
         tokio::spawn(async move {
             let Ok(_permit) = BD_SEM.acquire().await else { return };
-            let decoded = match source.backdrop(&item, 1300, 660).await {
-                Ok(bytes) => tokio::task::spawn_blocking(move || decode(&bytes)).await.ok().flatten(),
-                Err(_) => match source.poster(&item, 450).await {
+            // The server's art, else TMDB's backdrop, else the poster blurred.
+            let art = match source.backdrop(&item, 1300, 660).await {
+                Ok(bytes) => Some(bytes),
+                Err(_) => crate::watch::tmdb_backdrop(&item).await,
+            };
+            let decoded = match art {
+                Some(bytes) => tokio::task::spawn_blocking(move || decode(&bytes)).await.ok().flatten(),
+                None => match source.poster(&item, 450).await {
                     Ok(bytes) => tokio::task::spawn_blocking(move || decode_blurred(&bytes)).await.ok().flatten(),
                     Err(_) => None,
                 },

@@ -734,7 +734,7 @@ impl PlexClient {
             .collect())
     }
 
-    /// Unstarted TV shows picked randomly by Plex, filtered to `viewedLeafCount == 0`.
+    /// Unstarted TV shows picked randomly by Plex, filtered to `viewedLeafCount == 0` (at most 10).
     pub async fn unstarted_random_shows(&self, section_key: &str, limit: u32) -> Result<Vec<MediaItem>> {
         let q = [
             ("type", "2".to_owned()),
@@ -749,7 +749,7 @@ impl PlexClient {
         Ok(Self::items(meta)
             .into_iter()
             .filter(|s| s.kind == MediaKind::Series && s.extra.viewed_leaf_count.unwrap_or(0) == 0)
-            .take(6)
+            .take(10)
             .collect())
     }
 
