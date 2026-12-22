@@ -2,7 +2,7 @@
 //!
 //! All coordinates are in the 1920x1080 logical canvas space (scaled by `TvUi.u` in Slint).
 
-use std::f32::consts::PI;
+pub use crate::ring_geom::{clock_arc_path, clock_polar, polar, ring_fraction_path, wedge_path};
 
 pub const SECTION_DIAL_CX: f32 = -300.0;
 pub const SECTION_DIAL_CY: f32 = 540.0;
@@ -28,17 +28,6 @@ pub const SHOW_SEASON_R1: f32 = 132.0;
 pub const SHOW_SEASON_R2: f32 = 222.0;
 pub const SHOW_EP_R1: f32 = 234.0;
 pub const SHOW_EP_R2: f32 = 340.0;
-
-/// Point on a circle at `angle_deg` where `0°` is 3 o'clock and positive angles go clockwise.
-pub fn polar(cx: f32, cy: f32, r: f32, angle_deg: f32) -> (f32, f32) {
-    let rad = angle_deg * PI / 180.0;
-    (cx + r * rad.cos(), cy + r * rad.sin())
-}
-
-/// Point on a clock face where `0°` is 12 o'clock and positive angles go clockwise.
-pub fn clock_polar(cx: f32, cy: f32, r: f32, angle_deg: f32) -> (f32, f32) {
-    polar(cx, cy, r, angle_deg - 90.0)
-}
 
 /// Wrap index delta into the shortest signed distance on a ring of length `len`.
 pub fn wrapped_delta(idx: usize, focus: usize, len: usize) -> i32 {
@@ -110,30 +99,6 @@ pub fn build_ticks(cx: f32, cy: f32, r: f32, base_deg: f32, span_deg: f32) -> (S
     (major, minor)
 }
 
-/// Build an SVG arc path in clock coordinates (`0°` = 12 o'clock, clockwise).
-pub fn clock_arc_path(cx: f32, cy: f32, r: f32, start_deg: f32, end_deg: f32) -> String {
-    let mut sweep = end_deg - start_deg;
-    if sweep <= 0.1 {
-        return String::new();
-    }
-    if sweep >= 359.5 {
-        sweep = 359.5;
-    }
-    let (x1, y1) = clock_polar(cx, cy, r, start_deg);
-    let (x2, y2) = clock_polar(cx, cy, r, start_deg + sweep);
-    let large = if sweep > 180.0 { 1 } else { 0 };
-    format!("M {x1:.1} {y1:.1} A {r:.1} {r:.1} 0 {large} 1 {x2:.1} {y2:.1}")
-}
-
-/// Build a fraction ring arc (0.0..=1.0) clockwise from 12 o'clock.
-pub fn ring_fraction_path(cx: f32, cy: f32, r: f32, fraction: f32) -> String {
-    let f = fraction.clamp(0.0, 1.0);
-    if f <= 0.005 {
-        return String::new();
-    }
-    clock_arc_path(cx, cy, r, 0.0, f * 360.0)
-}
-
 /// Build a guide arc path on the left-edge section dial's frame.
 pub fn guide_arc_path(cx: f32, cy: f32, r: f32, start_deg: f32, end_deg: f32) -> String {
     let (x1, y1) = polar(cx, cy, r, start_deg);
@@ -141,75 +106,15 @@ pub fn guide_arc_path(cx: f32, cy: f32, r: f32, start_deg: f32, end_deg: f32) ->
     format!("M {x1:.1} {y1:.1} A {r:.1} {r:.1} 0 0 1 {x2:.1} {y2:.1}")
 }
 
-/// Build an SVG annulus wedge path in clock coordinates (`0°` = 12 o'clock, clockwise).
-/// Used for Show page season and episode rings (§6.7). Supports any episode count.
-pub fn wedge_path(
-    cx: f32,
-    cy: f32,
-    r1: f32,
-    r2: f32,
-    start_deg: f32,
-    end_deg: f32,
-    pull_px: f32,
-) -> (String, f32, f32) {
-    let mid_deg = (start_deg + end_deg) * 0.5;
-    let (dx, dy) = if pull_px.abs() > 0.01 {
-        let (ox, oy) = clock_polar(0.0, 0.0, pull_px, mid_deg);
-        (ox, oy)
-    } else {
-        (0.0, 0.0)
-    };
-    let wcx = cx + dx;
-    let wcy = cy + dy;
-    let sweep = (end_deg - start_deg).max(0.5);
-    let large = if sweep > 180.0 { 1 } else { 0 };
-
-    let (ax, ay) = clock_polar(wcx, wcy, r2, start_deg);
-    let (bx, by) = clock_polar(wcx, wcy, r2, start_deg + sweep);
-    let (cxp, cyp) = clock_polar(wcx, wcy, r1, start_deg + sweep);
-    let (dxp, dyp) = clock_polar(wcx, wcy, r1, start_deg);
-
-    let (lx, ly) = clock_polar(wcx, wcy, (r1 + r2) * 0.5, mid_deg);
-    let cmd = format!(
-        "M {ax:.1} {ay:.1} A {r2:.1} {r2:.1} 0 {large} 1 {bx:.1} {by:.1} L {cxp:.1} {cyp:.1} A {r1:.1} {r1:.1} 0 {large} 0 {dxp:.1} {dyp:.1} Z"
-    );
-    (cmd, lx, ly)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn polar_and_clock_polar_match_axes() {
-        let (x, y) = polar(0.0, 0.0, 100.0, 0.0);
-        assert!((x - 100.0).abs() < 0.01 && y.abs() < 0.01);
-
-        let (x, y) = clock_polar(0.0, 0.0, 100.0, 0.0);
-        assert!(x.abs() < 0.01 && (y + 100.0).abs() < 0.01);
-    }
 
     #[test]
     fn wrapped_delta_picks_shortest_way() {
         assert_eq!(wrapped_delta(6, 0, 7), -1);
         assert_eq!(wrapped_delta(0, 6, 7), 1);
         assert_eq!(wrapped_delta(2, 1, 7), 1);
-    }
-
-    #[test]
-    fn wedge_path_closes_and_scales_for_many_episodes() {
-        let (cmd, lx, ly) = wedge_path(1110.0, 650.0, 234.0, 340.0, 0.0, 12.0, 10.0);
-        assert!(cmd.starts_with("M ") && cmd.ends_with(" Z"));
-        assert!(lx > 1100.0 && ly < 650.0);
-    }
-
-    #[test]
-    fn ring_fraction_path_handles_edges() {
-        assert!(ring_fraction_path(140.0, 140.0, 130.0, 0.0).is_empty());
-        let half = ring_fraction_path(140.0, 140.0, 130.0, 0.5);
-        assert!(half.contains("A 130.0 130.0"));
-        let full = ring_fraction_path(140.0, 140.0, 130.0, 1.0);
-        assert!(full.contains("0 1 1"));
     }
 
     #[test]

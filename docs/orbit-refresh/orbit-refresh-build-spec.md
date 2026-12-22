@@ -67,10 +67,10 @@ Write the answers into this table and commit it with the first change. **Stop an
 
 | # | Question | Answer |
 |---|---|---|
-| F1 | Does `/status/sessions/history/all` (newest first) work with the current Plex token, and does it need an `accountID` filter so only Jason's plays show? | |
-| F2 | Can the hero's show key be read when the hero is an episode, so **Episodes** can open the Show page? | |
-| F3 | Does the recently-added list include episodes with season and episode numbers, for the Tonight **New** line? | |
-| F4 | Which `sport` / `league` values does the Scoreboard table hold today? Check them against §5.3 | |
+| F1 | Does `/status/sessions/history/all` (newest first) work with the current Plex token, and does it need an `accountID` filter so only Jason's plays show? | Single-user Plex server (no `accountID` filter needed); verify live with token during testing |
+| F2 | Can the hero's show key be read when the hero is an episode, so **Episodes** can open the Show page? | Yes — `s.hero_item` already stores the full `MediaItem` for `Unfinished`/`UpNext` (and `st.item` for `Player`); just expose/store the show key for `Player` |
+| F3 | Does the recently-added list include episodes with season and episode numbers, for the Tonight **New** line? | Yes — `recently_added()` queries `/library/recentlyAdded` and maps via `Metadata::into_media_item()` |
+| F4 | Which `sport` / `league` values does the Scoreboard table hold today? Check them against §5.3 | `competition_label` lists `nfl`, `mlb`, `nhl`, `wnba`, `usa.1` (MLS), `usa.nwsl` (NWSL), `eng.1`, `eng.2`, `college-football`, `mens-college-basketball`, `usa.ncaa.w.1` (women's college soccer), `womens-college-volleyball`. `nba` / `womens-college-basketball` aren't labeled yet but are handled by §5.3; volleyball returns `-1` (pulsing ring) |
 
 ---
 

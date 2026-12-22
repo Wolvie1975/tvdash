@@ -1,0 +1,185 @@
+import { Dash, InfoState, TvUi } from "../state.slint";
+import { ArcSegment } from "../shared/arc_ring.slint";
+import { OrbitTheme } from "theme.slint";
+
+// Orbit clock badge with optional Leaf charging ring (§2.3).
+// - Home (`big: true`): centre (1690, 150), disc 196 px, ring 224 px (12 thick), label pill below.
+// - Other pages (`big: false`): centre (1765, 105), disc 150 px, ring 176 px (9 thick), bolt inside.
+// - Information page (`leaf-allowed: false`): always the plain clock with accent border.
+export component OrbitClockBadge inherits Rectangle {
+    in property <bool> big: false;
+    in property <bool> leaf-allowed: true;
+    in property <bool> label-focused: false;
+    callback open-info();
+    callback label-hovered();
+
+    property <color> leaf-green: #7EE0B0;
+    property <bool> is-charging: leaf-allowed && InfoState.leaf-state == "charging";
+    property <bool> is-done: leaf-allowed && InfoState.leaf-state == "done";
+    property <bool> show-leaf: is-charging || is-done;
+
+    property <length> cx: root.width - (big ? 230px : 155px) * TvUi.u;
+    property <length> cy: (big ? 150px : 105px) * TvUi.u;
+    property <length> disc-sz: (big ? 196px : 150px) * TvUi.u;
+    property <length> ring-sz: (big ? 224px : 176px) * TvUi.u;
+    property <length> ring-thick: (big ? 12px : 9px) * TvUi.u;
+    property <int> target-pct: Math.round(InfoState.leaf-target * 100);
+
+    width: 100%;
+    height: 100%;
+    background: transparent;
+
+    // Outer Leaf charging ring (when charging/done and allowed)
+    if show-leaf: Rectangle {
+        x: cx - ring-sz / 2;
+        y: cy - ring-sz / 2;
+        width: ring-sz;
+        height: ring-sz;
+
+        // Track (#FFFFFF1A)
+        ArcSegment {
+            width: parent.width;
+            height: parent.height;
+            start-frac: 0.0;
+            end-frac: 1.0;
+            ring-color: #FFFFFF1A;
+            thickness: ring-thick;
+            round-cap: false;
+        }
+        // Remaining to target (33% green)
+        if is-charging && InfoState.leaf-target > InfoState.leaf-now: ArcSegment {
+            width: parent.width;
+            height: parent.height;
+            start-frac: InfoState.leaf-now;
+            end-frac: InfoState.leaf-target;
+            ring-color: #7EE0B054;
+            thickness: ring-thick;
+            round-cap: false;
+        }
+        // Current charge (solid green)
+        if InfoState.leaf-now > 0.005: ArcSegment {
+            width: parent.width;
+            height: parent.height;
+            start-frac: 0.0;
+            end-frac: Math.min(1.0, InfoState.leaf-now);
+            ring-color: leaf-green;
+            thickness: ring-thick;
+            round-cap: true;
+        }
+    }
+
+    // Clock disc
+    Rectangle {
+        x: cx - disc-sz / 2;
+        y: cy - disc-sz / 2;
+        width: disc-sz;
+        height: disc-sz;
+        border-radius: self.width / 2;
+        background: OrbitTheme.glass;
+        // Plain clock uses the 3 px accent border when Leaf is not shown
+        border-width: show-leaf ? 0px : 3px * TvUi.u;
+        border-color: OrbitTheme.accent;
+
+        VerticalLayout {
+            width: parent.width;
+            height: parent.height;
+            alignment: center;
+            spacing: (big ? 4px : 2px) * TvUi.u;
+
+            Text {
+                text: Dash.clock-hh + ":" + Dash.clock-mm;
+                font-family: OrbitTheme.font;
+                font-size: (big ? 58px : 43px) * TvUi.u;
+                font-weight: 300;
+                color: OrbitTheme.text;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: (Dash.clock-ampm != "" ? Dash.clock-ampm + " · " : "") + Dash.weather-temp;
+                font-family: OrbitTheme.font;
+                font-size: (big ? 18px : 17px) * TvUi.u;
+                color: OrbitTheme.sub;
+                horizontal-alignment: center;
+            }
+            if !big && show-leaf: Text {
+                text: "⚡";
+                font-size: 20px * TvUi.u;
+                color: leaf-green;
+                horizontal-alignment: center;
+            }
+        }
+    }
+
+    // Home label pill (1535, 282, 310 × 54)
+    if big && show-leaf: Rectangle {
+        property <bool> lbl-active: root.label-focused || lbl-ta.has-hover;
+        x: root.cx - self.width / 2;
+        y: 282px * TvUi.u;
+        width: 310px * TvUi.u;
+        height: 54px * TvUi.u;
+
+        if self.lbl-active: Rectangle {
+            x: -9px * TvUi.u;
+            y: -9px * TvUi.u;
+            width: parent.width + 18px * TvUi.u;
+            height: parent.height + 18px * TvUi.u;
+            border-radius: self.height / 2;
+            border-width: 4px * TvUi.u;
+            border-color: OrbitTheme.text;
+            background: transparent;
+        }
+
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: self.height / 2;
+            background: parent.lbl-active ? OrbitTheme.row-focus : OrbitTheme.glass;
+            border-width: 1px;
+            border-color: #7EE0B055;
+        }
+
+        HorizontalLayout {
+            width: parent.width;
+            height: parent.height;
+            alignment: center;
+            spacing: 4px * TvUi.u;
+
+            Text {
+                text: "⚡";
+                font-size: 18px * TvUi.u;
+                color: leaf-green;
+                vertical-alignment: center;
+            }
+            Text {
+                text: "Leaf " + InfoState.leaf-centre;
+                font-family: OrbitTheme.font;
+                font-size: 19px * TvUi.u;
+                font-weight: 600;
+                color: leaf-green;
+                vertical-alignment: center;
+            }
+            Text {
+                text: is-done ? " · Done"
+                    : (InfoState.leaf-stop-time != ""
+                        ? (" · " + target-pct + "% at " + InfoState.leaf-stop-time)
+                        : (" · " + target-pct + "%"));
+                font-family: OrbitTheme.font;
+                font-size: 19px * TvUi.u;
+                font-weight: 400;
+                color: leaf-green;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+
+        lbl-ta := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.open-info(); }
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.move {
+                    root.label-hovered();
+                }
+            }
+        }
+    }
+}

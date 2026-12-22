@@ -388,10 +388,9 @@ export component ClockBadgeContent inherits VerticalLayout {
     }
 }
 
-// Library shelf chip (Spotlight): 260 x 44 pill with label + right-aligned count bubble.
+// Library shelf chip (Spotlight): 260 x 44 pill with a centered label.
 export component OrbitShelfChip inherits Rectangle {
     in property <string> title;
-    in property <int> count: 0;
     in property <bool> enabled: true;
     in property <bool> selected: false;
     in property <bool> focused: false;
@@ -420,43 +419,25 @@ export component OrbitShelfChip inherits Rectangle {
         width: parent.width;
         height: parent.height;
         border-radius: self.height / 2;
-        background: selected ? #FFFFFF26 : transparent;
+        background: selected ? OrbitTheme.accent : OrbitTheme.glass;
         border-width: 1px;
-        border-color: selected ? #FFFFFF40 : OrbitTheme.glass-border;
+        border-color: selected ? OrbitTheme.accent : OrbitTheme.glass-border;
         animate background { duration: 120ms; }
     }
 
     Text {
         x: 18px * TvUi.u;
         y: 0;
-        width: parent.width - 62px * TvUi.u;
+        width: parent.width - 36px * TvUi.u;
         height: parent.height;
         text: root.title;
         font-family: OrbitTheme.font;
         font-size: 18px * TvUi.u;
         font-weight: selected ? 600 : 400;
-        color: OrbitTheme.text;
+        color: selected ? OrbitTheme.bg : OrbitTheme.text;
+        horizontal-alignment: center;
         vertical-alignment: center;
         overflow: elide;
-    }
-
-    Rectangle {
-        x: parent.width - 36px * TvUi.u;
-        y: (parent.height - 28px * TvUi.u) / 2;
-        width: 28px * TvUi.u;
-        height: 28px * TvUi.u;
-        border-radius: 14px * TvUi.u;
-        background: selected ? OrbitTheme.accent : #FFFFFF1F;
-
-        Text {
-            text: root.count;
-            font-family: OrbitTheme.font;
-            font-size: 14px * TvUi.u;
-            font-weight: 600;
-            color: selected ? OrbitTheme.bg : OrbitTheme.text;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-        }
     }
 
     ta := TouchArea {

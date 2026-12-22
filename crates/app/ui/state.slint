@@ -953,9 +953,19 @@ export struct JustAddedCard {
     art: image,
 }
 
+export struct TonightRow {
+    label: string,
+    text: string,
+    kind: string,       // "show" | "weather" | "movie"
+    key: string,
+}
+
 export global HomeState {
     in property <WhatsOn> whats-on;
     in property <[UpNextCard]> up-next;
+    in property <[UpNextCard]> recently-played;
+    in property <string> recently-played-label: "RECENTLY PLAYED";
+    in property <[TonightRow]> tonight-rows;
     in property <JustAddedCard> just-added: { visible: false };
     in property <[AppTile]> apps-bar;
     callback activate-hero();
@@ -1249,6 +1259,9 @@ export struct SportsChoiceData {
 }
 
 export struct SportsRowData {
+    game-id: int,
+    start-minute: int,
+    day-heading: string,
     kind: string, // "day" | "league" | "game"
     header-text: string,
     sport: string,
@@ -1358,6 +1371,8 @@ export struct ScoreSide {
 }
 
 export struct ScoreCard {
+    filter-league: string,
+    progress: float,
     event-id: string,
     league: string,
     status: string,

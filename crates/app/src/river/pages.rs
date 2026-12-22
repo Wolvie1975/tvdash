@@ -561,7 +561,7 @@ pub fn build_sports(laptop: &LaptopWindow, focus: usize, league_filter: &str) ->
     // Build league filter pills dynamically from loaded games (no "Following" pill).
     let mut leagues: Vec<String> = Vec::new();
     for (_, g) in &games {
-        let lg = g.league.to_string();
+        let lg = g.filter_league.to_string();
         if !lg.is_empty() && !leagues.contains(&lg) {
             leagues.push(lg);
         }
@@ -582,7 +582,7 @@ pub fn build_sports(laptop: &LaptopWindow, focus: usize, league_filter: &str) ->
 
     let filtered: Vec<_> = games
         .into_iter()
-        .filter(|(_, g)| league_filter.is_empty() || g.league.eq_ignore_ascii_case(league_filter))
+        .filter(|(_, g)| league_filter.is_empty() || g.filter_league.eq_ignore_ascii_case(league_filter))
         .collect();
 
     let drafts: Vec<DraftNode> = filtered

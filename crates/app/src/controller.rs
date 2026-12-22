@@ -1821,6 +1821,7 @@ impl Controller {
             let section = sections.into_iter().find(|s| s.kind == target_type);
 
             if let Some(sec) = section {
+                let shelf_limit = crate::orbit::library_rail::SHELF_LIMIT as u32;
                 shelves.total_count = sec.item_count;
                 // Start of current week (Monday 00:00 local).
                 let today = chrono::Local::now().date_naive();
@@ -1869,11 +1870,11 @@ impl Controller {
                         }
                     }
                     shelves.added_this_week = plex
-                        .section_items(&sec.key, tvdash_core::models::LibrarySort::RecentlyAdded, None, 6)
+                        .section_items(&sec.key, tvdash_core::models::LibrarySort::RecentlyAdded, None, shelf_limit)
                         .await
                         .unwrap_or_default();
                 }
-                shelves.recently_released = plex.recently_released(&sec.key, is_tv, 6).await.unwrap_or_default();
+                shelves.recently_released = plex.recently_released(&sec.key, is_tv, shelf_limit).await.unwrap_or_default();
                 shelves.watch_again = plex.watch_again(&sec.key, is_tv, sort, 6).await.unwrap_or_default();
                 let source: Arc<dyn MediaSource> = plex;
                 fetch_posters(source.clone(), shelves.added_this_week.clone(), requested.clone(), events.clone());
@@ -2618,9 +2619,20 @@ impl Controller {
                 match source.recently_added(RECENTLY_ADDED).await {
                     Ok(items) => {
                         let _ = events.send(AppEvent::RecentlyAdded(kind, items.clone()));
-                        fetch_posters(source, items, requested, events);
+                        fetch_posters(source.clone(), items, requested.clone(), events.clone());
                     }
                     Err(e) => warn!(source = kind.label(), error = %e, "recently added failed"),
+                }
+                // The bridge excludes the current hero, which can change during the request.
+                match source.recently_played(5).await {
+                    Ok(items) => {
+                        let _ = events.send(AppEvent::RecentlyPlayed(kind, items.clone()));
+                        fetch_posters(source, items, requested, events);
+                    }
+                    Err(e) => {
+                        warn!(source = kind.label(), error = %e, "recently played failed");
+                        let _ = events.send(AppEvent::RecentlyPlayed(kind, Vec::new()));
+                    }
                 }
             });
         }

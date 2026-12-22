@@ -149,11 +149,15 @@ pub(super) fn rebuild(s: &mut UiState, laptop: &LaptopWindow) {
     let lib = laptop.global::<Library>();
     let filter = lib.get_filter();
     let movies = lib.get_media_tab() == "movies";
+    // Orbit deduplicates episodes by show before limiting the shelf.
+    let orbit = laptop.global::<crate::Display>().get_dashboard_ui() == "orbit";
     s.lib_continue = filter_items(in_order(&s.continue_watching), &filter)
         .into_iter()
         .filter(|i| if movies { i.kind == MediaKind::Movie } else { i.kind != MediaKind::Movie })
-        .take(6)
         .collect();
+    if !orbit {
+        s.lib_continue.truncate(6);
+    }
     s.lib_recent = filter_items(in_order(&s.recently_added), &filter)
         .into_iter()
         .filter(|i| if movies { i.kind == MediaKind::Movie } else { i.kind != MediaKind::Movie })
@@ -381,6 +385,9 @@ pub(super) fn on_shelves(s: &mut UiState, laptop: &LaptopWindow, shelves: Librar
         .collect();
     lib.set_finish_season(ModelRc::new(VecModel::from(finish_rows)));
     s.lib_added_week = s.added_this_week_or_empty(&shelves).to_vec();
+    if laptop.global::<crate::Display>().get_dashboard_ui() != "orbit" {
+        s.lib_added_week.truncate(6);
+    }
     s.lib_recently_released = shelves.recently_released;
     s.lib_watch_again = shelves.watch_again;
     s.lib_start_watching = shelves.start_watching;
@@ -490,8 +497,16 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     if total_eps > 0 {
         meta_parts.push(format!("{watched_eps} of {total_eps} watched"));
     }
+    let summary = if laptop.global::<crate::Display>().get_dashboard_ui() == "orbit" {
+        if let Some(year) = detail.item.extra.year {
+            meta_parts.insert(0, year.to_string());
+        }
+        detail.item.summary.as_deref()
+    } else {
+        detail.item.subtitle.as_deref()
+    };
     sp.set_meta(meta_parts.join(" · ").into());
-    sp.set_summary(detail.item.subtitle.as_deref().unwrap_or("").into());
+    sp.set_summary(summary.unwrap_or_default().into());
 
     let key = (detail.item.source, detail.item.id.clone());
     let bd = s.backdrops.get(&key);
@@ -525,6 +540,7 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     sp.set_scrolled(false);
     let sel_season = detail.up_next_season_key.clone().unwrap_or_default();
     sp.set_selected_season(sel_season.as_str().into());
+    crate::orbit::wheel::sync(laptop);
     s.show_detail = Some(detail);
     update_season_column(s, laptop, &sel_season, &[]);
     sp.set_open(true);
@@ -729,6 +745,7 @@ pub(super) fn on_show_extras(
         });
         sp.set_seasons(ModelRc::new(VecModel::from(tabs)));
     }
+    crate::orbit::wheel::rebase(laptop);
 }
 
 pub fn first_trailer_key() -> Option<String> {
@@ -768,6 +785,7 @@ fn show_extras_tab(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     sp.set_episodes(ModelRc::new(VecModel::from(rows)));
+    crate::orbit::wheel::loaded(laptop);
 
     let show_poster = s
         .show_detail
@@ -877,6 +895,7 @@ pub(super) fn on_season_episodes(
         .collect();
     sp.set_focused_episode(rows.first().cloned().unwrap_or_default());
     sp.set_episodes(ModelRc::new(VecModel::from(rows)));
+    crate::orbit::wheel::loaded(laptop);
 }
 
 pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result<CollectionDetail, String>) {
@@ -1604,21 +1623,26 @@ fn build_orbit_grid(s: &UiState, is_tv: bool, shelf_idx: usize) -> Vec<RailGridI
 
 fn rebuild_orbit_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
     let ll = laptop.global::<LibraryLanding>();
+    let limit = if laptop.global::<crate::Display>().get_dashboard_ui() == "orbit" {
+        library_rail::SHELF_LIMIT
+    } else {
+        6
+    };
     if is_tv {
         s.orbit_tv_cw = library_rail::tv_continue(&s.lib_continue, &s.lib_finish_season, 52.0);
-        let s0: Vec<MediaItem> = s.orbit_tv_cw.iter().map(|e| e.item.clone()).collect();
-        let s1: Vec<MediaItem> = s.lib_start_watching.iter().take(6).cloned().collect();
-        let s2: Vec<MediaItem> = s.lib_recently_released.iter().take(6).cloned().collect();
+        let s0: Vec<MediaItem> = s.orbit_tv_cw.iter().take(limit).map(|e| e.item.clone()).collect();
+        let s1: Vec<MediaItem> = s.lib_start_watching.iter().take(limit).cloned().collect();
+        let s2: Vec<MediaItem> = s.lib_recently_released.iter().take(limit).cloned().collect();
         s.orbit_rail_items = [s0, s1, s2];
     } else {
         s.orbit_tv_cw.clear();
-        let s0: Vec<MediaItem> = s.lib_continue.iter().take(6).cloned().collect();
+        let s0: Vec<MediaItem> = s.lib_continue.iter().take(limit).cloned().collect();
         let s1: Vec<MediaItem> = if !s.lib_added_week.is_empty() {
-            s.lib_added_week.iter().take(6).cloned().collect()
+            s.lib_added_week.iter().take(limit).cloned().collect()
         } else {
-            s.lib_recent.iter().take(6).cloned().collect()
+            s.lib_recent.iter().take(limit).cloned().collect()
         };
-        let s2: Vec<MediaItem> = s.lib_recently_released.iter().take(6).cloned().collect();
+        let s2: Vec<MediaItem> = s.lib_recently_released.iter().take(limit).cloned().collect();
         s.orbit_rail_items = [s0, s1, s2];
     }
 

@@ -304,11 +304,13 @@ pub fn tick(laptop: &LaptopWindow) {
 }
 
 pub fn push_show(laptop: &LaptopWindow) {
+    let orbit = laptop.global::<Display>().get_dashboard_ui() == "orbit";
     let gnome = laptop.global::<Display>().get_dashboard_ui() == "gnome";
     STATE.with_borrow_mut(|s| {
         if !matches!(s.shell.current(), Page::Show(_)) {
             s.shell.push(Page::Show(String::new()));
         }
+        if orbit { s.shell.focused_tile = 0; }
         if gnome {
             s.shell.focused_tile = 1; // Resume (tile 0 is ‹ Back)
         }
@@ -735,7 +737,7 @@ pub fn sync(laptop: &LaptopWindow) {
                     laptop.global::<TvUi>().set_show_scroll(s.show_scroll);
                 }
                 // GNOME numbers its Show tiles differently (gnome_sync sets the focused episode).
-                Page::Show(_) if laptop.global::<Display>().get_dashboard_ui() != "gnome" => {
+                Page::Show(_) if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(),"gnome" | "orbit") => {
                     let show = laptop.global::<ShowPageState>();
                     let season_n = show.get_seasons().row_count();
                     let grid_base = 2 + season_n;
@@ -762,7 +764,7 @@ pub fn sync(laptop: &LaptopWindow) {
                 Page::Collection(_) => {
                     s.col_scroll = 0.0;
                 }
-                Page::Sports if laptop.global::<Display>().get_dashboard_ui() != "gnome" => {
+                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(),"gnome" | "orbit") => {
                     let sp = laptop.global::<Sports>();
                     if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
                         sp.invoke_load(sp.get_schedule(), 0);
@@ -823,6 +825,10 @@ pub fn sync(laptop: &LaptopWindow) {
         tv.set_col_scroll(s.col_scroll);
         tv.set_hint_text(hint_for(s.shell.current()).into());
     });
+    if laptop.global::<Display>().get_dashboard_ui() == "orbit" {
+        crate::orbit::wheel::sync(laptop);
+        if tv.get_screen() == "sports" { sports_ensure_loaded(laptop); }
+    }
     if tv.get_screen() == "library" {
         crate::bridge::ensure_library_loaded(laptop);
         let lib = laptop.global::<Library>();
@@ -2026,12 +2032,12 @@ fn gnome_sports_show(laptop: &LaptopWindow, tab: &str) {
     nav.set_settings_window("".into());
     laptop.global::<TvUi>().set_confirm_quit(false);
     }
-    gnome_sports_ensure_loaded(laptop);
+    sports_ensure_loaded(laptop);
 }
 
 /// Load the shown view once. Every reply carries its filter choices, so no choices = never
 /// loaded (an empty schedule or game day must not load again on every sync).
-fn gnome_sports_ensure_loaded(laptop: &LaptopWindow) {
+fn sports_ensure_loaded(laptop: &LaptopWindow) {
     if laptop.global::<TvUi>().get_sports_tab() == "competitions" {
         let sp = laptop.global::<Sports>();
         if sp.get_choices().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
@@ -2740,7 +2746,7 @@ fn gnome_sync(laptop: &LaptopWindow) {
             // GNOME opens on Scoreboard (§6.9).
             gnome_sports_show(laptop, "scoreboard");
         } else {
-            gnome_sports_ensure_loaded(laptop);
+            sports_ensure_loaded(laptop);
         }
         // Focus the first game once the page's data is in (unless focus has moved down already).
         let l = gnome_sports_layout(laptop);
@@ -3049,24 +3055,7 @@ fn gnome_activate_chrome(laptop: &LaptopWindow, idx: usize) -> bool {
 
 fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     match page {
-        Page::Home => {
-            let mut rects = vec![
-                Rect { x: 110.0, y: 420.0, w: 104.0, h: 104.0 }, // 0: Hero Play
-                Rect { x: 340.0, y: 448.0, w: 140.0, h: 46.0 },  // 1: From start
-            ];
-            let hs = laptop.global::<crate::HomeState>();
-            let up_n = hs.get_up_next().row_count().min(4);
-            for i in 0..up_n {
-                let indent = match i { 0 => 120.0, 1 => 70.0, 2 => 40.0, _ => 30.0 };
-                rects.push(Rect { x: 1180.0 + indent, y: 185.0 + i as f32 * 110.0, w: 600.0, h: 104.0 });
-            }
-            if hs.get_just_added().visible {
-                rects.push(Rect { x: 1270.0, y: 640.0, w: 550.0, h: 108.0 });
-            }
-            rects.push(Rect { x: 885.0, y: 790.0, w: 150.0, h: 150.0 }); // Apps dial top node
-            rects.push(Rect { x: 110.0, y: 560.0, w: 460.0, h: 116.0 }); // Information card
-            rects
-        }
+        Page::Home => crate::orbit::home::rects(laptop),
         Page::Information => Vec::new(),
         Page::Apps => {
             let n = laptop.global::<crate::AppsPage>().get_apps().row_count().max(1);
@@ -3127,7 +3116,7 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                     rects.push(Rect { x: 110.0 + 270.0 * i as f32, y: 200.0, w: 260.0, h: 44.0 });
                 }
             }
-            let grid_n = ll.get_grid().row_count().min(6);
+            let grid_n = ll.get_grid().row_count();
             if grid_n > 0 {
                 let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
                 if is_tv {
@@ -3163,29 +3152,14 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 .collect()
         }
         Page::Movie => orbit_movie_rects(laptop),
-        Page::Show(_) => {
-            let sp = laptop.global::<crate::ShowPageState>();
-            let n = sp.get_episodes().row_count().min(24).max(1);
-            (0..n)
-                .map(|i| {
-                    let ang = (i as f32 * 360.0 / n as f32 - 90.0).to_radians();
-                    let cx = 1440.0 + 340.0 * ang.cos();
-                    let cy = 580.0 + 340.0 * ang.sin();
-                    Rect { x: cx - 38.0, y: cy - 38.0, w: 76.0, h: 76.0 }
-                })
-                .collect()
-        }
+        Page::Show(_) => crate::orbit::wheel::rects(laptop),
         Page::Collection(_) => {
             let n = laptop.global::<crate::CollectionPageState>().get_items().row_count().min(12);
             (0..n)
                 .map(|i| Rect { x: 750.0, y: 214.0 + i as f32 * 92.0, w: 1060.0, h: 72.0 })
                 .collect()
         }
-        Page::Sports => vec![
-            Rect { x: 110.0, y: 130.0, w: 160.0, h: 46.0 },
-            Rect { x: 282.0, y: 130.0, w: 160.0, h: 46.0 },
-            Rect { x: 560.0, y: 220.0, w: 1250.0, h: 250.0 },
-        ],
+        Page::Sports => crate::orbit::orbit_ring::rects(laptop),
         Page::Search => (0..36)
             .map(|i| {
                 let gx = (i % 6) as f32;
@@ -4196,7 +4170,7 @@ fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     }
 }
 
-fn hover_tile(laptop: &LaptopWindow, idx: usize) {
+pub(crate) fn hover_tile(laptop: &LaptopWindow, idx: usize) {
     STATE.with_borrow_mut(|s| {
         s.shell.bar_focused = false;
         s.shell.focused_tile = idx;
@@ -4206,6 +4180,7 @@ fn hover_tile(laptop: &LaptopWindow, idx: usize) {
     let tv = laptop.global::<TvUi>();
     tv.set_bar_focused(false);
     tv.set_focused_tile(idx as i32);
+    crate::orbit::wheel::sync(laptop);
     if tv.get_screen() == "library" {
         // GNOME numbers its posters from tile 3 and drives Details itself (shelves and Browse all);
         // the shared landing path below assumes tile 4 and would show the previous poster.
@@ -4549,7 +4524,7 @@ fn leave_bar_to_page(laptop: &LaptopWindow) {
 fn orbit_library_zones(laptop: &LaptopWindow) -> (usize, usize, usize, usize) {
     let ll = laptop.global::<LibraryLanding>();
     let rail_n = ll.get_rail().iter().filter(|r| r.enabled).count();
-    let grid_n = ll.get_grid().row_count().min(6);
+    let grid_n = ll.get_grid().row_count();
     let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
     let btn_n = if grid_n == 0 {
         0
@@ -4651,6 +4626,25 @@ fn orbit_library_nav(laptop: &LaptopWindow, from: usize, dir: Dir) -> Option<usi
 }
 
 pub(crate) fn go_back(laptop: &LaptopWindow) -> bool {
+    if laptop.global::<Display>().get_dashboard_ui() == "orbit" {
+        let (page,bar,i) = STATE.with_borrow(|s| (s.shell.current().clone(),s.shell.bar_focused,s.shell.focused_tile));
+        match page {
+            Page::Sports if !bar => {
+                let next = crate::orbit::orbit_ring::back(laptop,i);
+                STATE.with_borrow_mut(|s| {
+                    s.shell.bar_focused = next.is_none();
+                    s.shell.focused_tile = next.unwrap_or(0);
+                });
+                sync(laptop);
+                return true;
+            }
+            Page::Home if i != 0 || bar => {
+                hover_tile(laptop,0);
+                return true;
+            }
+            _ => {}
+        }
+    }
     let is_orbit_lib = STATE.with_borrow(|s| {
         matches!(s.shell.current(), Page::Library)
             && !s.shell.bar_focused
@@ -4699,8 +4693,6 @@ fn activate_library_selection(laptop: &LaptopWindow, lib: &Library, section: &st
     if !show_key.is_empty() {
         lib.invoke_close_detail();
         lib.invoke_open_show(show_key);
-        STATE.with_borrow_mut(|s| s.shell.push(Page::Show(String::new())));
-        sync(laptop);
     } else if let Some(item) = crate::bridge::selected()
         && item.kind == tvdash_core::models::MediaKind::Movie
         && item.source == tvdash_core::models::SourceKind::Plex
@@ -4719,6 +4711,14 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         s.last_key = Instant::now();
         s.shell.current().clone()
     });
+    if laptop.global::<Display>().get_dashboard_ui() == "orbit" {
+        match &page {
+            Page::Home => return crate::orbit::home::activate(laptop,idx),
+            Page::Show(_) => return crate::orbit::wheel::activate(laptop,idx),
+            Page::Sports => return crate::orbit::orbit_ring::activate(laptop,idx),
+            _ => {}
+        }
+    }
     if gnome_activate_chrome(laptop, idx) {
         return;
     }
@@ -4858,8 +4858,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 }
                 return;
             }
-            if (ui == "orbit" && idx == orbit_tile_rects(laptop, &Page::Home).len().saturating_sub(1))
-                || (ui == "ps5" && idx == 2)
+            if ui == "ps5" && idx == 2
             {
                 STATE.with_borrow_mut(|s| {
                     s.shell.bar_focused = false;
@@ -5075,8 +5074,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 if let Some(row) = ll.get_shelf2().row_data(s2_idx) {
                     if is_tv {
                         lib.invoke_open_show(row.rating_key);
-                        STATE.with_borrow_mut(|s| s.shell.push(Page::Show(String::new())));
-                        sync(laptop);
                     } else {
                         lib.invoke_open_movie(row.rating_key);
                     }
@@ -5086,8 +5083,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 if let Some(row) = ll.get_shelf3().row_data(s3_idx) {
                     if is_tv {
                         lib.invoke_open_show(row.rating_key);
-                        STATE.with_borrow_mut(|s| s.shell.push(Page::Show(String::new())));
-                        sync(laptop);
                     } else {
                         lib.invoke_open_movie(row.rating_key);
                     }
@@ -5814,14 +5809,7 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             _ => {}
         }
         if is_ok(text) && n > 0 && cur >= 0 && cur < n {
-            if let Some(row) = ll.get_watching_now_rows().row_data(cur as usize) {
-                let is_tv = row.is_tv;
-                ll.invoke_select_watching_now(cur);
-                if is_tv {
-                    STATE.with_borrow_mut(|s| s.shell.push(Page::Show(String::new())));
-                    sync(laptop);
-                }
-            }
+            ll.invoke_select_watching_now(cur);
             return true;
         }
         return true;
@@ -5891,6 +5879,12 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
         return false;
     }
 
+    if matches!(text, " " | "Play" | "MediaPlay" | "MediaPlayPause")
+        && laptop.global::<Display>().get_dashboard_ui() == "orbit"
+        && tv.get_screen() == "home" && !tv.get_bar_focused()
+        && crate::orbit::home::play_recent(laptop,tv.get_focused_tile() as usize) {
+        return true;
+    }
     if let Some(handled) = gnome_key(laptop, text) {
         return handled;
     }
@@ -5961,6 +5955,20 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
         let page = STATE.with_borrow(|s| s.shell.current().clone());
         let rects = tile_rects(laptop, &page);
         let from = STATE.with_borrow(|s| s.shell.focused_tile);
+        if laptop.global::<Display>().get_dashboard_ui() == "orbit"
+            && matches!(page,Page::Home | Page::Show(_) | Page::Sports) {
+            let next = match page {
+                Page::Home => crate::orbit::home::nav(laptop,from,dir),
+                Page::Show(_) => crate::orbit::wheel::nav(laptop,from,dir),
+                _ => crate::orbit::orbit_ring::nav(laptop,from,dir),
+            };
+            STATE.with_borrow_mut(|s| {
+                if let Some(i) = next { s.shell.focused_tile = i; }
+                else { s.shell.bar_focused = true; }
+            });
+            sync(laptop);
+            return true;
+        }
         if matches!(page, Page::Library)
             && laptop.global::<Display>().get_dashboard_ui() == "orbit"
             && !laptop.global::<Library>().get_browse_all()

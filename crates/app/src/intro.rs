@@ -16,7 +16,7 @@ use crate::{
     Ps5TileIntro, TvUi,
 };
 
-const ORBIT_BADGE: (f32, f32, f32) = (1768.0, 102.0, 144.0);
+const ORBIT_BADGE: (f32, f32, f32) = (1690.0, 150.0, 196.0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Skin {

@@ -1088,6 +1088,70 @@ impl MediaSource for PlexClient {
         Ok(Self::items(self.metadata("/library/recentlyAdded", &q, "recently added").await?))
     }
 
+    async fn recently_played(&self, limit: u32) -> Result<Vec<MediaItem>> {
+        #[derive(serde::Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct HistoryRow {
+            #[serde(default, deserialize_with = "string_from_number")]
+            rating_key: Option<String>,
+            #[serde(rename = "type", default)]
+            kind: String,
+            #[serde(default, deserialize_with = "string_from_number")]
+            grandparent_rating_key: Option<String>,
+        }
+        #[derive(serde::Deserialize)]
+        struct HistoryBody {
+            #[serde(rename = "Metadata", default)]
+            metadata: Vec<HistoryRow>,
+        }
+        #[derive(serde::Deserialize)]
+        struct HistoryContainer {
+            #[serde(rename = "MediaContainer")]
+            media_container: HistoryBody,
+        }
+
+        let q = [
+            ("sort", "viewedAt:desc".to_owned()),
+            ("X-Plex-Container-Start", "0".to_owned()),
+            ("X-Plex-Container-Size", "20".to_owned()),
+        ];
+        let rb = self.request(Method::GET, "/status/sessions/history/all").query(&q);
+        let r: HistoryContainer = send_json(rb, "recently played").await?;
+
+        let mut seen = std::collections::HashSet::new();
+        let mut keys = Vec::new();
+        for row in r.media_container.metadata {
+            if limit == 0 || !matches!(row.kind.as_str(), "episode" | "movie") {
+                continue;
+            }
+            let Some(rk) = row.rating_key.filter(|s| !s.is_empty()) else { continue };
+            let dedupe_key = if row.kind == "episode" {
+                row.grandparent_rating_key
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| rk.clone())
+            } else {
+                rk.clone()
+            };
+            if seen.insert(dedupe_key) {
+                keys.push(rk);
+                if keys.len() >= limit as usize {
+                    break;
+                }
+            }
+        }
+        if keys.is_empty() {
+            return Ok(Vec::new());
+        }
+        let fetched = self.items_by_keys(&keys).await?;
+        let mut ordered = Vec::with_capacity(fetched.len());
+        for k in &keys {
+            if let Some(it) = fetched.iter().find(|m| &m.id == k) {
+                ordered.push(it.clone());
+            }
+        }
+        Ok(ordered)
+    }
+
     async fn search(&self, query: &str) -> Result<Vec<MediaItem>> {
         let rb = self.request(Method::GET, "/hubs/search").query(&[("query", query), ("limit", "20")]);
         let r: Container = send_json(rb, "search").await?;

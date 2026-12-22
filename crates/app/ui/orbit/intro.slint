@@ -43,8 +43,13 @@ export component OrbitIntroLayer inherits Rectangle {
         opacity: OrbitIntro.bg-opacity;
     }
 
+    // Map the design-space flight from the window centre to the right-aligned clock.
+    property <float> centre-x: root.width / 2px / TvUi.u;
+    property <float> badge-x: root.width / 1px / TvUi.u - 230;
+    property <float> flight: (OrbitIntro.trav-x - 960) / (1690 - 960);
+
     for r in OrbitIntro.rings: Circle {
-        cx: 960;
+        cx: root.centre-x;
         cy: 540;
         d: r.d;
         border-width: 3px * TvUi.u;
@@ -80,7 +85,7 @@ export component OrbitIntroLayer inherits Rectangle {
 
     // Traveller → clock badge. Two stacked borders instead of a colour mix.
     Circle {
-        cx: OrbitIntro.trav-x;
+        cx: root.centre-x + (root.badge-x - root.centre-x) * root.flight;
         cy: OrbitIntro.trav-y;
         d: OrbitIntro.trav-d;
         opacity: OrbitIntro.trav-opacity;
@@ -114,8 +119,8 @@ export component OrbitIntroLayer inherits Rectangle {
     }
 
     Circle {
-        cx: 1768;
-        cy: 102;
+        cx: root.badge-x;
+        cy: 150;
         d: OrbitIntro.echo-d;
         border-width: 3px * TvUi.u;
         border-color: OrbitTheme.accent;

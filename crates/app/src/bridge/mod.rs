@@ -42,6 +42,8 @@ use tvdash_core::{
     models::{AccountStatus, ArtworkChoice, MediaItem, RgbaImage, ServerSummary, SignInState, SourceKind, Weather},
 };
 
+use tvdash_events::format::college_abbreviation;
+
 use crate::image_cache::{BACKDROP_CAP, FixedImageCache, POSTER_CAP, SPORTS_LOGO_CAP};
 
 pub use home::{
@@ -85,6 +87,7 @@ pub struct UiState {
     browser: Option<String>,
     continue_watching: HashMap<SourceKind, Vec<MediaItem>>,
     recently_added: HashMap<SourceKind, Vec<MediaItem>>,
+    recently_played: HashMap<SourceKind, Vec<MediaItem>>,
     /// Dashboard Continue Watching rows (filtered by `cw_filter`); index = card index.
     rows: Vec<MediaItem>,
     cw_filter: String,
@@ -638,6 +641,10 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             library::rebuild(s, laptop);
             home::refresh_home_state(s, laptop);
         }
+        AppEvent::RecentlyPlayed(kind, items) => {
+            s.recently_played.insert(kind, items);
+            home::refresh_home_state(s, laptop);
+        }
         AppEvent::SearchResults { query, items } => library::on_results(s, laptop, query, items),
         AppEvent::Poster { source, item_id, image } => {
             home::on_poster(s, laptop, source, item_id.clone(), &image);
@@ -711,6 +718,7 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         AppEvent::Weather(weather) => {
             status::on_weather(s, laptop, weather);
             info::refresh_weather_and_alerts(s, laptop);
+            home::refresh_home_state(s, laptop);
             crate::intro::mark_data_ready(laptop);
             refresh_tv_idle(s, laptop, tv);
         }
@@ -718,6 +726,7 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         AppEvent::WeatherAlerts(alerts) => {
             weather_alerts::on_alerts(s, laptop, alerts);
             info::refresh_weather_and_alerts(s, laptop);
+            home::refresh_home_state(s, laptop);
         }
         AppEvent::ShowExtras { show_key, extras } => library::on_show_extras(s, laptop, show_key, extras),
         AppEvent::MovieDetail(detail) => movie::on_movie_detail(s, laptop, *detail),
@@ -1162,9 +1171,11 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
             ..Default::default()
         });
         for lg in &day.leagues {
+            let abbreviation = college_abbreviation(&lg.league);
+            let league = abbreviation.unwrap_or(&lg.league);
             rows.push(SportsRowData {
                 kind: "league".into(),
-                header_text: lg.league.as_str().into(),
+                header_text: league.into(),
                 ..Default::default()
             });
             for g in &lg.games {
@@ -1173,7 +1184,7 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
                     parse_game_time_minutes(&g.time_text),
                     crate::SportsGameRow {
                         day: day.date_heading.as_str().into(),
-                        league: lg.league.as_str().into(),
+                        league: league.into(),
                         time: g.time_text.as_str().into(),
                         matchup: format!("{} vs {}", g.away_name, g.home_name).into(),
                         place: if g.tv.is_empty() { g.venue.as_str() } else { g.tv.as_str() }.into(),
@@ -1190,8 +1201,11 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
                 let home_logo = g.home_logo_url.as_ref().and_then(|u| s.sports_logos.peek(u));
                 rows.push(SportsRowData {
                     kind: "game".into(),
+                    game_id: g.id,
+                    start_minute: g.starts_at_utc.map_or(0, |t| (t / 60) as i32),
+                    day_heading: day.date_heading.as_str().into(),
                     header_text: Default::default(),
-                    sport: g.sport.as_str().into(),
+                    sport: abbreviation.unwrap_or(&g.sport).into(),
                     is_neutral: g.is_neutral,
                     away_name: g.away_name.as_str().into(),
                     away_label: g.away_label.as_str().into(),
@@ -1235,6 +1249,7 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
     games.sort_by_key(|(day_idx, mins, _)| (*day_idx, *mins));
     let games: Vec<crate::SportsGameRow> = games.into_iter().map(|(_, _, g)| g).collect();
     sp.set_games(ModelRc::new(VecModel::from(games)));
+    crate::orbit::orbit_ring::refresh(laptop);
 }
 
 /// Parse display times like `"3:05 P.M. CT"`, `"12:00 A.M. CT"` into minutes since midnight
@@ -1319,7 +1334,7 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
                 kind: "game".into(),
                 focus_id,
                 event_id: g.event_id.as_str().into(),
-                league_label: g.league_label.as_str().into(),
+                league_label: college_abbreviation(&g.league).unwrap_or(&g.league_label).into(),
                 status: g.status.as_str().into(),
                 header_text: g.header_text.as_str().into(),
                 away_name: away_display.into(),
@@ -1409,8 +1424,10 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
                     let p_labels: Vec<slint::SharedString> =
                         c.period_labels.into_iter().map(Into::into).collect();
                     crate::ScoreCard {
+                        progress: c.progress,
                         event_id: c.event_id.into(),
-                        league: c.league.into(),
+                        league: college_abbreviation(&c.league).unwrap_or(&c.league).into(),
+                        filter_league: c.league.into(),
                         status: c.status.into(),
                         tone: match c.tone {
                             crate::scoreboard_view::StatusTone::Live => crate::ScoreTone::Live,
@@ -1467,6 +1484,7 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
     sb.set_final_cards(ModelRc::new(VecModel::from(finals)));
     sb.set_groups(ModelRc::new(VecModel::from(slint_groups)));
     sb.set_live_lines(ModelRc::new(VecModel::from(live_lines)));
+    crate::orbit::orbit_ring::refresh(laptop);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────

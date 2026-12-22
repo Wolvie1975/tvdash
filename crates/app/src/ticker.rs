@@ -1067,7 +1067,7 @@ mod tests {
         r.period = Some(2);
         r.display_clock = Some("4:12".into());
         let it = score_item(&r);
-        assert_eq!((it.chip.as_str(), it.text.as_str(), it.meta.as_str()), ("NCAAB", "IS 61  KAN 68", "● 2ND 4:12"));
+        assert_eq!((it.chip.as_str(), it.text.as_str(), it.meta.as_str()), ("NCAAM", "IS 61  KAN 68", "● 2ND 4:12"));
         assert_eq!(it.kind, TickerKind::Score { live: true });
         assert_eq!(
             it.teams,

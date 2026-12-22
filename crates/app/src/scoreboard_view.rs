@@ -44,8 +44,9 @@ pub struct SideView {
     pub emphasis: Emphasis,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct CardView {
+    pub progress: f32,
     pub event_id: String,
     pub league: String,
     pub status: String,
@@ -57,7 +58,7 @@ pub struct CardView {
     pub game_url: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct GroupView {
     pub kind: GroupKind,
     pub title: String,
@@ -65,12 +66,68 @@ pub struct GroupView {
     pub cards: Vec<CardView>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ScoreboardView {
     pub date_label: String,
     pub fresh: String,
     pub stale: bool,
     pub groups: Vec<GroupView>,
+}
+
+/// Regulation elapsed, or -1 when the feed doesn't establish a fraction.
+fn progress(g: &ScoreboardGame) -> f32 {
+    match g.status.trim().to_ascii_lowercase().as_str() {
+        "final" | "completed" => return 1.0,
+        "upcoming" | "scheduled" | "pre" => return 0.0,
+        "live" => {}
+        _ => return -1.0,
+    }
+    let text = g.status_text.trim().to_ascii_lowercase();
+    let clock = g.display_clock.as_deref().unwrap_or("").trim();
+    let period = g.period.unwrap_or_default();
+    if text.contains("overtime") || text.contains("extra time") || text.contains("shootout")
+        || text.split(|c: char| !c.is_ascii_alphabetic()).any(|s| s == "ot")
+    {
+        return 1.0;
+    }
+    let (count, minutes) = match g.league.as_str() {
+        "nfl" | "college-football" => (4, 15),
+        "nba" => (4, 12),
+        "wnba" | "womens-college-basketball" => (4, 10),
+        "mens-college-basketball" => (2, 20),
+        "nhl" => (3, 20),
+        _ if g.sport == "soccer" => {
+            if period > 2 { return 1.0; }
+            if text.contains("halftime") || text == "ht" { return 0.5; }
+            let raw = if clock.is_empty() { text.as_str() } else { clock };
+            let mut parts = raw.split('+').map(|s| {
+                s.trim().trim_end_matches(['\'', '′', '’']).parse::<u32>().ok()
+            });
+            let Some(m) = parts.next().flatten() else {
+                return match period { 1 => 0.0, 2 => 0.5, _ => -1.0 };
+            };
+            return ((m as f32 + parts.next().flatten().unwrap_or(0) as f32) / 90.0).min(1.0);
+        }
+        _ if g.sport == "baseball" || g.league == "mlb" => {
+            if period < 1 { return -1.0; }
+            let half = if text.starts_with("end") { 1.0 }
+                else if text.contains("bot") || text.starts_with("mid") { 0.5 } else { 0.0 };
+            return (((period - 1) as f32 + half) / 9.0).min(1.0);
+        }
+        _ => return -1.0,
+    };
+    if period > count { return 1.0; }
+    if text.contains("halftime") || text == "half" { return 0.5; }
+    if period < 1 { return -1.0; }
+    let length = (minutes * 60) as f32;
+    let left = if text.contains("intermission") || text.starts_with("end ") {
+        0.0
+    } else {
+        let (m, s) = clock.split_once(':').unwrap_or(("0", clock));
+        m.parse::<f32>().ok().zip(s.parse::<f32>().ok())
+            .map(|(m,s)| m * 60.0 + s).filter(|n| n.is_finite()).unwrap_or(length)
+    };
+    (period as f32 - left.clamp(0.0, length) / length) / count as f32
 }
 
 fn format_period_label(p: i32) -> String {
@@ -414,6 +471,7 @@ pub fn build_view(
                     }
 
                     CardView {
+                        progress: progress(g),
                         event_id: g.event_id.clone(),
                         league: g.league_label.to_uppercase(),
                         status,
@@ -606,5 +664,34 @@ mod tests {
         let view = build_view(&page, "c:football|college-football", now, ClockFormat::H12);
         assert_eq!(view.groups.iter().map(|g| g.cards.len()).sum::<usize>(), 2);
         assert!(build_view(&page, "c:football|nfl", now, ClockFormat::H12).groups.is_empty());
+    }
+
+    #[test]
+    fn regulation_progress() {
+        for (league, period, clock, text, expected) in [
+            ("nfl", 2, "3:05", "", 0.449),
+            ("nba", 4, "5:20", "", 0.889),
+            ("nhl", 2, "11:40", "", 0.472),
+            ("nhl", 2, "", "Intermission", 2.0/3.0),
+            ("mens-college-basketball", 1, "", "Halftime", 0.5),
+            ("soccer", 2, "67'", "", 0.744),
+            ("soccer", 1, "45'+2'", "", 47.0/90.0),
+            ("mlb", 5, "", "Bottom 5th", 0.5),
+            ("nfl", 5, "", "", 1.0),
+            ("wnba", 2, "", "", 0.25),
+            ("volleyball", 1, "", "", -1.0),
+        ] {
+            let mut g = base_game("game", "live");
+            g.sport = league.into();
+            g.league = league.into();
+            g.period = Some(period);
+            g.display_clock = Some(clock.into());
+            g.status_text = text.into();
+            assert!((progress(&g) - expected).abs() < 0.001, "{league}");
+            g.status = "final".into();
+            assert_eq!(progress(&g), 1.0);
+            g.status = "upcoming".into();
+            assert_eq!(progress(&g), 0.0);
+        }
     }
 }

@@ -705,6 +705,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
 
     let (weak, s) = (laptop.as_weak(), send.clone());
     lib.on_open_show(move |key| {
+        crate::orbit::wheel::reset();
         if let Some(l) = weak.upgrade() {
             let sp = l.global::<ShowPageState>();
             sp.set_loading(true);
@@ -837,6 +838,8 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     });
 
     let sp = laptop.global::<ShowPageState>();
+    crate::orbit::wheel::wire(laptop);
+    crate::orbit::orbit_ring::wire(laptop);
     let (weak, s) = (laptop.as_weak(), send.clone());
     sp.on_select_season(move |key| {
         if let Some(l) = weak.upgrade() {

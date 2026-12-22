@@ -4,6 +4,21 @@ import { FitTitle } from "../shared/fit_title.slint";
 import { OrbitPill, OrbitPlay, OrbitRow } from "controls.slint";
 import { OrbitRing } from "ring.slint";
 
+// Native wheel and drag scrolling. Remote focus only pans when a row
+// leaves the visible area, so it doesn't continuously override the wheel.
+component MovieScroll inherits Flickable {
+    content-width: self.width;
+    interactive: true;
+
+    public function reveal(top: length, bottom: length) {
+        if top < -self.content-y {
+            self.content-y = min(0px, -top);
+        } else if bottom > self.height - self.content-y {
+            self.content-y = max(self.height - self.content-height, self.height - bottom);
+        }
+    }
+}
+
 // Orbit Movie page (§4):
 // Left hero (x 110, y 210, w 780): kicker, title, 3-line summary, tech chips, Play row, Collection capsule.
 // Right panel (x 1000, y 220, w 810): Cast & crew / Extras tabs + vertical-only scrolling grid/list.
@@ -20,11 +35,6 @@ export component OrbitMovie inherits Rectangle {
     property <int> content-base: idx-tab-cast + 1 + (has-extras ? 1 : 0);
     property <int> crew-n: MoviePageState.crew.length;
     property <int> cast-base: content-base + crew-n;
-    property <int> focused-cast-row: (MoviePageState.tab == "cast" && TvUi.focused-tile >= cast-base)
-        ? Math.floor((TvUi.focused-tile - cast-base) / 4) : 0;
-    property <int> focused-extra-idx: (MoviePageState.tab == "extras" && TvUi.focused-tile >= content-base)
-        ? (TvUi.focused-tile - content-base) : 0;
-
     // 1. Full-screen backdrop + scrims
     if MoviePageState.has-backdrop: Image {
         source: MoviePageState.backdrop;
@@ -360,7 +370,7 @@ export component OrbitMovie inherits Rectangle {
                 primary: MoviePageState.tab == "cast";
                 focused: TvUi.focused-tile == root.idx-tab-cast;
                 activated => { MoviePageState.set-tab("cast"); }
-                hovered => { TvUi.focused-tile = root.idx-tab-cast; }
+                hovered => { TvUi.tile-hovered(root.idx-tab-cast); }
             }
 
             if root.has-extras: OrbitPill {
@@ -370,15 +380,15 @@ export component OrbitMovie inherits Rectangle {
                 primary: MoviePageState.tab == "extras";
                 focused: TvUi.focused-tile == root.idx-tab-extras;
                 activated => { MoviePageState.set-tab("extras"); }
-                hovered => { TvUi.focused-tile = root.idx-tab-extras; }
+                hovered => { TvUi.tile-hovered(root.idx-tab-extras); }
             }
 
             Rectangle { horizontal-stretch: 1; }
 
             Text {
                 text: MoviePageState.tab == "extras"
-                    ? "↑ ↓ extras · OK plays in mpv · Back returns here"
-                    : "↑ ↓ rows · OK on a person searches their name";
+                    ? "↑ ↓ or scroll · OK plays an extra"
+                    : "↑ ↓ or scroll · OK searches for a person";
                 font-family: OrbitTheme.font;
                 font-size: 14px * TvUi.u;
                 color: OrbitTheme.muted;
@@ -403,199 +413,216 @@ export component OrbitMovie inherits Rectangle {
                 color: OrbitTheme.sub;
             }
 
-            VerticalLayout {
-                y: -(Math.max(0, root.focused-cast-row - 1) * 238px * TvUi.u);
+            cast-scroll := MovieScroll {
                 width: parent.width;
-                spacing: 14px * TvUi.u;
-                animate y { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
+                height: parent.height;
+                content-height: max(self.height, people.preferred-height);
 
-                if MoviePageState.crew.length > 0: Text {
-                    text: "CREW";
-                    font-family: OrbitTheme.font;
-                    font-size: 15px * TvUi.u;
-                    font-weight: 600;
-                    letter-spacing: 1.5px * TvUi.u;
-                    color: OrbitTheme.sub;
-                }
+                people := VerticalLayout {
+                    x: 0px; y: 0px;
+                    width: cast-scroll.width;
+                    height: self.preferred-height;
+                    spacing: 14px * TvUi.u;
 
-                if MoviePageState.crew.length > 0: HorizontalLayout {
-                    height: 72px * TvUi.u;
-                    spacing: 16px * TvUi.u;
-                    alignment: start;
+                    if MoviePageState.crew.length > 0: Text {
+                        text: "CREW";
+                        font-family: OrbitTheme.font;
+                        font-size: 15px * TvUi.u;
+                        font-weight: 600;
+                        letter-spacing: 1.5px * TvUi.u;
+                        color: OrbitTheme.sub;
+                    }
 
-                    for p[i] in MoviePageState.crew: Rectangle {
-                        width: 258px * TvUi.u;
+                    if MoviePageState.crew.length > 0: HorizontalLayout {
                         height: 72px * TvUi.u;
-                        border-radius: 36px * TvUi.u;
-                        background: OrbitTheme.row;
+                        spacing: 16px * TvUi.u;
+                        alignment: start;
 
-                        if TvUi.focused-tile == root.content-base + i || crew-ta.has-hover: Rectangle {
-                            x: -9px * TvUi.u;
-                            y: -9px * TvUi.u;
-                            width: parent.width + 18px * TvUi.u;
-                            height: parent.height + 18px * TvUi.u;
-                            border-radius: 45px * TvUi.u;
-                            border-width: 4px * TvUi.u;
-                            border-color: OrbitTheme.text;
-                            background: transparent;
-                        }
+                        for p[i] in MoviePageState.crew: Rectangle {
+                            property <bool> selected: TvUi.focused-tile == root.content-base + i;
+                            changed selected => {
+                                if self.selected { cast-scroll.content-y = 0px; }
+                            }
+                            width: 258px * TvUi.u;
+                            height: 72px * TvUi.u;
+                            border-radius: 36px * TvUi.u;
+                            background: OrbitTheme.row;
 
-                        HorizontalLayout {
-                            padding-left: 6px * TvUi.u;
-                            padding-right: 16px * TvUi.u;
-                            spacing: 12px * TvUi.u;
-                            alignment: start;
+                            if selected || crew-ta.has-hover: Rectangle {
+                                x: -9px * TvUi.u;
+                                y: -9px * TvUi.u;
+                                width: parent.width + 18px * TvUi.u;
+                                height: parent.height + 18px * TvUi.u;
+                                border-radius: 45px * TvUi.u;
+                                border-width: 4px * TvUi.u;
+                                border-color: OrbitTheme.text;
+                                background: transparent;
+                            }
 
-                            VerticalLayout {
-                                alignment: center;
-                                Rectangle {
-                                    width: 60px * TvUi.u;
-                                    height: 60px * TvUi.u;
-                                    border-radius: 30px * TvUi.u;
-                                    clip: true;
-                                    background: p.tint;
-                                    if p.has-photo: Image {
-                                        source: p.photo;
-                                        width: parent.width;
-                                        height: parent.height;
-                                        image-fit: cover;
+                            HorizontalLayout {
+                                padding-left: 6px * TvUi.u;
+                                padding-right: 16px * TvUi.u;
+                                spacing: 12px * TvUi.u;
+                                alignment: start;
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    Rectangle {
+                                        width: 60px * TvUi.u;
+                                        height: 60px * TvUi.u;
+                                        border-radius: 30px * TvUi.u;
+                                        clip: true;
+                                        background: p.tint;
+                                        if p.has-photo: Image {
+                                            source: p.photo;
+                                            width: parent.width;
+                                            height: parent.height;
+                                            image-fit: cover;
+                                        }
+                                        if !p.has-photo: Text {
+                                            text: p.initials;
+                                            font-family: OrbitTheme.font;
+                                            font-size: 20px * TvUi.u;
+                                            font-weight: 700;
+                                            color: OrbitTheme.text;
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                        }
                                     }
-                                    if !p.has-photo: Text {
-                                        text: p.initials;
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 2px * TvUi.u;
+                                    horizontal-stretch: 1;
+                                    Text {
+                                        text: p.name;
                                         font-family: OrbitTheme.font;
-                                        font-size: 20px * TvUi.u;
-                                        font-weight: 700;
+                                        font-size: 19px * TvUi.u;
+                                        font-weight: 600;
                                         color: OrbitTheme.text;
-                                        horizontal-alignment: center;
-                                        vertical-alignment: center;
+                                        overflow: elide;
+                                    }
+                                    Text {
+                                        text: p.role;
+                                        font-family: OrbitTheme.font;
+                                        font-size: 14px * TvUi.u;
+                                        color: OrbitTheme.muted;
+                                        overflow: elide;
                                     }
                                 }
                             }
 
-                            VerticalLayout {
-                                alignment: center;
-                                spacing: 2px * TvUi.u;
-                                horizontal-stretch: 1;
-                                Text {
-                                    text: p.name;
-                                    font-family: OrbitTheme.font;
-                                    font-size: 19px * TvUi.u;
-                                    font-weight: 600;
-                                    color: OrbitTheme.text;
-                                    overflow: elide;
-                                }
-                                Text {
-                                    text: p.role;
-                                    font-family: OrbitTheme.font;
-                                    font-size: 14px * TvUi.u;
-                                    color: OrbitTheme.muted;
-                                    overflow: elide;
-                                }
-                            }
-                        }
-
-                        crew-ta := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { MoviePageState.search-person(p.name); }
-                            pointer-event(ev) => {
-                                if ev.kind == PointerEventKind.move && TvUi.focused-tile != root.content-base + i {
-                                    TvUi.focused-tile = root.content-base + i;
+                            crew-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { MoviePageState.search-person(p.name); }
+                                pointer-event(ev) => {
+                                    if ev.kind == PointerEventKind.move && TvUi.focused-tile != root.content-base + i {
+                                        TvUi.tile-hovered(root.content-base + i);
+                                    }
                                 }
                             }
                         }
                     }
-                }
 
-                if MoviePageState.cast.length > 0: Text {
-                    text: "CAST";
-                    font-family: OrbitTheme.font;
-                    font-size: 15px * TvUi.u;
-                    font-weight: 600;
-                    letter-spacing: 1.5px * TvUi.u;
-                    color: OrbitTheme.sub;
-                }
+                    if MoviePageState.cast.length > 0: Text {
+                        text: "CAST";
+                        font-family: OrbitTheme.font;
+                        font-size: 15px * TvUi.u;
+                        font-weight: 600;
+                        letter-spacing: 1.5px * TvUi.u;
+                        color: OrbitTheme.sub;
+                    }
 
-                // Cast grid: 4 across
-                if MoviePageState.cast.length > 0: Rectangle {
-                    width: parent.width;
-                    height: Math.ceil(MoviePageState.cast.length / 4) * 238px * TvUi.u;
+                    // Cast grid: 4 across
+                    if MoviePageState.cast.length > 0: Rectangle {
+                        width: parent.width;
+                        height: Math.ceil(MoviePageState.cast.length / 4) * 238px * TvUi.u;
 
-                    for p[i] in MoviePageState.cast: Rectangle {
-                        property <int> grid-col: Math.mod(i, 4);
-                        property <int> grid-row: Math.floor(i / 4);
-                        property <int> tile-i: root.cast-base + i;
-                        x: grid-col * 207px * TvUi.u;
-                        y: grid-row * 238px * TvUi.u;
-                        width: 187px * TvUi.u;
-                        height: 210px * TvUi.u;
-
-                        Rectangle {
-                            x: 23px * TvUi.u;
-                            y: 0;
-                            width: 140px * TvUi.u;
-                            height: 140px * TvUi.u;
-                            border-radius: 70px * TvUi.u;
-                            clip: true;
-                            background: p.tint;
-
-                            if p.has-photo: Image {
-                                source: p.photo;
-                                width: parent.width;
-                                height: parent.height;
-                                image-fit: cover;
+                        for p[i] in MoviePageState.cast: Rectangle {
+                            property <int> grid-col: Math.mod(i, 4);
+                            property <int> grid-row: Math.floor(i / 4);
+                            property <int> tile-i: root.cast-base + i;
+                            property <bool> selected: TvUi.focused-tile == self.tile-i;
+                            changed selected => {
+                                if self.selected {
+                                    cast-scroll.reveal(parent.y + self.y - 10px * TvUi.u,
+                                        parent.y + self.y + self.height + 90px * TvUi.u);
+                                }
                             }
-                            if !p.has-photo: Text {
-                                text: p.initials;
+                            x: grid-col * 207px * TvUi.u;
+                            y: grid-row * 238px * TvUi.u;
+                            width: 187px * TvUi.u;
+                            height: 210px * TvUi.u;
+
+                            Rectangle {
+                                x: 23px * TvUi.u;
+                                y: 0;
+                                width: 140px * TvUi.u;
+                                height: 140px * TvUi.u;
+                                border-radius: 70px * TvUi.u;
+                                clip: true;
+                                background: p.tint;
+
+                                if p.has-photo: Image {
+                                    source: p.photo;
+                                    width: parent.width;
+                                    height: parent.height;
+                                    image-fit: cover;
+                                }
+                                if !p.has-photo: Text {
+                                    text: p.initials;
+                                    font-family: OrbitTheme.font;
+                                    font-size: 38px * TvUi.u;
+                                    font-weight: 700;
+                                    color: OrbitTheme.text;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+
+                            if selected || cast-ta.has-hover: Rectangle {
+                                x: 14px * TvUi.u;
+                                y: -9px * TvUi.u;
+                                width: 158px * TvUi.u;
+                                height: 158px * TvUi.u;
+                                border-radius: 79px * TvUi.u;
+                                border-width: 4px * TvUi.u;
+                                border-color: OrbitTheme.text;
+                                background: transparent;
+                            }
+
+                            Text {
+                                x: 0;
+                                y: 152px * TvUi.u;
+                                width: parent.width;
+                                text: p.name;
                                 font-family: OrbitTheme.font;
-                                font-size: 38px * TvUi.u;
-                                font-weight: 700;
+                                font-size: 19px * TvUi.u;
+                                font-weight: 600;
                                 color: OrbitTheme.text;
                                 horizontal-alignment: center;
-                                vertical-alignment: center;
+                                overflow: elide;
                             }
-                        }
+                            Text {
+                                x: 0;
+                                y: 178px * TvUi.u;
+                                width: parent.width;
+                                text: p.role;
+                                font-family: OrbitTheme.font;
+                                font-size: 15px * TvUi.u;
+                                color: OrbitTheme.sub;
+                                horizontal-alignment: center;
+                                overflow: elide;
+                            }
 
-                        if TvUi.focused-tile == tile-i || cast-ta.has-hover: Rectangle {
-                            x: 14px * TvUi.u;
-                            y: -9px * TvUi.u;
-                            width: 158px * TvUi.u;
-                            height: 158px * TvUi.u;
-                            border-radius: 79px * TvUi.u;
-                            border-width: 4px * TvUi.u;
-                            border-color: OrbitTheme.text;
-                            background: transparent;
-                        }
-
-                        Text {
-                            x: 0;
-                            y: 152px * TvUi.u;
-                            width: parent.width;
-                            text: p.name;
-                            font-family: OrbitTheme.font;
-                            font-size: 19px * TvUi.u;
-                            font-weight: 600;
-                            color: OrbitTheme.text;
-                            horizontal-alignment: center;
-                            overflow: elide;
-                        }
-                        Text {
-                            x: 0;
-                            y: 178px * TvUi.u;
-                            width: parent.width;
-                            text: p.role;
-                            font-family: OrbitTheme.font;
-                            font-size: 15px * TvUi.u;
-                            color: OrbitTheme.sub;
-                            horizontal-alignment: center;
-                            overflow: elide;
-                        }
-
-                        cast-ta := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { MoviePageState.search-person(p.name); }
-                            pointer-event(ev) => {
-                                if ev.kind == PointerEventKind.move && TvUi.focused-tile != tile-i {
-                                    TvUi.focused-tile = tile-i;
+                            cast-ta := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => { MoviePageState.search-person(p.name); }
+                                pointer-event(ev) => {
+                                    if ev.kind == PointerEventKind.move && TvUi.focused-tile != tile-i {
+                                        TvUi.tile-hovered(tile-i);
+                                    }
                                 }
                             }
                         }
@@ -603,8 +630,8 @@ export component OrbitMovie inherits Rectangle {
                 }
             }
 
-            // Bottom fade (spec §4.1 `fade`)
-            Rectangle {
+            // Keep the last row readable once the end is in view.
+            if cast-scroll.content-y + cast-scroll.content-height > cast-scroll.height + 1px: Rectangle {
                 x: 0;
                 y: parent.height - 90px * TvUi.u;
                 width: parent.width;
@@ -614,19 +641,19 @@ export component OrbitMovie inherits Rectangle {
         }
 
         // Extras tab content
-        if MoviePageState.tab == "extras": Rectangle {
+        if MoviePageState.tab == "extras": extra-scroll := MovieScroll {
             x: 0;
             y: 72px * TvUi.u;
             width: parent.width;
             height: parent.height - 72px * TvUi.u;
-            clip: true;
+            content-height: max(self.height, extra-list.preferred-height + 10px * TvUi.u);
 
-            VerticalLayout {
-                y: -(Math.max(0, root.focused-extra-idx - 3) * 96px * TvUi.u);
-                width: parent.width;
+            extra-list := VerticalLayout {
+                x: 0px; y: 0px;
+                width: extra-scroll.width;
+                height: self.preferred-height;
                 spacing: 12px * TvUi.u;
                 alignment: start;
-                animate y { duration: 180ms; easing: cubic-bezier(0.22, 1, 0.36, 1); }
 
                 Text {
                     text: MoviePageState.extras.length + " EXTRAS · TRAILERS FIRST";
@@ -642,8 +669,13 @@ export component OrbitMovie inherits Rectangle {
                     width: parent.width;
                     row-height: is-foc ? 112px * TvUi.u : 88px * TvUi.u;
                     focused: is-foc;
+                    changed is-foc => {
+                        if self.is-foc {
+                            extra-scroll.reveal(self.y - 10px * TvUi.u, self.y + self.height + 10px * TvUi.u);
+                        }
+                    }
                     activated => { MoviePageState.play-extra(ex.key); }
-                    hovered => { TvUi.focused-tile = root.content-base + i; }
+                    hovered => { TvUi.tile-hovered(root.content-base + i); }
 
                     HorizontalLayout {
                         padding-left: 12px * TvUi.u;

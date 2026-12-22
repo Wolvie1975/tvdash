@@ -30,6 +30,7 @@ mod orbit;
 mod portal;
 mod ps5;
 mod recent;
+mod ring_geom;
 mod river;
 mod saver;
 mod scoreboard_view;

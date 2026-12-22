@@ -113,6 +113,7 @@ pub enum AppEvent {
     NowPlaying(Vec<Session>),
     ContinueWatching(SourceKind, Vec<MediaItem>),
     RecentlyAdded(SourceKind, Vec<MediaItem>),
+    RecentlyPlayed(SourceKind, Vec<MediaItem>),
     /// Poster for the item with this source + id.
     Poster {
         source: SourceKind,

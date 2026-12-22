@@ -8,7 +8,7 @@ import { OrbitBrowse } from "browse.slint";
 // Orbit Library page (Spotlight):
 // Sub-tabs (Movies · TV Series · Browse all + Watching now),
 // Top shelf chips (3), Spotlight (440 px round poster + details + action buttons),
-// Bottom centred bubble row (up to 6 items).
+// Bottom centred bubble row (up to 10 items).
 export component OrbitLibrary inherits Rectangle {
     property <bool> is-movies: Library.media-tab == "movies";
     property <bool> is-browse: Library.browse-all;
@@ -29,17 +29,7 @@ export component OrbitLibrary inherits Rectangle {
     property <int> btn-base-idx: 4 + enabled-rail-count;
     property <int> btn-count: !has-items ? 0 : (is-movies ? (has-from-start ? 3 : 2) : 2);
     property <int> bubble-base-idx: btn-base-idx + btn-count;
-    property <length> bubble-x0: (1920px - (150px * LibraryLanding.grid.length + 22px * max(0, LibraryLanding.grid.length - 1))) / 2 * TvUi.u;
-
-    // Current item badge (for Start Watching top-left rank badge on the spotlight poster).
-    property <int> spotlight-badge:
-        (LibraryLanding.grid.length > 0 && LibraryLanding.grid[0].rating-key == LibraryLanding.focus.rating-key) ? LibraryLanding.grid[0].badge
-        : (LibraryLanding.grid.length > 1 && LibraryLanding.grid[1].rating-key == LibraryLanding.focus.rating-key) ? LibraryLanding.grid[1].badge
-        : (LibraryLanding.grid.length > 2 && LibraryLanding.grid[2].rating-key == LibraryLanding.focus.rating-key) ? LibraryLanding.grid[2].badge
-        : (LibraryLanding.grid.length > 3 && LibraryLanding.grid[3].rating-key == LibraryLanding.focus.rating-key) ? LibraryLanding.grid[3].badge
-        : (LibraryLanding.grid.length > 4 && LibraryLanding.grid[4].rating-key == LibraryLanding.focus.rating-key) ? LibraryLanding.grid[4].badge
-        : (LibraryLanding.grid.length > 5 && LibraryLanding.grid[5].rating-key == LibraryLanding.focus.rating-key) ? LibraryLanding.grid[5].badge
-        : 0;
+    property <length> bubble-x0: (root.width - (150px + 172px * max(0, LibraryLanding.grid.length - 1)) * TvUi.u) / 2;
 
     // ── Sub-tabs (y 130) ─────────────────────────────────────────────────────
     HorizontalLayout {
@@ -114,7 +104,6 @@ export component OrbitLibrary inherits Rectangle {
             x: (110px + i * 270px) * TvUi.u;
             y: 200px * TvUi.u;
             title: shelf.title;
-            count: shelf.count;
             enabled: shelf.enabled;
             selected: LibraryLanding.rail-idx == i;
             focused: !TvUi.bar-focused && shelf.enabled && TvUi.focused-tile == root.chip-rect-idx(i);
@@ -182,7 +171,8 @@ export component OrbitLibrary inherits Rectangle {
             }
         }
 
-        if root.spotlight-badge > 0: Rectangle {
+        for entry in LibraryLanding.grid: Rectangle {
+            visible: entry.badge > 0 && entry.rating-key == LibraryLanding.focus.rating-key;
             x: 140px * TvUi.u;
             y: 300px * TvUi.u;
             width: 72px * TvUi.u;
@@ -191,7 +181,7 @@ export component OrbitLibrary inherits Rectangle {
             background: OrbitTheme.accent;
 
             Text {
-                text: root.spotlight-badge;
+                text: entry.badge;
                 font-family: OrbitTheme.font;
                 font-size: 30px * TvUi.u;
                 font-weight: 700;
@@ -436,7 +426,7 @@ export component OrbitLibrary inherits Rectangle {
                 }
             }
 
-            // 1–6 rank badge for Start Watching
+            // 1–10 rank badge for Start Watching
             if item.badge > 0: Rectangle {
                 x: (parent.width - ring-size) / 2 + 2px * TvUi.u;
                 y: 118px * TvUi.u - ring-size + 2px * TvUi.u;
