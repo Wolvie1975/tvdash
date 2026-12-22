@@ -1,5 +1,12 @@
 # tvdash Changelog
 
+## v1.22.0 — 2026-12-22
+
+- Refreshed Orbit Home, Information, Sports, and the season and episode selector.
+- Orbit Library shelves now show up to ten titles. Removed shelf counts, added mouse-wheel scrolling for cast and extras, and fixed Back navigation on title pages.
+- College sports labels now use NCAAM and NCAAF across dashboards.
+- Removed the Circular dashboard and its build feature. Existing Circular configurations open Orbit automatically.
+
 ## v1.21.1 — 2026-12-21
 
 - **Cinematic Library › Browse all**: moved the letter filter strip below the **Movies · TV Series · Browse all** sub-tabs (`y: 200px`), tightened letter spacing to stay clear of the credits roll, and added a dark translucent pill backing with higher-contrast letter colors so the strip stays legible over light posters.

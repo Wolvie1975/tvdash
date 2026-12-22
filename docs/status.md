@@ -1,7 +1,13 @@
 # tvdash: where things stand
 
-Last updated 2026-12-21 (`v1.21.1` on `development`). A pick-up-later note: what's done, what's waiting on you, what's
+Last updated 2026-12-22 (`v1.22.0` on `feature/orbit-refresh`). A pick-up-later note: what's done, what's waiting on you, what's
 next, and the practical details that aren't obvious from the code.
+
+## Current development
+
+Built and verified the unsigned Fedora x86_64 RPM at `releases/tvdash-1.22.0-1.x86_64.rpm`. Installation is pending.
+
+Circular has been removed. Existing Circular settings load Orbit, which retains the shared ring geometry. The entries below describe earlier releases.
 
 ## Waiting on you
 
