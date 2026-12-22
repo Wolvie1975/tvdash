@@ -1,8 +1,9 @@
-import { CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, SportsSettings, TickerState, TvUi } from "../state.slint";
+import { GnomeNav, CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, SportsSettings, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroRise, IntroStage } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
 import { Icon } from "../icons.slint";
-import { ClockBadgeContent, OrbitPill } from "controls.slint";
+import { OrbitPill } from "controls.slint";
+import { OrbitClockBadge } from "clock_badge.slint";
 import { OrbitIntroLayer } from "intro.slint";
 import { OrbitHome } from "home.slint";
 import { OrbitApps } from "apps.slint";
@@ -24,7 +25,7 @@ import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 
 // Orbit Dashboard shell (§1.3).
 // Owns full-screen backdrop + scrims, centred pill nav, top-right clock badge,
-// bottom-left quick circles (Home/Library), active page, and OrbitIntro overlay.
+// quick circles (Home/Library), active page, and OrbitIntro overlay.
 export component OrbitShell inherits Rectangle {
     width: 100%;
     height: 100%;
@@ -37,7 +38,7 @@ export component OrbitShell inherits Rectangle {
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
 
-    property <bool> is-subpage: TvUi.screen == "show" || TvUi.screen == "movie" || TvUi.screen == "collection" || TvUi.screen == "search" || TvUi.screen == "dashboard_picker";
+    property <bool> is-subpage: TvUi.screen == "show" || TvUi.screen == "movie" || TvUi.screen == "collection" || TvUi.screen == "search";
     property <int> eff-tab: TvUi.screen == "apps" ? 1
         : TvUi.screen == "info" ? 7
         : (TvUi.screen == "library" || TvUi.screen == "show" || TvUi.screen == "movie") ? 2
@@ -46,7 +47,7 @@ export component OrbitShell inherits Rectangle {
         : (TvUi.screen == "settings" || TvUi.screen == "dashboard_picker") ? 5
         : TvUi.screen == "search" ? -1
         : 0;
-    property <length> clock-sz: 144px * TvUi.u;
+    property <bool> is-home: TvUi.screen == "home";
 
     // 1. Full-screen backdrop (Home and Library landing only)
     if TvUi.screen == "home" && HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art: Image {
@@ -194,33 +195,26 @@ export component OrbitShell inherits Rectangle {
         }
     }
 
-    // 4. Top-right circular clock badge (144px)
-    Rectangle {
-        x: parent.width - 80px * TvUi.u - clock-sz;
-        y: 30px * TvUi.u;
-        width: clock-sz;
-        height: clock-sz;
-        border-radius: self.width / 2;
-        background: OrbitTheme.glass;
-        // Accent ring so the badge stays visible on dark backdrops.
-        border-width: 3px * TvUi.u;
-        border-color: OrbitTheme.accent;
+    // 4. Top-right circular clock badge with optional Leaf charging ring (§2.3)
+    OrbitClockBadge {
+        property <int> leaf-tile: HomeState.whats-on.is-app ? 0 : GnomeNav.hero-page != "" ? 2 : 1;
+        label-focused: !TvUi.bar-focused && TvUi.focused-tile == self.leaf-tile;
+        label-hovered => { TvUi.tile-hovered(self.leaf-tile); }
+        big: root.is-home;
+        leaf-allowed: TvUi.screen != "info";
         opacity: Intro.stage == IntroStage.done ? 1 : 0;
-
-        ClockBadgeContent { }
+        open-info => { TvUi.tab-clicked(7); }
     }
 
     // 5. Sub-page Back pill (x 110, y 130, h46)
     if is-subpage: OrbitPill {
         x: 110px * TvUi.u;
         y: 130px * TvUi.u;
-        label: (TvUi.screen == "show" || TvUi.screen == "movie") ? "‹ Library"
-            : TvUi.screen == "collection" ? "‹ Collections"
-            : "‹ Back";
+        label: TvUi.screen == "collection" ? "‹ Collections" : "‹ Back";
         activated => { TvUi.back-clicked(); }
     }
 
-    // 6. Quick circles on Home and Library: Screensaver + Sleep timer (bottom-left x 110, bottom 34, 58px circles, gap 12)
+    // 6. Quick circles at top left on Home and bottom left on Library
     if TvUi.screen == "home" || TvUi.screen == "library": IntroRise {
         delay: 850ms;
         width: parent.width;
@@ -228,7 +222,7 @@ export component OrbitShell inherits Rectangle {
 
         HorizontalLayout {
             x: 110px * TvUi.u;
-            y: parent.height - 34px * TvUi.u - 58px * TvUi.u;
+            y: root.is-home ? 45px * TvUi.u : (parent.height - 34px * TvUi.u - 58px * TvUi.u);
             spacing: 12px * TvUi.u;
 
             for qc[qi] in [

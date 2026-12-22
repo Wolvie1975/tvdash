@@ -494,6 +494,8 @@ pub struct ScheduleChoice {
 /// A rendered sports game row (already grouped and formatted for display).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SportsGame {
+    #[serde(default)]
+    pub starts_at_utc: Option<i64>,
     pub id: i32,
     pub sport: String,
     pub is_neutral: bool,

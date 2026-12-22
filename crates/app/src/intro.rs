@@ -12,11 +12,11 @@ use tvdash_core::config::{DashboardUi, StartupConfig};
 use crate::orbit::intro_frame::{self, Frame, SLOTS};
 use crate::ps5::intro_frame as ps5_frame;
 use crate::{
-    CircState, Intro, IntroStage, LaptopWindow, OrbitIntro, OrbitRingState, Ps5Intro,
+    Intro, IntroStage, LaptopWindow, OrbitIntro, OrbitRingState, Ps5Intro,
     Ps5TileIntro, TvUi,
 };
 
-const ORBIT_BADGE: (f32, f32, f32) = (1768.0, 102.0, 144.0);
+const ORBIT_BADGE: (f32, f32, f32) = (1690.0, 150.0, 196.0);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Skin {
@@ -27,7 +27,6 @@ pub enum Skin {
     Gnome,
     River,
     Cinematic,
-    Circular,
 }
 
 impl From<DashboardUi> for Skin {
@@ -40,7 +39,6 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Gnome => Self::Gnome,
             DashboardUi::River => Self::River,
             DashboardUi::Cinematic => Self::Cinematic,
-            DashboardUi::Circular => Self::Circular,
         }
     }
 }
@@ -83,7 +81,6 @@ impl IntroGate {
             // Leader countdown + flash + title card hold point (§9).
             Skin::Cinematic => Duration::from_millis(2750),
             // Ring draws around "tvdash" before growing into the edge dial (§8).
-            Skin::Circular => Duration::from_millis(2000),
         }
     }
 
@@ -100,7 +97,6 @@ impl IntroGate {
             // Bars open + title fade + Home settle (§9).
             Skin::Cinematic => Duration::from_millis(1150),
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
-            Skin::Circular => Duration::from_millis(1900),
         }
     }
 
@@ -138,9 +134,6 @@ pub fn start(laptop: &LaptopWindow, skin: Skin, cfg: &StartupConfig) -> SharedGa
     if !cfg.intro_on() {
         intro.set_instant(true);
         intro.set_stage(IntroStage::Done);
-        let cs = laptop.global::<CircState>();
-        cs.set_intro_active(false);
-        cs.set_intro_progress(1.0);
         gate.borrow_mut().revealed = true;
         return gate;
     }
@@ -245,10 +238,6 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
         let ps5 = laptop.global::<Ps5Intro>();
         ps5.set_tiles(tiles.clone().into());
         push_ps5_frame(&ps5, &tiles, &ps5_frame::frame(0.0, None, &ps5_frame::ROW));
-    } else if skin == Skin::Circular {
-        let cs = laptop.global::<CircState>();
-        cs.set_intro_active(true);
-        cs.set_intro_progress(0.0);
     }
 
     let intro = laptop.global::<Intro>();
@@ -306,26 +295,6 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
                     .map(|i| i.saturating_duration_since(started).as_secs_f32());
                 let f = ps5_frame::frame(t, reveal_at, &ps5_frame::ROW);
                 push_ps5_frame(&app.global::<Ps5Intro>(), &tiles, &f);
-            });
-            g.borrow_mut().frame_timer = Some(timer);
-        } else if skin == Skin::Circular {
-            let started = Instant::now();
-            let weak_t = app.as_weak();
-            let g_t = g.clone();
-            let logo_secs = g.borrow().logo_len().as_secs_f32().max(0.01);
-            let reveal_secs = g.borrow().reveal_len().as_secs_f32().max(0.01);
-            let timer = Timer::default();
-            timer.start(TimerMode::Repeated, Duration::from_millis(16), move || {
-                let Some(app) = weak_t.upgrade() else { return };
-                if g_t.borrow().generation != run_id {
-                    return;
-                }
-                let reveal_started = g_t.borrow().reveal_started;
-                let progress = match reveal_started {
-                    None => (started.elapsed().as_secs_f32() / logo_secs).clamp(0.0, 1.0) * 0.50,
-                    Some(rs) => 0.50 + (rs.elapsed().as_secs_f32() / reveal_secs).clamp(0.0, 1.0) * 0.50,
-                };
-                app.global::<CircState>().set_intro_progress(progress);
             });
             g.borrow_mut().frame_timer = Some(timer);
         }
@@ -398,9 +367,6 @@ fn try_reveal(laptop: &LaptopWindow, gate: &SharedGate) {
             }
             if let Some(app) = weak.upgrade() {
                 app.global::<Intro>().set_stage(IntroStage::Done);
-                let cs = app.global::<CircState>();
-                cs.set_intro_active(false);
-                cs.set_intro_progress(1.0);
                 let mut gb = g.borrow_mut();
                 gb.frame_timer = None;
                 if let Some(foc) = gb.preview_return_focus.take() {

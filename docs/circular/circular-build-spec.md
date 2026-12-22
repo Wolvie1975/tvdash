@@ -1,3 +1,5 @@
+Removed. Its best parts live in Orbit: see docs/orbit-refresh/.
+
 # tvdash — Circular dashboard UI: build spec for a coding agent (2026-12-20)
 
 **What it is:** a new dashboard UI built around a **huge dial at the left edge** of the screen. Only the dial's rim shows; the sections are written around it, and **▲ ▼ turns the dial** so the current section sits at the **3 o'clock pointer**. Everything else on the page follows the same idea: lists run along **arcs**, some pages put a **second dial on the right edge** that turns posters or pages past a pointer, the Show page is a set of **rings**, live games are **filling rings**, and the startup is a ring that becomes the dial. Dark, quiet, one mint accent.

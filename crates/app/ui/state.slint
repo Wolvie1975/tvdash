@@ -859,11 +859,10 @@ export global Display {
     in property <string> place-message;     // "No place called …" / errors
     in property <[string]> places;          // matches to pick from
     in-out property <string> layout-setting: "tv"; // "tv" (two screens is switched off)
-    in-out property <string> dashboard-ui: "metro"; // "metro" | "ps5" | "orbit" | "float" | "gnome" | "river" | "cinematic" | "circular"
+    in-out property <string> dashboard-ui: "metro"; // "metro" | "ps5" | "orbit" | "float" | "gnome" | "river" | "cinematic"
     in property <string> dashboard-ui-label: "Metro · Pivots · live tiles";
     in-out property <string> metro-accent: "blue"; // "blue" | "lime" | "orange" | "pink"
     in-out property <string> cinematic-accent: "amber"; // "amber" | "teal" | "red" | "violet"
-    in-out property <string> circular-accent: "mint"; // "mint" | "amber" | "sky" | "rose"
     in-out property <string> backdrop-motion: "gentle"; // "off" | "gentle" | "lively"
     in property <[DashboardChoice]> dashboard-choices;
     callback set-layout(bool);  // true = TV only
@@ -871,7 +870,6 @@ export global Display {
     callback set-dashboard-ui(string);
     callback set-metro-accent(string);
     callback set-cinematic-accent(string);
-    callback set-circular-accent(string);
     callback set-backdrop-motion(string);
     callback choose-dashboard(string);
     callback open-dashboard-picker();
@@ -953,9 +951,19 @@ export struct JustAddedCard {
     art: image,
 }
 
+export struct TonightRow {
+    label: string,
+    text: string,
+    kind: string,       // "show" | "weather" | "movie"
+    key: string,
+}
+
 export global HomeState {
     in property <WhatsOn> whats-on;
     in property <[UpNextCard]> up-next;
+    in property <[UpNextCard]> recently-played;
+    in property <string> recently-played-label: "RECENTLY PLAYED";
+    in property <[TonightRow]> tonight-rows;
     in property <JustAddedCard> just-added: { visible: false };
     in property <[AppTile]> apps-bar;
     callback activate-hero();
@@ -1249,6 +1257,9 @@ export struct SportsChoiceData {
 }
 
 export struct SportsRowData {
+    game-id: int,
+    start-minute: int,
+    day-heading: string,
     kind: string, // "day" | "league" | "game"
     header-text: string,
     sport: string,
@@ -1358,6 +1369,8 @@ export struct ScoreSide {
 }
 
 export struct ScoreCard {
+    filter-league: string,
+    progress: float,
     event-id: string,
     league: string,
     status: string,

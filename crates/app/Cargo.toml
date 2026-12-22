@@ -21,7 +21,6 @@ ui-float = []
 ui-gnome = []
 ui-river = []
 ui-cinematic = []
-ui-circular = []
 
 [dependencies]
 anyhow.workspace = true
