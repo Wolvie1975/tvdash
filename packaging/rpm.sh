@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pack the release build into a Fedora/RHEL .rpm package:
 #
-#   packaging/rpm.sh           → dist/tvdash-<version>-1.<arch>.rpm
+#   packaging/rpm.sh           → releases/tvdash-<version>-1.<arch>.rpm
 #
 # Requires: cargo install cargo-generate-rpm
 # On the destination Fedora machine:
@@ -21,7 +21,7 @@ if ! command -v cargo-generate-rpm >/dev/null 2>&1; then
     exit 1
 fi
 
-out="$repo/dist"
+out="$repo/releases"
 mkdir -p "$out"
 (cd "$repo" && cargo generate-rpm -p crates/app -o "$out")
 
