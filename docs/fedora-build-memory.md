@@ -63,14 +63,20 @@ echo '/swapfile none swap defaults,pri=10 0 0' | sudo tee -a /etc/fstab
 
 ## 3. Keep Cargo parallelism & UI features lean
 
-- Run tests per crate with `-j 2` (or `-j 1` if memory is tight). `--test-threads=1` on the app crate is also for memory, not because tests share state:
+- Compile one crate at a time. As of v1.23.0 (8 UIs, 82 MB of generated Rust) each `rustc` on the app crate needs up to about 13 GB of RAM + swap (12 GB without debug info, so turning that off barely helps), and `cargo test` compiles that code several times (app, app tests, examples). On 2026-12-23 three at once had reached ~26 GB when the kernel ran out and VS Code went down on an 11 GB machine with 24 GB of swap. `.cargo/config.toml` in the repo root sets this:
+  ```toml
+  [build]
+  jobs = 1
+  ```
+  Don't pass `-j 2` or higher for the app crate; it overrides the limit. It's fine for the small crates.
+- `--test-threads=1` on the app crate is also for memory, not because tests share state:
   ```bash
   cargo test -j 2 -p tvdash-core
-  cargo test -j 2 -p tvdash -- --test-threads=1
+  cargo test -p tvdash -- --test-threads=1
   ```
 - Most of my iteration is UI work, so build only the UI being worked on. Swap `ui-float` for any of `ui-classic`, `ui-ps5`, `ui-orbit`, `ui-float`, `ui-deck`, `ui-blades`:
   ```bash
-  cargo run -j 2 -p tvdash --no-default-features --features ui-float -- --windowed --layout tv
+  cargo run -p tvdash --no-default-features --features ui-float -- --windowed --layout tv
   ```
 
 ## 4. Rein in rust-analyzer
@@ -81,7 +87,7 @@ In the IDE, rust-analyzer runs its own `cargo check` with all default features, 
 {
   "rust-analyzer.cargo.noDefaultFeatures": true,
   "rust-analyzer.cargo.features": ["ui-float"],
-  "rust-analyzer.check.extraArgs": ["-j", "2"],
+  "rust-analyzer.check.extraArgs": ["-j", "1"],
   "rust-analyzer.numThreads": 2
 }
 ```
