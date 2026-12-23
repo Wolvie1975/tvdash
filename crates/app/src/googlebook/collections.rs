@@ -47,7 +47,8 @@ const CARD_H: f32 = 88.0;
 const STOP_DY: f32 = 108.0;
 /// Timeline stops on screen at once.
 pub const STOPS: usize = 7;
-const PLAY: Rect = Rect { x: 1540.0, y: 733.0, w: 117.0, h: 68.0 };
+// Full details column, below the text block and its 24 px gap.
+const PLAY: Rect = Rect { x: 1540.0, y: 150.0 + 410.0 + 236.0 + 24.0, w: 284.0, h: 68.0 };
 
 thread_local! {
     /// The collection key the details pane asked for (debounced like GNOME).

@@ -458,6 +458,11 @@ pub(crate) fn sync(laptop: &LaptopWindow, focused: &str) -> (Vec<Target>, String
         s.first
     });
     let ys = layout(&heights, first);
+    // Section headings have no target, and notes are taller than normal rows.
+    let above = target_rows.iter().rev().find(|(_, i)| *i < first);
+    let below = target_rows.iter().find(|(_, i)| ys[*i] + heights[*i] > LIST_BOTTOM);
+    gs.set_scroll_up(above.map_or("", |(id, _)| id.as_str()).into());
+    gs.set_scroll_down(below.map_or("", |(id, _)| id.as_str()).into());
 
     let mut targets = vec![Target { id: "back".into(), rect: Rect { x: 232.0, y: 58.0, w: 200.0, h: 60.0 } }];
     let mut out = Vec::new();

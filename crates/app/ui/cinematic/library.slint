@@ -200,6 +200,14 @@ export component CinematicLibrary inherits Rectangle {
         property <[string]> letters: ["All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L",
             "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
         property <int> sel: Math.clamp(TvUi.focused-tile, 0, Math.max(0, Browse.items.length - 1));
+        property <int> first: 0;
+        changed sel => {
+            self.first = Math.clamp(self.first, max(0, self.sel - 13), self.sel);
+        }
+        property <int> result-count: Browse.items.length;
+        changed result-count => {
+            self.first = min(self.first, max(0, self.result-count - 14));
+        }
         property <bool> has-items: Browse.items.length > 0;
         property <string> sel-title: has-items ? Browse.items[sel].title : "Empty";
         property <string> active-letter: Browse.letter > 0 && Browse.letter < letters.length
@@ -324,14 +332,31 @@ export component CinematicLibrary inherits Rectangle {
         }
 
         // Right: credits roll list
-        VerticalLayout {
+        Rectangle {
             x: 1140px * TvUi.u;
             y: 215px * TvUi.u;
             width: 684px * TvUi.u;
-            spacing: 12px * TvUi.u;
+            height: 728px * TvUi.u;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    if ev.delta-y < 0px && first + 14 < Browse.items.length {
+                        first += 1;
+                        TvUi.tile-hovered(sel + 1);
+                        return accept;
+                    }
+                    if ev.delta-y > 0px && first > 0 {
+                        first -= 1;
+                        TvUi.tile-hovered(sel - 1);
+                        return accept;
+                    }
+                    reject
+                }
+            }
 
             for item[i] in Browse.items: Rectangle {
-                visible: i < 14;
+                visible: i >= first && i < first + 14;
+                y: ((i - first) * 52px + (i > sel ? 12px : 0px)) * TvUi.u;
                 height: i == sel ? 52px * TvUi.u : 40px * TvUi.u;
                 width: parent.width;
 

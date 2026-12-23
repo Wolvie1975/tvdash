@@ -2,7 +2,7 @@ import { TvUi } from "../state.slint";
 import { GbTheme } from "theme.slint";
 import { GbState } from "state.slint";
 import { GbShape } from "shapes.slint";
-import { GbButton, GbCard, GbFocusRing, GbHit } from "components.slint";
+import { GbButton, GbCard, GbFocusRing, GbHit, GbListWheel } from "components.slint";
 
 // Googlebook Apps (spec §6.2, board GbookApps2): A–Z list | the focused app's detail.
 // Filled by `src/googlebook/apps.rs`. Positions are the board's, in design px × TvUi.u.
@@ -105,18 +105,11 @@ export component GbAppsPage inherits Rectangle {
             height: 794px * u;
             clip: true;
 
-            TouchArea {
-                scroll-event(ev) => {
-                    if ev.delta-y < 0 && GbApps.selected < root.n - 1 {
-                        GbState.hover("app:" + GbApps.rows[GbApps.selected + 1].id);
-                        return accept;
-                    }
-                    if ev.delta-y > 0 && GbApps.selected > 0 {
-                        GbState.hover("app:" + GbApps.rows[GbApps.selected - 1].id);
-                        return accept;
-                    }
-                    reject
-                }
+            GbListWheel {
+                first-row: GbApps.first;
+                rows: 10;
+                count: root.n;
+                reveal(i) => { GbState.hover("app:" + GbApps.rows[i].id); }
             }
 
             for app[i] in GbApps.rows: Rectangle {

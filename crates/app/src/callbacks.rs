@@ -754,6 +754,14 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     // ── Orbit · Library › Browse all ─────────────────────────────────────────
     let br = laptop.global::<Browse>();
     let (weak, s) = (laptop.as_weak(), send.clone());
+    br.on_preview(move |idx| {
+        if let Some(l) = weak.upgrade()
+            && let Some(item) = bridge::browse::preview(&l, idx as usize)
+        {
+            s(Command::PrefetchBackdrop(item));
+        }
+    });
+    let (weak, s) = (laptop.as_weak(), send.clone());
     br.on_set_library(move |tab| {
         if let Some(l) = weak.upgrade() {
             l.global::<Library>().invoke_set_media_tab(tab);
@@ -783,7 +791,9 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
                         if let Some(cmd) = bridge::request_browse(&l) {
                             s2(cmd);
                         } else {
-                            bridge::browse::rebuild_grid(&l);
+                            // A cache hit rebuilt Browse but has no incoming event
+                            // to refresh derived views such as River's timeline.
+                            crate::tv_nav::sync(&l);
                         }
                         let missing = bridge::browse::missing_posters();
                         if !missing.is_empty() {

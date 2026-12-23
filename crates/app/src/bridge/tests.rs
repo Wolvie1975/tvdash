@@ -58,6 +58,211 @@ fn item(source: SourceKind, id: &str, title: &str) -> MediaItem {
     }
 }
 
+#[test]
+fn googlebook_collection_load_shows_selected_movie_details() {
+    check_googlebook_collection_load(crate::tv_nav::push_collection);
+}
+
+#[test]
+fn googlebook_collection_load_from_movie() {
+    check_googlebook_collection_load(|l| crate::tv_nav::open_collection_from_movie(l, "m1".into()));
+}
+
+#[cfg(feature = "ui-googlebook")]
+#[test]
+fn googlebook_wheel_over_movie_rows_scrolls_and_stops_at_edges() {
+    use crate::{CollectionItemData, CollectionPageState, GbColls};
+    use slint::{LogicalPosition, LogicalSize, VecModel, platform::WindowEvent};
+
+    let (l, _t) = windows();
+    l.global::<Display>().set_dashboard_ui("googlebook".into());
+    crate::googlebook::wire(&l);
+    let page = l.global::<CollectionPageState>();
+    page.set_title("Movies".into());
+    page.set_loading(false);
+    page.set_items(slint::ModelRc::new(VecModel::from(vec![CollectionItemData::default(); 9])));
+    crate::tv_nav::push_collection(&l);
+    l.show().unwrap();
+    l.window().set_size(LogicalSize::new(1920.0, 1080.0));
+    let list = l.global::<GbColls>();
+    let wheel = |delta_y| {
+        l.window().dispatch_event(WindowEvent::PointerScrolled {
+            position: LogicalPosition::new(1100.0, 630.0),
+            delta_x: 0.0,
+            delta_y,
+        });
+        list.get_item_first()
+    };
+    assert_eq!(wheel(-60.0), 1);
+    assert_eq!(wheel(-60.0), 2);
+    assert_eq!(wheel(-60.0), 2);
+    assert_eq!(wheel(60.0), 1);
+    assert_eq!(wheel(60.0), 0);
+    assert_eq!(wheel(60.0), 0);
+    l.hide().unwrap();
+}
+
+fn check_googlebook_collection_load(open: impl FnOnce(&LaptopWindow)) {
+    use tvdash_core::models::{CollectionDetail, CollectionInfo};
+
+    let (l, t) = windows();
+    l.global::<Display>().set_dashboard_ui("googlebook".into());
+    l.global::<crate::CollectionPageState>().set_loading(true);
+    open(&l);
+
+    let mut movie = item(SourceKind::Plex, "m1", "First movie");
+    movie.summary = Some("Movie synopsis".into());
+    let detail = CollectionDetail {
+        collection: CollectionInfo {
+            rating_key: "c1".into(),
+            title: "Collection".into(),
+            child_count: 1,
+            watched_count: 0,
+            smart: false,
+            thumb: None,
+            summary: None,
+            min_year: None,
+            max_year: None,
+            total_duration_ms: 7_200_000,
+        },
+        items: vec![movie],
+        watched_keys: vec![],
+        up_next_key: None,
+    };
+    apply_for_test(&l, &t, AppEvent::CollectionDetail(Ok(detail)));
+
+    assert_eq!(l.global::<crate::GbState>().get_focus_id(), "item:0");
+    assert_eq!(l.global::<crate::GbColls>().get_detail_summary(), "Movie synopsis");
+}
+
+#[test]
+fn cinematic_browse_fetches_f_beyond_all_picks_and_ignores_late_replies() {
+    let (l, t) = windows();
+    l.global::<Display>().set_dashboard_ui("cinematic".into());
+    set_media_tab(&l, "movies");
+    let results = l.global::<Browse>();
+    let reply = |cmd, title| {
+        let Command::BrowseLetter { request_id, is_tv, letter, sort, genre } = cmd else { unreachable!() };
+        send(
+            &l,
+            &t,
+            AppEvent::BrowseItems {
+                request_id,
+                is_tv,
+                letter,
+                sort,
+                genre,
+                items: vec![item(SourceKind::Plex, title, title)],
+                total: 100,
+                letter_counts: vec![("F".into(), 1)],
+            },
+        );
+    };
+
+    reply(request_browse(&l).unwrap(), "Arrival");
+    browse::set_letter_immediate(&l, 7); // F
+    let f = request_browse(&l).expect("F needs its own request even when All is cached");
+    assert!(matches!(&f, Command::BrowseLetter { is_tv: false, letter, .. } if letter == "F"));
+    reply(f, "The Fugitive");
+    assert_eq!(results.get_items().row_data(0).unwrap().title, "The Fugitive");
+
+    browse::set_letter_immediate(&l, 8); // G
+    let g = request_browse(&l).unwrap();
+    browse::set_letter_immediate(&l, 7);
+    assert!(request_browse(&l).is_none());
+    reply(g, "Gravity");
+    assert_eq!(results.get_items().row_data(0).unwrap().title, "The Fugitive");
+}
+
+#[test]
+#[cfg(feature = "ui-cinematic")]
+fn cinematic_browse_hover_follows_the_row_and_ignores_late_art() {
+    use slint::{LogicalPosition, LogicalSize, platform::WindowEvent};
+    let (l, t) = windows();
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("cinematic".into());
+    crate::callbacks::wire(&l, tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    l.global::<crate::Library>().set_browse_all(true);
+    browse::set_letter_immediate(&l, 7);
+    STATE.with_borrow_mut(|s| {
+        s.browse_current_items = (0..16).map(|i| item(SourceKind::Plex, &i.to_string(), &format!("Film {i}"))).collect();
+        browse::rebuild(s, &l);
+    });
+    l.show().unwrap();
+    l.window().set_size(LogicalSize::new(1920.0, 1080.0));
+    let tick = || i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(150));
+    tick();
+    tick();
+    let results = l.global::<Browse>();
+    assert_eq!(results.get_preview_key(), "0");
+    let position = LogicalPosition::new(1220.0, 296.0);
+    l.window().dispatch_event(WindowEvent::PointerMoved { position });
+    tick();
+    assert_eq!(results.get_preview_key(), "1");
+    let art = |id: &str, width| {
+        send(&l, &t, AppEvent::Backdrop {
+            source: SourceKind::Plex,
+            item_id: id.into(),
+            image: RgbaImage { width, height: 1, pixels: vec![255; width as usize * 4] },
+        });
+    };
+    art("1", 2);
+    art("0", 1);
+    assert_eq!(results.get_preview_art().size().width, 2);
+    // Keep the same screen row under the pointer while moving through the results.
+    let scroll = |delta_y| {
+        l.window().dispatch_event(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y });
+        tick();
+    };
+    scroll(-60.0);
+    assert_eq!(results.get_preview_key(), "2");
+    scroll(-60.0);
+    assert_eq!(results.get_preview_key(), "3");
+    l.window().dispatch_event(WindowEvent::PointerMoved { position: LogicalPosition::new(1220.0, 920.0) });
+    tick();
+    assert_eq!(results.get_preview_key(), "15");
+    l.hide().unwrap();
+}
+
+#[test]
+fn river_browse_refreshes_the_timeline_when_revisiting_a_letter() {
+    let (l, _t) = windows();
+    l.global::<Display>().set_dashboard_ui("river".into());
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    l.global::<crate::Library>().set_browse_all(true);
+    STATE.with_borrow_mut(|s| {
+        s.browse_cache.insert(
+            (false, "F".into(), "title_asc".into(), String::new()),
+            (vec![item(SourceKind::Plex, "f", "Fargo")], 1),
+        );
+    });
+    let river = l.global::<crate::RiverState>();
+    river.invoke_footer_pill_clicked("az:7".into());
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(350));
+    assert_eq!(l.global::<Browse>().get_items().row_count(), 1);
+    assert_eq!(river.get_hero_title(), "Fargo");
+    assert_eq!(river.get_nodes().row_count(), 2); // letter gate and movie
+}
+
+#[test]
+fn river_browse_uses_the_tv_letter_and_keeps_movies_separate() {
+    let (l, _t) = windows();
+    l.global::<Display>().set_dashboard_ui("river".into());
+    set_media_tab(&l, "tv");
+    l.global::<crate::Library>().set_browse_all(true);
+    browse::set_letter_immediate(&l, 7);
+    crate::river::pages::build_library(&l, 0);
+    let pills = l.global::<crate::RiverState>().get_footer_pills();
+    assert_eq!(pills.iter().find(|p| p.active).unwrap().label, "F");
+    assert!(matches!(request_browse(&l), Some(Command::BrowseLetter { is_tv: true, letter, .. }) if letter == "F"));
+    set_media_tab(&l, "movies");
+    assert!(matches!(request_browse(&l), Some(Command::BrowseLetter { is_tv: false, letter, .. }) if letter.is_empty()));
+}
+
 fn account(l: &LaptopWindow, id: &str) -> AccountRow {
     let rows = l.global::<Accounts>().get_accounts();
     rows.iter().find(|r| r.id == id).unwrap_or_else(|| panic!("no row {id}"))

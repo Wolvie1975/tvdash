@@ -22,7 +22,7 @@ import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 import {
-    CollectionPageState, Dash, Display, HomeState, LibraryLanding, MoviePageState,
+    Browse, CollectionPageState, Dash, Display, HomeState, Library, LibraryLanding, MoviePageState,
     ShowPageState, SportsSettings, TickerState, TvUi
 } from "../state.slint";
 
@@ -80,6 +80,7 @@ export component CinematicShell inherits Rectangle {
     }
 
     // Bind active page artwork into the single shared Backdrop layer
+    property <int> browse-index: Math.clamp(TvUi.focused-tile, 0, max(0, Browse.items.length - 1));
     Timer {
         interval: 120ms;
         running: true;
@@ -95,6 +96,19 @@ export component CinematicShell inherits Rectangle {
                 Backdrop.current = ShowPageState.backdrop;
                 Backdrop.shade-left = 0.88;
                 Backdrop.bottom-from = 520px * TvUi.u;
+            } else if TvUi.screen == "library" && Library.browse-all {
+                if Browse.items.length == 0 {
+                    Backdrop.has-image = false;
+                } else {
+                    if Browse.preview-key != Browse.items[root.browse-index].key {
+                        Browse.preview(root.browse-index);
+                    }
+                    Backdrop.current = Browse.preview-art.width > 0
+                        ? Browse.preview-art : Browse.items[root.browse-index].poster;
+                    Backdrop.has-image = Backdrop.current.width > 0;
+                }
+                Backdrop.shade-left = 0.86;
+                Backdrop.bottom-from = 540px * TvUi.u;
             } else if TvUi.screen == "library" && LibraryLanding.has-backdrop {
                 Backdrop.has-image = true;
                 Backdrop.current = LibraryLanding.backdrop-show-b ? LibraryLanding.backdrop-b : LibraryLanding.backdrop-a;
