@@ -74,7 +74,7 @@ winresource = "0.1"
 
 
 [dev-dependencies]
-i-slint-backend-testing = "=1.18.1"
+i-slint-backend-testing = "=1.19.1"
 
 [package.metadata.generate-rpm]
 assets = [
