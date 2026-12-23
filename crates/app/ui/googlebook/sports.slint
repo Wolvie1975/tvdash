@@ -2,7 +2,7 @@ import { TvUi } from "../state.slint";
 import { GbTheme } from "theme.slint";
 import { GbState } from "state.slint";
 import { GbWave } from "shapes.slint";
-import { GbCard, GbFocusRing, GbHit } from "components.slint";
+import { GbCard, GbFocusRing, GbHit, GbListWheel } from "components.slint";
 
 // Googlebook Sports (spec §6.10, boards GbookSports2 / GbookComp). Filled by
 // `src/googlebook/sports.rs` from Scoreboard (games) or Sports (Competitions schedule).
@@ -386,6 +386,12 @@ export component GbSportsPage inherits Rectangle {
         width: 1034px * u;
         height: (GbSports.up-rows * 84px + 14px) * u;
         clip: true;
+        GbListWheel {
+            first-row: GbSports.up-first;
+            rows: GbSports.up-rows;
+            count: GbSports.upcoming.length;
+            reveal(i) => { GbState.hover("up:" + i); }
+        }
         for g[i] in GbSports.upcoming: GbGameRow {
             property <int> k: i - GbSports.up-first;
             visible: self.k >= 0 && self.k <= GbSports.up-rows;   // k = -1 would peek into the clip pad
@@ -413,6 +419,12 @@ export component GbSportsPage inherits Rectangle {
         width: 544px * u;
         height: (GbSports.fin-rows * 84px + 14px) * u;
         clip: true;
+        GbListWheel {
+            first-row: GbSports.fin-first;
+            rows: GbSports.fin-rows;
+            count: GbSports.finals.length;
+            reveal(i) => { GbState.hover("fin:" + i); }
+        }
         for g[i] in GbSports.finals: GbGameRow {
             property <int> k: i - GbSports.fin-first;
             visible: self.k >= 0 && self.k <= GbSports.fin-rows;

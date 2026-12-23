@@ -289,7 +289,7 @@ pub(super) fn rebuild(s: &mut UiState, laptop: &LaptopWindow) {
 }
 
 /// Update `Browse.letter` immediately so the letter rail moves without lag,
-/// and let the caller debounce `rebuild_grid` by 300 ms.
+/// and let the caller debounce the library request by 300 ms.
 pub fn set_letter_immediate(laptop: &LaptopWindow, idx: usize) {
     let clamped = idx.min(LETTERS.len() - 1);
     let movies = laptop.global::<Library>().get_media_tab() == "movies";
@@ -301,10 +301,6 @@ pub fn set_letter_immediate(laptop: &LaptopWindow, idx: usize) {
         }
     });
     laptop.global::<Browse>().set_letter(clamped as i32);
-}
-
-pub fn rebuild_grid(laptop: &LaptopWindow) {
-    STATE.with_borrow_mut(|s| rebuild(s, laptop));
 }
 
 /// Cycle per-library sort (`A–Z` → `Z–A` → `Recently added`) and return `(is_tv, sort_key)`.
@@ -389,6 +385,19 @@ pub(super) fn on_image(
             s.orbit_browse_cards.set_row_data(i, row);
         }
     }
+}
+
+/// Use cached art immediately. Return the selected result only when it needs a fetch.
+pub fn preview(laptop: &LaptopWindow, idx: usize) -> Option<MediaItem> {
+    STATE.with_borrow_mut(|s| {
+        let item = s.orbit_browse_items.get(idx)?;
+        let art = s.backdrops.get(&(item.source, item.id.clone()));
+        let browse = laptop.global::<Browse>();
+        browse.set_preview_key(item.id.as_str().into());
+        let missing = art.is_none();
+        browse.set_preview_art(art.unwrap_or_default());
+        missing.then(|| item.clone())
+    })
 }
 
 /// Find whether `key` is a movie or show in `s.orbit_browse_items`.

@@ -533,15 +533,11 @@ pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
     sync(laptop);
 }
 
+/// Only update focus here. The bridge calls sync after releasing its mutable
+/// borrow, so Googlebook can read the selected movie's details during sync.
 pub fn on_collection_loaded(laptop: &LaptopWindow) {
     let target = STATE.with_borrow_mut(|s| s.pending_collection_focus.take());
-    let Some(movie_key) = target else {
-        // Googlebook's Collections pane lists the focused collection's titles once it loads.
-        if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
-            sync(laptop);
-        }
-        return;
-    };
+    let Some(movie_key) = target else { return };
     let gnome = laptop.global::<Display>().get_dashboard_ui() == "gnome";
     let col = laptop.global::<CollectionPageState>();
     let items = col.get_items();
@@ -555,7 +551,6 @@ pub fn on_collection_loaded(laptop: &LaptopWindow) {
                     s.shell.focused_tile = if gnome { 2 } else { 1 } + i;
                 }
             });
-            sync(laptop);
             break;
         }
     }
@@ -3778,7 +3773,7 @@ fn cinematic_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Library => {
             let lib = laptop.global::<crate::Library>();
             if lib.get_browse_all() {
-                let count = laptop.global::<crate::Browse>().get_items().row_count().min(14);
+                let count = laptop.global::<crate::Browse>().get_items().row_count();
                 (0..count)
                     .map(|i| Rect { x: 1180.0, y: 215.0 + i as f32 * 52.0, w: 644.0, h: 40.0 })
                     .collect()
@@ -4946,7 +4941,14 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Library => {
             let lib = laptop.global::<Library>();
-                let ll = laptop.global::<LibraryLanding>();
+            if lib.get_browse_all() && laptop.global::<Display>().get_dashboard_ui() == "cinematic" {
+                let browse = laptop.global::<crate::Browse>();
+                if let Some(item) = browse.get_items().row_data(idx) {
+                    browse.invoke_activate(item.key);
+                }
+                return;
+            }
+            let ll = laptop.global::<LibraryLanding>();
             if idx < 4 {
                 STATE.with_borrow_mut(|s| s.lib_scroll = 0.0);
                 tv.set_lib_scroll(0.0);

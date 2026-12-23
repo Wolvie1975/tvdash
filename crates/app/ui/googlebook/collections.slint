@@ -1,7 +1,7 @@
 import { CollectionPageState, Library, TvUi } from "../state.slint";
 import { GbTheme } from "theme.slint";
 import { GbState } from "state.slint";
-import { GbButton, GbCard, GbFocusRing, GbHit } from "components.slint";
+import { GbButton, GbCard, GbFocusRing, GbHit, GbListWheel } from "components.slint";
 
 // Googlebook Collections (spec §6.8, board GbookColl1) and the Collection page (§6.9, board
 // GbookColPage3). Filled by `src/googlebook/collections.rs`, plus Library / CollectionPageState.
@@ -96,18 +96,12 @@ export component GbCollectionsPage inherits Rectangle {
         height: 700px * u;
         clip: true;
 
-        TouchArea {
-            scroll-event(ev) => {
-                if ev.delta-y < 0 && (GbColls.first-row + 2) * 5 < root.n {
-                    GbState.hover("col:" + min(root.n - 1, (GbColls.first-row + 2) * 5));
-                    return accept;
-                }
-                if ev.delta-y > 0 && GbColls.first-row > 0 {
-                    GbState.hover("col:" + (GbColls.first-row - 1) * 5);
-                    return accept;
-                }
-                reject
-            }
+        GbListWheel {
+            first-row: GbColls.first-row;
+            rows: 2;
+            columns: 5;
+            count: root.n;
+            reveal(i) => { GbState.hover("col:" + i); }
         }
 
         for c[i] in Library.collections: Rectangle {
@@ -360,18 +354,11 @@ export component GbCollectionPage inherits Rectangle {
             height: 776px * u;
             clip: true;
 
-            TouchArea {
-                scroll-event(ev) => {
-                    if ev.delta-y < 0 && GbColls.item-first + 7 < root.n {
-                        GbState.hover("item:" + min(root.n - 1, GbColls.item-first + 7));
-                        return accept;
-                    }
-                    if ev.delta-y > 0 && GbColls.item-first > 0 {
-                        GbState.hover("item:" + (GbColls.item-first - 1));
-                        return accept;
-                    }
-                    reject
-                }
+            GbListWheel {
+                first-row: GbColls.item-first;
+                rows: 7;
+                count: root.n;
+                reveal(i) => { GbState.hover("item:" + i); }
             }
 
             for it[i] in GbColls.items: card := Rectangle {
@@ -457,9 +444,10 @@ export component GbCollectionPage inherits Rectangle {
                 background: GbTheme.surface-hi;
                 if det.cur.has-poster: Image { width: 100%; height: 100%; source: det.cur.poster; image-fit: cover; }
             }
-            VerticalLayout {
+            details := VerticalLayout {
                 y: 410px * u;
-                height: 160px * u;
+                // Reserve two title lines, metadata and four synopsis lines.
+                height: 236px * u;
                 alignment: start;
                 spacing: 8px * u;
                 Text {
@@ -488,7 +476,8 @@ export component GbCollectionPage inherits Rectangle {
             }
             GbButton {
                 x: 0;
-                y: 583px * u;
+                y: details.y + details.height + 24px * u;
+                width: parent.width;
                 kind: "primary";
                 h: 68px;
                 text: "Play";

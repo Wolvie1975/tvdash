@@ -22,6 +22,28 @@ export component GbFocusRing inherits Rectangle {
     border-color: GbTheme.focus;
 }
 
+// Put behind the rows so they still receive clicks. Focus the nearest hidden
+// row to scroll one step through the same path as keyboard navigation.
+export component GbListWheel inherits TouchArea {
+    in property <int> first-row;
+    in property <int> rows;
+    in property <int> columns: 1;
+    in property <int> count;
+    callback reveal(int);
+
+    scroll-event(ev) => {
+        if ev.delta-y < 0px && (root.first-row + root.rows) * root.columns < root.count {
+            root.reveal((root.first-row + root.rows) * root.columns);
+            return accept;
+        }
+        if ev.delta-y > 0px && root.first-row > 0 {
+            root.reveal((root.first-row - 1) * root.columns);
+            return accept;
+        }
+        reject
+    }
+}
+
 // Hover + click for a focus target. Put it last so it sits on top.
 export component GbHit inherits TouchArea {
     in property <string> focus-id;

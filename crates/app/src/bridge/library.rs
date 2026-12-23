@@ -292,17 +292,16 @@ pub fn clear_browse_visit() {
     });
 }
 
-/// Request Browse all items for the active UI (classic/v3/ps5 or Orbit), using
-/// the per-visit cache if already loaded.
+/// Request Browse all items for the active UI, reusing the per-visit cache.
 pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Command> {
     let lib = laptop.global::<Library>();
     let movies = lib.get_media_tab() == "movies";
     let is_tv = !movies;
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-    // These UIs pick letters through `Browse` (per-library letter index); GNOME does too.
-    let is_orbit = matches!(ui.as_str(), "orbit" | "float" | "metro" | "gnome" | "googlebook");
+    // PS5 uses Library.set-browse-letter. The other dashboards use Browse.set-letter.
+    let uses_browse = matches!(ui.as_str(), "orbit" | "float" | "metro" | "gnome" | "googlebook" | "cinematic" | "river");
     STATE.with_borrow_mut(|s| {
-        let (letter, sort_str, genre) = if is_orbit {
+        let (letter, sort_str, genre) = if uses_browse {
             let idx = if movies { s.browse_letter_movies } else { s.browse_letter_tv };
             let ch = crate::orbit::letters::LETTERS.get(idx).copied().unwrap_or("All");
             let letter = if ch == "All" { String::new() } else { ch.to_owned() };
@@ -319,13 +318,14 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
         };
         let cache_sort = if letter.is_empty() { String::new() } else { sort_str.clone() };
         let key = (is_tv, letter.clone(), cache_sort, genre.clone());
+        // A cached selection also supersedes any outstanding letter request.
+        s.browse_request_id = s.browse_request_id.wrapping_add(1);
         if let Some((items, total)) = s.browse_cache.get(&key).cloned() {
             s.browse_current_items = items;
             s.browse_current_total = total;
             rebuild_browse(s, laptop);
             return None;
         }
-        s.browse_request_id = s.browse_request_id.wrapping_add(1);
         Some(tvdash_core::events::Command::BrowseLetter {
             request_id: s.browse_request_id,
             is_tv,
@@ -2038,6 +2038,11 @@ pub(super) fn on_backdrop(
     s.backdrop_hues.insert(key.clone(), hue);
     s.frost_backdrops.insert(key.clone(), frost_img);
     let evicted = s.backdrops.insert(key.clone(), img.clone());
+    // A previous hover can finish downloading after the pointer has moved on.
+    let browse = laptop.global::<crate::Browse>();
+    if browse.get_preview_key().as_str() == key.1 {
+        browse.set_preview_art(img.clone());
+    }
     for k in &evicted {
         s.backdrop_hues.remove(k);
     }

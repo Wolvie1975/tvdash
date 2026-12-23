@@ -30,6 +30,8 @@ export global GbSettings {
     in property <string> section-name;
     in property <[GbSetCard]> cards;
     in property <[GbSetRow]> rows;
+    in property <string> scroll-up;
+    in property <string> scroll-down;
     in property <string> version;
     in-out property <string> edit-text;  // the account key / URL / password being typed
 }
@@ -382,6 +384,21 @@ export component GbSettingsPage inherits Rectangle {
         width: parent.width;
         height: (1064px - root.list-top) * root.u;
         clip: true;
+        TouchArea {
+            x: 232px * root.u;
+            width: 1592px * root.u;
+            scroll-event(ev) => {
+                if ev.delta-y < 0px && GbSettings.scroll-down != "" {
+                    GbState.hover(GbSettings.scroll-down);
+                    return accept;
+                }
+                if ev.delta-y > 0px && GbSettings.scroll-up != "" {
+                    GbState.hover(GbSettings.scroll-up);
+                    return accept;
+                }
+                reject
+            }
+        }
         for r in GbSettings.rows: GbSetRowView {
             r: r;
             top: root.list-top;

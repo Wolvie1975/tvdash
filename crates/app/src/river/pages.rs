@@ -660,8 +660,8 @@ pub fn build_library(laptop: &LaptopWindow, focus: usize) -> Vec<f32> {
 
     if is_browse {
         // 6.6 Browse all: lazy A–Z line with letter gate and bottom A–Z strip.
-        let letters = ["#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
-        let cur_letter = browse.get_letter().clamp(0, 26) as usize;
+        let letters = &crate::orbit::letters::LETTERS;
+        let cur_letter = (browse.get_letter().max(0) as usize).min(letters.len() - 1);
         let pills: Vec<RiverPill> = letters
             .iter()
             .enumerate()

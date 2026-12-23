@@ -1,7 +1,7 @@
 import { ShowPageState, TvUi } from "../state.slint";
 import { GbTheme } from "theme.slint";
 import { GbState } from "state.slint";
-import { GbButton, GbFocusRing, GbHit } from "components.slint";
+import { GbButton, GbFocusRing, GbHit, GbListWheel } from "components.slint";
 import { GbHeroEyebrow } from "movie.slint";
 
 // Googlebook Show page (spec §6.7, board GbookShow2). The backdrop and ‹ Library are the
@@ -116,6 +116,13 @@ export component GbShowPage inherits Rectangle {
             height: 380px * u;
             clip: true;
 
+            GbListWheel {
+                first-row: GbShow.season-first;
+                rows: 3;
+                columns: 2;
+                count: ShowPageState.seasons.length;
+                reveal(i) => { GbState.hover("season:" + i); }
+            }
             for s[i] in ShowPageState.seasons: Rectangle {
                 property <int> srow: floor(i / 2) - GbShow.season-first;
                 property <string> fid: "season:" + i;
@@ -181,18 +188,11 @@ export component GbShowPage inherits Rectangle {
             height: 386px * u;
             clip: true;
 
-            TouchArea {
-                scroll-event(ev) => {
-                    if ev.delta-y < 0 && GbShow.ep-first + 6 < root.ne {
-                        GbState.hover("ep:" + min(root.ne - 1, GbShow.ep-first + 6));
-                        return accept;
-                    }
-                    if ev.delta-y > 0 && GbShow.ep-first > 0 {
-                        GbState.hover("ep:" + (GbShow.ep-first - 1));
-                        return accept;
-                    }
-                    reject
-                }
+            GbListWheel {
+                first-row: GbShow.ep-first;
+                rows: 6;
+                count: root.ne;
+                reveal(i) => { GbState.hover("ep:" + i); }
             }
 
             for e[i] in GbShow.rows: Rectangle {

@@ -2,7 +2,7 @@ import { Browse, Library, LibraryLanding, TvUi } from "../state.slint";
 import { GbTheme } from "theme.slint";
 import { GbState } from "state.slint";
 import { GbShape, GbShapes } from "shapes.slint";
-import { GbButton, GbCard, GbFocusRing, GbHit } from "components.slint";
+import { GbButton, GbCard, GbFocusRing, GbHit, GbListWheel } from "components.slint";
 
 // Googlebook Browse all (spec §6.5, board GbookBrowse2): ‹ Library · Movies | TV Series ·
 // note, then keypad | results | details. Filled by `src/googlebook/browse.rs` + `Browse`.
@@ -114,18 +114,11 @@ export component GbBrowsePage inherits Rectangle {
             height: 762px * u;
             clip: true;
 
-            TouchArea {
-                scroll-event(ev) => {
-                    if ev.delta-y < 0 && GbBrowse.first + 10 < root.n {
-                        GbState.hover("res:" + min(root.n - 1, GbBrowse.first + 10));
-                        return accept;
-                    }
-                    if ev.delta-y > 0 && GbBrowse.first > 0 {
-                        GbState.hover("res:" + (GbBrowse.first - 1));
-                        return accept;
-                    }
-                    reject
-                }
+            GbListWheel {
+                first-row: GbBrowse.first;
+                rows: 10;
+                count: root.n;
+                reveal(i) => { GbState.hover("res:" + i); }
             }
 
             for r[i] in GbBrowse.rows: Rectangle {
