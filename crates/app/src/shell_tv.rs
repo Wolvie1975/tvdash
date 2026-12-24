@@ -71,6 +71,8 @@ pub struct ShellState {
     pub tab: Tab,
     pub stack: Vec<Page>,
     pub bar_focused: bool,
+    /// PS5 sheet index, independent of the tile under the sheet.
+    pub menu_focus: usize,
     pub focused_tile: usize,
     pub last_focus: HashMap<Page, usize>,
     /// Sports tab turned off in Settings: skipped by ‹ › and ignored when clicked.
@@ -83,6 +85,7 @@ impl Default for ShellState {
             tab: Tab::Home,
             stack: vec![Page::Home],
             bar_focused: false,
+            menu_focus: 0,
             focused_tile: 0, // Hero tile on Home
             last_focus: HashMap::new(),
             sports_hidden: true,
@@ -113,6 +116,39 @@ impl ShellState {
     pub fn prev_tab(&self, ui: &str) -> Tab {
         Tab::order(ui).iter().rev().copied().skip_while(|t| *t != self.tab).skip(1)
             .find(|&t| self.tab_shown(t)).unwrap_or(self.tab)
+    }
+
+    pub fn menu_tabs(&self) -> impl Iterator<Item = Tab> + '_ {
+        Tab::order("ps5").iter().copied().filter(|&tab| self.tab_shown(tab))
+    }
+
+    pub fn open_sheet(&mut self) {
+        let section = match self.current() {
+            Page::Movie | Page::Show(_) => Tab::Library,
+            Page::Collection(_) => Tab::Collections,
+            _ => self.tab,
+        };
+        let index = self.menu_tabs().position(|tab| tab == section).unwrap_or(0);
+        self.menu_focus = index;
+        self.bar_focused = true;
+    }
+
+    pub fn move_sheet_focus(&mut self, dir: crate::focus::Dir) {
+        use crate::focus::Dir;
+        let cards = self.menu_tabs().count();
+        let i = self.menu_focus;
+        let action = i >= cards;
+        self.menu_focus = match dir {
+            Dir::Left => i.saturating_sub(1).max(if action { cards } else { 0 }),
+            Dir::Right => (i + 1).min(if action { cards + 2 } else { cards - 1 }),
+            Dir::Up if action => i - cards,
+            Dir::Up => i,
+            Dir::Down if !action => cards + i.min(2),
+            Dir::Down => {
+                self.bar_focused = false;
+                i
+            }
+        };
     }
 
     /// Switch top-level tab immediately, restoring the last focused tile on that page.

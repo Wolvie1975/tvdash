@@ -136,6 +136,19 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
     });
 
     let weak = laptop.as_weak();
+    laptop.global::<TvUi>().on_set_menu_open(move |open| {
+        if let Some(l) = weak.upgrade() {
+            set_ps5_menu_open(&l, open);
+        }
+    });
+    let weak = laptop.as_weak();
+    laptop.global::<TvUi>().on_menu_activate(move |index| {
+        if let Some(l) = weak.upgrade() {
+            activate_ps5_menu(&l, index as usize);
+        }
+    });
+
+    let weak = laptop.as_weak();
     laptop.global::<TvUi>().on_tab_clicked(move |idx| {
         if let Some(l) = weak.upgrade() {
             if let Some(tab) = Tab::from_index(idx.max(0) as usize)
@@ -272,17 +285,22 @@ pub fn go_search(laptop: &LaptopWindow) {
 /// Settings › Sports: show or hide the Sports tab. Leaves Sports for Home if it's open.
 pub fn set_sports_visible(laptop: &LaptopWindow, on: bool) {
     laptop.global::<SportsSettings>().set_tab_visible(on);
-    let left_sports = STATE.with_borrow_mut(|s| {
+    let refresh = STATE.with_borrow_mut(|s| {
+        let reset_sheet = s.shell.bar_focused && s.shell.sports_hidden == on
+            && laptop.global::<Display>().get_dashboard_ui() == "ps5";
         s.shell.sports_hidden = !on;
         if !on && s.shell.tab == Tab::Sports {
             s.shell.bar_focused = false;
             s.shell.switch_tab(Tab::Home);
             true
+        } else if reset_sheet {
+            s.shell.open_sheet();
+            true
         } else {
             false
         }
     });
-    if left_sports {
+    if refresh {
         sync(laptop);
     }
 }
@@ -817,6 +835,7 @@ pub fn sync(laptop: &LaptopWindow) {
             s.col_scroll = 0.0;
         }
         tv.set_active_tab(s.shell.tab as i32);
+        tv.set_menu_focus(s.shell.menu_focus as i32);
         tv.set_bar_focused(s.shell.bar_focused);
         tv.set_screen(page_name(s.shell.current()).into());
         tv.set_focused_tile(s.shell.focused_tile as i32);
@@ -5578,6 +5597,55 @@ fn minimize_to_home(laptop: &LaptopWindow) {
     }
 }
 
+fn set_ps5_menu_open(laptop: &LaptopWindow, open: bool) {
+    if open && laptop.global::<crate::Intro>().get_stage() != crate::IntroStage::Done {
+        return;
+    }
+    STATE.with_borrow_mut(|s| {
+        s.last_key = Instant::now();
+        if open {
+            s.shell.open_sheet();
+        } else {
+            s.shell.bar_focused = false;
+        }
+    });
+    sync(laptop);
+}
+
+fn activate_ps5_menu(laptop: &LaptopWindow, index: usize) {
+    let tv = laptop.global::<TvUi>();
+    if !tv.get_bar_focused() || laptop.global::<Display>().get_dashboard_ui() != "ps5" {
+        return;
+    }
+    let (tab, count) = STATE.with_borrow(|s| (s.shell.menu_tabs().nth(index), s.shell.menu_tabs().count()));
+    if let Some(tab) = tab {
+        tv.invoke_tab_clicked(tab as i32);
+        return;
+    }
+    let dash = laptop.global::<Dash>();
+    match index - count {
+        0 => {
+            set_ps5_menu_open(laptop, false);
+            dash.invoke_open_screensaver();
+        }
+        1 => {
+            set_ps5_menu_open(laptop, false);
+            laptop.global::<SleepState>().invoke_open_picker();
+        }
+        2 => {
+            let next = match laptop.global::<crate::Theme>().get_mode() {
+                UiTheme::Dark => UiTheme::Aubergine,
+                UiTheme::Aubergine => UiTheme::Ku,
+                UiTheme::Ku => UiTheme::Stone,
+                UiTheme::Stone => UiTheme::Mist,
+                UiTheme::Mist => UiTheme::Dark,
+            };
+            dash.invoke_set_theme(next);
+        }
+        _ => {}
+    }
+}
+
 pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if crate::intro::is_blocking_input(laptop) {
         crate::intro::skip(laptop);
@@ -5901,6 +5969,17 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     }
     let ui = laptop.global::<Display>().get_dashboard_ui();
     let bar_focused = STATE.with_borrow(|s| s.shell.bar_focused);
+    if ui == "ps5" && bar_focused {
+        if is_back(text) {
+            set_ps5_menu_open(laptop, false);
+        } else if let Some(dir) = decode_dir(text) {
+            STATE.with_borrow_mut(|s| s.shell.move_sheet_focus(dir));
+            sync(laptop);
+        } else if is_ok(text) {
+            activate_ps5_menu(laptop, tv.get_menu_focus() as usize);
+        }
+        return true;
+    }
     if ui == "river" && !bar_focused {
         let cur = STATE.with_borrow(|s| s.shell.current().clone());
         if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
@@ -6037,6 +6116,12 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             }
         }
         if (!is_float && dir == Dir::Up) || (is_float && dir == Dir::Down) {
+            if ui == "ps5" {
+                if !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
+                    set_ps5_menu_open(laptop, true);
+                }
+                return true;
+            }
             STATE.with_borrow_mut(|s| s.shell.bar_focused = true);
             sync(laptop);
             return true;
@@ -6120,6 +6205,78 @@ mod tests {
         init(&l, Layout::Tv);
         go_home(&l);
         (l, rx)
+    }
+
+    #[test]
+    fn ps5_sheet_keeps_page_focus_until_selection_and_closes_on_information() {
+        let (l, _rx) = test_window();
+        l.global::<Display>().set_dashboard_ui("ps5".into());
+        let tv = l.global::<TvUi>();
+        let press = |k: Key| assert!(key(&l, &SharedString::from(k)));
+        hover_tile(&l, 1);
+        tv.invoke_set_menu_open(true);
+        press(Key::LeftArrow);
+        assert_eq!(tv.get_menu_focus(), 0);
+        press(Key::RightArrow);
+        assert_eq!(tv.get_menu_focus(), 1);
+        assert_eq!(tv.get_screen(), "home");
+        press(Key::Escape);
+        assert!(!tv.get_bar_focused());
+        assert_eq!(tv.get_focused_tile(), 1);
+
+        tv.invoke_set_menu_open(true);
+        press(Key::RightArrow);
+        press(Key::RightArrow);
+        press(Key::Return);
+        assert_eq!(tv.get_screen(), "info");
+        assert!(!tv.get_bar_focused());
+        press(Key::UpArrow);
+        assert_eq!(tv.get_menu_focus(), 2);
+        press(Key::Escape);
+        assert_eq!(tv.get_screen(), "info");
+        assert!(!tv.get_bar_focused());
+        press(Key::UpArrow);
+        press(Key::DownArrow);
+        press(Key::DownArrow);
+        assert!(!tv.get_bar_focused());
+    }
+
+    #[test]
+    fn ps5_sheet_targets_the_parent_and_runs_quick_actions() {
+        let (l, _rx) = test_window();
+        l.global::<Display>().set_dashboard_ui("ps5".into());
+        let tv = l.global::<TvUi>();
+        push_movie(&l);
+        tv.invoke_set_menu_open(true);
+        assert_eq!(tv.get_menu_focus(), 3);
+        assert!(key(&l, &SharedString::from(Key::Return)));
+        assert_eq!(tv.get_screen(), "library");
+
+        for sports in [false, true] {
+            set_sports_visible(&l, sports);
+            let cards = if sports { 7 } else { 6 };
+            tv.invoke_set_menu_open(true);
+            tv.invoke_menu_activate(cards - 1);
+            assert_eq!(tv.get_screen(), "settings");
+            tv.invoke_set_menu_open(true);
+            assert_eq!(tv.get_menu_focus(), cards - 1);
+            assert!(key(&l, &SharedString::from(Key::DownArrow)));
+            assert_eq!(tv.get_menu_focus(), cards + 2);
+            let old = l.global::<crate::Theme>().get_mode();
+            assert!(key(&l, &SharedString::from(Key::Return)));
+            assert_ne!(l.global::<crate::Theme>().get_mode(), old);
+            assert!(tv.get_bar_focused());
+            assert!(key(&l, &SharedString::from(Key::UpArrow)));
+            assert_eq!(tv.get_menu_focus(), 2);
+            tv.invoke_menu_activate(cards + 1);
+            assert!(!tv.get_bar_focused());
+            assert!(l.global::<SleepState>().get_picker_open());
+            l.global::<SleepState>().invoke_close_picker();
+        }
+        tv.invoke_set_menu_open(true);
+        tv.invoke_menu_activate(7);
+        assert!(!tv.get_bar_focused());
+        assert!(tv.get_ambient());
     }
 
     #[test]
