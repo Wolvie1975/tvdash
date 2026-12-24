@@ -299,7 +299,7 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
     let is_tv = !movies;
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
     // PS5 uses Library.set-browse-letter. The other dashboards use Browse.set-letter.
-    let uses_browse = matches!(ui.as_str(), "orbit" | "float" | "metro" | "gnome" | "googlebook" | "cinematic" | "river");
+    let uses_browse = matches!(ui.as_str(), "orbit" | "float" | "metro" | "gnome" | "googlebook" | "cinematic");
     STATE.with_borrow_mut(|s| {
         let (letter, sort_str, genre) = if uses_browse {
             let idx = if movies { s.browse_letter_movies } else { s.browse_letter_tv };

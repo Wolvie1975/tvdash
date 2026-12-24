@@ -1,0 +1,7 @@
+[build]
+# Avoid overlapping the generated UI's code generation with a second rustc.
+jobs = 1
+
+[alias]
+menus = "run -p tvdash --no-default-features --features ui-cinematic,ui-ps5 -- --windowed --layout tv"
+test-menus = "test -p tvdash --bin tvdash --no-default-features --features ui-cinematic,ui-ps5 -- --test-threads=1 top_menu_ cinematic_sports_filters_ ps5_sheet_ picker_rows_of_four shell_tv::tests"

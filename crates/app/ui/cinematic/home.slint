@@ -7,6 +7,7 @@ import { CineButton, CineEyebrow, CineMeta } from "components.slint";
 import { Dash, HomeState, InfoState, TvUi } from "../state.slint";
 
 export component CinematicHome inherits Rectangle {
+    in property <length> progress-width;
     width: 100%;
     height: 100%;
 
@@ -125,9 +126,9 @@ export component CinematicHome inherits Rectangle {
     }
 
     if root.hero-progress > 0: Rectangle {
-        x: 0;
+        x: (parent.width - self.width) / 2;
         y: parent.height - 141px * TvUi.u;
-        width: parent.width;
+        width: root.progress-width;
         height: 3px * TvUi.u;
         background: CinematicTheme.ink.with-alpha(0.18);
         Rectangle {

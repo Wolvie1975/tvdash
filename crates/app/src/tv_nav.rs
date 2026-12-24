@@ -679,7 +679,6 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
         tvdash_core::config::DashboardUi::Float => 0,
         // GNOME Settings: 0 = the Dashboard UI pill (§7).
         tvdash_core::config::DashboardUi::Gnome => 0,
-        tvdash_core::config::DashboardUi::River => 0,
         // Cinematic Settings: 0 = Display / Dashboard UI row.
         tvdash_core::config::DashboardUi::Cinematic => 0,
         // Googlebook Settings: 0 = the Display section card.
@@ -783,7 +782,7 @@ pub fn sync(laptop: &LaptopWindow) {
                 Page::Collection(_) => {
                     s.col_scroll = 0.0;
                 }
-                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(),"gnome" | "orbit") => {
+                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "gnome" | "orbit" | "cinematic") => {
                     let sp = laptop.global::<Sports>();
                     if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
                         sp.invoke_load(sp.get_schedule(), 0);
@@ -847,7 +846,9 @@ pub fn sync(laptop: &LaptopWindow) {
     });
     if laptop.global::<Display>().get_dashboard_ui() == "orbit" {
         crate::orbit::wheel::sync(laptop);
-        if tv.get_screen() == "sports" { sports_ensure_loaded(laptop); }
+    }
+    if tv.get_screen() == "sports" && matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "cinematic") {
+        sports_ensure_loaded(laptop);
     }
     if tv.get_screen() == "library" {
         crate::bridge::ensure_library_loaded(laptop);
@@ -865,9 +866,6 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     if laptop.global::<Display>().get_dashboard_ui() == "gnome" {
         gnome_sync(laptop);
-    }
-    if laptop.global::<Display>().get_dashboard_ui() == "river" {
-        crate::river::sync(laptop);
     }
     if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
         crate::googlebook::sync(laptop);
@@ -3737,9 +3735,6 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "gnome" {
         return gnome_tile_rects(laptop, page);
     }
-    if ui == "river" {
-        return river_tile_rects(laptop, page);
-    }
     if ui == "cinematic" {
         return cinematic_tile_rects(laptop, page);
     }
@@ -3847,15 +3842,6 @@ fn cinematic_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 .collect()
         }
         _ => metro_tile_rects(laptop, page),
-    }
-}
-
-fn river_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
-    match page {
-        Page::DashboardPicker => dashboard_picker_rects(laptop),
-        Page::QuickSwitchPicker => quick_switch_rects(laptop),
-        Page::ClockFacePicker => clock_face_rects(),
-        _ => Vec::new(),
     }
 }
 
@@ -4512,7 +4498,7 @@ fn orbit_rail_shelf_for_focus(ll: &LibraryLanding, focus_idx: usize) -> Option<u
 
 fn leave_bar_to_page(laptop: &LaptopWindow) {
     let page = STATE.with_borrow(|s| s.shell.current().clone());
-    if laptop.global::<Display>().get_dashboard_ui() != "river" && tile_rects(laptop, &page).is_empty() {
+    if tile_rects(laptop, &page).is_empty() {
         sync(laptop);
         return;
     }
@@ -5980,30 +5966,6 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
         }
         return true;
     }
-    if ui == "river" && !bar_focused {
-        let cur = STATE.with_borrow(|s| s.shell.current().clone());
-        if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
-            match decode_dir(text) {
-                Some(Dir::Left) => {
-                    crate::river::step_focus(laptop, -1);
-                    return true;
-                }
-                Some(Dir::Right) => {
-                    crate::river::step_focus(laptop, 1);
-                    return true;
-                }
-                _ => {}
-            }
-            if is_ok(text) {
-                laptop.global::<crate::RiverState>().invoke_hero_primary_clicked();
-                return true;
-            }
-            if is_back(text) {
-                go_back(laptop);
-                return true;
-            }
-        }
-    }
 
     if is_back(text) {
         return go_back(laptop);
@@ -6207,10 +6169,52 @@ mod tests {
         (l, rx)
     }
 
-    #[cfg(any(feature = "ui-river", feature = "ui-cinematic", feature = "ui-ps5"))]
+    #[cfg(any(feature = "ui-cinematic", feature = "ui-ps5"))]
+    fn click_at(l: &LaptopWindow, x: f32, y: f32) {
+        use slint::platform::{PointerEventButton, WindowEvent};
+
+        let position = slint::LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        l.window().dispatch_event(WindowEvent::PointerMoved { position });
+        l.window().dispatch_event(WindowEvent::PointerPressed { position, button });
+        l.window().dispatch_event(WindowEvent::PointerReleased { position, button });
+    }
+
+    #[cfg(feature = "ui-cinematic")]
+    #[test]
+    fn cinematic_sports_filters_use_feed_ids() {
+        let (l, rx) = test_window();
+        l.global::<Display>().set_dashboard_ui("cinematic".into());
+        set_sports_visible(&l, true);
+        let tv = l.global::<TvUi>();
+        tv.set_sports_tab("competitions".into());
+        l.global::<Sports>().set_choices(slint::ModelRc::new(slint::VecModel::from(vec![
+            crate::SportsChoiceData { label: "College volleyball".into(), value: "college|vb".into(), ..Default::default() },
+        ])));
+        l.global::<Scoreboard>().set_choices(slint::ModelRc::new(slint::VecModel::from(vec![
+            crate::ScoreboardChoiceData { label: "Baseball".into(), value: "mlb".into(), ..Default::default() },
+        ])));
+        switch_tab(&l, Tab::Sports);
+        l.show().unwrap();
+        l.window().set_size(slint::LogicalSize::new(1920.0, 1080.0));
+        let settle = || i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(350));
+        settle();
+        settle();
+        click_at(&l, 110.0, 992.0);
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(2)),
+            Ok(Command::LoadSportsEvents { schedule, page: 0 }) if schedule == "college|vb"));
+        tv.set_sports_tab("scoreboard".into());
+        settle();
+        click_at(&l, 110.0, 992.0);
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(2)),
+            Ok(Command::LoadScoreboard { show, .. }) if show == "mlb"));
+        l.hide().unwrap();
+    }
+
+    #[cfg(any(feature = "ui-cinematic", feature = "ui-ps5"))]
     #[test]
     fn top_menu_remote_and_pointer_targets_at_tv_resolutions() {
-        use slint::{LogicalPosition, LogicalSize, platform::{PointerEventButton, WindowEvent}};
+        use slint::{LogicalPosition, LogicalSize, platform::WindowEvent};
 
         let (l, _rx) = test_window();
         let tv = l.global::<TvUi>();
@@ -6222,8 +6226,6 @@ mod tests {
             }
         };
         for ui in [
-            #[cfg(feature = "ui-river")]
-            "river",
             #[cfg(feature = "ui-cinematic")]
             "cinematic",
             #[cfg(feature = "ui-ps5")]
@@ -6233,17 +6235,18 @@ mod tests {
             for height in [1080.0, 1440.0, 2160.0] {
                 let scale = height / 1080.0;
                 l.window().set_size(LogicalSize::new(1920.0 * scale, height));
-                let click = |x: f32, y: f32| {
-                    let position = LogicalPosition::new(x * scale, y * scale);
-                    let button = PointerEventButton::Left;
-                    l.window().dispatch_event(WindowEvent::PointerMoved { position });
-                    l.window().dispatch_event(WindowEvent::PointerPressed { position, button });
-                    l.window().dispatch_event(WindowEvent::PointerReleased { position, button });
-                };
+                let click = |x: f32, y: f32| click_at(&l, x * scale, y * scale);
                 for sports in [false, true] {
                     set_sports_visible(&l, sports);
                     go_home(&l);
+                    // The headless backend doesn't draw frames. Hit-test the new
+                    // shell before advancing time so its scale binding is live.
+                    l.window().dispatch_event(WindowEvent::PointerMoved {
+                        position: LogicalPosition::new(0.0, 0.0),
+                    });
                     settle();
+                    assert!((tv.get_u() - scale).abs() < 0.001,
+                        "{ui} at {height}p, sports={sports}: scale {}", tv.get_u());
                     press(Key::UpArrow);
                     assert!(tv.get_bar_focused(), "{ui} at {height}p, sports={sports}");
                     press(Key::RightArrow);
@@ -6258,26 +6261,29 @@ mod tests {
                     assert!(!tv.get_bar_focused());
                     settle();
                     match ui {
-                        "river" => {
-                            click(if sports { 864.0 } else { 674.0 }, 108.0);
-                            assert_eq!(tv.get_screen(), "apps");
-                        }
                         "cinematic" => {
                             // The first label has a fixed origin even with mock font metrics.
                             click(104.0, 68.0);
                             assert_eq!(tv.get_screen(), "home");
                         }
                         "ps5" => {
-                            click(160.0, 72.0);
-                            assert!(tv.get_bar_focused());
-                            settle();
+                            let open_sheet = |page: &str| {
+                                assert_eq!(tv.get_screen(), page);
+                                click(160.0, 72.0);
+                                assert!(tv.get_bar_focused(),
+                                    "PS5 {page} pill at {height}p, sports={sports}, scale={}", tv.get_u());
+                                // Evaluate the slide's starting position before advancing the clock.
+                                l.window().dispatch_event(WindowEvent::PointerMoved {
+                                    position: LogicalPosition::new(900.0 * scale, 220.0 * scale),
+                                });
+                                settle();
+                            };
+                            open_sheet("home");
                             click(1680.0, 220.0);
-                            assert_eq!(tv.get_screen(), "settings");
+                            assert_eq!(tv.get_screen(), "settings", "PS5 card at {height}p, sports={sports}");
                             assert!(!tv.get_bar_focused());
                             settle();
-                            click(160.0, 72.0);
-                            assert!(tv.get_bar_focused());
-                            settle();
+                            open_sheet("settings");
                             click(900.0, 700.0);
                             assert!(!tv.get_bar_focused());
                             assert_eq!(tv.get_screen(), "settings");
@@ -6360,22 +6366,6 @@ mod tests {
         tv.invoke_menu_activate(7);
         assert!(!tv.get_bar_focused());
         assert!(tv.get_ambient());
-    }
-
-    #[test]
-    fn river_menu_takes_priority_over_the_timeline() {
-        let (l, _rx) = test_window();
-        l.global::<Display>().set_dashboard_ui("river".into());
-        let tv = l.global::<TvUi>();
-        for exit in [Key::DownArrow, Key::Return] {
-            go_home(&l);
-            assert!(key(&l, &SharedString::from(Key::UpArrow)));
-            assert!(tv.get_bar_focused());
-            assert!(key(&l, &SharedString::from(Key::RightArrow)));
-            assert_eq!(tv.get_screen(), "library");
-            assert!(key(&l, &SharedString::from(exit)));
-            assert!(!tv.get_bar_focused());
-        }
     }
 
     #[test]
@@ -6746,14 +6736,15 @@ mod tests {
         let one = picker_layout(4);
         assert_eq!(one.len(), 5);
         assert!(one[..4].iter().all(|r| r.y == 330.0 && r.w == 420.0));
-        // 6 UIs: two rows of 4 (the second left-aligned), every tile inside 1920 x 1080.
-        let six = picker_layout(6);
-        assert_eq!(six.len(), 7);
-        assert_eq!((six[3].y, six[4].y), (300.0, 652.0));
-        assert_eq!(six[4].x, six[0].x);
-        assert!(six.iter().all(|r| r.y + r.h <= 1080.0 && r.x + r.w <= 1920.0));
-        // Up from the top row reaches Back; Down from a column with no tile below clamps to the last tile.
-        assert_eq!(focus::next(&six, 2, Dir::Up), Some(6));
-        assert_eq!(focus::next(&six, 3, Dir::Down), Some(5));
+        // A partial second row stays left-aligned, including the seven-dashboard build.
+        for count in 5..=7 {
+            let tiles = picker_layout(count);
+            assert_eq!(tiles.len(), count + 1);
+            assert_eq!((tiles[3].y, tiles[4].y), (300.0, 652.0));
+            assert_eq!(tiles[4].x, tiles[0].x);
+            assert!(tiles.iter().all(|r| r.y + r.h <= 1080.0 && r.x + r.w <= 1920.0));
+            assert_eq!(focus::next(&tiles, 2, Dir::Up), Some(count));
+            assert_eq!(focus::next(&tiles, 3, Dir::Down), Some(count - 1));
+        }
     }
 }

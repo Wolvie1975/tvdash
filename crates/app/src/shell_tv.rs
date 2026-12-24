@@ -30,7 +30,7 @@ impl Tab {
     pub fn order(ui: &str) -> &'static [Tab] {
         use Tab::*;
         match ui {
-            "river" | "cinematic" => &[Home, Library, Collections, Sports, Apps, Information, Settings],
+            "cinematic" => &[Home, Library, Collections, Sports, Apps, Information, Settings],
             _ => &[Home, Apps, Information, Library, Collections, Sports, Settings],
         }
     }
@@ -256,10 +256,11 @@ mod tests {
     #[test]
     fn remote_walks_the_drawn_order_and_stops_at_each_end() {
         use Tab::*;
-        for ui in ["river", "cinematic", "metro", "ps5", "orbit", "float", "gnome", "googlebook"] {
+        for dashboard in tvdash_core::config::DashboardUi::ALL {
+            let ui = dashboard.as_str();
             for sports_hidden in [true, false] {
                 let mut expected = match ui {
-                    "river" | "cinematic" => vec![Home, Library, Collections, Sports, Apps, Information, Settings],
+                    "cinematic" => vec![Home, Library, Collections, Sports, Apps, Information, Settings],
                     _ => vec![Home, Apps, Information, Library, Collections, Sports, Settings],
                 };
                 expected.retain(|&tab| !sports_hidden || tab != Sports);

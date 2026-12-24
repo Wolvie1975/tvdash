@@ -26,7 +26,7 @@ import {
     ShowPageState, TickerState, TvUi
 } from "../state.slint";
 
-import { CinematicMenu, CinematicMatte } from "menu.slint";
+import { CinematicMenu } from "menu.slint";
 
 export component CinematicShell inherits Rectangle {
     width: 100%;
@@ -106,8 +106,24 @@ export component CinematicShell inherits Rectangle {
 
     property <bool> has-matte: TvUi.screen == "home" || TvUi.screen == "apps" || TvUi.screen == "info"
         || TvUi.screen == "sports" || TvUi.screen == "movie";
-    property <length> matte-height: has-matte ? 138px * TvUi.u : 0px;
-    animate matte-height { duration: 200ms; easing: ease-out; }
+    property <float> matte-reveal: has-matte ? 1 : 0;
+    animate matte-reveal { duration: 200ms; easing: ease-out; }
+    property <length> matte-height: 138px * TvUi.u * matte-reveal;
+
+    // The bars reach the window edges. Text and controls stay on the centered canvas.
+    property <length> bar-height: 138px * TvUi.u + max(0px, canvas.y);
+    Rectangle {
+        x: 0; y: 0;
+        width: root.width;
+        height: root.bar-height;
+        background: #000;
+    }
+    Rectangle {
+        x: 0; y: root.height - self.height;
+        width: root.width;
+        height: root.bar-height * root.matte-reveal;
+        background: #000;
+    }
 
     // 1920 × 1080 scaled canvas
     canvas := Rectangle {
@@ -116,12 +132,8 @@ export component CinematicShell inherits Rectangle {
         width: 1920px * TvUi.u;
         height: 1080px * TvUi.u;
 
-        // Home uses the shared backdrop. Other pages with a footer draw the
-        // matte over their local artwork, below their controls.
-        if TvUi.screen == "home" || !root.has-matte: CinematicMatte { height: root.matte-height; }
-
-        // Active page
-        if TvUi.screen == "home": CinematicHome { width: parent.width; height: parent.height; }
+        // Pages with local artwork also cover it with a matte below their controls.
+        if TvUi.screen == "home": CinematicHome { progress-width: root.width; width: parent.width; height: parent.height; }
         if TvUi.screen == "apps": CinematicApps { matte-height: root.matte-height; width: parent.width; height: parent.height; }
         if TvUi.screen == "info": CinematicInfo { matte-height: root.matte-height; width: parent.width; height: parent.height; }
         if TvUi.screen == "sports": CinematicSports { matte-height: root.matte-height; width: parent.width; height: parent.height; }
@@ -175,7 +187,7 @@ export component CinematicShell inherits Rectangle {
 
     if TvUi.ambient: ClockScreensaver { }
 
-    if Intro.stage != IntroStage.done: CinematicIntro { }
+    if Intro.stage != IntroStage.done: CinematicIntro { settled-bar-height: root.bar-height; }
 
     keys := FocusScope {
         width: 0;

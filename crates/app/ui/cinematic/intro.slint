@@ -37,8 +37,9 @@ export component CinematicIntro inherits Rectangle {
     property <bool> show-title: (is-logo && t >= 2.0) || is-hold;
 
     // Letterbox bar height (2.39:1 at 1080p = 138 px each side)
+    in property <length> settled-bar-height;
     property <length> bar-h: (is-logo && t < 0.15) ? root.height / 2
-        : 138px * TvUi.u;
+        : root.settled-bar-height;
     animate bar-h { duration: 550ms; easing: ease-in-out; }
 
     // Underlying backdrop preview during title card / reveal

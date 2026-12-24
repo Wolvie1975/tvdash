@@ -195,50 +195,47 @@ export component PsMenuSheet inherits Rectangle {
         width: parent.width - 192px * root.u;
         height: 64px * root.u;
         opacity: root.header-opacity;
-        HorizontalLayout {
-            x: 0; y: 0;
-            width: self.preferred-width;
-            height: parent.height;
-            alignment: center;
-            spacing: 16px * root.u;
-            if root.detail: PsPillButton {
-                label: TvUi.screen == "collection" ? "‹ Collections" : TvUi.screen == "show" ? "‹ Library" : "‹ Back";
-                compact: true;
-                clicked => { if root.open { TvUi.set-menu-open(false); } else { TvUi.back-clicked(); } }
+        back := PsPillButton {
+            visible: root.detail;
+            x: 0; y: (parent.height - self.height) / 2;
+            label: TvUi.screen == "collection" ? "‹ Collections" : TvUi.screen == "show" ? "‹ Library" : "‹ Back";
+            compact: true;
+            clicked => { if root.open { TvUi.set-menu-open(false); } else { TvUi.back-clicked(); } }
+        }
+        Rectangle {
+            x: root.detail ? back.width + 16px * root.u : 0px;
+            y: 0;
+            width: pill-label.preferred-width + 90px * root.u;
+            height: 64px * root.u;
+            border-radius: self.height / 2;
+            background: pill-hit.has-hover ? PsTheme.highlight : PsTheme.glass;
+            animate background { duration: 120ms; }
+            pill-label := Text {
+                x: 26px * root.u;
+                text: root.section < 0 ? "Search" : root.labels[root.section];
+                font-family: PsTheme.font;
+                font-size: 30px * root.u;
+                font-weight: 600;
+                color: pill-hit.has-hover ? PsTheme.on-light : PsTheme.text;
+                animate color { duration: 120ms; }
+                vertical-alignment: center;
             }
-            Rectangle {
-                width: pill-label.preferred-width + 90px * root.u;
-                height: 64px * root.u;
-                border-radius: self.height / 2;
-                background: pill-hit.has-hover ? PsTheme.highlight : PsTheme.glass;
-                animate background { duration: 120ms; }
-                pill-label := Text {
-                    x: 26px * root.u;
-                    text: root.section < 0 ? "Search" : root.labels[root.section];
-                    font-family: PsTheme.font;
-                    font-size: 30px * root.u;
-                    font-weight: 600;
-                    color: pill-hit.has-hover ? PsTheme.on-light : PsTheme.text;
-                    animate color { duration: 120ms; }
-                    vertical-alignment: center;
-                }
-                Path {
-                    x: parent.width - 50px * root.u;
-                    y: 20px * root.u;
-                    width: 24px * root.u; height: 24px * root.u;
-                    viewbox-width: 24; viewbox-height: 24;
-                    fill: transparent;
-                    stroke: pill-label.color;
-                    stroke-width: 2.4px * root.u;
-                    stroke-line-cap: round;
-                    stroke-line-join: round;
-                    commands: root.open ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7";
-                }
-                pill-hit := TouchArea {
-                    enabled: !root.intro;
-                    mouse-cursor: pointer;
-                    clicked => { TvUi.set-menu-open(!root.open); }
-                }
+            Path {
+                x: parent.width - 50px * root.u;
+                y: 20px * root.u;
+                width: 24px * root.u; height: 24px * root.u;
+                viewbox-width: 24; viewbox-height: 24;
+                fill: transparent;
+                stroke: pill-label.color;
+                stroke-width: 2.4px * root.u;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+                commands: root.open ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7";
+            }
+            pill-hit := TouchArea {
+                enabled: !root.intro;
+                mouse-cursor: pointer;
+                clicked => { TvUi.set-menu-open(!root.open); }
             }
         }
         HorizontalLayout {

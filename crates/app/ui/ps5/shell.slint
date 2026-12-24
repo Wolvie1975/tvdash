@@ -1,6 +1,5 @@
 import { CollectionPageState, HomeState, LibraryLanding, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
-import { Theme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
 import { PsMenuSheet } from "menu.slint";
 import { PsHome } from "home.slint";
@@ -31,7 +30,7 @@ export component Ps5Shell inherits Rectangle {
 
     property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
     changed scale => { TvUi.u = self.scale; }
-    init => { TvUi.u = self.scale; }
+    init => { TvUi.u = self.scale; keys.focus(); }
 
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
@@ -149,62 +148,9 @@ export component Ps5Shell inherits Rectangle {
         height: parent.height;
         focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
-    if TvUi.screen == "dashboard_picker": Rectangle {
-        width: parent.width;
-        height: parent.height;
-        background: Theme.bg;
-        TvDashboardPicker { width: 100%; height: 100%; }
-
-        Rectangle {
-            x: 96px * TvUi.u;
-            y: 52px * TvUi.u;
-            width: ps5-pick-back.preferred-width + 32px * TvUi.u;
-            height: 46px * TvUi.u;
-            border-radius: 23px * TvUi.u;
-            background: ps5-pick-ta.has-hover ? Theme.surface-raised : Theme.surface;
-            border-width: 1px;
-            border-color: Theme.border;
-            ps5-pick-back := Text {
-                text: "← Back";
-                font-size: 22px * TvUi.u;
-                color: Theme.text-primary;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            ps5-pick-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.back-clicked(); }
-            }
-        }
-    }
-    if TvUi.screen == "clock_face_picker": Rectangle {
-        width: parent.width;
-        height: parent.height;
-        background: Theme.bg;
-        ClockFacePicker { width: 100%; height: 100%; }
-
-        Rectangle {
-            x: 96px * TvUi.u;
-            y: 52px * TvUi.u;
-            width: ps5-cf-back.preferred-width + 32px * TvUi.u;
-            height: 46px * TvUi.u;
-            border-radius: 23px * TvUi.u;
-            background: ps5-cf-ta.has-hover ? Theme.surface-raised : Theme.surface;
-            border-width: 1px;
-            border-color: Theme.border;
-            ps5-cf-back := Text {
-                text: "← Back";
-                font-size: 22px * TvUi.u;
-                color: Theme.text-primary;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            ps5-cf-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.back-clicked(); }
-            }
-        }
-    }
+    // Both shared pickers provide their own focusable Back button.
+    if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
 
     // Bottom fade on scrolling pages
     if TvUi.screen != "home" && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "dashboard_picker" && TvUi.screen != "clock_face_picker": Rectangle {
@@ -264,8 +210,10 @@ export component Ps5Shell inherits Rectangle {
         height: parent.height;
     }
 
-    // Keyboard / TV remote focus
+    // Keep keyboard focus without intercepting the first click on the page.
     keys := FocusScope {
+        width: 0;
+        height: 0;
         key-pressed(event) => {
             if TvUi.key(event.text) {
                 return accept;
