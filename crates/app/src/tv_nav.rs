@@ -4493,7 +4493,7 @@ fn orbit_rail_shelf_for_focus(ll: &LibraryLanding, focus_idx: usize) -> Option<u
 
 fn leave_bar_to_page(laptop: &LaptopWindow) {
     let page = STATE.with_borrow(|s| s.shell.current().clone());
-    if tile_rects(laptop, &page).is_empty() {
+    if laptop.global::<Display>().get_dashboard_ui() != "river" && tile_rects(laptop, &page).is_empty() {
         sync(laptop);
         return;
     }
@@ -5899,7 +5899,9 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = crate::googlebook::handle_key(laptop, text) {
         return handled;
     }
-    if laptop.global::<Display>().get_dashboard_ui() == "river" {
+    let ui = laptop.global::<Display>().get_dashboard_ui();
+    let bar_focused = STATE.with_borrow(|s| s.shell.bar_focused);
+    if ui == "river" && !bar_focused {
         let cur = STATE.with_borrow(|s| s.shell.current().clone());
         if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
             match decode_dir(text) {
@@ -5928,17 +5930,16 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
         return go_back(laptop);
     }
 
-    let is_float = laptop.global::<Display>().get_dashboard_ui() == "float";
-    let bar_focused = STATE.with_borrow(|s| s.shell.bar_focused);
+    let is_float = ui == "float";
     if bar_focused {
         match decode_dir(text) {
             Some(Dir::Left) => {
-                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.prev_tab()));
+                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.prev_tab(ui.as_str())));
                 sync(laptop);
                 return true;
             }
             Some(Dir::Right) => {
-                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.next_tab()));
+                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.next_tab(ui.as_str())));
                 sync(laptop);
                 return true;
             }
@@ -6119,6 +6120,22 @@ mod tests {
         init(&l, Layout::Tv);
         go_home(&l);
         (l, rx)
+    }
+
+    #[test]
+    fn river_menu_takes_priority_over_the_timeline() {
+        let (l, _rx) = test_window();
+        l.global::<Display>().set_dashboard_ui("river".into());
+        let tv = l.global::<TvUi>();
+        for exit in [Key::DownArrow, Key::Return] {
+            go_home(&l);
+            assert!(key(&l, &SharedString::from(Key::UpArrow)));
+            assert!(tv.get_bar_focused());
+            assert!(key(&l, &SharedString::from(Key::RightArrow)));
+            assert_eq!(tv.get_screen(), "library");
+            assert!(key(&l, &SharedString::from(exit)));
+            assert!(!tv.get_bar_focused());
+        }
     }
 
     #[test]
