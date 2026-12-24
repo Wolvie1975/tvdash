@@ -1,5 +1,13 @@
 # tvdash Changelog
 
+## v1.24.0 — 2026-12-24
+
+- **PS5** opens a section menu with Up or a click on the current section. Browse without leaving the page, use Screensaver, Sleep timer or Theme, and press Back to close. Fixed missed first clicks and duplicate Back buttons in Settings.
+- **Cinematic** keeps its letterbox bars across the full window. Remote navigation follows the displayed tab order. Sports uses filters and event links from the feed.
+- **Scoreboard** shows leagues with games within seven days before or after today across all dashboards. Inactive league selections fall back to All sports.
+- **Dashboard picker** now offers seven dashboards. Saved River configurations open Metro.
+- **Builds** share compiled Slint bindings across the app, tests and examples. Cargo defaults to one build job to limit peak memory use.
+
 ## v1.23.0 — 2026-12-22
 
 - **New dashboard UI: Googlebook** (`dashboard_ui = "googlebook"`, feature `ui-googlebook`). In the style of Material 3 Expressive: a navigation rail on the left, dark tonal surfaces with big rounded corners, expressive shapes (cookie, clover, squircle, flower, sunny) for icons and logos, and wavy progress lines. Teal (default) / Coral / Lavender / Sand accent options (`[display] googlebook_accent`).
