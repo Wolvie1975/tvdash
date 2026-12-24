@@ -10,7 +10,6 @@ mod collection;
 mod collections;
 mod detail;
 mod dock;
-pub mod frost;
 mod guide;
 mod home;
 pub mod info;

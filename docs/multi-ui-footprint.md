@@ -2,6 +2,8 @@
 
 An assessment of whether keeping multiple dashboard UIs (**Classic**, **Blades**, **PS5**, and **Orbit**) in `tvdash` adds negative weight to the application across runtime performance, binary size, compile time, and maintenance.
 
+> **Update, December 24, 2026 (unreleased):** Float's dock redesign removed its nine old components and the blurred copy of every backdrop. That copy was made and cached for all dashboards, so the "negligible" runtime cost below was not quite true while Float had it (v1.10.0 to v1.23.0).
+
 ## Summary
 
 | Dimension | Impact | Notes |

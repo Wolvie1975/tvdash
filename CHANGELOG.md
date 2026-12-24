@@ -19,6 +19,8 @@
 - **Float:** in a window wider than 16:9 the page is centred; before, all the spare width was on the right.
 - **Float:** time and temperature in the upper right of every page except Home.
 - **Float:** Settings › Dashboard UI opens the page with all the dashboards, also by remote. Search is gone from Float.
+- **Float:** the small preview in the dashboard picker and in first-run setup shows the dock and the time card, with a new description.
+- Backdrops are no longer blurred a second time in the background. Only Float's old panels used that copy, but every dashboard paid for it in work and memory.
 
 ## v1.23.0 — 2026-12-22
 

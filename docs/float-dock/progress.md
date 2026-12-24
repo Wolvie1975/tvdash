@@ -7,8 +7,7 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 ## Start here
 
 1. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
-2. **Test and look at commit 10**, Sports (written, not yet tested or committed; see "Not checked yet").
-3. **Commit 13**, the cleanup, is the last one.
+2. **Look at the pages on the TV** ("Not checked yet"), and click through the other dashboards once.
 
 ## Done
 
@@ -28,23 +27,20 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 | 8 | Collections and collection page | `80a7cbe` | Tests pass; no look at it reported yet |
 | 11 | Settings: icon row, two columns | `2a5ea34` | Tests pass; no look at it reported yet |
 | 12 | Startup: the panel folds into the dock | `c725b32` | Tests pass; no look at it reported yet |
-| 10 | Sports: Scoreboard and Competitions as a guide | not committed | – |
-
-## Left
-
-| Spec commit | What | Needed first |
-|---|---|---|
-| 13 | Remove the old nav and unused parts; picker previews | All of the above |
+| 10 | Sports: Scoreboard and Competitions as a guide | `5022100` | Tests pass; no look at it reported yet |
+| 13 | Cleanup: old parts and the backdrop blur removed; picker and setup previews | this commit | Tests pass with all dashboards; no look at it reported yet |
 
 ## Not checked yet
 
+- [ ] Float's preview (dock, time card, Up next) and description in the dashboard picker and in first-run setup.
+- [ ] Backdrops in the other dashboards, now without the blurred copy.
 - [ ] Scoreboard: a day with live games (red blocks, the now line behind them, scores bold for the leader), Saturday's 5 leagues with `+N more`, one league alone, 22 college basketball games as a list, the smallest blocks (190 px), long team names on top, Top 25.
 - [ ] Scoreboard: ‹ Today › and ↻, the last day, a day without games, what it says without a connection, scores following by themselves every minute.
 - [ ] Competitions: 8 days, blocks with and without logos, a day opened as a list, the link buttons, long league names in the tag.
 - [ ] Sports: the More › list, the two floodlights in a wide window, scrolling and the fade below 4 or 5 lanes.
 - [ ] Startup: with and without a backdrop, the moment the real dock replaces the panel, no jump at the end, a window wider than 16:9, 6 icons (no Sports) and 7, smooth on the TV.
 - [ ] Startup with slow Plex (the bar waits at 94 %), a key or click during the logo, the wait and the fold, and Settings › Display › Preview.
-- [ ] The other dashboards. Only Float has been compiled since the Home work.
+- [ ] The other dashboards on screen. They compile and their tests pass.
 - [ ] Information: all 8 skies readable, an advisory, and Leaf charging, done, offline and unplugged. No look at it on screen has been reported yet.
 - [ ] Library: the title block with a one-line and a two-line title (it must end above the shelf chips), text over light backdrops, the ring on posters, See all's art strip and fading third row, TV bars and "13 of 19 episodes watched" against Plex, the Watching now list.
 - [ ] Browse all: the A–Z bar and letter disc after moving them, dragging along the bar with the air mouse.
@@ -71,6 +67,13 @@ systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 --
   cargo test -j 1 -p tvdash --no-default-features --features ui-float -- --test-threads=1
 ```
 
+All dashboards (default features), for code they share. `--bin tvdash` skips the example programs, which have no tests and take over 15 minutes to build:
+
+```bash
+systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
+  cargo test -j 1 -p tvdash --bin tvdash -- --test-threads=1
+```
+
 App in a window (leave out `--windowed` for the TV):
 
 ```bash
@@ -93,6 +96,7 @@ If a page still looks like the old one, that window is an older build: close it 
 
 ## Different from the spec
 
+- Cleanup: the blurred backdrops (`FloatFrost`, `src/float/frost.rs`) are gone too, not only the old components. Nothing showed them any more, but every dashboard still made them.
 - Sports: the ring is on the edge of a block, as in the picture, not 5 px outside it: neighbours are only 6 px away.
 - Sports: the date stepper is only on Scoreboard. The chips start with the leagues that have games that day; `More ›` lists the others.
 - Sports: "Next day" on a day without games always goes one day on; the next day with games isn't known.

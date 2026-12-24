@@ -9,6 +9,8 @@ Built and verified the unsigned Fedora x86_64 RPM at `releases/tvdash-1.22.0-1.x
 
 Circular has been removed. Existing Circular settings load Orbit, which retains the shared ring geometry. The entries below describe earlier releases.
 
+**Float dock redesign (`feature/float-dock`, unreleased):** every Float page, its Settings and its startup are rebuilt around an icon dock. Done, open checks and commands: [`docs/float-dock/progress.md`](float-dock/progress.md).
+
 ## Waiting on you
 
 - **`v1.23.0` (`feature/googlebook-ui`, Googlebook dashboard UI) — version bumped; ready for the Fedora build & RPM:**

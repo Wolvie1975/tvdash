@@ -541,7 +541,6 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     let bd = s.backdrops.get(&key);
     sp.set_has_backdrop(bd.is_some());
     sp.set_backdrop(bd.unwrap_or_default());
-    super::set_frost(s, laptop, Some(&key));
 
     if let Some(ep) = &detail.up_next_episode {
         let dur = ep.duration_ms.unwrap_or(0);
@@ -1335,7 +1334,6 @@ fn apply_focus_backdrop(s: &mut UiState, laptop: &LaptopWindow, item: &MediaItem
     } else {
         ll.set_has_backdrop(false);
     }
-    super::set_frost(s, laptop, Some(&key));
 }
 
 fn ranked_tiles(s: &UiState, items: &[MediaItem]) -> Vec<RankedTileData> {
@@ -2055,9 +2053,7 @@ pub(super) fn on_backdrop(
     let key = (source, item_id);
     let hue = tint::poster_hue(image);
     let img = to_image(image);
-    let frost_img = to_image(&crate::float::frost::blur_backdrop(image));
     s.backdrop_hues.insert(key.clone(), hue);
-    s.frost_backdrops.insert(key.clone(), frost_img);
     let evicted = s.backdrops.insert(key.clone(), img.clone());
     // A previous hover can finish downloading after the pointer has moved on.
     let browse = laptop.global::<crate::Browse>();
@@ -2104,7 +2100,6 @@ pub(super) fn on_backdrop(
     if sp.get_open() && sp.get_rating_key().as_str() == key.1.as_str() {
         sp.set_has_backdrop(true);
         sp.set_backdrop(img);
-        super::set_frost(s, laptop, Some(&key));
     }
 }
 

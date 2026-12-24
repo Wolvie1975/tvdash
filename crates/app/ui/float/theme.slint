@@ -7,14 +7,10 @@ export global FloatTheme {
 
     out property <color> bg: #24272E;
     out property <color> card: #33373F;
-    out property <color> card-border: #FFFFFF14;
     out property <color> frost: #2E323AE6;
     out property <color> frost-border: #FFFFFF1F;
-    out property <color> panel: #2A2E368C; // ~55% so the frosted backdrop shows through
     out property <color> row: #FFFFFF0A;
     out property <color> row-alt: #FFFFFF0F;
-    out property <color> nowbar: #101216;
-    out property <color> nowbar-border: #FFFFFF1A;
 
     // Dock, focus ring and time bubble (docs/float-dock §2.2)
     out property <color> dock: #2A2E36F2;
@@ -27,7 +23,6 @@ export global FloatTheme {
     out property <color> text: #F2F4F7;
     out property <color> sub: #C3C9D2;
     out property <color> muted: #A9B0BA;
-    out property <color> hint: #9CA3AE;
 
     // Settings › Display › Accent, saved as the app theme (src/float/settings.rs has the names).
     out property <color> accent: Theme.mode == UiTheme.aubergine ? #C3A2FF : Theme.mode == UiTheme.ku ? #FF9C8A
@@ -40,7 +35,6 @@ export global FloatTheme {
     out property <color> live-text: #FF8A8A;
     out property <color> leaf: #7EE0B0;
     out property <color> warn: #F5C56B;
-    out property <color> track: #FFFFFF2E;
 
     out property <brush> scrim-left: @linear-gradient(90deg, #24272EF2 0%, #24272E99 40%, #24272E33 62%, #24272E00 75%);
     out property <brush> scrim-bottom: @linear-gradient(180deg, #24272E00 50%, #24272ECC 78%, #24272EFF 100%);
@@ -52,5 +46,4 @@ export global FloatTheme {
     // Under a grid, where its third row fades out.
     out property <brush> scrim-grid: @linear-gradient(180deg, #24272E00 0%, #24272EFF 55%);
     out property <brush> fade: @linear-gradient(180deg, #2A2E3600 0%, #2A2E36FF 100%);
-    out property <brush> bg-fade: @linear-gradient(180deg, #24272E00 0%, #24272EFF 100%);
 }
