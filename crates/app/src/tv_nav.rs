@@ -136,6 +136,19 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
     });
 
     let weak = laptop.as_weak();
+    laptop.global::<TvUi>().on_set_menu_open(move |open| {
+        if let Some(l) = weak.upgrade() {
+            set_ps5_menu_open(&l, open);
+        }
+    });
+    let weak = laptop.as_weak();
+    laptop.global::<TvUi>().on_menu_activate(move |index| {
+        if let Some(l) = weak.upgrade() {
+            activate_ps5_menu(&l, index as usize);
+        }
+    });
+
+    let weak = laptop.as_weak();
     laptop.global::<TvUi>().on_tab_clicked(move |idx| {
         if let Some(l) = weak.upgrade() {
             if let Some(tab) = Tab::from_index(idx.max(0) as usize)
@@ -272,17 +285,22 @@ pub fn go_search(laptop: &LaptopWindow) {
 /// Settings › Sports: show or hide the Sports tab. Leaves Sports for Home if it's open.
 pub fn set_sports_visible(laptop: &LaptopWindow, on: bool) {
     laptop.global::<SportsSettings>().set_tab_visible(on);
-    let left_sports = STATE.with_borrow_mut(|s| {
+    let refresh = STATE.with_borrow_mut(|s| {
+        let reset_sheet = s.shell.bar_focused && s.shell.sports_hidden == on
+            && laptop.global::<Display>().get_dashboard_ui() == "ps5";
         s.shell.sports_hidden = !on;
         if !on && s.shell.tab == Tab::Sports {
             s.shell.bar_focused = false;
             s.shell.switch_tab(Tab::Home);
             true
+        } else if reset_sheet {
+            s.shell.open_sheet();
+            true
         } else {
             false
         }
     });
-    if left_sports {
+    if refresh {
         sync(laptop);
     }
 }
@@ -661,7 +679,6 @@ pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
         tvdash_core::config::DashboardUi::Float => 0,
         // GNOME Settings: 0 = the Dashboard UI pill (§7).
         tvdash_core::config::DashboardUi::Gnome => 0,
-        tvdash_core::config::DashboardUi::River => 0,
         // Cinematic Settings: 0 = Display / Dashboard UI row.
         tvdash_core::config::DashboardUi::Cinematic => 0,
         // Googlebook Settings: 0 = the Display section card.
@@ -765,7 +782,7 @@ pub fn sync(laptop: &LaptopWindow) {
                 Page::Collection(_) => {
                     s.col_scroll = 0.0;
                 }
-                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(),"gnome" | "orbit") => {
+                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "gnome" | "orbit" | "cinematic") => {
                     let sp = laptop.global::<Sports>();
                     if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
                         sp.invoke_load(sp.get_schedule(), 0);
@@ -817,6 +834,7 @@ pub fn sync(laptop: &LaptopWindow) {
             s.col_scroll = 0.0;
         }
         tv.set_active_tab(s.shell.tab as i32);
+        tv.set_menu_focus(s.shell.menu_focus as i32);
         tv.set_bar_focused(s.shell.bar_focused);
         tv.set_screen(page_name(s.shell.current()).into());
         tv.set_focused_tile(s.shell.focused_tile as i32);
@@ -828,7 +846,9 @@ pub fn sync(laptop: &LaptopWindow) {
     });
     if laptop.global::<Display>().get_dashboard_ui() == "orbit" {
         crate::orbit::wheel::sync(laptop);
-        if tv.get_screen() == "sports" { sports_ensure_loaded(laptop); }
+    }
+    if tv.get_screen() == "sports" && matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "cinematic") {
+        sports_ensure_loaded(laptop);
     }
     if tv.get_screen() == "library" {
         crate::bridge::ensure_library_loaded(laptop);
@@ -846,9 +866,6 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     if laptop.global::<Display>().get_dashboard_ui() == "gnome" {
         gnome_sync(laptop);
-    }
-    if laptop.global::<Display>().get_dashboard_ui() == "river" {
-        crate::river::sync(laptop);
     }
     if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
         crate::googlebook::sync(laptop);
@@ -3718,9 +3735,6 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "gnome" {
         return gnome_tile_rects(laptop, page);
     }
-    if ui == "river" {
-        return river_tile_rects(laptop, page);
-    }
     if ui == "cinematic" {
         return cinematic_tile_rects(laptop, page);
     }
@@ -3828,15 +3842,6 @@ fn cinematic_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 .collect()
         }
         _ => metro_tile_rects(laptop, page),
-    }
-}
-
-fn river_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
-    match page {
-        Page::DashboardPicker => dashboard_picker_rects(laptop),
-        Page::QuickSwitchPicker => quick_switch_rects(laptop),
-        Page::ClockFacePicker => clock_face_rects(),
-        _ => Vec::new(),
     }
 }
 
@@ -5578,6 +5583,55 @@ fn minimize_to_home(laptop: &LaptopWindow) {
     }
 }
 
+fn set_ps5_menu_open(laptop: &LaptopWindow, open: bool) {
+    if open && laptop.global::<crate::Intro>().get_stage() != crate::IntroStage::Done {
+        return;
+    }
+    STATE.with_borrow_mut(|s| {
+        s.last_key = Instant::now();
+        if open {
+            s.shell.open_sheet();
+        } else {
+            s.shell.bar_focused = false;
+        }
+    });
+    sync(laptop);
+}
+
+fn activate_ps5_menu(laptop: &LaptopWindow, index: usize) {
+    let tv = laptop.global::<TvUi>();
+    if !tv.get_bar_focused() || laptop.global::<Display>().get_dashboard_ui() != "ps5" {
+        return;
+    }
+    let (tab, count) = STATE.with_borrow(|s| (s.shell.menu_tabs().nth(index), s.shell.menu_tabs().count()));
+    if let Some(tab) = tab {
+        tv.invoke_tab_clicked(tab as i32);
+        return;
+    }
+    let dash = laptop.global::<Dash>();
+    match index - count {
+        0 => {
+            set_ps5_menu_open(laptop, false);
+            dash.invoke_open_screensaver();
+        }
+        1 => {
+            set_ps5_menu_open(laptop, false);
+            laptop.global::<SleepState>().invoke_open_picker();
+        }
+        2 => {
+            let next = match laptop.global::<crate::Theme>().get_mode() {
+                UiTheme::Dark => UiTheme::Aubergine,
+                UiTheme::Aubergine => UiTheme::Ku,
+                UiTheme::Ku => UiTheme::Stone,
+                UiTheme::Stone => UiTheme::Mist,
+                UiTheme::Mist => UiTheme::Dark,
+            };
+            dash.invoke_set_theme(next);
+        }
+        _ => {}
+    }
+}
+
 pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if crate::intro::is_blocking_input(laptop) {
         crate::intro::skip(laptop);
@@ -5899,46 +5953,34 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = crate::googlebook::handle_key(laptop, text) {
         return handled;
     }
-    if laptop.global::<Display>().get_dashboard_ui() == "river" {
-        let cur = STATE.with_borrow(|s| s.shell.current().clone());
-        if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
-            match decode_dir(text) {
-                Some(Dir::Left) => {
-                    crate::river::step_focus(laptop, -1);
-                    return true;
-                }
-                Some(Dir::Right) => {
-                    crate::river::step_focus(laptop, 1);
-                    return true;
-                }
-                _ => {}
-            }
-            if is_ok(text) {
-                laptop.global::<crate::RiverState>().invoke_hero_primary_clicked();
-                return true;
-            }
-            if is_back(text) {
-                go_back(laptop);
-                return true;
-            }
+    let ui = laptop.global::<Display>().get_dashboard_ui();
+    let bar_focused = STATE.with_borrow(|s| s.shell.bar_focused);
+    if ui == "ps5" && bar_focused {
+        if is_back(text) {
+            set_ps5_menu_open(laptop, false);
+        } else if let Some(dir) = decode_dir(text) {
+            STATE.with_borrow_mut(|s| s.shell.move_sheet_focus(dir));
+            sync(laptop);
+        } else if is_ok(text) {
+            activate_ps5_menu(laptop, tv.get_menu_focus() as usize);
         }
+        return true;
     }
 
     if is_back(text) {
         return go_back(laptop);
     }
 
-    let is_float = laptop.global::<Display>().get_dashboard_ui() == "float";
-    let bar_focused = STATE.with_borrow(|s| s.shell.bar_focused);
+    let is_float = ui == "float";
     if bar_focused {
         match decode_dir(text) {
             Some(Dir::Left) => {
-                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.prev_tab()));
+                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.prev_tab(ui.as_str())));
                 sync(laptop);
                 return true;
             }
             Some(Dir::Right) => {
-                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.next_tab()));
+                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.next_tab(ui.as_str())));
                 sync(laptop);
                 return true;
             }
@@ -6036,6 +6078,12 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             }
         }
         if (!is_float && dir == Dir::Up) || (is_float && dir == Dir::Down) {
+            if ui == "ps5" {
+                if !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
+                    set_ps5_menu_open(laptop, true);
+                }
+                return true;
+            }
             STATE.with_borrow_mut(|s| s.shell.bar_focused = true);
             sync(laptop);
             return true;
@@ -6119,6 +6167,205 @@ mod tests {
         init(&l, Layout::Tv);
         go_home(&l);
         (l, rx)
+    }
+
+    #[cfg(any(feature = "ui-cinematic", feature = "ui-ps5"))]
+    fn click_at(l: &LaptopWindow, x: f32, y: f32) {
+        use slint::platform::{PointerEventButton, WindowEvent};
+
+        let position = slint::LogicalPosition::new(x, y);
+        let button = PointerEventButton::Left;
+        l.window().dispatch_event(WindowEvent::PointerMoved { position });
+        l.window().dispatch_event(WindowEvent::PointerPressed { position, button });
+        l.window().dispatch_event(WindowEvent::PointerReleased { position, button });
+    }
+
+    #[cfg(feature = "ui-cinematic")]
+    #[test]
+    fn cinematic_sports_filters_use_feed_ids() {
+        let (l, rx) = test_window();
+        l.global::<Display>().set_dashboard_ui("cinematic".into());
+        set_sports_visible(&l, true);
+        let tv = l.global::<TvUi>();
+        tv.set_sports_tab("competitions".into());
+        l.global::<Sports>().set_choices(slint::ModelRc::new(slint::VecModel::from(vec![
+            crate::SportsChoiceData { label: "College volleyball".into(), value: "college|vb".into(), ..Default::default() },
+        ])));
+        l.global::<Scoreboard>().set_choices(slint::ModelRc::new(slint::VecModel::from(vec![
+            crate::ScoreboardChoiceData { label: "Baseball".into(), value: "mlb".into(), ..Default::default() },
+        ])));
+        switch_tab(&l, Tab::Sports);
+        l.show().unwrap();
+        l.window().set_size(slint::LogicalSize::new(1920.0, 1080.0));
+        let settle = || i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(350));
+        settle();
+        settle();
+        click_at(&l, 110.0, 992.0);
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(2)),
+            Ok(Command::LoadSportsEvents { schedule, page: 0 }) if schedule == "college|vb"));
+        tv.set_sports_tab("scoreboard".into());
+        settle();
+        click_at(&l, 110.0, 992.0);
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(2)),
+            Ok(Command::LoadScoreboard { show, .. }) if show == "mlb"));
+        l.hide().unwrap();
+    }
+
+    #[cfg(any(feature = "ui-cinematic", feature = "ui-ps5"))]
+    #[test]
+    fn top_menu_remote_and_pointer_targets_at_tv_resolutions() {
+        use slint::{LogicalPosition, LogicalSize, platform::WindowEvent};
+
+        let (l, _rx) = test_window();
+        let tv = l.global::<TvUi>();
+        l.show().unwrap();
+        let press = |k: Key| assert!(key(&l, &SharedString::from(k)));
+        let settle = || {
+            for _ in 0..2 {
+                i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(350));
+            }
+        };
+        for ui in [
+            #[cfg(feature = "ui-cinematic")]
+            "cinematic",
+            #[cfg(feature = "ui-ps5")]
+            "ps5",
+        ] {
+            l.global::<Display>().set_dashboard_ui(ui.into());
+            for height in [1080.0, 1440.0, 2160.0] {
+                let scale = height / 1080.0;
+                l.window().set_size(LogicalSize::new(1920.0 * scale, height));
+                let click = |x: f32, y: f32| click_at(&l, x * scale, y * scale);
+                for sports in [false, true] {
+                    set_sports_visible(&l, sports);
+                    go_home(&l);
+                    // The headless backend doesn't draw frames. Hit-test the new
+                    // shell before advancing time so its scale binding is live.
+                    l.window().dispatch_event(WindowEvent::PointerMoved {
+                        position: LogicalPosition::new(0.0, 0.0),
+                    });
+                    settle();
+                    assert!((tv.get_u() - scale).abs() < 0.001,
+                        "{ui} at {height}p, sports={sports}: scale {}", tv.get_u());
+                    press(Key::UpArrow);
+                    assert!(tv.get_bar_focused(), "{ui} at {height}p, sports={sports}");
+                    press(Key::RightArrow);
+                    if ui == "ps5" {
+                        assert_eq!(tv.get_menu_focus(), 1);
+                        assert_eq!(tv.get_screen(), "home");
+                        press(Key::Escape);
+                    } else {
+                        assert_eq!(tv.get_screen(), "library");
+                        press(Key::DownArrow);
+                    }
+                    assert!(!tv.get_bar_focused());
+                    settle();
+                    match ui {
+                        "cinematic" => {
+                            // The first label has a fixed origin even with mock font metrics.
+                            click(104.0, 68.0);
+                            assert_eq!(tv.get_screen(), "home");
+                        }
+                        "ps5" => {
+                            let open_sheet = |page: &str| {
+                                assert_eq!(tv.get_screen(), page);
+                                click(160.0, 72.0);
+                                assert!(tv.get_bar_focused(),
+                                    "PS5 {page} pill at {height}p, sports={sports}, scale={}", tv.get_u());
+                                // Evaluate the slide's starting position before advancing the clock.
+                                l.window().dispatch_event(WindowEvent::PointerMoved {
+                                    position: LogicalPosition::new(900.0 * scale, 220.0 * scale),
+                                });
+                                settle();
+                            };
+                            open_sheet("home");
+                            click(1680.0, 220.0);
+                            assert_eq!(tv.get_screen(), "settings", "PS5 card at {height}p, sports={sports}");
+                            assert!(!tv.get_bar_focused());
+                            settle();
+                            open_sheet("settings");
+                            click(900.0, 700.0);
+                            assert!(!tv.get_bar_focused());
+                            assert_eq!(tv.get_screen(), "settings");
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+            }
+        }
+        l.hide().unwrap();
+    }
+
+    #[test]
+    fn ps5_sheet_keeps_page_focus_until_selection_and_closes_on_information() {
+        let (l, _rx) = test_window();
+        l.global::<Display>().set_dashboard_ui("ps5".into());
+        let tv = l.global::<TvUi>();
+        let press = |k: Key| assert!(key(&l, &SharedString::from(k)));
+        hover_tile(&l, 1);
+        tv.invoke_set_menu_open(true);
+        press(Key::LeftArrow);
+        assert_eq!(tv.get_menu_focus(), 0);
+        press(Key::RightArrow);
+        assert_eq!(tv.get_menu_focus(), 1);
+        assert_eq!(tv.get_screen(), "home");
+        press(Key::Escape);
+        assert!(!tv.get_bar_focused());
+        assert_eq!(tv.get_focused_tile(), 1);
+
+        tv.invoke_set_menu_open(true);
+        press(Key::RightArrow);
+        press(Key::RightArrow);
+        press(Key::Return);
+        assert_eq!(tv.get_screen(), "info");
+        assert!(!tv.get_bar_focused());
+        press(Key::UpArrow);
+        assert_eq!(tv.get_menu_focus(), 2);
+        press(Key::Escape);
+        assert_eq!(tv.get_screen(), "info");
+        assert!(!tv.get_bar_focused());
+        press(Key::UpArrow);
+        press(Key::DownArrow);
+        press(Key::DownArrow);
+        assert!(!tv.get_bar_focused());
+    }
+
+    #[test]
+    fn ps5_sheet_targets_the_parent_and_runs_quick_actions() {
+        let (l, _rx) = test_window();
+        l.global::<Display>().set_dashboard_ui("ps5".into());
+        let tv = l.global::<TvUi>();
+        push_movie(&l);
+        tv.invoke_set_menu_open(true);
+        assert_eq!(tv.get_menu_focus(), 3);
+        assert!(key(&l, &SharedString::from(Key::Return)));
+        assert_eq!(tv.get_screen(), "library");
+
+        for sports in [false, true] {
+            set_sports_visible(&l, sports);
+            let cards = if sports { 7 } else { 6 };
+            tv.invoke_set_menu_open(true);
+            tv.invoke_menu_activate(cards - 1);
+            assert_eq!(tv.get_screen(), "settings");
+            tv.invoke_set_menu_open(true);
+            assert_eq!(tv.get_menu_focus(), cards - 1);
+            assert!(key(&l, &SharedString::from(Key::DownArrow)));
+            assert_eq!(tv.get_menu_focus(), cards + 2);
+            let old = l.global::<crate::Theme>().get_mode();
+            assert!(key(&l, &SharedString::from(Key::Return)));
+            assert_ne!(l.global::<crate::Theme>().get_mode(), old);
+            assert!(tv.get_bar_focused());
+            assert!(key(&l, &SharedString::from(Key::UpArrow)));
+            assert_eq!(tv.get_menu_focus(), 2);
+            tv.invoke_menu_activate(cards + 1);
+            assert!(!tv.get_bar_focused());
+            assert!(l.global::<SleepState>().get_picker_open());
+            l.global::<SleepState>().invoke_close_picker();
+        }
+        tv.invoke_set_menu_open(true);
+        tv.invoke_menu_activate(7);
+        assert!(!tv.get_bar_focused());
+        assert!(tv.get_ambient());
     }
 
     #[test]
@@ -6489,14 +6736,15 @@ mod tests {
         let one = picker_layout(4);
         assert_eq!(one.len(), 5);
         assert!(one[..4].iter().all(|r| r.y == 330.0 && r.w == 420.0));
-        // 6 UIs: two rows of 4 (the second left-aligned), every tile inside 1920 x 1080.
-        let six = picker_layout(6);
-        assert_eq!(six.len(), 7);
-        assert_eq!((six[3].y, six[4].y), (300.0, 652.0));
-        assert_eq!(six[4].x, six[0].x);
-        assert!(six.iter().all(|r| r.y + r.h <= 1080.0 && r.x + r.w <= 1920.0));
-        // Up from the top row reaches Back; Down from a column with no tile below clamps to the last tile.
-        assert_eq!(focus::next(&six, 2, Dir::Up), Some(6));
-        assert_eq!(focus::next(&six, 3, Dir::Down), Some(5));
+        // A partial second row stays left-aligned, including the seven-dashboard build.
+        for count in 5..=7 {
+            let tiles = picker_layout(count);
+            assert_eq!(tiles.len(), count + 1);
+            assert_eq!((tiles[3].y, tiles[4].y), (300.0, 652.0));
+            assert_eq!(tiles[4].x, tiles[0].x);
+            assert!(tiles.iter().all(|r| r.y + r.h <= 1080.0 && r.x + r.w <= 1920.0));
+            assert_eq!(focus::next(&tiles, 2, Dir::Up), Some(count));
+            assert_eq!(focus::next(&tiles, 3, Dir::Down), Some(count - 1));
+        }
     }
 }

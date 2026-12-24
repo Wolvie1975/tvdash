@@ -55,7 +55,6 @@ pub fn request_quit(cmd_tx: &UnboundedSender<Command>) {
 pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     crate::saver::set_cmd_tx(cmd_tx.clone());
-    crate::river::wire(laptop);
     crate::googlebook::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
@@ -792,7 +791,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
                             s2(cmd);
                         } else {
                             // A cache hit rebuilt Browse but has no incoming event
-                            // to refresh derived views such as River's timeline.
+                            // to refresh the dashboard.
                             crate::tv_nav::sync(&l);
                         }
                         let missing = bridge::browse::missing_posters();

@@ -8,7 +8,7 @@ use std::rc::Rc;
 use slint::platform::software_renderer::{MinimalSoftwareWindow, RepaintBufferType};
 use slint::{ComponentHandle, Image, ModelRc, Rgba8Pixel, SharedPixelBuffer, VecModel};
 
-slint::include_modules!();
+use tvdash_ui::*;
 
 #[path = "../src/tint.rs"]
 #[allow(dead_code)]

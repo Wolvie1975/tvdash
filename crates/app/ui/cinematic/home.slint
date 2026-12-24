@@ -3,10 +3,11 @@
 
 import { CinematicTheme } from "theme.slint";
 import { Backdrop } from "backdrop.slint";
-import { CineButton, CineEyebrow, CineMeta, CineProgress } from "components.slint";
+import { CineButton, CineEyebrow, CineMeta } from "components.slint";
 import { Dash, HomeState, InfoState, TvUi } from "../state.slint";
 
 export component CinematicHome inherits Rectangle {
+    in property <length> progress-width;
     width: 100%;
     height: 100%;
 
@@ -80,16 +81,9 @@ export component CinematicHome inherits Rectangle {
             text: root.hero-sub;
         }
 
-        if root.hero-progress > 0.0: CineProgress {
-            x: 0;
-            y: 292px * TvUi.u;
-            bar-width: 420px * TvUi.u;
-            fraction: root.hero-progress;
-        }
-
         HorizontalLayout {
             x: 0;
-            y: (root.hero-progress > 0.0 ? 326px : 300px) * TvUi.u;
+            y: 300px * TvUi.u;
             spacing: 20px * TvUi.u;
             alignment: start;
 
@@ -128,6 +122,19 @@ export component CinematicHome inherits Rectangle {
                     }
                 }
             }
+        }
+    }
+
+    if root.hero-progress > 0: Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: parent.height - 141px * TvUi.u;
+        width: root.progress-width;
+        height: 3px * TvUi.u;
+        background: CinematicTheme.ink.with-alpha(0.18);
+        Rectangle {
+            x: 0;
+            width: parent.width * Math.clamp(root.hero-progress, 0, 1);
+            background: CinematicTheme.accent;
         }
     }
 

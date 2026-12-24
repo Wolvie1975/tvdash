@@ -1,8 +1,7 @@
-import { CollectionPageState, Dash, HomeState, LibraryLanding, MoviePageState, ShowPageState, SleepState, SportsSettings, TickerState, TvUi } from "../state.slint";
+import { CollectionPageState, HomeState, LibraryLanding, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
-import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
-import { PsIconButton, PsPillButton } from "buttons.slint";
+import { PsMenuSheet } from "menu.slint";
 import { PsHome } from "home.slint";
 import { PsApps } from "apps.slint";
 import { PsInfo } from "info.slint";
@@ -22,7 +21,7 @@ import { TickerBar } from "../shared/ticker_bar.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 
 // PS5 Dashboard shell (§2.3).
-// Owns full-screen backdrop + scrims, y44 header (tabs + quick actions + weather + clock),
+// Owns full-screen backdrop + scrims, section pill and drop sheet,
 // active page, full-screen video, and PsIntro overlay.
 export component Ps5Shell inherits Rectangle {
     width: 100%;
@@ -31,7 +30,7 @@ export component Ps5Shell inherits Rectangle {
 
     property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
     changed scale => { TvUi.u = self.scale; }
-    init => { TvUi.u = self.scale; }
+    init => { TvUi.u = self.scale; keys.focus(); }
 
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
@@ -149,62 +148,9 @@ export component Ps5Shell inherits Rectangle {
         height: parent.height;
         focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
-    if TvUi.screen == "dashboard_picker": Rectangle {
-        width: parent.width;
-        height: parent.height;
-        background: Theme.bg;
-        TvDashboardPicker { width: 100%; height: 100%; }
-
-        Rectangle {
-            x: 96px * TvUi.u;
-            y: 52px * TvUi.u;
-            width: ps5-pick-back.preferred-width + 32px * TvUi.u;
-            height: 46px * TvUi.u;
-            border-radius: 23px * TvUi.u;
-            background: ps5-pick-ta.has-hover ? Theme.surface-raised : Theme.surface;
-            border-width: 1px;
-            border-color: Theme.border;
-            ps5-pick-back := Text {
-                text: "← Back";
-                font-size: 22px * TvUi.u;
-                color: Theme.text-primary;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            ps5-pick-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.back-clicked(); }
-            }
-        }
-    }
-    if TvUi.screen == "clock_face_picker": Rectangle {
-        width: parent.width;
-        height: parent.height;
-        background: Theme.bg;
-        ClockFacePicker { width: 100%; height: 100%; }
-
-        Rectangle {
-            x: 96px * TvUi.u;
-            y: 52px * TvUi.u;
-            width: ps5-cf-back.preferred-width + 32px * TvUi.u;
-            height: 46px * TvUi.u;
-            border-radius: 23px * TvUi.u;
-            background: ps5-cf-ta.has-hover ? Theme.surface-raised : Theme.surface;
-            border-width: 1px;
-            border-color: Theme.border;
-            ps5-cf-back := Text {
-                text: "← Back";
-                font-size: 22px * TvUi.u;
-                color: Theme.text-primary;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            ps5-cf-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.back-clicked(); }
-            }
-        }
-    }
+    // Both shared pickers provide their own focusable Back button.
+    if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
 
     // Bottom fade on scrolling pages
     if TvUi.screen != "home" && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "dashboard_picker" && TvUi.screen != "clock_face_picker": Rectangle {
@@ -215,131 +161,12 @@ export component Ps5Shell inherits Rectangle {
         background: PsTheme.bottom-fade;
     }
 
-    // 3. Header (y44, x96..right-96, h56)
-    if TvUi.screen != "dashboard_picker" && TvUi.screen != "clock_face_picker": Rectangle {
-        x: 96px * TvUi.u;
-        y: 44px * TvUi.u;
-        width: parent.width - 192px * TvUi.u;
-        height: 56px * TvUi.u;
-        opacity: root.intro ? Ps5Intro.header : 1.0;
-
-        // Left: optional Back pill + 6 Tabs
-        HorizontalLayout {
-            x: 0;
-            y: 0;
-            width: self.preferred-width;
-            height: parent.height;
-            alignment: center;
-            spacing: 32px * TvUi.u;
-
-            if root.is-subpage: PsPillButton {
-                label: TvUi.screen == "collection" ? "‹ Collections" : TvUi.screen == "show" ? "‹ Library" : "‹ Back";
-                compact: true;
-                clicked => { TvUi.back-clicked(); }
-            }
-
-            for tab in SportsSettings.tab-visible ? [
-                { idx: 0, name: "Home" },
-                { idx: 1, name: "Apps" },
-                { idx: 7, name: "Information" },
-                { idx: 2, name: "Library" },
-                { idx: 3, name: "Collections" },
-                { idx: 4, name: "Sports" },
-                { idx: 5, name: "Settings" },
-            ] : [
-                { idx: 0, name: "Home" },
-                { idx: 1, name: "Apps" },
-                { idx: 7, name: "Information" },
-                { idx: 2, name: "Library" },
-                { idx: 3, name: "Collections" },
-                { idx: 5, name: "Settings" },
-            ]: Rectangle {
-                property <bool> is-act: root.eff-tab == tab.idx;
-                property <bool> is-foc: TvUi.bar-focused && TvUi.focused-tile == tab.idx;
-                width: t-txt.preferred-width;
-                height: parent.height;
-
-                t-txt := Text {
-                    text: tab.name;
-                    font-family: PsTheme.font;
-                    font-size: 27px * TvUi.u;
-                    font-weight: parent.is-act ? 600 : 300;
-                    color: parent.is-act ? PsTheme.text : #E8EAEDB3;
-                    vertical-alignment: center;
-                }
-                if self.is-act || self.is-foc: Rectangle {
-                    x: 0;
-                    y: parent.height - 4px * TvUi.u;
-                    width: parent.width;
-                    height: 3px * TvUi.u;
-                    border-radius: 1.5px * TvUi.u;
-                    background: parent.is-foc ? PsTheme.accent : PsTheme.text;
-                }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { TvUi.tab-clicked(tab.idx); }
-                }
-            }
-        }
-
-        // Right: Search · Screensaver · Sleep · Theme + Weather + Clock
-        HorizontalLayout {
-            x: parent.width - self.preferred-width;
-            y: 2px * TvUi.u;
-            width: self.preferred-width;
-            height: 52px * TvUi.u;
-            alignment: center;
-            spacing: 18px * TvUi.u;
-
-            PsIconButton {
-                glyph: "search";
-                tooltip: "Search";
-                active: TvUi.screen == "search";
-                clicked => { TvUi.tab-clicked(6); }
-            }
-            PsIconButton {
-                glyph: "screensaver";
-                tooltip: "Screensaver";
-                clicked => { Dash.open-screensaver(); }
-            }
-            PsIconButton {
-                glyph: "sleep";
-                tooltip: SleepState.active ? ("Sleep · " + SleepState.label) : "Sleep · Off";
-                active: SleepState.active;
-                clicked => { SleepState.open-picker(); }
-            }
-            PsIconButton {
-                glyph: "theme";
-                tooltip: "Theme";
-                clicked => {
-                    Dash.set-theme(
-                        Theme.mode == UiTheme.dark ? UiTheme.aubergine
-                        : Theme.mode == UiTheme.aubergine ? UiTheme.ku
-                        : Theme.mode == UiTheme.ku ? UiTheme.stone
-                        : Theme.mode == UiTheme.stone ? UiTheme.mist
-                        : UiTheme.dark
-                    );
-                }
-            }
-
-            if Dash.weather-on && Dash.weather-temp != "—" && Dash.weather-temp != "": Text {
-                text: Dash.weather-temp;
-                font-family: PsTheme.font;
-                font-size: 26px * TvUi.u;
-                font-weight: 500;
-                color: PsTheme.sub;
-                vertical-alignment: center;
-            }
-
-            Text {
-                text: Dash.clock-hh + ":" + Dash.clock-mm + (Dash.clock-ampm != "" ? (" " + Dash.clock-ampm) : "");
-                font-family: PsTheme.font;
-                font-size: 30px * TvUi.u;
-                font-weight: 500;
-                color: PsTheme.text;
-                vertical-alignment: center;
-            }
-        }
+    // 3. Header and drop sheet, above the page but below playback and intro.
+    if TvUi.screen != "dashboard_picker" && TvUi.screen != "clock_face_picker" && TvUi.screen != "quick_switch_picker": PsMenuSheet {
+        section: root.eff-tab;
+        detail: root.is-subpage;
+        intro: root.intro;
+        header-opacity: root.intro ? Ps5Intro.header : 1;
     }
 
     // 4. Full-screen in-window video
@@ -383,8 +210,10 @@ export component Ps5Shell inherits Rectangle {
         height: parent.height;
     }
 
-    // Keyboard / TV remote focus
+    // Keep keyboard focus without intercepting the first click on the page.
     keys := FocusScope {
+        width: 0;
+        height: 0;
         key-pressed(event) => {
             if TvUi.key(event.text) {
                 return accept;

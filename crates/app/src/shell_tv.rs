@@ -27,27 +27,11 @@ impl Tab {
         }
     }
 
-    pub fn next(self) -> Self {
-        match self {
-            Self::Home => Self::Apps,
-            Self::Apps => Self::Information,
-            Self::Information => Self::Library,
-            Self::Library => Self::Collections,
-            Self::Collections => Self::Sports,
-            Self::Sports => Self::Settings,
-            Self::Settings => Self::Settings,
-        }
-    }
-
-    pub fn prev(self) -> Self {
-        match self {
-            Self::Home => Self::Home,
-            Self::Apps => Self::Home,
-            Self::Information => Self::Apps,
-            Self::Library => Self::Information,
-            Self::Collections => Self::Library,
-            Self::Sports => Self::Collections,
-            Self::Settings => Self::Sports,
+    pub fn order(ui: &str) -> &'static [Tab] {
+        use Tab::*;
+        match ui {
+            "cinematic" => &[Home, Library, Collections, Sports, Apps, Information, Settings],
+            _ => &[Home, Apps, Information, Library, Collections, Sports, Settings],
         }
     }
 
@@ -87,6 +71,8 @@ pub struct ShellState {
     pub tab: Tab,
     pub stack: Vec<Page>,
     pub bar_focused: bool,
+    /// PS5 sheet index, independent of the tile under the sheet.
+    pub menu_focus: usize,
     pub focused_tile: usize,
     pub last_focus: HashMap<Page, usize>,
     /// Sports tab turned off in Settings: skipped by ‹ › and ignored when clicked.
@@ -99,6 +85,7 @@ impl Default for ShellState {
             tab: Tab::Home,
             stack: vec![Page::Home],
             bar_focused: false,
+            menu_focus: 0,
             focused_tile: 0, // Hero tile on Home
             last_focus: HashMap::new(),
             sports_hidden: true,
@@ -121,16 +108,47 @@ impl ShellState {
         !(self.sports_hidden && tab == Tab::Sports)
     }
 
-    /// The shown tab right of the current one (stays put at the end).
-    pub fn next_tab(&self) -> Tab {
-        let next = self.tab.next();
-        if self.tab_shown(next) { next } else { next.next() }
+    pub fn next_tab(&self, ui: &str) -> Tab {
+        Tab::order(ui).iter().copied().skip_while(|t| *t != self.tab).skip(1)
+            .find(|&t| self.tab_shown(t)).unwrap_or(self.tab)
     }
 
-    /// The shown tab left of the current one (stays put at the start).
-    pub fn prev_tab(&self) -> Tab {
-        let prev = self.tab.prev();
-        if self.tab_shown(prev) { prev } else { prev.prev() }
+    pub fn prev_tab(&self, ui: &str) -> Tab {
+        Tab::order(ui).iter().rev().copied().skip_while(|t| *t != self.tab).skip(1)
+            .find(|&t| self.tab_shown(t)).unwrap_or(self.tab)
+    }
+
+    pub fn menu_tabs(&self) -> impl Iterator<Item = Tab> + '_ {
+        Tab::order("ps5").iter().copied().filter(|&tab| self.tab_shown(tab))
+    }
+
+    pub fn open_sheet(&mut self) {
+        let section = match self.current() {
+            Page::Movie | Page::Show(_) => Tab::Library,
+            Page::Collection(_) => Tab::Collections,
+            _ => self.tab,
+        };
+        let index = self.menu_tabs().position(|tab| tab == section).unwrap_or(0);
+        self.menu_focus = index;
+        self.bar_focused = true;
+    }
+
+    pub fn move_sheet_focus(&mut self, dir: crate::focus::Dir) {
+        use crate::focus::Dir;
+        let cards = self.menu_tabs().count();
+        let i = self.menu_focus;
+        let action = i >= cards;
+        self.menu_focus = match dir {
+            Dir::Left => i.saturating_sub(1).max(if action { cards } else { 0 }),
+            Dir::Right => (i + 1).min(if action { cards + 2 } else { cards - 1 }),
+            Dir::Up if action => i - cards,
+            Dir::Up => i,
+            Dir::Down if !action => cards + i.min(2),
+            Dir::Down => {
+                self.bar_focused = false;
+                i
+            }
+        };
     }
 
     /// Switch top-level tab immediately, restoring the last focused tile on that page.
@@ -220,11 +238,11 @@ mod tests {
         let mut s = ShellState::default();
         s.tab = Tab::Collections;
         s.sports_hidden = false;
-        assert_eq!(s.next_tab(), Tab::Sports);
+        assert_eq!(s.next_tab("metro"), Tab::Sports);
         s.sports_hidden = true;
-        assert_eq!(s.next_tab(), Tab::Settings);
+        assert_eq!(s.next_tab("metro"), Tab::Settings);
         s.tab = Tab::Settings;
-        assert_eq!(s.prev_tab(), Tab::Collections);
+        assert_eq!(s.prev_tab("metro"), Tab::Collections);
         assert!(!s.tab_shown(Tab::Sports));
         assert!(s.tab_shown(Tab::Settings));
     }
@@ -232,10 +250,32 @@ mod tests {
     #[test]
     fn information_tab_index_and_order() {
         assert_eq!(Tab::from_index(7), Some(Tab::Information));
-        assert_eq!(Tab::Apps.next(), Tab::Information);
-        assert_eq!(Tab::Information.next(), Tab::Library);
-        assert_eq!(Tab::Library.prev(), Tab::Information);
-        assert_eq!(Tab::Information.prev(), Tab::Apps);
         assert_eq!(Tab::Information.page(), Page::Information);
+    }
+
+    #[test]
+    fn remote_walks_the_drawn_order_and_stops_at_each_end() {
+        use Tab::*;
+        for dashboard in tvdash_core::config::DashboardUi::ALL {
+            let ui = dashboard.as_str();
+            for sports_hidden in [true, false] {
+                let mut expected = match ui {
+                    "cinematic" => vec![Home, Library, Collections, Sports, Apps, Information, Settings],
+                    _ => vec![Home, Apps, Information, Library, Collections, Sports, Settings],
+                };
+                expected.retain(|&tab| !sports_hidden || tab != Sports);
+                let mut s = ShellState { sports_hidden, ..Default::default() };
+                assert_eq!(s.prev_tab(ui), Home);
+                for &tab in expected.iter().skip(1) {
+                    s.switch_tab(s.next_tab(ui));
+                    assert_eq!(s.tab, tab);
+                }
+                assert_eq!(s.next_tab(ui), Settings);
+                for &tab in expected.iter().rev().skip(1) {
+                    s.switch_tab(s.prev_tab(ui));
+                    assert_eq!(s.tab, tab);
+                }
+            }
+        }
     }
 }

@@ -31,7 +31,6 @@ mod portal;
 mod ps5;
 mod recent;
 mod ring_geom;
-mod river;
 mod saver;
 mod scoreboard_view;
 mod setup;
@@ -54,7 +53,7 @@ use tokio::sync::mpsc;
 use tracing::{info, warn};
 use tvdash_core::{AppEvent, Command, Config, SecretKey, secrets};
 
-slint::include_modules!();
+use tvdash_ui::*;
 
 const USAGE: &str = "\
 Usage: tvdash [OPTIONS]

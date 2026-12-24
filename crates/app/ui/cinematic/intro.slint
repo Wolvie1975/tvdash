@@ -1,6 +1,6 @@
 // Cinematic startup animation: Leader + Letterbox (§9, Skin::Cinematic).
 // 0.00–0.55s letterbox closes in to 2.39:1 → 0.45–1.95s 3·2·1 countdown leader →
-// 1.95–2.25s warm white flash → 2.00–2.80s tvdash title card → hold → bars open onto Home.
+// 1.95–2.25s warm white flash → 2.00–2.80s tvdash title card → hold → bars dissolve into the Home menu and footer.
 
 import { CinematicTheme } from "theme.slint";
 import { Backdrop } from "backdrop.slint";
@@ -37,9 +37,9 @@ export component CinematicIntro inherits Rectangle {
     property <bool> show-title: (is-logo && t >= 2.0) || is-hold;
 
     // Letterbox bar height (2.39:1 at 1080p = 138 px each side)
-    property <length> bar-h: is-reveal ? 0px
-        : (is-logo && t < 0.15) ? root.height / 2
-        : 138px * TvUi.u;
+    in property <length> settled-bar-height;
+    property <length> bar-h: (is-logo && t < 0.15) ? root.height / 2
+        : root.settled-bar-height;
     animate bar-h { duration: 550ms; easing: ease-in-out; }
 
     // Underlying backdrop preview during title card / reveal
@@ -150,10 +150,12 @@ export component CinematicIntro inherits Rectangle {
         y: 0;
         width: parent.width;
         height: root.bar-h;
+        opacity: root.is-reveal ? 0 : 1;
+        animate opacity { duration: 550ms; easing: ease-out; }
         background: #000000;
         clip: true;
 
-        if show-title: Text {
+        if show-title || root.is-reveal: Text {
             width: parent.width;
             height: parent.height;
             text: "NOW SHOWING";
@@ -173,10 +175,12 @@ export component CinematicIntro inherits Rectangle {
         y: parent.height - root.bar-h;
         width: parent.width;
         height: root.bar-h;
+        opacity: root.is-reveal ? 0 : 1;
+        animate opacity { duration: 550ms; easing: ease-out; }
         background: #000000;
         clip: true;
 
-        if show-title: Text {
+        if show-title || root.is-reveal: Text {
             width: parent.width;
             height: parent.height;
             text: Dash.clock-hh + ":" + Dash.clock-mm + (Dash.clock-ampm != "" ? " " + Dash.clock-ampm : "") + (Dash.date-short != "" ? " · " + Dash.date-short : "");
