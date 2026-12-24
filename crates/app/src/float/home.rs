@@ -14,9 +14,9 @@ use crate::{Dash, FloatButtonItem, FloatState, GnomeNav, HomeState, InfoState, L
 const BUTTON_Y: f32 = 370.0;
 const BUTTON_H: f32 = 66.0;
 const BUTTON_GAP: f32 = 14.0;
+/// Always the full height, also when the card is drawn shorter without its Leaf part: at 220 px it
+/// would end above the buttons, and Down would go to them instead of Up next or the dock.
 const CARD: Rect = Rect { x: 1380.0, y: 60.0, w: 430.0, h: 340.0 };
-/// The time card without its Leaf part.
-const CARD_SHORT_H: f32 = 220.0;
 
 /// What the hero shows, as far as its buttons care.
 #[derive(Debug, Clone, Copy, Default)]
@@ -55,7 +55,7 @@ fn button_w(label: &str, primary: bool) -> f32 {
     pad + label.chars().count() as f32 * px * 0.55
 }
 
-fn targets(buttons: &[(&'static str, &'static str)], up_n: usize, leaf: bool) -> Vec<Target> {
+fn targets(buttons: &[(&'static str, &'static str)], up_n: usize) -> Vec<Target> {
     let mut x = 110.0;
     let mut out = Vec::new();
     for (i, (id, label)) in buttons.iter().enumerate() {
@@ -63,8 +63,7 @@ fn targets(buttons: &[(&'static str, &'static str)], up_n: usize, leaf: bool) ->
         out.push(Target { id: (*id).into(), rect: Rect { x, y: BUTTON_Y, w, h: BUTTON_H } });
         x += w + BUTTON_GAP;
     }
-    let h = if leaf { CARD.h } else { CARD_SHORT_H };
-    out.push(Target { id: "card".into(), rect: Rect { h, ..CARD } });
+    out.push(Target { id: "card".into(), rect: CARD });
     out.extend((0..up_n).map(|i| Target {
         id: format!("up:{i}"),
         rect: Rect { x: 110.0 + i as f32 * 270.0, y: 606.0, w: 250.0, h: 140.0 },
@@ -121,8 +120,7 @@ pub(super) fn page_targets(laptop: &LaptopWindow) -> Vec<Target> {
         started: wo.progress > 0.0,
         page: &page,
     };
-    let leaf = matches!(laptop.global::<InfoState>().get_leaf_state().as_str(), "charging" | "done");
-    targets(&buttons(hero), hs.get_up_next().row_count().min(4), leaf)
+    targets(&buttons(hero), hs.get_up_next().row_count().min(4))
 }
 
 /// Fill the page. Keeps what's on screen while the app state is busy.
@@ -237,7 +235,7 @@ mod tests {
         for hero in [MOVIE, Hero { in_player: false, page: "", ..MOVIE }] {
             let b = buttons(hero);
             let last = b.last().unwrap().0;
-            let t = targets(&b, 4, true);
+            let t = targets(&b, 4);
             assert_eq!(go(&t, last, Dir::Right).as_deref(), Some("card"));
             assert_eq!(go(&t, "card", Dir::Left).as_deref(), Some(last));
             assert_eq!(go(&t, "card", Dir::Down).as_deref(), Some("up:3"));
@@ -246,15 +244,18 @@ mod tests {
             // Below Up next is the dock.
             assert_eq!(go(&t, "up:2", Dir::Down), None);
         }
+        // A single Up next card is far from the time card, but still the next one down.
+        let t = targets(&buttons(MOVIE), 1);
+        assert_eq!(go(&t, "card", Dir::Down).as_deref(), Some("up:0"));
         // Without Up next the dock comes straight after the buttons and the card.
-        let t = targets(&buttons(MOVIE), 0, false);
+        let t = targets(&buttons(MOVIE), 0);
         assert_eq!(go(&t, "hero:page", Dir::Down), None);
         assert_eq!(go(&t, "card", Dir::Down), None);
     }
 
     #[test]
     fn targets_stay_apart_and_above_the_dock() {
-        let t = targets(&buttons(MOVIE), 4, true);
+        let t = targets(&buttons(MOVIE), 4);
         assert_eq!(t[0].id, "hero:play");
         for (i, a) in t.iter().enumerate() {
             assert!(a.rect.y + a.rect.h <= 842.0, "{}", a.id);

@@ -171,6 +171,7 @@ export component FloatHome inherits Rectangle {
                     height: parent.height;
                     source: card.thumb;
                     image-fit: cover;
+                    vertical-alignment: top;   // crop from the bottom: keep the top (faces, titles)
                 }
                 if card.progress > 0.0: Rectangle {
                     x: 14 * u;
