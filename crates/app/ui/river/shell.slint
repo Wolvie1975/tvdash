@@ -1,4 +1,4 @@
-import { Dash, SportsSettings, TickerState, TvUi } from "../state.slint";
+import { Dash, TickerState, TvUi } from "../state.slint";
 import { RiverTheme } from "theme.slint";
 import { RiverLine, RiverState } from "river.slint";
 import { RiverFocusOverlay } from "focus.slint";
@@ -10,35 +10,7 @@ import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 
-component NavLink inherits Rectangle {
-    in property <string> label;
-    in property <bool> active;
-    in property <int> tab-index;
-
-    width: lbl.preferred-width + 4px * TvUi.u;
-    height: 36px * TvUi.u;
-
-    lbl := Text {
-        text: root.label;
-        font-family: RiverTheme.font;
-        font-size: 20px * TvUi.u;
-        font-weight: root.active ? 700 : 400;
-        color: root.active ? RiverTheme.ink : ta.has-hover ? RiverTheme.ink-2 : RiverTheme.muted;
-        vertical-alignment: center;
-    }
-
-    if root.active: Rectangle {
-        y: parent.height - 2px * TvUi.u;
-        width: parent.width;
-        height: 2px * TvUi.u;
-        background: RiverTheme.accent;
-    }
-
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { TvUi.tab-clicked(root.tab-index); }
-    }
-}
+import { RiverMenu } from "menu.slint";
 
 // River Dashboard shell (docs/river/river-build-spec.md §5).
 // Every page is one horizontal line anchored around the Now point (x 325).
@@ -71,21 +43,7 @@ export component RiverShell inherits Rectangle {
     }
 
     // Top section nav (or ‹ Back breadcrumb on detail pages).
-    if !root.is-detail: HorizontalLayout {
-        x: 96px * TvUi.u;
-        y: 56px * TvUi.u;
-        height: 36px * TvUi.u;
-        spacing: 28px * TvUi.u;
-        alignment: start;
-
-        NavLink { label: "Tonight"; active: TvUi.screen == "home"; tab-index: 0; }
-        NavLink { label: "Library"; active: TvUi.screen == "library"; tab-index: 2; }
-        NavLink { label: "Collections"; active: TvUi.screen == "collections"; tab-index: 3; }
-        if SportsSettings.tab-visible: NavLink { label: "Sports"; active: TvUi.screen == "sports"; tab-index: 4; }
-        NavLink { label: "Apps"; active: TvUi.screen == "apps"; tab-index: 1; }
-        NavLink { label: "Information"; active: TvUi.screen == "info"; tab-index: 7; }
-        NavLink { label: "Settings"; active: TvUi.screen == "settings"; tab-index: 5; }
-    }
+    if !root.is-detail: RiverMenu { }
 
     if root.is-detail: HorizontalLayout {
         x: 96px * TvUi.u;
@@ -122,6 +80,8 @@ export component RiverShell inherits Rectangle {
         alignment: end;
 
         if RiverState.section-note != "": Text {
+            width: min(self.preferred-width, min(440px * TvUi.u, 564px * TvUi.u - clock-text.preferred-width));
+            overflow: elide;
             text: RiverState.section-note;
             font-family: RiverTheme.font;
             font-size: 20px * TvUi.u;
@@ -130,7 +90,7 @@ export component RiverShell inherits Rectangle {
             vertical-alignment: center;
         }
 
-        Text {
+        clock-text := Text {
             text: Dash.clock-hh + ":" + Dash.clock-mm;
             font-family: RiverTheme.font;
             font-size: 44px * TvUi.u;

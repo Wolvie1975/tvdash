@@ -1,0 +1,72 @@
+import { SportsSettings, TvUi } from "../state.slint";
+import { RiverTheme } from "theme.slint";
+
+// Positions follow the visible order. Tab IDs are stable when Sports is hidden.
+export component RiverMenu inherits Rectangle {
+    property <float> u: TvUi.u;
+    property <[int]> tabs: SportsSettings.tab-visible ? [0, 2, 3, 4, 1, 7, 5] : [0, 2, 3, 1, 7, 5];
+    property <[string]> labels: ["Tonight", "Apps", "Library", "Collections", "Sports", "Settings", "", "Information"];
+    property <int> current: TvUi.screen == "library" ? 1 : TvUi.screen == "collections" ? 2
+        : TvUi.screen == "sports" ? 3 : TvUi.screen == "apps" ? tabs.length - 3
+        : TvUi.screen == "info" ? tabs.length - 2 : TvUi.screen == "settings" ? tabs.length - 1 : 0;
+    x: 0; y: 0;
+    width: parent.width;
+    height: 136px * u;
+
+    Rectangle {
+        x: 0; y: 71px * root.u;
+        width: (104px + (root.tabs.length - 1) * 190px + 96px) * root.u;
+        height: 2px * root.u;
+        background: @linear-gradient(90deg, RiverTheme.ink.with-alpha(0.35) 80%, transparent 100%);
+        Rectangle {
+            x: 0;
+            width: (104px + root.current * 190px) * root.u;
+            background: RiverTheme.accent;
+            animate width { duration: 260ms; easing: ease-out; }
+        }
+    }
+
+    for tab[i] in root.tabs: stop := Rectangle {
+        property <bool> current: i == root.current;
+        property <bool> focused: self.current && TvUi.bar-focused;
+        x: (92px + i * 190px) * root.u;
+        y: 60px * root.u;
+        width: 180px * root.u;
+        height: 76px * root.u;
+        if stop.current: Rectangle {
+            x: 12px * root.u - self.width / 2;
+            y: 12px * root.u - self.height / 2;
+            width: (stop.focused ? 38px : 34px) * root.u;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: stop.focused ? RiverTheme.bg : RiverTheme.accent.with-alpha(0.20);
+            border-width: stop.focused ? 4px * root.u : 0px;
+            border-color: RiverTheme.ink;
+            drop-shadow-blur: 24px * root.u;
+            drop-shadow-color: RiverTheme.accent.with-alpha(0.55);
+        }
+        Rectangle {
+            x: 12px * root.u - self.width / 2;
+            y: 12px * root.u - self.height / 2;
+            width: (stop.current ? 20px : 10px) * root.u;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: hit.has-hover || i <= root.current ? RiverTheme.accent : RiverTheme.muted;
+            animate width { duration: 260ms; easing: ease-out; }
+            animate background { duration: 120ms; }
+        }
+        Text {
+            x: 0; y: 40px * root.u;
+            text: root.labels[tab];
+            font-family: RiverTheme.font;
+            font-size: 22px * root.u;
+            font-weight: stop.current ? 700 : 400;
+            color: hit.has-hover ? RiverTheme.accent : stop.current ? RiverTheme.ink : #B4B8CA;
+            animate color { duration: 120ms; }
+        }
+        hit := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { TvUi.tab-clicked(tab); }
+        }
+    }
+}

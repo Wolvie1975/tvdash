@@ -157,6 +157,7 @@ export component RiverLine inherits Rectangle {
     Rectangle {
         x: (RiverState.now-x - 240px) * root.u;
         y: root.ly - 140px * root.u;
+        opacity: TvUi.bar-focused ? 0.4 : 1;
         width: 480px * root.u;
         height: 280px * root.u;
         background: @radial-gradient(circle, RiverState.now-color.with-alpha(0.20) 0%, transparent 70%);
@@ -220,6 +221,7 @@ export component RiverLine inherits Rectangle {
             width: 42px * root.u;
             height: 42px * root.u;
             border-radius: 21px * root.u;
+            opacity: TvUi.bar-focused ? 0.4 : 1;
             background: RiverState.now-color.with-alpha(0.24);
         }
     }
