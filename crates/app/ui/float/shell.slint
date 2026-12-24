@@ -118,7 +118,7 @@ export component FloatShell inherits Rectangle {
         if TvUi.screen == "collections": FloatCollections { }
         if TvUi.screen == "collection": FloatCollection { }
         if TvUi.screen == "sports": FloatSports { }
-        if TvUi.screen == "settings": FloatSettings { has-backdrop: root.has-art; }
+        if TvUi.screen == "settings": FloatSettings { }
 
         // 3. Dock, and the time on every page except Home (docs/float-dock §2.5, §3)
         if !picker && TvUi.screen != "home" && TvUi.screen != "": FloatTimeBubble { }

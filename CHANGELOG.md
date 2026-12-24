@@ -12,6 +12,8 @@
 - **Float: new Show page.** Seasons and episodes in one panel, opened on the next episode with the one before it above, plus **Cast & crew** (when Plex has it) and **Extras**. Seasons load after a short rest.
 - **Float: new Collections.** Posters A–Z, and a panel with the movies of the collection in focus: Play next, Open collection, and the next one highlighted.
 - **Float: new collection page.** Opens on the next movie to watch. Decade buttons scroll to their first movie, **Hide watched** and three orders, and a panel about the movie in focus. Back after opening another collection from a movie returns to the right one.
+- **Float: new Settings.** A row of icons, one per section, and its options in two columns below. Everything works by remote, including account keys, the weather's place and moving streaming sites. Stopping someone's stream asks again.
+- **Float:** Settings › Display › Accent now changes Float's colours: Galaxy blue, Aubergine, Coral, Sand or Mist. Before, it had no effect in Float.
 - **Float:** in a window wider than 16:9 the page is centred; before, all the spare width was on the right.
 - **Float:** time and temperature in the upper right of every page except Home.
 - **Float:** Settings › Dashboard UI opens the page with all the dashboards, also by remote. Search is gone from Float.

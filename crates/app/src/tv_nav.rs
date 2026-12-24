@@ -3298,19 +3298,7 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => {
-            let mut rects: Vec<Rect> = (0..SETTINGS_FIRST)
-                .map(|i| Rect { x: 134.0, y: 140.0 + i as f32 * 78.0, w: 452.0, h: 70.0 })
-                .collect();
-            match laptop.global::<TvUi>().get_settings_tab().as_str() {
-                // Dashboard UI: opens the picker page.
-                "display" | "" => rects.push(Rect { x: 672.0, y: 144.0, w: 1126.0, h: 96.0 }),
-                "sports" => rects.push(Rect { x: 672.0, y: 140.0, w: 1126.0, h: 96.0 }),
-                "ticker" => rects.extend(ticker_settings_rects(672.0, 140.0, 1126.0, false)),
-                _ => {}
-            }
-            rects
-        }
+        Page::Settings => crate::float::settings_rects(laptop),
     }
 }
 
@@ -4783,7 +4771,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 laptop.global::<crate::HomeState>().invoke_launch_app(app.id);
             }
         }
-        Page::Library | Page::Collections | Page::Collection(_) | Page::Movie | Page::Show(_)
+        Page::Library | Page::Collections | Page::Collection(_) | Page::Movie | Page::Show(_) | Page::Settings
             if laptop.global::<Display>().get_dashboard_ui() == "float" =>
         {
             crate::float::activate_page(laptop, idx);
@@ -5110,9 +5098,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
             let sub = tv.get_settings_tab();
             match sub.as_str() {
-                "display" | "" if laptop.global::<Display>().get_dashboard_ui() == "float" => {
-                    laptop.global::<Display>().invoke_open_dashboard_picker();
-                }
                 "accounts" if laptop.global::<Display>().get_dashboard_ui() == "metro" && idx >= SETTINGS_FIRST + laptop.global::<Accounts>().get_accounts().row_count() => {
                     // Metro's weather rows after the accounts (settings.slint).
                     let n = laptop.global::<Accounts>().get_accounts().row_count();

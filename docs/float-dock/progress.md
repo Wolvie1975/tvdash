@@ -7,8 +7,8 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 ## Start here
 
 1. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
-2. **Test and look at commit 8**, Collections and the collection page (written, not yet tested or committed; see "Not checked yet").
-3. **Build commit 11**, Settings. Commit 10 (Sports) needs F3 and F4 first.
+2. **Test and look at commit 11**, Settings (written, not yet tested or committed; see "Not checked yet").
+3. **Commit 10**, Sports, needs F3 and F4: league and game counts from the database. Without them, commit 12 (Startup) can go first.
 
 ## Done
 
@@ -25,14 +25,14 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 | 5 | Longer Library shelves for Float, bigger poster cache | `2c3cdc4` | Nothing to see yet |
 | 6 | Library: backdrop landing, See all, Browse all | `b89cb94` | Browse all seen in a window |
 | 7 | Movie and Show pages; page centred in wide windows | `87ac94b` | Tests pass; no look at it reported yet |
-| 8 | Collections and collection page | not committed | – |
+| 8 | Collections and collection page | `80a7cbe` | Tests pass; no look at it reported yet |
+| 11 | Settings: icon row, two columns | not committed | – |
 
 ## Left
 
 | Spec commit | What | Needed first |
 |---|---|---|
 | 10 | Sports guide | F3, F4: league and game counts from the database |
-| 11 | Settings: icon row, two columns | – |
 | 12 | Startup: the panel folds into the dock | – |
 | 13 | Remove the old nav and unused parts; picker previews | All of the above |
 
@@ -48,6 +48,9 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 - [ ] Does Plex return cast for shows (F2)? If it doesn't, the Show page has no Cast & crew tab.
 - [ ] Collections: the lighter strip above posters, names over real collection posters, the bars, the panel with a long name.
 - [ ] One collection: James Bond, one with 200+ movies, one with 10 or more decades (two lines), a long name in the header, Starring filled in.
+- [ ] Settings: the icons growing, the 5 accents, long site addresses, the text field (typing, Enter, Esc, ▲ ▼), the ticker preview, the release notes' line breaks, fading at the card's edges.
+- [ ] Settings › Server with someone else watching: Stop, then Press again to stop.
+- [ ] Googlebook's Settings: its rows moved to `crates/app/src/settings_rows.rs` and should look and work as before.
 - [ ] Home and Apps on the TV itself. The screenshots were from a window on the desktop.
 - [ ] Apps with more than 4 cards + 8 others, so that it scrolls. The usual 12 apps fit without scrolling.
 
@@ -84,6 +87,11 @@ If a page still looks like the old one, that window is an older build: close it 
 
 ## Different from the spec
 
+- Settings: the ticker's sources and choices are option rows like the rest, with one live preview. The latest headlines per source, which the shared ticker pane lists, aren't shown.
+- Settings: Accent is the app theme, as before, but now has an effect in Float. The dark theme is Galaxy blue, so that one looks the same as until now. The other dashboards change with it, as they always did.
+- Settings: release notes are broken into lines in Rust, and long versions go on in a second block.
+- Settings opens on the section shown last, not always on Display. Run setup again only shows when first-run setup is enabled, as before.
+- Settings: stopping a stream takes two presses.
 - One collection: the summary and stars come from the collection's own movie list, not from a second request per movie.
 - "Next" is a movie stopped halfway, otherwise the first one not watched, in the order on screen.
 - Without decade buttons the posters start at y 130 instead of 196. The order and Hide watched start over each time a collection opens.

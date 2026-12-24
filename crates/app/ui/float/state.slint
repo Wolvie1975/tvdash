@@ -114,6 +114,32 @@ export struct FloatCoverItem {
     has-art: bool,
 }
 
+export struct FloatSetRow {
+    id: string,         // "" when its buttons take focus, or nothing does
+    kind: string,       // "nav" | "switch" | "buttons" | "field" | "info" | "note" | "head" | "ticker"
+    label: string,
+    sub: string,
+    value: string,
+    on: bool,
+    tone: string,       // status dot: "ok" | "warn" | "off" | "busy" | ""
+    progress: float,    // 0 hides the bar
+    dim: bool,
+    text-w: float,
+    x: float,
+    y: float,           // before scrolling
+    w: float,
+    h: float,
+}
+
+export struct FloatSetButton {
+    id: string,
+    label: string,
+    primary: bool,
+    x: float,
+    y: float,           // before scrolling
+    w: float,
+}
+
 export global FloatState {
     // Window left and right of the 1920 × 1080 page when it's wider than 16:9 (set by the shell).
     in-out property <length> side;
@@ -237,6 +263,21 @@ export global FloatState {
     in property <string> col-pos;           // "4 of 25"
     in property <image> col-art;
     in property <bool> col-has-art;
+
+    // Settings (§11), filled by src/float/settings.rs.
+    in property <int> set-lit;              // the big icon: the one in focus, or the open section's
+    in property <[FloatSetRow]> set-rows;
+    in property <[FloatSetButton]> set-buttons;
+    in property <float> set-scroll;
+    in property <bool> set-more;            // there are options below
+    in property <bool> set-quit;            // Quit's section: a line instead of options
+    in property <bool> set-field;           // a text field is open
+    in property <float> set-field-x;
+    in property <float> set-field-y;        // before scrolling
+    in property <float> set-field-w;
+    in property <string> set-field-hint;
+    in property <string> set-field-save;    // the button Enter presses
+    in-out property <string> set-field-text;
 
     in-out property <bool> quit-open: false;
     in-out property <int> quit-focus: 0;    // 0 Cancel, 1 Quit

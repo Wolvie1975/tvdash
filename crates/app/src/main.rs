@@ -34,6 +34,7 @@ mod ring_geom;
 mod river;
 mod saver;
 mod scoreboard_view;
+mod settings_rows;
 mod setup;
 mod shell_tv;
 mod sleep;

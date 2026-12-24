@@ -2,7 +2,7 @@
 //!
 //! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
 //! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Rebuilt pages
-//! (all but Sports and Settings) list `Target`s with ids; `tv_nav` still keeps the focused one's
+//! (all but Sports) list `Target`s with ids; `tv_nav` still keeps the focused one's
 //! index. The other pages use its tile indexes and move here one at a time.
 
 mod apps;
@@ -16,6 +16,7 @@ mod home;
 pub mod info;
 mod library;
 mod nav;
+mod settings;
 mod titles;
 
 use std::cell::RefCell;
@@ -256,6 +257,7 @@ enum IdPage {
     Show,
     Collections,
     Collection,
+    Settings,
 }
 
 impl IdPage {
@@ -267,7 +269,7 @@ impl IdPage {
             IdPage::Browse => Some(2),
             IdPage::Home | IdPage::Info => None,
             // They keep their own place.
-            IdPage::Movie | IdPage::Show | IdPage::Collections | IdPage::Collection => None,
+            IdPage::Movie | IdPage::Show | IdPage::Collections | IdPage::Collection | IdPage::Settings => None,
         }
     }
 }
@@ -283,6 +285,7 @@ fn id_page(laptop: &LaptopWindow) -> Option<IdPage> {
         "show" => Some(IdPage::Show),
         "collections" => Some(IdPage::Collections),
         "collection" => Some(IdPage::Collection),
+        "settings" => Some(IdPage::Settings),
         _ => None,
     }
 }
@@ -297,6 +300,7 @@ fn targets(laptop: &LaptopWindow, page: IdPage) -> Vec<Target> {
         IdPage::Movie | IdPage::Show => detail::page_targets(page == IdPage::Show),
         IdPage::Collections => collections::page_targets(),
         IdPage::Collection => collection::page_targets(),
+        IdPage::Settings => settings::page_targets(),
     }
 }
 
@@ -310,6 +314,7 @@ fn activate_id(laptop: &LaptopWindow, page: IdPage, id: &str) {
         IdPage::Movie | IdPage::Show => detail::activate(laptop, id),
         IdPage::Collections => collections::activate(laptop, id),
         IdPage::Collection => collection::activate(laptop, id),
+        IdPage::Settings => settings::activate(laptop, id),
     }
 }
 
@@ -346,6 +351,11 @@ pub fn detail_rects(laptop: &LaptopWindow, show: bool) -> Vec<Rect> {
 /// Collections' rects, or those of one collection, for `tv_nav::tile_rects`.
 pub fn collection_rects(laptop: &LaptopWindow, one: bool) -> Vec<Rect> {
     rects(laptop, if one { IdPage::Collection } else { IdPage::Collections })
+}
+
+/// Settings' rects, for `tv_nav::tile_rects`.
+pub fn settings_rects(laptop: &LaptopWindow) -> Vec<Rect> {
+    rects(laptop, IdPage::Settings)
 }
 
 /// A collection opens; from a Movie page on that movie. Called before its page is synced.
@@ -406,6 +416,9 @@ fn sync_page(laptop: &LaptopWindow) {
             _ => {}
         }
     }
+    if page == Some(IdPage::Settings) && RT.with_borrow(|rt| rt.page != page) {
+        settings::entered(laptop);
+    }
     match page {
         Some(IdPage::Home) => home::sync(laptop),
         Some(IdPage::Apps) => apps::sync(laptop),
@@ -414,13 +427,18 @@ fn sync_page(laptop: &LaptopWindow) {
         Some(p @ (IdPage::Movie | IdPage::Show)) => detail::sync(laptop, p == IdPage::Show),
         Some(IdPage::Collections) => collections::sync(laptop),
         Some(IdPage::Collection) => collection::sync(laptop),
+        Some(IdPage::Settings) => settings::sync(laptop),
         // `bridge::info` fills Information.
         Some(IdPage::Info) | None => {}
     }
     if let Some(page) = page {
         // A target came or went: keep focus on the same thing, not on the same number.
         let ids: Vec<String> = targets(laptop, page).into_iter().map(|t| t.id).collect();
-        let first = if page == IdPage::Collection { collection::start() } else { 0 };
+        let first = match page {
+            IdPage::Collection => collection::start(),
+            IdPage::Settings => settings::start(),
+            _ => 0,
+        };
         let idx = tv_nav::focused_tile();
         let moved = RT.with_borrow_mut(|rt| {
             let entered = rt.page != Some(page);
@@ -432,7 +450,8 @@ fn sync_page(laptop: &LaptopWindow) {
             let to = if rt.fresh && !matches!(page, IdPage::Home | IdPage::Apps | IdPage::Info) {
                 first
             } else if !entered && ids != rt.page_ids && same {
-                follow(&rt.page_ids, &ids, rt.page_focus)
+                let gone = if page == IdPage::Settings { settings::gone(rt.page_focus, ids.len()) } else { 0 };
+                follow(&rt.page_ids, &ids, rt.page_focus, gone)
             } else {
                 idx
             };
@@ -515,15 +534,16 @@ pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
     match page {
         IdPage::Collections => collections::wheel(laptop, up),
         IdPage::Collection => collection::wheel(laptop, up),
+        IdPage::Settings => settings::wheel(laptop, up),
         _ => detail::wheel(laptop, up),
     }
     true
 }
 
-/// Where the target at `idx` in `old` is in `new`; the page's default when it's gone.
-fn follow(old: &[String], new: &[String], idx: usize) -> usize {
+/// Where the target at `idx` in `old` is in `new`, or `gone` when it isn't there any more.
+fn follow(old: &[String], new: &[String], idx: usize, gone: usize) -> usize {
     match old.get(idx) {
-        Some(id) => new.iter().position(|n| n == id).unwrap_or(0),
+        Some(id) => new.iter().position(|n| n == id).unwrap_or(gone),
         None => idx.min(new.len().saturating_sub(1)),
     }
 }
@@ -546,6 +566,7 @@ fn publish_page_focus(laptop: &LaptopWindow) {
             IdPage::Movie | IdPage::Show => detail::on_focus(idx),
             IdPage::Collections => collections::on_focus(laptop, &on),
             IdPage::Collection => collection::on_focus(laptop, &on),
+            IdPage::Settings => settings::on_focus(laptop, &on),
             _ => {}
         }
         if !tv_nav::dock_focused() {
@@ -620,6 +641,7 @@ fn page_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         IdPage::Movie | IdPage::Show => return detail::key(laptop, idx, text),
         IdPage::Collections => return collections::key(laptop, idx, text),
         IdPage::Collection => return collection::key(laptop, idx, text),
+        IdPage::Settings => return settings::key(laptop, idx, text),
     }
     Some(true)
 }
@@ -871,13 +893,16 @@ fn run(laptop: &LaptopWindow, action: Action) {
         }
         Action::SleepTimer => laptop.global::<SleepState>().invoke_open_picker(),
         Action::DashboardUi => laptop.global::<Display>().invoke_open_dashboard_picker(),
-        Action::Quit => {
-            let fs = laptop.global::<FloatState>();
-            fs.set_quit_focus(0);
-            fs.set_quit_open(true);
-        }
+        Action::Quit => ask_quit(laptop),
         Action::Go(_) | Action::Sports(_) => {}
     }
+}
+
+/// Quit asks first, on Cancel.
+fn ask_quit(laptop: &LaptopWindow) {
+    let fs = laptop.global::<FloatState>();
+    fs.set_quit_focus(0);
+    fs.set_quit_open(true);
 }
 
 /// Just added opens its page. Movie and Show pages are Plex-only: anything else plays.
@@ -1192,11 +1217,11 @@ mod tests {
         let ids = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
         let playing = ids(&["hero:play", "hero:restart", "card", "up:0"]);
         let stopped = ids(&["hero:play", "card", "up:0"]);
-        assert_eq!(follow(&playing, &stopped, 3), 2);
-        assert_eq!(follow(&stopped, &playing, 1), 2);
+        assert_eq!(follow(&playing, &stopped, 3, 0), 2);
+        assert_eq!(follow(&stopped, &playing, 1, 0), 2);
         // Its button is gone: back to the default.
-        assert_eq!(follow(&playing, &stopped, 1), 0);
+        assert_eq!(follow(&playing, &stopped, 1, 0), 0);
         // First sync: whatever tv_nav says, inside the list.
-        assert_eq!(follow(&[], &stopped, 9), 2);
+        assert_eq!(follow(&[], &stopped, 9, 0), 2);
     }
 }

@@ -997,3 +997,92 @@ fn float_collections_by_remote() {
     l.global::<Library>().set_collections(Default::default());
     crate::tv_nav::go_home(&l);
 }
+
+#[test]
+fn float_settings_by_remote() {
+    use slint::platform::Key;
+    let (l, _t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("float".into());
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let fs = l.global::<crate::FloatState>();
+    let tab = || l.global::<crate::TvUi>().get_settings_tab().to_string();
+    let key = |k: Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
+    let ok = || crate::tv_nav::key(&l, "\n");
+    let at = || fs.get_page_focus().to_string();
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+    let site = |i: i32, name: &str| crate::SiteRow { index: i, name: name.into(), ..Default::default() };
+    let sites = slint::VecModel::from(vec![site(0, "Netflix"), site(1, "Hulu")]);
+    l.global::<Accounts>().set_sites(slint::ModelRc::new(sites));
+
+    // Options follow the icon in focus after a short rest.
+    l.global::<crate::TvUi>().set_settings_tab("display".into());
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+    assert_eq!((at().as_str(), fs.get_set_rows().row_count(), fs.get_set_lit()), ("set:display", 11, 0));
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), tab().as_str(), fs.get_set_lit()), ("set:accounts", "display", 1));
+    wait(210);
+    assert_eq!(tab(), "accounts");
+
+    // ▼ doesn't wait. A site keeps focus while it moves; Back goes to its icon.
+    key(Key::RightArrow);
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), tab().as_str(), fs.get_set_rows().row_count()), ("site:add", "sites", 3));
+    key(Key::DownArrow);
+    assert_eq!(at(), "site-edit:0");
+    key(Key::LeftArrow);
+    key(Key::LeftArrow);
+    assert_eq!(at(), "site-down:0");
+    while rx.try_recv().is_ok() {}
+    ok();
+    assert!(matches!(rx.try_recv(), Ok(Command::MoveSite { from: 0, to: 1 })));
+    assert_eq!(at(), "site-up:1");
+    key(Key::Escape);
+    assert_eq!((at().as_str(), fs.get_set_lit()), ("set:sites", 2));
+
+    // Accent, and the place of the weather in a text field that Back closes.
+    set_theme(&l, ThemeMode::Dark);
+    key(Key::LeftArrow);
+    key(Key::LeftArrow);
+    key(Key::DownArrow);
+    assert_eq!(at(), "d:ui");
+    key(Key::RightArrow);
+    ok();
+    assert_eq!((at().as_str(), fs.get_set_rows().row_data(1).unwrap().value.as_str()), ("f:accent", "Aubergine"));
+    key(Key::DownArrow);
+    assert_eq!(at(), "wx:edit");
+    ok();
+    assert_eq!((at().as_str(), fs.get_set_field(), fs.get_set_rows().row_count()), ("field", true, 12));
+    fs.set_set_field_text("Lawrence".into());
+    while rx.try_recv().is_ok() {}
+    fs.invoke_activate(fs.get_set_field_save());
+    assert!(matches!(rx.try_recv(), Ok(Command::FindPlace(p)) if p == "Lawrence"));
+    key(Key::Escape);
+    assert_eq!((at().as_str(), fs.get_set_field()), ("wx:edit", false));
+
+    // Quit asks first and has no options: ▼ goes to the dock.
+    key(Key::Escape);
+    for _ in 0..9 {
+        key(Key::RightArrow);
+    }
+    assert_eq!(at(), "set:quit");
+    ok();
+    assert_eq!((fs.get_quit_open(), fs.get_quit_focus()), (true, 0));
+    ok();
+    assert!(!fs.get_quit_open());
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_focus_id().as_str()), ("", "dock:settings"));
+
+    // Coming back opens on the section shown last; Back from its icon goes Home.
+    key(Key::Escape);
+    crate::tv_nav::go_home(&l);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+    assert_eq!((at().as_str(), tab().as_str()), ("set:display", "display"));
+    key(Key::Escape);
+    assert_eq!(l.global::<crate::TvUi>().get_screen(), "home");
+
+    set_theme(&l, ThemeMode::Dark);
+    crate::tv_nav::go_home(&l);
+}
