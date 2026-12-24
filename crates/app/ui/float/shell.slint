@@ -42,7 +42,6 @@ export component FloatShell inherits Rectangle {
         : (TvUi.screen == "collections" || TvUi.screen == "collection") ? 3
         : TvUi.screen == "sports" ? 4
         : (TvUi.screen == "settings" || TvUi.screen == "dashboard_picker" || TvUi.screen == "quick_switch_picker" || TvUi.screen == "clock_face_picker") ? 5
-        : TvUi.screen == "search" ? -1
         : 0;
 
     property <bool> has-art:

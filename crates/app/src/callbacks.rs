@@ -98,7 +98,13 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
         bridge::HeroAction::Play(item) => s(Command::Play(item)),
         bridge::HeroAction::OpenSearch => {
             if let Some(l) = weak.upgrade() {
-                crate::tv_nav::go_search(&l);
+                // Float has no Search: its empty Home offers the whole library instead.
+                if l.global::<Display>().get_dashboard_ui() == "float" {
+                    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+                    l.global::<Library>().invoke_set_browse_all(true);
+                } else {
+                    crate::tv_nav::go_search(&l);
+                }
             }
         }
     });
@@ -990,6 +996,10 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
             return;
         }
         if let Some(l) = weak.upgrade() {
+            // Float has no Search page to show the results on.
+            if l.global::<Display>().get_dashboard_ui() == "float" {
+                return;
+            }
             let w = l.global::<Watch>();
             w.set_query(q.as_str().into());
             w.invoke_edited(q.as_str().into());

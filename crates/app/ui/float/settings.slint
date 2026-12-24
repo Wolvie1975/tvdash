@@ -218,95 +218,41 @@ export component FloatSettings inherits Rectangle {
                     color: FloatTheme.text;
                 }
 
-                // Dashboard UI preview cards (§9.1)
-                Rectangle {
+                // Dashboard UI: opens the shared picker page (tile settings-first).
+                // Same rect as the Settings › Display row in tv_nav.rs float_tile_rects().
+                r-dui := Rectangle {
+                    property <bool> is-foc: r-dui-ta.has-hover || (!TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first);
                     width: parent.width;
-                    height: dui-col.preferred-height + 40px * TvUi.u;
+                    height: 96px * TvUi.u;
                     border-radius: 40px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 1px;
-                    border-color: FloatTheme.frost-border;
+                    background: self.is-foc ? FloatTheme.card : FloatTheme.frost;
+                    border-width: self.is-foc ? 4px * TvUi.u : 1px;
+                    border-color: self.is-foc ? FloatTheme.text : FloatTheme.frost-border;
 
-                    dui-col := VerticalLayout {
+                    VerticalLayout {
                         x: 28px * TvUi.u;
-                        y: 20px * TvUi.u;
-                        width: parent.width - 56px * TvUi.u;
-                        alignment: start;
-                        spacing: 14px * TvUi.u;
-
-                        HorizontalLayout {
-                            Text {
-                                horizontal-stretch: 1;
-                                text: "Dashboard UI";
-                                font-family: FloatTheme.font;
-                                font-size: 19px * TvUi.u;
-                                font-weight: 700;
-                                color: FloatTheme.text;
-                            }
-                            Text {
-                                text: Display.dashboard-ui-label;
-                                font-family: FloatTheme.font;
-                                font-size: 16px * TvUi.u;
-                                font-weight: 600;
-                                color: FloatTheme.accent;
-                            }
-                        }
-
-                        HorizontalLayout {
-                            height: 140px * TvUi.u;
-                            spacing: 14px * TvUi.u;
-                            for choice in Display.dashboard-choices: prev := Rectangle {
-                                property <bool> is-sel: choice.id == Display.dashboard-ui;
-                                property <bool> is-foc: prev-ta.has-hover;
-                                horizontal-stretch: 1;
-                                height: 140px * TvUi.u;
-                                border-radius: 26px * TvUi.u;
-                                background: choice.id == "gnome" ? #1B2440
-                                    : choice.id == "float" ? #2B3448
-                                    : choice.id == "orbit" ? #242A36
-                                    : choice.id == "ps5" ? #12151E
-                                    : #1A1D24;
-                                border-width: self.is-sel ? 3px * TvUi.u : self.is-foc ? 2px * TvUi.u : 1px;
-                                border-color: self.is-sel ? FloatTheme.accent : self.is-foc ? FloatTheme.text : #FFFFFF24;
-
-                                VerticalLayout {
-                                    x: 18px * TvUi.u;
-                                    y: 18px * TvUi.u;
-                                    width: parent.width - 36px * TvUi.u;
-                                    spacing: 6px * TvUi.u;
-
-                                    HorizontalLayout {
-                                        Text {
-                                            horizontal-stretch: 1;
-                                            text: choice.name;
-                                            font-family: FloatTheme.font;
-                                            font-size: 20px * TvUi.u;
-                                            font-weight: 700;
-                                            color: FloatTheme.text;
-                                        }
-                                        if prev.is-sel: Text {
-                                            text: "✓";
-                                            font-family: FloatTheme.font;
-                                            font-size: 18px * TvUi.u;
-                                            font-weight: 800;
-                                            color: FloatTheme.accent;
-                                        }
-                                    }
-                                    Text {
-                                        text: choice.sub;
-                                        font-family: FloatTheme.font;
-                                        font-size: 13px * TvUi.u;
-                                        color: FloatTheme.sub;
-                                        wrap: word-wrap;
-                                    }
-                                }
-
-                                prev-ta := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { Display.set-dashboard-ui(choice.id); }
-                                }
-                            }
-                        }
+                        width: parent.width - 420px * TvUi.u;
+                        height: parent.height;
+                        alignment: center;
+                        Text { text: "Dashboard UI"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
+                        Text { text: "Choose from all " + Display.dashboard-choices.length + " dashboards"; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.muted; }
+                    }
+                    Text {
+                        x: parent.width - self.width - 28px * TvUi.u;
+                        width: 380px * TvUi.u;
+                        height: parent.height;
+                        text: Display.dashboard-ui-label + "  ›";
+                        font-family: FloatTheme.font;
+                        font-size: 18px * TvUi.u;
+                        font-weight: 600;
+                        color: FloatTheme.accent;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    r-dui-ta := TouchArea {
+                        mouse-cursor: pointer;
+                        clicked => { Display.open-dashboard-picker(); }
                     }
                 }
 

@@ -3193,7 +3193,7 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             let has_item = wo.has_item;
             let has_prog = has_item && wo.progress > 0.0;
             let mut rects = vec![
-                Rect { x: 110.0, y: 490.0, w: 180.0, h: 54.0 }, // 0: Play / Resume / Search
+                Rect { x: 110.0, y: 490.0, w: 180.0, h: 54.0 }, // 0: Play / Resume / Browse Library
             ];
             if has_item && has_prog {
                 rects.push(Rect { x: 304.0, y: 490.0, w: 180.0, h: 54.0 }); // 1: From start
@@ -3202,8 +3202,7 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             for i in 0..up_n {
                 rects.push(Rect { x: 110.0 + i as f32 * 266.0, y: 688.0, w: 250.0, h: 140.0 });
             }
-            // Quick panel header: Search, Screensaver, Sleep
-            rects.push(Rect { x: 1608.0, y: 92.0, w: 56.0, h: 56.0 });
+            // Quick panel header: Screensaver, Sleep
             rects.push(Rect { x: 1676.0, y: 92.0, w: 56.0, h: 56.0 });
             rects.push(Rect { x: 1744.0, y: 92.0, w: 56.0, h: 56.0 });
             // Quick panel apps (7 + All apps, 2 across)
@@ -3404,6 +3403,8 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 .map(|i| Rect { x: 134.0, y: 140.0 + i as f32 * 78.0, w: 452.0, h: 70.0 })
                 .collect();
             match laptop.global::<TvUi>().get_settings_tab().as_str() {
+                // Dashboard UI: opens the picker page.
+                "display" | "" => rects.push(Rect { x: 672.0, y: 144.0, w: 1126.0, h: 96.0 }),
                 "sports" => rects.push(Rect { x: 672.0, y: 140.0, w: 1126.0, h: 96.0 }),
                 "ticker" => rects.extend(ticker_settings_rects(672.0, 140.0, 1126.0, false)),
                 _ => {}
@@ -4822,7 +4823,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 let up_n = hs.get_up_next().row_count().min(4);
                 let up_base = hero_btns;
                 let hdr_base = up_base + up_n;
-                let apps_base = hdr_base + 3;
+                let apps_base = hdr_base + 2;
                 let apps_n = hs.get_apps_bar().row_count().min(7) + 1;
                 let info_idx = apps_base + apps_n;
                 let ja_idx = info_idx + 1;
@@ -4835,12 +4836,9 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         hs.invoke_activate_up_next(card.key);
                     }
                 } else if idx == hdr_base {
-                    STATE.with_borrow_mut(|s| s.shell.push(Page::Search));
-                    sync(laptop);
-                } else if idx == hdr_base + 1 {
                     tv.set_ambient(true);
                     crate::bridge::start_ambient(laptop);
-                } else if idx == hdr_base + 2 {
+                } else if idx == hdr_base + 1 {
                     laptop.global::<SleepState>().invoke_open_picker();
                 } else if idx >= apps_base && idx < apps_base + apps_n - 1 {
                     if let Some(app) = hs.get_apps_bar().row_data(idx - apps_base) {
@@ -5280,6 +5278,9 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
             let sub = tv.get_settings_tab();
             match sub.as_str() {
+                "display" | "" if laptop.global::<Display>().get_dashboard_ui() == "float" => {
+                    laptop.global::<Display>().invoke_open_dashboard_picker();
+                }
                 "accounts" if laptop.global::<Display>().get_dashboard_ui() == "metro" && idx >= SETTINGS_FIRST + laptop.global::<Accounts>().get_accounts().row_count() => {
                     // Metro's weather rows after the accounts (settings.slint).
                     let n = laptop.global::<Accounts>().get_accounts().row_count();

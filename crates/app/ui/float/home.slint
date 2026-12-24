@@ -6,8 +6,8 @@ import { FloatProgress } from "progress.slint";
 import { FloatPanel } from "panel.slint";
 
 // Float Home page (§3 · Quick panel):
-// Left: What's On hero + FloatProgress + Resume/From start/··· + Up next 4 cards (250x140).
-// Right: FloatPanel with Clock + Search/Screensaver/Sleep + 2x4 App tiles + Information tile (§5.2) + Just added.
+// Left: What's On hero + FloatProgress + Resume/From start + Up next 4 cards (250x140).
+// Right: FloatPanel with Clock + Screensaver/Sleep + 2x4 App tiles + Information tile (§5.2) + Just added.
 export component FloatHome inherits Rectangle {
     in property <bool> has-backdrop: false;
 
@@ -16,7 +16,7 @@ export component FloatHome inherits Rectangle {
     property <int> hero-btns: HomeState.whats-on.has-item && HomeState.whats-on.progress > 0.0 ? 2 : 1;
     property <int> up-base: hero-btns;
     property <int> panel-hdr-base: up-base + up-n;
-    property <int> apps-base: panel-hdr-base + 3;
+    property <int> apps-base: panel-hdr-base + 2;
     property <int> info-idx: apps-base + apps-n;
     property <int> just-added-idx: info-idx + 1;
     property <bool> leaf-active: InfoState.leaf-state == "charging" || InfoState.leaf-state == "done";
@@ -95,7 +95,7 @@ export component FloatHome inherits Rectangle {
             FloatPill {
                 label: HomeState.whats-on.has-item
                     ? (HomeState.whats-on.progress > 0.0 ? "Resume" : "Play")
-                    : "Search";
+                    : "Browse Library";
                 primary: true;
                 plays: HomeState.whats-on.has-item;
                 pill-height: 56px * TvUi.u;
@@ -229,7 +229,7 @@ export component FloatHome inherits Rectangle {
         has-backdrop: root.has-backdrop;
         pad: 28px * TvUi.u;
 
-        // Header: Clock + quick actions (Search · Screensaver · Sleep)
+        // Header: Clock + quick actions (Screensaver · Sleep)
         HorizontalLayout {
             x: 0;
             y: 0;
@@ -263,12 +263,11 @@ export component FloatHome inherits Rectangle {
         }
 
         for q in [
-            { idx: 0, icon: "search" },
-            { idx: 1, icon: "screensaver" },
-            { idx: 2, icon: "moon" },
+            { idx: 0, icon: "screensaver" },
+            { idx: 1, icon: "moon" },
         ]: Rectangle {
             property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.panel-hdr-base + q.idx) || q-ta.has-hover;
-            x: qp.inner-w - (3 - q.idx) * 68px * TvUi.u + 12px * TvUi.u;
+            x: qp.inner-w - (2 - q.idx) * 68px * TvUi.u + 12px * TvUi.u;
             y: 14px * TvUi.u;
             width: 56px * TvUi.u;
             height: 56px * TvUi.u;
@@ -303,7 +302,6 @@ export component FloatHome inherits Rectangle {
                 mouse-cursor: pointer;
                 clicked => {
                     if q.idx == 0 { TvUi.tile-activated(root.panel-hdr-base); }
-                    else if q.idx == 1 { TvUi.tile-activated(root.panel-hdr-base + 1); }
                     else { SleepState.open-picker(); }
                 }
                 pointer-event(ev) => {
