@@ -1,0 +1,51 @@
+// Float dock state, filled from Rust (`src/float/`).
+// Focus is a string id ("dock:library", "shelf:2"); hover sets it (hover = focus).
+// All sizes are 1920 × 1080 design px.
+
+export struct FloatDockItem {
+    id: string,     // "home" | "apps" | "info" | "library" | "collections" | "sports" | "settings"
+    label: string,
+    icon: string,   // Icon name from icons.slint
+}
+
+export struct FloatShelfTile {
+    kind: string,       // "poster" | "app" | "card" | "hours"
+    title: string,
+    meta: string,
+    big: string,        // card: the large value ("82%", "3")
+    icon: string,       // card
+    tag: string,        // poster: "Just added"
+    divider: bool,      // a thin line to the left of this tile
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    label-w: float,     // width of the title and meta under a poster or app
+    art: image,
+    has-art: bool,
+    progress: float,    // 0 hides the bar
+    color: color,
+    ink: color,
+}
+
+export global FloatState {
+    in property <[FloatDockItem]> items;
+    in property <string> current: "home";   // section of the page on screen (white dot)
+    in property <string> focus-id;          // "" while the page has focus
+    in property <int> lit: -1;              // index of the magnified icon
+
+    in property <bool> open;
+    in property <string> shelf-section;
+    in property <string> shelf-title;
+    in property <string> shelf-hint;
+    in property <string> shelf-empty;       // the line shown when there are no tiles
+    in property <[FloatShelfTile]> shelf;
+
+    in-out property <bool> quit-open: false;
+    in-out property <int> quit-focus: 0;    // 0 Cancel, 1 Quit
+
+    callback activate(string);      // click on an icon or tile
+    callback hover(string);         // pointer moved on an icon or tile
+    callback dock-hover(bool);      // pointer entered / left the dock
+    callback resume(string);        // continue-watching key
+}

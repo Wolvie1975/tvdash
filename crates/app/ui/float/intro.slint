@@ -7,9 +7,9 @@ import { FloatTheme } from "theme.slint";
 //            under the wordmark and pulse in sequence as the loader.
 //   hold   : dots keep pulsing until data is ready.
 //   reveal : wordmark lifts away; the dot row drops to the nav position while each dot stretches into
-//            its tab, the frost capsule fills in around them and the labels appear — ending pixel-matched
-//            to FloatNav underneath, so removing the layer at `done` is seamless.
-// Geometry mirrors FloatNav (nav.slint): 70px capsule 32px off the bottom, 54px tabs, label + 42px, 4px gap.
+//            its tab, the frost capsule fills in around them and the labels appear.
+// It still ends on the old pill nav, so the dock pops in at `done` until the new startup (§12) replaces this.
+// Geometry: 70px capsule 32px off the bottom, 54px tabs, label + 42px, 4px gap.
 
 component IntroTab inherits Rectangle {
     in property <int> index;
@@ -19,7 +19,7 @@ component IntroTab inherits Rectangle {
     in property <bool> reveal;
     in property <float> pulse;   // 0..1, tick-driven (not animated)
 
-    // Target = FloatNav tab width (label preferred width + 42px).
+    // Target = tab width (label preferred width + 42px).
     property <length> tab-w: lbl.preferred-width + 42px * TvUi.u;
     property <length> dot: 24px * TvUi.u;
 
@@ -120,7 +120,7 @@ component IntroLetter inherits Rectangle {
 }
 
 export component FloatIntroLayer inherits Rectangle {
-    // Active nav tab (shell's eff-tab), so the bold label width matches FloatNav exactly.
+    // Active nav tab index.
     in property <int> eff-tab: 0;
 
     property <bool> is-idle: Intro.stage == IntroStage.idle;

@@ -57,6 +57,7 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     crate::saver::set_cmd_tx(cmd_tx.clone());
     crate::river::wire(laptop);
     crate::googlebook::wire(laptop);
+    crate::float::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
             error!("command handler stopped");
@@ -111,6 +112,12 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     let s = send.clone();
     home_state.on_activate_up_next(move |key| {
         if let Some(item) = bridge::up_next_item_by_key(&key) {
+            s(Command::Play(item));
+        }
+    });
+    let s = send.clone();
+    laptop.global::<crate::FloatState>().on_resume(move |key| {
+        if let Some(item) = bridge::continue_item_by_key(&key) {
             s(Command::Play(item));
         }
     });

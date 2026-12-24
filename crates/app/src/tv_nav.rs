@@ -853,6 +853,33 @@ pub fn sync(laptop: &LaptopWindow) {
     if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
         crate::googlebook::sync(laptop);
     }
+    crate::float::sync(laptop);
+}
+
+/// Float: the dock (true) or the page (false) has focus.
+pub(crate) fn dock_focused() -> bool {
+    STATE.with_borrow(|s| s.shell.bar_focused)
+}
+
+/// Float: the pointer is on the dock, so the page's focus ring goes.
+pub(crate) fn focus_dock(laptop: &LaptopWindow) {
+    STATE.with_borrow_mut(|s| {
+        s.shell.bar_focused = true;
+        s.last_key = Instant::now();
+    });
+    laptop.global::<TvUi>().set_bar_focused(true);
+}
+
+/// Float: from the dock back to the page, on the tile that had focus.
+pub(crate) fn leave_dock(laptop: &LaptopWindow) {
+    STATE.with_borrow_mut(|s| s.shell.bar_focused = false);
+    sync(laptop);
+}
+
+/// Whether the page on screen has anything to focus.
+pub(crate) fn page_has_targets(laptop: &LaptopWindow) -> bool {
+    let page = STATE.with_borrow(|s| s.shell.current().clone());
+    !tile_rects(laptop, &page).is_empty()
 }
 
 // ---- GNOME (docs/gnome/gnome-build-spec.md) ----
@@ -4183,6 +4210,7 @@ pub(crate) fn hover_tile(laptop: &LaptopWindow, idx: usize) {
     tv.set_bar_focused(false);
     tv.set_focused_tile(idx as i32);
     crate::orbit::wheel::sync(laptop);
+    crate::float::page_hovered(laptop);
     if tv.get_screen() == "library" {
         // GNOME numbers its posters from tile 3 and drives Details itself (shelves and Browse all);
         // the shared landing path below assumes tile 4 and would show the previous poster.
@@ -5900,6 +5928,9 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = crate::googlebook::handle_key(laptop, text) {
         return handled;
     }
+    if let Some(handled) = crate::float::handle_key(laptop, text) {
+        return handled;
+    }
     if laptop.global::<Display>().get_dashboard_ui() == "river" {
         let cur = STATE.with_borrow(|s| s.shell.current().clone());
         if !matches!(cur, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
@@ -5943,11 +5974,7 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
                 sync(laptop);
                 return true;
             }
-            Some(Dir::Down) if !is_float => {
-                leave_bar_to_page(laptop);
-                return true;
-            }
-            Some(Dir::Up) if is_float => {
+            Some(Dir::Down) => {
                 leave_bar_to_page(laptop);
                 return true;
             }
@@ -6228,6 +6255,84 @@ mod tests {
         assert!(key(&l, "\n"));
         let cmds: Vec<Command> = std::iter::from_fn(|| rx.recv_timeout(Duration::from_millis(150)).ok()).collect();
         assert!(cmds.iter().any(|c| matches!(c, Command::TickerFlipStyle)), "expected TickerFlipStyle in {cmds:?}");
+    }
+
+    #[test]
+    fn float_dock_by_remote() {
+        let (l, _rx) = test_window();
+        let tv = l.global::<TvUi>();
+        let fs = l.global::<crate::FloatState>();
+        STATE.with_borrow_mut(|s| s.shell = ShellState::default());
+        l.global::<Display>().set_dashboard_ui("float".into());
+        l.global::<SportsSettings>().set_tab_visible(false);
+        sync(&l);
+        let press = |k: Key| key(&l, &SharedString::from(k));
+        assert_eq!((fs.get_items().row_count(), fs.get_open()), (6, false));
+        assert_eq!(fs.get_focus_id(), "");
+
+        // ▼ from the lowest row lands on the page's own icon; Home has no shelf.
+        for _ in 0..8 {
+            press(Key::DownArrow);
+        }
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_open()), ("dock:home", false));
+        // ◀ ▶ move between icons without changing the page, and stop at the ends.
+        press(Key::LeftArrow);
+        assert_eq!(fs.get_focus_id(), "dock:home");
+        press(Key::RightArrow);
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_shelf_section().as_str()), ("dock:apps", "apps"));
+        for _ in 0..9 {
+            press(Key::RightArrow);
+        }
+        assert_eq!((fs.get_focus_id().as_str(), tv.get_screen().as_str()), ("dock:settings", "home"));
+
+        // Up into the shelf, along it, down to its icon.
+        assert!(fs.get_open());
+        press(Key::UpArrow);
+        press(Key::RightArrow);
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_lit()), ("shelf:1", 5));
+        press(Key::DownArrow);
+        assert_eq!(fs.get_focus_id(), "dock:settings");
+        // Back returns to the page and closes the dock.
+        press(Key::Escape);
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_open(), tv.get_bar_focused()), ("", false, false));
+        assert_eq!(tv.get_screen(), "home");
+
+        // OK opens the page. Settings keeps its shelf there; Quit asks first, on Cancel.
+        for _ in 0..8 {
+            press(Key::DownArrow);
+        }
+        for _ in 0..6 {
+            press(Key::RightArrow);
+        }
+        key(&l, "\n");
+        assert_eq!((tv.get_screen().as_str(), fs.get_open()), ("settings", false));
+        // The Dashboard UI row opens the picker page.
+        activate_tile(&l, SETTINGS_FIRST);
+        assert_eq!(tv.get_screen(), "dashboard_picker");
+        press(Key::Escape);
+        assert_eq!(tv.get_screen(), "settings");
+        focus_dock(&l);
+        sync(&l);
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_open()), ("dock:settings", true));
+        press(Key::UpArrow);
+        for _ in 0..5 {
+            press(Key::RightArrow);
+        }
+        assert_eq!(fs.get_focus_id(), "shelf:3");
+        key(&l, "\n");
+        assert_eq!((fs.get_quit_open(), fs.get_quit_focus()), (true, 0));
+        key(&l, "\n");
+        assert!(!fs.get_quit_open());
+
+        // From a Movie page the Library icon has a shelf, and OK goes to the Library landing.
+        push_movie(&l);
+        focus_dock(&l);
+        sync(&l);
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_open()), ("dock:library", true));
+        key(&l, "\n");
+        assert_eq!((tv.get_screen().as_str(), l.global::<Library>().get_media_tab().as_str()), ("library", "movies"));
+        assert!(!l.global::<Library>().get_browse_all());
+        STATE.with_borrow_mut(|s| s.shell = ShellState::default());
     }
 
     #[test]

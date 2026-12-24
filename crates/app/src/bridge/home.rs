@@ -886,3 +886,35 @@ pub(super) fn update_cw_state(s: &UiState, laptop: &LaptopWindow) {
 pub fn recent_apps() -> Vec<(String, i64)> {
     super::STATE.with_borrow(|s| s.recent.iter().map(|r| (r.id.clone(), r.at)).collect())
 }
+
+/// Up to `limit` continue-watching titles with their posters, one per show (Float's dock).
+/// `None` while the state is being updated.
+pub fn continue_posters(limit: usize) -> Option<Vec<crate::UpNextCard>> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let mut shows = std::collections::HashSet::new();
+        Some(
+            in_order(&s.continue_watching)
+                .into_iter()
+                .filter(|it| it.kind != MediaKind::Episode || shows.insert(it.title.to_lowercase()))
+                .take(limit)
+                .map(|it| {
+                    let poster = s.posters.peek(&(it.source, it.id.clone())).cloned();
+                    crate::UpNextCard {
+                        key: it.id.as_str().into(),
+                        title: it.title.as_str().into(),
+                        meta: crate::up_next::up_next_meta(&it).into(),
+                        has_thumb: poster.is_some(),
+                        thumb: poster.unwrap_or_default(),
+                        progress: it.progress().unwrap_or(0.0),
+                        up_next: false,
+                    }
+                })
+                .collect(),
+        )
+    })
+}
+
+pub fn continue_item_by_key(key: &str) -> Option<MediaItem> {
+    super::STATE.with_borrow(|s| in_order(&s.continue_watching).into_iter().find(|it| it.id == key))
+}

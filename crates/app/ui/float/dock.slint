@@ -1,0 +1,365 @@
+import { InfoState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatDockItem, FloatShelfTile, FloatState } from "state.slint";
+
+// The dock (docs/float-dock/float-dock-build-spec.md §3): icons that grow under focus, and a shelf
+// that opens upward with what's inside the focused section.
+// Geometry must match src/float/dock.rs. Everything is placed in screen coordinates.
+
+component DockIcon inherits Rectangle {
+    in property <FloatDockItem> item;
+    in property <int> index;
+    property <length> u: 1px * TvUi.u;
+    property <int> away: FloatState.lit < 0 ? 9 : Math.abs(index - FloatState.lit);
+    property <bool> focused: FloatState.focus-id == "dock:" + item.id;
+    property <bool> lit: away == 0;
+    property <length> size: (away == 0 ? 96 : away == 1 ? 80 : 70) * u;
+    animate size { duration: 160ms; easing: ease-out; }
+
+    // Bottom of the icon tiles; they grow upward from here.
+    property <length> base: 974 * u;
+
+    if focused: Rectangle {
+        x: (root.width - self.width) / 2;
+        y: base - size - 8 * u;
+        width: size + 16 * u;
+        height: size + 16 * u;
+        border-radius: size * 0.28 + 8 * u;
+        border-width: 4 * u;
+        border-color: FloatTheme.accent;
+    }
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: base - size;
+        width: size;
+        height: size;
+        border-radius: size * 0.28;
+        background: lit ? FloatTheme.text : FloatTheme.dock-icon;
+        animate background { duration: 120ms; }
+
+        Icon {
+            name: item.icon;
+            size: root.size * 0.5;
+            line: root.size * 0.5 * 1.7 / 24;
+            tint: lit ? #1B1E24 : FloatTheme.text;
+        }
+    }
+    Text {
+        x: 0;
+        y: 984 * u;
+        width: root.width;
+        height: 26 * u;
+        text: item.label;
+        font-family: FloatTheme.font;
+        font-size: 18 * u;
+        font-weight: 700;
+        color: lit ? #FFFFFF : FloatTheme.sub;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if FloatState.current == item.id: Rectangle {
+        x: (root.width - self.width) / 2;
+        y: 1012 * u;
+        width: 8 * u;
+        height: 8 * u;
+        border-radius: 4 * u;
+        background: FloatTheme.text;
+    }
+    TouchArea {
+        y: 866 * u;
+        height: 170 * u;
+        mouse-cursor: pointer;
+        clicked => { FloatState.activate("dock:" + item.id); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FloatState.hover("dock:" + item.id); }
+        }
+    }
+}
+
+component ShelfTile inherits Rectangle {
+    in property <FloatShelfTile> tile;
+    in property <int> index;
+    property <length> u: 1px * TvUi.u;
+    property <bool> focused: FloatState.focus-id == "shelf:" + index;
+    property <length> radius: tile.kind == "app" ? 34 * u : tile.kind == "poster" ? 26 * u : 36 * u;
+    property <bool> under: tile.kind == "poster" || tile.kind == "app";
+
+    x: tile.x * u;
+    y: tile.y * u;
+    width: tile.w * u;
+    height: tile.h * u;
+
+    if tile.divider: Rectangle {
+        x: -27 * u;
+        width: 1px;
+        background: #FFFFFF38;
+    }
+    if focused: Rectangle {
+        x: -9 * u;
+        y: -9 * u;
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        border-radius: radius + 9 * u;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+
+    Rectangle {
+        border-radius: radius;
+        background: tile.kind == "hours" ? FloatTheme.row-alt : tile.color;
+        clip: true;
+
+        if tile.has-art && tile.kind == "poster": Image {
+            width: 100%;
+            height: 100%;
+            source: tile.art;
+            image-fit: cover;
+        }
+        if tile.has-art && tile.kind == "app": Image {
+            x: 20 * u;
+            y: 20 * u;
+            width: parent.width - 40 * u;
+            height: parent.height - 40 * u;
+            source: tile.art;
+            image-fit: contain;
+        }
+        // No picture: the name instead.
+        if !tile.has-art && under: Text {
+            x: 12 * u;
+            y: 12 * u;
+            width: parent.width - 24 * u;
+            height: parent.height - 24 * u;
+            text: tile.title;
+            font-family: FloatTheme.font;
+            font-size: 17 * u;
+            font-weight: 800;
+            color: tile.ink;
+            wrap: word-wrap;
+            overflow: elide;
+            horizontal-alignment: tile.kind == "app" ? center : left;
+            vertical-alignment: tile.kind == "app" ? center : bottom;
+        }
+        if tile.tag != "": Rectangle {
+            x: 12 * u;
+            y: 12 * u;
+            width: tag-text.preferred-width + 26 * u;
+            height: 32 * u;
+            border-radius: 16 * u;
+            background: FloatTheme.accent;
+            tag-text := Text {
+                text: tile.tag;
+                font-family: FloatTheme.font;
+                font-size: 16 * u;
+                font-weight: 700;
+                color: FloatTheme.on-accent;
+            }
+        }
+        if tile.kind == "poster" && tile.progress > 0: Rectangle {
+            x: 14 * u;
+            y: parent.height - 20 * u;
+            width: parent.width - 28 * u;
+            height: 6 * u;
+            border-radius: 3 * u;
+            background: #FFFFFF66;
+            Rectangle {
+                x: 0;
+                width: Math.max(6 * u, parent.width * Math.clamp(tile.progress, 0, 1));
+                height: 100%;
+                border-radius: 3 * u;
+                background: #FFFFFF;
+            }
+        }
+
+        if tile.kind == "card": Rectangle {
+            if tile.icon != "": Icon {
+                x: 24 * u;
+                y: 24 * u;
+                name: tile.icon;
+                size: 40 * u;
+                line: 2.6 * u;
+                tint: tile.ink;
+            }
+            if tile.big != "": Text {
+                x: 24 * u;
+                y: tile.icon != "" ? 74 * u : 24 * u;
+                text: tile.big;
+                font-family: FloatTheme.font;
+                font-size: 54 * u;
+                font-weight: 700;
+                color: tile.ink;
+            }
+            Text {
+                x: 24 * u;
+                y: parent.height - 82 * u;
+                width: parent.width - 40 * u;
+                text: tile.title;
+                font-family: FloatTheme.font;
+                font-size: 20 * u;
+                font-weight: 700;
+                color: tile.ink;
+                overflow: elide;
+            }
+            Text {
+                x: 24 * u;
+                y: parent.height - 50 * u;
+                width: parent.width - 40 * u;
+                text: tile.meta;
+                font-family: FloatTheme.font;
+                font-size: 16 * u;
+                font-weight: 500;
+                color: tile.ink;
+                opacity: 0.85;
+                overflow: elide;
+            }
+        }
+
+        if tile.kind == "hours": Rectangle {
+            property <length> hour-w: (self.width - 24 * u) / 6;
+            for h[i] in InfoState.hours: Rectangle {
+                visible: i < 6;
+                x: 12 * u + i * parent.hour-w;
+                y: 0;
+                width: parent.hour-w;
+                height: parent.height;
+                Text { y: 24 * u; width: 100%; text: h.label; font-family: FloatTheme.font; font-size: 16 * u; font-weight: 600; color: FloatTheme.sub; horizontal-alignment: center; }
+                Icon { x: (parent.width - self.width) / 2; y: 64 * u; name: h.glyph; size: 42 * u; line: 2.6 * u; tint: FloatTheme.text; }
+                Text { y: 122 * u; width: 100%; text: h.temp; font-family: FloatTheme.font; font-size: 28 * u; font-weight: 700; color: FloatTheme.text; horizontal-alignment: center; }
+                if h.precip > 0: Text { y: 172 * u; width: 100%; text: h.precip + "%"; font-family: FloatTheme.font; font-size: 16 * u; font-weight: 600; color: FloatTheme.accent; horizontal-alignment: center; }
+            }
+        }
+    }
+
+    if under: Text {
+        x: (root.width - self.width) / 2;
+        y: root.height + 10 * u;
+        width: tile.label-w * u;
+        text: tile.title;
+        font-family: FloatTheme.font;
+        font-size: 18 * u;
+        font-weight: 700;
+        color: FloatTheme.text;
+        horizontal-alignment: tile.kind == "app" ? center : left;
+        overflow: elide;
+    }
+    if under: Text {
+        x: (root.width - self.width) / 2;
+        y: root.height + 36 * u;
+        width: tile.label-w * u;
+        text: tile.meta;
+        font-family: FloatTheme.font;
+        font-size: 16 * u;
+        font-weight: 500;
+        color: FloatTheme.sub;
+        horizontal-alignment: tile.kind == "app" ? center : left;
+        overflow: elide;
+    }
+
+    TouchArea {
+        enabled: FloatState.open;
+        mouse-cursor: pointer;
+        clicked => { FloatState.activate("shelf:" + index); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FloatState.hover("shelf:" + index); }
+        }
+    }
+}
+
+export component FloatDock inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    property <length> dock-w: (FloatState.items.length * 172 + 36) * u;
+    property <length> dock-x: (1920 * u - dock-w) / 2;
+    property <float> grow: FloatState.open ? 1 : 0;
+    animate grow { duration: 220ms; easing: ease-out; }
+    property <length> dock-h: (178 + 380 * grow) * u;
+    property <length> dock-y: 1040 * u - dock-h;
+
+    property <float> shelf-opacity: FloatState.open ? 1 : 0;
+    animate shelf-opacity {
+        duration: FloatState.open ? 120ms : 80ms;
+        delay: FloatState.open ? 100ms : 0ms;
+        easing: ease-out;
+    }
+
+    Rectangle {
+        x: dock-x;
+        y: dock-y;
+        width: dock-w;
+        height: dock-h;
+        border-radius: 52 * u;
+        background: FloatTheme.dock;
+        border-width: 1px;
+        border-color: FloatTheme.dock-border;
+        drop-shadow-blur: 40 * u;
+        drop-shadow-offset-y: 16 * u;
+        drop-shadow-color: #00000066;
+    }
+
+    // Around everything, so has-hover means "the pointer is somewhere on the dock".
+    area := TouchArea {
+        x: dock-x;
+        y: dock-y;
+        width: dock-w;
+        height: dock-h;
+        changed has-hover => { FloatState.dock-hover(self.has-hover); }
+
+        // Back to screen coordinates.
+        Rectangle {
+            x: -dock-x;
+            y: -dock-y;
+            width: 1920 * u;
+            height: 1080 * u;
+
+            if shelf-opacity > 0: Rectangle {
+                opacity: shelf-opacity;
+
+                Text {
+                    x: dock-x + 35 * u;
+                    y: 511 * u;
+                    text: FloatState.shelf-title;
+                    font-family: FloatTheme.font;
+                    font-size: 30 * u;
+                    font-weight: 700;
+                    color: FloatTheme.text;
+                }
+                Text {
+                    x: dock-x + dock-w - 35 * u - self.width;
+                    y: 525 * u;
+                    text: FloatState.shelf-hint;
+                    font-family: FloatTheme.font;
+                    font-size: 18 * u;
+                    font-weight: 500;
+                    color: FloatTheme.sub;
+                }
+                if FloatState.shelf-empty != "": Text {
+                    x: dock-x;
+                    y: 680 * u;
+                    width: dock-w;
+                    text: FloatState.shelf-empty;
+                    font-family: FloatTheme.font;
+                    font-size: 22 * u;
+                    font-weight: 500;
+                    color: FloatTheme.sub;
+                    horizontal-alignment: center;
+                }
+                for t[i] in FloatState.shelf: ShelfTile { tile: t; index: i; }
+                Rectangle {
+                    x: dock-x + 35 * u;
+                    y: 862 * u;
+                    width: dock-w - 70 * u;
+                    height: 1px;
+                    background: #FFFFFF1F;
+                }
+            }
+
+            for it[i] in FloatState.items: DockIcon {
+                x: dock-x + (18 + i * 172) * u;
+                y: 0;
+                width: 172 * u;
+                height: 1080 * u;
+                item: it;
+                index: i;
+            }
+        }
+    }
+}

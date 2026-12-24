@@ -1,1 +1,725 @@
+//! Float dashboard UI backend. See `docs/float-dock/float-dock-build-spec.md`.
+//!
+//! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
+//! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Pages still
+//! use `tv_nav`'s tile indexes and move here one at a time as they are rebuilt.
+
+mod dock;
 pub mod frost;
+
+use std::cell::RefCell;
+use std::time::{Duration, Instant};
+
+use chrono::Utc;
+use slint::{Color, ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
+
+use crate::focus::{Dir, Rect};
+use crate::tv_nav::{self, decode_dir, is_back, is_ok};
+use crate::{
+    AppsPage, Dash, Display, FloatDockItem, FloatShelfTile, FloatState, HomeState, InfoState, LaptopWindow,
+    Library, Scoreboard, SleepState, Sports, SportsSettings, TvUi,
+};
+use dock::Section;
+
+/// Rest on an icon before its shelf's data is asked for, so running along the dock costs nothing.
+const LOAD_AFTER: Duration = Duration::from_millis(120);
+/// Rest of the pointer on an icon before its shelf opens.
+const HOVER_OPENS: Duration = Duration::from_millis(350);
+/// How long the pointer may be off the dock before it closes.
+const LEAVE_CLOSES: Duration = Duration::from_millis(400);
+/// While a shelf is open its content follows the data (posters, scores).
+const REFRESH: Duration = Duration::from_millis(500);
+/// Scores older than this are asked for again when the Sports shelf opens.
+const SCORES_AGE: Duration = Duration::from_secs(60);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum On {
+    Icon(Section),
+    Tile(usize),
+}
+
+#[derive(Default)]
+struct Runtime {
+    on: Option<On>,
+    open: Option<Section>,
+    /// The open shelf's tiles and what OK does on each.
+    tiles: Vec<(FloatShelfTile, Action)>,
+    icons: Vec<Section>,
+    scores_asked: Option<Instant>,
+    load: Timer,
+    hover: Timer,
+    leave: Timer,
+    refresh: Timer,
+}
+
+thread_local! {
+    static RT: RefCell<Runtime> = RefCell::new(Runtime::default());
+}
+
+/// What OK does on a shelf tile.
+#[derive(Debug, Clone, PartialEq)]
+enum Action {
+    Resume(String),
+    JustAdded,
+    App(String),
+    Collection(String),
+    Go(Section),
+    Sports(&'static str),
+    Screensaver,
+    SleepTimer,
+    DashboardUi,
+    Quit,
+}
+
+fn active(laptop: &LaptopWindow) -> bool {
+    laptop.global::<Display>().get_dashboard_ui() == "float"
+}
+
+fn is_picker(screen: &str) -> bool {
+    matches!(screen, "dashboard_picker" | "quick_switch_picker" | "clock_face_picker")
+}
+
+fn here(laptop: &LaptopWindow) -> (Section, bool) {
+    dock::section_of(&laptop.global::<TvUi>().get_screen(), laptop.global::<Library>().get_browse_all())
+}
+
+/// Wire `FloatState` callbacks (called once from `callbacks::wire`).
+pub fn wire(laptop: &LaptopWindow) {
+    let fs = laptop.global::<FloatState>();
+    let w = laptop.as_weak();
+    fs.on_activate(move |id| {
+        if let Some(l) = w.upgrade() {
+            click(&l, &id);
+        }
+    });
+    let w = laptop.as_weak();
+    fs.on_hover(move |id| {
+        if let Some(l) = w.upgrade() {
+            hover(&l, &id);
+        }
+    });
+    let w = laptop.as_weak();
+    fs.on_dock_hover(move |inside| {
+        if let Some(l) = w.upgrade() {
+            dock_hover(&l, inside);
+        }
+    });
+}
+
+fn parse(id: &str) -> Option<On> {
+    if let Some(s) = id.strip_prefix("dock:") {
+        return Section::from_id(s).map(On::Icon);
+    }
+    id.strip_prefix("shelf:").and_then(|n| n.parse().ok()).map(On::Tile)
+}
+
+// ---- Focus ----
+
+/// Put focus on an icon by remote: its shelf opens at once, its data loads after a short rest.
+fn focus_icon(laptop: &LaptopWindow, s: Section) {
+    let (cur, main) = here(laptop);
+    RT.with_borrow_mut(|rt| {
+        rt.hover.stop();
+        rt.leave.stop();
+        rt.on = Some(On::Icon(s));
+    });
+    set_open(laptop, dock::has_shelf(s, cur, main).then_some(s));
+}
+
+fn set_open(laptop: &LaptopWindow, open: Option<Section>) {
+    let weak = laptop.as_weak();
+    RT.with_borrow_mut(|rt| {
+        if rt.open != open {
+            rt.open = open;
+            rt.tiles.clear();
+        }
+        let Some(s) = open else {
+            rt.load.stop();
+            rt.refresh.stop();
+            return;
+        };
+        let w = weak.clone();
+        rt.load.start(TimerMode::SingleShot, LOAD_AFTER, move || {
+            if let Some(l) = w.upgrade() {
+                load(&l, s);
+            }
+        });
+        rt.refresh.start(TimerMode::Repeated, REFRESH, move || {
+            if let Some(l) = weak.upgrade() {
+                publish(&l);
+            }
+        });
+    });
+    publish(laptop);
+}
+
+/// Close the dock without moving focus; `tv_nav` decides what has it next.
+fn close(laptop: &LaptopWindow) {
+    RT.with_borrow_mut(|rt| {
+        rt.on = None;
+        rt.hover.stop();
+        rt.leave.stop();
+    });
+    set_open(laptop, None);
+}
+
+/// Back to the page, where focus was.
+fn to_page(laptop: &LaptopWindow) {
+    close(laptop);
+    tv_nav::leave_dock(laptop);
+}
+
+/// Keep the dock in step with the shell (from `tv_nav::sync`).
+pub fn sync(laptop: &LaptopWindow) {
+    if !active(laptop) {
+        return;
+    }
+    let (cur, _) = here(laptop);
+    let on = RT.with_borrow_mut(|rt| {
+        rt.icons = dock::sections(laptop.global::<SportsSettings>().get_tab_visible());
+        rt.on
+    });
+    if !tv_nav::dock_focused() {
+        // The pointer may just be passing over the page: its timer closes the dock.
+        if RT.with_borrow(|rt| rt.leave.running()) {
+            RT.with_borrow_mut(|rt| rt.on = None);
+            publish(laptop);
+        } else {
+            close(laptop);
+        }
+    } else if on.is_none() {
+        focus_icon(laptop, cur);
+    } else {
+        publish(laptop);
+    }
+}
+
+/// The pointer is on a page tile, so that has focus now.
+pub fn page_hovered(laptop: &LaptopWindow) {
+    if active(laptop) && RT.with_borrow(|rt| rt.on.is_some() || rt.open.is_some()) {
+        sync(laptop);
+    }
+}
+
+// ---- Air mouse ----
+
+fn hover(laptop: &LaptopWindow, id: &str) {
+    let Some(on) = parse(id) else { return };
+    if RT.with_borrow(|rt| rt.on == Some(on)) {
+        return;
+    }
+    tv_nav::focus_dock(laptop);
+    let (cur, main) = here(laptop);
+    RT.with_borrow_mut(|rt| {
+        rt.on = Some(on);
+        rt.hover.stop();
+        if let On::Icon(s) = on {
+            // A shelf already open swaps after the same rest, so the way up to it stays free.
+            let weak = laptop.as_weak();
+            rt.hover.start(TimerMode::SingleShot, HOVER_OPENS, move || {
+                if let Some(l) = weak.upgrade() {
+                    set_open(&l, dock::has_shelf(s, cur, main).then_some(s));
+                }
+            });
+        }
+    });
+    publish(laptop);
+}
+
+fn dock_hover(laptop: &LaptopWindow, inside: bool) {
+    let weak = laptop.as_weak();
+    RT.with_borrow_mut(|rt| {
+        if inside {
+            rt.leave.stop();
+            return;
+        }
+        rt.hover.stop();
+        if rt.on.is_none() && rt.open.is_none() {
+            return;
+        }
+        rt.leave.start(TimerMode::SingleShot, LEAVE_CLOSES, move || {
+            if let Some(l) = weak.upgrade() {
+                to_page(&l);
+            }
+        });
+    });
+}
+
+/// A click on an icon opens its shelf first; the next one opens the page.
+fn click(laptop: &LaptopWindow, id: &str) {
+    let Some(on) = parse(id) else { return };
+    tv_nav::focus_dock(laptop);
+    if let On::Icon(s) = on {
+        let (cur, main) = here(laptop);
+        if dock::has_shelf(s, cur, main) && RT.with_borrow(|rt| rt.open != Some(s)) {
+            focus_icon(laptop, s);
+            return;
+        }
+    }
+    ok(laptop, on);
+}
+
+// ---- Remote ----
+
+/// Remote keys while the dock or the quit dialog has focus. `None` = the page gets the key.
+pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
+    if !active(laptop) {
+        return None;
+    }
+    let fs = laptop.global::<FloatState>();
+    if fs.get_quit_open() {
+        quit_key(laptop, text);
+        return Some(true);
+    }
+    if is_picker(&laptop.global::<TvUi>().get_screen()) || !tv_nav::dock_focused() {
+        return None;
+    }
+    let on = RT.with_borrow(|rt| rt.on);
+    let Some(on) = on else {
+        // Focus arrived without a sync: start on the current section.
+        focus_icon(laptop, here(laptop).0);
+        return Some(true);
+    };
+
+    if is_back(text) {
+        // A page with nothing to focus (Information): Back means Home, as everywhere else.
+        if tv_nav::page_has_targets(laptop) {
+            to_page(laptop);
+        } else {
+            close(laptop);
+            tv_nav::go_back(laptop);
+        }
+        return Some(true);
+    }
+    if is_ok(text) {
+        ok(laptop, on);
+        return Some(true);
+    }
+    let Some(dir) = decode_dir(text) else { return Some(false) };
+    let (icons, tiles) = RT.with_borrow(|rt| (rt.icons.clone(), rt.tiles.len()));
+    match (on, dir) {
+        (On::Icon(s), Dir::Left | Dir::Right) => {
+            let i = icons.iter().position(|x| *x == s).unwrap_or(0);
+            let next = if dir == Dir::Left { i.saturating_sub(1) } else { (i + 1).min(icons.len().saturating_sub(1)) };
+            if let Some(&n) = icons.get(next)
+                && n != s
+            {
+                focus_icon(laptop, n);
+            }
+        }
+        (On::Icon(s), Dir::Up) if tiles > 0 && RT.with_borrow(|rt| rt.open == Some(s)) => focus_tile(laptop, 0),
+        (On::Icon(_), Dir::Up) | (On::Tile(_), Dir::Up) => to_page(laptop),
+        (On::Icon(_), Dir::Down) => {}
+        (On::Tile(i), Dir::Left) => focus_tile(laptop, i.saturating_sub(1)),
+        (On::Tile(i), Dir::Right) => focus_tile(laptop, i + 1),
+        (On::Tile(_), Dir::Down) => {
+            if let Some(s) = RT.with_borrow(|rt| rt.open) {
+                focus_icon(laptop, s);
+            }
+        }
+    }
+    Some(true)
+}
+
+fn focus_tile(laptop: &LaptopWindow, i: usize) {
+    RT.with_borrow_mut(|rt| rt.on = Some(On::Tile(i.min(rt.tiles.len().saturating_sub(1)))));
+    publish(laptop);
+}
+
+fn quit_key(laptop: &LaptopWindow, text: &str) {
+    let fs = laptop.global::<FloatState>();
+    if is_back(text) {
+        fs.set_quit_open(false);
+    } else if is_ok(text) {
+        if fs.get_quit_focus() == 1 {
+            laptop.global::<Dash>().invoke_quit();
+        } else {
+            fs.set_quit_open(false);
+        }
+    } else {
+        match decode_dir(text) {
+            Some(Dir::Left) => fs.set_quit_focus(0),
+            Some(Dir::Right) => fs.set_quit_focus(1),
+            _ => {}
+        }
+    }
+}
+
+// ---- OK ----
+
+fn ok(laptop: &LaptopWindow, on: On) {
+    match on {
+        On::Icon(s) => {
+            if here(laptop) == (s, true) {
+                to_page(laptop);
+            } else {
+                open_section(laptop, s);
+            }
+        }
+        On::Tile(i) => {
+            if let Some(a) = RT.with_borrow(|rt| rt.tiles.get(i).map(|(_, a)| a.clone())) {
+                run(laptop, a);
+            }
+        }
+    }
+}
+
+/// Open a section's main page, also from one of its own sub-pages.
+fn open_section(laptop: &LaptopWindow, s: Section) {
+    let screen = laptop.global::<TvUi>().get_screen();
+    close(laptop);
+    if s == Section::Library {
+        let lib = laptop.global::<Library>();
+        if lib.get_browse_all() {
+            lib.invoke_set_browse_all(false);
+        }
+        // From a Movie or Show page: the tab that title belongs to.
+        let want = match screen.as_str() {
+            "movie" => "movies",
+            "show" => "tv",
+            _ => "",
+        };
+        if !want.is_empty() && lib.get_media_tab() != want {
+            lib.invoke_set_media_tab(want.into());
+        }
+    }
+    laptop.global::<TvUi>().invoke_tab_clicked(s.tab());
+}
+
+fn run(laptop: &LaptopWindow, action: Action) {
+    match action {
+        Action::Go(s) => return open_section(laptop, s),
+        Action::Sports(tab) => {
+            laptop.global::<TvUi>().set_sports_tab(tab.into());
+            return open_section(laptop, Section::Sports);
+        }
+        _ => {}
+    }
+    to_page(laptop);
+    match action {
+        Action::Resume(key) => laptop.global::<FloatState>().invoke_resume(key.into()),
+        Action::JustAdded => open_just_added(laptop),
+        Action::App(id) => laptop.global::<HomeState>().invoke_launch_app(id.into()),
+        Action::Collection(key) => laptop.global::<Library>().invoke_open_collection(key.into()),
+        Action::Screensaver => {
+            laptop.global::<TvUi>().set_ambient(true);
+            crate::bridge::start_ambient(laptop);
+        }
+        Action::SleepTimer => laptop.global::<SleepState>().invoke_open_picker(),
+        Action::DashboardUi => laptop.global::<Display>().invoke_open_dashboard_picker(),
+        Action::Quit => {
+            let fs = laptop.global::<FloatState>();
+            fs.set_quit_focus(0);
+            fs.set_quit_open(true);
+        }
+        Action::Go(_) | Action::Sports(_) => {}
+    }
+}
+
+/// Just added opens its page. Movie and Show pages are Plex-only: anything else plays.
+fn open_just_added(laptop: &LaptopWindow) {
+    use tvdash_core::models::{MediaKind, SourceKind};
+    let Some(item) = crate::bridge::just_added_item() else { return };
+    let lib = laptop.global::<Library>();
+    match item.kind {
+        MediaKind::Movie if item.source == SourceKind::Plex => lib.invoke_open_movie(item.id.into()),
+        MediaKind::Episode | MediaKind::Series if item.source == SourceKind::Plex => lib.invoke_open_show(item.id.into()),
+        _ => laptop.global::<HomeState>().invoke_activate_just_added(),
+    }
+}
+
+// ---- Shelves ----
+
+/// Ask for what a shelf shows, if it isn't there yet.
+fn load(laptop: &LaptopWindow, s: Section) {
+    match s {
+        // Loading collections switches the Library to Movies, so not under an open TV tab.
+        Section::Collections => {
+            let on_library = here(laptop).0 == Section::Library;
+            if !(on_library && laptop.global::<Library>().get_media_tab() == "tv") {
+                crate::bridge::ensure_collections_loaded(laptop);
+            }
+        }
+        Section::Sports => {
+            if RT.with_borrow(|rt| rt.scores_asked.is_some_and(|t| t.elapsed() < SCORES_AGE)) {
+                return;
+            }
+            RT.with_borrow_mut(|rt| rt.scores_asked = Some(Instant::now()));
+            // Today and every league: that's what the counts say.
+            laptop.global::<Scoreboard>().invoke_load("".into(), "".into(), false);
+            laptop.global::<Sports>().invoke_load("".into(), 0);
+        }
+        _ => {}
+    }
+}
+
+fn tile(kind: &str, r: Rect, title: &str, meta: &str) -> FloatShelfTile {
+    FloatShelfTile {
+        kind: kind.into(),
+        title: title.into(),
+        meta: meta.into(),
+        x: r.x,
+        y: r.y,
+        w: r.w,
+        h: r.h,
+        label_w: r.w,
+        color: Color::from_rgb_u8(0x47, 0x4D, 0x59),
+        ink: Color::from_rgb_u8(0xF2, 0xF4, 0xF7),
+        ..Default::default()
+    }
+}
+
+/// The tiles of one shelf, and the line shown when there are none.
+/// `None` while the app state is busy: keep what's on screen.
+fn build(laptop: &LaptopWindow, s: Section, icons: usize) -> Option<(Vec<(FloatShelfTile, Action)>, &'static str)> {
+    let out = match s {
+        Section::Home => (Vec::new(), ""),
+        Section::Apps => (app_tiles(laptop, icons), "No apps opened yet"),
+        Section::Info => (info_tiles(laptop, icons), "No weather yet"),
+        Section::Library => (library_tiles(laptop, icons)?, "Nothing to continue"),
+        Section::Collections => {
+            let all = laptop.global::<Library>().get_collections().row_count();
+            let empty = if all == 0 { "Loading collections…" } else { "Every collection is watched" };
+            (collection_tiles(laptop, icons), empty)
+        }
+        Section::Sports => (sports_tiles(laptop, icons), ""),
+        Section::Settings => (settings_tiles(laptop, icons), ""),
+    };
+    Some(out)
+}
+
+fn library_tiles(laptop: &LaptopWindow, icons: usize) -> Option<Vec<(FloatShelfTile, Action)>> {
+    let slots = dock::poster_rects(icons, true);
+    let mut out: Vec<_> = crate::bridge::continue_posters(5)?
+        .into_iter()
+        .zip(&slots)
+        .map(|(c, r)| {
+            let t = FloatShelfTile {
+                has_art: c.has_thumb,
+                art: c.thumb,
+                progress: c.progress,
+                ..tile("poster", *r, &c.title, &c.meta)
+            };
+            (t, Action::Resume(c.key.to_string()))
+        })
+        .collect();
+    let ja = laptop.global::<HomeState>().get_just_added();
+    if ja.visible {
+        let t = FloatShelfTile {
+            has_art: ja.has_art,
+            art: ja.art,
+            tag: "Just added".into(),
+            divider: true,
+            ..tile("poster", slots[5], &ja.title, &ja.subtitle)
+        };
+        out.push((t, Action::JustAdded));
+    }
+    Some(out)
+}
+
+fn app_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, Action)> {
+    let apps = laptop.global::<AppsPage>().get_apps();
+    let now = Utc::now().timestamp();
+    let recent: Vec<_> = crate::bridge::recent_apps()
+        .into_iter()
+        .filter_map(|(id, at)| apps.iter().find(|a| a.id == id.as_str()).map(|a| (a, at)))
+        .take(6)
+        .collect();
+    let rects = dock::app_rects(icons, recent.len());
+    recent
+        .into_iter()
+        .zip(rects)
+        .map(|((a, at), r)| {
+            let t = FloatShelfTile {
+                has_art: a.has_logo,
+                art: a.logo,
+                color: a.color,
+                ink: a.text_color,
+                label_w: 160.0,
+                ..tile("app", r, &a.name, &crate::googlebook::apps::last_used(at, now))
+            };
+            (t, Action::App(a.id.to_string()))
+        })
+        .collect()
+}
+
+fn info_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, Action)> {
+    let info = laptop.global::<InfoState>();
+    let tomorrow = info.get_days().iter().find(|d| !d.today);
+    let leaf = matches!(info.get_leaf_state().as_str(), "charging" | "done");
+    let mut weights = Vec::new();
+    if info.get_hours().row_count() > 0 {
+        weights.push(3.2);
+    }
+    if tomorrow.is_some() {
+        weights.push(1.0);
+    }
+    if leaf {
+        weights.push(1.2);
+    }
+    let mut rects = dock::card_rects(icons, &weights).into_iter();
+    let mut out = Vec::new();
+    if info.get_hours().row_count() > 0
+        && let Some(r) = rects.next()
+    {
+        // The six hours themselves are drawn from InfoState.hours.
+        out.push((tile("hours", r, "", ""), Action::Go(Section::Info)));
+    }
+    if let Some(d) = tomorrow
+        && let Some(r) = rects.next()
+    {
+        let t = FloatShelfTile { big: d.hi, icon: d.glyph, ..tile("card", r, "Tomorrow", &format!("Low {}", d.lo)) };
+        out.push((t, Action::Go(Section::Info)));
+    }
+    if leaf && let Some(r) = rects.next() {
+        let pct = |f: f32| (f.clamp(0.0, 1.0) * 100.0).round() as i32;
+        let meta = if info.get_leaf_state() == "done" {
+            "Done".to_string()
+        } else {
+            format!("{}% by {}", pct(info.get_leaf_target()), info.get_leaf_stop_time())
+        };
+        let t = FloatShelfTile {
+            big: format!("{}%", pct(info.get_leaf_now())).into(),
+            icon: "battery".into(),
+            color: Color::from_rgb_u8(0x7E, 0xE0, 0xB0),
+            ink: Color::from_rgb_u8(0x10, 0x23, 0x1A),
+            ..tile("card", r, "Leaf", &meta)
+        };
+        out.push((t, Action::Go(Section::Info)));
+    }
+    out
+}
+
+fn collection_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, Action)> {
+    laptop
+        .global::<Library>()
+        .get_collections()
+        .iter()
+        .filter(|c| c.progress < 0.999)
+        .zip(dock::poster_rects(icons, false))
+        .map(|(c, r)| {
+            let t = FloatShelfTile {
+                has_art: c.has_poster,
+                art: c.poster,
+                progress: c.progress,
+                ..tile("poster", r, &c.title, &c.detail)
+            };
+            (t, Action::Collection(c.rating_key.to_string()))
+        })
+        .collect()
+}
+
+fn sports_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, Action)> {
+    let sb = laptop.global::<Scoreboard>();
+    let sp = laptop.global::<Sports>();
+    // "–" until the numbers are in, so 0 always means none.
+    let count = |n: usize, known: bool| if known { n.to_string() } else { "–".into() };
+    let scores = sb.get_choices().row_count() > 0 && !sb.get_loading();
+    let games = sp.get_choices().row_count() > 0 && !sp.get_loading();
+    let live = sb.get_live_cards().row_count();
+    let cards = [
+        (count(live, scores), "Live now", "Scoreboard", "scoreboard", scores && live > 0),
+        (count(sb.get_upcoming_cards().row_count(), scores), "Later today", "Scoreboard", "scoreboard", false),
+        // The schedule query covers today and the next 3 days.
+        (count(sp.get_total_count().max(0) as usize, games), "Next 4 days", "Competitions", "competitions", false),
+    ];
+    cards
+        .into_iter()
+        .zip(dock::card_rects(icons, &[1.0; 3]))
+        .map(|((n, title, meta, tab, hot), r)| {
+            let mut t = FloatShelfTile { big: n.into(), ..tile("card", r, title, meta) };
+            if hot {
+                t.color = Color::from_rgb_u8(0xA6, 0x3A, 0x3A);
+            }
+            (t, Action::Sports(tab))
+        })
+        .collect()
+}
+
+fn settings_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, Action)> {
+    let sleep = laptop.global::<SleepState>().get_label();
+    let ui = laptop.global::<Display>().get_dashboard_ui_label();
+    let cards = [
+        ("screensaver", "Screensaver", "Start now", 0xA85A1C, Action::Screensaver),
+        ("moon", "Sleep timer", sleep.as_str(), 0x6A4CC4, Action::SleepTimer),
+        ("tv", "Dashboard UI", ui.as_str(), 0x3E6BD0, Action::DashboardUi),
+        ("power", "Quit tvdash", "Asks first", 0xA63A3A, Action::Quit),
+    ];
+    cards
+        .into_iter()
+        .zip(dock::card_rects(icons, &[1.0; 4]))
+        .map(|((icon, title, meta, rgb, action), r)| {
+            let t = FloatShelfTile {
+                icon: icon.into(),
+                color: Color::from_argb_encoded(0xFF00_0000 | rgb),
+                ..tile("card", r, title, meta)
+            };
+            (t, action)
+        })
+        .collect()
+}
+
+/// Hand the dock's state to Slint. A closed shelf keeps its last tiles while it fades out.
+fn publish(laptop: &LaptopWindow) {
+    let fs = laptop.global::<FloatState>();
+    let (cur, _) = here(laptop);
+    let (open, icons, old) = RT.with_borrow(|rt| (rt.open, rt.icons.clone(), rt.tiles.clone()));
+
+    if fs.get_items().row_count() != icons.len() {
+        let items: Vec<FloatDockItem> = icons
+            .iter()
+            .map(|s| FloatDockItem { id: s.id().into(), label: s.label().into(), icon: s.icon().into() })
+            .collect();
+        fs.set_items(ModelRc::new(VecModel::from(items)));
+    }
+    if let Some(s) = open
+        && let Some((tiles, empty)) = build(laptop, s, icons.len())
+    {
+        if tiles != old || fs.get_shelf_section() != s.id() {
+            fs.set_shelf(ModelRc::new(VecModel::from(tiles.iter().map(|(t, _)| t.clone()).collect::<Vec<_>>())));
+        }
+        fs.set_shelf_empty(if tiles.is_empty() { empty } else { "" }.into());
+        fs.set_shelf_title(s.label().into());
+        fs.set_shelf_section(s.id().into());
+        fs.set_shelf_hint(if tiles.is_empty() { "OK for all" } else { "▲ to pick · OK for all" }.into());
+        RT.with_borrow_mut(|rt| {
+            // Fewer tiles than before: stay on the last one, or drop back to the icon.
+            if let Some(On::Tile(i)) = rt.on
+                && i >= tiles.len()
+            {
+                rt.on = Some(tiles.len().checked_sub(1).map_or(On::Icon(s), On::Tile));
+            }
+            rt.tiles = tiles;
+        });
+    }
+
+    let on = RT.with_borrow(|rt| rt.on);
+    let id = match on {
+        Some(On::Icon(s)) => format!("dock:{}", s.id()),
+        Some(On::Tile(i)) => format!("shelf:{i}"),
+        None => String::new(),
+    };
+    // The open section's icon stays big while focus is on its shelf.
+    let lit = match on {
+        Some(On::Icon(s)) => Some(s),
+        Some(On::Tile(_)) => open,
+        None => None,
+    };
+    fs.set_focus_id(id.into());
+    fs.set_lit(lit.and_then(|s| icons.iter().position(|x| *x == s)).map_or(-1, |i| i as i32));
+    fs.set_current(cur.id().into());
+    fs.set_open(open.is_some());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_parse() {
+        assert_eq!(parse("dock:library"), Some(On::Icon(Section::Library)));
+        assert_eq!(parse("shelf:3"), Some(On::Tile(3)));
+        assert_eq!(parse("dock:search"), None);
+        assert_eq!(parse("poster:3"), None);
+    }
+}
