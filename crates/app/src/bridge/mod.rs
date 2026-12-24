@@ -17,6 +17,7 @@ pub mod display;
 pub mod float_collections;
 pub mod float_detail;
 pub mod float_library;
+pub mod float_sports;
 mod home;
 pub mod info;
 pub mod library;
@@ -26,7 +27,7 @@ mod status;
 pub mod ticker;
 pub mod weather_alerts;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::{
     cell::RefCell,

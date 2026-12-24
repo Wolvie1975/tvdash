@@ -1,9 +1,8 @@
 //! Float dashboard UI backend. See `docs/float-dock/float-dock-build-spec.md`.
 //!
 //! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
-//! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Rebuilt pages
-//! (all but Sports) list `Target`s with ids; `tv_nav` still keeps the focused one's
-//! index. The other pages use its tile indexes and move here one at a time.
+//! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Pages
+//! list `Target`s with ids; `tv_nav` still keeps the focused one's index.
 
 mod apps;
 mod browse;
@@ -12,12 +11,14 @@ mod collections;
 mod detail;
 mod dock;
 pub mod frost;
+mod guide;
 mod home;
 pub mod info;
 pub mod intro_frame;
 mod library;
 mod nav;
 mod settings;
+mod sports;
 mod titles;
 
 use std::cell::RefCell;
@@ -258,6 +259,7 @@ enum IdPage {
     Show,
     Collections,
     Collection,
+    Sports,
     Settings,
 }
 
@@ -270,7 +272,7 @@ impl IdPage {
             IdPage::Browse => Some(2),
             IdPage::Home | IdPage::Info => None,
             // They keep their own place.
-            IdPage::Movie | IdPage::Show | IdPage::Collections | IdPage::Collection | IdPage::Settings => None,
+            IdPage::Movie | IdPage::Show | IdPage::Collections | IdPage::Collection | IdPage::Sports | IdPage::Settings => None,
         }
     }
 }
@@ -286,6 +288,7 @@ fn id_page(laptop: &LaptopWindow) -> Option<IdPage> {
         "show" => Some(IdPage::Show),
         "collections" => Some(IdPage::Collections),
         "collection" => Some(IdPage::Collection),
+        "sports" => Some(IdPage::Sports),
         "settings" => Some(IdPage::Settings),
         _ => None,
     }
@@ -301,6 +304,7 @@ fn targets(laptop: &LaptopWindow, page: IdPage) -> Vec<Target> {
         IdPage::Movie | IdPage::Show => detail::page_targets(page == IdPage::Show),
         IdPage::Collections => collections::page_targets(),
         IdPage::Collection => collection::page_targets(),
+        IdPage::Sports => sports::page_targets(),
         IdPage::Settings => settings::page_targets(),
     }
 }
@@ -315,6 +319,7 @@ fn activate_id(laptop: &LaptopWindow, page: IdPage, id: &str) {
         IdPage::Movie | IdPage::Show => detail::activate(laptop, id),
         IdPage::Collections => collections::activate(laptop, id),
         IdPage::Collection => collection::activate(laptop, id),
+        IdPage::Sports => sports::activate(laptop, id),
         IdPage::Settings => settings::activate(laptop, id),
     }
 }
@@ -352,6 +357,11 @@ pub fn detail_rects(laptop: &LaptopWindow, show: bool) -> Vec<Rect> {
 /// Collections' rects, or those of one collection, for `tv_nav::tile_rects`.
 pub fn collection_rects(laptop: &LaptopWindow, one: bool) -> Vec<Rect> {
     rects(laptop, if one { IdPage::Collection } else { IdPage::Collections })
+}
+
+/// Sports' rects, for `tv_nav::tile_rects`.
+pub fn sports_rects(laptop: &LaptopWindow) -> Vec<Rect> {
+    rects(laptop, IdPage::Sports)
 }
 
 /// Settings' rects, for `tv_nav::tile_rects`.
@@ -396,6 +406,9 @@ pub fn activate_page(laptop: &LaptopWindow, idx: usize) {
 /// Every minute: the end time, date, weather line and "20 min ago" move on without an event.
 pub fn on_minute(laptop: &LaptopWindow) {
     if active(laptop) && id_page(laptop).is_some() {
+        if id_page(laptop) == Some(IdPage::Sports) {
+            sports::refresh(laptop);
+        }
         sync_page(laptop);
     }
 }
@@ -420,6 +433,9 @@ fn sync_page(laptop: &LaptopWindow) {
     if page == Some(IdPage::Settings) && RT.with_borrow(|rt| rt.page != page) {
         settings::entered(laptop);
     }
+    if page == Some(IdPage::Sports) && RT.with_borrow(|rt| rt.page != page) {
+        sports::entered(laptop);
+    }
     match page {
         Some(IdPage::Home) => home::sync(laptop),
         Some(IdPage::Apps) => apps::sync(laptop),
@@ -428,6 +444,7 @@ fn sync_page(laptop: &LaptopWindow) {
         Some(p @ (IdPage::Movie | IdPage::Show)) => detail::sync(laptop, p == IdPage::Show),
         Some(IdPage::Collections) => collections::sync(laptop),
         Some(IdPage::Collection) => collection::sync(laptop),
+        Some(IdPage::Sports) => sports::sync(laptop),
         Some(IdPage::Settings) => settings::sync(laptop),
         // `bridge::info` fills Information.
         Some(IdPage::Info) | None => {}
@@ -437,6 +454,7 @@ fn sync_page(laptop: &LaptopWindow) {
         let ids: Vec<String> = targets(laptop, page).into_iter().map(|t| t.id).collect();
         let first = match page {
             IdPage::Collection => collection::start(),
+            IdPage::Sports => sports::start(),
             IdPage::Settings => settings::start(),
             _ => 0,
         };
@@ -451,7 +469,11 @@ fn sync_page(laptop: &LaptopWindow) {
             let to = if rt.fresh && !matches!(page, IdPage::Home | IdPage::Apps | IdPage::Info) {
                 first
             } else if !entered && ids != rt.page_ids && same {
-                let gone = if page == IdPage::Settings { settings::gone(rt.page_focus, ids.len()) } else { 0 };
+                let gone = match page {
+                    IdPage::Settings => settings::gone(rt.page_focus, ids.len()),
+                    IdPage::Sports => first,
+                    _ => 0,
+                };
                 follow(&rt.page_ids, &ids, rt.page_focus, gone)
             } else {
                 idx
@@ -535,6 +557,7 @@ pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
     match page {
         IdPage::Collections => collections::wheel(laptop, up),
         IdPage::Collection => collection::wheel(laptop, up),
+        IdPage::Sports => sports::wheel(laptop, up),
         IdPage::Settings => settings::wheel(laptop, up),
         _ => detail::wheel(laptop, up),
     }
@@ -567,6 +590,7 @@ fn publish_page_focus(laptop: &LaptopWindow) {
             IdPage::Movie | IdPage::Show => detail::on_focus(idx),
             IdPage::Collections => collections::on_focus(laptop, &on),
             IdPage::Collection => collection::on_focus(laptop, &on),
+            IdPage::Sports => sports::on_focus(laptop, &on),
             IdPage::Settings => settings::on_focus(laptop, &on),
             _ => {}
         }
@@ -642,6 +666,7 @@ fn page_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         IdPage::Movie | IdPage::Show => return detail::key(laptop, idx, text),
         IdPage::Collections => return collections::key(laptop, idx, text),
         IdPage::Collection => return collection::key(laptop, idx, text),
+        IdPage::Sports => return sports::key(laptop, idx, text),
         IdPage::Settings => return settings::key(laptop, idx, text),
     }
     Some(true)
@@ -721,6 +746,8 @@ fn click(laptop: &LaptopWindow, id: &str) {
             browse::letter(laptop, n, true);
         } else if id == "watch-close" {
             library::activate(laptop, id);
+        } else if id == "menu-close" {
+            sports::activate(laptop, id);
         } else if let Some(i) = page_index(laptop, id) {
             RT.with_borrow_mut(|rt| rt.fresh = false);
             tv_nav::hover_tile(laptop, i);
@@ -1107,11 +1134,11 @@ fn sports_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, Act
     let scores = sb.get_choices().row_count() > 0 && !sb.get_loading();
     let games = sp.get_choices().row_count() > 0 && !sp.get_loading();
     let live = sb.get_live_cards().row_count();
+    let days = format!("Next {} days", sports::DAYS);
     let cards = [
         (count(live, scores), "Live now", "Scoreboard", "scoreboard", scores && live > 0),
         (count(sb.get_upcoming_cards().row_count(), scores), "Later today", "Scoreboard", "scoreboard", false),
-        // The schedule query covers today and the next 3 days.
-        (count(sp.get_total_count().max(0) as usize, games), "Next 4 days", "Competitions", "competitions", false),
+        (count(sp.get_total_count().max(0) as usize, games), &days, "Competitions", "competitions", false),
     ];
     cards
         .into_iter()

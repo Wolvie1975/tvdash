@@ -792,7 +792,8 @@ pub fn sync(laptop: &LaptopWindow) {
                 Page::Collection(_) => {
                     s.col_scroll = 0.0;
                 }
-                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(),"gnome" | "orbit") => {
+                // Float loads its own (src/float/sports.rs).
+                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "gnome" | "orbit" | "float") => {
                     let sp = laptop.global::<Sports>();
                     if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
                         sp.invoke_load(sp.get_schedule(), 0);
@@ -3266,32 +3267,7 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Collection(_) => crate::float::collection_rects(laptop, true),
         Page::Show(_) => crate::float::detail_rects(laptop, true),
         Page::Movie => crate::float::detail_rects(laptop, false),
-        Page::Sports => {
-            let tv = laptop.global::<TvUi>();
-            let sp = laptop.global::<crate::Sports>();
-            let sb = laptop.global::<crate::Scoreboard>();
-            let mut rects = vec![
-                Rect { x: 110.0, y: 50.0, w: 180.0, h: 48.0 }, // 0: Competitions
-                Rect { x: 300.0, y: 50.0, w: 180.0, h: 48.0 }, // 1: Scoreboard
-            ];
-            if tv.get_sports_tab() != "scoreboard" {
-                let n = sp.get_rows().row_count();
-                for i in 0..n {
-                    rects.push(Rect { x: 110.0, y: 136.0 + i as f32 * 82.0, w: 1560.0, h: 74.0 });
-                }
-            } else {
-                rects.push(Rect { x: 1400.0, y: 52.0, w: 50.0, h: 44.0 }); // 2: Prev
-                rects.push(Rect { x: 1462.0, y: 52.0, w: 120.0, h: 44.0 }); // 3: Today
-                rects.push(Rect { x: 1594.0, y: 52.0, w: 50.0, h: 44.0 }); // 4: Next
-                rects.push(Rect { x: 1656.0, y: 52.0, w: 50.0, h: 44.0 }); // 5: Refresh
-                rects.push(Rect { x: 110.0, y: 140.0, w: 1560.0, h: 190.0 }); // 6: Now Bar
-                let n = sb.get_rows().row_count();
-                for i in 0..n {
-                    rects.push(Rect { x: 110.0, y: 360.0 + i as f32 * 82.0, w: 1560.0, h: 74.0 });
-                }
-            }
-            rects
-        }
+        Page::Sports => crate::float::sports_rects(laptop),
         Page::Search => (0..36)
             .map(|i| Rect { x: 110.0 + (i % 6) as f32 * 108.0, y: 306.0 + (i / 6) as f32 * 106.0, w: 86.0, h: 86.0 })
             .collect(),
@@ -4771,7 +4747,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 laptop.global::<crate::HomeState>().invoke_launch_app(app.id);
             }
         }
-        Page::Library | Page::Collections | Page::Collection(_) | Page::Movie | Page::Show(_) | Page::Settings
+        Page::Library | Page::Collections | Page::Collection(_) | Page::Movie | Page::Show(_) | Page::Sports | Page::Settings
             if laptop.global::<Display>().get_dashboard_ui() == "float" =>
         {
             crate::float::activate_page(laptop, idx);
@@ -5833,20 +5809,6 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
                     scroll_show_to_focus(laptop);
                 } else if matches!(page, Page::Library) && !laptop.global::<Library>().get_browse_all() {
                     scroll_library_to_focus(laptop, next_idx);
-                } else if matches!(page, Page::Sports) && is_float {
-                    let is_sb = laptop.global::<TvUi>().get_sports_tab() == "scoreboard";
-                    let first_row = if is_sb { 7 } else { 2 };
-                    let top_y = if is_sb { 354.0 } else { 130.0 };
-                    let view_h = if is_sb { 606.0 } else { 830.0 };
-                    STATE.with_borrow_mut(|s| {
-                        if next_idx >= first_row {
-                            let r = rects[next_idx];
-                            let vert = Rect { x: r.y - top_y, y: 0.0, w: r.h, h: r.w };
-                            s.lib_scroll = focus::panorama_scroll(vert, s.lib_scroll, view_h, 10.0);
-                        } else {
-                            s.lib_scroll = 0.0;
-                        }
-                    });
                 }
                 sync(laptop);
                 return true;

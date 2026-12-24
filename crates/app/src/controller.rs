@@ -1667,6 +1667,8 @@ impl Controller {
         let cfg = self.config.events.clone();
         let events = self.events.clone();
         let logos_req = self.sports_logos_requested.clone();
+        // Float shows 8 days at once, the other dashboards pages of 4 days.
+        let float = self.config.display.dashboard_ui == tvdash_core::config::DashboardUi::Float;
         tokio::spawn(async move {
             let pw = tokio::task::spawn_blocking(|| secrets::get(SecretKey::EventsSqlPassword))
                 .await
@@ -1674,7 +1676,11 @@ impl Controller {
                 .and_then(|r| r.ok())
                 .flatten()
                 .unwrap_or_default();
-            let res = tvdash_events::fetch_page(&cfg, &pw, &schedule, page).await;
+            let res = if float {
+                tvdash_events::fetch_days(&cfg, &pw, &schedule, 7, 4).await
+            } else {
+                tvdash_events::fetch_page(&cfg, &pw, &schedule, page, tvdash_events::UPCOMING_DAYS).await
+            };
             match res {
                 Ok(data) => {
                     let count = data.total_count;

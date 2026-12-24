@@ -6,7 +6,7 @@ use tvdash_core::models::{MediaKind, PlayState, RgbaImage};
 
 use super::*;
 
-fn windows() -> (LaptopWindow, TvWindow) {
+pub(crate) fn windows() -> (LaptopWindow, TvWindow) {
     i_slint_backend_testing::init_no_event_loop();
     let (l, t) = (LaptopWindow::new().unwrap(), TvWindow::new().unwrap());
     let sites = vec!["Netflix".to_string(), "Hulu".to_string()];

@@ -1,506 +1,510 @@
-import { Scoreboard, ScoreEmphasis, ScoreTone, Sports, TvUi } from "../state.slint";
+import { TvUi } from "../state.slint";
 import { FloatTheme } from "theme.slint";
-import { FloatChip } from "chip.slint";
-import { FloatNowBar } from "now_bar.slint";
-import { FloatRow } from "row.slint";
-import { FloatSegmented } from "segmented.slint";
+import { FloatSportBlock, FloatSportPill, FloatState } from "state.slint";
+import { FloatPress, FloatRing } from "detail.slint";
 
-// Float Sports page (§8 · Scoreboard & Competitions):
-// Fixed backdrop with glows (#0051BA40 top-left, #6B2C9133 top-right).
-// Top-left: Competitions | Scoreboard segmented switch.
+// Float Sports (docs/float-dock/float-dock-build-spec.md §10): the selected game on top, and a guide of
+// blocks on a day's hours (Scoreboard) or on 8 days (Competitions). Everything's place comes from
+// src/float/sports.rs, which is also where the focus targets are.
+
+component Pill inherits Rectangle {
+    in property <FloatSportPill> pill;
+    in property <bool> segment;
+    in property <float> font: 17;
+    property <length> u: 1px * TvUi.u;
+
+    x: pill.x * u;
+    y: pill.y * u;
+    width: pill.w * u;
+    height: pill.h * u;
+
+    if FloatState.page-focus == pill.id: FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: pill.h / 2;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: self.height / 2;
+        background: pill.selected ? (segment ? FloatTheme.text : FloatTheme.accent) : segment ? transparent : #474D59;
+    }
+    Text {
+        width: 100%;
+        height: 100%;
+        text: pill.label;
+        font-family: FloatTheme.font;
+        font-size: font * u;
+        font-weight: 700;
+        color: pill.selected ? FloatTheme.ink : FloatTheme.text;
+        opacity: pill.dim ? 0.4 : 1;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    FloatPress { target: pill.id; }
+}
+
+// A team's logo, or its initials in a circle.
+component Logo inherits Rectangle {
+    in property <bool> has;
+    in property <image> logo;
+    in property <string> initials;
+    in property <length> size;
+
+    width: size;
+    height: size;
+
+    if has: Image {
+        width: 100%;
+        height: 100%;
+        source: logo;
+        image-fit: contain;
+    }
+    if !has: Rectangle {
+        border-radius: size / 2;
+        background: #FFFFFF1F;
+        border-width: 1px;
+        border-color: #FFFFFF3D;
+
+        Text {
+            text: initials;
+            font-family: FloatTheme.font;
+            font-size: size * 0.3;
+            font-weight: 800;
+            color: FloatTheme.text;
+        }
+    }
+}
+
+component Label inherits Text {
+    font-family: FloatTheme.font;
+    color: FloatTheme.text;
+    vertical-alignment: center;
+}
+
+component Block inherits Rectangle {
+    in property <FloatSportBlock> block;
+    property <length> u: 1px * TvUi.u;
+    property <bool> small: block.w < 250;
+    property <length> pad: (small ? 13 : 20) * u;
+    property <length> logo: block.h < 100 ? 34 * u : small ? 32 * u : 40 * u;
+    property <length> gap: (small ? 5 : 10) * u;
+    property <color> ink: block.dim ? FloatTheme.sub : FloatTheme.text;
+    property <bool> scored: block.away-score != "";
+
+    width: block.w * u;
+    height: block.h * u;
+    border-radius: 34 * u;
+    background: block.fill;
+    clip: true;
+
+    if block.kind == "teams": VerticalLayout {
+        padding-left: pad;
+        padding-right: pad;
+        alignment: center;
+        spacing: (block.h < 100 ? 4 : 8) * u;
+
+        HorizontalLayout {
+            height: logo;
+            alignment: start;
+            spacing: gap;
+
+            Logo { has: block.has-away-logo; logo: block.away-logo; initials: block.away-initials; size: logo; }
+            if scored: Label { text: block.away-score; font-size: 20 * u; font-weight: block.away-bold ? 800 : 500; color: ink; }
+            Label { text: block.mid; font-size: 19 * u; color: FloatTheme.sub; }
+            if scored: Label { text: block.home-score; font-size: 20 * u; font-weight: block.home-bold ? 800 : 500; color: ink; }
+            Logo { has: block.has-home-logo; logo: block.home-logo; initials: block.home-initials; size: logo; }
+        }
+        HorizontalLayout {
+            alignment: start;
+            Label {
+                text: block.status;
+                font-size: 17 * u;
+                font-weight: 600;
+                color: block.live ? FloatTheme.live-text : ink;
+            }
+            Label {
+                text: block.note != "" ? " · " + block.note : "";
+                font-size: 17 * u;
+                color: FloatTheme.sub;
+            }
+        }
+    }
+
+    if block.kind == "text": VerticalLayout {
+        padding-left: pad;
+        padding-right: pad;
+        alignment: center;
+        spacing: 4 * u;
+
+        Label { text: block.title; font-size: 19 * u; font-weight: 700; overflow: elide; }
+        if block.status != "": Label {
+            text: block.status + (block.note != "" ? " · " + block.note : "");
+            font-size: 17 * u;
+            color: #E3E7EC;
+            overflow: elide;
+        }
+    }
+
+    // A row of the plain list.
+    if block.kind == "line": Rectangle {
+        Logo { x: 22 * u; has: block.has-away-logo; logo: block.away-logo; initials: block.away-initials; size: 44 * u; }
+        Logo { x: 74 * u; has: block.has-home-logo; logo: block.home-logo; initials: block.home-initials; size: 44 * u; }
+        Label {
+            x: 142 * u;
+            width: 700 * u;
+            height: 100%;
+            text: block.title;
+            font-size: 21 * u;
+            font-weight: 700;
+            color: ink;
+            overflow: elide;
+        }
+        if scored: HorizontalLayout {
+            x: 860 * u;
+            width: 170 * u;
+            height: 100%;
+            alignment: center;
+            spacing: 10 * u;
+            Label { text: block.away-score; font-size: 24 * u; font-weight: block.away-bold ? 800 : 500; color: ink; }
+            Label { text: "–"; font-size: 22 * u; color: FloatTheme.sub; }
+            Label { text: block.home-score; font-size: 24 * u; font-weight: block.home-bold ? 800 : 500; color: ink; }
+        }
+        Label {
+            x: 1050 * u;
+            width: 280 * u;
+            height: 100%;
+            text: block.status;
+            font-size: 19 * u;
+            font-weight: 700;
+            color: block.live ? FloatTheme.live-text : ink;
+            overflow: elide;
+        }
+        Label {
+            x: 1344 * u;
+            width: 262 * u;
+            height: 100%;
+            text: block.note;
+            font-size: 18 * u;
+            color: FloatTheme.sub;
+            horizontal-alignment: right;
+            overflow: elide;
+        }
+    }
+
+    // Neighbours are only 6 px away, so the ring is on the block itself.
+    if FloatState.page-focus == block.id: Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 34 * u;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+    FloatPress { target: block.id; }
+}
+
+component GameHead inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+
+    HorizontalLayout {
+        x: 110 * u;
+        y: 140 * u;
+        width: 660 * u;
+        height: 90 * u;
+        alignment: start;
+        spacing: 24 * u;
+
+        VerticalLayout {
+            alignment: center;
+            Logo { has: FloatState.sp-head.has-away-logo; logo: FloatState.sp-head.away-logo; initials: FloatState.sp-head.away-initials; size: 88 * u; }
+        }
+        Label { text: FloatState.sp-head.away-name; max-width: 370 * u; font-size: 38 * u; font-weight: 700; overflow: elide; }
+        if FloatState.sp-head.away-score != "": Label {
+            text: FloatState.sp-head.away-score;
+            font-size: 84 * u;
+            font-weight: FloatState.sp-head.away-bold ? 800 : 500;
+        }
+    }
+    HorizontalLayout {
+        x: 1150 * u;
+        y: 140 * u;
+        width: 660 * u;
+        height: 90 * u;
+        alignment: end;
+        spacing: 24 * u;
+
+        if FloatState.sp-head.home-score != "": Label {
+            text: FloatState.sp-head.home-score;
+            font-size: 84 * u;
+            font-weight: FloatState.sp-head.home-bold ? 800 : 500;
+        }
+        Label { text: FloatState.sp-head.home-name; max-width: 370 * u; font-size: 38 * u; font-weight: 700; overflow: elide; }
+        VerticalLayout {
+            alignment: center;
+            Logo { has: FloatState.sp-head.has-home-logo; logo: FloatState.sp-head.home-logo; initials: FloatState.sp-head.home-initials; size: 88 * u; }
+        }
+    }
+    HorizontalLayout {
+        x: 780 * u;
+        y: 148 * u;
+        width: 360 * u;
+        height: 44 * u;
+        alignment: center;
+        spacing: 12 * u;
+
+        if FloatState.sp-head.live: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 13 * u;
+                height: 13 * u;
+                border-radius: 6.5 * u;
+                background: FloatTheme.live;
+            }
+        }
+        Label { text: FloatState.sp-head.title; font-size: 28 * u; font-weight: 700; overflow: elide; }
+    }
+    Label {
+        x: 780 * u;
+        y: 194 * u;
+        width: 360 * u;
+        text: FloatState.sp-head.line;
+        font-size: 19 * u;
+        color: FloatTheme.sub;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+}
+
+component EventHead inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    // The links and the channel are on the right.
+    property <float> text-end: min(FloatState.sp-links.length > 0 ? FloatState.sp-links[0].x - 24 : 1810, FloatState.sp-head.channel != "" ? 1290 : 1810);
+    property <length> text-w: text-end * u - title.x;
+
+    tag := Rectangle {
+        x: 110 * u;
+        y: 158 * u;
+        width: min(tag-text.preferred-width + 52 * u, 330 * u);
+        height: 56 * u;
+        border-radius: 28 * u;
+        background: FloatState.sp-head.tag-color;
+
+        tag-text := Label {
+            width: parent.width - 40 * u;
+            text: FloatState.sp-head.tag;
+            font-size: 21 * u;
+            font-weight: 700;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    title := Label {
+        x: tag.x + tag.width + 28 * u;
+        y: 138 * u;
+        width: text-w;
+        height: 62 * u;
+        text: FloatState.sp-head.title;
+        // Long names get smaller before they're cut off.
+        font-size: (FloatState.sp-head.title.character-count > 42 ? 30 : FloatState.sp-head.title.character-count > 28 ? 36 : 46) * u;
+        font-weight: 700;
+        overflow: elide;
+    }
+    Label {
+        x: title.x;
+        y: 203 * u;
+        width: text-w;
+        text: FloatState.sp-head.line;
+        font-size: 20 * u;
+        color: FloatTheme.sub;
+        overflow: elide;
+    }
+    Label {
+        x: 1310 * u;
+        y: 134 * u;
+        width: 500 * u;
+        text: FloatState.sp-head.channel;
+        font-size: 24 * u;
+        font-weight: 700;
+        horizontal-alignment: right;
+        overflow: elide;
+    }
+}
+
 export component FloatSports inherits Rectangle {
-    property <bool> is-scoreboard: TvUi.sports-tab == "scoreboard";
+    property <length> u: 1px * TvUi.u;
+    // Blocks scroll in here; row 1 starts 8 px below its top.
+    property <float> view-y: FloatState.sp-list ? 282 : 325;
 
     width: 100%;
     height: 100%;
-    background: FloatTheme.bg;
 
-    // Fixed glows (§8.1)
+    // Floodlights
     Rectangle {
-        x: -200px * TvUi.u;
-        y: -200px * TvUi.u;
-        width: 1100px * TvUi.u;
-        height: 900px * TvUi.u;
-        background: @radial-gradient(circle, #0051BA40 0%, #24272E00 70%);
-    }
-    Rectangle {
-        x: 1000px * TvUi.u;
-        y: -200px * TvUi.u;
-        width: 1100px * TvUi.u;
-        height: 900px * TvUi.u;
-        background: @radial-gradient(circle, #6B2C9133 0%, #24272E00 70%);
-    }
+        x: -FloatState.side;
+        y: 0;
+        width: root.width + 2 * FloatState.side;
+        height: root.height;
+        clip: true;
 
-    // Header: Segmented switch (x 110, y 50)
-    FloatSegmented {
-        x: 110px * TvUi.u;
-        y: 50px * TvUi.u;
-        items: [
-            { label: "Competitions", badge: "" },
-            { label: "Scoreboard", badge: "" },
-        ];
-        selected: is-scoreboard ? 1 : 0;
-        focused-idx: !TvUi.bar-focused && TvUi.focused-tile == 0 ? 0
-            : (!TvUi.bar-focused && TvUi.focused-tile == 1 ? 1 : -1);
-        hovered(i) => { TvUi.tile-hovered(i); }
-        activated(i) => {
-            TvUi.sports-tab = i == 1 ? "scoreboard" : "competitions";
-            if i == 1 && Scoreboard.rows.length == 0 && !Scoreboard.loading {
-                Scoreboard.load(Scoreboard.day, Scoreboard.show, Scoreboard.final-only);
-            }
-        }
-    }
-
-    // ── Scoreboard (§8.2) ────────────────────────────────────────────────────
-    if is-scoreboard: Rectangle {
-        width: parent.width;
-        height: parent.height;
-        background: transparent;
-
-        // Header right: fresh · date stepper · refresh
-        HorizontalLayout {
-            x: 1110px * TvUi.u;
-            y: 52px * TvUi.u;
-            width: 700px * TvUi.u;
-            height: 48px * TvUi.u;
-            spacing: 12px * TvUi.u;
-            alignment: end;
-
-            if Scoreboard.fresh != "": Text {
-                text: Scoreboard.fresh;
-                font-family: FloatTheme.font;
-                font-size: 15px * TvUi.u;
-                color: FloatTheme.muted;
-                vertical-alignment: center;
-            }
-            FloatChip {
-                label: "‹";
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
-                hovered => { TvUi.tile-hovered(2); }
-                activated => { Scoreboard.prev-day-clicked(); }
-            }
-            FloatChip {
-                label: Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label;
-                selected: Scoreboard.is-today;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
-                hovered => { TvUi.tile-hovered(3); }
-                activated => { Scoreboard.today-clicked(); }
-            }
-            FloatChip {
-                label: "›";
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 4;
-                hovered => { TvUi.tile-hovered(4); }
-                activated => { Scoreboard.next-day-clicked(); }
-            }
-            FloatChip {
-                label: "↻";
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 5;
-                hovered => { TvUi.tile-hovered(5); }
-                activated => { Scoreboard.refresh(); }
-            }
-        }
-
-        // Now Bar capsule (first game / live) at x 110, y 140, w 1560, h 190
-        if Scoreboard.groups.length > 0 && Scoreboard.groups[0].cards.length > 0: FloatNowBar {
-            property <int> cap-n: Math.min(Scoreboard.groups[0].cards.length, 2);
-            x: 110px * TvUi.u;
-            y: 140px * TvUi.u;
-            width: 1560px * TvUi.u;
-            bar-height: 190px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 6;
-            hovered => { TvUi.tile-hovered(6); }
-            activated => {
-                if Scoreboard.groups[0].cards[0].game-url != "" {
-                    Sports.open-url(Scoreboard.groups[0].cards[0].away.short + " vs " + Scoreboard.groups[0].cards[0].home.short, Scoreboard.groups[0].cards[0].game-url);
-                }
-            }
-
-            // Away circle (110 px)
-            Rectangle {
-                x: 40px * TvUi.u;
-                y: 40px * TvUi.u;
-                width: 110px * TvUi.u;
-                height: 110px * TvUi.u;
-                border-radius: 55px * TvUi.u;
-                background: FloatTheme.card;
-
-                if Scoreboard.groups[0].cards[0].away.has-logo: Image {
-                    width: 72px * TvUi.u;
-                    height: 72px * TvUi.u;
-                    x: 19px * TvUi.u;
-                    y: 19px * TvUi.u;
-                    source: Scoreboard.groups[0].cards[0].away.logo;
-                    image-fit: contain;
-                }
-                if !Scoreboard.groups[0].cards[0].away.has-logo: Text {
-                    text: Scoreboard.groups[0].cards[0].away.initials;
-                    font-family: FloatTheme.font;
-                    font-size: 32px * TvUi.u;
-                    font-weight: 800;
-                    color: FloatTheme.text;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
-
-            // Centre score & status
-            VerticalLayout {
-                x: 180px * TvUi.u;
-                width: parent.width - 360px * TvUi.u;
-                height: parent.height;
-                alignment: center;
-                spacing: 6px * TvUi.u;
-
-                Text {
-                    text: Scoreboard.groups[0].cards[0].league
-                        + (Scoreboard.groups[0].cards[0].meta != "" ? " · " + Scoreboard.groups[0].cards[0].meta : "");
-                    font-family: FloatTheme.font;
-                    font-size: 15px * TvUi.u;
-                    font-weight: 700;
-                    color: FloatTheme.sub;
-                    horizontal-alignment: center;
-                    overflow: elide;
-                }
-
-                HorizontalLayout {
-                    alignment: center;
-                    spacing: 28px * TvUi.u;
-
-                    Text {
-                        text: Scoreboard.groups[0].cards[0].away.short + "  " + Scoreboard.groups[0].cards[0].away.total;
-                        font-family: FloatTheme.font;
-                        font-size: 46px * TvUi.u;
-                        font-weight: Scoreboard.groups[0].cards[0].away.emphasis == ScoreEmphasis.lead ? 700 : 300;
-                        color: FloatTheme.text;
-                        vertical-alignment: center;
-                    }
-                    Text {
-                        text: Scoreboard.groups[0].cards[0].status;
-                        font-family: FloatTheme.font;
-                        font-size: 20px * TvUi.u;
-                        font-weight: 700;
-                        color: Scoreboard.groups[0].cards[0].tone == ScoreTone.live ? FloatTheme.live-text : FloatTheme.accent;
-                        vertical-alignment: center;
-                    }
-                    Text {
-                        text: Scoreboard.groups[0].cards[0].home.total + "  " + Scoreboard.groups[0].cards[0].home.short;
-                        font-family: FloatTheme.font;
-                        font-size: 46px * TvUi.u;
-                        font-weight: Scoreboard.groups[0].cards[0].home.emphasis == ScoreEmphasis.lead ? 700 : 300;
-                        color: FloatTheme.text;
-                        vertical-alignment: center;
-                    }
-                }
-            }
-
-            // Home circle (110 px)
-            Rectangle {
-                x: parent.width - 150px * TvUi.u;
-                y: 40px * TvUi.u;
-                width: 110px * TvUi.u;
-                height: 110px * TvUi.u;
-                border-radius: 55px * TvUi.u;
-                background: FloatTheme.card;
-
-                if Scoreboard.groups[0].cards[0].home.has-logo: Image {
-                    width: 72px * TvUi.u;
-                    height: 72px * TvUi.u;
-                    x: 19px * TvUi.u;
-                    y: 19px * TvUi.u;
-                    source: Scoreboard.groups[0].cards[0].home.logo;
-                    image-fit: contain;
-                }
-                if !Scoreboard.groups[0].cards[0].home.has-logo: Text {
-                    text: Scoreboard.groups[0].cards[0].home.initials;
-                    font-family: FloatTheme.font;
-                    font-size: 32px * TvUi.u;
-                    font-weight: 800;
-                    color: FloatTheme.text;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
-        }
-
-        // Scoreboard rows (y 360..950)
         Rectangle {
-            x: 100px * TvUi.u;
-            y: 354px * TvUi.u;
-            width: 1580px * TvUi.u;
-            height: 606px * TvUi.u;
-            clip: true;
-
-            for row[i] in Scoreboard.rows: Rectangle {
-                x: 10px * TvUi.u;
-                y: (6px + i * 82px) * TvUi.u - TvUi.lib-scroll * TvUi.u;
-                width: 1560px * TvUi.u;
-                height: 74px * TvUi.u;
-                background: transparent;
-
-                if row.kind == "header": Text {
-                    x: 12px * TvUi.u;
-                    y: 0;
-                    height: parent.height;
-                    text: row.header-text;
-                    font-family: FloatTheme.font;
-                    font-size: 16px * TvUi.u;
-                    font-weight: 700;
-                    letter-spacing: 2px * TvUi.u;
-                    color: FloatTheme.accent;
-                    vertical-alignment: center;
-                }
-
-                if row.kind == "game": FloatRow {
-                    width: parent.width;
-                    row-height: 74px * TvUi.u;
-                    accent-focus: false;
-                    focused: !TvUi.bar-focused && TvUi.focused-tile == 7 + i;
-                    hovered => { TvUi.tile-hovered(7 + i); }
-                    activated => {
-                        if row.source-url != "" {
-                            Sports.open-url(row.away-name + " vs " + row.home-name, row.source-url);
-                        }
-                    }
-
-                    HorizontalLayout {
-                        x: 14px * TvUi.u;
-                        width: parent.width - 28px * TvUi.u;
-                        height: parent.height;
-                        spacing: 16px * TvUi.u;
-                        alignment: stretch;
-
-                        // Away 54 px circle
-                        Rectangle {
-                            y: 10px * TvUi.u;
-                            width: 54px * TvUi.u;
-                            height: 54px * TvUi.u;
-                            border-radius: 27px * TvUi.u;
-                            background: FloatTheme.card;
-                            if row.away-has-logo: Image { width: 38px * TvUi.u; height: 38px * TvUi.u; x: 8px * TvUi.u; y: 8px * TvUi.u; source: row.away-logo; image-fit: contain; }
-                            if !row.away-has-logo: Text { text: row.away-initials; font-family: FloatTheme.font; font-size: 16px * TvUi.u; font-weight: 800; color: FloatTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                        }
-
-                        Text {
-                            width: 220px * TvUi.u;
-                            text: row.away-name;
-                            font-family: FloatTheme.font;
-                            font-size: 19px * TvUi.u;
-                            font-weight: row.away-winner ? 800 : 400;
-                            color: FloatTheme.text;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                        Text {
-                            width: 110px * TvUi.u;
-                            text: row.away-score + " – " + row.home-score;
-                            font-family: FloatTheme.font;
-                            font-size: 22px * TvUi.u;
-                            font-weight: 700;
-                            color: FloatTheme.text;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                        Text {
-                            width: 220px * TvUi.u;
-                            text: row.home-name;
-                            font-family: FloatTheme.font;
-                            font-size: 19px * TvUi.u;
-                            font-weight: row.home-winner ? 800 : 400;
-                            color: FloatTheme.text;
-                            horizontal-alignment: right;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-
-                        // Home 54 px circle
-                        Rectangle {
-                            y: 10px * TvUi.u;
-                            width: 54px * TvUi.u;
-                            height: 54px * TvUi.u;
-                            border-radius: 27px * TvUi.u;
-                            background: FloatTheme.card;
-                            if row.home-has-logo: Image { width: 38px * TvUi.u; height: 38px * TvUi.u; x: 8px * TvUi.u; y: 8px * TvUi.u; source: row.home-logo; image-fit: contain; }
-                            if !row.home-has-logo: Text { text: row.home-initials; font-family: FloatTheme.font; font-size: 16px * TvUi.u; font-weight: 800; color: FloatTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                        }
-
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            alignment: center;
-                            spacing: 2px * TvUi.u;
-
-                            Text {
-                                text: row.status;
-                                font-family: FloatTheme.font;
-                                font-size: 17px * TvUi.u;
-                                font-weight: 700;
-                                color: row.is-live ? FloatTheme.live-text : FloatTheme.text;
-                                horizontal-alignment: right;
-                                overflow: elide;
-                            }
-                            Text {
-                                text: row.league-label + (row.details-text != "" ? " · " + row.details-text : "");
-                                font-family: FloatTheme.font;
-                                font-size: 14px * TvUi.u;
-                                color: FloatTheme.muted;
-                                horizontal-alignment: right;
-                                overflow: elide;
-                            }
-                        }
-                    }
-                }
-            }
-
-            if Scoreboard.loading && Scoreboard.rows.length == 0: Text {
-                x: 10px * TvUi.u;
-                y: 20px * TvUi.u;
-                text: "Loading scoreboard…";
-                font-family: FloatTheme.font;
-                font-size: 20px * TvUi.u;
-                color: FloatTheme.sub;
-            }
-            if !Scoreboard.loading && Scoreboard.rows.length == 0: Text {
-                x: 10px * TvUi.u;
-                y: 20px * TvUi.u;
-                text: Scoreboard.error != "" ? Scoreboard.error : (Scoreboard.empty-message != "" ? Scoreboard.empty-message : "No games scheduled.");
-                font-family: FloatTheme.font;
-                font-size: 20px * TvUi.u;
-                color: FloatTheme.sub;
-            }
+            x: FloatState.side + 400 * u;
+            y: -500 * u;
+            width: 1000 * u;
+            height: 1000 * u;
+            background: @radial-gradient(circle, #8C8A7852 0%, #8C8A7800 70%);
         }
+        Rectangle {
+            x: FloatState.side + 1000 * u;
+            y: -420 * u;
+            width: 1000 * u;
+            height: 1000 * u;
+            background: @radial-gradient(circle, #8C8A7842 0%, #8C8A7800 70%);
+        }
+    }
 
-        // League Index bar on the right (x 1752, y 130)
-        if Scoreboard.choices.length > 0: Rectangle {
-            x: 1920px * TvUi.u - 110px * TvUi.u - 58px * TvUi.u;
-            y: 130px * TvUi.u;
-            width: 58px * TvUi.u;
-            height: 830px * TvUi.u;
-            border-radius: 29px * TvUi.u;
-            background: FloatTheme.frost;
+    Rectangle {
+        x: 110 * u;
+        y: 50 * u;
+        width: 344 * u;
+        height: 56 * u;
+        border-radius: 28 * u;
+        background: FloatTheme.frost;
+        border-width: 1px;
+        border-color: FloatTheme.frost-border;
+    }
+    for p[i] in FloatState.sp-pills: Pill {
+        pill: p;
+        segment: i < 2;
+        font: i < 2 ? 19 : 17;
+    }
+
+    if FloatState.sp-head.kind == "game": GameHead { x: 0; y: 0; width: 100%; height: 100%; }
+    if FloatState.sp-head.kind == "event": EventHead { x: 0; y: 0; width: 100%; height: 100%; }
+    for p in FloatState.sp-links: Pill { pill: p; font: 19; }
+
+    Rectangle {
+        x: 110 * u;
+        y: 270 * u;
+        width: 1700 * u;
+        height: 566 * u;
+        border-radius: 48 * u;
+        background: #2A2E36E6;
+        border-width: 1px;
+        border-color: #FFFFFF1F;
+    }
+
+    for t in FloatState.sp-ticks: Rectangle {
+        x: (t.x - 3) * u;
+        y: 293 * u;
+        width: 1px;
+        height: 518 * u;
+        background: #FFFFFF24;
+
+        Label {
+            x: 8 * u;
+            y: 0;
+            text: t.label;
+            font-size: 17 * u;
+            font-weight: t.bold ? 800 : 500;
+            color: t.bold ? FloatTheme.text : FloatTheme.sub;
+        }
+    }
+    // Behind the blocks.
+    if FloatState.sp-now-x >= 0: Rectangle {
+        x: (FloatState.sp-now-x - 1.5) * u;
+        y: 321 * u;
+        width: 3 * u;
+        height: 490 * u;
+        background: FloatTheme.live;
+
+        Rectangle {
+            x: -6 * u;
+            y: -8 * u;
+            width: 15 * u;
+            height: 15 * u;
+            border-radius: 7.5 * u;
+            background: FloatTheme.live;
+        }
+    }
+
+    Rectangle {
+        x: 111 * u;
+        y: view-y * u;
+        width: 1698 * u;
+        height: (829 - view-y) * u;
+        clip: true;
+
+        for r in FloatState.sp-rows: Label {
+            x: 32 * u;
+            y: (r.y - view-y - FloatState.sp-scroll) * u;
+            width: 144 * u;
+            height: r.h * u;
+            text: r.label;
+            font-size: 20 * u;
+            font-weight: 700;
+            wrap: word-wrap;
+        }
+        for b in FloatState.sp-blocks: Block {
+            block: b;
+            x: (b.x - 111) * u;
+            y: (b.y - view-y - FloatState.sp-scroll) * u;
+        }
+        if FloatState.sp-more: Rectangle {
+            x: 0;
+            y: parent.height - self.height;
+            width: 100%;
+            height: 56 * u;
+            background: FloatTheme.fade;
+        }
+    }
+
+    if FloatState.sp-empty != "": Label {
+        x: 260 * u;
+        y: 500 * u;
+        width: 1400 * u;
+        text: FloatState.sp-empty;
+        font-size: 24 * u;
+        font-weight: 600;
+        color: FloatTheme.sub;
+        horizontal-alignment: center;
+        wrap: word-wrap;
+    }
+    if FloatState.sp-empty-button: Pill {
+        pill: { id: "empty:next", label: "Next day ›", x: 860, y: 580, w: 200, h: 52 };
+        font: 19;
+    }
+    if FloatState.sp-note != "": Label {
+        x: 1110 * u;
+        y: 839 * u;
+        width: 670 * u;
+        height: 20 * u;
+        text: FloatState.sp-note;
+        font-size: 15 * u;
+        color: FloatState.sp-warn ? FloatTheme.warn : FloatTheme.muted;
+        horizontal-alignment: right;
+        overflow: elide;
+    }
+
+    // More ›
+    if FloatState.sp-menu-open: TouchArea {
+        width: 100%;
+        height: 100%;
+        clicked => { FloatState.activate("menu-close"); }
+
+        Rectangle {
+            x: 992 * u;
+            y: 122 * u;
+            width: 818 * u;
+            height: (Math.ceil(FloatState.sp-menu.length / 2) * 62 + 38) * u;
+            border-radius: 48 * u;
+            background: #2A2E36;
             border-width: 1px;
-            border-color: FloatTheme.frost-border;
-
-            property <length> step: (830px * TvUi.u - 32px * TvUi.u) / Math.max(1, Math.min(Scoreboard.choices.length, 12));
-
-            for c[i] in Scoreboard.choices: Rectangle {
-                visible: i < 12;
-                x: 0;
-                y: 16px * TvUi.u + i * parent.step;
-                width: parent.width;
-                height: parent.step;
-
-                Text {
-                    text: c.monogram != "" ? c.monogram : c.label;
-                    font-family: FloatTheme.font;
-                    font-size: 13px * TvUi.u;
-                    font-weight: c.value == Scoreboard.show ? 800 : 600;
-                    color: c.value == Scoreboard.show ? FloatTheme.accent : FloatTheme.sub;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    overflow: elide;
-                }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { Scoreboard.set-filter(c.value); }
-                }
-            }
+            border-color: FloatTheme.dock-border;
+            drop-shadow-blur: 40 * u;
+            drop-shadow-offset-y: 16 * u;
+            drop-shadow-color: #00000080;
         }
-    }
-
-    // ── Competitions (§8.3) ──────────────────────────────────────────────────
-    if !is-scoreboard: Rectangle {
-        width: parent.width;
-        height: parent.height;
-        background: transparent;
-
-        Text {
-            x: 1920px * TvUi.u - 110px * TvUi.u - self.width;
-            y: 64px * TvUi.u;
-            text: Sports.schedule-label + " · " + Sports.total-count + " events · sorted by type";
-            font-family: FloatTheme.font;
-            font-size: 16px * TvUi.u;
-            color: FloatTheme.sub;
-        }
-
-        // Rows (y 136..950)
-        Rectangle {
-            x: 100px * TvUi.u;
-            y: 130px * TvUi.u;
-            width: 1580px * TvUi.u;
-            height: 830px * TvUi.u;
-            clip: true;
-
-            for row[i] in Sports.rows: Rectangle {
-                x: 10px * TvUi.u;
-                y: (6px + i * 82px) * TvUi.u - TvUi.lib-scroll * TvUi.u;
-                width: 1560px * TvUi.u;
-                height: 74px * TvUi.u;
-                background: transparent;
-
-                if row.kind != "game": Text {
-                    x: 12px * TvUi.u;
-                    y: 0;
-                    height: parent.height;
-                    text: row.header-text;
-                    font-family: FloatTheme.font;
-                    font-size: 16px * TvUi.u;
-                    font-weight: 700;
-                    letter-spacing: 2px * TvUi.u;
-                    color: FloatTheme.accent;
-                    vertical-alignment: center;
-                }
-
-                if row.kind == "game": FloatRow {
-                    width: parent.width;
-                    row-height: 74px * TvUi.u;
-                    accent-focus: false;
-                    focused: !TvUi.bar-focused && TvUi.focused-tile == 2 + i;
-                    hovered => { TvUi.tile-hovered(2 + i); }
-                    activated => {
-                        if row.details-url != "" {
-                            Sports.open-url(row.away-name + " vs " + row.home-name, row.details-url);
-                        } else if row.stream-url != "" {
-                            Sports.open-url(row.away-name + " vs " + row.home-name, row.stream-url);
-                        }
-                    }
-
-                    HorizontalLayout {
-                        x: 20px * TvUi.u;
-                        width: parent.width - 40px * TvUi.u;
-                        height: parent.height;
-                        spacing: 16px * TvUi.u;
-                        alignment: stretch;
-
-                        Text {
-                            width: 140px * TvUi.u;
-                            text: row.time-text;
-                            font-family: FloatTheme.font;
-                            font-size: 16px * TvUi.u;
-                            font-weight: 700;
-                            color: FloatTheme.sub;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                        Text {
-                            horizontal-stretch: 1;
-                            text: row.away-name + " vs " + row.home-name;
-                            font-family: FloatTheme.font;
-                            font-size: 19px * TvUi.u;
-                            font-weight: 700;
-                            color: FloatTheme.text;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                        Text {
-                            text: row.tv != "" ? row.tv : row.venue;
-                            font-family: FloatTheme.font;
-                            font-size: 15px * TvUi.u;
-                            color: FloatTheme.muted;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                    }
-                }
-            }
-        }
+        for p in FloatState.sp-menu: Pill { pill: p; font: 19; }
     }
 }

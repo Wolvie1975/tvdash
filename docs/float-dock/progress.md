@@ -7,8 +7,8 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 ## Start here
 
 1. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
-2. **Test and look at commit 12**, Startup (written, not yet tested or committed; see "Not checked yet").
-3. **Commit 10**, Sports, needs F3 and F4: league and game counts from the database. Commit 13, the cleanup, comes after it.
+2. **Test and look at commit 10**, Sports (written, not yet tested or committed; see "Not checked yet").
+3. **Commit 13**, the cleanup, is the last one.
 
 ## Done
 
@@ -27,17 +27,21 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 | 7 | Movie and Show pages; page centred in wide windows | `87ac94b` | Tests pass; no look at it reported yet |
 | 8 | Collections and collection page | `80a7cbe` | Tests pass; no look at it reported yet |
 | 11 | Settings: icon row, two columns | `2a5ea34` | Tests pass; no look at it reported yet |
-| 12 | Startup: the panel folds into the dock | not committed | – |
+| 12 | Startup: the panel folds into the dock | `c725b32` | Tests pass; no look at it reported yet |
+| 10 | Sports: Scoreboard and Competitions as a guide | not committed | – |
 
 ## Left
 
 | Spec commit | What | Needed first |
 |---|---|---|
-| 10 | Sports guide | F3, F4: league and game counts from the database |
 | 13 | Remove the old nav and unused parts; picker previews | All of the above |
 
 ## Not checked yet
 
+- [ ] Scoreboard: a day with live games (red blocks, the now line behind them, scores bold for the leader), Saturday's 5 leagues with `+N more`, one league alone, 22 college basketball games as a list, the smallest blocks (190 px), long team names on top, Top 25.
+- [ ] Scoreboard: ‹ Today › and ↻, the last day, a day without games, what it says without a connection, scores following by themselves every minute.
+- [ ] Competitions: 8 days, blocks with and without logos, a day opened as a list, the link buttons, long league names in the tag.
+- [ ] Sports: the More › list, the two floodlights in a wide window, scrolling and the fade below 4 or 5 lanes.
 - [ ] Startup: with and without a backdrop, the moment the real dock replaces the panel, no jump at the end, a window wider than 16:9, 6 icons (no Sports) and 7, smooth on the TV.
 - [ ] Startup with slow Plex (the bar waits at 94 %), a key or click during the logo, the wait and the fold, and Settings › Display › Preview.
 - [ ] The other dashboards. Only Float has been compiled since the Home work.
@@ -89,6 +93,11 @@ If a page still looks like the old one, that window is an older build: close it 
 
 ## Different from the spec
 
+- Sports: the ring is on the edge of a block, as in the picture, not 5 px outside it: neighbours are only 6 px away.
+- Sports: the date stepper is only on Scoreboard. The chips start with the leagues that have games that day; `More ›` lists the others.
+- Sports: "Next day" on a day without games always goes one day on; the next day with games isn't known.
+- Sports: a day opened as a list has `‹ All days` next to the tabs, for the mouse.
+- Scoreboard: today's scores load again every minute while a game is on or due. They only changed with ↻ before.
 - Startup: a key or click also skips the fold, not only the logo. If Home's data isn't there yet, Home appears as soon as it is.
 - Startup: the panel has no shadow while it folds; the dock's shadow and border fade in over 0.3 s after it lands. A big blurred shadow on every frame could make it stutter on the TV.
 - Settings: the ticker's sources and choices are option rows like the rest, with one live preview. The latest headlines per source, which the shared ticker pane lists, aren't shown.

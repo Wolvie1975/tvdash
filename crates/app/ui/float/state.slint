@@ -140,6 +140,78 @@ export struct FloatSetButton {
     w: float,
 }
 
+// Sports: a tab, chip or link, with its place on the page.
+export struct FloatSportPill {
+    id: string,
+    label: string,
+    selected: bool,
+    dim: bool,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+}
+
+export struct FloatSportTick {
+    label: string,      // "7 PM", "Thu 24"
+    x: float,
+    bold: bool,
+}
+
+export struct FloatSportRow {
+    label: string,      // the league, over all its lanes
+    y: float,           // before scrolling
+    h: float,
+}
+
+export struct FloatSportBlock {
+    id: string,
+    kind: string,       // "teams" | "text" | "line"
+    x: float,
+    y: float,           // before scrolling
+    w: float,
+    h: float,
+    fill: color,
+    dim: bool,          // postponed, cancelled
+    live: bool,
+    has-away-logo: bool,
+    away-logo: image,
+    away-initials: string,
+    has-home-logo: bool,
+    home-logo: image,
+    home-initials: string,
+    away-score: string, // "" without a score
+    home-score: string,
+    away-bold: bool,    // leads or won
+    home-bold: bool,
+    mid: string,        // "at", "vs", "–"
+    title: string,
+    status: string,     // "Live · 2nd · 8:41", "7:00 PM"
+    note: string,       // the channel
+}
+
+export struct FloatSportHead {
+    kind: string,       // "game" | "event" | ""
+    away-name: string,
+    has-away-logo: bool,
+    away-logo: image,
+    away-initials: string,
+    away-score: string,
+    away-bold: bool,
+    home-name: string,
+    has-home-logo: bool,
+    home-logo: image,
+    home-initials: string,
+    home-score: string,
+    home-bold: bool,
+    live: bool,
+    tag: string,        // event: the league
+    tag-color: color,
+    title: string,
+    line: string,
+    channel: string,
+}
+
 // How far an icon still is from its place in the dock during the startup.
 export struct FloatIntroIcon {
     dy: float,
@@ -307,6 +379,24 @@ export global FloatState {
     in property <string> set-field-hint;
     in property <string> set-field-save;    // the button Enter presses
     in-out property <string> set-field-text;
+
+    // Sports (§10), filled by src/float/sports.rs.
+    in property <[FloatSportPill]> sp-pills;    // the two tabs, then the day and filter chips
+    in property <[FloatSportPill]> sp-links;    // the selected event's
+    in property <[FloatSportPill]> sp-menu;     // the chips behind More
+    in property <bool> sp-menu-open;
+    in property <FloatSportHead> sp-head;       // the selected game
+    in property <[FloatSportTick]> sp-ticks;
+    in property <[FloatSportRow]> sp-rows;
+    in property <[FloatSportBlock]> sp-blocks;
+    in property <float> sp-now-x: -1;           // -1: no now line
+    in property <bool> sp-list;                 // rows instead of a guide
+    in property <float> sp-scroll;
+    in property <bool> sp-more;                 // there are lanes below
+    in property <string> sp-empty;              // in place of the blocks
+    in property <bool> sp-empty-button;
+    in property <string> sp-note;               // how old the scores are, or an error
+    in property <bool> sp-warn;
 
     in-out property <bool> quit-open: false;
     in-out property <int> quit-focus: 0;    // 0 Cancel, 1 Quit
