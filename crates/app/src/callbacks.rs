@@ -742,6 +742,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
 
     let (weak, s) = (laptop.as_weak(), send.clone());
     lib.on_open_collection(move |key| {
+        bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
             gnome_collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
@@ -753,6 +754,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     // GNOME Collections › Details: load the focused collection without opening its page.
     let (weak, s) = (laptop.as_weak(), send.clone());
     laptop.global::<crate::GnomeNav>().on_preview_collection(move |key| {
+        bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
             gnome_collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
@@ -990,6 +992,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     let (weak, s) = (laptop.as_weak(), send.clone());
     mp.on_open_collection(move || {
         if let Some((col_key, movie_key)) = bridge::movie::collection_target() {
+            bridge::float_collections::asked(&col_key);
             if let Some(l) = weak.upgrade() {
                 l.global::<CollectionPageState>().set_loading(true);
                 crate::tv_nav::open_collection_from_movie(&l, movie_key);

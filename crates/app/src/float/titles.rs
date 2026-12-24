@@ -31,19 +31,19 @@ fn episodes(t: &Title) -> Option<(u32, u32)> {
     Some((show.extra.viewed_leaf_count.unwrap_or(0).min(total), total))
 }
 
-fn started(i: &MediaItem) -> bool {
+pub(super) fn started(i: &MediaItem) -> bool {
     i.resume_ms.unwrap_or(0) > 0
 }
 
 /// The bar on a poster: time for movies, episodes for shows. 0 hides it.
-fn bar(t: &Title) -> f32 {
+pub(super) fn bar(t: &Title) -> f32 {
     if t.item.kind == MediaKind::Movie {
         return if started(&t.item) { t.item.progress().unwrap_or(0.0) } else { 0.0 };
     }
     episodes(t).filter(|(seen, total)| seen < total).map_or(0.0, |(seen, total)| seen as f32 / total as f32)
 }
 
-fn watched(t: &Title) -> bool {
+pub(super) fn watched(t: &Title) -> bool {
     if t.item.kind == MediaKind::Movie {
         return !started(&t.item) && t.item.extra.view_count.unwrap_or(0) > 0;
     }
@@ -140,6 +140,7 @@ pub(super) fn show_posters(laptop: &LaptopWindow, titles: &[Title], rect: impl F
             FloatPosterItem {
                 key: key(t).into(),
                 title: t.item.title.as_str().into(),
+                note: "".into(),
                 has_poster: t.poster.is_some(),
                 poster: t.poster.clone().unwrap_or_default(),
                 progress: bar(t),
@@ -256,6 +257,11 @@ pub(super) fn follow_art(laptop: &LaptopWindow, titles: &[Title], i: usize) {
             }
         });
     });
+}
+
+/// Another page with a backdrop: not the last page's art while its own settles.
+pub(super) fn drop_art(laptop: &LaptopWindow) {
+    follow_art(laptop, &[], 0);
 }
 
 fn show_art(laptop: &LaptopWindow, ask: bool) {

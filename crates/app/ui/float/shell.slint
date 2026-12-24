@@ -46,9 +46,10 @@ export component FloatShell inherits Rectangle {
 
     property <bool> picker: TvUi.screen == "dashboard_picker" || TvUi.screen == "quick_switch_picker" || TvUi.screen == "clock_face_picker";
 
+    property <bool> wall: TvUi.screen == "collections" || TvUi.screen == "collection";
     property <bool> has-art:
         (TvUi.screen == "home" && HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art)
-        || (TvUi.screen == "library" && FloatState.lib-has-art)
+        || ((TvUi.screen == "library" || wall) && FloatState.lib-has-art)
         || (TvUi.screen == "show" && ShowPageState.has-backdrop)
         || (TvUi.screen == "movie" && MoviePageState.has-backdrop);
 
@@ -59,7 +60,7 @@ export component FloatShell inherits Rectangle {
         height: parent.height;
         image-fit: cover;
     }
-    if TvUi.screen == "library" && FloatState.lib-has-art: Image {
+    if (TvUi.screen == "library" || wall) && FloatState.lib-has-art: Image {
         source: FloatState.lib-art;
         width: parent.width;
         height: parent.height;
@@ -81,7 +82,7 @@ export component FloatShell inherits Rectangle {
     if has-art: Rectangle {
         width: parent.width;
         height: parent.height;
-        background: TvUi.screen == "library" && Library.browse-all ? FloatTheme.scrim-browse : FloatTheme.scrim-left;
+        background: wall ? FloatTheme.scrim-wall : TvUi.screen == "library" && Library.browse-all ? FloatTheme.scrim-browse : FloatTheme.scrim-left;
     }
     if has-art: Rectangle {
         width: parent.width;

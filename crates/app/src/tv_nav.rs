@@ -310,7 +310,7 @@ pub fn push_show(laptop: &LaptopWindow) {
         if !matches!(s.shell.current(), Page::Show(_)) {
             s.shell.push(Page::Show(String::new()));
         }
-        if orbit { s.shell.focused_tile = 0; }
+        if orbit || laptop.global::<Display>().get_dashboard_ui() == "float" { s.shell.focused_tile = 0; }
         if gnome {
             s.shell.focused_tile = 1; // Resume (tile 0 is ‹ Back)
         }
@@ -318,7 +318,31 @@ pub fn push_show(laptop: &LaptopWindow) {
     sync(laptop);
 }
 
+/// Float: a collection's page has its key, so Back from another one finds it again.
+fn push_float_collection(laptop: &LaptopWindow, movie: Option<String>) {
+    crate::float::collection_opened(movie);
+    let page = Page::Collection(crate::bridge::float_collections::wanted());
+    STATE.with_borrow_mut(|s| {
+        if s.shell.current() != &page {
+            s.shell.push(page);
+        }
+        s.shell.focused_tile = 0;
+    });
+    sync(laptop);
+}
+
+/// Float: the key of the collection on screen.
+pub(crate) fn collection_key() -> String {
+    STATE.with_borrow(|s| match s.shell.current() {
+        Page::Collection(key) => key.clone(),
+        _ => String::new(),
+    })
+}
+
 pub fn push_collection(laptop: &LaptopWindow) {
+    if laptop.global::<Display>().get_dashboard_ui() == "float" {
+        return push_float_collection(laptop, None);
+    }
     let gnome = laptop.global::<Display>().get_dashboard_ui() == "gnome";
     STATE.with_borrow_mut(|s| {
         if !matches!(s.shell.current(), Page::Collection(_)) {
@@ -524,6 +548,9 @@ pub fn push_search_results(laptop: &LaptopWindow) {
 }
 
 pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
+    if laptop.global::<Display>().get_dashboard_ui() == "float" {
+        return push_float_collection(laptop, Some(movie_key));
+    }
     STATE.with_borrow_mut(|s| {
         s.pending_collection_focus = Some(movie_key);
         if !matches!(s.shell.current(), Page::Collection(_)) {
@@ -3235,35 +3262,8 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Information => crate::float::info_rects(laptop),
         Page::Apps => crate::float::apps_rects(laptop),
         Page::Library => crate::float::library_rects(laptop),
-        Page::Collections => {
-            let n = laptop.global::<crate::Library>().get_collections().row_count();
-            let mut rects = vec![Rect { x: 1580.0, y: 50.0, w: 230.0, h: 48.0 }];
-            for i in 0..n {
-                let col = (i % 4) as f32;
-                let row = (i / 4) as f32;
-                rects.push(Rect { x: 110.0 + col * 432.0, y: 140.0 + row * 380.0, w: 400.0, h: 350.0 });
-            }
-            rects
-        }
-        Page::Collection(_) => {
-            let mut rects = vec![
-                Rect { x: 110.0, y: 50.0, w: 160.0, h: 48.0 }, // 0: Back
-                Rect { x: 110.0, y: 180.0, w: 140.0, h: 44.0 }, // 1: Decade
-                Rect { x: 260.0, y: 180.0, w: 120.0, h: 44.0 }, // 2: A-Z
-                Rect { x: 390.0, y: 180.0, w: 100.0, h: 44.0 }, // 3: All
-                Rect { x: 500.0, y: 180.0, w: 140.0, h: 44.0 }, // 4: Unwatched
-            ];
-            let n = laptop.global::<crate::CollectionPageState>().get_items().row_count();
-            for i in 0..n {
-                rects.push(Rect {
-                    x: 110.0 + (i % 5) as f32 * 340.0,
-                    y: 260.0 + (i / 5) as f32 * 360.0,
-                    w: 310.0,
-                    h: 340.0,
-                });
-            }
-            rects
-        }
+        Page::Collections => crate::float::collection_rects(laptop, false),
+        Page::Collection(_) => crate::float::collection_rects(laptop, true),
         Page::Show(_) => crate::float::detail_rects(laptop, true),
         Page::Movie => crate::float::detail_rects(laptop, false),
         Page::Sports => {
@@ -4783,6 +4783,11 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 laptop.global::<crate::HomeState>().invoke_launch_app(app.id);
             }
         }
+        Page::Library | Page::Collections | Page::Collection(_) | Page::Movie | Page::Show(_)
+            if laptop.global::<Display>().get_dashboard_ui() == "float" =>
+        {
+            crate::float::activate_page(laptop, idx);
+        }
         Page::Collections => {
             let lib = laptop.global::<Library>();
             if let Some(col) = lib.get_collections().row_data(idx) {
@@ -4790,9 +4795,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 STATE.with_borrow_mut(|s| s.shell.push(Page::Collection(String::new())));
                 sync(laptop);
             }
-        }
-        Page::Library if laptop.global::<Display>().get_dashboard_ui() == "float" => {
-            crate::float::activate_page(laptop, idx);
         }
         Page::Library => {
             let lib = laptop.global::<Library>();
@@ -4951,9 +4953,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     }
                 }
             }
-        }
-        Page::Movie | Page::Show(_) if laptop.global::<Display>().get_dashboard_ui() == "float" => {
-            crate::float::activate_page(laptop, idx);
         }
         Page::Movie => movie_activate_tile(laptop, idx),
         Page::Show(_) => {

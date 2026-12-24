@@ -93,6 +93,11 @@ impl Grid {
     }
 }
 
+/// The step nearest to `step` that shows item `i` of a list with room for `fit`.
+pub(super) fn step_for(step: usize, i: usize, fit: usize) -> usize {
+    step.clamp((i + 1).saturating_sub(fit), i)
+}
+
 /// Rough width of a pill: Slint sizes the real one to its label, focus only needs the order.
 pub(super) fn pill_w(label: &str, px: f32, pad: f32) -> f32 {
     label.chars().count() as f32 * px * 0.55 + pad * 2.0

@@ -2,11 +2,13 @@
 //!
 //! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
 //! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Rebuilt pages
-//! (Home, Apps, Information, Library, Movie, Show) list `Target`s with ids; `tv_nav` still keeps the focused one's
+//! (all but Sports and Settings) list `Target`s with ids; `tv_nav` still keeps the focused one's
 //! index. The other pages use its tile indexes and move here one at a time.
 
 mod apps;
 mod browse;
+mod collection;
+mod collections;
 mod detail;
 mod dock;
 pub mod frost;
@@ -252,6 +254,8 @@ enum IdPage {
     Browse,
     Movie,
     Show,
+    Collections,
+    Collection,
 }
 
 impl IdPage {
@@ -261,7 +265,9 @@ impl IdPage {
             IdPage::Apps => Some(0),
             IdPage::Library => Some(1),
             IdPage::Browse => Some(2),
-            IdPage::Home | IdPage::Info | IdPage::Movie | IdPage::Show => None,
+            IdPage::Home | IdPage::Info => None,
+            // They keep their own place.
+            IdPage::Movie | IdPage::Show | IdPage::Collections | IdPage::Collection => None,
         }
     }
 }
@@ -275,6 +281,8 @@ fn id_page(laptop: &LaptopWindow) -> Option<IdPage> {
         "library" => Some(IdPage::Library),
         "movie" => Some(IdPage::Movie),
         "show" => Some(IdPage::Show),
+        "collections" => Some(IdPage::Collections),
+        "collection" => Some(IdPage::Collection),
         _ => None,
     }
 }
@@ -287,6 +295,8 @@ fn targets(laptop: &LaptopWindow, page: IdPage) -> Vec<Target> {
         IdPage::Library => library::page_targets(laptop),
         IdPage::Browse => browse::page_targets(laptop),
         IdPage::Movie | IdPage::Show => detail::page_targets(page == IdPage::Show),
+        IdPage::Collections => collections::page_targets(),
+        IdPage::Collection => collection::page_targets(),
     }
 }
 
@@ -298,6 +308,8 @@ fn activate_id(laptop: &LaptopWindow, page: IdPage, id: &str) {
         IdPage::Library => library::activate(laptop, id),
         IdPage::Browse => browse::activate(laptop, id),
         IdPage::Movie | IdPage::Show => detail::activate(laptop, id),
+        IdPage::Collections => collections::activate(laptop, id),
+        IdPage::Collection => collection::activate(laptop, id),
     }
 }
 
@@ -329,6 +341,18 @@ pub fn library_rects(laptop: &LaptopWindow) -> Vec<Rect> {
 /// A Movie or Show page's rects, for `tv_nav::tile_rects`.
 pub fn detail_rects(laptop: &LaptopWindow, show: bool) -> Vec<Rect> {
     rects(laptop, if show { IdPage::Show } else { IdPage::Movie })
+}
+
+/// Collections' rects, or those of one collection, for `tv_nav::tile_rects`.
+pub fn collection_rects(laptop: &LaptopWindow, one: bool) -> Vec<Rect> {
+    rects(laptop, if one { IdPage::Collection } else { IdPage::Collections })
+}
+
+/// A collection opens; from a Movie page on that movie. Called before its page is synced.
+pub fn collection_opened(movie: Option<String>) {
+    collection::opened(movie);
+    // Also from another collection's page (the dock's shelf): that's the same kind of page.
+    RT.with_borrow_mut(|rt| rt.page = None);
 }
 
 /// The advisory or Leaf came or went while Information is open. Called while the app state is busy, so
@@ -372,18 +396,31 @@ fn sync_page(laptop: &LaptopWindow) {
     if !matches!(screen.as_str(), "library" | "movie" | "show" | "collection") {
         library::reset();
     }
+    if RT.with_borrow(|rt| rt.page != page)
+        && matches!(page, Some(IdPage::Library | IdPage::Browse | IdPage::Collections | IdPage::Collection))
+    {
+        titles::drop_art(laptop);
+        match page {
+            Some(IdPage::Collections) => collections::entered(),
+            Some(IdPage::Collection) => collection::entered(laptop),
+            _ => {}
+        }
+    }
     match page {
         Some(IdPage::Home) => home::sync(laptop),
         Some(IdPage::Apps) => apps::sync(laptop),
         Some(IdPage::Library) => library::sync(laptop),
         Some(IdPage::Browse) => browse::sync(laptop),
         Some(p @ (IdPage::Movie | IdPage::Show)) => detail::sync(laptop, p == IdPage::Show),
+        Some(IdPage::Collections) => collections::sync(laptop),
+        Some(IdPage::Collection) => collection::sync(laptop),
         // `bridge::info` fills Information.
         Some(IdPage::Info) | None => {}
     }
     if let Some(page) = page {
         // A target came or went: keep focus on the same thing, not on the same number.
         let ids: Vec<String> = targets(laptop, page).into_iter().map(|t| t.id).collect();
+        let first = if page == IdPage::Collection { collection::start() } else { 0 };
         let idx = tv_nav::focused_tile();
         let moved = RT.with_borrow_mut(|rt| {
             let entered = rt.page != Some(page);
@@ -393,7 +430,7 @@ fn sync_page(laptop: &LaptopWindow) {
                 rt.fresh = idx == 0;
             }
             let to = if rt.fresh && !matches!(page, IdPage::Home | IdPage::Apps | IdPage::Info) {
-                0
+                first
             } else if !entered && ids != rt.page_ids && same {
                 follow(&rt.page_ids, &ids, rt.page_focus)
             } else {
@@ -435,7 +472,7 @@ fn scroll(laptop: &LaptopWindow, page: IdPage, step: Option<usize>, to: Option<u
         IdPage::Apps => apps::sync_scroll(laptop, step, to),
         IdPage::Library => library::sync_scroll(laptop, step, to),
         IdPage::Browse => browse::sync_scroll(laptop, step, to),
-        IdPage::Home | IdPage::Info | IdPage::Movie | IdPage::Show => return,
+        _ => return,
     };
     RT.with_borrow_mut(|rt| rt.steps[slot] = step);
 }
@@ -445,16 +482,15 @@ fn scroll_to_top() {
     RT.with_borrow_mut(|rt| rt.steps[2] = 0);
 }
 
-/// Mouse wheel on Apps, See all, Browse all, Movie and Show: one row per notch. False on every other page and UI.
+/// Mouse wheel on every page that scrolls: one row per notch. False on every other page and UI.
 /// Called before `tv_nav` borrows its state.
 pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
     if !active(laptop) {
         return false;
     }
     let Some(page) = id_page(laptop) else { return false };
-    let detail = matches!(page, IdPage::Movie | IdPage::Show);
     let slot = page.step();
-    if slot.is_none() && !detail {
+    if matches!(page, IdPage::Home | IdPage::Info) {
         return false;
     }
     let up = RT.with_borrow_mut(|rt| {
@@ -474,8 +510,12 @@ pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
     if let Some(slot) = slot {
         let step = RT.with_borrow(|rt| rt.steps[slot]);
         scroll(laptop, page, Some(if up { step.saturating_sub(1) } else { step + 1 }), None);
-    } else {
-        detail::wheel(laptop, up);
+        return true;
+    }
+    match page {
+        IdPage::Collections => collections::wheel(laptop, up),
+        IdPage::Collection => collection::wheel(laptop, up),
+        _ => detail::wheel(laptop, up),
     }
     true
 }
@@ -504,6 +544,8 @@ fn publish_page_focus(laptop: &LaptopWindow) {
             IdPage::Library => library::on_focus(laptop, &on),
             IdPage::Browse => browse::on_focus(laptop, &on),
             IdPage::Movie | IdPage::Show => detail::on_focus(idx),
+            IdPage::Collections => collections::on_focus(laptop, &on),
+            IdPage::Collection => collection::on_focus(laptop, &on),
             _ => {}
         }
         if !tv_nav::dock_focused() {
@@ -576,6 +618,8 @@ fn page_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         IdPage::Library => return library::key(laptop, idx, text),
         IdPage::Browse => return browse::key(laptop, idx, text),
         IdPage::Movie | IdPage::Show => return detail::key(laptop, idx, text),
+        IdPage::Collections => return collections::key(laptop, idx, text),
+        IdPage::Collection => return collection::key(laptop, idx, text),
     }
     Some(true)
 }

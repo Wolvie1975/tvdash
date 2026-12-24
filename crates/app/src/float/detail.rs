@@ -228,11 +228,6 @@ impl View {
     }
 }
 
-/// The step nearest to `step` that shows item `i` of a list with room for `fit`.
-fn step_for(step: usize, i: usize, fit: usize) -> usize {
-    step.clamp((i + 1).saturating_sub(fit), i)
-}
-
 impl Detail {
     /// Another tab or season: from the top, or on the up-next episode with the one before it above.
     fn start_rows(&mut self) {
@@ -244,9 +239,9 @@ impl Detail {
     fn show(&mut self, i: usize) {
         let p = self.v.parts();
         if i >= p.rows {
-            self.row_step = step_for(self.row_step, i - p.rows, self.v.tab.rows(self.v.show).2);
+            self.row_step = nav::step_for(self.row_step, i - p.rows, self.v.tab.rows(self.v.show).2);
         } else if i >= p.seasons {
-            self.season_step = step_for(self.season_step, i - p.seasons, SEASONS_SHOWN);
+            self.season_step = nav::step_for(self.season_step, i - p.seasons, SEASONS_SHOWN);
         }
     }
 }
@@ -541,7 +536,7 @@ fn collection_label(title: &str) -> String {
 }
 
 /// Where Back goes.
-fn back_label(below: &str) -> &'static str {
+pub(super) fn back_label(below: &str) -> &'static str {
     match below {
         "home" => "‹ Home",
         "collection" | "collections" => "‹ Collections",
@@ -549,6 +544,7 @@ fn back_label(below: &str) -> &'static str {
         "info" => "‹ Information",
         "sports" => "‹ Sports",
         "settings" => "‹ Settings",
+        "movie" => "‹ Movie",
         _ => "‹ Library",
     }
 }
@@ -767,7 +763,7 @@ fn fill(laptop: &LaptopWindow, show: bool, p: Page) {
         if tab != p.tab || (d.listed != listed && !listed.is_empty()) {
             if d.listed.is_empty() && p.tab == Tab::Episodes {
                 let i = d.v.season_index();
-                d.season_step = step_for(d.season_step, i, SEASONS_SHOWN);
+                d.season_step = nav::step_for(d.season_step, i, SEASONS_SHOWN);
             }
             d.start_rows();
             d.listed = listed;

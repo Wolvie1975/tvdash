@@ -4,10 +4,10 @@ import { FloatTheme } from "theme.slint";
 import { FloatButtonItem, FloatRowItem, FloatSeasonItem, FloatState } from "state.slint";
 import { FloatButton } from "button.slint";
 
-// Parts of the Movie and Show pages (docs/float-dock/float-dock-build-spec.md §6).
+// Parts of the Movie, Show and Collections pages (docs/float-dock/float-dock-build-spec.md §6–7).
 // Positions match the focus targets in src/float/detail.rs.
 
-component Ring inherits Rectangle {
+export component FloatRing inherits Rectangle {
     in property <float> radius;
     property <length> u: 1px * TvUi.u;
 
@@ -18,7 +18,7 @@ component Ring inherits Rectangle {
     border-color: FloatTheme.ring;
 }
 
-component Press inherits TouchArea {
+export component FloatPress inherits TouchArea {
     in property <string> target;
     in property <bool> acts: true;
 
@@ -29,7 +29,7 @@ component Press inherits TouchArea {
     }
 }
 
-component Bar inherits Rectangle {
+export component FloatBar inherits Rectangle {
     in property <float> value;
     in property <brush> fill: FloatTheme.accent;
 
@@ -46,7 +46,7 @@ component Bar inherits Rectangle {
 }
 
 // The bar under the title, and the buttons with the time left.
-export component FloatDetailBar inherits Bar {
+export component FloatDetailBar inherits FloatBar {
     value: FloatState.det-progress;
     height: 8px * TvUi.u;
     background: #FFFFFF3D;
@@ -82,7 +82,7 @@ component TabPill inherits Rectangle {
     property <bool> selected: FloatState.det-tab == tab.id;
     property <string> target: "tab:" + tab.id;
 
-    if FloatState.page-focus == target: Ring {
+    if FloatState.page-focus == target: FloatRing {
         width: root.width + 18 * u;
         height: root.height + 18 * u;
         radius: 24;
@@ -104,7 +104,7 @@ component TabPill inherits Rectangle {
         horizontal-alignment: center;
         vertical-alignment: center;
     }
-    Press { target: root.target; }
+    FloatPress { target: root.target; }
 }
 
 component SeasonButton inherits Rectangle {
@@ -116,7 +116,7 @@ component SeasonButton inherits Rectangle {
     width: 210 * u;
     height: 86 * u;
 
-    if FloatState.page-focus == target: Ring {
+    if FloatState.page-focus == target: FloatRing {
         width: root.width + 18 * u;
         height: root.height + 18 * u;
         radius: 30;
@@ -149,7 +149,7 @@ component SeasonButton inherits Rectangle {
         color: selected ? FloatTheme.on-accent : FloatTheme.sub;
         overflow: elide;
     }
-    Press { target: root.target; }
+    FloatPress { target: root.target; }
 }
 
 // A person, an extra or an episode.
@@ -163,7 +163,7 @@ component DetailRow inherits Rectangle {
     property <float> art-h: person ? 60 : tab == "extras" ? 84 : 80;
     property <string> target: "row:" + entry.id;
 
-    if FloatState.page-focus == target: Ring {
+    if FloatState.page-focus == target: FloatRing {
         width: root.width + 18 * u;
         height: root.height + 18 * u;
         radius: r;
@@ -203,7 +203,7 @@ component DetailRow inherits Rectangle {
             tint: #FFFFFFE6;
             size: 32 * u;
         }
-        if entry.progress > 0: Bar {
+        if entry.progress > 0: FloatBar {
             x: 16 * u;
             y: parent.height - 16 * u;
             width: parent.width - 32 * u;
@@ -246,14 +246,14 @@ component DetailRow inherits Rectangle {
             size: 19 * u;
         }
     }
-    Press {
+    FloatPress {
         target: root.target;
         acts: !person;
     }
 }
 
 // Covers the last, half-visible row down to the panel's bottom edge.
-component Fade inherits Rectangle {
+export component FloatFade inherits Rectangle {
     background: @linear-gradient(180deg, #2A2E3600 0%, #2A2E36FF 70%);
 }
 
@@ -336,7 +336,7 @@ export component FloatDetailPanel inherits Rectangle {
             y: (11 + i * 96) * u - season-scroll;
             season: s;
         }
-        if FloatState.det-season-more: Fade {
+        if FloatState.det-season-more: FloatFade {
             y: 675 * u;
             width: 100%;
             height: 20 * u;
@@ -364,7 +364,7 @@ export component FloatDetailPanel inherits Rectangle {
                 entry: r;
             }
         }
-        if FloatState.det-more: Fade {
+        if FloatState.det-more: FloatFade {
             x: 0;
             y: (row-y - 139 + fit * pitch - 8) * u;
             width: 100%;

@@ -7,8 +7,8 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 ## Start here
 
 1. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
-2. **Test and look at commit 7**, the Movie and Show pages and the centred page (written, not yet tested or committed; see "Not checked yet").
-3. **Build commit 8**, Collections.
+2. **Test and look at commit 8**, Collections and the collection page (written, not yet tested or committed; see "Not checked yet").
+3. **Build commit 11**, Settings. Commit 10 (Sports) needs F3 and F4 first.
 
 ## Done
 
@@ -24,13 +24,13 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 | 9, second half | Information | `e965cbf` | Committed at your request |
 | 5 | Longer Library shelves for Float, bigger poster cache | `2c3cdc4` | Nothing to see yet |
 | 6 | Library: backdrop landing, See all, Browse all | `b89cb94` | Browse all seen in a window |
-| 7 | Movie and Show pages; page centred in wide windows | not committed | – |
+| 7 | Movie and Show pages; page centred in wide windows | `87ac94b` | Tests pass; no look at it reported yet |
+| 8 | Collections and collection page | not committed | – |
 
 ## Left
 
 | Spec commit | What | Needed first |
 |---|---|---|
-| 8 | Collections and collection page | – |
 | 10 | Sports guide | F3, F4: league and game counts from the database |
 | 11 | Settings: icon row, two columns | – |
 | 12 | Startup: the panel folds into the dock | – |
@@ -46,6 +46,8 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 - [ ] Movie: one-line and two-line titles, the collection card and its 4 posters, photos and initials, the fade under the 7th row.
 - [ ] Show: a long title, Grimm (6 × 22), 20 seasons, one season, Specials, the highlighted episode, bars and ✓ against Plex.
 - [ ] Does Plex return cast for shows (F2)? If it doesn't, the Show page has no Cast & crew tab.
+- [ ] Collections: the lighter strip above posters, names over real collection posters, the bars, the panel with a long name.
+- [ ] One collection: James Bond, one with 200+ movies, one with 10 or more decades (two lines), a long name in the header, Starring filled in.
 - [ ] Home and Apps on the TV itself. The screenshots were from a window on the desktop.
 - [ ] Apps with more than 4 cards + 8 others, so that it scrolls. The usual 12 apps fit without scrolling.
 
@@ -82,6 +84,10 @@ If a page still looks like the old one, that window is an older build: close it 
 
 ## Different from the spec
 
+- One collection: the summary and stars come from the collection's own movie list, not from a second request per movie.
+- "Next" is a movie stopped halfway, otherwise the first one not watched, in the order on screen.
+- Without decade buttons the posters start at y 130 instead of 196. The order and Hide watched start over each time a collection opens.
+- Collections sort without "The", "A" and "An".
 - Movie and Show share `crates/app/src/float/detail.rs`. The Show page asks Plex for the cast separately and hides the tab when there is none, so F2 needs no answer first.
 - Movie titles shrink from 84 to 64 px before they take two lines, so long ones aren't cut off.
 - Extras rows are 104 px high, as in the picture; the 78 px in the table are for the cast.

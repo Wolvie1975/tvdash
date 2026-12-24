@@ -14,6 +14,7 @@ mod ambient;
 pub use ambient::start_ambient;
 pub mod browse;
 pub mod display;
+pub mod float_collections;
 pub mod float_detail;
 pub mod float_library;
 mod home;
@@ -114,6 +115,7 @@ pub struct UiState {
     show_episodes: Option<(String, Option<Vec<tvdash_core::models::EpisodeInfo>>)>,
     show_people: Option<(String, Vec<tvdash_core::events::Person>)>,
     show_failed: bool,
+    float_collections: float_collections::Loads,
     ambient_starts: usize,
     idle_suggestions: tvdash_core::events::IdleSuggestionsData,
     idle_suggestions_loaded_at: Option<std::time::Instant>,
@@ -917,6 +919,7 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             show_next_ep_card(s, laptop, &item, "credits");
         }
         AppEvent::CollectionDetail(res) => {
+            float_collections::arrived(s, &res);
             library::on_collection_detail(s, laptop, res);
             crate::tv_nav::on_collection_loaded(laptop);
         }

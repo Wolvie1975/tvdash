@@ -36,7 +36,7 @@ fn fits(item: &MediaItem, tv: bool) -> bool {
     (item.kind != MediaKind::Movie) == tv
 }
 
-fn title(s: &UiState, item: &MediaItem) -> Title {
+pub(super) fn title(s: &UiState, item: &MediaItem) -> Title {
     Title {
         item: item.clone(),
         show: item.extra.show_key.as_ref().and_then(|k| s.lib_shows.get(k)).cloned(),

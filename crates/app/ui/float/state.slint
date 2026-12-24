@@ -59,6 +59,7 @@ export struct FloatInfoPoint {
 export struct FloatPosterItem {
     key: string,
     title: string,
+    note: string,       // Collections: "5 movies" or the year
     poster: image,
     has-poster: bool,
     progress: float,    // 0 hides the bar
@@ -96,6 +97,16 @@ export struct FloatSeasonItem {
     key: string,
     title: string,
     note: string,       // "9 of 22", "Watched", "22 episodes"
+}
+
+export struct FloatDecadeItem {
+    id: string,         // "dec:1960"
+    label: string,
+    count: int,
+    selected: bool,
+    x: float,
+    y: float,
+    w: float,
 }
 
 export struct FloatCoverItem {
@@ -201,6 +212,31 @@ export global FloatState {
     in property <float> det-scroll;
     in property <bool> det-more;
     in property <string> det-empty;         // in place of the rows
+
+    // Collections and one collection (§7), filled by src/float/collections.rs and collection.rs.
+    in property <string> col-back;          // "‹ Collections"
+    in property <string> col-heading;
+    in property <string> col-note;          // "24 · A–Z", "3 of 25 watched"
+    in property <string> col-order;
+    in property <string> col-hide;
+    in property <[FloatDecadeItem]> col-decades;
+    in property <[FloatPosterItem]> col-posters;
+    in property <float> col-top: 196;       // one collection: the first row, before scrolling
+    in property <float> col-scroll;
+    in property <string> col-empty;         // in place of the posters
+    in property <bool> col-panel;
+    in property <string> col-title;
+    in property <string> col-line;
+    in property <[FloatButtonItem]> col-buttons;
+    in property <[FloatRowItem]> col-rows;  // Collections: the movies in the panel
+    in property <float> col-row-scroll;
+    in property <bool> col-rows-more;
+    in property <string> col-tag;           // one collection: "Up next", "Watched"
+    in property <string> col-summary;
+    in property <string> col-star;
+    in property <string> col-pos;           // "4 of 25"
+    in property <image> col-art;
+    in property <bool> col-has-art;
 
     in-out property <bool> quit-open: false;
     in-out property <int> quit-focus: 0;    // 0 Cancel, 1 Quit
