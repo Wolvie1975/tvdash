@@ -653,9 +653,15 @@ After commit 3, stop and let Jason try the dock on the TV before building the pa
 ## 16. Checks for Jason to run
 
 ```bash
-cargo test -j 2 -p tvdash-core
-cargo test -j 2 -p tvdash -- --test-threads=1
-cargo run -j 2 -p tvdash --no-default-features --features ui-float -- --windowed --layout tv
+# One at a time. The scope keeps a build that runs out of memory from closing VS Code.
+systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
+  cargo test -j 1 -p tvdash-core
+
+systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
+  cargo test -j 1 -p tvdash --no-default-features --features ui-float -- --test-threads=1
+
+systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
+  cargo run -j 1 -p tvdash --no-default-features --features ui-float -- --windowed --layout tv
 ```
 
 After the last commit, also build once **without** Float (`--features ui-orbit`) to check the stub, and once with default features.

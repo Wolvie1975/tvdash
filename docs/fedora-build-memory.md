@@ -63,15 +63,24 @@ echo '/swapfile none swap defaults,pri=10 0 0' | sudo tee -a /etc/fstab
 
 ## 3. Keep Cargo parallelism & UI features lean
 
-- Run tests per crate with `-j 2` (or `-j 1` if memory is tight). `--test-threads=1` on the app crate is also for memory, not because tests share state:
+- Run every build in its own memory-capped scope, one at a time, with `-j 1`. If it runs out of memory, only the build should be killed, not the IDE it was started from:
   ```bash
-  cargo test -j 2 -p tvdash-core
-  cargo test -j 2 -p tvdash -- --test-threads=1
+  systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
+    cargo test -j 1 -p tvdash-core
+
+  systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
+    cargo test -j 1 -p tvdash --no-default-features --features ui-float -- --test-threads=1
   ```
-- Most of my iteration is UI work, so build only the UI being worked on. Swap `ui-float` for any of `ui-classic`, `ui-ps5`, `ui-orbit`, `ui-float`, `ui-deck`, `ui-blades`:
+  `--test-threads=1` on the app crate is also for memory, not because tests share state. Leave out both feature flags to test all the UIs.
+- Most of my iteration is UI work, so build only the UI being worked on. Swap `ui-float` for any of `ui-metro`, `ui-ps5`, `ui-orbit`, `ui-float`, `ui-gnome`, `ui-river`, `ui-cinematic`, `ui-googlebook`:
   ```bash
-  cargo run -j 2 -p tvdash --no-default-features --features ui-float -- --windowed --layout tv
+  systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
+    cargo run -j 1 -p tvdash --no-default-features --features ui-float -- --windowed --layout tv
   ```
+
+**Why not `-j 2`:** on 2026-12-23 it crashed VS Code twice on the machine with 11 GiB of usable RAM and 24 GB of swap. In the second crash, two `rustc` processes held about 14 GB each, counting swap. With `-j 1`, a test build with all the UIs peaked at about 5 GB of RAM plus 7.7 GB of swap and took 11 minutes.
+
+**What the prefix does:** `systemd-run --user --scope` moves the build out of the IDE's process group, `MemoryMax` and `MemorySwapMax` cap it, `choom -n 1000` makes it the first thing the kernel kills, and `nice` keeps the desktop responsive. If a build is killed at the cap, close other apps and raise `MemorySwapMax` a little (check `swapon --show` first). Release builds haven't been measured with these limits.
 
 ## 4. Rein in rust-analyzer
 
@@ -81,7 +90,7 @@ In the IDE, rust-analyzer runs its own `cargo check` with all default features, 
 {
   "rust-analyzer.cargo.noDefaultFeatures": true,
   "rust-analyzer.cargo.features": ["ui-float"],
-  "rust-analyzer.check.extraArgs": ["-j", "2"],
+  "rust-analyzer.check.extraArgs": ["-j", "1"],
   "rust-analyzer.numThreads": 2
 }
 ```
