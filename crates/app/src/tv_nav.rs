@@ -3226,7 +3226,7 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
 fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     match page {
         Page::Home => crate::float::home_rects(laptop),
-        Page::Information => Vec::new(),
+        Page::Information => crate::float::info_rects(laptop),
         Page::Apps => crate::float::apps_rects(laptop),
         Page::Library => {
             let lib = laptop.global::<Library>();
@@ -4877,7 +4877,9 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Information => {
             let ui = laptop.global::<Display>().get_dashboard_ui();
-            if ui == "metro" {
+            if ui == "float" {
+                crate::float::activate_page(laptop, idx);
+            } else if ui == "metro" {
                 laptop.global::<crate::InfoState>().invoke_check_leaf();
             }
         }
@@ -6284,6 +6286,51 @@ mod tests {
         key(&l, "\n");
         assert_eq!((tv.get_screen().as_str(), l.global::<Library>().get_media_tab().as_str()), ("library", "movies"));
         assert!(!l.global::<Library>().get_browse_all());
+        STATE.with_borrow_mut(|s| s.shell = ShellState::default());
+    }
+
+    #[test]
+    fn float_information_by_remote() {
+        let (l, rx) = test_window();
+        let tv = l.global::<TvUi>();
+        let fs = l.global::<crate::FloatState>();
+        let info = l.global::<crate::InfoState>();
+        STATE.with_borrow_mut(|s| s.shell = ShellState::default());
+        l.global::<Display>().set_dashboard_ui("float".into());
+        let press = |k: Key| key(&l, &SharedString::from(k));
+
+        // Nothing to focus: the dock has it, closed. ▲ stays there and Back goes Home.
+        info.set_has_alert(false);
+        info.set_leaf_state("idle".into());
+        switch_tab(&l, Tab::Information);
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_open(), fs.get_page_focus().as_str()), ("dock:info", false, ""));
+        press(Key::UpArrow);
+        assert_eq!((tv.get_screen().as_str(), fs.get_focus_id().as_str()), ("info", "dock:info"));
+        press(Key::Escape);
+        assert_eq!((tv.get_screen().as_str(), fs.get_focus_id().as_str()), ("home", ""));
+
+        // Advisory, Leaf, dock and back.
+        info.set_has_alert(true);
+        info.set_leaf_state("charging".into());
+        switch_tab(&l, Tab::Information);
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_page_focus().as_str()), ("", "info:advisory"));
+        press(Key::DownArrow);
+        assert_eq!(fs.get_page_focus(), "info:leaf");
+        while rx.try_recv().is_ok() {}
+        key(&l, "\n");
+        assert!(matches!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), Command::Refresh));
+        // The advisory ends: focus stays on Leaf.
+        info.set_has_alert(false);
+        sync(&l);
+        assert_eq!((fs.get_page_focus().as_str(), focused_tile()), ("info:leaf", 0));
+        press(Key::DownArrow);
+        assert_eq!(fs.get_focus_id(), "dock:info");
+        press(Key::UpArrow);
+        assert_eq!(fs.get_page_focus(), "info:leaf");
+        // Unplugged: focus moves to the dock.
+        info.set_leaf_state("idle".into());
+        sync(&l);
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_page_focus().as_str()), ("dock:info", ""));
         STATE.with_borrow_mut(|s| s.shell = ShellState::default());
     }
 

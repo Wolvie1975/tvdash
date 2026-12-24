@@ -1,6 +1,6 @@
 //! Fills `InfoState` from `Weather`, `WeatherAlerts`, and `ChargeEvent` + 30 s tick (§B4).
 
-use chrono::{DateTime, Timelike, Utc};
+use chrono::{DateTime, NaiveDateTime, Timelike, Utc};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::{
     config::{ClockFormat, Units},
@@ -50,6 +50,26 @@ pub fn refresh(s: &UiState, laptop: &LaptopWindow) {
 }
 
 pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
+    refresh_weather(s, laptop);
+    refresh_float(s, laptop);
+}
+
+/// Float's Information page, from the weather and Leaf together (after `InfoState` is filled).
+fn refresh_float(s: &UiState, laptop: &LaptopWindow) {
+    let clock = s.clock.unwrap_or(ClockFormat::H12);
+    let until = s
+        .weather_alerts
+        .active_alerts
+        .first()
+        .and_then(|a| a.ends.or(a.expires))
+        .map(|dt| format_until(dt, s.tz, clock, "%A"))
+        .unwrap_or_default();
+    let stop_at = s.charge.last_session.as_ref().map(|c| local(c.stop_at, s.tz));
+    let weather = s.weather.as_ref().map(|(w, _)| w);
+    crate::float::info::fill(laptop, weather, local(Utc::now(), s.tz), stop_at, &until, clock);
+}
+
+fn refresh_weather(s: &UiState, laptop: &LaptopWindow) {
     let info = laptop.global::<InfoState>();
     let place = short_place(&laptop.global::<Display>().get_location_name());
     info.set_place(place.into());
@@ -68,7 +88,7 @@ pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
         let until = a
             .ends
             .or(a.expires)
-            .map(|dt| format_until(dt, s.tz, clock))
+            .map(|dt| format_until(dt, s.tz, clock, "%a"))
             .unwrap_or_default();
         info.set_alert_until(until.into());
     } else {
@@ -142,13 +162,13 @@ pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
         .collect();
     info.set_hours(ModelRc::new(VecModel::from(hours)));
 
-    let min_lo = w.daily.iter().map(|d| d.low).fold(f64::INFINITY, f64::min);
-    let max_hi = w.daily.iter().map(|d| d.high).fold(f64::NEG_INFINITY, f64::max);
+    // The forecast has a 6th day for Float only.
+    let daily = &w.daily[..w.daily.len().min(5)];
+    let min_lo = daily.iter().map(|d| d.low).fold(f64::INFINITY, f64::min);
+    let max_hi = daily.iter().map(|d| d.high).fold(f64::NEG_INFINITY, f64::max);
     let span = (max_hi - min_lo).max(1.0);
-    let days: Vec<InfoDay> = w
-        .daily
+    let days: Vec<InfoDay> = daily
         .iter()
-        .take(5)
         .enumerate()
         .map(|(i, d)| {
             let label = if i == 0 {
@@ -191,6 +211,7 @@ pub fn refresh_leaf(s: &UiState, laptop: &LaptopWindow) {
     info.set_leaf_source(d.source.into());
     info.set_leaf_warning(d.warning.into());
     info.set_card_leaf(d.card_leaf.into());
+    refresh_float(s, laptop);
 }
 
 pub fn card_line(condition: &str, has_alert: bool) -> String {
@@ -226,12 +247,17 @@ pub fn format_hour(hour: u32, clock: ClockFormat) -> String {
     }
 }
 
-fn format_until(dt: DateTime<Utc>, tz: Option<chrono_tz::Tz>, clock: ClockFormat) -> String {
-    let local = match tz {
+fn local(dt: DateTime<Utc>, tz: Option<chrono_tz::Tz>) -> NaiveDateTime {
+    match tz {
         Some(z) => dt.with_timezone(&z).naive_local(),
         None => dt.with_timezone(&chrono::Local).naive_local(),
-    };
-    let day = local.date().format("%a");
+    }
+}
+
+/// "until 9 AM Thu"; `day` is the weekday's format (`%a` or `%A`).
+fn format_until(dt: DateTime<Utc>, tz: Option<chrono_tz::Tz>, clock: ClockFormat, day: &str) -> String {
+    let local = local(dt, tz);
+    let day = local.date().format(day);
     let t = match clock {
         ClockFormat::H24 => local.format("%H:%M").to_string(),
         ClockFormat::H12 => {

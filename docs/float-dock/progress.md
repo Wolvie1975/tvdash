@@ -1,14 +1,13 @@
 # Float dock: progress
 
-Last updated: Wednesday, December 23, 2026, late evening.
+Last updated: Thursday, December 24, 2026.
 
 Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-dock-build-spec.md); the commit order is in its §15.
 
-## Start here tomorrow
+## Start here
 
-1. **Run the full test set.** It hasn't been confirmed since the arrow test failed and was fixed, and Apps has new tests that have never run.
-2. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
-3. **Build Information** (spec §9), the other half of commit 9.
+1. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
+2. **Build commit 5**, longer Library shelves, then Library itself.
 
 ## Done
 
@@ -21,12 +20,12 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 | 4 | Home | `655e0f6` | Seen in a window |
 | 4 | Home fixes: ▼ from the short time card; Up next art keeps its top | `db639d3` | Committed at your request |
 | 9, first half | Apps | `7c1ad7b` | Looks good |
+| 9, second half | Information | `Float Information` | Committed at your request |
 
 ## Left
 
 | Spec commit | What | Needed first |
 |---|---|---|
-| 9, second half | Information | – |
 | 5 | Longer Library shelves for Float; raise the poster cache (`POSTER_CAP`) | – |
 | 6 | Library: backdrop landing, See all, Browse all | Commit 5 |
 | 7 | Movie and Show pages | F2: does Plex return cast for a show? Check on the real server |
@@ -38,8 +37,8 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 
 ## Not checked yet
 
-- [ ] Full `tvdash` test run. The last one reported had 291 passed and 1 failed (`arrows_follow_the_spec`); that bug is fixed in `db639d3`, but the tests haven't been reported since.
 - [ ] The other dashboards. Only Float has been compiled since the Home work.
+- [ ] Information: all 8 skies readable, an advisory, and Leaf charging, done, offline and unplugged. No look at it on screen has been reported yet.
 - [ ] Home and Apps on the TV itself. The screenshots were from a window on the desktop.
 - [ ] Apps with more than 4 cards + 8 others, so that it scrolls. The usual 12 apps fit without scrolling.
 
@@ -68,10 +67,13 @@ If a page still looks like the old one, that window is an older build: close it 
 - Follow `crates/app/src/float/apps.rs` or `home.rs`: the page lists `Target { id, rect }`, fills `FloatState`, and handles OK in `activate`.
 - Then add the page to `IdPage`, `id_page`, `targets`, `activate_id`, `sync_page` and `page_key` in `crates/app/src/float/mod.rs`, and point its branches in `crates/app/src/tv_nav.rs` (`float_tile_rects`, `activate_tile`) there.
 - `tv_nav::tile_rects` runs while `tv_nav`'s state is borrowed, so a page's target list must not call back into `tv_nav`. Read the app state with `try_borrow`.
-- Information needs new data: 15 hourly points, day or night, and where Leaf stops on the time axis. Leave `InfoState.hours` at 8, because other dashboards loop over it.
-- Information has no targets when there is no advisory and no Leaf. Focus then starts on the dock.
+- Leave `InfoState.hours` at 8 and `InfoState.days` at 5, because other dashboards loop over them. Float has its own lists.
+- A page without targets gives focus to the dock (`float::sync`); Information does this without an advisory and Leaf.
 
 ## Different from the spec
 
+- Information's data is in `FloatState` (`info-…`), like Home's and Apps', not in a separate `FloatInfoState`.
+- The forecast is fetched for 6 days instead of 5: "next 5 days, starting tomorrow" needs one more. Other dashboards still show 5 with today.
+- Rain bars are to scale: 60 px is 100 %. In the picture 70 % already fills them.
 - Apps was built before commits 5–8, and commit 9 is split in two.
 - On Apps, the dimmed row that hints at more apps runs to y 862 (the dock's top edge) instead of 842.

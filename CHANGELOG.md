@@ -5,6 +5,7 @@
 - **Float: icon dock.** The text pills at the bottom are now a centred dock of icons that grow under focus. It opens upward into a shelf with what's inside the section: recent apps, the next hours, continue watching and just added, collections, game counts, and Screensaver / Sleep timer / Dashboard UI / Quit. ◀ ▶ on the dock no longer switches pages; OK does.
 - **Float: new Home.** The title, progress with times, and buttons on the left, including Movie page / Show page; Up next below; one card with the time, date, weather for the night and Leaf. The app tiles, quick icons and Just added moved into the dock.
 - **Float: new Apps.** The last 4 apps used are big cards; everything else is below, A–Z, with when you last opened it. The background takes the focused app's colour.
+- **Float: new Information.** The sky behind the page follows the weather. One timeline shows the next 14 hours: temperature, chance of rain, and when Leaf reaches its target. OK on an advisory opens its details; OK on Leaf checks it again. The forecast now covers 5 days after today.
 - **Float:** time and temperature in the upper right of every page except Home.
 - **Float:** Settings › Dashboard UI opens the page with all the dashboards, also by remote. Search is gone from Float.
 

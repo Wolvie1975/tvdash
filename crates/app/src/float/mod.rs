@@ -2,13 +2,14 @@
 //!
 //! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
 //! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Rebuilt pages
-//! (Home, Apps) list `Target`s with ids; `tv_nav` still keeps the focused one's index. The other pages use
+//! (Home, Apps, Information) list `Target`s with ids; `tv_nav` still keeps the focused one's index. The other pages use
 //! its tile indexes and move here one at a time.
 
 mod apps;
 mod dock;
 pub mod frost;
 mod home;
+pub mod info;
 
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
@@ -195,6 +196,11 @@ pub fn sync(laptop: &LaptopWindow) {
         return;
     }
     sync_page(laptop);
+    // Information without an advisory and Leaf has nothing to focus: the dock has it.
+    if id_page(laptop) == Some(IdPage::Info) && !tv_nav::dock_focused() && targets(laptop, IdPage::Info).is_empty() {
+        RT.with_borrow_mut(|rt| rt.on = None);
+        tv_nav::focus_dock(laptop);
+    }
     let (cur, _) = here(laptop);
     let on = RT.with_borrow_mut(|rt| {
         rt.icons = dock::sections(laptop.global::<SportsSettings>().get_tab_visible());
@@ -234,12 +240,14 @@ pub fn page_hovered(laptop: &LaptopWindow) {
 enum IdPage {
     Home,
     Apps,
+    Info,
 }
 
 fn id_page(laptop: &LaptopWindow) -> Option<IdPage> {
     match laptop.global::<TvUi>().get_screen().as_str() {
         "home" | "" => Some(IdPage::Home),
         "apps" => Some(IdPage::Apps),
+        "info" => Some(IdPage::Info),
         _ => None,
     }
 }
@@ -248,6 +256,7 @@ fn targets(laptop: &LaptopWindow, page: IdPage) -> Vec<Target> {
     match page {
         IdPage::Home => home::page_targets(laptop),
         IdPage::Apps => apps::page_targets(laptop),
+        IdPage::Info => info::page_targets(laptop),
     }
 }
 
@@ -255,6 +264,7 @@ fn activate_id(laptop: &LaptopWindow, page: IdPage, id: &str) {
     match page {
         IdPage::Home => home::activate(laptop, id),
         IdPage::Apps => apps::activate(laptop, id),
+        IdPage::Info => info::activate(laptop, id),
     }
 }
 
@@ -270,6 +280,29 @@ pub fn home_rects(laptop: &LaptopWindow) -> Vec<Rect> {
 /// Apps' rects, for `tv_nav::tile_rects`.
 pub fn apps_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     rects(laptop, IdPage::Apps)
+}
+
+/// Information's rects, for `tv_nav::tile_rects`.
+pub fn info_rects(laptop: &LaptopWindow) -> Vec<Rect> {
+    rects(laptop, IdPage::Info)
+}
+
+/// The advisory or Leaf came or went while Information is open. Called while the app state is busy, so
+/// focus moves right after.
+fn info_changed(laptop: &LaptopWindow) {
+    if !active(laptop) || id_page(laptop) != Some(IdPage::Info) {
+        return;
+    }
+    let ids = targets(laptop, IdPage::Info).into_iter().map(|t| t.id);
+    if RT.with_borrow(|rt| rt.page == Some(IdPage::Info) && ids.eq(rt.page_ids.iter().cloned())) {
+        return;
+    }
+    let weak = laptop.as_weak();
+    Timer::single_shot(Duration::ZERO, move || {
+        if let Some(l) = weak.upgrade() {
+            tv_nav::sync(&l);
+        }
+    });
 }
 
 /// OK on a page with ids, from `tv_nav::activate_tile`.
@@ -293,7 +326,8 @@ fn sync_page(laptop: &LaptopWindow) {
     match page {
         Some(IdPage::Home) => home::sync(laptop),
         Some(IdPage::Apps) => apps::sync(laptop),
-        None => {}
+        // `bridge::info` fills Information.
+        Some(IdPage::Info) | None => {}
     }
     if let Some(page) = page {
         // A target came or went: keep focus on the same thing, not on the same number.
@@ -404,6 +438,7 @@ fn page_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
             tv_nav::set_focused_tile(laptop, to);
             sync_page(laptop);
         }
+        IdPage::Info => return None,
     }
     Some(true)
 }

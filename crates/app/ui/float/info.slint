@@ -1,503 +1,372 @@
 import { InfoState, TvUi } from "../state.slint";
 import { Icon } from "../icons.slint";
 import { FloatTheme } from "theme.slint";
+import { FloatState } from "state.slint";
 
-// Float Information page (§5.1 · Widget columns):
-// Left: Now (620x420) + Next 8 hours 4x2 (620x446).
-// Middle: 5 days (520x716) + Advisory (520x150).
-// Right: Leaf battery (512x890).
-// Nothing on this page is focusable; Back returns Home.
+// Float Information (docs/float-dock/float-dock-build-spec.md §9): the sky, the weather now, the next
+// 5 days, and one timeline to the morning. Data and positions come from src/float/info.rs.
+
+// Text by its centre, in design px.
+component Label inherits Text {
+    in property <float> cx;
+    in property <float> cy;
+    property <length> u: 1px * TvUi.u;
+
+    x: cx * u - self.width / 2;
+    y: cy * u - self.height / 2;
+    font-family: FloatTheme.font;
+    color: FloatTheme.text;
+}
+
+component Ring inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+
+    Rectangle {
+        x: -9 * u;
+        y: -9 * u;
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        border-radius: self.height / 2;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+}
+
+component Touch inherits TouchArea {
+    in property <string> target;
+
+    mouse-cursor: pointer;
+    clicked => { FloatState.activate(target); }
+    pointer-event(ev) => {
+        if ev.kind == PointerEventKind.move { FloatState.hover(target); }
+    }
+}
+
+component Advisory inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    property <color> ink: #231803;
+
+    // Up to the first of the 5 days.
+    width: min(row.preferred-width, 780 * u);
+    height: 56 * u;
+    border-radius: 28 * u;
+    background: FloatTheme.warn;
+
+    if FloatState.page-focus == "info:advisory": Ring { }
+    row := HorizontalLayout {
+        width: parent.width;
+        height: parent.height;
+        padding-left: 18 * u;
+        padding-right: 26 * u;
+        spacing: 14 * u;
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Icon {
+                name: "warning";
+                tint: ink;
+                size: 28 * u;
+                line: 2 * u;
+            }
+        }
+        Text {
+            text: InfoState.alert-event;
+            font-family: FloatTheme.font;
+            font-size: 19 * u;
+            font-weight: 700;
+            color: ink;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if FloatState.info-alert-until != "": Text {
+            text: FloatState.info-alert-until;
+            font-family: FloatTheme.font;
+            font-size: 19 * u;
+            font-weight: 600;
+            color: ink;
+            vertical-alignment: center;
+            horizontal-stretch: 0;
+        }
+    }
+    Touch { target: "info:advisory"; }
+}
+
+// Leaf on the same time axis as the hours above it: the track starts 20 px before "Now".
+component Leaf inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    property <bool> charging: InfoState.leaf-state == "charging";
+    property <bool> past-end: FloatState.info-leaf-stop-frac > 1;
+    property <length> stop-x: (20 + FloatState.info-leaf-stop-frac * 1568) * u;
+
+    x: 150 * u;
+    y: 692 * u;
+    width: 1618 * u;
+    height: 58 * u;
+    border-radius: 29 * u;
+    background: #FFFFFF1A;
+
+    if FloatState.page-focus == "info:leaf": Ring { }
+    if charging: Rectangle {
+        x: 0;
+        width: past-end ? root.width : max(stop-x, pill.width);
+        height: root.height;
+        border-top-left-radius: 29 * u;
+        border-bottom-left-radius: 29 * u;
+        border-top-right-radius: past-end || stop-x <= pill.width ? 29 * u : 0;
+        border-bottom-right-radius: past-end || stop-x <= pill.width ? 29 * u : 0;
+        background: FloatTheme.leaf.with-alpha(0.5);
+    }
+    // Under the pill when the stop is close; the time below still says when.
+    if charging && !past-end && stop-x > pill.width: Rectangle {
+        x: stop-x - 3 * u;
+        width: 3 * u;
+        height: root.height;
+        background: FloatTheme.text;
+    }
+    pill := Rectangle {
+        visible: FloatState.info-leaf-pill != "";
+        x: 0;
+        width: max(172 * u, pill-text.preferred-width + 66 * u);
+        height: root.height;
+        border-radius: 29 * u;
+        background: FloatTheme.leaf;
+
+        pill-text := Text {
+            text: FloatState.info-leaf-pill;
+            font-family: FloatTheme.font;
+            font-size: 24 * u;
+            font-weight: 800;
+            color: #0F241A;
+            width: 100%;
+            height: 100%;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    if InfoState.leaf-state == "offline": Text {
+        x: 34 * u;
+        width: parent.width - 68 * u;
+        height: parent.height;
+        text: InfoState.leaf-warning;
+        font-family: FloatTheme.font;
+        font-size: 20 * u;
+        font-weight: 600;
+        color: FloatTheme.sub;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if charging: stop-label := HorizontalLayout {
+        x: past-end
+            ? root.width - self.width - 10 * u
+            : max(10 * u, min(root.width - self.width - 10 * u, stop-x - self.width / 2));
+        y: 70 * u;
+        width: self.preferred-width;
+        height: 28 * u;
+        spacing: 6 * u;
+
+        Text {
+            text: FloatState.info-leaf-label;
+            font-family: FloatTheme.font;
+            font-size: 19 * u;
+            font-weight: 700;
+            color: FloatTheme.text;
+            vertical-alignment: center;
+        }
+        if past-end: VerticalLayout {
+            alignment: center;
+            Icon {
+                name: "chevron";
+                size: 20 * u;
+                line: 2.4 * u;
+                tint: FloatTheme.text;
+            }
+        }
+    }
+    Touch { target: "info:leaf"; }
+}
+
 export component FloatInfo inherits Rectangle {
-    property <bool> is-active: InfoState.leaf-state == "charging" || InfoState.leaf-state == "done";
+    property <length> u: 1px * TvUi.u;
+    property <string> sky: FloatState.info-sky;
 
     width: 100%;
     height: 100%;
-    background: FloatTheme.bg;
+    background: #131925;
 
-    // ── Left Top: Now (x 110, y 50, 620 x 420) ───────────────────────────────
+    Image {
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+        source: sky == "clear-day" ? @image-url("../../../../assets/cinematic/weather/clear-day.jpg")
+            : sky == "clear-night" ? @image-url("../../../../assets/cinematic/weather/clear-night.jpg")
+            : sky == "cloudy-day" ? @image-url("../../../../assets/cinematic/weather/cloudy-day.jpg")
+            : sky == "rain-day" ? @image-url("../../../../assets/cinematic/weather/rain-day.jpg")
+            : sky == "rain-night" ? @image-url("../../../../assets/cinematic/weather/rain-night.jpg")
+            : sky == "snow-day" ? @image-url("../../../../assets/cinematic/weather/snow-day.jpg")
+            : sky == "snow-night" ? @image-url("../../../../assets/cinematic/weather/snow-night.jpg")
+            : @image-url("../../../../assets/cinematic/weather/cloudy-night.jpg");
+    }
+    // Day skies are bright: the scrims keep the white text readable on all 8.
     Rectangle {
-        x: 110px * TvUi.u;
-        y: 50px * TvUi.u;
-        width: 620px * TvUi.u;
-        height: 420px * TvUi.u;
-        border-radius: 44px * TvUi.u;
-        background: FloatTheme.frost;
-        border-width: 1px;
-        border-color: FloatTheme.frost-border;
-
-        VerticalLayout {
-            x: 34px * TvUi.u;
-            y: 30px * TvUi.u;
-            width: parent.width - 68px * TvUi.u;
-            height: parent.height - 60px * TvUi.u;
-            spacing: 8px * TvUi.u;
-            alignment: start;
-
-            Text {
-                text: InfoState.place != "" ? ("NOW · " + InfoState.place.to-uppercase()) : "NOW";
-                font-family: FloatTheme.font;
-                font-size: 15px * TvUi.u;
-                font-weight: 700;
-                letter-spacing: 2px * TvUi.u;
-                color: FloatTheme.accent;
-                overflow: elide;
-            }
-
-            HorizontalLayout {
-                height: 180px * TvUi.u;
-                spacing: 16px * TvUi.u;
-                alignment: start;
-
-                Text {
-                    text: InfoState.has-weather ? InfoState.temp : "—";
-                    font-family: FloatTheme.font;
-                    font-size: 150px * TvUi.u;
-                    font-weight: 300;
-                    color: FloatTheme.text;
-                    vertical-alignment: center;
-                }
-                Icon {
-                    y: (parent.height - 140px * TvUi.u) / 2;
-                    name: InfoState.has-weather ? InfoState.glyph : "cloud";
-                    tint: FloatTheme.text;
-                    size: 140px * TvUi.u;
-                    line: 1.5px * TvUi.u;
-                }
-            }
-
-            Text {
-                text: InfoState.has-weather ? InfoState.condition : "Weather unavailable";
-                font-family: FloatTheme.font;
-                font-size: 38px * TvUi.u;
-                font-weight: 700;
-                color: FloatTheme.text;
-                overflow: elide;
-            }
-
-            if InfoState.has-weather: Text {
-                text: InfoState.feels
-                    + (InfoState.wind != "" ? (InfoState.feels != "" ? " · " : "") + InfoState.wind : "")
-                    + (InfoState.humidity != "" ? " · " + InfoState.humidity : "");
-                font-family: FloatTheme.font;
-                font-size: 19px * TvUi.u;
-                color: FloatTheme.sub;
-                overflow: elide;
-            }
-        }
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(90deg, #131925D9 0%, #13192599 45%, #13192580 100%);
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(0deg, #131925 0%, #13192500 50%);
     }
 
-    // ── Left Bottom: Next 8 hours 4x2 (x 110, y 494, 620 x 446) ──────────────
-    Rectangle {
-        x: 110px * TvUi.u;
-        y: 494px * TvUi.u;
-        width: 620px * TvUi.u;
-        height: 446px * TvUi.u;
-        border-radius: 44px * TvUi.u;
-        background: FloatTheme.frost;
-        border-width: 1px;
-        border-color: FloatTheme.frost-border;
+    // ---- Now ----
+    temp := Text {
+        x: 110 * u;
+        y: 169 * u - self.height / 2;
+        text: InfoState.temp;
+        font-family: FloatTheme.font;
+        font-size: 230 * u;
+        font-weight: 200;
+        letter-spacing: -8 * u;
+        color: FloatTheme.text;
+    }
+    // Further right for a wide temperature ("104°").
+    now := Rectangle {
+        x: max(439 * u, temp.x + temp.width + 34 * u);
+        y: 0;
+        width: 780 * u;
+        height: 300 * u;
 
         Text {
-            x: 32px * TvUi.u;
-            y: 26px * TvUi.u;
-            text: "NEXT 8 HOURS";
+            y: 106 * u - self.height / 2;
+            x: 0;
+            width: parent.width;
+            text: InfoState.condition;
             font-family: FloatTheme.font;
-            font-size: 15px * TvUi.u;
+            font-size: 44 * u;
             font-weight: 700;
-            letter-spacing: 2px * TvUi.u;
-            color: FloatTheme.muted;
+            letter-spacing: -1 * u;
+            color: FloatTheme.text;
+            overflow: elide;
         }
-
-        if InfoState.has-weather: Rectangle {
-            x: 28px * TvUi.u;
-            y: 66px * TvUi.u;
-            width: parent.width - 56px * TvUi.u;
-            height: 360px * TvUi.u;
-            background: transparent;
-
-            for h[i] in InfoState.hours: Rectangle {
-                property <int> g-col: Math.mod(i, 4);
-                property <int> g-row: Math.floor(i / 4);
-                x: g-col * 144px * TvUi.u;
-                y: g-row * 184px * TvUi.u;
-                width: 132px * TvUi.u;
-                height: 172px * TvUi.u;
-                border-radius: 30px * TvUi.u;
-                background: h.now ? #FFFFFF26 : FloatTheme.card;
-                border-width: 1px;
-                border-color: FloatTheme.card-border;
-
-                VerticalLayout {
-                    width: parent.width;
-                    height: parent.height;
-                    alignment: center;
-                    spacing: 8px * TvUi.u;
-
-                    Text {
-                        text: h.label;
-                        font-family: FloatTheme.font;
-                        font-size: 14px * TvUi.u;
-                        font-weight: 600;
-                        color: FloatTheme.sub;
-                        horizontal-alignment: center;
-                    }
-                    Icon {
-                        x: (parent.width - 34px * TvUi.u) / 2;
-                        name: h.glyph;
-                        tint: FloatTheme.text;
-                        size: 34px * TvUi.u;
-                    }
-                    Text {
-                        text: h.temp;
-                        font-family: FloatTheme.font;
-                        font-size: 26px * TvUi.u;
-                        font-weight: 700;
-                        color: FloatTheme.text;
-                        horizontal-alignment: center;
-                    }
-                    Text {
-                        text: h.precip + "%";
-                        font-family: FloatTheme.font;
-                        font-size: 13px * TvUi.u;
-                        font-weight: 700;
-                        color: h.precip > 0 ? FloatTheme.accent : FloatTheme.hint;
-                        horizontal-alignment: center;
-                    }
-                }
-            }
+        Text {
+            y: 159 * u - self.height / 2;
+            x: 0;
+            width: parent.width;
+            text: FloatState.info-line1;
+            font-family: FloatTheme.font;
+            font-size: 21 * u;
+            color: #E3E7EC;
+            overflow: elide;
+        }
+        Text {
+            y: 191 * u - self.height / 2;
+            x: 0;
+            width: parent.width;
+            text: FloatState.info-line2;
+            font-family: FloatTheme.font;
+            font-size: 21 * u;
+            color: #E3E7EC;
+            overflow: elide;
+        }
+        if InfoState.has-alert: Advisory {
+            x: 0;
+            y: 226 * u;
         }
     }
 
-    // ── Middle Top: 5 days (x 754, y 50, 520 x 716) ──────────────────────────
+    // ---- Next 5 days ----
+    for d[i] in FloatState.info-days: Rectangle {
+        x: (1250 + i * 114) * u;
+        y: 72 * u;
+        width: 104 * u;
+        height: 170 * u;
+
+        Label { cx: 52; cy: 14; text: d.label; font-size: 20 * u; font-weight: 700; }
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: 38 * u;
+            name: d.glyph;
+            size: 44 * u;
+            line: 2.9 * u;
+            tint: FloatTheme.text;
+        }
+        Label { cx: 52; cy: 115; text: d.hi; font-size: 26 * u; font-weight: 700; }
+        Label { cx: 52; cy: 148; text: d.lo; font-size: 20 * u; font-weight: 600; color: #D7DCE3; }
+    }
+
+    // ---- Timeline ----
     Rectangle {
-        x: 754px * TvUi.u;
-        y: 50px * TvUi.u;
-        width: 520px * TvUi.u;
-        height: 716px * TvUi.u;
-        border-radius: 44px * TvUi.u;
+        x: 110 * u;
+        y: 344 * u;
+        width: 1700 * u;
+        height: 492 * u;
+        border-radius: 48 * u;
         background: FloatTheme.frost;
         border-width: 1px;
         border-color: FloatTheme.frost-border;
+        drop-shadow-blur: 80 * u;
+        drop-shadow-offset-y: 30 * u;
+        drop-shadow-color: #00000088;
+    }
+    for p[i] in FloatState.info-points: Rectangle {
+        x: (170 + i * 112) * u;
+        y: 0;
+        width: 0;
+        height: 0;
 
-        Text {
-            x: 32px * TvUi.u;
-            y: 28px * TvUi.u;
-            text: "5 DAYS" + (InfoState.today-range != "" ? " · TODAY " + InfoState.today-range : "");
-            font-family: FloatTheme.font;
-            font-size: 15px * TvUi.u;
+        if p.rain != "": Rectangle {
+            x: -30 * u;
+            y: (FloatState.info-rain-base - p.rain-h) * u;
+            width: 60 * u;
+            height: p.rain-h * u;
+            border-radius: min(14 * u, self.height / 2);
+            background: #5F9BE08C;
+        }
+        if p.rain != "": Label {
+            cx: 0;
+            cy: FloatState.info-rain-base - p.rain-h - 15;
+            text: p.rain;
+            font-size: 17 * u;
             font-weight: 700;
-            letter-spacing: 2px * TvUi.u;
-            color: FloatTheme.muted;
+            color: #B9D8FB;
         }
-
-        if InfoState.has-weather: Rectangle {
-            x: 24px * TvUi.u;
-            y: 72px * TvUi.u;
-            width: parent.width - 48px * TvUi.u;
-            height: 620px * TvUi.u;
-            background: transparent;
-
-            for d[i] in InfoState.days: Rectangle {
-                x: 0;
-                y: i * 124px * TvUi.u;
-                width: parent.width;
-                height: 112px * TvUi.u;
-                border-radius: 56px * TvUi.u;
-                background: FloatTheme.card;
-                border-width: 1px;
-                border-color: FloatTheme.card-border;
-
-                HorizontalLayout {
-                    x: 24px * TvUi.u;
-                    width: parent.width - 48px * TvUi.u;
-                    height: parent.height;
-                    spacing: 14px * TvUi.u;
-                    alignment: stretch;
-
-                    Text {
-                        width: 68px * TvUi.u;
-                        text: d.label;
-                        font-family: FloatTheme.font;
-                        font-size: 18px * TvUi.u;
-                        font-weight: d.today ? 700 : 500;
-                        color: FloatTheme.text;
-                        vertical-alignment: center;
-                    }
-                    Icon {
-                        y: (parent.height - 32px * TvUi.u) / 2;
-                        name: d.glyph;
-                        tint: FloatTheme.text;
-                        size: 32px * TvUi.u;
-                    }
-                    Text {
-                        width: 44px * TvUi.u;
-                        text: d.lo;
-                        font-family: FloatTheme.font;
-                        font-size: 18px * TvUi.u;
-                        color: FloatTheme.muted;
-                        horizontal-alignment: right;
-                        vertical-alignment: center;
-                    }
-                    Rectangle {
-                        horizontal-stretch: 1;
-                        y: (parent.height - 8px * TvUi.u) / 2;
-                        height: 8px * TvUi.u;
-                        border-radius: 4px * TvUi.u;
-                        background: FloatTheme.track;
-
-                        Rectangle {
-                            x: parent.width * d.lo-frac;
-                            width: Math.max(8px * TvUi.u, parent.width * (d.hi-frac - d.lo-frac));
-                            height: parent.height;
-                            border-radius: 4px * TvUi.u;
-                            background: @linear-gradient(90deg, #8FC1FF 0%, #F5C56B 100%);
-                        }
-                    }
-                    Text {
-                        width: 44px * TvUi.u;
-                        text: d.hi;
-                        font-family: FloatTheme.font;
-                        font-size: 18px * TvUi.u;
-                        font-weight: 700;
-                        color: FloatTheme.text;
-                        horizontal-alignment: right;
-                        vertical-alignment: center;
-                    }
-                }
-            }
+        if p.temp != "": Label {
+            cx: 0;
+            cy: p.temp-y - 29;
+            text: p.temp;
+            font-size: 24 * u;
+            font-weight: 700;
+        }
+        Label {
+            cx: 0;
+            cy: FloatState.info-hours-y;
+            text: p.label;
+            font-size: 18 * u;
+            font-weight: 600;
+            color: #D7DCE3;
         }
     }
-
-    // ── Middle Bottom: Advisory (x 754, y 790, 520 x 150) ────────────────────
-    if InfoState.has-alert: Rectangle {
-        x: 754px * TvUi.u;
-        y: 790px * TvUi.u;
-        width: 520px * TvUi.u;
-        height: 150px * TvUi.u;
-        border-radius: 44px * TvUi.u;
-        background: FloatTheme.warn;
-
-        HorizontalLayout {
-            x: 28px * TvUi.u;
-            width: parent.width - 56px * TvUi.u;
-            height: parent.height;
-            spacing: 16px * TvUi.u;
-            alignment: start;
-
-            Icon {
-                y: (parent.height - 36px * TvUi.u) / 2;
-                name: "warning";
-                tint: FloatTheme.bg;
-                size: 36px * TvUi.u;
-                line: 2px * TvUi.u;
-            }
-            VerticalLayout {
-                horizontal-stretch: 1;
-                alignment: center;
-                spacing: 4px * TvUi.u;
-
-                Text {
-                    text: InfoState.alert-event;
-                    font-family: FloatTheme.font;
-                    font-size: 24px * TvUi.u;
-                    font-weight: 800;
-                    color: FloatTheme.bg;
-                    wrap: word-wrap;
-                    overflow: elide;
-                }
-                if InfoState.alert-until != "": Text {
-                    text: InfoState.alert-until;
-                    font-family: FloatTheme.font;
-                    font-size: 19px * TvUi.u;
-                    font-weight: 600;
-                    color: FloatTheme.bg;
-                }
-            }
-        }
+    if FloatState.info-path != "": Path {
+        x: 170 * u;
+        y: FloatState.info-line-y * u;
+        width: 1568 * u;
+        height: FloatState.info-line-h * u;
+        viewbox-width: 1568;
+        viewbox-height: FloatState.info-line-h;
+        commands: FloatState.info-path;
+        stroke: FloatTheme.warn;
+        stroke-width: 6 * u;
+        fill: transparent;
     }
-
-    // ── Right: Leaf Battery (x 1298, y 50, 512 x 890) ────────────────────────
-    Rectangle {
-        x: 1298px * TvUi.u;
-        y: 50px * TvUi.u;
-        width: 512px * TvUi.u;
-        height: 890px * TvUi.u;
-        border-radius: 44px * TvUi.u;
-        background: FloatTheme.card;
-        border-width: 1px;
-        border-color: FloatTheme.card-border;
-
-        HorizontalLayout {
-            x: 34px * TvUi.u;
-            y: 30px * TvUi.u;
-            spacing: 8px * TvUi.u;
-
-            if root.is-active: Icon {
-                y: (parent.height - 18px * TvUi.u) / 2;
-                name: "bolt";
-                tint: FloatTheme.leaf;
-                size: 18px * TvUi.u;
-            }
-            Text {
-                text: InfoState.leaf-state == "charging" ? "LEAF · CHARGING"
-                    : InfoState.leaf-state == "done" ? "LEAF · DONE"
-                    : "LEAF";
-                font-family: FloatTheme.font;
-                font-size: 15px * TvUi.u;
-                font-weight: 700;
-                letter-spacing: 2px * TvUi.u;
-                color: root.is-active ? FloatTheme.leaf : FloatTheme.muted;
-            }
-        }
-
-        // Battery cap (190 x 470 battery below it)
-        Rectangle {
-            x: 34px * TvUi.u + (190px - 68px) / 2 * TvUi.u;
-            y: 72px * TvUi.u;
-            width: 68px * TvUi.u;
-            height: 14px * TvUi.u;
-            border-radius: 7px * TvUi.u;
-            background: #FFFFFF2E;
-        }
-
-        // Battery body (190 x 470, radius 56)
-        Rectangle {
-            x: 34px * TvUi.u;
-            y: 90px * TvUi.u;
-            width: 190px * TvUi.u;
-            height: 470px * TvUi.u;
-            border-radius: 56px * TvUi.u;
-            border-width: 3px * TvUi.u;
-            border-color: #FFFFFF2E;
-            background: FloatTheme.bg;
-
-            Rectangle {
-                x: 8px * TvUi.u;
-                y: 8px * TvUi.u;
-                width: parent.width - 16px * TvUi.u;
-                height: parent.height - 16px * TvUi.u;
-                border-radius: 46px * TvUi.u;
-                background: #1B1E24;
-                clip: true;
-
-                // Target fill (leaf 20%)
-                if root.is-active: Rectangle {
-                    x: 0;
-                    y: parent.height * (1.0 - InfoState.leaf-target);
-                    width: parent.width;
-                    height: parent.height * InfoState.leaf-target;
-                    background: #7EE0B033;
-                }
-                // Current fill (solid leaf)
-                if root.is-active: Rectangle {
-                    x: 0;
-                    y: parent.height * (1.0 - InfoState.leaf-now);
-                    width: parent.width;
-                    height: parent.height * InfoState.leaf-now;
-                    background: FloatTheme.leaf;
-                }
-                // Faint line at start
-                if root.is-active: Rectangle {
-                    x: 0;
-                    y: parent.height * (1.0 - InfoState.leaf-start);
-                    width: parent.width;
-                    height: 2px * TvUi.u;
-                    background: #FFFFFF66;
-                }
-
-                Text {
-                    text: InfoState.leaf-centre;
-                    font-family: FloatTheme.font;
-                    font-size: 64px * TvUi.u;
-                    font-weight: 300;
-                    color: root.is-active && InfoState.leaf-now > 0.45 ? FloatTheme.on-accent : FloatTheme.text;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                }
-            }
-        }
-
-        // Right-side level labels at their heights
-        if root.is-active: Rectangle {
-            x: 248px * TvUi.u;
-            y: 90px * TvUi.u;
-            width: 230px * TvUi.u;
-            height: 470px * TvUi.u;
-            background: transparent;
-
-            VerticalLayout {
-                x: 0;
-                y: Math.clamp(parent.height * (1.0 - InfoState.leaf-target) - 22px * TvUi.u, 0px, parent.height - 44px * TvUi.u);
-                spacing: 2px * TvUi.u;
-                Text { text: "STOP · " + Math.round(InfoState.leaf-target * 100) + "%"; font-family: FloatTheme.font; font-size: 15px * TvUi.u; font-weight: 700; color: FloatTheme.leaf; }
-                Text { text: InfoState.leaf-stop-time; font-family: FloatTheme.font; font-size: 16px * TvUi.u; color: FloatTheme.sub; }
-            }
-
-            VerticalLayout {
-                x: 0;
-                y: Math.clamp(parent.height * (1.0 - InfoState.leaf-now) - 22px * TvUi.u, 52px * TvUi.u, parent.height - 96px * TvUi.u);
-                spacing: 2px * TvUi.u;
-                Text { text: "NOW · ~" + InfoState.leaf-centre; font-family: FloatTheme.font; font-size: 15px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                Text { text: InfoState.leaf-centre-sub; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.muted; }
-            }
-
-            VerticalLayout {
-                x: 0;
-                y: Math.clamp(parent.height * (1.0 - InfoState.leaf-start) - 22px * TvUi.u, 108px * TvUi.u, parent.height - 44px * TvUi.u);
-                spacing: 2px * TvUi.u;
-                Text { text: "START · " + InfoState.leaf-start-pct; font-family: FloatTheme.font; font-size: 15px * TvUi.u; font-weight: 700; color: FloatTheme.sub; }
-                Text { text: InfoState.leaf-start-time; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.muted; }
-            }
-        }
-
-        // Bottom summary under battery
-        VerticalLayout {
-            x: 34px * TvUi.u;
-            y: 590px * TvUi.u;
-            width: parent.width - 68px * TvUi.u;
-            height: 270px * TvUi.u;
-            spacing: 8px * TvUi.u;
-            alignment: start;
-
-            Text {
-                text: InfoState.leaf-headline;
-                font-family: FloatTheme.font;
-                font-size: 34px * TvUi.u;
-                font-weight: 700;
-                color: InfoState.leaf-state == "done" ? FloatTheme.warn : FloatTheme.text;
-                wrap: word-wrap;
-                overflow: elide;
-            }
-            if InfoState.leaf-line2 != "": Text {
-                text: InfoState.leaf-line2;
-                font-family: FloatTheme.font;
-                font-size: 19px * TvUi.u;
-                color: FloatTheme.sub;
-                overflow: elide;
-            }
-            if InfoState.leaf-rate != "": Text {
-                text: InfoState.leaf-rate;
-                font-family: FloatTheme.font;
-                font-size: 16px * TvUi.u;
-                color: FloatTheme.muted;
-                wrap: word-wrap;
-                overflow: elide;
-            }
-            Rectangle { vertical-stretch: 1; }
-            if InfoState.leaf-warning != "": Text {
-                text: InfoState.leaf-warning;
-                font-family: FloatTheme.font;
-                font-size: 15px * TvUi.u;
-                color: FloatTheme.warn;
-                overflow: elide;
-            }
-            if InfoState.leaf-source != "": Text {
-                text: InfoState.leaf-source;
-                font-family: FloatTheme.font;
-                font-size: 14px * TvUi.u;
-                color: FloatTheme.hint;
-                overflow: elide;
-            }
-        }
+    // Now
+    if InfoState.has-weather && FloatState.info-points.length > 0: Rectangle {
+        x: 159 * u;
+        y: FloatState.info-points[0].temp-y * u - 11 * u;
+        width: 22 * u;
+        height: 22 * u;
+        border-radius: 11 * u;
+        background: FloatTheme.text;
     }
+    if FloatState.info-leaf: Leaf { }
 }
