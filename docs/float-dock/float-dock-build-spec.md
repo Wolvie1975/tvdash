@@ -30,7 +30,13 @@
 |---|---|
 | Nav | A centred dock, on every page. It opens upward into a shelf |
 | Home | Hero left, Up next row, one time card top right. No icons under the time, no app tiles, **no sports** |
-| Search, Screensaver, Sleep timer | Only in the dock's **Settings** shelf |
+| Screensaver, Sleep timer | Only in the dock's **Settings** shelf |
+| Search | Removed from Float. Other UIs keep theirs |
+| `···` buttons | None. Every action has its own named button or isn't there |
+| Dashboard UI | Settings and the dock open the shared picker page with all the UIs, not a row of small cards |
+| Dock on a sub-page | OK on the section's own icon opens its main page: from a Movie page to Library › Movies, from a Show page to Library › TV Series, from a collection to Collections |
+| Settings shelf | Also opens while you're on the Settings page |
+| Competitions | 8 days, loaded for Float only; other UIs keep today + 3 |
 | Library | Full-screen backdrop that follows focus, one poster row, **See all** |
 | Movie page | Hero left, cast / extras panel right |
 | Show page | Hero left, wide panel with Episodes · Cast & crew · Extras |
@@ -98,13 +104,13 @@ Write the answers into this table and commit it with the first change. **Stop an
 
 | # | Question | Answer |
 |---|---|---|
-| F1 | Can Float ask for 60 titles per shelf without changing the other UIs' shelves? Is the poster cache (`POSTER_CAP` = 300) still enough? | |
-| F2 | Does `plex.movie_detail(key)` also return cast for a **show** key? If not, what does the show's metadata call return under `Role`? | |
-| F3 | Which leagues does the Scoreboard table hold, and what is the most games one league has on one day? | |
-| F4 | Which entries does `Sports.choices` have today, and how many games do the next 8 days hold? (Does one 200-row page cover it?) | |
-| F5 | Can the hero's playing position and length be read for Home, so the bar can show `58:39` and `1:45:00`? | |
-| F6 | Can Home's hero open its Movie or Show page? See `GnomeNav.hero-page` and `googlebook::home` | |
-| F7 | Does Orbit's search page work if it is mounted in Float's shell, or does Float need its own? (C17) | |
+| F1 | Can Float ask for 60 titles per shelf without changing the other UIs' shelves? Is the poster cache (`POSTER_CAP` = 300) still enough? | Yes for the fetch: `controller.rs` sets the limit, `shelf_cap()` the display. Continue watching is capped at 30 by Plex, movies and TV together. Full shelves can use about 250 of the 300 slots, so raise the cache with commit 5 |
+| F2 | Does `plex.movie_detail(key)` also return cast for a **show** key? If not, what does the show's metadata call return under `Role`? | The parser isn't limited to movies and reads `Role`. **Still to check on the real server** |
+| F3 | Which leagues does the Scoreboard table hold, and what is the most games one league has on one day? | **Needs the database.** Doesn't block commits 1–9 |
+| F4 | Which entries does `Sports.choices` have today, and how many games do the next 8 days hold? (Does one 200-row page cover it?) | The query only returns 4 days today (§10.2). Counts **need the database** |
+| F5 | Can the hero's playing position and length be read for Home, so the bar can show `58:39` and `1:45:00`? | Yes: `MediaItem.resume_ms` and `duration_ms` on the hero item |
+| F6 | Can Home's hero open its Movie or Show page? See `GnomeNav.hero-page` and `googlebook::home` | Yes for Plex items: `hero-page` is `movie`, `show` or empty |
+| F7 | Does Orbit's search page work if it is mounted in Float's shell, or does Float need its own? (C17) | Not needed: Float has no Search |
 
 ---
 
@@ -118,7 +124,7 @@ Write the answers into this table and commit it with the first change. **Stop an
 - **The dock is centred on every page.** Nothing else sits below y 842.
 - No live blur, no 3D. Central Time everywhere.
 - **No other UI changes.** New fields on shared structs must be filled for every UI but only drawn by Float. Never lengthen a list another UI loops over; add a new one.
-- Don't run `cargo fmt` on the workspace, don't bump the version, don't run Cargo builds or tests: Jason runs them (`GEMINI.md`).
+- Don't run `cargo fmt` on the workspace, don't bump the version, don't run Cargo builds or tests: Jason runs them (`GEMINI.md`). `cargo check` with only `ui-float` is allowed, in its own memory-capped scope so it can't take VS Code down.
 - You can't see the screen. Don't claim visual results; list what needs checking on the TV.
 
 ### 2.2 Tokens
@@ -216,12 +222,11 @@ The dock grows upward from 178 px to 558 px (y 482) in 220 ms ease-out; the bott
 | **Library** | 5 continue-watching posters (`HomeState.up-next`), a thin line, then the **Just added** poster with a tag (`HomeState.just-added`; hidden when `!visible`) | Resumes it; Just added opens its page |
 | **Collections** | The first 6 collections with something left to watch, posters | Opens that collection |
 | **Sports** | Three cards: `3 live`, `5 later today`, `8 this week`. Counts only | Scoreboard, Scoreboard, Competitions |
-| **Settings** | **Search · Screensaver · Sleep timer · Dashboard UI · Quit tvdash** | Does it. Quit asks first |
+| **Settings** | **Screensaver · Sleep timer · Dashboard UI · Quit tvdash** | Does it. Quit asks first |
 
-- The section you're already in has **no shelf**; its icon just grows.
+- On a section's **main page**, that section has **no shelf**; its icon just grows. Sub-pages (Movie, Show, Browse all, one collection) do get the shelf. Settings always has its shelf.
 - Moving between icons swaps the shelf content without closing the dock.
 - An empty shelf shows one line in its place (`Nothing to continue`), and ▲ goes back to the page.
-- Search opens the search page (F7).
 - The shelf covers the bottom of the page. It must **never** cover the hero's buttons or the time card on Home.
 
 ### 3.4 Remote
@@ -231,7 +236,7 @@ The dock grows upward from 178 px to 558 px (y 482) in 220 ms ease-out; the bott
 | Page | ▼ from the lowest row | Dock, on the current section |
 | Dock icon | ◀ ▶ | Previous / next icon. Stops at the ends |
 | Dock icon | ▲ | The shelf's first tile, or back to the page when there's no shelf |
-| Dock icon | OK | Opens that page. On the current section: back to the page |
+| Dock icon | OK | Opens that page. On the current section's main page: back to the page. On one of its sub-pages: its main page |
 | Shelf | ◀ ▶ | Between tiles |
 | Shelf | ▲ | Back to the page, where focus was. The dock closes |
 | Shelf | ▼ | Its icon |
@@ -252,11 +257,11 @@ Air mouse: the icon under the pointer grows at once. Its shelf opens on click or
 | Title | (110, 148) 92 / 700, tracking −2.5, max width 980. `FitTitle`: shrink to 64, then wrap to 2 lines |
 | Line | 22 / 400 |
 | Progress | Bar 635 × 8 at x 175, times 18 / 600 either side (F5; without them the bar starts at x 110). Hidden when progress ≤ 0 |
-| Buttons | y 370: **Resume** / **Play** · **From start** (only while it's playing, as today) · **···** opens the Movie or Show page (F6). Then `46 min left · ends 4:31 PM` 18 px |
+| Buttons | y 370: **Resume** / **Play** · **From start** (only while it's playing, as today) · **Movie page** / **Show page** (F6; hidden for anything that isn't in Plex). Then `46 min left · ends 4:31 PM` 18 px |
 | Up next | Label (110, 570) 16 / 700. 4 cards, 250 × 140, radius 26, every 270 px from x 110, y 606. Title 19 / 700, meta 16 |
 | Time card | (1380, 60, 430 × 340), radius 44, padding 33. See below |
 
-A 2-line title pushes the line, bar and buttons down. Up next never moves.
+A 2-line title starts higher instead of pushing the buttons down: the buttons stay at y 370, clear of the open shelf (y 482). Up next never moves.
 
 **Time card**, top to bottom:
 
@@ -276,7 +281,7 @@ A 2-line title pushes the line, bar and buttons down. Up next never moves.
 
 OK on the card opens Information.
 
-**Focus:** Resume · From start · ··· · time card · Up next 0–3. ▶ from the last button goes to the card; ▼ from the card goes to the nearest Up next card; ▼ from Up next opens the dock. Default and Back: Resume.
+**Focus:** Resume · From start · Movie / Show page · time card · Up next 0–3. ▶ from the last button goes to the card; ▼ from the card goes to the nearest Up next card; ▼ from Up next opens the dock. Default and Back: Resume.
 
 **Nothing to show:** title `Nothing queued`, one button **Browse Library**, which opens Browse all.
 
@@ -339,10 +344,10 @@ The same page in a second state, not a new page.
 |---|---|
 | Back | `‹ Library`, or `‹ Collections` / `‹ Home` when opened from there |
 | Hero | Title (110, 170) 84 / 700, max 900, 2 lines. Line 21, summary 20 on at most 3 lines, bar 780 × 8 |
-| Buttons | h 66: **Resume** · **From start** · **Trailer** (only if `has-trailer`) · **···** (Mark watched / unwatched) · `43 m left · ends 5:30 PM` |
+| Buttons | h 66: **Resume** · **From start** · **Trailer** (only if `has-trailer`) · `43 m left · ends 5:30 PM` |
 | Collection | (110, 698) h 104, radius 36: 4 small posters 50 × 76, `The Hunger Games collection ›` 20 / 700, `2 of 5 watched` 17. Hidden when `!in-collection`. The app has one collection poster today; the other three need the collection's first items. If that costs another request, show one |
 | Panel | (1290, 50, 520 × 786). Segmented **Cast & crew \| Trailers & extras** at y 75; rows 78 high every 88 px from y 149 |
-| Cast row | 60 px photo or initials, name 20 / 700, role 17. Crew first, then cast. OK searches that person, as today |
+| Cast row | 60 px photo or initials, name 20 / 700, role 17. Crew first, then cast. OK does nothing: Search is gone |
 | Extra row | 16 : 9 thumb, title, `Trailer · 2 m`. OK plays it |
 
 **Focus:** hero buttons ◀ ▶, ▶ from the last goes to the panel; ◀ from the panel goes back. ▲ from the panel's first row goes to its tabs. ▼ from the buttons goes to the collection button, then the dock. Default: Resume. No extras → no tabs, just `Cast & crew`.
@@ -352,7 +357,7 @@ The same page in a second state, not a new page.
 | Part | Spec |
 |---|---|
 | Hero | Title (110, 230) 110 / 700, max 700 (`FitTitle`, down to 64, then 2 lines). `2011 · TV-14 · 6 seasons · 53 of 123 episodes watched`. Summary on at most 3 lines. Then `S3 E10 · Eyes of the Beholder` 20 / 700, bar 620 × 8 |
-| Buttons | **Resume S3 E10** · **From start** · **···** · `26 m left`. ··· has Trailer and Play from S1 E1 |
+| Buttons | **Resume S3 E10** · **From start** · `26 m left`. The trailer is in Extras |
 | Panel | (910, 50, 900 × 786) |
 | Tabs | Segmented 850 wide: **Episodes · Cast & crew · Extras**. A tab with nothing in it is hidden (F2 decides Cast & crew) |
 | Seasons | x 935, 210 × 86, radius 30, every 96 px from y 151. `Season 3` 20 / 700; `9 of 22`, `Watched` or `22 episodes` 16. 7 visible, then it scrolls vertically. Specials last |
@@ -523,7 +528,7 @@ The same guide with **days** instead of hours. The rows and chips come from the 
 
 - OK on a one-game block moves to its link buttons. OK on `4 games` replaces the guide with that day's list (rows 74 high); Back returns to the block.
 - Default: the first block from today on.
-- If the first page doesn't reach 8 days ahead (F4), request the next pages until it does, 4 at most.
+- The shared query stops at today + 3 (`UPCOMING_FROM_WHERE`, `crates/events/src/lib.rs`). Give `fetch_page` a day count that only Float raises to 7. If one 200-row page doesn't cover it (F4), request the next pages, 4 at most.
 - Block width is `188 × days − 6`, with `days` = 1 for now. If the schedule ever gets events that last several days, only this number changes.
 
 ---
@@ -630,8 +635,8 @@ Replace the "tab parade". Write it like Orbit's (C18): a pure `frame(logo_ms, re
 ## 15. Commits, in order
 
 1. `Float dock: answers to the open questions`
-2. `Float: focus targets by id, like Googlebook` (the look doesn't change)
-3. `Float: icon dock with magnify and shelves; time bubble on every page`
+2. `Float: remove Search, open the UI picker from Settings`
+3. `Float: icon dock with magnify and shelves; time bubble on every page` (focus by id starts with the dock; each page moves over in its own commit)
 4. `Float Home: hero, Up next, one time card`
 5. `Library shelves can be longer for Float`
 6. `Float Library: backdrop landing, See all, Browse all`
@@ -670,7 +675,9 @@ After the last commit, also build once **without** Float (`--features ui-orbit`)
 - [ ] ◀ ▶ on the dock moves between icons **without** changing the page.
 - [ ] The open shelf never covers Home's buttons or the time card.
 - [ ] Passing the pointer across the dock doesn't open shelves; resting or clicking does.
-- [ ] Search, Screensaver and Sleep timer work from the Settings shelf.
+- [ ] Screensaver, Sleep timer, Dashboard UI and Quit work from the Settings shelf, also on the Settings page.
+- [ ] Nothing in Float opens Search.
+- [ ] Settings › Dashboard UI opens the picker page, by remote and by mouse.
 - [ ] Time and temperature are on every page, not cut off by the TV and not covering anything.
 - [ ] Home has no sports, app tiles or quick icons.
 - [ ] Leaf shows the 85 % time, never "full" or miles. It disappears cleanly when unplugged, on Home and Information.
@@ -690,3 +697,4 @@ After the last commit, also build once **without** Float (`--features ui-orbit`)
 | Date | Change |
 |---|---|
 | 2026-12-23 | First version, from the boards chosen on the Float dock canvas |
+| 2026-12-23 | Jason's answers: no Search, no `···`, UI picker page, dock behaviour on sub-pages, 8 days of Competitions. §1.1 filled in |
