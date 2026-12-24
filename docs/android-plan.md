@@ -2,7 +2,7 @@
 
 Written 2026-12-23 on `feature/android`. Status: **proposed, no code yet**.
 
-**Target:** one phone running Android 17 (API 37), arm64, sideloaded. No Play Store, tablets, Android TV or older versions.
+**Target:** one phone, a base Pixel 11 running Android 17 (API 37), arm64, sideloaded. No Play Store, tablets, Android TV or older versions.
 
 ## What to build
 
@@ -56,7 +56,8 @@ New pieces:
 - Use Android's `Presentation`, a window made for content on a second display. It closes by itself when that display goes away.
 - Keep the player in a media session service, not in either screen, so plugging in or locking the phone doesn't restart the video.
 - Some phones start a **desktop session** on the external screen instead of mirroring. How `Presentation` behaves there is the biggest unknown, so test it first. The fallback is a second activity launched on that display.
-- The phone's USB-C port must support video output. Many phones don't.
+- The phone's USB-C port must support video output. Android Authority reports that Pixel 8 and newer do desktop mode over USB-C, and the Pixel 11 was confirmed on a monitor on 2026-12-23.
+- On connecting, Pixels ask whether to mirror or start a desktop session (changeable in Settings > External Displays). Test `Presentation` with both choices.
 - Scale the layout to the external screen's size and test at 1080p and 4K.
 - Keyboard and gamepad support on the external screen can follow later.
 
@@ -109,7 +110,7 @@ To keep this open, version 1 shouldn't assume a server address is local or that 
 
 ## Steps
 
-0. **Tooling.** Install the Android SDK (platform 37), NDK, Gradle and `cargo-ndk`. `adb`, Java and the `aarch64-linux-android` Rust target are already on this machine. Confirm the phone outputs video over USB-C.
+0. **Tooling. Done 2026-12-23.** JDK 21, Gradle 9.9.4, SDK platform 37.0, build tools 37.0.0 and NDK 30.0.16248370 are in `~/Android`, with paths set in `~/.bashrc.d/android.sh`; `cargo-ndk` 4.1.2 is in `~/.cargo/bin`. A throwaway Kotlin + Rust APK builds with Android Gradle Plugin 9.5.3. Set `ndkVersion` in the real project, or Gradle can't strip the Rust library. The phone does output video over USB-C.
 1. **Proof on the phone.** A bare app that lists Continue watching through Rust, plays one item, and moves the video to an external screen while the phone shows controls.
    *Done when* that works in a **release** build, including unplugging and replugging mid-video. No design work before this passes.
 2. **Player on the phone.** Sign-in, Home, library, search, details, playback with resume and tracks, server conversion for unsupported files.
@@ -125,9 +126,8 @@ Step 4 needs only step 2, so it can move ahead of step 3.
 
 ## Still to answer
 
-1. Which phone is it, and does it output video over USB-C?
-2. On the external screen, is the phone the only remote, or should a gamepad or keyboard work in version 1?
-3. Which streaming services matter most there?
+1. On the external screen, is the phone the only remote, or should a gamepad or keyboard work in version 1?
+2. Which streaming services matter most there?
 
 ## References
 
