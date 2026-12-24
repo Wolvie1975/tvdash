@@ -861,6 +861,17 @@ pub(crate) fn dock_focused() -> bool {
     STATE.with_borrow(|s| s.shell.bar_focused)
 }
 
+/// Float: the focused target's index on the page.
+pub(crate) fn focused_tile() -> usize {
+    STATE.with_borrow(|s| s.shell.focused_tile)
+}
+
+/// Float: the page's targets changed, so the focused one has another index.
+pub(crate) fn set_focused_tile(laptop: &LaptopWindow, idx: usize) {
+    STATE.with_borrow_mut(|s| s.shell.focused_tile = idx);
+    laptop.global::<TvUi>().set_focused_tile(idx as i32);
+}
+
 /// Float: the pointer is on the dock, so the page's focus ring goes.
 pub(crate) fn focus_dock(laptop: &LaptopWindow) {
     STATE.with_borrow_mut(|s| {
@@ -3214,38 +3225,7 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
 
 fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     match page {
-        Page::Home => {
-            let hs = laptop.global::<crate::HomeState>();
-            let wo = hs.get_whats_on();
-            let has_item = wo.has_item;
-            let has_prog = has_item && wo.progress > 0.0;
-            let mut rects = vec![
-                Rect { x: 110.0, y: 490.0, w: 180.0, h: 54.0 }, // 0: Play / Resume / Browse Library
-            ];
-            if has_item && has_prog {
-                rects.push(Rect { x: 304.0, y: 490.0, w: 180.0, h: 54.0 }); // 1: From start
-            }
-            let up_n = hs.get_up_next().row_count().min(4);
-            for i in 0..up_n {
-                rects.push(Rect { x: 110.0 + i as f32 * 266.0, y: 688.0, w: 250.0, h: 140.0 });
-            }
-            // Quick panel header: Screensaver, Sleep
-            rects.push(Rect { x: 1676.0, y: 92.0, w: 56.0, h: 56.0 });
-            rects.push(Rect { x: 1744.0, y: 92.0, w: 56.0, h: 56.0 });
-            // Quick panel apps (7 + All apps, 2 across)
-            let apps_n = hs.get_apps_bar().row_count().min(7) + 1;
-            for i in 0..apps_n {
-                let col = (i % 2) as f32;
-                let row = (i / 2) as f32;
-                rects.push(Rect { x: 1278.0 + col * 273.0, y: 212.0 + row * 104.0, w: 261.0, h: 92.0 });
-            }
-            // Information tile + Just added tile
-            rects.push(Rect { x: 1278.0, y: 644.0, w: 534.0, h: 116.0 });
-            if hs.get_just_added().visible {
-                rects.push(Rect { x: 1278.0, y: 784.0, w: 534.0, h: 96.0 });
-            }
-            rects
-        }
+        Page::Home => crate::float::home_rects(laptop),
         Page::Information => Vec::new(),
         Page::Apps => {
             let apps_page = laptop.global::<crate::AppsPage>();
@@ -4845,44 +4825,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 return;
             }
             if ui == "float" {
-                let hs = laptop.global::<crate::HomeState>();
-                let wo = hs.get_whats_on();
-                let hero_btns = if wo.has_item && wo.progress > 0.0 { 2 } else { 1 };
-                let up_n = hs.get_up_next().row_count().min(4);
-                let up_base = hero_btns;
-                let hdr_base = up_base + up_n;
-                let apps_base = hdr_base + 2;
-                let apps_n = hs.get_apps_bar().row_count().min(7) + 1;
-                let info_idx = apps_base + apps_n;
-                let ja_idx = info_idx + 1;
-                if idx == 0 {
-                    hs.invoke_activate_hero();
-                } else if wo.has_item && wo.progress > 0.0 && idx == 1 {
-                    dash.invoke_transport("restart".into());
-                } else if idx >= up_base && idx < up_base + up_n {
-                    if let Some(card) = hs.get_up_next().row_data(idx - up_base) {
-                        hs.invoke_activate_up_next(card.key);
-                    }
-                } else if idx == hdr_base {
-                    tv.set_ambient(true);
-                    crate::bridge::start_ambient(laptop);
-                } else if idx == hdr_base + 1 {
-                    laptop.global::<SleepState>().invoke_open_picker();
-                } else if idx >= apps_base && idx < apps_base + apps_n - 1 {
-                    if let Some(app) = hs.get_apps_bar().row_data(idx - apps_base) {
-                        hs.invoke_launch_app(app.id);
-                    }
-                } else if idx == apps_base + apps_n - 1 {
-                    hs.invoke_open_apps_page();
-                } else if idx == info_idx {
-                    STATE.with_borrow_mut(|s| {
-                        s.shell.bar_focused = false;
-                        s.shell.switch_tab(Tab::Information);
-                    });
-                    sync(laptop);
-                } else if idx == ja_idx && hs.get_just_added().visible {
-                    hs.invoke_activate_just_added();
-                }
+                crate::float::activate_home(laptop, idx);
                 return;
             }
             if ui == "ps5" && idx == 2
@@ -6269,6 +6212,21 @@ mod tests {
         let press = |k: Key| key(&l, &SharedString::from(k));
         assert_eq!((fs.get_items().row_count(), fs.get_open()), (6, false));
         assert_eq!(fs.get_focus_id(), "");
+
+        // Home: nothing queued, so one button and the time card. Back returns to the button.
+        assert_eq!(fs.get_home_buttons().row_data(0).unwrap().label, "Browse Library");
+        assert_eq!(fs.get_page_focus(), "hero:play");
+        press(Key::RightArrow);
+        assert_eq!(fs.get_page_focus(), "card");
+        press(Key::Escape);
+        assert_eq!(fs.get_page_focus(), "hero:play");
+        fs.invoke_hover("card".into());
+        assert_eq!(fs.get_page_focus(), "card");
+        key(&l, "\n");
+        assert_eq!((tv.get_screen().as_str(), fs.get_page_focus().as_str()), ("info", ""));
+        go_home(&l);
+        sync(&l);
+        press(Key::Escape);
 
         // ▼ from the lowest row lands on the page's own icon; Home has no shelf.
         for _ in 0..8 {

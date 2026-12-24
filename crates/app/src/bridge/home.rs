@@ -452,7 +452,8 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
             let art = art_of(&st.item);
             let prog = format::fraction(st);
             let rp = hero_ring(prog);
-            s.hero_item = (laptop.global::<crate::Display>().get_dashboard_ui() == "orbit")
+            // Orbit and Float offer the Movie / Show page while it plays.
+            s.hero_item = matches!(laptop.global::<crate::Display>().get_dashboard_ui().as_str(), "orbit" | "float")
                 .then(|| st.item.clone());
             (
                 crate::WhatsOn {
@@ -912,6 +913,34 @@ pub fn continue_posters(limit: usize) -> Option<Vec<crate::UpNextCard>> {
                 })
                 .collect(),
         )
+    })
+}
+
+/// What Float's Home needs beyond the shared globals.
+pub struct FloatHomeData {
+    /// Something is loaded in the player.
+    pub in_player: bool,
+    pub position_ms: Option<u64>,
+    pub duration_ms: Option<u64>,
+    /// Hour by hour, 3 days. `InfoState.hours` stops after 8.
+    pub hours: Vec<tvdash_core::models::HourWeather>,
+}
+
+/// `None` while the state is being updated.
+pub fn float_home_data() -> Option<FloatHomeData> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let (position_ms, duration_ms) = match (&s.player, &s.hero_item) {
+            (Some(p), _) => (Some(p.position_ms), p.duration_ms.or(p.item.duration_ms)),
+            (None, Some(it)) => (it.resume_ms, it.duration_ms),
+            (None, None) => (None, None),
+        };
+        Some(FloatHomeData {
+            in_player: s.player.is_some(),
+            position_ms,
+            duration_ms,
+            hours: s.weather.as_ref().map(|(w, _)| w.hourly.clone()).unwrap_or_default(),
+        })
     })
 }
 

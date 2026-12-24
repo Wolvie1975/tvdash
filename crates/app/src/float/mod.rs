@@ -1,11 +1,13 @@
 //! Float dashboard UI backend. See `docs/float-dock/float-dock-build-spec.md`.
 //!
 //! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
-//! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Pages still
-//! use `tv_nav`'s tile indexes and move here one at a time as they are rebuilt.
+//! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Rebuilt pages
+//! (Home) list `Target`s with ids; `tv_nav` still keeps the focused one's index. The other pages use
+//! its tile indexes and move here one at a time.
 
 mod dock;
 pub mod frost;
+mod home;
 
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
@@ -20,6 +22,13 @@ use crate::{
     Library, Scoreboard, SleepState, Sports, SportsSettings, TvUi,
 };
 use dock::Section;
+
+/// Something to focus on a page: an id Slint knows and its place in 1920 × 1080 design px.
+#[derive(Debug, Clone, PartialEq)]
+struct Target {
+    id: String,
+    rect: Rect,
+}
 
 /// Rest on an icon before its shelf's data is asked for, so running along the dock costs nothing.
 const LOAD_AFTER: Duration = Duration::from_millis(120);
@@ -50,6 +59,9 @@ struct Runtime {
     hover: Timer,
     leave: Timer,
     refresh: Timer,
+    /// Home's target ids at the last sync and the focused one, to follow it when the list changes.
+    home_ids: Vec<String>,
+    home_focus: usize,
 }
 
 thread_local! {
@@ -174,6 +186,7 @@ pub fn sync(laptop: &LaptopWindow) {
     if !active(laptop) {
         return;
     }
+    sync_page(laptop);
     let (cur, _) = here(laptop);
     let on = RT.with_borrow_mut(|rt| {
         rt.icons = dock::sections(laptop.global::<SportsSettings>().get_tab_visible());
@@ -196,15 +209,113 @@ pub fn sync(laptop: &LaptopWindow) {
 
 /// The pointer is on a page tile, so that has focus now.
 pub fn page_hovered(laptop: &LaptopWindow) {
-    if active(laptop) && RT.with_borrow(|rt| rt.on.is_some() || rt.open.is_some()) {
-        sync(laptop);
+    if !active(laptop) {
+        return;
     }
+    if RT.with_borrow(|rt| rt.on.is_some() || rt.open.is_some()) {
+        sync(laptop);
+    } else {
+        publish_page_focus(laptop);
+    }
+}
+
+// ---- Pages with ids ----
+
+fn on_home(laptop: &LaptopWindow) -> bool {
+    matches!(laptop.global::<TvUi>().get_screen().as_str(), "home" | "")
+}
+
+/// Home's rects, for `tv_nav::tile_rects`.
+pub fn home_rects(laptop: &LaptopWindow) -> Vec<Rect> {
+    home::page_targets(laptop).into_iter().map(|t| t.rect).collect()
+}
+
+/// OK on Home, from `tv_nav::activate_tile`.
+pub fn activate_home(laptop: &LaptopWindow, idx: usize) {
+    if let Some(t) = home::page_targets(laptop).get(idx) {
+        home::activate(laptop, &t.id);
+    }
+}
+
+/// Every minute: the end time, date and weather line move on without an event.
+pub fn on_minute(laptop: &LaptopWindow) {
+    if active(laptop) && on_home(laptop) {
+        sync_page(laptop);
+    }
+}
+
+fn sync_page(laptop: &LaptopWindow) {
+    if on_home(laptop) {
+        home::sync(laptop);
+        // A button came or went: keep focus on the same thing, not on the same number.
+        let ids: Vec<String> = home::page_targets(laptop).into_iter().map(|t| t.id).collect();
+        let idx = tv_nav::focused_tile();
+        let moved = RT.with_borrow_mut(|rt| {
+            // `tv_nav::sync` has already put focus on 0 when the old index no longer exists.
+            let same = idx == rt.home_focus || (idx == 0 && rt.home_focus >= ids.len());
+            let to = if ids != rt.home_ids && same {
+                follow(&rt.home_ids, &ids, rt.home_focus)
+            } else {
+                idx
+            };
+            rt.home_ids = ids;
+            rt.home_focus = to;
+            (to != idx).then_some(to)
+        });
+        if let Some(to) = moved {
+            tv_nav::set_focused_tile(laptop, to);
+        }
+    }
+    publish_page_focus(laptop);
+}
+
+/// Where the target at `idx` in `old` is in `new`; the page's default when it's gone.
+fn follow(old: &[String], new: &[String], idx: usize) -> usize {
+    match old.get(idx) {
+        Some(id) => new.iter().position(|n| n == id).unwrap_or(0),
+        None => idx.min(new.len().saturating_sub(1)),
+    }
+}
+
+fn publish_page_focus(laptop: &LaptopWindow) {
+    let id = if on_home(laptop) && !tv_nav::dock_focused() {
+        let idx = tv_nav::focused_tile();
+        RT.with_borrow_mut(|rt| rt.home_focus = idx);
+        home::page_targets(laptop).into_iter().nth(idx).map(|t| t.id).unwrap_or_default()
+    } else {
+        String::new()
+    };
+    laptop.global::<FloatState>().set_page_focus(id.into());
+}
+
+/// Keys Home handles itself: Back goes to its first button, and two arrows skip Up next.
+fn home_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
+    let idx = tv_nav::focused_tile();
+    let to = if is_back(text) {
+        (idx != 0).then_some(0)
+    } else {
+        decode_dir(text).and_then(|dir| home::nav(&home::page_targets(laptop), idx, dir))
+    }?;
+    tv_nav::hover_tile(laptop, to);
+    Some(true)
 }
 
 // ---- Air mouse ----
 
+fn page_index(laptop: &LaptopWindow, id: &str) -> Option<usize> {
+    if !on_home(laptop) {
+        return None;
+    }
+    home::page_targets(laptop).iter().position(|t| t.id == id)
+}
+
 fn hover(laptop: &LaptopWindow, id: &str) {
-    let Some(on) = parse(id) else { return };
+    let Some(on) = parse(id) else {
+        if let Some(i) = page_index(laptop, id) {
+            tv_nav::hover_tile(laptop, i);
+        }
+        return;
+    };
     if RT.with_borrow(|rt| rt.on == Some(on)) {
         return;
     }
@@ -247,7 +358,13 @@ fn dock_hover(laptop: &LaptopWindow, inside: bool) {
 
 /// A click on an icon opens its shelf first; the next one opens the page.
 fn click(laptop: &LaptopWindow, id: &str) {
-    let Some(on) = parse(id) else { return };
+    let Some(on) = parse(id) else {
+        if let Some(i) = page_index(laptop, id) {
+            tv_nav::hover_tile(laptop, i);
+            home::activate(laptop, id);
+        }
+        return;
+    };
     tv_nav::focus_dock(laptop);
     if let On::Icon(s) = on {
         let (cur, main) = here(laptop);
@@ -271,8 +388,11 @@ pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         quit_key(laptop, text);
         return Some(true);
     }
-    if is_picker(&laptop.global::<TvUi>().get_screen()) || !tv_nav::dock_focused() {
+    if is_picker(&laptop.global::<TvUi>().get_screen()) {
         return None;
+    }
+    if !tv_nav::dock_focused() {
+        return if on_home(laptop) { home_key(laptop, text) } else { None };
     }
     let on = RT.with_borrow(|rt| rt.on);
     let Some(on) = on else {
@@ -721,5 +841,18 @@ mod tests {
         assert_eq!(parse("shelf:3"), Some(On::Tile(3)));
         assert_eq!(parse("dock:search"), None);
         assert_eq!(parse("poster:3"), None);
+    }
+
+    #[test]
+    fn focus_follows_its_target() {
+        let ids = |s: &[&str]| s.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let playing = ids(&["hero:play", "hero:restart", "card", "up:0"]);
+        let stopped = ids(&["hero:play", "card", "up:0"]);
+        assert_eq!(follow(&playing, &stopped, 3), 2);
+        assert_eq!(follow(&stopped, &playing, 1), 2);
+        // Its button is gone: back to the default.
+        assert_eq!(follow(&playing, &stopped, 1), 0);
+        // First sync: whatever tv_nav says, inside the list.
+        assert_eq!(follow(&[], &stopped, 9), 2);
     }
 }

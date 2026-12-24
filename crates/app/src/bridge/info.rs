@@ -214,7 +214,7 @@ pub fn short_place(full: &str) -> String {
     }
 }
 
-fn format_hour(hour: u32, clock: ClockFormat) -> String {
+pub fn format_hour(hour: u32, clock: ClockFormat) -> String {
     match clock {
         ClockFormat::H24 => format!("{hour:02}:00"),
         ClockFormat::H12 => match hour {

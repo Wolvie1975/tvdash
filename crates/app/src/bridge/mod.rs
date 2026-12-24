@@ -49,7 +49,7 @@ use crate::image_cache::{BACKDROP_CAP, FixedImageCache, POSTER_CAP, SPORTS_LOGO_
 pub use info::leaf_last_ok;
 
 pub use home::{
-    HeroAction, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, up_next,
+    HeroAction, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, float_home_data, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, up_next,
     up_next_item_by_key,
 };
 
@@ -531,6 +531,7 @@ pub fn on_minute(laptop: &LaptopWindow, tv: &TvWindow) {
     if need_idle_refresh {
         trigger_idle_suggestions();
     }
+    crate::float::on_minute(laptop);
     let min = chrono::Local::now().format("%M").to_string().parse::<i32>().unwrap_or(0);
     // Gentle deterministic drift (±8 px x, ±6 px y) to prevent burn-in on the screensaver.
     let dx = ((min * 7) % 17) - 8;

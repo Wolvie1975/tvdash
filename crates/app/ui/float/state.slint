@@ -28,6 +28,11 @@ export struct FloatShelfTile {
     ink: color,
 }
 
+export struct FloatButtonItem {
+    id: string,
+    label: string,
+}
+
 export global FloatState {
     in property <[FloatDockItem]> items;
     in property <string> current: "home";   // section of the page on screen (white dot)
@@ -41,11 +46,23 @@ export global FloatState {
     in property <string> shelf-empty;       // the line shown when there are no tiles
     in property <[FloatShelfTile]> shelf;
 
+    // Pages rebuilt with string ids (§2.3): the focused target, "" while the dock has focus.
+    in property <string> page-focus;
+
+    // Home (§4)
+    in property <[FloatButtonItem]> home-buttons;
+    in property <bool> home-in-player;      // the hero is loaded in the player
+    in property <string> home-elapsed;      // "58:39", "" when unknown
+    in property <string> home-total;
+    in property <string> home-note;         // "46 min left · ends 4:31 PM"
+    in property <string> home-date;         // "Wed, Dec 23"
+    in property <string> home-weather;      // "Cloudy · light rain after midnight"
+
     in-out property <bool> quit-open: false;
     in-out property <int> quit-focus: 0;    // 0 Cancel, 1 Quit
 
-    callback activate(string);      // click on an icon or tile
-    callback hover(string);         // pointer moved on an icon or tile
+    callback activate(string);      // click on an icon, tile or page target
+    callback hover(string);         // pointer moved on one of them
     callback dock-hover(bool);      // pointer entered / left the dock
     callback resume(string);        // continue-watching key
 }

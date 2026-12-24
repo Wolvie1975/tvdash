@@ -93,7 +93,7 @@ export component FloatShell inherits Rectangle {
     }
 
     // 2. Pages
-    if TvUi.screen == "home" || TvUi.screen == "": FloatHome { has-backdrop: root.has-art; }
+    if TvUi.screen == "home" || TvUi.screen == "": FloatHome { }
     if TvUi.screen == "apps": FloatApps { }
     if TvUi.screen == "info": FloatInfo { }
     if TvUi.screen == "library" && !Library.browse-all: FloatLibrary { has-backdrop: root.has-art; }

@@ -1,0 +1,69 @@
+import { TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatState } from "state.slint";
+
+// Main button (docs/float-dock §2.4). Focus follows FloatState.page-focus; hover sets it.
+export component FloatButton inherits Rectangle {
+    in property <string> target;
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> plays: false;
+
+    property <length> u: 1px * TvUi.u;
+    property <bool> focused: FloatState.page-focus == target;
+
+    width: row.preferred-width;
+    height: 66 * u;
+
+    if focused: Rectangle {
+        x: -9 * u;
+        y: -9 * u;
+        width: parent.width + 18 * u;
+        height: parent.height + 18 * u;
+        border-radius: self.height / 2;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: self.height / 2;
+        background: primary ? FloatTheme.accent : FloatTheme.card;
+        border-width: primary ? 0px : 1px;
+        border-color: #FFFFFF2E;
+    }
+
+    row := HorizontalLayout {
+        height: parent.height;
+        padding-left: 26 * u;
+        padding-right: (plays ? 34 : 26) * u;
+        spacing: 10 * u;
+
+        if plays: VerticalLayout {
+            alignment: center;
+            Icon {
+                name: "play";
+                tint: primary ? FloatTheme.on-accent : FloatTheme.text;
+                size: 24 * u;
+            }
+        }
+        Text {
+            text: label;
+            font-family: FloatTheme.font;
+            font-size: (primary ? 22 : 20) * u;
+            font-weight: primary ? 700 : 600;
+            color: primary ? FloatTheme.on-accent : FloatTheme.text;
+            vertical-alignment: center;
+        }
+    }
+
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { FloatState.activate(root.target); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FloatState.hover(root.target); }
+        }
+    }
+}
