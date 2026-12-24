@@ -7,7 +7,7 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 ## Start here
 
 1. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
-2. **Build commit 6**, the new Library.
+2. **Build commit 7**, the Movie and Show pages.
 
 ## Done
 
@@ -21,13 +21,13 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 | 4 | Home fixes: ▼ from the short time card; Up next art keeps its top | `db639d3` | Committed at your request |
 | 9, first half | Apps | `7c1ad7b` | Looks good |
 | 9, second half | Information | `e965cbf` | Committed at your request |
-| 5 | Longer Library shelves for Float, bigger poster cache | `Library shelves can be longer for Float` | Nothing to see yet |
+| 5 | Longer Library shelves for Float, bigger poster cache | `2c3cdc4` | Nothing to see yet |
+| 6 | Library: backdrop landing, See all, Browse all | `Float Library: backdrop landing, See all, Browse all` | Browse all seen in a window |
 
 ## Left
 
 | Spec commit | What | Needed first |
 |---|---|---|
-| 6 | Library: backdrop landing, See all, Browse all | – |
 | 7 | Movie and Show pages | F2: does Plex return cast for a show? Check on the real server |
 | 8 | Collections and collection page | – |
 | 10 | Sports guide | F3, F4: league and game counts from the database |
@@ -39,6 +39,8 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 
 - [ ] The other dashboards. Only Float has been compiled since the Home work.
 - [ ] Information: all 8 skies readable, an advisory, and Leaf charging, done, offline and unplugged. No look at it on screen has been reported yet.
+- [ ] Library: the title block with a one-line and a two-line title (it must end above the shelf chips), text over light backdrops, the ring on posters, See all's art strip and fading third row, TV bars and "13 of 19 episodes watched" against Plex, the Watching now list.
+- [ ] Browse all: the A–Z bar and letter disc after moving them, dragging along the bar with the air mouse.
 - [ ] Home and Apps on the TV itself. The screenshots were from a window on the desktop.
 - [ ] Apps with more than 4 cards + 8 others, so that it scrolls. The usual 12 apps fit without scrolling.
 
@@ -67,7 +69,8 @@ If a page still looks like the old one, that window is an older build: close it 
 - Follow `crates/app/src/float/apps.rs` or `home.rs`: the page lists `Target { id, rect }`, fills `FloatState`, and handles OK in `activate`.
 - Then add the page to `IdPage`, `id_page`, `targets`, `activate_id`, `sync_page` and `page_key` in `crates/app/src/float/mod.rs`, and point its branches in `crates/app/src/tv_nav.rs` (`float_tile_rects`, `activate_tile`) there.
 - `tv_nav::tile_rects` runs while `tv_nav`'s state is borrowed, so a page's target list must not call back into `tv_nav`. Read the app state with `try_borrow`.
-- Library: Float already loads 60 titles per shelf, but its current page still shows 6, because its focus and scrolling don't hold for more. In commit 6, let `shelf_cap` in `crates/app/src/bridge/library.rs` return `FLOAT_SHELF_LIMIT` for Float.
+- Pages with rows in a fixed order use `crates/app/src/float/nav.rs` (`Group`, `Grid`) instead of the nearest-target search. `titles.rs` has the texts, buttons, posters and backdrop of a title; reuse it for Collections.
+- Put the default target first in a page's list: focus starts at index 0, also when the data comes later (`Runtime::fresh`).
 - Leave `InfoState.hours` at 8 and `InfoState.days` at 5, because other dashboards loop over them. Float has its own lists.
 - A page without targets gives focus to the dock (`float::sync`); Information does this without an advisory and Leaf.
 
@@ -79,3 +82,8 @@ If a page still looks like the old one, that window is an older build: close it 
 - Rain bars are to scale: 60 px is 100 %. In the picture 70 % already fills them.
 - Apps was built before commits 5–8, and commit 9 is split in two.
 - On Apps, the dimmed row that hints at more apps runs to y 862 (the dock's top edge) instead of 842.
+- Focusing a shelf chip opens it at once by remote, but only after 0.35 s with the pointer. Otherwise the way from the posters up to the buttons would change the shelf.
+- Watching now opens a list over the page. It had no list at all in Float before, only invisible focus.
+- An episode in Continue watching shows its show's year and summary, not its own. The show and its episode counts are fetched separately, so they appear a moment later.
+- Without a backdrop yet, the page shows the plain background instead of the previous title's art.
+- Browse all's A–Z bar starts at y 58 instead of 50 (782 high, a letter every 27.1 px), so its focus ring clears the time bubble. The letter disc sits 10 px further left.

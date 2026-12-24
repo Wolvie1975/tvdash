@@ -102,7 +102,7 @@ fn rain_note(hours: &[HourWeather], now: NaiveDateTime, hm: impl Fn(u32) -> Stri
 }
 
 /// "46 min left · ends 4:31 PM"
-fn left_note(position_ms: u64, duration_ms: u64, now: NaiveDateTime, clock: tvdash_core::config::ClockFormat) -> String {
+pub(super) fn left_note(position_ms: u64, duration_ms: u64, now: NaiveDateTime, clock: tvdash_core::config::ClockFormat) -> String {
     let left = duration_ms.saturating_sub(position_ms);
     let ends = now + TimeDelta::milliseconds(left.min(i64::MAX as u64) as i64);
     format!("{} left · ends {}", format::length(left), format::hm(ends, clock))

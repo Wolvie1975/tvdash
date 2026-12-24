@@ -1071,6 +1071,19 @@ impl Controller {
                 self.refresh();
                 self.load_library_shelves(is_tv, sort, popular_days, limit);
             }
+            Command::LoadShows(keys) => {
+                if let Some(plex) = self.plex.clone() {
+                    let events = self.events.clone();
+                    tokio::spawn(async move {
+                        match plex.items_by_keys(&keys).await {
+                            Ok(shows) => {
+                                let _ = events.send(AppEvent::Shows(shows));
+                            }
+                            Err(e) => warn!(error = %e, "show counts fetch failed"),
+                        }
+                    });
+                }
+            }
             Command::LoadIdleSuggestions => {
                 self.load_idle_suggestions();
             }

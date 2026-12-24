@@ -1,0 +1,80 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatState } from "state.slint";
+
+// Tab, shelf chip or back button (docs/float-dock §2.4). Focus follows FloatState.page-focus; hover sets it.
+export component FloatPillTarget inherits Rectangle {
+    in property <string> target;
+    in property <string> label;
+    in property <string> count;
+    in property <bool> selected: false;
+    in property <bool> good: false;     // the green Watching now pill
+    in property <bool> bare: false;     // inside a segmented switch
+    in property <float> size: 52;
+    in property <float> font: 19;
+    in property <float> pad: 26;
+
+    property <length> u: 1px * TvUi.u;
+    property <color> ink: good ? FloatTheme.good : selected ? FloatTheme.on-accent : FloatTheme.text;
+
+    width: row.preferred-width;
+    height: size * u;
+
+    if FloatState.page-focus == target: Rectangle {
+        x: -9 * u;
+        y: -9 * u;
+        width: parent.width + 18 * u;
+        height: parent.height + 18 * u;
+        border-radius: self.height / 2;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+    Rectangle {
+        width: parent.width;
+        height: parent.height;
+        border-radius: self.height / 2;
+        background: good ? #173429E6 : selected ? FloatTheme.accent : bare ? transparent : FloatTheme.frost;
+        border-width: selected || good || bare ? 0px : 1px;
+        border-color: FloatTheme.frost-border;
+    }
+    row := HorizontalLayout {
+        height: parent.height;
+        padding-left: pad * u;
+        padding-right: pad * u;
+        spacing: 9 * u;
+
+        if good: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 9 * u;
+                height: 9 * u;
+                border-radius: 4.5 * u;
+                background: ink;
+            }
+        }
+        Text {
+            text: label;
+            font-family: FloatTheme.font;
+            font-size: font * u;
+            font-weight: 700;
+            color: ink;
+            vertical-alignment: center;
+        }
+        if count != "": Text {
+            text: count;
+            font-family: FloatTheme.font;
+            font-size: 16 * u;
+            font-weight: 600;
+            color: ink;
+            opacity: 0.8;
+            vertical-alignment: center;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { FloatState.activate(root.target); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FloatState.hover(root.target); }
+        }
+    }
+}

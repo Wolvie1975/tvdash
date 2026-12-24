@@ -545,3 +545,136 @@ fn backdrop_cache_caps_at_40_and_emits_forget_images() {
     }
     assert!(rx.try_recv().is_err(), "expected exactly one ForgetImages command");
 }
+
+#[test]
+fn float_library_by_remote() {
+    use slint::platform::Key;
+    use tvdash_core::models::LibraryShelves;
+    let (l, t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("float".into());
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let (fs, lib) = (l.global::<crate::FloatState>(), l.global::<Library>());
+    let key = |k: Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
+    let ok = || crate::tv_nav::key(&l, "\n");
+    let at = || fs.get_page_focus().to_string();
+    let shown = || fs.get_lib_posters().row_count();
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+    let films = |p: &str, n: usize| -> Vec<MediaItem> {
+        (0..n).map(|i| item(SourceKind::Plex, &format!("{p}{i}"), &format!("{p} {i:02}"))).collect()
+    };
+    let mut commands = || std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+
+    // Opened before anything is loaded: focus goes to the first poster once it's there.
+    for kind in SOURCES {
+        send(&l, &t, AppEvent::RecentlyAdded(kind, vec![]));
+        send(&l, &t, AppEvent::ContinueWatching(kind, vec![]));
+    }
+    set_media_tab(&l, "movies");
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, films("m", 24)));
+    let shelves = LibraryShelves { recently_released: films("r", 3), total_count: 40, ..Default::default() };
+    apply_for_test(&l, &t, AppEvent::LibraryShelves(shelves));
+    assert_eq!((at().as_str(), fs.get_lib_title().as_str()), ("poster:m0", "m 00"));
+    assert_eq!((shown(), fs.get_lib_see_all()), (9, 24));
+    let chips: Vec<_> = fs.get_lib_chips().iter().map(|c| (c.shelf, c.count)).collect();
+    assert_eq!(chips, [(0, 24), (2, 3)]);
+
+    // See all keeps the place, going in and out.
+    for _ in 0..9 {
+        key(Key::RightArrow);
+    }
+    assert_eq!(at(), "see-all");
+    ok();
+    assert_eq!((fs.get_lib_all(), shown(), at().as_str()), (true, 24, "poster:m8"));
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_lib_scroll()), ("poster:m18", 0.0));
+    ok();
+    assert_eq!(l.global::<crate::TvUi>().get_screen(), "movie");
+    assert!(commands().iter().any(|c| matches!(c, Command::OpenMovie(k) if k == "m18")));
+    key(Key::Escape);
+    assert_eq!((fs.get_lib_all(), at().as_str()), (true, "poster:m18"));
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_lib_scroll()), ("poster:m23", 248.0));
+    key(Key::Escape);
+    assert_eq!((fs.get_lib_all(), at().as_str(), fs.get_lib_title().as_str()), (false, "see-all", "m 23"));
+
+    // Focusing a shelf opens it; the pointer has to rest on it.
+    key(Key::UpArrow);
+    assert_eq!(at(), "chip:0");
+    fs.invoke_hover("chip:2".into());
+    assert_eq!((at().as_str(), fs.get_lib_shelf()), ("chip:2", 0));
+    wait(360);
+    assert_eq!((at().as_str(), fs.get_lib_shelf(), shown()), ("chip:2", 2, 3));
+    key(Key::LeftArrow);
+    assert_eq!((at().as_str(), fs.get_lib_shelf()), ("chip:0", 0));
+    key(Key::RightArrow);
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_lib_title().as_str()), ("poster:r0", "r 00"));
+    // Down goes to the dock, Back to the tabs and then Home.
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_focus_id().as_str()), ("", "dock:library"));
+    key(Key::Escape);
+    assert_eq!(at(), "poster:r0");
+    key(Key::Escape);
+    assert_eq!(at(), "tab:movies");
+    key(Key::RightArrow);
+    key(Key::RightArrow);
+    assert_eq!(at(), "tab:browse");
+
+    // Browse all: the picks, then a letter once focus rests on it.
+    commands();
+    ok();
+    let reply = |cmd: &Command, items: Vec<MediaItem>, counts: &[(&str, u32)]| {
+        let Command::BrowseLetter { request_id, is_tv, letter, sort, genre } = cmd.clone() else { unreachable!() };
+        let letter_counts = counts.iter().map(|(l, n)| (l.to_string(), *n)).collect();
+        let e = AppEvent::BrowseItems { request_id, is_tv, letter, sort, genre, items, total: 40, letter_counts };
+        apply_for_test(&l, &t, e);
+    };
+    let mut asked = || commands().into_iter().find(|c| matches!(c, Command::BrowseLetter { .. }));
+    assert_eq!((at().as_str(), shown()), ("br:back", 0));
+    reply(&asked().unwrap(), films("b", 10), &[("B", 0), ("M", 12)]);
+    assert_eq!((at().as_str(), shown()), ("poster:b0", 10));
+    assert_eq!(fs.get_lib_line(), "10 random picks, new each visit");
+    for _ in 0..5 {
+        key(Key::RightArrow);
+    }
+    assert_eq!(at(), "br:bar");
+    key(Key::DownArrow);
+    assert_eq!(l.global::<Browse>().get_letter(), 14); // M, past the empty letters
+    assert!(asked().is_none());
+    wait(260);
+    reply(&asked().unwrap(), films("M", 12), &[]);
+    assert_eq!((at().as_str(), shown(), fs.get_lib_line().as_str()), ("br:bar", 12, "1 of 12"));
+    key(Key::LeftArrow);
+    assert_eq!(at(), "poster:M0");
+    key(Key::Escape);
+    assert_eq!((lib.get_browse_all(), at().as_str()), (false, "tab:browse"));
+    key(Key::Escape);
+    assert_eq!(l.global::<crate::TvUi>().get_screen(), "home");
+
+    // TV: the bar counts episodes, from the show each one belongs to.
+    let mut ep = item(SourceKind::Plex, "e1", "Some Show");
+    ep.kind = MediaKind::Episode;
+    ep.episode_label = Some("S2 · E5".into());
+    ep.extra.show_key = Some("s1".into());
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    lib.invoke_set_media_tab("tv".into());
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![ep.clone()]));
+    assert!(commands().iter().any(|c| matches!(c, Command::LoadShows(k) if *k == ["s1"])));
+    assert_eq!(fs.get_lib_posters().row_data(0).unwrap().progress, 0.0);
+    let mut show = item(SourceKind::Plex, "s1", "Some Show");
+    show.kind = MediaKind::Series;
+    (show.extra.leaf_count, show.extra.viewed_leaf_count) = (Some(20), Some(5));
+    apply_for_test(&l, &t, AppEvent::Shows(vec![show]));
+    assert_eq!(fs.get_lib_posters().row_data(0).unwrap().progress, 0.25);
+    assert_eq!(fs.get_lib_line(), "5 of 20 episodes watched");
+    assert_eq!(fs.get_lib_buttons().row_data(0).unwrap().label, "Resume S2 E5");
+
+    // Leave nothing behind for the next test on this thread.
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![]));
+    lib.invoke_set_media_tab("movies".into());
+    crate::tv_nav::go_home(&l);
+}

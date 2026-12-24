@@ -2,14 +2,18 @@
 //!
 //! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
 //! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Rebuilt pages
-//! (Home, Apps, Information) list `Target`s with ids; `tv_nav` still keeps the focused one's index. The other pages use
-//! its tile indexes and move here one at a time.
+//! (Home, Apps, Information, Library) list `Target`s with ids; `tv_nav` still keeps the focused one's
+//! index. The other pages use its tile indexes and move here one at a time.
 
 mod apps;
+mod browse;
 mod dock;
 pub mod frost;
 mod home;
 pub mod info;
+mod library;
+mod nav;
+mod titles;
 
 use std::cell::RefCell;
 use std::time::{Duration, Instant};
@@ -40,7 +44,7 @@ const HOVER_OPENS: Duration = Duration::from_millis(350);
 const LEAVE_CLOSES: Duration = Duration::from_millis(400);
 /// While a shelf is open its content follows the data (posters, scores).
 const REFRESH: Duration = Duration::from_millis(500);
-/// Wheel distance that scrolls Apps by one row.
+/// Wheel distance that scrolls a page by one row.
 const WHEEL_STEP: f32 = 40.0;
 /// Scores older than this are asked for again when the Sports shelf opens.
 const SCORES_AGE: Duration = Duration::from_secs(60);
@@ -67,9 +71,11 @@ struct Runtime {
     page: Option<IdPage>,
     page_ids: Vec<String>,
     page_focus: usize,
-    /// How far Apps is scrolled, and the focused id it was last scrolled for.
-    apps_step: usize,
-    apps_shown: String,
+    /// The page was just opened: focus belongs on its first target, also when that loads later.
+    fresh: bool,
+    /// How far the page is scrolled (Apps, Library, Browse all), and the focused id it was last scrolled for.
+    steps: [usize; 3],
+    shown: String,
     wheel: f32,
 }
 
@@ -241,6 +247,20 @@ enum IdPage {
     Home,
     Apps,
     Info,
+    Library,
+    Browse,
+}
+
+impl IdPage {
+    /// Its place in `Runtime::steps`, when it scrolls.
+    fn step(self) -> Option<usize> {
+        match self {
+            IdPage::Apps => Some(0),
+            IdPage::Library => Some(1),
+            IdPage::Browse => Some(2),
+            IdPage::Home | IdPage::Info => None,
+        }
+    }
 }
 
 fn id_page(laptop: &LaptopWindow) -> Option<IdPage> {
@@ -248,6 +268,8 @@ fn id_page(laptop: &LaptopWindow) -> Option<IdPage> {
         "home" | "" => Some(IdPage::Home),
         "apps" => Some(IdPage::Apps),
         "info" => Some(IdPage::Info),
+        "library" if laptop.global::<Library>().get_browse_all() => Some(IdPage::Browse),
+        "library" => Some(IdPage::Library),
         _ => None,
     }
 }
@@ -257,6 +279,8 @@ fn targets(laptop: &LaptopWindow, page: IdPage) -> Vec<Target> {
         IdPage::Home => home::page_targets(laptop),
         IdPage::Apps => apps::page_targets(laptop),
         IdPage::Info => info::page_targets(laptop),
+        IdPage::Library => library::page_targets(laptop),
+        IdPage::Browse => browse::page_targets(laptop),
     }
 }
 
@@ -265,6 +289,8 @@ fn activate_id(laptop: &LaptopWindow, page: IdPage, id: &str) {
         IdPage::Home => home::activate(laptop, id),
         IdPage::Apps => apps::activate(laptop, id),
         IdPage::Info => info::activate(laptop, id),
+        IdPage::Library => library::activate(laptop, id),
+        IdPage::Browse => browse::activate(laptop, id),
     }
 }
 
@@ -285,6 +311,12 @@ pub fn apps_rects(laptop: &LaptopWindow) -> Vec<Rect> {
 /// Information's rects, for `tv_nav::tile_rects`.
 pub fn info_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     rects(laptop, IdPage::Info)
+}
+
+/// The Library's rects, for `tv_nav::tile_rects`.
+pub fn library_rects(laptop: &LaptopWindow) -> Vec<Rect> {
+    let browse = laptop.global::<Library>().get_browse_all();
+    rects(laptop, if browse { IdPage::Browse } else { IdPage::Library })
 }
 
 /// The advisory or Leaf came or went while Information is open. Called while the app state is busy, so
@@ -323,9 +355,16 @@ pub fn on_minute(laptop: &LaptopWindow) {
 
 fn sync_page(laptop: &LaptopWindow) {
     let page = id_page(laptop);
+    // See all is still open when a title's page closes, but not after visiting another section.
+    let screen = laptop.global::<TvUi>().get_screen();
+    if !matches!(screen.as_str(), "library" | "movie" | "show" | "collection") {
+        library::reset();
+    }
     match page {
         Some(IdPage::Home) => home::sync(laptop),
         Some(IdPage::Apps) => apps::sync(laptop),
+        Some(IdPage::Library) => library::sync(laptop),
+        Some(IdPage::Browse) => browse::sync(laptop),
         // `bridge::info` fills Information.
         Some(IdPage::Info) | None => {}
     }
@@ -337,14 +376,21 @@ fn sync_page(laptop: &LaptopWindow) {
             let entered = rt.page != Some(page);
             // `tv_nav::sync` has already put focus on 0 when the old index no longer exists.
             let same = idx == rt.page_focus || (idx == 0 && rt.page_focus >= ids.len());
-            let to = if !entered && ids != rt.page_ids && same {
+            if entered {
+                rt.fresh = idx == 0;
+            }
+            let to = if rt.fresh && matches!(page, IdPage::Library | IdPage::Browse) {
+                0
+            } else if !entered && ids != rt.page_ids && same {
                 follow(&rt.page_ids, &ids, rt.page_focus)
             } else {
                 idx
             };
             if entered {
-                rt.apps_step = 0;
-                rt.apps_shown.clear();
+                rt.shown.clear();
+                if page == IdPage::Apps {
+                    rt.steps[0] = 0;
+                }
             }
             rt.page_ids = ids;
             rt.page_focus = to;
@@ -355,24 +401,45 @@ fn sync_page(laptop: &LaptopWindow) {
         }
     }
     RT.with_borrow_mut(|rt| rt.page = page);
-    if page == Some(IdPage::Apps) {
+    if let Some(page) = page
+        && page.step().is_some()
+    {
         // Scroll when the remote moved focus, not when the wheel or the pointer did.
-        let (step, scroll_to) = RT.with_borrow(|rt| {
-            let changed = rt.page_ids.get(rt.page_focus).is_some_and(|id| *id != rt.apps_shown);
-            (rt.apps_step, changed.then_some(rt.page_focus))
+        let to = RT.with_borrow(|rt| {
+            let changed = rt.page_ids.get(rt.page_focus).is_some_and(|id| *id != rt.shown);
+            changed.then_some(rt.page_focus)
         });
-        let step = apps::sync_scroll(laptop, step, scroll_to);
-        RT.with_borrow_mut(|rt| rt.apps_step = step);
+        scroll(laptop, page, None, to);
     }
     publish_page_focus(laptop);
 }
 
-/// Mouse wheel on Apps: one row per notch. False on every other page and UI.
+/// Scroll to `step` (`None`: from where the page is), then as far as target `to` needs.
+fn scroll(laptop: &LaptopWindow, page: IdPage, step: Option<usize>, to: Option<usize>) {
+    let Some(slot) = page.step() else { return };
+    let step = step.unwrap_or_else(|| RT.with_borrow(|rt| rt.steps[slot]));
+    let step = match page {
+        IdPage::Apps => apps::sync_scroll(laptop, step, to),
+        IdPage::Library => library::sync_scroll(laptop, step, to),
+        IdPage::Browse => browse::sync_scroll(laptop, step, to),
+        IdPage::Home | IdPage::Info => return,
+    };
+    RT.with_borrow_mut(|rt| rt.steps[slot] = step);
+}
+
+/// Browse all shows another letter.
+fn scroll_to_top() {
+    RT.with_borrow_mut(|rt| rt.steps[2] = 0);
+}
+
+/// Mouse wheel on Apps, See all and Browse all: one row per notch. False on every other page and UI.
 /// Called before `tv_nav` borrows its state.
 pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
-    if !active(laptop) || id_page(laptop) != Some(IdPage::Apps) {
+    if !active(laptop) {
         return false;
     }
+    let Some(page) = id_page(laptop) else { return false };
+    let Some(slot) = page.step() else { return false };
     let step = RT.with_borrow_mut(|rt| {
         // Touchpads send many small steps.
         if rt.wheel * delta < 0.0 {
@@ -384,11 +451,10 @@ pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
         }
         let up = rt.wheel > 0.0;
         rt.wheel = 0.0;
-        Some(if up { rt.apps_step.saturating_sub(1) } else { rt.apps_step + 1 })
+        Some(if up { rt.steps[slot].saturating_sub(1) } else { rt.steps[slot] + 1 })
     });
-    if let Some(step) = step {
-        let step = apps::sync_scroll(laptop, step, None);
-        RT.with_borrow_mut(|rt| rt.apps_step = step);
+    if step.is_some() {
+        scroll(laptop, page, step, None);
     }
     true
 }
@@ -411,13 +477,59 @@ fn publish_page_focus(laptop: &LaptopWindow) {
         }
         RT.with_borrow_mut(|rt| {
             rt.page_focus = idx;
-            rt.apps_shown.clone_from(&on);
+            rt.shown.clone_from(&on);
         });
+        match page {
+            IdPage::Library => library::on_focus(laptop, &on),
+            IdPage::Browse => browse::on_focus(laptop, &on),
+            _ => {}
+        }
         if !tv_nav::dock_focused() {
             id = on;
         }
     }
     laptop.global::<FloatState>().set_page_focus(id.into());
+}
+
+// ---- For the pages ----
+
+/// Focus target `idx` of the page as it is now.
+fn focus_index(laptop: &LaptopWindow, idx: usize) {
+    let Some(page) = id_page(laptop) else { return };
+    let ids: Vec<String> = targets(laptop, page).into_iter().map(|t| t.id).collect();
+    RT.with_borrow_mut(|rt| {
+        rt.page = Some(page);
+        (rt.page_ids, rt.page_focus, rt.fresh) = (ids, idx, false);
+    });
+    tv_nav::set_focused_tile(laptop, idx);
+    sync_page(laptop);
+}
+
+/// Focus `id`. False when the page doesn't have it.
+fn focus_id(laptop: &LaptopWindow, id: &str) -> bool {
+    let i = page_index(laptop, id);
+    if let Some(i) = i {
+        focus_index(laptop, i);
+    }
+    i.is_some()
+}
+
+/// Another page on the same screen (Browse all): start at its first target.
+fn enter(laptop: &LaptopWindow) {
+    RT.with_borrow_mut(|rt| rt.page = None);
+    tv_nav::set_focused_tile(laptop, 0);
+    tv_nav::sync(laptop);
+}
+
+/// ▼ from the lowest row.
+fn to_dock(laptop: &LaptopWindow) {
+    tv_nav::focus_dock(laptop);
+    tv_nav::sync(laptop);
+}
+
+/// The Play key; Space too, as on Orbit's Home.
+fn is_play(text: &str) -> bool {
+    matches!(text, " " | "Play" | "MediaPlay" | "MediaPlayPause")
 }
 
 /// Arrows and Back the page handles itself; everything else is `tv_nav`'s nearest-tile search.
@@ -439,11 +551,19 @@ fn page_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
             sync_page(laptop);
         }
         IdPage::Info => return None,
+        IdPage::Library => return library::key(laptop, idx, text),
+        IdPage::Browse => return browse::key(laptop, idx, text),
     }
     Some(true)
 }
 
 // ---- Air mouse ----
+
+/// A letter on Browse all's bar, which is one target.
+fn letter_of(laptop: &LaptopWindow, id: &str) -> Option<usize> {
+    let n = id.strip_prefix("letter:")?.parse().ok()?;
+    (id_page(laptop) == Some(IdPage::Browse)).then_some(n)
+}
 
 fn page_index(laptop: &LaptopWindow, id: &str) -> Option<usize> {
     targets(laptop, id_page(laptop)?).iter().position(|t| t.id == id)
@@ -451,8 +571,15 @@ fn page_index(laptop: &LaptopWindow, id: &str) -> Option<usize> {
 
 fn hover(laptop: &LaptopWindow, id: &str) {
     let Some(on) = parse(id) else {
-        if let Some(i) = page_index(laptop, id) {
+        let letter = letter_of(laptop, id);
+        if let Some(i) = page_index(laptop, if letter.is_some() { "br:bar" } else { id }) {
+            RT.with_borrow_mut(|rt| rt.fresh = false);
             tv_nav::hover_tile(laptop, i);
+            if let Some(n) = letter {
+                browse::letter(laptop, n, false);
+            } else if id_page(laptop) == Some(IdPage::Library) {
+                library::hovered(laptop, id);
+            }
         }
         return;
     };
@@ -499,7 +626,13 @@ fn dock_hover(laptop: &LaptopWindow, inside: bool) {
 /// A click on an icon opens its shelf first; the next one opens the page.
 fn click(laptop: &LaptopWindow, id: &str) {
     let Some(on) = parse(id) else {
-        if let Some(i) = page_index(laptop, id) {
+        if let Some(n) = letter_of(laptop, id) {
+            focus_id(laptop, "br:bar");
+            browse::letter(laptop, n, true);
+        } else if id == "watch-close" {
+            library::activate(laptop, id);
+        } else if let Some(i) = page_index(laptop, id) {
+            RT.with_borrow_mut(|rt| rt.fresh = false);
             tv_nav::hover_tile(laptop, i);
             if let Some(page) = id_page(laptop) {
                 activate_id(laptop, page, id);
@@ -534,6 +667,7 @@ pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         return None;
     }
     if !tv_nav::dock_focused() {
+        RT.with_borrow_mut(|rt| rt.fresh = false);
         return page_key(laptop, text);
     }
     let on = RT.with_borrow(|rt| rt.on);
@@ -631,6 +765,7 @@ fn open_section(laptop: &LaptopWindow, s: Section) {
     let screen = laptop.global::<TvUi>().get_screen();
     close(laptop);
     if s == Section::Library {
+        library::reset();
         let lib = laptop.global::<Library>();
         if lib.get_browse_all() {
             lib.invoke_set_browse_all(false);

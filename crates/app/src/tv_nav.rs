@@ -834,7 +834,8 @@ pub fn sync(laptop: &LaptopWindow) {
         crate::bridge::ensure_library_loaded(laptop);
         let lib = laptop.global::<Library>();
         // GNOME: gnome_sync → gnome_library_follow_focus drives Details (its tiles start at 3).
-        if !lib.get_browse_all() && laptop.global::<Display>().get_dashboard_ui() != "gnome" {
+        // Float follows its own targets (src/float/library.rs).
+        if !lib.get_browse_all() && !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "gnome" | "float") {
             let tile = tv.get_focused_tile();
             if tile >= 4 {
                 laptop.global::<LibraryLanding>().invoke_focus_changed(tile);
@@ -3228,60 +3229,7 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Home => crate::float::home_rects(laptop),
         Page::Information => crate::float::info_rects(laptop),
         Page::Apps => crate::float::apps_rects(laptop),
-        Page::Library => {
-            let lib = laptop.global::<Library>();
-            if lib.get_browse_all() {
-                let mut rects = vec![
-                    Rect { x: 110.0, y: 50.0, w: 150.0, h: 48.0 }, // 0: Back
-                    Rect { x: 280.0, y: 50.0, w: 130.0, h: 48.0 }, // 1: Movies
-                    Rect { x: 420.0, y: 50.0, w: 140.0, h: 48.0 }, // 2: TV Series
-                ];
-                let n = laptop.global::<crate::Browse>().get_items().row_count();
-                for i in 0..n {
-                    rects.push(Rect {
-                        x: 110.0 + (i % 5) as f32 * 316.0,
-                        y: 140.0 + (i / 5) as f32 * 360.0,
-                        w: 290.0,
-                        h: 340.0,
-                    });
-                }
-                rects.push(Rect { x: 1730.0, y: 140.0, w: 80.0, h: 780.0 }); // Index bar
-                return rects;
-            }
-            let ll = laptop.global::<crate::LibraryLanding>();
-            let mut rects = vec![
-                Rect { x: 110.0, y: 50.0, w: 120.0, h: 48.0 }, // 0: Movies
-                Rect { x: 242.0, y: 50.0, w: 130.0, h: 48.0 }, // 1: TV Series
-                Rect { x: 384.0, y: 50.0, w: 140.0, h: 48.0 }, // 2: Browse all
-                if ll.get_watching_now_count() > 0 {
-                    Rect { x: 536.0, y: 50.0, w: 160.0, h: 48.0 } // 3: Watching now
-                } else {
-                    Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }
-                },
-            ];
-            for (i, r) in ll.get_rail().iter().enumerate() {
-                if r.enabled {
-                    rects.push(Rect { x: 110.0 + 200.0 * i as f32, y: 118.0, w: 186.0, h: 44.0 });
-                }
-            }
-            let grid_n = ll.get_grid().row_count();
-            for i in 0..grid_n {
-                rects.push(Rect {
-                    x: 110.0 + (i % 4) as f32 * 270.0,
-                    y: 186.0 + (i / 4) as f32 * 360.0,
-                    w: 250.0,
-                    h: 340.0,
-                });
-            }
-            if grid_n > 0 {
-                rects.push(Rect { x: 1278.0, y: 740.0, w: 534.0, h: 54.0 });
-                if ll.get_focus().play_label == "Resume" {
-                    rects.push(Rect { x: 1278.0, y: 806.0, w: 260.0, h: 54.0 });
-                }
-                rects.push(Rect { x: 1278.0, y: 872.0, w: 534.0, h: 54.0 });
-            }
-            rects
-        }
+        Page::Library => crate::float::library_rects(laptop),
         Page::Collections => {
             let n = laptop.global::<crate::Library>().get_collections().row_count();
             let mut rects = vec![Rect { x: 1580.0, y: 50.0, w: 230.0, h: 48.0 }];
@@ -4182,6 +4130,8 @@ pub(crate) fn hover_tile(laptop: &LaptopWindow, idx: usize) {
         // the shared landing path below assumes tile 4 and would show the previous poster.
         if laptop.global::<Display>().get_dashboard_ui() == "gnome" {
             gnome_library_follow_focus(laptop, idx);
+        } else if laptop.global::<Display>().get_dashboard_ui() == "float" {
+            // page_hovered did it.
         } else if !laptop.global::<Library>().get_browse_all() && idx >= 4 {
             laptop.global::<LibraryLanding>().invoke_focus_changed(idx as i32);
         }
@@ -4903,6 +4853,9 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 STATE.with_borrow_mut(|s| s.shell.push(Page::Collection(String::new())));
                 sync(laptop);
             }
+        }
+        Page::Library if laptop.global::<Display>().get_dashboard_ui() == "float" => {
+            crate::float::activate_page(laptop, idx);
         }
         Page::Library => {
             let lib = laptop.global::<Library>();

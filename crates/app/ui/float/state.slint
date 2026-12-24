@@ -56,6 +56,29 @@ export struct FloatInfoPoint {
     rain-h: float,
 }
 
+export struct FloatPosterItem {
+    key: string,
+    title: string,
+    poster: image,
+    has-poster: bool,
+    progress: float,    // 0 hides the bar
+    watched: bool,
+    x: float,
+    y: float,           // before scrolling
+    h: float,
+}
+
+export struct FloatChipItem {
+    shelf: int,
+    label: string,
+    count: int,
+}
+
+export struct FloatLetterItem {
+    label: string,
+    empty: bool,        // no titles: dimmed
+}
+
 export global FloatState {
     in property <[FloatDockItem]> items;
     in property <string> current: "home";   // section of the page on screen (white dot)
@@ -107,6 +130,26 @@ export global FloatState {
     in property <string> info-leaf-pill;    // "Leaf 82%", "Leaf 85% · Done", "" while offline
     in property <string> info-leaf-label;   // "85% · 12:10 AM", "" unless charging
     in property <float> info-leaf-stop-frac;    // 0–1 along the axis, more when past its end
+
+    // Library and Browse all (§5), filled by src/float/library.rs and browse.rs. The title is the
+    // focused poster's; it stays while the chips, buttons or dock have focus.
+    in property <[FloatPosterItem]> lib-posters;
+    in property <float> lib-scroll;
+    in property <string> lib-title;
+    in property <string> lib-line;
+    in property <string> lib-summary;
+    in property <float> lib-progress;       // 0 hides the bar
+    in property <string> lib-note;          // "1 h 15 min left · ends 5:41 PM"
+    in property <[FloatButtonItem]> lib-buttons;
+    in property <image> lib-art;
+    in property <bool> lib-has-art;
+    in property <bool> lib-tv;
+    in property <bool> lib-all;             // See all is open
+    in property <int> lib-see-all;          // titles behind the See all card, 0 without it
+    in property <[FloatChipItem]> lib-chips;    // shelves with titles
+    in property <int> lib-shelf;
+    in property <bool> lib-watching;        // the Watching now list is open
+    in property <[FloatLetterItem]> br-letters;
 
     in-out property <bool> quit-open: false;
     in-out property <int> quit-focus: 0;    // 0 Cancel, 1 Quit

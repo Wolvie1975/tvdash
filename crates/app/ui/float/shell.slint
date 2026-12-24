@@ -1,4 +1,4 @@
-import { HomeState, Library, LibraryLanding, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
+import { HomeState, Library, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { FloatTheme } from "theme.slint";
 import { FloatState } from "state.slint";
@@ -43,7 +43,7 @@ export component FloatShell inherits Rectangle {
 
     property <bool> has-art:
         (TvUi.screen == "home" && HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art)
-        || (TvUi.screen == "library" && !Library.browse-all && LibraryLanding.has-backdrop)
+        || (TvUi.screen == "library" && FloatState.lib-has-art)
         || (TvUi.screen == "show" && ShowPageState.has-backdrop)
         || (TvUi.screen == "movie" && MoviePageState.has-backdrop);
 
@@ -54,8 +54,8 @@ export component FloatShell inherits Rectangle {
         height: parent.height;
         image-fit: cover;
     }
-    if TvUi.screen == "library" && !Library.browse-all && LibraryLanding.has-backdrop: Image {
-        source: LibraryLanding.backdrop-show-b ? LibraryLanding.backdrop-b : LibraryLanding.backdrop-a;
+    if TvUi.screen == "library" && FloatState.lib-has-art: Image {
+        source: FloatState.lib-art;
         width: parent.width;
         height: parent.height;
         image-fit: cover;
@@ -76,12 +76,13 @@ export component FloatShell inherits Rectangle {
     if has-art: Rectangle {
         width: parent.width;
         height: parent.height;
-        background: FloatTheme.scrim-left;
+        background: TvUi.screen == "library" && Library.browse-all ? FloatTheme.scrim-browse : FloatTheme.scrim-left;
     }
     if has-art: Rectangle {
         width: parent.width;
         height: parent.height;
-        background: FloatTheme.scrim-bottom;
+        background: TvUi.screen == "library" && !Library.browse-all && FloatState.lib-all
+            ? FloatTheme.scrim-strip : FloatTheme.scrim-bottom;
     }
 
     // Mouse wheel / trackpad scrolling for active Float pages
@@ -96,7 +97,7 @@ export component FloatShell inherits Rectangle {
     if TvUi.screen == "home" || TvUi.screen == "": FloatHome { }
     if TvUi.screen == "apps": FloatApps { }
     if TvUi.screen == "info": FloatInfo { }
-    if TvUi.screen == "library" && !Library.browse-all: FloatLibrary { has-backdrop: root.has-art; }
+    if TvUi.screen == "library" && !Library.browse-all: FloatLibrary { }
     if TvUi.screen == "library" && Library.browse-all: FloatBrowse { }
     if TvUi.screen == "show": FloatShow { }
     if TvUi.screen == "movie": FloatMovie { has-backdrop: root.has-art; }

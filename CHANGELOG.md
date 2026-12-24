@@ -6,6 +6,8 @@
 - **Float: new Home.** The title, progress with times, and buttons on the left, including Movie page / Show page; Up next below; one card with the time, date, weather for the night and Leaf. The app tiles, quick icons and Just added moved into the dock.
 - **Float: new Apps.** The last 4 apps used are big cards; everything else is below, A–Z, with when you last opened it. The background takes the focused app's colour.
 - **Float: new Information.** The sky behind the page follows the weather. One timeline shows the next 14 hours: temperature, chance of rain, and when Leaf reaches its target. OK on an advisory opens its details; OK on Leaf checks it again. The forecast now covers 5 days after today.
+- **Float: new Library.** The focused title over its backdrop, with Resume / Play, From start and Movie page / Show page, and one shelf of posters below. Shelves hold up to 60 titles; **See all** opens the whole shelf as a grid and Back returns to the same poster. TV posters show how many episodes you've watched, and ✓ marks what you've finished. OK on Watching now lists the streams.
+- **Float: new Browse all.** 10 random picks per visit, or every title of a letter. An A–Z bar on the right loads a letter after a short rest, and skips letters without titles.
 - **Float:** time and temperature in the upper right of every page except Home.
 - **Float:** Settings › Dashboard UI opens the page with all the dashboards, also by remote. Search is gone from Float.
 

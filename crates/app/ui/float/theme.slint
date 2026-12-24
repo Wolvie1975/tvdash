@@ -43,6 +43,11 @@ export global FloatTheme {
 
     out property <brush> scrim-left: @linear-gradient(90deg, #24272EF2 0%, #24272E99 40%, #24272E33 62%, #24272E00 75%);
     out property <brush> scrim-bottom: @linear-gradient(180deg, #24272E00 50%, #24272ECC 78%, #24272EFF 100%);
+    // Library: See all keeps the art in a strip at the top, Browse all to the right.
+    out property <brush> scrim-strip: @linear-gradient(180deg, #24272E00 0%, #24272EF2 26%, #24272EFF 50%);
+    out property <brush> scrim-browse: @linear-gradient(90deg, #24272EF2 0%, #24272EE0 45%, #24272E40 75%);
+    // Under a grid, where its third row fades out.
+    out property <brush> scrim-grid: @linear-gradient(180deg, #24272E00 0%, #24272EFF 55%);
     out property <brush> fade: @linear-gradient(180deg, #2A2E3600 0%, #2A2E36FF 100%);
     out property <brush> bg-fade: @linear-gradient(180deg, #24272E00 0%, #24272EFF 100%);
 }

@@ -14,6 +14,7 @@ mod ambient;
 pub use ambient::start_ambient;
 pub mod browse;
 pub mod display;
+pub mod float_library;
 mod home;
 pub mod info;
 pub mod library;
@@ -169,6 +170,9 @@ pub struct UiState {
     lib_shelves_loading: bool,
     /// Titles per shelf last asked for.
     lib_shelves_limit: usize,
+    /// Float: shows of the episodes in Continue watching, by ID, and the (show, episode) pairs asked for.
+    lib_shows: HashMap<String, MediaItem>,
+    lib_shows_asked: Vec<(String, String)>,
     backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     frost_backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     backdrop_hues: HashMap<(SourceKind, String), Hue>,
@@ -877,6 +881,9 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
                 total,
                 letter_counts,
             );
+        }
+        AppEvent::Shows(shows) => {
+            s.lib_shows.extend(shows.into_iter().map(|show| (show.id.clone(), show)));
         }
         AppEvent::ShowDetail(res) => {
             library::on_show_detail(s, laptop, res);

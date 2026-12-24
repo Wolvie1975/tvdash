@@ -9,12 +9,13 @@ export component FloatButton inherits Rectangle {
     in property <string> label;
     in property <bool> primary: false;
     in property <bool> plays: false;
+    in property <float> size: 66;   // 64 on Library, 60 in strips
 
     property <length> u: 1px * TvUi.u;
     property <bool> focused: FloatState.page-focus == target;
 
     width: row.preferred-width;
-    height: 66 * u;
+    height: size * u;
 
     if focused: Rectangle {
         x: -9 * u;

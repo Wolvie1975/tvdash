@@ -230,6 +230,8 @@ pub enum AppEvent {
         total: u32,
         letter_counts: Vec<(String, u32)>,
     },
+    /// Whole shows, for the episode counts of Continue watching (Float).
+    Shows(Vec<MediaItem>),
     /// Show page data.
     ShowDetail(Result<crate::models::ShowDetail, String>),
     /// Episodes for one season on the Show page.
@@ -593,6 +595,8 @@ pub enum Command {
         /// Titles per shelf.
         limit: u32,
     },
+    /// Load these shows by rating key (`AppEvent::Shows`).
+    LoadShows(Vec<String>),
     /// Load Browse all items: rotating 10 for `letter == ""`, or all items for a letter.
     BrowseLetter {
         request_id: u64,
