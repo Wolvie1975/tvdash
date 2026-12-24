@@ -121,7 +121,7 @@ export component CinematicCollections inherits Rectangle {
                 height: root.poster-h;
                 border-radius: 8px * TvUi.u;
                 clip: true;
-                border-width: is-foc ? 4px * TvUi.u : 0px;
+                border-width: is-foc && !TvUi.bar-focused ? 4px * TvUi.u : 0px;
                 border-color: CinematicTheme.ink;
                 background: #1A1E24;
 

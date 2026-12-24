@@ -2,6 +2,7 @@
 // Views: Scoreboard · Competitions.
 // Busy rule: 0 live → next game, 1 live → that game + game so far, 2+ live → Live now list.
 
+import { CinematicMatte } from "menu.slint";
 import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow, CineMeta } from "components.slint";
 import { Scoreboard, ScoreCard, Sports, TvUi } from "../state.slint";
@@ -28,10 +29,13 @@ export component CinematicSports inherits Rectangle {
         background: @linear-gradient(180deg, #FFF5E614 0%, #FFF5E606 18%, transparent 45%);
     }
 
+    in property <length> matte-height;
+    CinematicMatte { height: root.matte-height; }
+
     // Sub-tabs: Scoreboard · Competitions (§6.4)
     HorizontalLayout {
         x: 96px * TvUi.u;
-        y: 152px * TvUi.u;
+        y: 162px * TvUi.u;
         height: 40px * TvUi.u;
         spacing: 36px * TvUi.u;
 
