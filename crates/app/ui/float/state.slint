@@ -140,6 +140,35 @@ export struct FloatSetButton {
     w: float,
 }
 
+// How far an icon still is from its place in the dock during the startup.
+export struct FloatIntroIcon {
+    dy: float,
+    grow: float,        // added to its size of 1
+    tint: float,        // how much of its own colour it shows
+    hide: float,        // 1: invisible
+}
+
+// Startup (§12), filled by src/intro.rs. Everything is 0 at rest.
+export global FloatIntro {
+    in property <bool> panel;
+    in property <float> fold;               // 0: the whole window, 1: the closed dock
+    in property <float> word-opacity;
+    in property <float> word-dy;
+    in property <float> word-scale: 1;
+    in property <float> bar;
+    in property <float> bar-opacity;
+    in property <float> art-grow;
+    in property <bool> dock-hide;
+    in property <float> dock-soft;          // 1: no shadow and border yet
+    in property <[FloatIntroIcon]> icons;
+    in property <float> hero-hide;
+    in property <float> hero-dy;
+    in property <float> next-hide;
+    in property <float> next-dy;
+    in property <float> card-hide;
+    in property <float> card-dx;
+}
+
 export global FloatState {
     // Window left and right of the 1920 × 1080 page when it's wider than 16:9 (set by the shell).
     in-out property <length> side;

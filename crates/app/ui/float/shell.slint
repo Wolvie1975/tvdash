@@ -1,7 +1,7 @@
 import { HomeState, Library, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { FloatTheme } from "theme.slint";
-import { FloatState } from "state.slint";
+import { FloatIntro, FloatState } from "state.slint";
 import { FloatDock } from "dock.slint";
 import { FloatTimeBubble } from "time_bubble.slint";
 import { FloatQuitDialog } from "quit_dialog.slint";
@@ -56,8 +56,11 @@ export component FloatShell inherits Rectangle {
     // 1. Full-screen backdrop
     if TvUi.screen == "home" && HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art: Image {
         source: HomeState.whats-on.art;
-        width: parent.width;
-        height: parent.height;
+        // A little larger while the startup's panel folds away.
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: parent.width * (1 + FloatIntro.art-grow);
+        height: parent.height * (1 + FloatIntro.art-grow);
         image-fit: cover;
     }
     if (TvUi.screen == "library" || wall) && FloatState.lib-has-art: Image {

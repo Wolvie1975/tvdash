@@ -14,6 +14,7 @@ mod dock;
 pub mod frost;
 mod home;
 pub mod info;
+pub mod intro_frame;
 mod library;
 mod nav;
 mod settings;

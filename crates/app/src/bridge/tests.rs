@@ -1086,3 +1086,61 @@ fn float_settings_by_remote() {
     set_theme(&l, ThemeMode::Dark);
     crate::tv_nav::go_home(&l);
 }
+
+#[test]
+fn float_startup_can_be_skipped() {
+    use crate::{FloatIntro, Intro, IntroStage, intro};
+    use std::time::Instant;
+    let (l, _t) = windows();
+    l.global::<Display>().set_dashboard_ui("float".into());
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let stage = || l.global::<Intro>().get_stage();
+    let fi = l.global::<FloatIntro>();
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+    let at_rest = || {
+        assert_eq!(stage(), IntroStage::Done);
+        assert!(!fi.get_panel() && !fi.get_dock_hide());
+        assert_eq!((fi.get_hero_hide(), fi.get_next_hide(), fi.get_card_hide(), fi.get_art_grow()), (0.0, 0.0, 0.0, 0.0));
+        assert!(fi.get_icons().iter().all(|i| (i.dy, i.grow, i.tint, i.hide) == (0.0, 0.0, 0.0, 0.0)));
+    };
+
+    // Without Home's data a key can't show Home yet; it's there as soon as the data is.
+    intro::start(&l, intro::Skin::Float, &Default::default());
+    wait(160);
+    assert!(stage() == IntroStage::Logo && fi.get_panel() && fi.get_dock_hide());
+    assert!(crate::tv_nav::key(&l, "\n"));
+    assert_eq!(stage(), IntroStage::Hold);
+    intro::mark_data_ready(&l);
+    at_rest();
+    // The skipped run's timers don't come back.
+    wait(7000);
+    wait(7000);
+    at_rest();
+
+    // During the logo, with data.
+    intro::preview(&l, intro::Skin::Float);
+    wait(160);
+    assert_eq!(stage(), IntroStage::Logo);
+    crate::tv_nav::key(&l, "\n");
+    at_rest();
+
+    // During the fold. The bar runs on the real clock, so pretend the logo began, with the data there, earlier.
+    let fold = || {
+        intro::preview(&l, intro::Skin::Float);
+        wait(160);
+        intro::with_gate(|g| {
+            let mut g = g.borrow_mut();
+            g.logo_started = Instant::now().checked_sub(Duration::from_secs(3));
+            g.ready_at = g.logo_started;
+        });
+        wait(2010);
+        assert_eq!(stage(), IntroStage::Reveal);
+    };
+    fold();
+    crate::tv_nav::key(&l, "\n");
+    at_rest();
+    // Or left to finish.
+    fold();
+    wait(3710);
+    at_rest();
+}

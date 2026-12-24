@@ -9,10 +9,11 @@ use std::{
 use slint::{ComponentHandle, Model, Timer, TimerMode, VecModel};
 use tvdash_core::config::{DashboardUi, StartupConfig};
 
+use crate::float::intro_frame as float_frame;
 use crate::orbit::intro_frame::{self, Frame, SLOTS};
 use crate::ps5::intro_frame as ps5_frame;
 use crate::{
-    Intro, IntroStage, LaptopWindow, OrbitIntro, OrbitRingState, Ps5Intro,
+    FloatIntro, FloatIntroIcon, Intro, IntroStage, LaptopWindow, OrbitIntro, OrbitRingState, Ps5Intro,
     Ps5TileIntro, TvUi,
 };
 
@@ -52,6 +53,10 @@ pub struct IntroGate {
     pub skin: Skin,
     pub generation: u64,
     pub preview_return_focus: Option<i32>,
+    pub logo_started: Option<Instant>,
+    pub ready_at: Option<Instant>,
+    /// Float: a key was pressed, so go straight to Home once its data is there.
+    pub skipped: bool,
     pub reveal_started: Option<Instant>,
     pub frame_timer: Option<Timer>,
 }
@@ -65,6 +70,9 @@ impl IntroGate {
             skin,
             generation: 0,
             preview_return_focus: None,
+            logo_started: None,
+            ready_at: None,
+            skipped: false,
             reveal_started: None,
             frame_timer: None,
         }
@@ -75,7 +83,7 @@ impl IntroGate {
             Skin::Metro => Duration::from_millis(1300),
             Skin::Ps5 => Duration::from_millis(2000),
             Skin::Orbit => Duration::from_millis(1800),
-            Skin::Float => Duration::from_millis(2200),
+            Skin::Float => Duration::from_millis(float_frame::LOGO),
             // Logo + dots up to the hold point (1.5 s); the logo fade-out is part of the reveal (§8).
             Skin::Gnome => Duration::from_millis(1500),
             // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
@@ -93,7 +101,7 @@ impl IntroGate {
             Skin::Metro => Duration::from_millis(1000),
             Skin::Ps5 => Duration::from_millis(2150),
             Skin::Orbit => Duration::from_millis(1900),
-            Skin::Float => Duration::from_millis(1700),
+            Skin::Float => Duration::from_millis(float_frame::REVEAL),
             // Logo fade-out, rail in, workspace sweep, bars and windows: 1.5 s → 5.3 s (§8).
             Skin::Gnome => Duration::from_millis(3800),
             // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
@@ -104,6 +112,27 @@ impl IntroGate {
             // Shapes fly to the rail, rail slides in, Home rises (2.0 -> 4.0 s, §8).
             Skin::Googlebook => Duration::from_millis(1900),
         }
+    }
+
+    fn set_ready(&mut self) {
+        self.data_ready = true;
+        self.ready_at.get_or_insert_with(Instant::now);
+    }
+
+    /// Float: when Home's data arrived, in ms since the logo began.
+    fn ready_ms(&self) -> Option<f32> {
+        let start = self.logo_started?;
+        self.ready_at.map(|r| r.saturating_duration_since(start).as_secs_f32() * 1000.0)
+    }
+
+    /// Float: how long the loading bar still needs before the panel may fold.
+    fn bar_left(&self, now: Instant) -> Option<Duration> {
+        if self.skin != Skin::Float || self.revealed || !self.logo_done || !self.data_ready {
+            return None;
+        }
+        let full = float_frame::bar_full(self.ready_ms()?);
+        let t = now.saturating_duration_since(self.logo_started?).as_secs_f32() * 1000.0;
+        (t < full).then(|| Duration::from_millis((full - t).ceil() as u64))
     }
 
     /// Pure stage transition on `logo_done`, `data_ready`, or `skip`.
@@ -158,6 +187,7 @@ pub fn preview(laptop: &LaptopWindow, skin: Skin) {
         g.skin = skin;
         g.logo_done = false;
         g.data_ready = true;
+        g.ready_at = Some(Instant::now());
         g.revealed = false;
         g.preview_return_focus = Some(laptop.global::<TvUi>().get_focused_tile());
     }
@@ -225,11 +255,60 @@ fn push_ps5_frame(
     ps5.set_focus(f.focus);
 }
 
+fn push_float_frame(app: &LaptopWindow, f: &float_frame::Frame) {
+    let fi = app.global::<FloatIntro>();
+    fi.set_panel(f.panel);
+    fi.set_fold(f.fold);
+    fi.set_word_opacity(f.word_opacity);
+    fi.set_word_dy(f.word_dy);
+    fi.set_word_scale(f.word_scale);
+    fi.set_bar(f.bar);
+    fi.set_bar_opacity(f.bar_opacity);
+    let r = &f.rest;
+    fi.set_art_grow(r.art_grow);
+    fi.set_dock_hide(r.dock_hide);
+    fi.set_dock_soft(r.dock_soft);
+    fi.set_hero_hide(r.hero_hide);
+    fi.set_hero_dy(r.hero_dy);
+    fi.set_next_hide(r.next_hide);
+    fi.set_next_dy(r.next_dy);
+    fi.set_card_hide(r.card_hide);
+    fi.set_card_dx(r.card_dx);
+    let icons = r.icons.iter().map(|i| FloatIntroIcon { dy: i.dy, grow: i.grow, tint: i.tint, hide: i.hide });
+    let old = fi.get_icons();
+    if old.row_count() == float_frame::ICONS {
+        for (n, icon) in icons.enumerate() {
+            old.set_row_data(n, icon);
+        }
+    } else {
+        fi.set_icons(Rc::new(VecModel::from(icons.collect::<Vec<_>>())).into());
+    }
+}
+
+/// The dashboard as it stays: nothing hidden or moved.
+fn finish(laptop: &LaptopWindow, gate: &SharedGate) {
+    let focus = {
+        let mut g = gate.borrow_mut();
+        // Timers of this run have nothing left to do.
+        g.generation = g.generation.wrapping_add(1);
+        g.revealed = true;
+        g.frame_timer = None;
+        g.preview_return_focus.take()
+    };
+    push_float_frame(laptop, &float_frame::Frame::default());
+    laptop.global::<Intro>().set_stage(IntroStage::Done);
+    if let Some(focus) = focus {
+        laptop.global::<TvUi>().set_focused_tile(focus);
+    }
+}
+
 fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_preview: bool) {
     let (run_id, skin) = {
         let mut g = gate.borrow_mut();
         g.generation = g.generation.wrapping_add(1);
         g.reveal_started = None;
+        g.logo_started = None;
+        g.skipped = false;
         g.frame_timer = None;
         (g.generation, g.skin)
     };
@@ -245,6 +324,10 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
         ps5.set_tiles(tiles.clone().into());
         push_ps5_frame(&ps5, &tiles, &ps5_frame::frame(0.0, None, &ps5_frame::ROW));
     }
+
+    // Another dashboard's startup leaves Float at rest.
+    let first = if skin == Skin::Float { float_frame::frame(0.0, None, None) } else { Default::default() };
+    push_float_frame(laptop, &first);
 
     let intro = laptop.global::<Intro>();
     intro.set_instant(true);
@@ -303,6 +386,24 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
                 push_ps5_frame(&app.global::<Ps5Intro>(), &tiles, &f);
             });
             g.borrow_mut().frame_timer = Some(timer);
+        } else if skin == Skin::Float {
+            let started = Instant::now();
+            g.borrow_mut().logo_started = Some(started);
+            let (weak_t, g_t) = (app.as_weak(), g.clone());
+            let timer = Timer::default();
+            timer.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+                let Some(app) = weak_t.upgrade() else { return };
+                let (ready, reveal) = {
+                    let g = g_t.borrow();
+                    if g.generation != run_id {
+                        return;
+                    }
+                    (g.ready_ms(), g.reveal_started.map(|r| r.elapsed().as_secs_f32() * 1000.0))
+                };
+                let t = started.elapsed().as_secs_f32() * 1000.0;
+                push_float_frame(&app, &float_frame::frame(t, ready, reveal));
+            });
+            g.borrow_mut().frame_timer = Some(timer);
         }
 
         let len = g.borrow().logo_len();
@@ -325,7 +426,7 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
             if g.borrow().generation != run_id {
                 return;
             }
-            g.borrow_mut().data_ready = true;
+            g.borrow_mut().set_ready();
             if let Some(app) = weak.upgrade() {
                 try_reveal(&app, &g);
             }
@@ -336,27 +437,59 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
 /// Call once the first Home data has arrived (or failed).
 pub fn mark_data_ready(laptop: &LaptopWindow) {
     with_gate(|gate| {
-        gate.borrow_mut().data_ready = true;
+        gate.borrow_mut().set_ready();
         try_reveal(laptop, gate);
     });
 }
 
-/// Any key or click during `logo` / `hold`.
+/// Any key or click during `logo` / `hold`; in Float also during `reveal`.
 pub fn skip(laptop: &LaptopWindow) {
     with_gate(|gate| {
-        gate.borrow_mut().logo_done = true;
+        if laptop.global::<Intro>().get_stage() == IntroStage::Done {
+            return;
+        }
+        let home = {
+            let mut g = gate.borrow_mut();
+            g.logo_done = true;
+            g.skipped = true;
+            g.skin == Skin::Float && g.data_ready
+        };
+        if home {
+            return finish(laptop, gate);
+        }
         try_reveal(laptop, gate);
     });
 }
 
 pub fn is_blocking_input(laptop: &LaptopWindow) -> bool {
-    matches!(
-        laptop.global::<Intro>().get_stage(),
-        IntroStage::Idle | IntroStage::Logo | IntroStage::Hold
-    )
+    match laptop.global::<Intro>().get_stage() {
+        IntroStage::Idle | IntroStage::Logo | IntroStage::Hold => true,
+        // Float's is long enough to skip, and Home isn't on screen yet.
+        IntroStage::Reveal => with_gate(|g| g.borrow().skin == Skin::Float).unwrap_or(false),
+        IntroStage::Done => false,
+    }
 }
 
 fn try_reveal(laptop: &LaptopWindow, gate: &SharedGate) {
+    let (home, wait, run_id) = {
+        let g = gate.borrow();
+        let home = g.skin == Skin::Float && g.skipped && g.data_ready && !g.revealed;
+        (home, g.bar_left(Instant::now()), g.generation)
+    };
+    if home {
+        return finish(laptop, gate);
+    }
+    if let Some(wait) = wait {
+        let (weak, g) = (laptop.as_weak(), gate.clone());
+        Timer::single_shot(wait, move || {
+            if let Some(app) = weak.upgrade()
+                && g.borrow().generation == run_id
+            {
+                try_reveal(&app, &g);
+            }
+        });
+        return;
+    }
     let (next, reveal_len, run_id) = {
         let mut g = gate.borrow_mut();
         (g.next_stage(), g.reveal_len(), g.generation)
@@ -372,12 +505,7 @@ fn try_reveal(laptop: &LaptopWindow, gate: &SharedGate) {
                 return;
             }
             if let Some(app) = weak.upgrade() {
-                app.global::<Intro>().set_stage(IntroStage::Done);
-                let mut gb = g.borrow_mut();
-                gb.frame_timer = None;
-                if let Some(foc) = gb.preview_return_focus.take() {
-                    app.global::<TvUi>().set_focused_tile(foc);
-                }
+                finish(&app, &g);
             }
         });
     }
@@ -428,7 +556,29 @@ mod tests {
         assert_eq!(metro.reveal_len(), Duration::from_millis(1000));
 
         let float = IntroGate::new(Skin::Float);
-        assert_eq!(float.logo_len(), Duration::from_millis(2200));
-        assert_eq!(float.reveal_len(), Duration::from_millis(1700));
+        assert_eq!(float.logo_len(), Duration::from_millis(2000));
+        assert_eq!(float.reveal_len(), Duration::from_millis(3700));
+    }
+
+    #[test]
+    fn float_folds_only_when_the_bar_is_full() {
+        let start = Instant::now();
+        let ms = |n| start + Duration::from_millis(n);
+        let mut g = IntroGate::new(Skin::Float);
+        g.logo_started = Some(start);
+        g.logo_done = true;
+        assert_eq!(g.bar_left(ms(5000)), None, "still holding");
+        // Data after the bar stopped to wait: 200 ms more.
+        g.data_ready = true;
+        g.ready_at = Some(ms(5000));
+        assert!(g.bar_left(ms(5000)).is_some_and(|d| (199..=201).contains(&d.as_millis())));
+        assert_eq!(g.bar_left(ms(5210)), None);
+        // Data early: the bar was full before the logo ended.
+        g.ready_at = Some(ms(300));
+        assert_eq!(g.bar_left(ms(2000)), None);
+        // Other dashboards reveal at once.
+        g.ready_at = Some(ms(5000));
+        g.skin = Skin::Metro;
+        assert_eq!(g.bar_left(ms(5000)), None);
     }
 }

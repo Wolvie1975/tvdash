@@ -1,7 +1,7 @@
 import { InfoState, TvUi } from "../state.slint";
 import { Icon } from "../icons.slint";
 import { FloatTheme } from "theme.slint";
-import { FloatDockItem, FloatShelfTile, FloatState } from "state.slint";
+import { FloatDockItem, FloatIntro, FloatIntroIcon, FloatShelfTile, FloatState } from "state.slint";
 
 // The dock (docs/float-dock/float-dock-build-spec.md §3): icons that grow under focus, and a shelf
 // that opens upward with what's inside the focused section.
@@ -17,6 +17,14 @@ component DockIcon inherits Rectangle {
     property <length> size: (away == 0 ? 96 : away == 1 ? 80 : 70) * u;
     animate size { duration: 160ms; easing: ease-out; }
 
+    // Startup: the icon falls in, in its own colour. All 0 afterwards.
+    property <FloatIntroIcon> intro: FloatIntro.icons[index];
+    property <length> tile: size * (1 + intro.grow);
+    property <color> own: item.id == "home" ? #3568D4 : item.id == "apps" ? #27804F : item.id == "info" ? #1D7577
+        : item.id == "library" ? #B3601C : item.id == "collections" ? #6748C4 : item.id == "sports" ? #B13A30 : #5B6473;
+    y: intro.dy * u;
+    opacity: 1 - intro.hide;
+
     // Bottom of the icon tiles; they grow upward from here.
     property <length> base: 974 * u;
 
@@ -31,17 +39,23 @@ component DockIcon inherits Rectangle {
     }
     Rectangle {
         x: (root.width - self.width) / 2;
-        y: base - size;
-        width: size;
-        height: size;
-        border-radius: size * 0.28;
+        y: base - (size + tile) / 2;
+        width: tile;
+        height: tile;
+        border-radius: tile * 0.28;
         background: lit ? FloatTheme.text : FloatTheme.dock-icon;
         animate background { duration: 120ms; }
 
+        if intro.tint > 0: Rectangle {
+            border-radius: tile * 0.28;
+            background: own;
+            opacity: intro.tint;
+        }
+
         Icon {
             name: item.icon;
-            size: root.size * 0.5;
-            line: root.size * 0.5 * 1.7 / 24;
+            size: root.tile * 0.5;
+            line: root.tile * 0.5 * 1.7 / 24;
             tint: lit ? #1B1E24 : FloatTheme.text;
         }
     }
@@ -266,6 +280,8 @@ component ShelfTile inherits Rectangle {
 }
 
 export component FloatDock inherits Rectangle {
+    // The startup's panel is still on its way here.
+    visible: !FloatIntro.dock-hide;
     property <length> u: 1px * TvUi.u;
     property <length> dock-w: (FloatState.items.length * 172 + 36) * u;
     property <length> dock-x: (1920 * u - dock-w) / 2;
@@ -289,10 +305,10 @@ export component FloatDock inherits Rectangle {
         border-radius: 52 * u;
         background: FloatTheme.dock;
         border-width: 1px;
-        border-color: FloatTheme.dock-border;
+        border-color: FloatTheme.dock-border.with-alpha(0.17 * (1 - FloatIntro.dock-soft));
         drop-shadow-blur: 40 * u;
         drop-shadow-offset-y: 16 * u;
-        drop-shadow-color: #00000066;
+        drop-shadow-color: #000000.with-alpha(0.4 * (1 - FloatIntro.dock-soft));
     }
 
     // Around everything, so has-hover means "the pointer is somewhere on the dock".
@@ -354,7 +370,6 @@ export component FloatDock inherits Rectangle {
 
             for it[i] in FloatState.items: DockIcon {
                 x: dock-x + (18 + i * 172) * u;
-                y: 0;
                 width: 172 * u;
                 height: 1080 * u;
                 item: it;

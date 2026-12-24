@@ -7,8 +7,8 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 ## Start here
 
 1. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
-2. **Test and look at commit 11**, Settings (written, not yet tested or committed; see "Not checked yet").
-3. **Commit 10**, Sports, needs F3 and F4: league and game counts from the database. Without them, commit 12 (Startup) can go first.
+2. **Test and look at commit 12**, Startup (written, not yet tested or committed; see "Not checked yet").
+3. **Commit 10**, Sports, needs F3 and F4: league and game counts from the database. Commit 13, the cleanup, comes after it.
 
 ## Done
 
@@ -26,18 +26,20 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 | 6 | Library: backdrop landing, See all, Browse all | `b89cb94` | Browse all seen in a window |
 | 7 | Movie and Show pages; page centred in wide windows | `87ac94b` | Tests pass; no look at it reported yet |
 | 8 | Collections and collection page | `80a7cbe` | Tests pass; no look at it reported yet |
-| 11 | Settings: icon row, two columns | not committed | – |
+| 11 | Settings: icon row, two columns | `2a5ea34` | Tests pass; no look at it reported yet |
+| 12 | Startup: the panel folds into the dock | not committed | – |
 
 ## Left
 
 | Spec commit | What | Needed first |
 |---|---|---|
 | 10 | Sports guide | F3, F4: league and game counts from the database |
-| 12 | Startup: the panel folds into the dock | – |
 | 13 | Remove the old nav and unused parts; picker previews | All of the above |
 
 ## Not checked yet
 
+- [ ] Startup: with and without a backdrop, the moment the real dock replaces the panel, no jump at the end, a window wider than 16:9, 6 icons (no Sports) and 7, smooth on the TV.
+- [ ] Startup with slow Plex (the bar waits at 94 %), a key or click during the logo, the wait and the fold, and Settings › Display › Preview.
 - [ ] The other dashboards. Only Float has been compiled since the Home work.
 - [ ] Information: all 8 skies readable, an advisory, and Leaf charging, done, offline and unplugged. No look at it on screen has been reported yet.
 - [ ] Library: the title block with a one-line and a two-line title (it must end above the shelf chips), text over light backdrops, the ring on posters, See all's art strip and fading third row, TV bars and "13 of 19 episodes watched" against Plex, the Watching now list.
@@ -87,6 +89,8 @@ If a page still looks like the old one, that window is an older build: close it 
 
 ## Different from the spec
 
+- Startup: a key or click also skips the fold, not only the logo. If Home's data isn't there yet, Home appears as soon as it is.
+- Startup: the panel has no shadow while it folds; the dock's shadow and border fade in over 0.3 s after it lands. A big blurred shadow on every frame could make it stutter on the TV.
 - Settings: the ticker's sources and choices are option rows like the rest, with one live preview. The latest headlines per source, which the shared ticker pane lists, aren't shown.
 - Settings: Accent is the app theme, as before, but now has an effect in Float. The dark theme is Galaxy blue, so that one looks the same as until now. The other dashboards change with it, as they always did.
 - Settings: release notes are broken into lines in Rust, and long versions go on in a second block.
