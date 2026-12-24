@@ -80,7 +80,7 @@ export component RiverShell inherits Rectangle {
         alignment: end;
 
         if RiverState.section-note != "": Text {
-            width: min(self.preferred-width, min(440px * TvUi.u, 564px * TvUi.u - clock-text.preferred-width));
+            width: min(self.preferred-width, 468px * TvUi.u - clock-text.preferred-width);
             overflow: elide;
             text: RiverState.section-note;
             font-family: RiverTheme.font;

@@ -6207,6 +6207,89 @@ mod tests {
         (l, rx)
     }
 
+    #[cfg(any(feature = "ui-river", feature = "ui-cinematic", feature = "ui-ps5"))]
+    #[test]
+    fn top_menu_remote_and_pointer_targets_at_tv_resolutions() {
+        use slint::{LogicalPosition, LogicalSize, platform::{PointerEventButton, WindowEvent}};
+
+        let (l, _rx) = test_window();
+        let tv = l.global::<TvUi>();
+        l.show().unwrap();
+        let press = |k: Key| assert!(key(&l, &SharedString::from(k)));
+        let settle = || {
+            for _ in 0..2 {
+                i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(350));
+            }
+        };
+        for ui in [
+            #[cfg(feature = "ui-river")]
+            "river",
+            #[cfg(feature = "ui-cinematic")]
+            "cinematic",
+            #[cfg(feature = "ui-ps5")]
+            "ps5",
+        ] {
+            l.global::<Display>().set_dashboard_ui(ui.into());
+            for height in [1080.0, 1440.0, 2160.0] {
+                let scale = height / 1080.0;
+                l.window().set_size(LogicalSize::new(1920.0 * scale, height));
+                let click = |x: f32, y: f32| {
+                    let position = LogicalPosition::new(x * scale, y * scale);
+                    let button = PointerEventButton::Left;
+                    l.window().dispatch_event(WindowEvent::PointerMoved { position });
+                    l.window().dispatch_event(WindowEvent::PointerPressed { position, button });
+                    l.window().dispatch_event(WindowEvent::PointerReleased { position, button });
+                };
+                for sports in [false, true] {
+                    set_sports_visible(&l, sports);
+                    go_home(&l);
+                    settle();
+                    press(Key::UpArrow);
+                    assert!(tv.get_bar_focused(), "{ui} at {height}p, sports={sports}");
+                    press(Key::RightArrow);
+                    if ui == "ps5" {
+                        assert_eq!(tv.get_menu_focus(), 1);
+                        assert_eq!(tv.get_screen(), "home");
+                        press(Key::Escape);
+                    } else {
+                        assert_eq!(tv.get_screen(), "library");
+                        press(Key::DownArrow);
+                    }
+                    assert!(!tv.get_bar_focused());
+                    settle();
+                    match ui {
+                        "river" => {
+                            click(if sports { 864.0 } else { 674.0 }, 108.0);
+                            assert_eq!(tv.get_screen(), "apps");
+                        }
+                        "cinematic" => {
+                            // The first label has a fixed origin even with mock font metrics.
+                            click(104.0, 68.0);
+                            assert_eq!(tv.get_screen(), "home");
+                        }
+                        "ps5" => {
+                            click(160.0, 72.0);
+                            assert!(tv.get_bar_focused());
+                            settle();
+                            click(1680.0, 220.0);
+                            assert_eq!(tv.get_screen(), "settings");
+                            assert!(!tv.get_bar_focused());
+                            settle();
+                            click(160.0, 72.0);
+                            assert!(tv.get_bar_focused());
+                            settle();
+                            click(900.0, 700.0);
+                            assert!(!tv.get_bar_focused());
+                            assert_eq!(tv.get_screen(), "settings");
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+            }
+        }
+        l.hide().unwrap();
+    }
+
     #[test]
     fn ps5_sheet_keeps_page_focus_until_selection_and_closes_on_information() {
         let (l, _rx) = test_window();
