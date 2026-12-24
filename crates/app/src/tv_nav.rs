@@ -3227,21 +3227,7 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     match page {
         Page::Home => crate::float::home_rects(laptop),
         Page::Information => Vec::new(),
-        Page::Apps => {
-            let apps_page = laptop.global::<crate::AppsPage>();
-            let n = apps_page.get_apps().row_count();
-            let mut rects: Vec<Rect> = (0..n)
-                .map(|i| {
-                    let col = (i % 4) as f32;
-                    let row = (i / 4) as f32;
-                    Rect { x: 110.0 + col * 280.0, y: 180.0 + row * 240.0, w: 260.0, h: 220.0 }
-                })
-                .collect();
-            if apps_page.get_has_last_app() {
-                rects.push(Rect { x: 1250.0, y: 50.0, w: 590.0, h: 910.0 });
-            }
-            rects
-        }
+        Page::Apps => crate::float::apps_rects(laptop),
         Page::Library => {
             let lib = laptop.global::<Library>();
             if lib.get_browse_all() {
@@ -4272,6 +4258,10 @@ fn scroll_show_to_focus(laptop: &LaptopWindow) {
 }
 
 fn scroll_panorama(laptop: &LaptopWindow, delta: f32) {
+    if crate::float::wheel(laptop, delta) {
+        STATE.with_borrow_mut(|s| s.last_key = Instant::now());
+        return;
+    }
     let tv = laptop.global::<TvUi>();
     let step = -delta * 2.0;
     STATE.with_borrow_mut(|s| {
@@ -4825,7 +4815,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 return;
             }
             if ui == "float" {
-                crate::float::activate_home(laptop, idx);
+                crate::float::activate_page(laptop, idx);
                 return;
             }
             if ui == "ps5" && idx == 2
@@ -4892,6 +4882,10 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
         }
         Page::Apps => {
+            if laptop.global::<Display>().get_dashboard_ui() == "float" {
+                crate::float::activate_page(laptop, idx);
+                return;
+            }
             let apps_page = laptop.global::<crate::AppsPage>();
             let apps = apps_page.get_apps();
             if apps_page.get_has_last_app() && idx == apps.row_count() {
@@ -6290,6 +6284,54 @@ mod tests {
         key(&l, "\n");
         assert_eq!((tv.get_screen().as_str(), l.global::<Library>().get_media_tab().as_str()), ("library", "movies"));
         assert!(!l.global::<Library>().get_browse_all());
+        STATE.with_borrow_mut(|s| s.shell = ShellState::default());
+    }
+
+    #[test]
+    fn float_apps_by_remote() {
+        let (l, _rx) = test_window();
+        let fs = l.global::<crate::FloatState>();
+        STATE.with_borrow_mut(|s| s.shell = ShellState::default());
+        l.global::<Display>().set_dashboard_ui("float".into());
+        let used = |ids: &[&str]| {
+            let now = chrono::Utc::now().timestamp();
+            let list = ids.iter().map(|id| tvdash_core::config::RecentService { id: id.to_string(), at: now - 60 });
+            bridge::set_recent_services(&l, list.collect());
+        };
+        used(&["netflix", "hulu"]);
+        switch_tab(&l, Tab::Apps);
+        let press = |k: Key| key(&l, &SharedString::from(k));
+
+        // Two cards by last use, then the rest A–Z. Only used apps have a time.
+        let apps: Vec<_> = fs.get_apps().iter().map(|a| (a.id.to_string(), a.big, a.meta.to_string())).collect();
+        let want = [
+            ("netflix", true, "1 min ago"),
+            ("hulu", true, "1 min ago"),
+            ("disney-plus", false, ""),
+            ("youtube", false, ""),
+            ("youtube-tv", false, ""),
+        ];
+        assert_eq!(apps, want.map(|(id, big, meta)| (id.to_string(), big, meta.to_string())));
+        assert_eq!(fs.get_page_focus(), "app:netflix");
+
+        // ▶ stops at the end of its row; ▼ goes to the grid, then the dock.
+        press(Key::RightArrow);
+        press(Key::RightArrow);
+        assert_eq!(fs.get_page_focus(), "app:hulu");
+        // Opening another app reorders the page: focus stays on the same app.
+        used(&["youtube", "netflix", "hulu"]);
+        sync(&l);
+        assert_eq!((fs.get_page_focus().as_str(), focused_tile()), ("app:hulu", 2));
+        press(Key::DownArrow);
+        assert!(!fs.get_apps().row_data(focused_tile()).unwrap().big);
+        press(Key::DownArrow);
+        assert_eq!((fs.get_focus_id().as_str(), fs.get_page_focus().as_str()), ("dock:apps", ""));
+        press(Key::Escape);
+        assert!(fs.get_page_focus().starts_with("app:"));
+        fs.invoke_hover("app:youtube".into());
+        assert_eq!(fs.get_page_focus(), "app:youtube");
+        press(Key::Escape);
+        assert_eq!(l.global::<TvUi>().get_screen(), "home");
         STATE.with_borrow_mut(|s| s.shell = ShellState::default());
     }
 

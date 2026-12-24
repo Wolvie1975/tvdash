@@ -888,6 +888,11 @@ pub fn recent_apps() -> Vec<(String, i64)> {
     super::STATE.with_borrow(|s| s.recent.iter().map(|r| (r.id.clone(), r.at)).collect())
 }
 
+/// `recent_apps`, or `None` while the state is being updated (Float).
+pub fn try_recent_apps() -> Option<Vec<(String, i64)>> {
+    super::STATE.with(|cell| Some(cell.try_borrow().ok()?.recent.iter().map(|r| (r.id.clone(), r.at)).collect()))
+}
+
 /// Up to `limit` continue-watching titles with their posters, one per show (Float's dock).
 /// `None` while the state is being updated.
 pub fn continue_posters(limit: usize) -> Option<Vec<crate::UpNextCard>> {

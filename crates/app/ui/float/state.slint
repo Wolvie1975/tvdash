@@ -33,6 +33,19 @@ export struct FloatButtonItem {
     label: string,
 }
 
+export struct FloatAppItem {
+    id: string,
+    name: string,
+    meta: string,       // "20 min ago", "" when never used
+    logo: image,
+    has-logo: bool,
+    color: color,
+    ink: color,
+    big: bool,          // one of the last-used cards
+    x: float,
+    y: float,           // before scrolling
+}
+
 export global FloatState {
     in property <[FloatDockItem]> items;
     in property <string> current: "home";   // section of the page on screen (white dot)
@@ -57,6 +70,16 @@ export global FloatState {
     in property <string> home-note;         // "46 min left · ends 4:31 PM"
     in property <string> home-date;         // "Wed, Dec 23"
     in property <string> home-weather;      // "Cloudy · light rain after midnight"
+
+    // Apps (§8)
+    in property <[FloatAppItem]> apps;      // the cards, then the rest
+    in property <bool> apps-rest;           // there are apps below the cards
+    in property <float> apps-grid-y: 106;   // first A–Z row, before scrolling
+    in property <float> apps-scroll;
+    in property <string> apps-grid-label;
+    in property <string> apps-how;          // "Full screen in Brave · F12 or the pill comes back"
+    in property <color> apps-wash;          // the focused app's colour
+    in property <bool> apps-wash-on;        // false for near-black and near-white apps
 
     in-out property <bool> quit-open: false;
     in-out property <int> quit-focus: 0;    // 0 Cancel, 1 Quit

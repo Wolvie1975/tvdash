@@ -2,9 +2,10 @@
 //!
 //! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
 //! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Rebuilt pages
-//! (Home) list `Target`s with ids; `tv_nav` still keeps the focused one's index. The other pages use
+//! (Home, Apps) list `Target`s with ids; `tv_nav` still keeps the focused one's index. The other pages use
 //! its tile indexes and move here one at a time.
 
+mod apps;
 mod dock;
 pub mod frost;
 mod home;
@@ -38,6 +39,8 @@ const HOVER_OPENS: Duration = Duration::from_millis(350);
 const LEAVE_CLOSES: Duration = Duration::from_millis(400);
 /// While a shelf is open its content follows the data (posters, scores).
 const REFRESH: Duration = Duration::from_millis(500);
+/// Wheel distance that scrolls Apps by one row.
+const WHEEL_STEP: f32 = 40.0;
 /// Scores older than this are asked for again when the Sports shelf opens.
 const SCORES_AGE: Duration = Duration::from_secs(60);
 
@@ -59,9 +62,14 @@ struct Runtime {
     hover: Timer,
     leave: Timer,
     refresh: Timer,
-    /// Home's target ids at the last sync and the focused one, to follow it when the list changes.
-    home_ids: Vec<String>,
-    home_focus: usize,
+    /// The page's target ids at the last sync and the focused one, to follow it when the list changes.
+    page: Option<IdPage>,
+    page_ids: Vec<String>,
+    page_focus: usize,
+    /// How far Apps is scrolled, and the focused id it was last scrolled for.
+    apps_step: usize,
+    apps_shown: String,
+    wheel: f32,
 }
 
 thread_local! {
@@ -221,52 +229,134 @@ pub fn page_hovered(laptop: &LaptopWindow) {
 
 // ---- Pages with ids ----
 
-fn on_home(laptop: &LaptopWindow) -> bool {
-    matches!(laptop.global::<TvUi>().get_screen().as_str(), "home" | "")
+/// The pages rebuilt with ids so far.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum IdPage {
+    Home,
+    Apps,
+}
+
+fn id_page(laptop: &LaptopWindow) -> Option<IdPage> {
+    match laptop.global::<TvUi>().get_screen().as_str() {
+        "home" | "" => Some(IdPage::Home),
+        "apps" => Some(IdPage::Apps),
+        _ => None,
+    }
+}
+
+fn targets(laptop: &LaptopWindow, page: IdPage) -> Vec<Target> {
+    match page {
+        IdPage::Home => home::page_targets(laptop),
+        IdPage::Apps => apps::page_targets(laptop),
+    }
+}
+
+fn activate_id(laptop: &LaptopWindow, page: IdPage, id: &str) {
+    match page {
+        IdPage::Home => home::activate(laptop, id),
+        IdPage::Apps => apps::activate(laptop, id),
+    }
+}
+
+fn rects(laptop: &LaptopWindow, page: IdPage) -> Vec<Rect> {
+    targets(laptop, page).into_iter().map(|t| t.rect).collect()
 }
 
 /// Home's rects, for `tv_nav::tile_rects`.
 pub fn home_rects(laptop: &LaptopWindow) -> Vec<Rect> {
-    home::page_targets(laptop).into_iter().map(|t| t.rect).collect()
+    rects(laptop, IdPage::Home)
 }
 
-/// OK on Home, from `tv_nav::activate_tile`.
-pub fn activate_home(laptop: &LaptopWindow, idx: usize) {
-    if let Some(t) = home::page_targets(laptop).get(idx) {
-        home::activate(laptop, &t.id);
+/// Apps' rects, for `tv_nav::tile_rects`.
+pub fn apps_rects(laptop: &LaptopWindow) -> Vec<Rect> {
+    rects(laptop, IdPage::Apps)
+}
+
+/// OK on a page with ids, from `tv_nav::activate_tile`.
+pub fn activate_page(laptop: &LaptopWindow, idx: usize) {
+    if let Some(page) = id_page(laptop)
+        && let Some(t) = targets(laptop, page).get(idx)
+    {
+        activate_id(laptop, page, &t.id);
     }
 }
 
-/// Every minute: the end time, date and weather line move on without an event.
+/// Every minute: the end time, date, weather line and "20 min ago" move on without an event.
 pub fn on_minute(laptop: &LaptopWindow) {
-    if active(laptop) && on_home(laptop) {
+    if active(laptop) && id_page(laptop).is_some() {
         sync_page(laptop);
     }
 }
 
 fn sync_page(laptop: &LaptopWindow) {
-    if on_home(laptop) {
-        home::sync(laptop);
-        // A button came or went: keep focus on the same thing, not on the same number.
-        let ids: Vec<String> = home::page_targets(laptop).into_iter().map(|t| t.id).collect();
+    let page = id_page(laptop);
+    match page {
+        Some(IdPage::Home) => home::sync(laptop),
+        Some(IdPage::Apps) => apps::sync(laptop),
+        None => {}
+    }
+    if let Some(page) = page {
+        // A target came or went: keep focus on the same thing, not on the same number.
+        let ids: Vec<String> = targets(laptop, page).into_iter().map(|t| t.id).collect();
         let idx = tv_nav::focused_tile();
         let moved = RT.with_borrow_mut(|rt| {
+            let entered = rt.page != Some(page);
             // `tv_nav::sync` has already put focus on 0 when the old index no longer exists.
-            let same = idx == rt.home_focus || (idx == 0 && rt.home_focus >= ids.len());
-            let to = if ids != rt.home_ids && same {
-                follow(&rt.home_ids, &ids, rt.home_focus)
+            let same = idx == rt.page_focus || (idx == 0 && rt.page_focus >= ids.len());
+            let to = if !entered && ids != rt.page_ids && same {
+                follow(&rt.page_ids, &ids, rt.page_focus)
             } else {
                 idx
             };
-            rt.home_ids = ids;
-            rt.home_focus = to;
+            if entered {
+                rt.apps_step = 0;
+                rt.apps_shown.clear();
+            }
+            rt.page_ids = ids;
+            rt.page_focus = to;
             (to != idx).then_some(to)
         });
         if let Some(to) = moved {
             tv_nav::set_focused_tile(laptop, to);
         }
     }
+    RT.with_borrow_mut(|rt| rt.page = page);
+    if page == Some(IdPage::Apps) {
+        // Scroll when the remote moved focus, not when the wheel or the pointer did.
+        let (step, scroll_to) = RT.with_borrow(|rt| {
+            let changed = rt.page_ids.get(rt.page_focus).is_some_and(|id| *id != rt.apps_shown);
+            (rt.apps_step, changed.then_some(rt.page_focus))
+        });
+        let step = apps::sync_scroll(laptop, step, scroll_to);
+        RT.with_borrow_mut(|rt| rt.apps_step = step);
+    }
     publish_page_focus(laptop);
+}
+
+/// Mouse wheel on Apps: one row per notch. False on every other page and UI.
+/// Called before `tv_nav` borrows its state.
+pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
+    if !active(laptop) || id_page(laptop) != Some(IdPage::Apps) {
+        return false;
+    }
+    let step = RT.with_borrow_mut(|rt| {
+        // Touchpads send many small steps.
+        if rt.wheel * delta < 0.0 {
+            rt.wheel = 0.0;
+        }
+        rt.wheel += delta;
+        if rt.wheel.abs() < WHEEL_STEP {
+            return None;
+        }
+        let up = rt.wheel > 0.0;
+        rt.wheel = 0.0;
+        Some(if up { rt.apps_step.saturating_sub(1) } else { rt.apps_step + 1 })
+    });
+    if let Some(step) = step {
+        let step = apps::sync_scroll(laptop, step, None);
+        RT.with_borrow_mut(|rt| rt.apps_step = step);
+    }
+    true
 }
 
 /// Where the target at `idx` in `old` is in `new`; the page's default when it's gone.
@@ -278,35 +368,50 @@ fn follow(old: &[String], new: &[String], idx: usize) -> usize {
 }
 
 fn publish_page_focus(laptop: &LaptopWindow) {
-    let id = if on_home(laptop) && !tv_nav::dock_focused() {
+    let mut id = String::new();
+    if let Some(page) = id_page(laptop) {
         let idx = tv_nav::focused_tile();
-        RT.with_borrow_mut(|rt| rt.home_focus = idx);
-        home::page_targets(laptop).into_iter().nth(idx).map(|t| t.id).unwrap_or_default()
-    } else {
-        String::new()
-    };
+        let on = targets(laptop, page).into_iter().nth(idx).map(|t| t.id).unwrap_or_default();
+        if page == IdPage::Apps {
+            apps::sync_wash(laptop, idx);
+        }
+        RT.with_borrow_mut(|rt| {
+            rt.page_focus = idx;
+            rt.apps_shown.clone_from(&on);
+        });
+        if !tv_nav::dock_focused() {
+            id = on;
+        }
+    }
     laptop.global::<FloatState>().set_page_focus(id.into());
 }
 
-/// Keys Home handles itself: Back goes to its first button, and two arrows skip Up next.
-fn home_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
+/// Arrows and Back the page handles itself; everything else is `tv_nav`'s nearest-tile search.
+fn page_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
     let idx = tv_nav::focused_tile();
-    let to = if is_back(text) {
-        (idx != 0).then_some(0)
-    } else {
-        decode_dir(text).and_then(|dir| home::nav(&home::page_targets(laptop), idx, dir))
-    }?;
-    tv_nav::hover_tile(laptop, to);
+    match id_page(laptop)? {
+        // Back goes to the first button, and two arrows skip Up next.
+        IdPage::Home => {
+            let to = if is_back(text) {
+                (idx != 0).then_some(0)
+            } else {
+                decode_dir(text).and_then(|dir| home::nav(&home::page_targets(laptop), idx, dir))
+            }?;
+            tv_nav::hover_tile(laptop, to);
+        }
+        IdPage::Apps => {
+            let to = apps::sideways(laptop, idx, decode_dir(text)?)?;
+            tv_nav::set_focused_tile(laptop, to);
+            sync_page(laptop);
+        }
+    }
     Some(true)
 }
 
 // ---- Air mouse ----
 
 fn page_index(laptop: &LaptopWindow, id: &str) -> Option<usize> {
-    if !on_home(laptop) {
-        return None;
-    }
-    home::page_targets(laptop).iter().position(|t| t.id == id)
+    targets(laptop, id_page(laptop)?).iter().position(|t| t.id == id)
 }
 
 fn hover(laptop: &LaptopWindow, id: &str) {
@@ -361,7 +466,9 @@ fn click(laptop: &LaptopWindow, id: &str) {
     let Some(on) = parse(id) else {
         if let Some(i) = page_index(laptop, id) {
             tv_nav::hover_tile(laptop, i);
-            home::activate(laptop, id);
+            if let Some(page) = id_page(laptop) {
+                activate_id(laptop, page, id);
+            }
         }
         return;
     };
@@ -392,7 +499,7 @@ pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         return None;
     }
     if !tv_nav::dock_focused() {
-        return if on_home(laptop) { home_key(laptop, text) } else { None };
+        return page_key(laptop, text);
     }
     let on = RT.with_borrow(|rt| rt.on);
     let Some(on) = on else {
