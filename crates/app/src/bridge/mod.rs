@@ -167,6 +167,8 @@ pub struct UiState {
     lib_recently_released: Vec<MediaItem>,
     lib_focused_key: Option<(SourceKind, String)>,
     lib_shelves_loading: bool,
+    /// Titles per shelf last asked for.
+    lib_shelves_limit: usize,
     backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     frost_backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     backdrop_hues: HashMap<(SourceKind, String), Hue>,

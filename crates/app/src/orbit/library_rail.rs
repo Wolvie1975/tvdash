@@ -28,11 +28,9 @@ pub struct TvContinueEntry {
 
 pub const SHELF_LIMIT: usize = 10;
 
-/// Build the three rail shelves for Movies or TV Series.
-pub fn rail_for(is_tv: bool, cw_count: usize, mid_count: usize, rel_count: usize) -> Vec<RailShelf> {
-    let cw = cw_count.min(SHELF_LIMIT);
-    let mid = mid_count.min(SHELF_LIMIT);
-    let rel = rel_count.min(SHELF_LIMIT);
+/// Build the three rail shelves for Movies or TV Series. The counts are of shelves already cut to
+/// their UI's length.
+pub fn rail_for(is_tv: bool, cw: usize, mid: usize, rel: usize) -> Vec<RailShelf> {
     if is_tv {
         vec![
             RailShelf {
@@ -83,11 +81,12 @@ pub fn default_rail_idx(rail: &[RailShelf]) -> usize {
     rail.iter().position(|s| s.enabled).unwrap_or(0)
 }
 
-/// Build TV Continue Watching entries (one per show) with season-segment or episode-% rings.
+/// Build up to `limit` TV Continue Watching entries (one per show) with season-segment or episode-% rings.
 pub fn tv_continue(
     continue_items: &[MediaItem],
     finish_season: &[FinishSeasonItem],
     radius: f32,
+    limit: usize,
 ) -> Vec<TvContinueEntry> {
     let mut seen = HashSet::new();
     let mut out = Vec::new();
@@ -128,7 +127,7 @@ pub fn tv_continue(
             finish_watched: fin.map(|f| f.watched_episodes),
             season_title: fin.map(|f| f.season_title.clone()),
         });
-        if out.len() >= SHELF_LIMIT {
+        if out.len() >= limit {
             break;
         }
     }
@@ -298,13 +297,13 @@ mod tests {
 
     #[test]
     fn rail_for_movies_and_tv_titles_and_disabled() {
-        let movies = rail_for(false, 0, 12, 2);
+        let movies = rail_for(false, 0, 24, 2);
         assert_eq!(movies.len(), 3);
         assert_eq!(movies[0].title, "Continue Watching");
         assert_eq!(movies[0].count, 0);
         assert!(!movies[0].enabled);
         assert_eq!(movies[1].title, "Recently Added");
-        assert_eq!(movies[1].count, 10);
+        assert_eq!(movies[1].count, 24);
         assert!(movies[1].enabled);
         assert_eq!(movies[2].title, "Recently Released");
         assert_eq!(movies[2].count, 2);
@@ -332,7 +331,7 @@ mod tests {
             total_episodes: 10,
             watched_episodes: 8,
         }];
-        let entries = tv_continue(&items, &fin, 52.0);
+        let entries = tv_continue(&items, &fin, 52.0, SHELF_LIMIT);
         assert_eq!(entries.len(), 3);
         assert_eq!(entries[0].item.id, "1");
         assert_eq!(entries[0].meta, "S2 · E1 · 31 min left");
@@ -344,7 +343,7 @@ mod tests {
         assert_eq!(entries[1].meta, "S3 · E8 next · 2 left");
 
         // 0% progress -> faint full ring (unlit non-empty, lit empty)
-        let zero = tv_continue(&[make_ep("5", "Silo", "S2 · E1", None, Some(3_600_000))], &[], 52.0);
+        let zero = tv_continue(&[make_ep("5", "Silo", "S2 · E1", None, Some(3_600_000))], &[], 52.0, SHELF_LIMIT);
         assert!(zero[0].ring_lit.is_empty());
         assert!(!zero[0].ring_unlit.is_empty());
         assert_eq!(zero[0].meta, "S2 · E1 next");
@@ -355,9 +354,11 @@ mod tests {
         let items: Vec<_> = (0..24)
             .map(|i| make_ep(&i.to_string(), &format!("Show {}", i / 2), "S1 · E1", None, None))
             .collect();
-        let entries = tv_continue(&items, &[], 52.0);
+        let entries = tv_continue(&items, &[], 52.0, SHELF_LIMIT);
         assert_eq!(entries.len(), 10);
         assert_eq!(entries[9].item.title, "Show 9");
+        // Float's shelves are longer.
+        assert_eq!(tv_continue(&items, &[], 52.0, 60).len(), 12);
     }
 
     #[test]
@@ -369,7 +370,7 @@ mod tests {
             total_episodes: 26,
             watched_episodes: 13,
         }];
-        let entries = tv_continue(&items, &fin, 52.0);
+        let entries = tv_continue(&items, &fin, 52.0, SHELF_LIMIT);
         assert_eq!(entries[0].ring_lit.matches("M ").count(), 1);
         assert_eq!(entries[0].ring_unlit.matches("M ").count(), 1);
     }

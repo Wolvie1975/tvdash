@@ -646,7 +646,8 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
         let is_tv = lib.get_media_tab() != "movies";
         let sort = tvdash_core::models::LibrarySort::parse(&lib.get_sort());
         let popular_days = lib.get_popular_days().max(7) as u32;
-        s(Command::LoadLibraryShelves { is_tv, sort, popular_days });
+        let limit = bridge::library::begin_shelf_load(l);
+        s(Command::LoadLibraryShelves { is_tv, sort, popular_days, limit });
     };
 
     let (weak, s) = (laptop.as_weak(), send.clone());

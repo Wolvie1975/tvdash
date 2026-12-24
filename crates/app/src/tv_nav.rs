@@ -6335,6 +6335,29 @@ mod tests {
     }
 
     #[test]
+    fn float_asks_for_longer_shelves() {
+        let (l, rx) = test_window();
+        STATE.with_borrow_mut(|s| s.shell = ShellState::default());
+        let limit = || loop {
+            match rx.recv_timeout(Duration::from_secs(2)).unwrap() {
+                Command::LoadLibraryShelves { limit, .. } => break limit,
+                _ => continue,
+            }
+        };
+        let lib = l.global::<Library>();
+        // The other dashboards keep 10.
+        lib.invoke_set_media_tab("movies".into());
+        assert_eq!(limit(), 10);
+        // Switching to Float loads them again when Library opens, once.
+        l.global::<Display>().set_dashboard_ui("float".into());
+        switch_tab(&l, Tab::Library);
+        assert_eq!(limit(), 60);
+        sync(&l);
+        assert!(!rx.try_iter().any(|c| matches!(c, Command::LoadLibraryShelves { .. })));
+        STATE.with_borrow_mut(|s| s.shell = ShellState::default());
+    }
+
+    #[test]
     fn float_apps_by_remote() {
         let (l, _rx) = test_window();
         let fs = l.global::<crate::FloatState>();

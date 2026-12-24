@@ -147,12 +147,28 @@ pub(super) fn rebuild_browse(s: &mut UiState, laptop: &LaptopWindow) {
 
 /// Posters per library shelf: Orbit and Googlebook (5 × 2 grid) hold
 /// [`library_rail::SHELF_LIMIT`], the other UIs lay out 6. The controller fetches
-/// that many, so either fits.
+/// at least that many ([`shelf_fetch_limit`]), so either fits.
 pub fn shelf_cap(laptop: &LaptopWindow) -> usize {
     match laptop.global::<crate::Display>().get_dashboard_ui().as_str() {
         "orbit" | "googlebook" => library_rail::SHELF_LIMIT,
+        // Float's current page has room for 6. Its new Library (docs/float-dock §5) uses FLOAT_SHELF_LIMIT.
         _ => 6,
     }
+}
+
+/// Titles per shelf in Float's See all.
+const FLOAT_SHELF_LIMIT: usize = 60;
+
+/// Titles per shelf to ask Plex for.
+fn shelf_fetch_limit(ui: &str) -> usize {
+    if ui == "float" { FLOAT_SHELF_LIMIT } else { library_rail::SHELF_LIMIT }
+}
+
+/// The shelves are about to be loaded: how many titles each.
+pub fn begin_shelf_load(laptop: &LaptopWindow) -> u32 {
+    let limit = shelf_fetch_limit(&laptop.global::<crate::Display>().get_dashboard_ui());
+    STATE.with_borrow_mut(|s| s.lib_shelves_limit = limit);
+    limit as u32
 }
 
 pub(super) fn rebuild(s: &mut UiState, laptop: &LaptopWindow) {
@@ -358,15 +374,15 @@ pub fn ensure_collections_loaded(laptop: &LaptopWindow) {
 }
 
 pub fn ensure_library_loaded(laptop: &LaptopWindow) {
+    let want = shelf_fetch_limit(&laptop.global::<crate::Display>().get_dashboard_ui());
     let need = STATE.with(|cell| {
         let Ok(mut s) = cell.try_borrow_mut() else {
             return false;
         };
-        if s.lib_total_count == 0
-            && s.lib_continue.is_empty()
-            && s.lib_recent.is_empty()
-            && !s.lib_shelves_loading
-        {
+        let empty = s.lib_total_count == 0 && s.lib_continue.is_empty() && s.lib_recent.is_empty();
+        // Loaded for another UI, before switching to Float.
+        let too_short = want > library_rail::SHELF_LIMIT && s.lib_shelves_limit < want;
+        if (empty || too_short) && !s.lib_shelves_loading {
             s.lib_shelves_loading = true;
             true
         } else {
@@ -396,7 +412,7 @@ pub(super) fn on_shelves(s: &mut UiState, laptop: &LaptopWindow, shelves: Librar
         .collect();
     lib.set_finish_season(ModelRc::new(VecModel::from(finish_rows)));
     s.lib_added_week = s.added_this_week_or_empty(&shelves).to_vec();
-    if laptop.global::<crate::Display>().get_dashboard_ui() != "orbit" {
+    if !matches!(laptop.global::<crate::Display>().get_dashboard_ui().as_str(), "orbit" | "float") {
         s.lib_added_week.truncate(shelf_cap(laptop));
     }
     s.lib_recently_released = shelves.recently_released;
@@ -1695,7 +1711,7 @@ fn rebuild_orbit_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
     let ll = laptop.global::<LibraryLanding>();
     let limit = shelf_cap(laptop);
     if is_tv {
-        s.orbit_tv_cw = library_rail::tv_continue(&s.lib_continue, &s.lib_finish_season, 52.0);
+        s.orbit_tv_cw = library_rail::tv_continue(&s.lib_continue, &s.lib_finish_season, 52.0, limit);
         let s0: Vec<MediaItem> = s.orbit_tv_cw.iter().take(limit).map(|e| e.item.clone()).collect();
         let s1: Vec<MediaItem> = s.lib_start_watching.iter().take(limit).cloned().collect();
         let s2: Vec<MediaItem> = s.lib_recently_released.iter().take(limit).cloned().collect();
