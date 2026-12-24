@@ -34,7 +34,12 @@ export component FloatShell inherits Rectangle {
 
     property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
     changed scale => { TvUi.u = self.scale; }
-    init => { TvUi.u = self.scale; }
+    property <length> side: max(0px, (root.width - 1920px * scale) / 2);
+    changed side => { FloatState.side = self.side; }
+    init => {
+        TvUi.u = self.scale;
+        FloatState.side = self.side;
+    }
 
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
@@ -93,25 +98,34 @@ export component FloatShell inherits Rectangle {
         }
     }
 
-    // 2. Pages
-    if TvUi.screen == "home" || TvUi.screen == "": FloatHome { }
-    if TvUi.screen == "apps": FloatApps { }
-    if TvUi.screen == "info": FloatInfo { }
-    if TvUi.screen == "library" && !Library.browse-all: FloatLibrary { }
-    if TvUi.screen == "library" && Library.browse-all: FloatBrowse { }
-    if TvUi.screen == "show": FloatShow { }
-    if TvUi.screen == "movie": FloatMovie { has-backdrop: root.has-art; }
-    if TvUi.screen == "collections": FloatCollections { }
-    if TvUi.screen == "collection": FloatCollection { }
-    if TvUi.screen == "sports": FloatSports { }
-    if TvUi.screen == "settings": FloatSettings { has-backdrop: root.has-art; }
+    // Everything placed in 1920 × 1080 design px, centred when the window is wider than that. Layers
+    // that fill the window reach out by FloatState.side.
+    Rectangle {
+        x: root.side;
+        y: 0;
+        width: root.width - 2 * root.side;
+        height: root.height;
+
+        // 2. Pages
+        if TvUi.screen == "home" || TvUi.screen == "": FloatHome { }
+        if TvUi.screen == "apps": FloatApps { }
+        if TvUi.screen == "info": FloatInfo { }
+        if TvUi.screen == "library" && !Library.browse-all: FloatLibrary { }
+        if TvUi.screen == "library" && Library.browse-all: FloatBrowse { }
+        if TvUi.screen == "show": FloatShow { }
+        if TvUi.screen == "movie": FloatMovie { }
+        if TvUi.screen == "collections": FloatCollections { }
+        if TvUi.screen == "collection": FloatCollection { }
+        if TvUi.screen == "sports": FloatSports { }
+        if TvUi.screen == "settings": FloatSettings { has-backdrop: root.has-art; }
+
+        // 3. Dock, and the time on every page except Home (docs/float-dock §2.5, §3)
+        if !picker && TvUi.screen != "home" && TvUi.screen != "": FloatTimeBubble { }
+        if !picker: FloatDock { width: parent.width; height: parent.height; }
+    }
     if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
     if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
     if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
-
-    // 3. Dock, and the time on every page except Home (docs/float-dock §2.5, §3)
-    if !picker && TvUi.screen != "home" && TvUi.screen != "": FloatTimeBubble { }
-    if !picker: FloatDock { width: parent.width; height: parent.height; }
     if FloatState.quit-open: FloatQuitDialog {
         focused-btn <=> FloatState.quit-focus;
         cancel => { FloatState.quit-open = false; }

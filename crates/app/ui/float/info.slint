@@ -192,10 +192,17 @@ export component FloatInfo inherits Rectangle {
 
     width: 100%;
     height: 100%;
-    background: #131925;
+
+    Rectangle {
+        x: -FloatState.side;
+        width: root.width + 2 * FloatState.side;
+        height: 100%;
+        background: #131925;
+    }
 
     Image {
-        width: 100%;
+        x: -FloatState.side;
+        width: root.width + 2 * FloatState.side;
         height: 100%;
         image-fit: cover;
         source: sky == "clear-day" ? @image-url("../../../../assets/cinematic/weather/clear-day.jpg")
@@ -209,12 +216,14 @@ export component FloatInfo inherits Rectangle {
     }
     // Day skies are bright: the scrims keep the white text readable on all 8.
     Rectangle {
-        width: 100%;
+        x: -FloatState.side;
+        width: root.width + 2 * FloatState.side;
         height: 100%;
         background: @linear-gradient(90deg, #131925D9 0%, #13192599 45%, #13192580 100%);
     }
     Rectangle {
-        width: 100%;
+        x: -FloatState.side;
+        width: root.width + 2 * FloatState.side;
         height: 100%;
         background: @linear-gradient(0deg, #131925 0%, #13192500 50%);
     }

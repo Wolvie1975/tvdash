@@ -125,6 +125,7 @@ pub fn build_collection_link(
         watched: watched_keys.len(),
         next_unwatched,
         poster: col.thumb.clone(),
+        first: items.iter().take(4).cloned().collect(),
     })
 }
 

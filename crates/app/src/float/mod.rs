@@ -2,11 +2,12 @@
 //!
 //! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
 //! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Rebuilt pages
-//! (Home, Apps, Information, Library) list `Target`s with ids; `tv_nav` still keeps the focused one's
+//! (Home, Apps, Information, Library, Movie, Show) list `Target`s with ids; `tv_nav` still keeps the focused one's
 //! index. The other pages use its tile indexes and move here one at a time.
 
 mod apps;
 mod browse;
+mod detail;
 mod dock;
 pub mod frost;
 mod home;
@@ -249,16 +250,18 @@ enum IdPage {
     Info,
     Library,
     Browse,
+    Movie,
+    Show,
 }
 
 impl IdPage {
-    /// Its place in `Runtime::steps`, when it scrolls.
+    /// Its place in `Runtime::steps`, when it scrolls as a whole.
     fn step(self) -> Option<usize> {
         match self {
             IdPage::Apps => Some(0),
             IdPage::Library => Some(1),
             IdPage::Browse => Some(2),
-            IdPage::Home | IdPage::Info => None,
+            IdPage::Home | IdPage::Info | IdPage::Movie | IdPage::Show => None,
         }
     }
 }
@@ -270,6 +273,8 @@ fn id_page(laptop: &LaptopWindow) -> Option<IdPage> {
         "info" => Some(IdPage::Info),
         "library" if laptop.global::<Library>().get_browse_all() => Some(IdPage::Browse),
         "library" => Some(IdPage::Library),
+        "movie" => Some(IdPage::Movie),
+        "show" => Some(IdPage::Show),
         _ => None,
     }
 }
@@ -281,6 +286,7 @@ fn targets(laptop: &LaptopWindow, page: IdPage) -> Vec<Target> {
         IdPage::Info => info::page_targets(laptop),
         IdPage::Library => library::page_targets(laptop),
         IdPage::Browse => browse::page_targets(laptop),
+        IdPage::Movie | IdPage::Show => detail::page_targets(page == IdPage::Show),
     }
 }
 
@@ -291,6 +297,7 @@ fn activate_id(laptop: &LaptopWindow, page: IdPage, id: &str) {
         IdPage::Info => info::activate(laptop, id),
         IdPage::Library => library::activate(laptop, id),
         IdPage::Browse => browse::activate(laptop, id),
+        IdPage::Movie | IdPage::Show => detail::activate(laptop, id),
     }
 }
 
@@ -317,6 +324,11 @@ pub fn info_rects(laptop: &LaptopWindow) -> Vec<Rect> {
 pub fn library_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     let browse = laptop.global::<Library>().get_browse_all();
     rects(laptop, if browse { IdPage::Browse } else { IdPage::Library })
+}
+
+/// A Movie or Show page's rects, for `tv_nav::tile_rects`.
+pub fn detail_rects(laptop: &LaptopWindow, show: bool) -> Vec<Rect> {
+    rects(laptop, if show { IdPage::Show } else { IdPage::Movie })
 }
 
 /// The advisory or Leaf came or went while Information is open. Called while the app state is busy, so
@@ -365,6 +377,7 @@ fn sync_page(laptop: &LaptopWindow) {
         Some(IdPage::Apps) => apps::sync(laptop),
         Some(IdPage::Library) => library::sync(laptop),
         Some(IdPage::Browse) => browse::sync(laptop),
+        Some(p @ (IdPage::Movie | IdPage::Show)) => detail::sync(laptop, p == IdPage::Show),
         // `bridge::info` fills Information.
         Some(IdPage::Info) | None => {}
     }
@@ -379,7 +392,7 @@ fn sync_page(laptop: &LaptopWindow) {
             if entered {
                 rt.fresh = idx == 0;
             }
-            let to = if rt.fresh && matches!(page, IdPage::Library | IdPage::Browse) {
+            let to = if rt.fresh && !matches!(page, IdPage::Home | IdPage::Apps | IdPage::Info) {
                 0
             } else if !entered && ids != rt.page_ids && same {
                 follow(&rt.page_ids, &ids, rt.page_focus)
@@ -422,7 +435,7 @@ fn scroll(laptop: &LaptopWindow, page: IdPage, step: Option<usize>, to: Option<u
         IdPage::Apps => apps::sync_scroll(laptop, step, to),
         IdPage::Library => library::sync_scroll(laptop, step, to),
         IdPage::Browse => browse::sync_scroll(laptop, step, to),
-        IdPage::Home | IdPage::Info => return,
+        IdPage::Home | IdPage::Info | IdPage::Movie | IdPage::Show => return,
     };
     RT.with_borrow_mut(|rt| rt.steps[slot] = step);
 }
@@ -432,15 +445,19 @@ fn scroll_to_top() {
     RT.with_borrow_mut(|rt| rt.steps[2] = 0);
 }
 
-/// Mouse wheel on Apps, See all and Browse all: one row per notch. False on every other page and UI.
+/// Mouse wheel on Apps, See all, Browse all, Movie and Show: one row per notch. False on every other page and UI.
 /// Called before `tv_nav` borrows its state.
 pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
     if !active(laptop) {
         return false;
     }
     let Some(page) = id_page(laptop) else { return false };
-    let Some(slot) = page.step() else { return false };
-    let step = RT.with_borrow_mut(|rt| {
+    let detail = matches!(page, IdPage::Movie | IdPage::Show);
+    let slot = page.step();
+    if slot.is_none() && !detail {
+        return false;
+    }
+    let up = RT.with_borrow_mut(|rt| {
         // Touchpads send many small steps.
         if rt.wheel * delta < 0.0 {
             rt.wheel = 0.0;
@@ -451,10 +468,14 @@ pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
         }
         let up = rt.wheel > 0.0;
         rt.wheel = 0.0;
-        Some(if up { rt.steps[slot].saturating_sub(1) } else { rt.steps[slot] + 1 })
+        Some(up)
     });
-    if step.is_some() {
-        scroll(laptop, page, step, None);
+    let Some(up) = up else { return true };
+    if let Some(slot) = slot {
+        let step = RT.with_borrow(|rt| rt.steps[slot]);
+        scroll(laptop, page, Some(if up { step.saturating_sub(1) } else { step + 1 }), None);
+    } else {
+        detail::wheel(laptop, up);
     }
     true
 }
@@ -482,6 +503,7 @@ fn publish_page_focus(laptop: &LaptopWindow) {
         match page {
             IdPage::Library => library::on_focus(laptop, &on),
             IdPage::Browse => browse::on_focus(laptop, &on),
+            IdPage::Movie | IdPage::Show => detail::on_focus(idx),
             _ => {}
         }
         if !tv_nav::dock_focused() {
@@ -553,6 +575,7 @@ fn page_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         IdPage::Info => return None,
         IdPage::Library => return library::key(laptop, idx, text),
         IdPage::Browse => return browse::key(laptop, idx, text),
+        IdPage::Movie | IdPage::Show => return detail::key(laptop, idx, text),
     }
     Some(true)
 }

@@ -79,7 +79,34 @@ export struct FloatLetterItem {
     empty: bool,        // no titles: dimmed
 }
 
+export struct FloatRowItem {
+    id: string,
+    title: string,
+    note: string,
+    initials: string,   // a person without a photo
+    tint: color,
+    art: image,
+    has-art: bool,
+    progress: float,    // 0 hides the bar
+    watched: bool,
+    next: bool,         // the up-next episode
+}
+
+export struct FloatSeasonItem {
+    key: string,
+    title: string,
+    note: string,       // "9 of 22", "Watched", "22 episodes"
+}
+
+export struct FloatCoverItem {
+    art: image,
+    has-art: bool,
+}
+
 export global FloatState {
+    // Window left and right of the 1920 × 1080 page when it's wider than 16:9 (set by the shell).
+    in-out property <length> side;
+
     in property <[FloatDockItem]> items;
     in property <string> current: "home";   // section of the page on screen (white dot)
     in property <string> focus-id;          // "" while the page has focus
@@ -150,6 +177,30 @@ export global FloatState {
     in property <int> lib-shelf;
     in property <bool> lib-watching;        // the Watching now list is open
     in property <[FloatLetterItem]> br-letters;
+
+    // Movie and Show (§6), filled by src/float/detail.rs.
+    in property <string> det-back;          // "‹ Library"
+    in property <string> det-title;
+    in property <string> det-line;
+    in property <string> det-summary;
+    in property <string> det-next;          // Show: "S3 E10 · Eyes of the Beholder"
+    in property <float> det-progress;       // 0 hides the bar
+    in property <string> det-note;
+    in property <[FloatButtonItem]> det-buttons;
+    in property <bool> det-has-collection;
+    in property <string> det-collection;    // "The Hunger Games collection ›"
+    in property <string> det-collection-note;
+    in property <[FloatCoverItem]> det-covers;
+    in property <[FloatButtonItem]> det-tabs;   // no panel without any, a heading with one
+    in property <string> det-tab;           // "episodes" | "cast" | "extras"
+    in property <[FloatSeasonItem]> det-seasons;
+    in property <string> det-season;
+    in property <float> det-season-scroll;
+    in property <bool> det-season-more;     // there are seasons below
+    in property <[FloatRowItem]> det-rows;
+    in property <float> det-scroll;
+    in property <bool> det-more;
+    in property <string> det-empty;         // in place of the rows
 
     in-out property <bool> quit-open: false;
     in-out property <int> quit-focus: 0;    // 0 Cancel, 1 Quit

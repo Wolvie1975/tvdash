@@ -239,6 +239,11 @@ pub enum AppEvent {
         season_key: String,
         result: Result<Vec<crate::models::EpisodeInfo>, String>,
     },
+    /// Cast and crew of a show (Float).
+    ShowPeople {
+        show_key: String,
+        people: Vec<Person>,
+    },
     /// Prompt to continue to the next episode after an episode finishes.
     NextEpisodePrompt(Option<MediaItem>),
     /// Collection page data.
@@ -332,7 +337,7 @@ pub struct MovieDetail {
     pub primary_extra_key: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CollectionLink {
     pub key: String,
     pub title: String,
@@ -341,6 +346,9 @@ pub struct CollectionLink {
     pub watched: usize,
     pub next_unwatched: Option<String>,
     pub poster: Option<String>,
+    /// The collection's first 4 movies, for their posters (Float).
+    #[serde(default)]
+    pub first: Vec<MediaItem>,
 }
 
 /// A Plex trailer or extra item.
@@ -614,6 +622,8 @@ pub enum Command {
     OpenShow(String),
     /// Load episodes for `season_key`.
     LoadSeasonEpisodes(String),
+    /// Load the cast and crew of a show (`AppEvent::ShowPeople`).
+    LoadShowPeople(String),
     /// Open Collection page for `rating_key`.
     OpenCollection(String),
     /// Play a specific Plex item by `rating_key` (optionally resuming).

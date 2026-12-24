@@ -82,7 +82,7 @@ pub(super) fn line(t: &Title, strip: bool) -> String {
 }
 
 /// "1 h 15 min left · ends 5:41 PM"; the whole length when it isn't started.
-fn note(i: &MediaItem, now: NaiveDateTime, clock: ClockFormat) -> String {
+pub(super) fn note(i: &MediaItem, now: NaiveDateTime, clock: ClockFormat) -> String {
     let Some(dur) = i.duration_ms.filter(|d| *d > 0) else { return String::new() };
     if let Some(pos) = i.resume_ms.filter(|p| *p > 0) {
         return left_note(pos, dur, now, clock);

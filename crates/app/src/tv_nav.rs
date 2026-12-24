@@ -867,6 +867,11 @@ pub(crate) fn focused_tile() -> usize {
     STATE.with_borrow(|s| s.shell.focused_tile)
 }
 
+/// Float: the page Back goes to.
+pub(crate) fn page_below() -> &'static str {
+    STATE.with_borrow(|s| s.shell.stack.iter().rev().nth(1).map_or("", page_name))
+}
+
 /// Float: the page's targets changed, so the focused one has another index.
 pub(crate) fn set_focused_tile(laptop: &LaptopWindow, idx: usize) {
     STATE.with_borrow_mut(|s| s.shell.focused_tile = idx);
@@ -3259,54 +3264,8 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
             }
             rects
         }
-        Page::Show(_) => {
-            let sp = laptop.global::<crate::ShowPageState>();
-            let mut rects = vec![
-                Rect { x: 110.0, y: 50.0, w: 160.0, h: 48.0 },  // 0: Back
-                Rect { x: 110.0, y: 410.0, w: 180.0, h: 54.0 }, // 1: Play / Resume
-                Rect { x: 304.0, y: 410.0, w: 160.0, h: 54.0 }, // 2: From start
-                if sp.get_has_trailer() || sp.get_extras_count() > 0 {
-                    Rect { x: 478.0, y: 410.0, w: 200.0, h: 54.0 } // 3: Trailers & extras
-                } else {
-                    Rect { x: -1000.0, y: -1000.0, w: 0.0, h: 0.0 }
-                },
-            ];
-            let ep_n = sp.get_episodes().row_count();
-            for i in 0..ep_n {
-                rects.push(Rect {
-                    x: 120.0 + (i % 4) as f32 * 398.0,
-                    y: 492.0 + (i / 4) as f32 * 264.0,
-                    w: 366.0,
-                    h: 206.0,
-                });
-            }
-            rects
-        }
-        Page::Movie => {
-            let mp = laptop.global::<crate::MoviePageState>();
-            let mut rects = vec![
-                Rect { x: 110.0, y: 50.0, w: 160.0, h: 48.0 },  // 0: Back
-                Rect { x: 110.0, y: 520.0, w: 200.0, h: 54.0 }, // 1: Play / Resume
-            ];
-            if mp.get_show_from_start() {
-                rects.push(Rect { x: 324.0, y: 520.0, w: 180.0, h: 54.0 }); // From start
-            }
-            rects.push(Rect { x: 518.0, y: 520.0, w: 72.0, h: 54.0 }); // More
-            if mp.get_in_collection() {
-                rects.push(Rect { x: 110.0, y: 740.0, w: 260.0, h: 48.0 }); // Collection
-            }
-            rects.push(Rect { x: 1278.0, y: 80.0, w: 240.0, h: 48.0 }); // Segmented Cast
-            rects.push(Rect { x: 1530.0, y: 80.0, w: 240.0, h: 48.0 }); // Segmented Extras
-            let list_n = if mp.get_tab() == "cast" {
-                mp.get_cast().row_count()
-            } else {
-                mp.get_extras().row_count()
-            };
-            for i in 0..list_n {
-                rects.push(Rect { x: 1278.0, y: 156.0 + i as f32 * 76.0, w: 534.0, h: 64.0 });
-            }
-            rects
-        }
+        Page::Show(_) => crate::float::detail_rects(laptop, true),
+        Page::Movie => crate::float::detail_rects(laptop, false),
         Page::Sports => {
             let tv = laptop.global::<TvUi>();
             let sp = laptop.global::<crate::Sports>();
@@ -4163,21 +4122,10 @@ fn scroll_show_to_focus(laptop: &LaptopWindow) {
     let rects = tile_rects(laptop, &Page::Show(String::new()));
     let ui = laptop.global::<Display>().get_dashboard_ui();
     let is_ps5 = ui == "ps5";
-    let is_float = ui == "float";
     let is_metro = ui == "metro";
     STATE.with_borrow_mut(|s| {
         let Some(&r) = rects.get(s.shell.focused_tile) else { return };
         let show = laptop.global::<ShowPageState>();
-        if is_float {
-            if s.shell.focused_tile >= 4 {
-                let vert = Rect { x: r.y - 480.0, y: 0.0, w: 244.0, h: r.w };
-                s.show_scroll = focus::panorama_scroll(vert, s.show_scroll, 468.0, 12.0);
-            } else {
-                s.show_scroll = 0.0;
-            }
-            tv.set_show_scroll(s.show_scroll);
-            return;
-        }
         let season_n = show.get_seasons().row_count();
         let grid_base = 2 + season_n;
         if is_metro {
@@ -4268,14 +4216,6 @@ fn scroll_panorama(laptop: &LaptopWindow, delta: f32) {
             }
             Page::Show(_) => {
                 let show = laptop.global::<ShowPageState>();
-                if laptop.global::<Display>().get_dashboard_ui() == "float" {
-                    let ep_n = show.get_episodes().row_count();
-                    let rows = ep_n.div_ceil(4);
-                    let max_scroll = ((rows as f32 * 264.0 + 12.0) - 468.0).max(0.0);
-                    s.show_scroll = (s.show_scroll + step).clamp(0.0, max_scroll);
-                    tv.set_show_scroll(s.show_scroll);
-                    return;
-                }
                 if laptop.global::<Display>().get_dashboard_ui() == "metro" {
                     // Metro: 64 px rows, 6 px top pad, 800 px viewport (show.slint).
                     let ep_n = show.get_episodes().row_count() as f32;
@@ -4361,9 +4301,6 @@ fn scroll_panorama(laptop: &LaptopWindow, delta: f32) {
 }
 
 fn show_nav_override(laptop: &LaptopWindow, from: usize, dir: Dir) -> Option<usize> {
-    if laptop.global::<Display>().get_dashboard_ui() == "float" {
-        return None;
-    }
     let show = laptop.global::<ShowPageState>();
     let seasons = show.get_seasons();
     let season_n = seasons.row_count();
@@ -5015,36 +4952,12 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 }
             }
         }
+        Page::Movie | Page::Show(_) if laptop.global::<Display>().get_dashboard_ui() == "float" => {
+            crate::float::activate_page(laptop, idx);
+        }
         Page::Movie => movie_activate_tile(laptop, idx),
         Page::Show(_) => {
             let show = laptop.global::<ShowPageState>();
-            let ui = laptop.global::<Display>().get_dashboard_ui();
-            if ui == "float" {
-                match idx {
-                    0 => {
-                        go_back(laptop);
-                    }
-                    1 => {
-                        let key = show.get_up_next_key();
-                        if !key.is_empty() {
-                            show.invoke_play_episode(key, show.get_can_resume());
-                        }
-                    }
-                    2 => show.invoke_play_from_start(),
-                    3 => {
-                        if show.get_has_trailer() || show.get_extras_count() > 0 {
-                            show.invoke_select_season("extras".into());
-                        }
-                    }
-                    i if i >= 4 => {
-                        if let Some(ep) = show.get_episodes().row_data(i - 4) {
-                            show.invoke_play_episode(ep.rating_key, !ep.watched && ep.progress > 0.0);
-                        }
-                    }
-                    _ => {}
-                }
-                return;
-            }
             let season_n = show.get_seasons().row_count();
             let ep_n = show.get_episodes().row_count();
             let grid_base = 2 + season_n;

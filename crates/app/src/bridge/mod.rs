@@ -14,6 +14,7 @@ mod ambient;
 pub use ambient::start_ambient;
 pub mod browse;
 pub mod display;
+pub mod float_detail;
 pub mod float_library;
 mod home;
 pub mod info;
@@ -108,6 +109,11 @@ pub struct UiState {
     collection_detail: Option<tvdash_core::models::CollectionDetail>,
     show_detail: Option<tvdash_core::models::ShowDetail>,
     show_extras: Vec<tvdash_core::events::ExtraItem>,
+    /// For Float's Show page: the last season loaded (`None`: failed), the cast and crew by show, and
+    /// whether the show itself failed to load.
+    show_episodes: Option<(String, Option<Vec<tvdash_core::models::EpisodeInfo>>)>,
+    show_people: Option<(String, Vec<tvdash_core::events::Person>)>,
+    show_failed: bool,
     ambient_starts: usize,
     idle_suggestions: tvdash_core::events::IdleSuggestionsData,
     idle_suggestions_loaded_at: Option<std::time::Instant>,
@@ -886,11 +892,17 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             s.lib_shows.extend(shows.into_iter().map(|show| (show.id.clone(), show)));
         }
         AppEvent::ShowDetail(res) => {
+            s.show_failed = res.is_err();
             library::on_show_detail(s, laptop, res);
         }
         AppEvent::SeasonEpisodes { season_key, result } => {
+            // An answer for a season left behind comes too late.
+            if laptop.global::<crate::ShowPageState>().get_selected_season() == season_key.as_str() {
+                s.show_episodes = Some((season_key.clone(), result.as_ref().ok().cloned()));
+            }
             library::on_season_episodes(s, laptop, &season_key, result);
         }
+        AppEvent::ShowPeople { show_key, people } => s.show_people = Some((show_key, people)),
         AppEvent::NextEpisodePrompt(opt) => {
             s.next_ep = opt.clone();
             let dash = laptop.global::<Dash>();

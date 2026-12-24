@@ -387,11 +387,17 @@ export component FloatLibrary inherits Rectangle {
 
     // Watching now, over the page. Back or a click beside it closes it.
     if FloatState.lib-watching: Rectangle {
+        x: 0;
         width: 100%;
         height: 100%;
-        background: #14181FD9;
 
-        TouchArea { clicked => { FloatState.activate("watch-close"); } }
+        Rectangle {
+            x: -FloatState.side;
+            width: parent.width + 2 * FloatState.side;
+            background: #14181FD9;
+
+            TouchArea { clicked => { FloatState.activate("watch-close"); } }
+        }
         Text {
             x: 560 * u;
             y: 122 * u;

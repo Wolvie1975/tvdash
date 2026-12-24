@@ -8,6 +8,9 @@
 - **Float: new Information.** The sky behind the page follows the weather. One timeline shows the next 14 hours: temperature, chance of rain, and when Leaf reaches its target. OK on an advisory opens its details; OK on Leaf checks it again. The forecast now covers 5 days after today.
 - **Float: new Library.** The focused title over its backdrop, with Resume / Play, From start and Movie page / Show page, and one shelf of posters below. Shelves hold up to 60 titles; **See all** opens the whole shelf as a grid and Back returns to the same poster. TV posters show how many episodes you've watched, and ✓ marks what you've finished. OK on Watching now lists the streams.
 - **Float: new Browse all.** 10 random picks per visit, or every title of a letter. An A–Z bar on the right loads a letter after a short rest, and skips letters without titles.
+- **Float: new Movie page.** The title, buttons and collection on the left; a panel with **Cast & crew** and **Trailers & extras** on the right.
+- **Float: new Show page.** Seasons and episodes in one panel, opened on the next episode with the one before it above, plus **Cast & crew** (when Plex has it) and **Extras**. Seasons load after a short rest.
+- **Float:** in a window wider than 16:9 the page is centred; before, all the spare width was on the right.
 - **Float:** time and temperature in the upper right of every page except Home.
 - **Float:** Settings › Dashboard UI opens the page with all the dashboards, also by remote. Search is gone from Float.
 

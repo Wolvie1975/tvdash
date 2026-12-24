@@ -125,8 +125,9 @@ export component FloatPosterGrid inherits Rectangle {
         }
     }
     Rectangle {
+        x: -FloatState.side;
         y: 740 * u;
-        width: parent.width;
+        width: root.width + 2 * FloatState.side;
         height: parent.height - self.y;
         background: FloatTheme.scrim-grid;
     }

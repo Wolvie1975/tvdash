@@ -1122,6 +1122,23 @@ impl Controller {
             Command::LoadSeasonEpisodes(season_key) => {
                 self.load_season_episodes(season_key);
             }
+            Command::LoadShowPeople(show_key) => {
+                if let Some(plex) = self.plex.clone() {
+                    let events = self.events.clone();
+                    let requested = self.posters_requested.clone();
+                    tokio::spawn(async move {
+                        // The details of any title, not only a movie's.
+                        match plex.movie_detail(&show_key).await {
+                            Ok(d) => {
+                                let people: Vec<_> = d.crew.into_iter().chain(d.cast).collect();
+                                fetch_posters(plex, photo_items(people.iter()), requested, events.clone());
+                                let _ = events.send(AppEvent::ShowPeople { show_key, people });
+                            }
+                            Err(e) => warn!(key = %show_key, error = %e, "show cast fetch failed"),
+                        }
+                    });
+                }
+            }
             Command::OpenCollection(rating_key) => {
                 self.open_collection(rating_key);
             }
@@ -2265,23 +2282,7 @@ impl Controller {
             let source: Arc<dyn MediaSource> = plex.clone();
             fetch_backdrops(source.clone(), vec![detail.item.clone()], backdrops_req, events.clone());
             let mut poster_items = vec![detail.item.clone()];
-            for p in detail.crew.iter().chain(detail.cast.iter()) {
-                if let Some(url) = &p.thumb {
-                    poster_items.push(MediaItem {
-                        source: SourceKind::Plex,
-                        id: format!("person:{url}"),
-                        kind: tvdash_core::models::MediaKind::Other,
-                        title: p.name.clone(),
-                        subtitle: None,
-                        episode_label: None,
-                        duration_ms: None,
-                        resume_ms: None,
-                        poster: Some(url.clone()),
-                        summary: None,
-                        extra: Default::default(),
-                    });
-                }
-            }
+            poster_items.extend(photo_items(detail.crew.iter().chain(&detail.cast)));
             fetch_posters(source, poster_items, requested.clone(), events.clone());
             let _ = events.send(AppEvent::MovieDetail(Box::new(detail.clone())));
 
@@ -4174,6 +4175,26 @@ async fn fetch_season_episodes(
         fetch_posters(plex, thumb_items, requested, events.clone());
     }
     let _ = events.send(AppEvent::SeasonEpisodes { season_key, result });
+}
+
+/// Cast and crew photos are fetched like posters, under `person:<url>`.
+fn photo_items<'a>(people: impl Iterator<Item = &'a tvdash_core::events::Person>) -> Vec<MediaItem> {
+    people
+        .filter_map(|p| p.thumb.as_ref().map(|url| (p, url)))
+        .map(|(p, url)| MediaItem {
+            source: SourceKind::Plex,
+            id: format!("person:{url}"),
+            kind: tvdash_core::models::MediaKind::Other,
+            title: p.name.clone(),
+            subtitle: None,
+            episode_label: None,
+            duration_ms: None,
+            resume_ms: None,
+            poster: Some(url.clone()),
+            summary: None,
+            extra: Default::default(),
+        })
+        .collect()
 }
 
 fn collection_poster_items(collections: &[tvdash_core::models::CollectionInfo]) -> Vec<MediaItem> {

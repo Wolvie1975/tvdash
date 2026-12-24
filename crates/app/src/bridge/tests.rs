@@ -678,3 +678,196 @@ fn float_library_by_remote() {
     lib.invoke_set_media_tab("movies".into());
     crate::tv_nav::go_home(&l);
 }
+
+#[test]
+fn float_movie_and_show_by_remote() {
+    use slint::platform::Key;
+    use tvdash_core::events::{CollectionLink, ExtraItem, ExtraKind, MovieDetail, Person};
+    use tvdash_core::models::{EpisodeInfo, SeasonInfo, ShowDetail};
+    let (l, t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("float".into());
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let (fs, lib) = (l.global::<crate::FloatState>(), l.global::<Library>());
+    let key = |k: Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
+    let ok = || crate::tv_nav::key(&l, "\n");
+    let at = || fs.get_page_focus().to_string();
+    let screen = || l.global::<crate::TvUi>().get_screen().to_string();
+    let rows = || fs.get_det_rows().row_count();
+    let mut commands = || std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+    let person = |i: usize| Person { name: format!("Person {i}"), role: "Role".into(), thumb: None };
+
+    // Movie: Back until it's loaded, then Resume.
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    lib.invoke_open_movie("m1".into());
+    assert_eq!((screen().as_str(), at().as_str(), fs.get_det_back().as_str()), ("movie", "back", "‹ Library"));
+    let film = item(SourceKind::Plex, "m1", "Some Film");
+    let detail = MovieDetail {
+        item: film.clone(),
+        summary: "What it is about.".into(),
+        year: Some(2013),
+        content_rating: Some("PG-13".into()),
+        audience_rating: None,
+        genres: vec!["Action".into(), "Sci-Fi".into()],
+        duration_ms: 146 * 60_000,
+        view_offset_ms: 60 * 60_000,
+        view_count: 0,
+        last_viewed_at: None,
+        resolution: Some("4K".into()),
+        hdr: None,
+        audio: Some("5.1".into()),
+        crew: vec![person(0)],
+        cast: (1..10).map(person).collect(),
+        collections: vec!["Some Films".into()],
+        art: None,
+        thumb: None,
+        primary_extra_key: None,
+    };
+    apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(detail)));
+    assert_eq!((at().as_str(), rows(), fs.get_det_tabs().row_count()), ("btn:play", 10, 1));
+    assert_eq!(fs.get_det_line(), "2013 · PG-13 · 2 h 26 min · Action, Sci-Fi · 4K · 5.1");
+    assert!(!fs.get_det_has_collection());
+
+    // The trailer brings its button and a second tab.
+    let extra = ExtraItem { item: item(SourceKind::Plex, "x1", "Teaser"), kind: ExtraKind::Trailer, duration_ms: Some(120_000) };
+    apply_for_test(&l, &t, AppEvent::MovieExtras { movie_key: "m1".into(), extras: vec![extra.clone()] });
+    let link = CollectionLink {
+        key: "c1".into(),
+        title: "Some Films".into(),
+        position: 1,
+        total: 5,
+        watched: 2,
+        next_unwatched: None,
+        poster: None,
+        first: vec![film],
+    };
+    commands();
+    apply_for_test(&l, &t, AppEvent::MovieCollection { movie_key: "m1".into(), link: Some(link) });
+    assert!(commands().iter().any(|c| matches!(c, Command::FetchPosters(p) if p.len() == 1)));
+    assert_eq!((fs.get_det_buttons().row_count(), fs.get_det_tabs().row_count()), (3, 2));
+    assert_eq!(fs.get_det_collection_note(), "2 of 5 watched");
+    for _ in 0..3 {
+        key(Key::RightArrow);
+    }
+    assert_eq!(at(), "row:0");
+    for _ in 0..8 {
+        key(Key::DownArrow);
+    }
+    assert_eq!((at().as_str(), fs.get_det_scroll()), ("row:8", 176.0));
+    key(Key::LeftArrow);
+    assert_eq!(at(), "btn:trailer");
+    key(Key::RightArrow);
+    assert_eq!(at(), "row:8");
+    for _ in 0..9 {
+        key(Key::UpArrow);
+    }
+    assert_eq!((at().as_str(), fs.get_det_scroll()), ("tab:cast", 0.0));
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), fs.get_det_tab().as_str(), rows()), ("tab:extras", "extras", 1));
+    key(Key::DownArrow);
+    ok();
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayExtra(k) if k == "x1")));
+
+    // The collection and back again.
+    key(Key::LeftArrow);
+    key(Key::DownArrow);
+    assert_eq!(at(), "collection");
+    ok();
+    assert_eq!(screen(), "collection");
+    assert!(commands().iter().any(|c| matches!(c, Command::OpenCollection(k) if k == "c1")));
+    key(Key::Escape);
+    assert_eq!((screen().as_str(), at().as_str()), ("movie", "collection"));
+    key(Key::Escape);
+    assert_eq!(screen(), "library");
+
+    // Show: the next episode is highlighted with the one before it on top.
+    let season = |i: u32| SeasonInfo {
+        rating_key: format!("k{i}"),
+        index: i,
+        title: format!("Season {i}"),
+        leaf_count: 12,
+        viewed_leaf_count: 0,
+        thumb: None,
+        summary: None,
+        year: None,
+    };
+    let episode = |s: u32, i: u32| EpisodeInfo {
+        rating_key: format!("k{s}e{i}"),
+        index: i,
+        season_index: s,
+        title: format!("Part {i}"),
+        summary: None,
+        duration_ms: Some(43 * 60_000),
+        view_offset_ms: (i == 3).then_some(17 * 60_000),
+        view_count: 0,
+        thumb: None,
+        originally_available_at: None,
+    };
+    let answer = |s: u32| AppEvent::SeasonEpisodes {
+        season_key: format!("k{s}"),
+        result: Ok((1..=12).map(|i| episode(s, i)).collect()),
+    };
+    lib.invoke_open_show("s1".into());
+    assert_eq!((screen().as_str(), at().as_str(), fs.get_det_line().as_str()), ("show", "back", "Loading…"));
+    let mut show = item(SourceKind::Plex, "s1", "Some Show");
+    show.kind = MediaKind::Series;
+    let detail = ShowDetail {
+        item: show,
+        seasons: (0..=3).map(season).collect(),
+        up_next_season_key: Some("k2".into()),
+        up_next_episode: Some(episode(2, 3)),
+    };
+    apply_for_test(&l, &t, AppEvent::ShowDetail(Ok(detail)));
+    assert_eq!((at().as_str(), fs.get_det_empty().as_str()), ("btn:play", "Loading episodes…"));
+    assert_eq!(fs.get_det_buttons().row_data(0).unwrap().label, "Resume S2 E3");
+    assert_eq!((fs.get_det_next().as_str(), fs.get_det_note().as_str()), ("S2 E3 · Part 3", "26 min left"));
+    assert_eq!(fs.get_det_seasons().row_data(3).unwrap().title, "Specials");
+    assert!(commands().iter().any(|c| matches!(c, Command::LoadShowPeople(k) if k == "s1")));
+    apply_for_test(&l, &t, answer(2));
+    assert_eq!((rows(), fs.get_det_scroll(), fs.get_det_empty().as_str()), (12, 110.0, ""));
+    assert!(fs.get_det_rows().row_data(2).unwrap().next);
+    key(Key::RightArrow);
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), fs.get_det_scroll()), ("row:k2e3", 110.0));
+
+    // A season loads after a rest; an answer for the one before comes too late.
+    key(Key::LeftArrow);
+    assert_eq!(at(), "season:k2");
+    commands();
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_det_season().as_str()), ("season:k3", "k2"));
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(260));
+    assert_eq!((at().as_str(), fs.get_det_season().as_str(), rows()), ("season:k3", "k3", 0));
+    assert!(commands().iter().any(|c| matches!(c, Command::LoadSeasonEpisodes(k) if k == "k3")));
+    apply_for_test(&l, &t, answer(2));
+    assert_eq!(rows(), 0);
+    apply_for_test(&l, &t, answer(3));
+    assert_eq!((rows(), fs.get_det_scroll()), (12, 0.0));
+    // The pointer only highlights a season.
+    fs.invoke_hover("season:k1".into());
+    assert_eq!((at().as_str(), fs.get_det_season().as_str()), ("season:k1", "k3"));
+    key(Key::DownArrow);
+    key(Key::DownArrow);
+    key(Key::RightArrow);
+    assert_eq!(at(), "row:k3e1");
+    ok();
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayRatingKey { rating_key, resume: false } if rating_key == "k3e1")));
+
+    // Cast and extras come later, each with a tab; focus stays.
+    apply_for_test(&l, &t, AppEvent::ShowPeople { show_key: "s1".into(), people: (0..3).map(person).collect() });
+    apply_for_test(&l, &t, AppEvent::ShowExtras { show_key: "s1".into(), extras: vec![extra] });
+    assert_eq!((at().as_str(), fs.get_det_tabs().row_count(), fs.get_det_season().as_str()), ("row:k3e1", 3, "k3"));
+    key(Key::UpArrow);
+    assert_eq!(at(), "tab:episodes");
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), rows(), fs.get_det_seasons().row_count()), ("tab:cast", 3, 0));
+
+    // It failed to load.
+    lib.invoke_open_show("s2".into());
+    apply_for_test(&l, &t, AppEvent::ShowDetail(Err("no".into())));
+    assert_eq!((fs.get_det_tabs().row_count(), fs.get_det_title().as_str()), (0, ""));
+    assert!(fs.get_det_line().starts_with("Couldn't load"));
+    crate::tv_nav::go_home(&l);
+}

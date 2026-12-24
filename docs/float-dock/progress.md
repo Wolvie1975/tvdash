@@ -7,7 +7,8 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 ## Start here
 
 1. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
-2. **Build commit 7**, the Movie and Show pages.
+2. **Test and look at commit 7**, the Movie and Show pages and the centred page (written, not yet tested or committed; see "Not checked yet").
+3. **Build commit 8**, Collections.
 
 ## Done
 
@@ -22,13 +23,13 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 | 9, first half | Apps | `7c1ad7b` | Looks good |
 | 9, second half | Information | `e965cbf` | Committed at your request |
 | 5 | Longer Library shelves for Float, bigger poster cache | `2c3cdc4` | Nothing to see yet |
-| 6 | Library: backdrop landing, See all, Browse all | `Float Library: backdrop landing, See all, Browse all` | Browse all seen in a window |
+| 6 | Library: backdrop landing, See all, Browse all | `b89cb94` | Browse all seen in a window |
+| 7 | Movie and Show pages; page centred in wide windows | not committed | – |
 
 ## Left
 
 | Spec commit | What | Needed first |
 |---|---|---|
-| 7 | Movie and Show pages | F2: does Plex return cast for a show? Check on the real server |
 | 8 | Collections and collection page | – |
 | 10 | Sports guide | F3, F4: league and game counts from the database |
 | 11 | Settings: icon row, two columns | – |
@@ -41,6 +42,10 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 - [ ] Information: all 8 skies readable, an advisory, and Leaf charging, done, offline and unplugged. No look at it on screen has been reported yet.
 - [ ] Library: the title block with a one-line and a two-line title (it must end above the shelf chips), text over light backdrops, the ring on posters, See all's art strip and fading third row, TV bars and "13 of 19 episodes watched" against Plex, the Watching now list.
 - [ ] Browse all: the A–Z bar and letter disc after moving them, dragging along the bar with the air mouse.
+- [ ] Wide windows (not 16:9): the page, dock and time are centred, and the sky, art and shadows still reach both edges.
+- [ ] Movie: one-line and two-line titles, the collection card and its 4 posters, photos and initials, the fade under the 7th row.
+- [ ] Show: a long title, Grimm (6 × 22), 20 seasons, one season, Specials, the highlighted episode, bars and ✓ against Plex.
+- [ ] Does Plex return cast for shows (F2)? If it doesn't, the Show page has no Cast & crew tab.
 - [ ] Home and Apps on the TV itself. The screenshots were from a window on the desktop.
 - [ ] Apps with more than 4 cards + 8 others, so that it scrolls. The usual 12 apps fit without scrolling.
 
@@ -72,10 +77,16 @@ If a page still looks like the old one, that window is an older build: close it 
 - Pages with rows in a fixed order use `crates/app/src/float/nav.rs` (`Group`, `Grid`) instead of the nearest-target search. `titles.rs` has the texts, buttons, posters and backdrop of a title; reuse it for Collections.
 - Put the default target first in a page's list: focus starts at index 0, also when the data comes later (`Runtime::fresh`).
 - Leave `InfoState.hours` at 8 and `InfoState.days` at 5, because other dashboards loop over them. Float has its own lists.
+- The shell centres pages in windows wider than 16:9. A layer that must fill the window needs `x: -FloatState.side` and `width: … + 2 * FloatState.side`.
 - A page without targets gives focus to the dock (`float::sync`); Information does this without an advisory and Leaf.
 
 ## Different from the spec
 
+- Movie and Show share `crates/app/src/float/detail.rs`. The Show page asks Plex for the cast separately and hides the tab when there is none, so F2 needs no answer first.
+- Movie titles shrink from 84 to 64 px before they take two lines, so long ones aren't cut off.
+- Extras rows are 104 px high, as in the picture; the 78 px in the table are for the cast.
+- 6 episodes fit in full, not 7: the 7th fades out at the panel's edge.
+- ◀ from the panel goes back to the button you came from. OK on the open season goes to its episodes.
 - Start watching stays at 10 titles instead of up to 60: they are the week's picks, saved until Monday. Continue watching is at most 30, movies and TV together (Plex).
 - Information's data is in `FloatState` (`info-…`), like Home's and Apps', not in a separate `FloatInfoState`.
 - The forecast is fetched for 6 days instead of 5: "next 5 days, starting tomorrow" needs one more. Other dashboards still show 5 with today.
