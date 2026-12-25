@@ -1778,9 +1778,8 @@ pub fn on_library_focus_changed(
             let ll = laptop.global::<LibraryLanding>();
             let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
             let grid_len = s.orbit_rail_items[shelf_idx].len();
-            let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
             let grid_base = if is_metro {
-                4 + rail_cnt
+                4
             } else {
                 orbit_bubble_base(&ll, is_tv, grid_len)
             };
@@ -1810,9 +1809,8 @@ pub fn on_library_focus_changed(
                 let ll = laptop.global::<LibraryLanding>();
                 let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
                 let items = &s.orbit_rail_items[shelf_idx];
-                let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
                 let grid_base = if ui == "metro" {
-                    4 + rail_cnt
+                    4
                 } else {
                     orbit_bubble_base(&ll, is_tv, items.len())
                 };

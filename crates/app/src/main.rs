@@ -26,6 +26,7 @@ mod instance;
 mod intro;
 mod layout;
 mod intro_math;
+mod metro;
 mod model;
 mod movie;
 mod nav;

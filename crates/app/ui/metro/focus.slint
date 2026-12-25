@@ -1,0 +1,20 @@
+import { MetroState } from "state.slint";
+import { TvUi } from "../state.slint";
+import { FocusScroll } from "../shared/focus_scroll.slint";
+
+// The mouse on something with an id: pointing at it gives it focus, a click is OK.
+export component MetroHit inherits TouchArea {
+    in property <string> target;
+    enabled: root.target != "";
+    mouse-cursor: root.target != "" ? MouseCursor.pointer : MouseCursor.default;
+    pointer-event(ev) => {
+        if ev.kind == PointerEventKind.move && root.target != "" { MetroState.hover(root.target); }
+    }
+    clicked => { MetroState.activate(root.target); }
+}
+
+// A list that scrolls: by the wheel, and to what has focus.
+export component MetroScroll inherits FocusScroll {
+    above: 8px * TvUi.u;
+    below: 8px * TvUi.u;
+}

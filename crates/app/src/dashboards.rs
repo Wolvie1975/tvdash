@@ -49,6 +49,7 @@ pub fn current(laptop: &LaptopWindow) -> Option<&'static dyn Dashboard> {
         "float" => Some(&crate::float::Float),
         "cinematic" => Some(&crate::cinematic::Cinematic),
         "ps5" => Some(&crate::ps5::Ps5),
+        "metro" => Some(&crate::metro::Metro),
         _ => None,
     }
 }

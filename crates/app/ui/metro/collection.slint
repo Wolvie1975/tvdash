@@ -1,4 +1,6 @@
 import { CollectionPageState, TvUi } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroRow } from "components.slint";
 
@@ -105,15 +107,13 @@ export component MetroCollection inherits Rectangle {
         }
     }
 
-    MetroButton {
+    if CollectionPageState.up-next-key != "": MetroButton {
         x: 80px * TvUi.u;
         y: 600px * TvUi.u;
         width: 240px * TvUi.u;
         label: "play next";
         primary: true;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
-        activated => { TvUi.tile-activated(0); }
-        hovered => { TvUi.tile-hovered(0); }
+        target: "play";
     }
 
     MetroButton {
@@ -123,9 +123,7 @@ export component MetroCollection inherits Rectangle {
         label: CollectionPageState.order == "release" ? "order: year"
             : CollectionPageState.order == "alpha" ? "order: a–z"
             : "order: default";
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
-        activated => { TvUi.tile-activated(1); }
-        hovered => { TvUi.tile-hovered(1); }
+        target: "order";
     }
 
     MetroButton {
@@ -133,26 +131,28 @@ export component MetroCollection inherits Rectangle {
         y: 680px * TvUi.u;
         width: 240px * TvUi.u;
         label: CollectionPageState.hide-watched ? "show watched" : "hide watched";
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
-        activated => { TvUi.tile-activated(2); }
-        hovered => { TvUi.tile-hovered(2); }
+        target: "hide";
     }
 
     // ── Right column: two-column film list (x 712, y 204, w 1136, h 810) ────
-    Rectangle {
+    scroll := MetroScroll {
+        property <string> shows: CollectionPageState.order + (CollectionPageState.hide-watched ? " hide" : "");
+        changed shows => { self.to-top(); }
         x: 712px * TvUi.u;
         y: 204px * TvUi.u;
         width: 1136px * TvUi.u;
         height: 810px * TvUi.u;
-        clip: true;
-        background: transparent;
+        content-height: max(self.height, Math.ceil(CollectionPageState.items.length / 2) * 106px * TvUi.u);
 
         for item[idx] in CollectionPageState.items: MetroRow {
+            property <bool> is-foc: MetroState.focus-id == "item:" + item.rating-key;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
             // "✓ watched · 1979 · <status>" without empty parts, dangling dots, or a second "watched".
             property <string> w: item.watched ? "✓ watched" : "";
             property <string> st: item.watched && item.status.to-lowercase() == "watched" ? "" : item.status;
             x: (8 + mod(idx, 2) * 575) * 1px * TvUi.u;
-            y: (6 + Math.floor(idx / 2) * 106) * 1px * TvUi.u - TvUi.col-scroll * TvUi.u;
+            y: (6 + Math.floor(idx / 2) * 106) * 1px * TvUi.u;
             width: 545px * TvUi.u;
             height: 92px * TvUi.u;
             title: item.title;
@@ -164,9 +164,7 @@ export component MetroCollection inherits Rectangle {
             thumb-size: 60px * TvUi.u;
             title-size: 30px * TvUi.u;
             dimmed: item.watched;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == (3 + idx);
-            activated => { TvUi.tile-activated(3 + idx); }
-            hovered => { TvUi.tile-hovered(3 + idx); }
+            target: "item:" + item.rating-key;
         }
     }
 }

@@ -68,15 +68,6 @@ export component MetroShell inherits Rectangle {
             ? (root.clock-text + " · " + Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition.to-lowercase() : ""))
             : root.clock-text);
 
-    // Mouse wheel / trackpad scrolling for Metro pages (as Float). Behind the pages so
-    // their row TouchAreas still get hover/click; scroll events fall through to here.
-    TouchArea {
-        scroll-event(event) => {
-            TvUi.scroll-panorama(event.delta-y);
-            accept
-        }
-    }
-
     // Active pages
     if TvUi.screen == "home" || TvUi.screen == "": MetroHome { }
     if TvUi.screen == "apps": MetroApps { }
@@ -151,7 +142,6 @@ export component MetroShell inherits Rectangle {
             : TvUi.screen == "show" ? "‹ TVDASH · LIBRARY · " + ShowPageState.title.to-uppercase()
             : TvUi.screen == "collection" ? "‹ TVDASH · COLLECTIONS"
             : "‹ TVDASH · SEARCH";
-        back => { TvUi.back-clicked(); }
     }
 
     if !root.is-picker: Text {

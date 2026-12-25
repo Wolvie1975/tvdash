@@ -1,6 +1,8 @@
 import { EpisodeRowData, ShowPageState, TvUi } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
-import { MetroButton, MetroFocusRing, MetroProgress, MetroSectionLabel } from "components.slint";
+import { MetroButton, MetroFocusRing, MetroProgress } from "components.slint";
 
 // Metro Show page (board MetroShow, §8.6):
 // Seasons as item pivot items; left column has title, meta, up next, buttons; right column has episode rows.
@@ -9,12 +11,8 @@ export component MetroShow inherits Rectangle {
     height: 100%;
     background: MetroTheme.bg;
 
-    property <int> grid-base: 2 + ShowPageState.seasons.length;
-    // Focused / hovered episode (index into episodes, or -1).
-    property <int> ep-sel: !TvUi.bar-focused && TvUi.focused-tile >= root.grid-base
-        && TvUi.focused-tile < root.grid-base + ShowPageState.episodes.length
-        ? TvUi.focused-tile - root.grid-base : -1;
-    property <EpisodeRowData> sel-ep: root.ep-sel >= 0 ? ShowPageState.episodes[root.ep-sel] : ShowPageState.focused-episode;
+    // The left column is about the focused episode, if one has focus.
+    property <EpisodeRowData> sel-ep: ShowPageState.focused-episode;
     // Over a backdrop the theme's dim grey disappears; use translucent white instead.
     property <color> faded: ShowPageState.has-backdrop ? #FFFFFF80 : MetroTheme.dim;
 
@@ -32,44 +30,62 @@ export component MetroShow inherits Rectangle {
         background: #000000BF;
     }
 
-    // Season pivot (x 80, y 94)
-    HorizontalLayout {
-        x: 80px * TvUi.u;
-        y: 94px * TvUi.u;
-        spacing: 36px * TvUi.u;
+    // Season pivot (x 80, y 94); more seasons than fit scroll along with the focus
+    season-scroll := Flickable {
+        x: 72px * TvUi.u;
+        y: 86px * TvUi.u;
+        width: parent.width - 152px * TvUi.u;
+        height: 92px * TvUi.u;
+        content-width: max(self.width, seasons.preferred-width + 16px * TvUi.u);
+        content-height: self.height;
+        function show(left: length, w: length) {
+            if left < -self.content-x {
+                self.content-x = -left;
+            } else if left + w + 16px * TvUi.u > -self.content-x + self.width {
+                self.content-x = self.width - left - w - 16px * TvUi.u;
+            }
+        }
 
-        for s[idx] in ShowPageState.seasons: Rectangle {
-            property <bool> is-current: s.rating-key == ShowPageState.selected-season;
-            width: lbl.preferred-width;
+        seasons := HorizontalLayout {
+            x: 8px * TvUi.u;
+            y: 8px * TvUi.u;
+            width: self.preferred-width;
             height: 76px * TvUi.u;
-            background: transparent;
+            alignment: start;
+            spacing: 36px * TvUi.u;
 
-            lbl := Text {
-                text: s.title.to-lowercase();
-                font-size: 52px * TvUi.u;
-                font-weight: 300;
-                color: is-current ? MetroTheme.text : ShowPageState.has-backdrop ? #FFFFFF99 : MetroTheme.dim;
-            }
-
-            if is-current: Rectangle {
-                x: 0;
-                y: 66px * TvUi.u;
+            for s[idx] in ShowPageState.seasons: Rectangle {
+                property <bool> is-current: s.rating-key == ShowPageState.selected-season;
+                property <bool> is-foc: MetroState.focus-id == "season:" + s.rating-key;
+                changed is-foc => { if self.is-foc { season-scroll.show(self.x, self.width); } }
+                changed is-current => { if self.is-current { season-scroll.show(self.x, self.width); } }
                 width: lbl.preferred-width;
-                height: 4px * TvUi.u;
-                background: MetroTheme.accent;
-            }
+                height: 76px * TvUi.u;
+                background: transparent;
 
-            MetroFocusRing {
-                active: !TvUi.bar-focused && TvUi.focused-tile == (2 + idx);
-                outset: 4px * TvUi.u;
-                target-w: parent.width;
-                target-h: parent.height;
-            }
+                lbl := Text {
+                    text: s.title.to-lowercase();
+                    font-size: 52px * TvUi.u;
+                    font-weight: 300;
+                    color: is-current ? MetroTheme.text : ShowPageState.has-backdrop ? #FFFFFF99 : MetroTheme.dim;
+                }
 
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(2 + idx); }
-                changed has-hover => { if self.has-hover { TvUi.tile-hovered(2 + idx); } }
+                if is-current: Rectangle {
+                    x: 0;
+                    y: 66px * TvUi.u;
+                    width: lbl.preferred-width;
+                    height: 4px * TvUi.u;
+                    background: MetroTheme.accent;
+                }
+
+                MetroFocusRing {
+                    active: parent.is-foc;
+                    outset: 4px * TvUi.u;
+                    target-w: parent.width;
+                    target-h: parent.height;
+                }
+
+                MetroHit { target: "season:" + s.rating-key; }
             }
         }
     }
@@ -109,7 +125,7 @@ export component MetroShow inherits Rectangle {
             }
 
             // Focused episode: thumb, number + title, meta, summary
-            if root.ep-sel >= 0: VerticalLayout {
+            if MetroState.in-list: VerticalLayout {
                 spacing: 10px * TvUi.u;
                 padding-top: 18px * TvUi.u;
 
@@ -154,7 +170,7 @@ export component MetroShow inherits Rectangle {
                 }
             }
 
-            if root.ep-sel < 0 && ShowPageState.summary != "": Text {
+            if !MetroState.in-list && ShowPageState.summary != "": Text {
                 text: ShowPageState.summary;
                 max-height: 360px * TvUi.u;
                 font-size: 22px * TvUi.u;
@@ -164,7 +180,7 @@ export component MetroShow inherits Rectangle {
                 overflow: elide;
             }
 
-            if root.ep-sel < 0 && ShowPageState.up-next != "": VerticalLayout {
+            if !MetroState.in-list && ShowPageState.up-next != "": VerticalLayout {
                 spacing: 6px * TvUi.u;
 
                 Text {
@@ -198,31 +214,31 @@ export component MetroShow inherits Rectangle {
         MetroButton {
             label: ShowPageState.can-resume ? "resume" : "play";
             primary: true;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
-            activated => { TvUi.tile-activated(0); }
-            hovered => { TvUi.tile-hovered(0); }
+            target: "play";
         }
 
         MetroButton {
             label: "from start";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
-            activated => { TvUi.tile-activated(1); }
-            hovered => { TvUi.tile-hovered(1); }
+            target: "restart";
         }
     }
 
     // ── Right column: episode list (x 800, y 220, w 1040, h 790) ────────────
-    Rectangle {
+    scroll := MetroScroll {
+        property <string> shows: ShowPageState.selected-season;
+        changed shows => { self.to-top(); }
         x: 792px * TvUi.u;
         y: 214px * TvUi.u;
         width: 1056px * TvUi.u;
         height: 800px * TvUi.u;
-        clip: true;
-        background: transparent;
+        content-height: max(self.height, (ShowPageState.episodes.length * 64 + 6) * 1px * TvUi.u);
 
         for ep[idx] in ShowPageState.episodes: Rectangle {
+            property <bool> is-foc: MetroState.focus-id == "ep:" + ep.rating-key;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
             x: 8px * TvUi.u;
-            y: (6 + idx * 64) * 1px * TvUi.u - TvUi.show-scroll * TvUi.u;
+            y: (6 + idx * 64) * 1px * TvUi.u;
             width: 1040px * TvUi.u;
             height: 58px * TvUi.u;
             background: transparent;
@@ -261,17 +277,13 @@ export component MetroShow inherits Rectangle {
             }
 
             MetroFocusRing {
-                active: !TvUi.bar-focused && TvUi.focused-tile == (root.grid-base + idx);
+                active: MetroState.focus-id == "ep:" + ep.rating-key;
                 outset: 4px * TvUi.u;
                 target-w: parent.width;
                 target-h: parent.height;
             }
 
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(root.grid-base + idx); }
-                changed has-hover => { if self.has-hover { TvUi.tile-hovered(root.grid-base + idx); } }
-            }
+            MetroHit { target: "ep:" + ep.rating-key; }
         }
     }
 }

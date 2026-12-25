@@ -16,7 +16,7 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 3 | Remove River | **Done** (v1.24.0) | – |
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
-| 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`. Tests pass, not checked on screen yet. Next: Metro | Steps 1 and 2 |
+| 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`. Tests pass, not checked on screen yet. Next: Orbit | Steps 1 and 2 |
 | 7 | One registry, shared text, split big files | Not written | Step 6 |
 
 **Suggested order:** 6, 7. Steps 1, 2, 4 and 5 are built. Top menus, step 3 and Float dock are merged into `development`.
@@ -386,6 +386,23 @@ Branch `feature/ps5-shared-focus`. Tests pass; not yet checked on screen.
 - Shared for the next ones: `FocusSet::by_rows` (▲ ▼ don't skip a row that has nothing straight above or below)
 - Checked with `ps5::tests::by_remote`, which also presses every button, and with 18,000 random steps in which focus was never lost
 - `ps5_snapshots` (ignored by default) draws every page as a picture
+
+### Metro: what was built
+
+Branch `feature/metro-shared-focus`. Tests pass; not yet checked on screen.
+
+- `src/metro/mod.rs` keeps the focus and decides where the arrows go. `pages.rs` lists what each page has and what OK does. Metro's tile numbers, key handling and scrolling are out of `tv_nav.rs`, so only Orbit, Settings and the pickers still use numbers there
+- `ui/metro/state.slint` and `focus.slint` hold what every Metro page shares, like PS5's. The list that keeps the focused item in view is now `ui/shared/focus_scroll.slint`, used by both
+- The section names at the top work as before. Pages without them (Movie, Show, Collection, Search) have "‹ TVDASH · …", which is now a button: ▲ from the top reaches it
+- Also reachable by remote now: a Movie's tabs, cast and extras, a Show's seasons, every game and league on the Scoreboard, and the links of each event
+- Search shows all five groups of results, not only one, and a result opens beside the keys with its buttons
+- A Movie's "···" is now "mark watched". Its Extras tab is only there when it has extras
+- A collection opened from a movie starts on that movie. "play next" is only there when there is a next one
+- Back from Browse all goes to the Library, not to Home
+- A list goes back to its top after another sort, season or letter, and going up to the first item shows the heading above it too
+- Checked with `metro::tests::by_remote`, which also presses every button, and with 18,000 random steps in which focus was never lost
+- `metro_snapshots` (ignored by default) draws every page as a picture
+- Not built: Competitions has no schedule filter or page buttons, so only its first page can be reached. A show's trailer isn't on its page. Library shelves show 6 titles, although the page has room for two rows ([`metro-build-spec.md`](../metro/metro-build-spec.md) §8.3 asks for rows that scroll)
 
 ### Done when
 
