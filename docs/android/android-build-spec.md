@@ -631,16 +631,21 @@ The phone's power icon and the TV's Settings › About › **Exit tvdash** do th
 |---|---|
 | <img src="screens/phone-25-leaf-alarm-on.png" width="240"> | <img src="screens/phone-26-leaf-alarm-ringing.png" width="240"> |
 
-When the Leaf reaches its target there is **always a quiet notification**, "Leaf reached 85%". An **alarm rings only if the bell is on for that charge**.
+When the Leaf reaches its target there is **always a quiet notification**, "Leaf reached 85%", with an **Open Autel** button. An **alarm rings only if the bell is on for that charge**.
 
 - The bell is on the Leaf tile in Information, only while charging. Outline = off, filled = on, with "alarm 12:10 am" in place of the target time.
 - **It turns itself off** when the alarm is stopped or the session ends. The next charge starts with it off.
 - Schedule both with `AlarmManager`: `setAlarmClock` for the alarm, so it works in deep sleep and Android shows it as the next alarm. Schedule again after a restart.
 - **The time is an estimate** from the charging speed, `stop_at`. While the bell is on, check the session every 15 minutes and move the alarm if it changed.
 - **When it's due, check the session once more**, 5 seconds at most. Ended: don't ring. Later than thought: move it. No answer: ring anyway.
-- It rings on the phone's alarm volume with the phone's alarm sound, over the lock screen, with **stop** and **snooze** (10 minutes). After 10 minutes unanswered it stops and leaves the notification.
+- It rings on the phone's alarm volume with the phone's alarm sound, over the lock screen, with three choices:
+  - **stop** ends the alarm.
+  - **snooze** rings again in 10 minutes.
+  - **open autel** ends the alarm and opens the Autel Charge app. On a locked phone, ask for the unlock first (`requestDismissKeyguard`).
+- After 10 minutes unanswered it stops and leaves the notification.
 - "Ring early" in Settings › Accounts › Nissan Leaf: off (default), 5, 10 or 15 minutes.
 - It works after an exit (9.5). That's the point of it.
+- **tvdash only opens the Autel app.** It doesn't control the charger. Find Autel Charge's package name on the phone (`adb shell pm list packages | grep -i autel`), add it to `<queries>`, and open its launch intent. Not installed: leave the button out.
 
 **While connected**, the phone rings and the TV shows the light in `#7EE0B0` for as long as it rings: "Leaf reached 85% · press S to stop". Clicking it stops it too. The video keeps playing. Without the alarm, the light shows for 5 seconds with no sound. The rules for showing over other apps are in 9.4. [Picture](screens/tv-24-leaf-alarm.png)
 
