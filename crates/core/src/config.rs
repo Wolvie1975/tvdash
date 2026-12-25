@@ -160,24 +160,21 @@ pub struct DisplayConfig {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "lowercase", from = "String")]
 pub enum DashboardUi {
     #[default]
-    // Retired dashboards load as Metro.
-    #[serde(
-        alias = "classic",
-        alias = "paper",
-        alias = "blades",
-        alias = "river",
-        alias = "gnome",
-        alias = "googlebook"
-    )]
     Metro,
     Ps5,
-    #[serde(alias = "circular")]
     Orbit,
     Float,
     Cinematic,
+}
+
+/// An unknown name is Metro, so a typo doesn't lose the rest of the config.
+impl From<String> for DashboardUi {
+    fn from(id: String) -> Self {
+        Self::parse(&id)
+    }
 }
 
 impl DashboardUi {
@@ -1440,6 +1437,13 @@ mod tests {
             let old: Config = toml::from_str(&format!("[display]\ndashboard_ui = \"{ui}\"\n")).unwrap();
             assert_eq!(old.display.dashboard_ui, DashboardUi::Metro, "{ui}");
         }
+    }
+
+    #[test]
+    fn an_unknown_dashboard_keeps_the_rest_of_the_config() {
+        let c: Config = toml::from_str("[display]\ndashboard_ui = \"Obrit\"\ntv_output = \"HDMI-A-1\"\n").unwrap();
+        assert_eq!(c.display.dashboard_ui, DashboardUi::Metro);
+        assert_eq!(c.display.tv_output, "HDMI-A-1");
     }
 
     #[test]
