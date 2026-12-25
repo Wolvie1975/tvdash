@@ -1,6 +1,6 @@
 # tvdash Changelog
 
-## Unreleased
+## v1.25.0 — 2026-12-24
 
 - **Float: icon dock.** The text pills at the bottom are now a centred dock of icons that grow under focus. It opens upward into a shelf with what's inside the section: recent apps, the next hours, continue watching and just added, collections, game counts, and Screensaver / Sleep timer / Dashboard UI / Quit. ◀ ▶ on the dock no longer switches pages; OK does.
 - **Float: new Home.** The title, progress with times, and buttons on the left, including Movie page / Show page; Up next below; one card with the time, date, weather for the night and Leaf. The app tiles, quick icons and Just added moved into the dock.
@@ -21,6 +21,14 @@
 - **Float:** Settings › Dashboard UI opens the page with all the dashboards, also by remote. Search is gone from Float.
 - **Float:** the small preview in the dashboard picker and in first-run setup shows the dock and the time card, with a new description.
 - Backdrops are no longer blurred a second time in the background. Only Float's old panels used that copy, but every dashboard paid for it in work and memory.
+
+## v1.24.0 — 2026-12-24
+
+- **PS5** opens a section menu with Up or a click on the current section. Browse without leaving the page, use Screensaver, Sleep timer or Theme, and press Back to close. Fixed missed first clicks and duplicate Back buttons in Settings.
+- **Cinematic** keeps its letterbox bars across the full window. Remote navigation follows the displayed tab order. Sports uses filters and event links from the feed.
+- **Scoreboard** shows leagues with games within seven days before or after today across all dashboards. Inactive league selections fall back to All sports.
+- **Dashboard picker** now offers seven dashboards. Saved River configurations open Metro.
+- **Builds** share compiled Slint bindings across the app, tests and examples. Cargo defaults to one build job to limit peak memory use.
 
 ## v1.23.0 — 2026-12-22
 

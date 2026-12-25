@@ -14,14 +14,13 @@ From the repository root:
 
 ```bash
 git pull
-cargo build --release -j 2
+cargo build --release --locked -j 1 -p tvdash
 ./packaging/rpm.sh
-cp dist/tvdash-1.23.0-1.x86_64.rpm releases/
-sudo dnf upgrade ./releases/tvdash-1.23.0-1.x86_64.rpm
+sudo dnf upgrade ./releases/tvdash-1.25.0-1.x86_64.rpm
 ```
 
 For a fresh install:
 
 ```bash
-sudo dnf install ./releases/tvdash-1.23.0-1.x86_64.rpm
+sudo dnf install ./releases/tvdash-1.25.0-1.x86_64.rpm
 ```

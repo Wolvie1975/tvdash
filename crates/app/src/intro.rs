@@ -26,7 +26,6 @@ pub enum Skin {
     Orbit,
     Float,
     Gnome,
-    River,
     Cinematic,
     Googlebook,
 }
@@ -39,7 +38,6 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
             DashboardUi::Gnome => Self::Gnome,
-            DashboardUi::River => Self::River,
             DashboardUi::Cinematic => Self::Cinematic,
             DashboardUi::Googlebook => Self::Googlebook,
         }
@@ -87,7 +85,6 @@ impl IntroGate {
             // Logo + dots up to the hold point (1.5 s); the logo fade-out is part of the reveal (§8).
             Skin::Gnome => Duration::from_millis(1500),
             // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
-            Skin::River => Duration::from_millis(1500),
             // Leader countdown + flash + title card hold point (§9).
             Skin::Cinematic => Duration::from_millis(2750),
             // Ring draws around "tvdash" before growing into the edge dial (§8).
@@ -105,7 +102,6 @@ impl IntroGate {
             // Logo fade-out, rail in, workspace sweep, bars and windows: 1.5 s → 5.3 s (§8).
             Skin::Gnome => Duration::from_millis(3800),
             // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
-            Skin::River => Duration::from_millis(1400),
             // Bars open + title fade + Home settle (§9).
             Skin::Cinematic => Duration::from_millis(1150),
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).

@@ -1,0 +1,263 @@
+import { AppsPage, Dash, HomeState, Scoreboard, SleepState, SportsSettings, TvUi } from "../state.slint";
+import { Theme, UiTheme } from "../theme.slint";
+import { PsTheme } from "theme.slint";
+import { PsPillButton } from "buttons.slint";
+
+// A section's stable tab ID is distinct from its position in the sheet.
+component MenuCard inherits Rectangle {
+    in property <int> tab;
+    in property <string> label;
+    in property <string> hint;
+    in property <bool> current;
+    in property <bool> focused;
+    in property <bool> interactive;
+    callback choose();
+    property <color> ink: hit.has-hover || root.current ? PsTheme.on-light : PsTheme.text;
+    property <float> u: TvUi.u;
+    animate ink { duration: 120ms; }
+    if root.focused: Rectangle {
+        x: -8px * root.u; y: -8px * root.u;
+        width: parent.width + 16px * root.u;
+        height: parent.height + 16px * root.u;
+        border-radius: 28px * root.u;
+        border-width: 4px * root.u;
+        border-color: PsTheme.highlight;
+    }
+    Rectangle {
+        border-radius: 20px * root.u;
+        background: hit.has-hover ? PsTheme.highlight : root.current ? PsTheme.text : #262A31;
+        animate background { duration: 120ms; }
+        Path {
+            x: 22px * root.u; y: 22px * root.u;
+            width: 40px * root.u; height: 40px * root.u;
+            viewbox-width: 24; viewbox-height: 24;
+            fill: transparent;
+            stroke: root.ink;
+            stroke-width: 3px * root.u;
+            stroke-line-cap: round;
+            stroke-line-join: round;
+            commands: root.tab == 0 ? "M4 11l8-7 8 7v9h-5v-6H9v6H4z"
+                : root.tab == 1 ? "M5.5 4h3q1.5 0 1.5 1.5v3q0 1.5-1.5 1.5h-3Q4 10 4 8.5v-3Q4 4 5.5 4z M15.5 4h3q1.5 0 1.5 1.5v3q0 1.5-1.5 1.5h-3Q14 10 14 8.5v-3Q14 4 15.5 4z M5.5 14h3q1.5 0 1.5 1.5v3q0 1.5-1.5 1.5h-3Q4 20 4 18.5v-3Q4 14 5.5 14z M15.5 14h3q1.5 0 1.5 1.5v3q0 1.5-1.5 1.5h-3Q14 20 14 18.5v-3Q14 14 15.5 14z"
+                : root.tab == 7 ? "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17z M12 11v5M12 8v.01"
+                : root.tab == 2 ? "M5.5 5h13q2 0 2 2v10q0 2-2 2h-13q-2 0-2-2V7q0-2 2-2z M10 9.2v5.6l4.8-2.8z"
+                : root.tab == 3 ? "M6 9h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2z M6.5 6h11M9 3h6"
+                : root.tab == 4 ? "M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.5 4.5 3.7 4.8M16 6h3.5c0 3-1.5 4.5-3.7 4.8M12 14v4M8.5 20h7"
+                : "M4 7h9M17 7h3M4 17h3M11 17h9 M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0 M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0";
+        }
+        Text {
+            x: 22px * root.u; y: 114px * root.u;
+            width: parent.width - 44px * root.u;
+            height: 36px * root.u;
+            text: root.label;
+            font-family: PsTheme.font;
+            font-size: 28px * root.u;
+            font-weight: 600;
+            color: root.ink;
+            vertical-alignment: center;
+        }
+        Text {
+            x: 22px * root.u; y: 154px * root.u;
+            width: parent.width - 44px * root.u;
+            height: 24px * root.u;
+            text: root.hint;
+            font-family: PsTheme.font;
+            font-size: 19px * root.u;
+            color: root.ink.with-alpha(0.75);
+            overflow: elide;
+        }
+    }
+    hit := TouchArea {
+        enabled: root.interactive;
+        mouse-cursor: pointer;
+        clicked => { root.choose(); }
+    }
+}
+
+component QuickAction inherits Rectangle {
+    in property <int> action;
+    in property <string> label;
+    in property <bool> focused;
+    in property <bool> interactive;
+    callback choose();
+    property <float> u: TvUi.u;
+    property <color> ink: hit.has-hover ? PsTheme.on-light : PsTheme.text;
+    animate ink { duration: 120ms; }
+    width: caption.preferred-width + 90px * u;
+    height: 56px * u;
+    if root.focused: Rectangle {
+        x: -8px * root.u; y: -8px * root.u;
+        width: parent.width + 16px * root.u;
+        height: parent.height + 16px * root.u;
+        border-radius: self.height / 2;
+        border-width: 4px * root.u;
+        border-color: PsTheme.highlight;
+    }
+    Rectangle {
+        border-radius: self.height / 2;
+        background: hit.has-hover ? PsTheme.highlight : PsTheme.glass;
+        animate background { duration: 120ms; }
+        Path {
+            x: 26px * root.u; y: 15px * root.u;
+            width: 26px * root.u; height: 26px * root.u;
+            viewbox-width: 24; viewbox-height: 24;
+            fill: root.action == 1 ? transparent : root.ink;
+            stroke: root.action == 1 ? root.ink : transparent;
+            stroke-width: 2.1px * root.u;
+            commands: root.action == 0 ? "M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6Z"
+                : root.action == 1 ? "M20 14.5A8.5 8.5 0 1 1 9.5 4A6.8 6.8 0 0 0 20 14.5Z"
+                : "M12 3A9 9 0 1 0 12 21A9 9 0 1 0 12 3Z M12 5A7 7 0 0 1 12 19Z";
+        }
+        caption := Text {
+            x: 64px * root.u;
+            text: root.label;
+            font-family: PsTheme.font;
+            font-size: 22px * root.u;
+            font-weight: 500;
+            color: root.ink;
+            vertical-alignment: center;
+        }
+    }
+    hit := TouchArea {
+        enabled: root.interactive;
+        mouse-cursor: pointer;
+        clicked => { root.choose(); }
+    }
+}
+
+export component PsMenuSheet inherits Rectangle {
+    in property <int> section;
+    in property <bool> detail;
+    in property <bool> intro;
+    in property <float> header-opacity;
+    width: 100%; height: 100%;
+    property <float> u: TvUi.u;
+    property <bool> open: TvUi.bar-focused && !intro;
+    property <float> reveal: open ? 1 : 0;
+    animate reveal { duration: root.open ? 220ms : 160ms; easing: ease-out; }
+    property <[int]> tabs: SportsSettings.tab-visible ? [0, 1, 7, 2, 3, 4, 5] : [0, 1, 7, 2, 3, 5];
+    property <[string]> labels: ["Home", "Apps", "Library", "Collections", "Sports", "Settings", "Search", "Information"];
+    property <[string]> hints: [
+        HomeState.whats-on.has-item ? HomeState.whats-on.title : "What's on",
+        AppsPage.has-last-app ? "Last: " + AppsPage.last-app-name : "All your apps",
+        "Movies and TV", "A to Z",
+        Scoreboard.live-lines.length > 0 ? Scoreboard.live-lines.length + " live" : "Scores, events",
+        "Display, server", "",
+        Dash.weather-on ? Dash.weather-temp + " " + Dash.weather-condition : "Weather and Leaf"
+    ];
+    property <string> theme-name: Theme.mode == UiTheme.dark ? "Dark" : Theme.mode == UiTheme.aubergine ? "Aubergine"
+        : Theme.mode == UiTheme.ku ? "KU" : Theme.mode == UiTheme.stone ? "Stone" : "Mist";
+
+    Rectangle {
+        background: #050608.with-alpha(0.60 * root.reveal);
+        TouchArea {
+            enabled: root.open;
+            clicked => { TvUi.set-menu-open(false); }
+            scroll-event(ev) => { accept }
+        }
+    }
+    Rectangle {
+        x: 0; y: (root.reveal - 1) * 440px * root.u;
+        height: 440px * root.u;
+        background: #14171C;
+        border-bottom-left-radius: 36px * root.u;
+        border-bottom-right-radius: 36px * root.u;
+        TouchArea { enabled: root.open; }
+        for tab[i] in root.tabs: MenuCard {
+            width: ((1728px + 16px) / root.tabs.length - 16px) * root.u;
+            height: 200px * root.u;
+            x: 96px * root.u + i * (self.width + 16px * root.u);
+            y: 136px * root.u;
+            tab: tab;
+            label: root.labels[tab];
+            hint: root.hints[tab];
+            current: root.section == tab;
+            focused: TvUi.menu-focus == i;
+            interactive: root.open;
+            choose => { TvUi.menu-activate(i); }
+        }
+        HorizontalLayout {
+            x: 96px * root.u; y: 356px * root.u;
+            height: 56px * root.u;
+            alignment: start;
+            spacing: 16px * root.u;
+            for name[i] in ["Screensaver", "Sleep timer · " + (SleepState.active ? SleepState.label : "Off"), "Theme · " + root.theme-name]: QuickAction {
+                action: i;
+                label: name;
+                focused: TvUi.menu-focus == root.tabs.length + i;
+                interactive: root.open;
+                choose => { TvUi.menu-activate(root.tabs.length + i); }
+            }
+        }
+    }
+
+    Rectangle {
+        x: 96px * root.u; y: 40px * root.u;
+        width: parent.width - 192px * root.u;
+        height: 64px * root.u;
+        opacity: root.header-opacity;
+        back := PsPillButton {
+            visible: root.detail;
+            x: 0; y: (parent.height - self.height) / 2;
+            label: TvUi.screen == "collection" ? "‹ Collections" : TvUi.screen == "show" ? "‹ Library" : "‹ Back";
+            compact: true;
+            clicked => { if root.open { TvUi.set-menu-open(false); } else { TvUi.back-clicked(); } }
+        }
+        Rectangle {
+            x: root.detail ? back.width + 16px * root.u : 0px;
+            y: 0;
+            width: pill-label.preferred-width + 90px * root.u;
+            height: 64px * root.u;
+            border-radius: self.height / 2;
+            background: pill-hit.has-hover ? PsTheme.highlight : PsTheme.glass;
+            animate background { duration: 120ms; }
+            pill-label := Text {
+                x: 26px * root.u;
+                text: root.section < 0 ? "Search" : root.labels[root.section];
+                font-family: PsTheme.font;
+                font-size: 30px * root.u;
+                font-weight: 600;
+                color: pill-hit.has-hover ? PsTheme.on-light : PsTheme.text;
+                animate color { duration: 120ms; }
+                vertical-alignment: center;
+            }
+            Path {
+                x: parent.width - 50px * root.u;
+                y: 20px * root.u;
+                width: 24px * root.u; height: 24px * root.u;
+                viewbox-width: 24; viewbox-height: 24;
+                fill: transparent;
+                stroke: pill-label.color;
+                stroke-width: 2.4px * root.u;
+                stroke-line-cap: round;
+                stroke-line-join: round;
+                commands: root.open ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7";
+            }
+            pill-hit := TouchArea {
+                enabled: !root.intro;
+                mouse-cursor: pointer;
+                clicked => { TvUi.set-menu-open(!root.open); }
+            }
+        }
+        HorizontalLayout {
+            x: parent.width - self.preferred-width;
+            width: self.preferred-width;
+            height: parent.height;
+            spacing: 28px * root.u;
+            if Dash.weather-on && Dash.weather-temp != "—" && Dash.weather-temp != "": Text {
+                text: Dash.weather-temp;
+                font-family: PsTheme.font;
+                font-size: 26px * root.u;
+                color: PsTheme.sub;
+                vertical-alignment: center;
+            }
+            Text {
+                text: Dash.clock-hh + ":" + Dash.clock-mm + (Dash.clock-ampm != "" ? " " + Dash.clock-ampm : "");
+                font-family: PsTheme.font;
+                font-size: 30px * root.u;
+                font-weight: 500;
+                color: PsTheme.text;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

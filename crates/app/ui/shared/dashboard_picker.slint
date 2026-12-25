@@ -130,7 +130,6 @@ export component TvDashboardPicker inherits Rectangle {
                 height: preview-h;
                 background: choice.id == "googlebook" ? #0F1617
                     : choice.id == "cinematic" ? #05080A
-                    : choice.id == "river" ? #0C0F1C
                     : choice.id == "gnome" ? #161E35
                     : choice.id == "orbit" ? #2B313D
                     : choice.id == "float" ? #24272E
@@ -237,40 +236,6 @@ export component TvDashboardPicker inherits Rectangle {
                         height: 1px * TvUi.u;
                         background: #F4EFE833;
                     }
-                }
-
-                // River preview: navy, 3 px horizontal line at 60%, glowing amber Now dot, bold title, 4 colored dots (§10)
-                if choice.id == "river": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    background: #0C0F1C;
-
-                    // Soft glow around the Now point
-                    Rectangle {
-                        x: 18px * TvUi.u;
-                        y: 112px * TvUi.u;
-                        width: 120px * TvUi.u;
-                        height: 120px * TvUi.u;
-                        background: @radial-gradient(circle, #FFBA6644 0%, transparent 70%);
-                    }
-                    // Bold title above the Now point
-                    Rectangle { x: 40px * TvUi.u; y: 108px * TvUi.u; width: 140px * TvUi.u; height: 26px * TvUi.u; border-radius: 4px * TvUi.u; background: #EEF0F7; }
-                    Rectangle { x: 40px * TvUi.u; y: 142px * TvUi.u; width: 88px * TvUi.u; height: 10px * TvUi.u; border-radius: 3px * TvUi.u; background: #9EA3B8; }
-                    // Base line at 60% height (180 px)
-                    Rectangle {
-                        x: 0;
-                        y: 179px * TvUi.u;
-                        width: parent.width;
-                        height: 3px * TvUi.u;
-                        background: @linear-gradient(90deg, #FFBA66 0%, #EEF0F740 50%, #EEF0F718 100%);
-                    }
-                    // 18 px Now dot
-                    Rectangle { x: 69px * TvUi.u; y: 171px * TvUi.u; width: 18px * TvUi.u; height: 18px * TvUi.u; border-radius: 9px * TvUi.u; background: #FFBA66; }
-                    // Four small colored dots along the line
-                    Rectangle { x: 168px * TvUi.u; y: 174px * TvUi.u; width: 12px * TvUi.u; height: 12px * TvUi.u; border-radius: 6px * TvUi.u; background: #C9A7FF; }
-                    Rectangle { x: 236px * TvUi.u; y: 174px * TvUi.u; width: 12px * TvUi.u; height: 12px * TvUi.u; border-radius: 6px * TvUi.u; background: #5FE0CF; }
-                    Rectangle { x: 304px * TvUi.u; y: 174px * TvUi.u; width: 12px * TvUi.u; height: 12px * TvUi.u; border-radius: 6px * TvUi.u; background: #7EE8A8; }
-                    Rectangle { x: 368px * TvUi.u; y: 174px * TvUi.u; width: 12px * TvUi.u; height: 12px * TvUi.u; border-radius: 6px * TvUi.u; background: #FF8F8F; }
                 }
 
                 // GNOME preview: wallpaper, black top bar, dash (left), workspace thumbs (right), two windows

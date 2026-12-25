@@ -4,7 +4,7 @@ members = ["crates/*"]
 
 [workspace.package]
 edition = "2024"
-version = "1.23.0"
+version = "1.25.0"
 license = "MIT"
 publish = false
 
@@ -42,6 +42,13 @@ rand = "0.8"
 rand_chacha = "0.3"
 # SMTP for Leaf alert emails; rustls + aws-lc-rs like reqwest (no OpenSSL).
 lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "hostname", "tokio1", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier"] }
+
+# The generated Slint module is large. Reuse its compiled library between
+# edits and skip the per-function incremental cache and debug information.
+# The test profile inherits these settings. Other packages keep their defaults.
+[profile.dev.package.tvdash]
+debug = 0
+incremental = false
 
 [profile.release]
 # Ship without the symbol table: ~30 MB smaller binary, ~2.5 MB smaller RPM.

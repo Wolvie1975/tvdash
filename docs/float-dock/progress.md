@@ -6,8 +6,9 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 
 ## Start here
 
-1. **Push**, if you want a copy off this computer: the latest commits exist only here until you run `git push`.
-2. **Look at the pages on the TV** ("Not checked yet"), and click through the other dashboards once.
+1. **v1.25.0**: `development` (v1.24.0: PS5 and Cinematic menus, River removed, shared Slint library) is merged into this branch and the version is bumped. Run the tests with the default features and click through the other dashboards, especially Googlebook's Settings.
+2. **Release build and RPM**: `docs/fedora.md`.
+3. **Merge into `development`** and push.
 
 ## Done
 
@@ -23,14 +24,16 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 | 9, second half | Information | `e965cbf` | Committed at your request |
 | 5 | Longer Library shelves for Float, bigger poster cache | `2c3cdc4` | Nothing to see yet |
 | 6 | Library: backdrop landing, See all, Browse all | `b89cb94` | Browse all seen in a window |
-| 7 | Movie and Show pages; page centred in wide windows | `87ac94b` | Tests pass; no look at it reported yet |
-| 8 | Collections and collection page | `80a7cbe` | Tests pass; no look at it reported yet |
-| 11 | Settings: icon row, two columns | `2a5ea34` | Tests pass; no look at it reported yet |
-| 12 | Startup: the panel folds into the dock | `c725b32` | Tests pass; no look at it reported yet |
-| 10 | Sports: Scoreboard and Competitions as a guide | `5022100` | Tests pass; no look at it reported yet |
-| 13 | Cleanup: old parts and the backdrop blur removed; picker and setup previews | this commit | Tests pass with all dashboards; no look at it reported yet |
+| 7 | Movie and Show pages; page centred in wide windows | `87ac94b` | Tests pass; looks good on the TV |
+| 8 | Collections and collection page | `80a7cbe` | Tests pass; looks good on the TV |
+| 11 | Settings: icon row, two columns | `2a5ea34` | Tests pass; looks good on the TV |
+| 12 | Startup: the panel folds into the dock | `c725b32` | Tests pass; looks good on the TV |
+| 10 | Sports: Scoreboard and Competitions as a guide | `5022100` | Tests pass; looks good on the TV |
+| 13 | Cleanup: old parts and the backdrop blur removed; picker and setup previews | `03aac7b` | Tests pass with all dashboards; looks good on the TV |
 
 ## Not checked yet
+
+Jason looked at Float on the TV on December 24, 2026: "looks good". The items below were not confirmed one by one.
 
 - [ ] Float's preview (dock, time card, Up next) and description in the dashboard picker and in first-run setup.
 - [ ] Backdrops in the other dashboards, now without the blurred copy.
@@ -67,7 +70,7 @@ systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 --
   cargo test -j 1 -p tvdash --no-default-features --features ui-float -- --test-threads=1
 ```
 
-All dashboards (default features), for code they share. `--bin tvdash` skips the example programs, which have no tests and take over 15 minutes to build:
+All dashboards (default features), for code they share. `--bin tvdash` skips the example programs, which have no tests:
 
 ```bash
 systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \

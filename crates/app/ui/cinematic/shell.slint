@@ -22,39 +22,11 @@ import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 import {
-    Browse, CollectionPageState, Dash, Display, HomeState, Library, LibraryLanding, MoviePageState,
-    ShowPageState, SportsSettings, TickerState, TvUi
+    Browse, Display, HomeState, Library, LibraryLanding, MoviePageState,
+    ShowPageState, TickerState, TvUi
 } from "../state.slint";
 
-component NavLink inherits Rectangle {
-    in property <string> label;
-    in property <bool> active;
-    callback clicked();
-
-    width: lbl.preferred-width;
-    height: 40px * TvUi.u;
-
-    lbl := Text {
-        text: root.label;
-        font-family: CinematicTheme.sans;
-        font-size: 22px * TvUi.u;
-        font-weight: root.active ? 600 : 400;
-        color: root.active ? CinematicTheme.ink : CinematicTheme.muted;
-        vertical-alignment: center;
-    }
-
-    if root.active: Rectangle {
-        y: parent.height - 2px * TvUi.u;
-        width: parent.width;
-        height: 3px * TvUi.u;
-        background: CinematicTheme.accent;
-    }
-
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
+import { CinematicMenu } from "menu.slint";
 
 export component CinematicShell inherits Rectangle {
     width: 100%;
@@ -68,7 +40,6 @@ export component CinematicShell inherits Rectangle {
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
 
-    property <bool> is-detail: TvUi.screen == "movie" || TvUi.screen == "show" || TvUi.screen == "collection";
     property <int> motion-mode: Display.backdrop-motion == "off" ? 0
         : Display.backdrop-motion == "lively" ? 2
         : 1;
@@ -133,6 +104,27 @@ export component CinematicShell inherits Rectangle {
         }
     }
 
+    property <bool> has-matte: TvUi.screen == "home" || TvUi.screen == "apps" || TvUi.screen == "info"
+        || TvUi.screen == "sports" || TvUi.screen == "movie";
+    property <float> matte-reveal: has-matte ? 1 : 0;
+    animate matte-reveal { duration: 200ms; easing: ease-out; }
+    property <length> matte-height: 138px * TvUi.u * matte-reveal;
+
+    // The bars reach the window edges. Text and controls stay on the centered canvas.
+    property <length> bar-height: 138px * TvUi.u + max(0px, canvas.y);
+    Rectangle {
+        x: 0; y: 0;
+        width: root.width;
+        height: root.bar-height;
+        background: #000;
+    }
+    Rectangle {
+        x: 0; y: root.height - self.height;
+        width: root.width;
+        height: root.bar-height * root.matte-reveal;
+        background: #000;
+    }
+
     // 1920 × 1080 scaled canvas
     canvas := Rectangle {
         x: (parent.width - self.width) / 2;
@@ -140,95 +132,19 @@ export component CinematicShell inherits Rectangle {
         width: 1920px * TvUi.u;
         height: 1080px * TvUi.u;
 
-        // Active page
-        if TvUi.screen == "home": CinematicHome { width: parent.width; height: parent.height; }
-        if TvUi.screen == "apps": CinematicApps { width: parent.width; height: parent.height; }
-        if TvUi.screen == "info": CinematicInfo { width: parent.width; height: parent.height; }
-        if TvUi.screen == "sports": CinematicSports { width: parent.width; height: parent.height; }
+        // Pages with local artwork also cover it with a matte below their controls.
+        if TvUi.screen == "home": CinematicHome { progress-width: root.width; width: parent.width; height: parent.height; }
+        if TvUi.screen == "apps": CinematicApps { matte-height: root.matte-height; width: parent.width; height: parent.height; }
+        if TvUi.screen == "info": CinematicInfo { matte-height: root.matte-height; width: parent.width; height: parent.height; }
+        if TvUi.screen == "sports": CinematicSports { matte-height: root.matte-height; width: parent.width; height: parent.height; }
         if TvUi.screen == "library": CinematicLibrary { width: parent.width; height: parent.height; }
-        if TvUi.screen == "movie": CinematicMovie { width: parent.width; height: parent.height; }
+        if TvUi.screen == "movie": CinematicMovie { matte-height: root.matte-height; width: parent.width; height: parent.height; }
         if TvUi.screen == "show": CinematicShow { width: parent.width; height: parent.height; }
         if TvUi.screen == "collections": CinematicCollections { width: parent.width; height: parent.height; }
         if TvUi.screen == "collection": CinematicCollection { width: parent.width; height: parent.height; }
         if TvUi.screen == "settings": CinematicSettings { width: parent.width; height: parent.height; }
 
-        // Header: section nav (or ‹ Back on detail pages) + top-right Fraunces clock
-        if !root.is-detail: HorizontalLayout {
-            x: 96px * TvUi.u;
-            y: 68px * TvUi.u;
-            spacing: 44px * TvUi.u;
-            alignment: start;
-
-            NavLink { label: "Home"; active: TvUi.screen == "home"; clicked => { TvUi.tab-clicked(0); } }
-            NavLink { label: "Library"; active: TvUi.screen == "library"; clicked => { TvUi.tab-clicked(2); } }
-            NavLink { label: "Collections"; active: TvUi.screen == "collections"; clicked => { TvUi.tab-clicked(3); } }
-            if SportsSettings.tab-visible: NavLink { label: "Sports"; active: TvUi.screen == "sports"; clicked => { TvUi.tab-clicked(4); } }
-            NavLink { label: "Apps"; active: TvUi.screen == "apps"; clicked => { TvUi.tab-clicked(1); } }
-            NavLink { label: "Information"; active: TvUi.screen == "info"; clicked => { TvUi.tab-clicked(7); } }
-            NavLink { label: "Settings"; active: TvUi.screen == "settings"; clicked => { TvUi.tab-clicked(5); } }
-        }
-
-        if root.is-detail: HorizontalLayout {
-            x: 96px * TvUi.u;
-            y: 68px * TvUi.u;
-            height: 40px * TvUi.u;
-            spacing: 24px * TvUi.u;
-            alignment: start;
-
-            Text {
-                text: TvUi.screen == "collection" ? "‹ Collections" : "‹ Library";
-                font-family: CinematicTheme.sans;
-                font-size: 22px * TvUi.u;
-                font-weight: 600;
-                color: CinematicTheme.ink;
-                vertical-alignment: center;
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { TvUi.back-clicked(); }
-                }
-            }
-            Text {
-                text: TvUi.screen == "collection" ? CollectionPageState.title
-                    : TvUi.screen == "movie" ? "Movies"
-                    : "TV Series";
-                font-family: CinematicTheme.sans;
-                font-size: 20px * TvUi.u;
-                color: CinematicTheme.muted;
-                vertical-alignment: center;
-            }
-        }
-
-        // Top-right serif clock (§4.2)
-        Rectangle {
-            x: parent.width - 96px * TvUi.u - 300px * TvUi.u;
-            y: 44px * TvUi.u;
-            width: 300px * TvUi.u;
-            height: 100px * TvUi.u;
-
-            Text {
-                x: 0;
-                y: 0;
-                width: parent.width;
-                text: Dash.clock-hh + ":" + Dash.clock-mm;
-                font-family: CinematicTheme.serif;
-                font-size: 64px * TvUi.u;
-                font-weight: 300;
-                color: CinematicTheme.ink;
-                horizontal-alignment: right;
-            }
-            Text {
-                x: 0;
-                y: 72px * TvUi.u;
-                width: parent.width;
-                text: (Dash.clock-ampm != "" ? Dash.clock-ampm + " · " : "")
-                    + (Dash.weather-on ? Dash.weather-temp + " " + Dash.weather-condition : Dash.weekday);
-                font-family: CinematicTheme.sans;
-                font-size: 17px * TvUi.u;
-                color: CinematicTheme.soft;
-                horizontal-alignment: right;
-                overflow: elide;
-            }
-        }
+        CinematicMenu { }
 
         // Footer remote hints (bottom right, §5)
         Text {
@@ -271,7 +187,7 @@ export component CinematicShell inherits Rectangle {
 
     if TvUi.ambient: ClockScreensaver { }
 
-    if Intro.stage != IntroStage.done: CinematicIntro { }
+    if Intro.stage != IntroStage.done: CinematicIntro { settled-bar-height: root.bar-height; }
 
     keys := FocusScope {
         width: 0;

@@ -17,7 +17,7 @@ use tvdash_player::{
     mpv::{MpvEvent, MpvOptions},
 };
 
-slint::include_modules!();
+use tvdash_ui::{LaptopWindow, Nav, TvUi, TvWindow};
 
 #[path = "../src/video.rs"]
 mod video;

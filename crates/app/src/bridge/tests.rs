@@ -227,37 +227,12 @@ fn cinematic_browse_hover_follows_the_row_and_ignores_late_art() {
 }
 
 #[test]
-fn river_browse_refreshes_the_timeline_when_revisiting_a_letter() {
+fn browse_uses_the_tv_letter_and_keeps_movies_separate() {
     let (l, _t) = windows();
-    l.global::<Display>().set_dashboard_ui("river".into());
-    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
-    crate::callbacks::wire(&l, tx);
-    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
-    l.global::<crate::Library>().set_browse_all(true);
-    STATE.with_borrow_mut(|s| {
-        s.browse_cache.insert(
-            (false, "F".into(), "title_asc".into(), String::new()),
-            (vec![item(SourceKind::Plex, "f", "Fargo")], 1),
-        );
-    });
-    let river = l.global::<crate::RiverState>();
-    river.invoke_footer_pill_clicked("az:7".into());
-    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(350));
-    assert_eq!(l.global::<Browse>().get_items().row_count(), 1);
-    assert_eq!(river.get_hero_title(), "Fargo");
-    assert_eq!(river.get_nodes().row_count(), 2); // letter gate and movie
-}
-
-#[test]
-fn river_browse_uses_the_tv_letter_and_keeps_movies_separate() {
-    let (l, _t) = windows();
-    l.global::<Display>().set_dashboard_ui("river".into());
+    l.global::<Display>().set_dashboard_ui("cinematic".into());
     set_media_tab(&l, "tv");
     l.global::<crate::Library>().set_browse_all(true);
     browse::set_letter_immediate(&l, 7);
-    crate::river::pages::build_library(&l, 0);
-    let pills = l.global::<crate::RiverState>().get_footer_pills();
-    assert_eq!(pills.iter().find(|p| p.active).unwrap().label, "F");
     assert!(matches!(request_browse(&l), Some(Command::BrowseLetter { is_tv: true, letter, .. }) if letter == "F"));
     set_media_tab(&l, "movies");
     assert!(matches!(request_browse(&l), Some(Command::BrowseLetter { is_tv: false, letter, .. }) if letter.is_empty()));

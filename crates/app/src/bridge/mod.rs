@@ -254,10 +254,6 @@ pub fn night_active() -> bool {
     STATE.with_borrow(|s| s.night_active)
 }
 
-/// Up to 72 hourly weather points (3 days) for River's Information temperature curve.
-pub fn river_weather() -> Option<tvdash_core::models::Weather> {
-    STATE.with_borrow(|s| s.weather.as_ref().map(|(w, _)| w.clone()))
-}
 pub fn set_night_config(laptop: &LaptopWindow, display: tvdash_core::config::DisplayConfig) {
     STATE.with_borrow_mut(|s| {
         s.night_display = display;

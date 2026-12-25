@@ -1,6 +1,7 @@
 // Cinematic Movie page (§6.7, board CinemaMovie).
 // Title card + billing-block credits (Director / Starring / Screenplay) + More like this.
 
+import { CinematicMatte } from "menu.slint";
 import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow, CineMeta, CineProgress } from "components.slint";
 import { MoviePageState, TvUi } from "../state.slint";
@@ -18,6 +19,9 @@ export component CinematicMovie inherits Rectangle {
             CinematicTheme.bg.with-alpha(0.45) 26%,
             transparent 48%);
     }
+
+    in property <length> matte-height;
+    CinematicMatte { height: root.matte-height; }
 
     // Title card (left)
     Rectangle {

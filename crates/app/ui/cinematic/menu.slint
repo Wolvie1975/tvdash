@@ -1,0 +1,120 @@
+import { CollectionPageState, Dash, SportsSettings, TvUi } from "../state.slint";
+import { CinematicTheme } from "theme.slint";
+
+component Section inherits Rectangle {
+    in property <string> label;
+    in property <int> tab;
+    in property <bool> current;
+    width: name.preferred-width + 8px * TvUi.u;
+    height: 138px * TvUi.u;
+
+    if root.current && TvUi.bar-focused: Rectangle {
+        x: -20px * TvUi.u;
+        width: parent.width + 40px * TvUi.u;
+        background: CinematicTheme.accent.with-alpha(0.16);
+    }
+    name := Text {
+        text: root.label;
+        font-family: CinematicTheme.sans;
+        font-size: 20px * TvUi.u;
+        font-weight: root.current ? 600 : 500;
+        letter-spacing: 4px * TvUi.u;
+        color: root.current || hit.has-hover ? CinematicTheme.accent : CinematicTheme.soft;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        animate color { duration: 120ms; }
+    }
+    if root.current: Rectangle {
+        y: parent.height - self.height;
+        height: 4px * TvUi.u;
+        background: CinematicTheme.accent;
+    }
+    hit := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { TvUi.tab-clicked(root.tab); }
+    }
+}
+
+export component CinematicMenu inherits Rectangle {
+    x: 0; y: 0;
+    width: 100%;
+    height: 138px * TvUi.u;
+    background: #000;
+    property <bool> detail: TvUi.screen == "movie" || TvUi.screen == "show" || TvUi.screen == "collection";
+    property <string> note: TvUi.screen != "home" && Dash.weather-on
+        ? Dash.clock-ampm + (Dash.clock-ampm == "" ? "" : " · ") + Dash.weather-temp + " " + Dash.weather-condition
+        : Dash.clock-ampm;
+
+    if !root.detail: HorizontalLayout {
+        x: 92px * TvUi.u; y: 0;
+        height: parent.height;
+        spacing: 48px * TvUi.u;
+        alignment: start;
+        Section { label: "HOME"; tab: 0; current: TvUi.screen == "home"; }
+        Section { label: "LIBRARY"; tab: 2; current: TvUi.screen == "library"; }
+        Section { label: "COLLECTIONS"; tab: 3; current: TvUi.screen == "collections"; }
+        if SportsSettings.tab-visible: Section { label: "SPORTS"; tab: 4; current: TvUi.screen == "sports"; }
+        Section { label: "APPS"; tab: 1; current: TvUi.screen == "apps"; }
+        Section { label: "INFORMATION"; tab: 7; current: TvUi.screen == "info"; }
+        Section { label: "SETTINGS"; tab: 5; current: TvUi.screen == "settings"; }
+    }
+    if root.detail: HorizontalLayout {
+        x: 96px * TvUi.u;
+        width: 1180px * TvUi.u;
+        height: parent.height;
+        spacing: 24px * TvUi.u;
+        alignment: start;
+        Text {
+            text: TvUi.screen == "collection" ? "‹ Collections" : "‹ Library";
+            font-family: CinematicTheme.sans;
+            font-size: 22px * TvUi.u;
+            font-weight: 600;
+            color: back.has-hover ? CinematicTheme.accent : CinematicTheme.ink;
+            animate color { duration: 120ms; }
+            vertical-alignment: center;
+            back := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TvUi.back-clicked(); }
+            }
+        }
+        Text {
+            text: TvUi.screen == "collection" ? CollectionPageState.title : TvUi.screen == "movie" ? "Movies" : "TV Series";
+            font-family: CinematicTheme.sans;
+            font-size: 20px * TvUi.u;
+            color: CinematicTheme.muted;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    // Reserve the right edge for the time even with a long weather description.
+    clock := Text {
+        x: parent.width - 96px * TvUi.u - self.width - (root.note == "" ? 0px : caption.width + 14px * TvUi.u);
+        width: self.preferred-width;
+        text: Dash.clock-hh + ":" + Dash.clock-mm;
+        font-family: CinematicTheme.serif;
+        font-size: 56px * TvUi.u;
+        font-weight: 300;
+        color: CinematicTheme.ink;
+        vertical-alignment: center;
+    }
+    caption := Text {
+        x: parent.width - 96px * TvUi.u - self.width;
+        y: 69px * TvUi.u + 14px * TvUi.u - self.height / 2;
+        width: min(self.preferred-width, 260px * TvUi.u);
+        height: self.preferred-height;
+        text: root.note;
+        font-family: CinematicTheme.sans;
+        font-size: 18px * TvUi.u;
+        color: CinematicTheme.soft;
+        overflow: elide;
+    }
+}
+
+// The shell drives a single animated height across page changes.
+export component CinematicMatte inherits Rectangle {
+    x: 0;
+    y: 1080px * TvUi.u - self.height;
+    width: 100%;
+    background: #000;
+}
