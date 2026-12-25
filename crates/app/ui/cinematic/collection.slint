@@ -82,7 +82,8 @@ export component CinematicCollection inherits Rectangle {
             }
             CineButton {
                 primary: false;
-                text: CollectionPageState.order == "release" ? "Release order" : "A–Z order";
+                text: CollectionPageState.order == "release" ? "Release order"
+                    : CollectionPageState.order == "alpha" ? "A–Z order" : "Collection order";
                 focused: CinematicState.focus-id == "order"; hovered => { CinematicState.hover("order"); }
                 clicked => { CinematicState.activate("order"); }
             }

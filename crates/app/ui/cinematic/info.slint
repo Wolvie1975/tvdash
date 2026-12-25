@@ -120,8 +120,9 @@ export component CinematicInfo inherits Rectangle {
         width: 820px * TvUi.u;
         height: 280px * TvUi.u;
 
-        CineEyebrow { text: "INFORMATION"; }
+        CineEyebrow { x: 0; y: 0; text: "INFORMATION"; }
         Text {
+            x: 0;
             y: 44px * TvUi.u;
             text: "Weather unavailable";
             font-family: CinematicTheme.serif;
@@ -130,6 +131,7 @@ export component CinematicInfo inherits Rectangle {
             color: CinematicTheme.ink;
         }
         Text {
+            x: 0;
             y: 168px * TvUi.u;
             text: "Set a location in Settings › Display or check your connection.";
             font-family: CinematicTheme.serif;
@@ -138,6 +140,7 @@ export component CinematicInfo inherits Rectangle {
             color: CinematicTheme.soft;
         }
         CineButton {
+            x: 0;
             y: 230px * TvUi.u;
             primary: true;
             focused: CinematicState.focus-id == "retry"; hovered => { CinematicState.hover("retry"); }
