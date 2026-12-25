@@ -343,7 +343,7 @@ Leave a gap of about 0.8° on each side of a ray. Resting rays are 13 to 18% opa
 | TV screen | Picture size (Fit to TV) · Resolution (opens Android's display settings) · Screensaver after (10 min) | [19](screens/tv-19-settings-tv-screen.png) |
 | Under the TV | Dim at night, 10 PM – 6 AM (on) · Dim while playing (on) · Show the Leaf while charging (on) · Match the light to the section (off) · Texts and calls on the TV (Name · Count only · Off; Name) | [14](screens/tv-14-settings-under-the-tv.png) |
 | Look | Clock (12-hour) · Temperature (°F) · Text size (Normal) · **Opening animation (on)**, with Enter to preview | [20](screens/tv-20-settings-look.png) |
-| About | Status of each account · Version · Save a log | [21](screens/tv-21-settings-about.png) |
+| About | Status of each account · Version · Save a log · **Exit tvdash** | [21](screens/tv-21-settings-about.png) |
 
 ---
 
@@ -432,6 +432,7 @@ Sideways, full screen, Outfit. The lens sits at the middle of the top edge, righ
 - 20 dp side margins, 8 dp between tiles, **square corners**, no shadows. Titles in lower case, except names of movies, shows and apps.
 - Tiles fill the width in equal columns, so they stretch to the real screen. The pictures are 390 dp wide.
 - Bottom bar: **home · library · apps · info**, 78 dp, `#1A1A1A`, plus the system's own bottom space. The current one is white with an accent line. Not shown on Start or in the player.
+- **Exit:** a power icon at the top right of **every page**, 28 dp drawn, 48 dp to tap, in the same place each time: 20 dp from the right, just below Android's status bar. In the upright player it sits on the video's top right corner. Sideways it is right of the clock and hides with the controls. What it does: 9.5.
 - Pressing a tile tilts it slightly. Everything tappable is at least 48 dp.
 - Tiles with a counter ("1/4") change item every 6 seconds.
 - Upright only, except the player.
@@ -568,7 +569,20 @@ tvdash tells you about them and opens the real apps. It never shows a message's 
 
 **The buttons and tiles** open the real app, on the TV when connected and on the phone when not. If the app won't open on the TV, open it on the phone.
 
-### 9.5 When something is missing
+### 9.5 Exit
+
+The phone's power icon and the TV's Settings › About › **Exit tvdash** do the same thing:
+
+1. Pause, save the place and report it to Plex. Wait 2 seconds at most.
+2. Stop `PlaybackService` and release the player.
+3. Close both screens and remove tvdash from recent apps (`finishAndRemoveTask`). The TV goes back to Android's desktop or the mirrored phone.
+
+- Don't ask "are you sure?". The place is saved.
+- Don't kill the process. Android keeps the notification listener (9.4) running if access is on, but it shows nothing until tvdash is opened again.
+- **While connected, the lens has no exit.** Use the TV's.
+- After an exit, plugging into the TV doesn't open tvdash by itself. Opening it again is a fresh start, with the opening.
+
+### 9.6 When something is missing
 
 | Problem | Do |
 |---|---|
@@ -651,6 +665,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, and texts and calls as in 9.4: the light on the TV, the tiles on the phone.
+**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the light on the TV, the tiles on the phone), and the power icon on every phone page.
 
-**Assumed, and easy to change:** the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, the lens icon, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
+**Assumed, and easy to change:** exit without asking, the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, the lens icon, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
