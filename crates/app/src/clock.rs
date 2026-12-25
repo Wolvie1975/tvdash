@@ -22,8 +22,6 @@ pub struct ClockText {
     pub weekday_upper: String,
     pub month_day: String,
     pub short_date: String,
-    /// "Wed Nov 11" (GNOME top bar).
-    pub abbr_date: String,
 }
 
 pub fn clock_text(now: NaiveDateTime, format: ClockFormat) -> ClockText {
@@ -48,7 +46,6 @@ pub fn clock_text(now: NaiveDateTime, format: ClockFormat) -> ClockText {
         weekday,
         month_day: now.format("%B %-d").to_string(),
         short_date,
-        abbr_date: now.format("%a %b %-d").to_string(),
     }
 }
 
@@ -145,7 +142,6 @@ pub fn start(laptop: &LaptopWindow, tv: &TvWindow, general: &GeneralConfig) -> T
             dash.set_weekday_upper(text.weekday_upper.as_str().into());
             dash.set_date_text(text.month_day.as_str().into());
             dash.set_date_short(text.short_date.as_str().into());
-            l.global::<crate::GnomeNav>().set_date_line(text.abbr_date.as_str().into());
         }
         if let Some(t) = tv.upgrade() {
             t.set_clock_hh(text.hh.as_str().into());
@@ -186,7 +182,6 @@ mod tests {
         assert_eq!(t.date, "Wednesday, November 11");
         assert_eq!((t.weekday.as_str(), t.month_day.as_str()), ("Wednesday", "November 11"));
         assert_eq!((t.weekday_upper.as_str(), t.short_date.as_str()), ("WEDNESDAY", "NOV 11"));
-        assert_eq!(t.abbr_date, "Wed Nov 11");
     }
 
     #[test]

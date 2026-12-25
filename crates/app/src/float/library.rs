@@ -265,8 +265,8 @@ pub(super) fn key(laptop: &LaptopWindow, idx: usize, text: &str) -> Option<bool>
                 select(laptop, n);
             }
         }
-        Go::Dock if v.rows.is_none() => super::to_dock(laptop),
-        Go::Dock | Go::End => {}
+        Go::Below if v.rows.is_none() => super::to_dock(laptop),
+        Go::Below | Go::End => {}
     }
     Some(true)
 }
@@ -442,7 +442,7 @@ mod tests {
         // Back to the poster the page is about, and past the ninth to See all.
         assert_eq!(walk("chip:0", Dir::Down), "poster:4");
         assert_eq!(walk("poster:8", Dir::Right), "see-all");
-        assert_eq!((walk("see-all", Dir::Right), walk("see-all", Dir::Down)), ("End".into(), "Dock".into()));
+        assert_eq!((walk("see-all", Dir::Right), walk("see-all", Dir::Down)), ("End".into(), "Below".into()));
         v.hero = 14;
         let (t, g) = layout(&v);
         let chip = t.iter().position(|t| t.id == "chip:0").unwrap();

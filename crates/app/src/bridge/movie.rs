@@ -216,7 +216,7 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
     mp.set_title(detail.item.title.as_str().into());
     mp.set_kicker(kicker_parts.join(" · ").into());
     mp.set_meta_line(meta_parts.join(" · ").into());
-    // GNOME: "2024 · 2 h 46 m · PG-13 · Sci-fi, Adventure"
+    // "2024 · 2 h 46 m · PG-13 · Sci-fi, Adventure"
     let mut short: Vec<String> = detail.year.iter().map(|y| y.to_string()).collect();
     short.extend(runtime.iter().cloned());
     short.extend(detail.content_rating.iter().cloned());

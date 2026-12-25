@@ -1,6 +1,8 @@
 import { TvUi, Watch } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
-import { MetroButton, MetroFocusRing, MetroRow, MetroSectionLabel } from "components.slint";
+import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSectionLabel } from "components.slint";
 
 // Metro Search (§8.10):
 // 3 px white-bordered query box, 6x6 on-screen keyboard + space/del/clear, and grouped results.
@@ -70,28 +72,22 @@ export component MetroSearch inherits Rectangle {
         }
 
         MetroFocusRing {
-            active: !TvUi.bar-focused && TvUi.focused-tile == idx;
+            active: MetroState.focus-id == "key:" + ch;
             outset: 4px * TvUi.u;
             target-w: parent.width;
             target-h: parent.height;
         }
 
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { TvUi.tile-activated(idx); }
-            changed has-hover => { if self.has-hover { TvUi.tile-hovered(idx); } }
-        }
+        MetroHit { target: "key:" + ch; }
     }
 
-    // 36..38: space, del, clear
+    // Space, del, clear
     MetroButton {
         x: 80px * TvUi.u;
         y: 784px * TvUi.u;
         width: 140px * TvUi.u;
         label: "space";
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 36;
-        activated => { TvUi.tile-activated(36); }
-        hovered => { TvUi.tile-hovered(36); }
+        target: "space";
     }
 
     MetroButton {
@@ -99,9 +95,7 @@ export component MetroSearch inherits Rectangle {
         y: 784px * TvUi.u;
         width: 140px * TvUi.u;
         label: "del";
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 37;
-        activated => { TvUi.tile-activated(37); }
-        hovered => { TvUi.tile-hovered(37); }
+        target: "delete";
     }
 
     MetroButton {
@@ -109,47 +103,123 @@ export component MetroSearch inherits Rectangle {
         y: 784px * TvUi.u;
         width: 140px * TvUi.u;
         label: "clear";
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 38;
-        activated => { TvUi.tile-activated(38); }
-        hovered => { TvUi.tile-hovered(38); }
+        target: "clear";
     }
 
     // ── Right: results (x 720, y 224, w 1120, h 790) ────────────────────────
-    Rectangle {
+    if !Watch.detail-open && Watch.library.length + Watch.included.length + Watch.extra.length + Watch.checking.length + Watch.none.length == 0: Text {
+        x: 720px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1120px * TvUi.u;
+        text: Watch.searching ? "searching…" : (Watch.message != "" ? Watch.message.to-lowercase() : "search movies and tv series");
+        font-size: 30px * TvUi.u;
+        font-weight: 300;
+        color: MetroTheme.sub;
+        overflow: elide;
+    }
+
+    if !Watch.detail-open: scroll := MetroScroll {
+        property <string> shows: Watch.query;
+        changed shows => { self.to-top(); }
+        x: 712px * TvUi.u;
+        y: 224px * TvUi.u;
+        width: 1136px * TvUi.u;
+        height: 790px * TvUi.u;
+        content-height: max(self.height, groups.preferred-height + 8px * TvUi.u);
+
+        groups := VerticalLayout {
+            x: 8px * TvUi.u;
+            y: 0;
+            width: 1100px * TvUi.u;
+            height: self.preferred-height;
+            spacing: 12px * TvUi.u;
+
+            for grp in [
+                { kind: "lib", title: "in your library", items: Watch.library },
+                { kind: "inc", title: "included with your apps", items: Watch.included },
+                { kind: "extra", title: "costs extra", items: Watch.extra },
+                { kind: "check", title: "checking where it streams", items: Watch.checking },
+                { kind: "none", title: "not streaming", items: Watch.none },
+            ]: VerticalLayout {
+                spacing: 12px * TvUi.u;
+
+                if grp.items.length > 0: MetroSectionLabel {
+                    height: 54px * TvUi.u;
+                    text: grp.title;
+                }
+
+                for item[idx] in grp.items: MetroRow {
+                    // The first one shows its group's name too.
+                    property <length> name: idx == 0 ? 66px * TvUi.u : 0px;
+                    property <bool> is-foc: MetroState.focus-id == grp.kind + ":" + item.key;
+                    changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y - self.name, self.height + self.name, true); } }
+                    init => { if self.is-foc { scroll.show(self.absolute-position.y - self.name, self.height + self.name, false); } }
+                    height: 80px * TvUi.u;
+                    title: item.title;
+                    meta: item.meta != "" ? (item.meta + " · " + item.line) : item.line;
+                    thumb: item.poster;
+                    has-thumb: item.has-poster;
+                    thumb-size: 56px * TvUi.u;
+                    title-size: 30px * TvUi.u;
+                    target: grp.kind + ":" + item.key;
+                }
+            }
+        }
+    }
+
+    // ── A result: what it's about and where to watch it ─────────────────────
+    if Watch.detail-open: VerticalLayout {
         x: 720px * TvUi.u;
         y: 224px * TvUi.u;
         width: 1120px * TvUi.u;
         height: 790px * TvUi.u;
-        clip: true;
-        background: transparent;
+        alignment: start;
+        spacing: 16px * TvUi.u;
 
-        if Watch.included.length == 0 && Watch.library.length == 0: Text {
-            text: Watch.searching ? "searching…" : (Watch.message != "" ? Watch.message.to-lowercase() : "search movies and tv series");
-            font-size: 30px * TvUi.u;
-            font-weight: 300;
-            color: MetroTheme.sub;
-        }
-
-        if Watch.included.length > 0: VerticalLayout {
-            spacing: 12px * TvUi.u;
-
-            MetroSectionLabel {
-                text: "results";
+        if Watch.detail.has-poster: HorizontalLayout {
+            alignment: start;
+            Image {
+                source: Watch.detail.poster;
+                width: 180px * TvUi.u;
+                height: 270px * TvUi.u;
+                image-fit: cover;
             }
-
-            for item[idx] in Watch.included: MetroRow {
-                height: 80px * TvUi.u;
-                width: 1100px * TvUi.u;
-                visible: idx < 8;
-                title: item.title;
-                meta: item.meta != "" ? (item.meta + " · " + item.line) : item.line;
-                thumb: item.poster;
-                has-thumb: item.has-poster;
-                thumb-size: 56px * TvUi.u;
-                title-size: 30px * TvUi.u;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == (39 + idx);
-                activated => { TvUi.tile-activated(39 + idx); }
-                hovered => { TvUi.tile-hovered(39 + idx); }
+        }
+        Text {
+            text: Watch.detail.title;
+            font-size: 64px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.text;
+            overflow: elide;
+        }
+        Text {
+            text: Watch.detail.meta != "" ? (Watch.detail.meta + " · " + Watch.detail.line) : Watch.detail.line;
+            font-size: 22px * TvUi.u;
+            font-weight: 400;
+            color: MetroTheme.sub;
+            overflow: elide;
+        }
+        if Watch.detail-overview != "": Text {
+            text: Watch.detail-overview;
+            max-height: 170px * TvUi.u;
+            font-size: 24px * TvUi.u;
+            font-weight: 300;
+            color: MetroTheme.text;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        VerticalLayout {
+            padding-top: 12px * TvUi.u;
+            for act[i] in Watch.detail-actions: MetroLink {
+                label: act.label.to-lowercase();
+                font-size: 30px * TvUi.u;
+                ink: act.primary ? MetroTheme.accent : MetroTheme.text;
+                target: "action:" + i;
+            }
+            MetroLink {
+                label: "close";
+                font-size: 30px * TvUi.u;
+                target: "close";
             }
         }
     }

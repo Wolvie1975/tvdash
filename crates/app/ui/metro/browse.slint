@@ -1,4 +1,6 @@
 import { Browse, Library, TvUi } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSubPivot } from "components.slint";
 
@@ -21,9 +23,7 @@ export component MetroBrowse inherits Rectangle {
         y: 212px * TvUi.u;
         items: ["movies", "tv series", "browse all"];
         current-index: 2;
-        focused-index: !TvUi.bar-focused && TvUi.focused-tile < 3 ? TvUi.focused-tile : -1;
-        activated(idx) => { TvUi.tile-activated(idx); }
-        hovered(idx) => { TvUi.tile-hovered(idx); }
+        targets: ["tab:movies", "tab:tv", "tab:browse"];
     }
 
     // Header right: browsing · movies · tv series + back to library
@@ -43,28 +43,30 @@ export component MetroBrowse inherits Rectangle {
             color: MetroTheme.sub;
         }
 
-        MetroLink {
-            label: "movies";
-            font-size: 26px * TvUi.u;
-            ink: root.is-movies ? MetroTheme.accent : MetroTheme.sub;
-            focused: false;
-            // Switch what Browse lists; stays on Browse (tile 0 would leave it).
-            activated => { if !root.is-movies { Library.set-media-tab("movies"); } }
+        VerticalLayout {
+            alignment: center;
+            MetroLink {
+                label: "movies";
+                font-size: 26px * TvUi.u;
+                ink: root.is-movies ? MetroTheme.accent : MetroTheme.sub;
+                // What Browse lists; stays on Browse, unlike the names on the left.
+                target: "kind:movies";
+            }
         }
 
-        MetroLink {
-            label: "tv series";
-            font-size: 26px * TvUi.u;
-            ink: !root.is-movies ? MetroTheme.accent : MetroTheme.sub;
-            focused: false;
-            activated => { if root.is-movies { Library.set-media-tab("tv"); } }
+        VerticalLayout {
+            alignment: center;
+            MetroLink {
+                label: "tv series";
+                font-size: 26px * TvUi.u;
+                ink: !root.is-movies ? MetroTheme.accent : MetroTheme.sub;
+                target: "kind:tv";
+            }
         }
 
         MetroButton {
             label: "back to library";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
-            activated => { TvUi.tile-activated(3); }
-            hovered => { TvUi.tile-hovered(3); }
+            target: "library";
         }
     }
 
@@ -95,18 +97,13 @@ export component MetroBrowse inherits Rectangle {
         }
 
         MetroFocusRing {
-            active: !TvUi.bar-focused && TvUi.focused-tile == (4 + idx);
+            active: MetroState.focus-id == ("letter:" + idx);
             outset: 4px * TvUi.u;
             target-w: parent.width;
             target-h: parent.height;
         }
 
-        TouchArea {
-            mouse-cursor: pointer;
-            enabled: parent.has-items;
-            clicked => { TvUi.tile-activated(4 + idx); }
-            changed has-hover => { if self.has-hover && parent.has-items { TvUi.tile-hovered(4 + idx); } }
-        }
+        MetroHit { target: parent.has-items ? "letter:" + idx : ""; }
     }
 
     // ── Title list (x 400, y 310, w 1440) ───────────────────────────────────
@@ -121,17 +118,22 @@ export component MetroBrowse inherits Rectangle {
         overflow: elide;
     }
 
-    Rectangle {
+    scroll := MetroScroll {
+        // Another letter or library starts at the top.
+        property <string> shows: Library.media-tab + Browse.letter;
+        changed shows => { self.to-top(); }
         x: 392px * TvUi.u;
         y: 348px * TvUi.u;
         width: 1456px * TvUi.u;
         height: 676px * TvUi.u;
-        clip: true;
-        background: transparent;
+        content-height: max(self.height, Math.ceil(Browse.items.length / 2) * 86px * TvUi.u);
 
         for item[idx] in Browse.items: MetroRow {
+            property <bool> is-foc: MetroState.focus-id == "item:" + item.key;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
             x: (8 + mod(idx, 2) * 736) * 1px * TvUi.u;
-            y: (6 + Math.floor(idx / 2) * 86) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
+            y: (6 + Math.floor(idx / 2) * 86) * 1px * TvUi.u;
             width: 700px * TvUi.u;
             height: 74px * TvUi.u;
             title: item.title;
@@ -140,9 +142,7 @@ export component MetroBrowse inherits Rectangle {
             has-thumb: item.has-poster;
             thumb-size: 52px * TvUi.u;
             title-size: 26px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == (32 + idx);
-            activated => { TvUi.tile-activated(32 + idx); }
-            hovered => { TvUi.tile-hovered(32 + idx); }
+            target: "item:" + item.key;
         }
     }
 }

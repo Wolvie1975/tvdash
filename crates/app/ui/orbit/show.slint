@@ -12,7 +12,6 @@ export component OrbitShow inherits Rectangle {
 
     property <length> details-width: 740px * TvUi.u
         + clamp(root.width - 1920px * TvUi.u, 0px, 460px * TvUi.u) * 0.8;
-    property <int> focused-hero-btn: TvUi.bar-focused ? -1 : TvUi.focused-tile;
 
     // Full-screen backdrop with left scrim
     if ShowPageState.has-backdrop: Image {
@@ -85,9 +84,7 @@ export component OrbitShow inherits Rectangle {
 
         OrbitPlay {
             size: 112px * TvUi.u;
-            focused: focused-hero-btn == 0;
-            hovered => { TvUi.tile-hovered(0); }
-            activated => { ShowPageState.play-episode(ShowPageState.up-next-key, ShowPageState.can-resume); }
+            target: "play";
         }
 
         VerticalLayout {
@@ -115,15 +112,11 @@ export component OrbitShow inherits Rectangle {
                 alignment: start;
                 OrbitPill {
                     label: "From start";
-                    focused: focused-hero-btn == 1;
-                    hovered => { TvUi.tile-hovered(1); }
-                    activated => { ShowPageState.play-from-start(); }
+                    target: "restart";
                 }
                 if ShowPageState.has-trailer: OrbitPill {
                     label: "Trailer";
-                    focused: focused-hero-btn == 2;
-                    hovered => { TvUi.tile-hovered(2); }
-                    activated => { ShowPageState.play-trailer(); }
+                    target: "trailer";
                 }
             }
         }

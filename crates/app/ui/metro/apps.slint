@@ -1,4 +1,6 @@
 import { AppsPage, TvUi } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroFocusRing, MetroSectionLabel } from "components.slint";
 
@@ -12,8 +14,7 @@ export component MetroApps inherits Rectangle {
 
     property <int> count: AppsPage.apps.length;
     property <int> rows-per-col: max(1, Math.ceil(root.count / 2));
-    property <bool> app-focused: !TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < root.count;
-    property <int> sel: root.app-focused ? TvUi.focused-tile : -1;
+    property <int> sel: MetroState.in-list ? MetroState.sel : -1;
 
     // ── Left: all apps · a-z (x 80, y 228, w 1120) ─────────────────────────
     MetroSectionLabel {
@@ -22,21 +23,23 @@ export component MetroApps inherits Rectangle {
         text: "all apps · a–z";
     }
 
-    Rectangle {
+    scroll := MetroScroll {
         x: 72px * TvUi.u;
         y: 284px * TvUi.u;
         width: 1136px * TvUi.u;
         height: 740px * TvUi.u;
-        clip: true;
-        background: transparent;
+        content-height: max(self.height, (root.rows-per-col * 114 - 4) * 1px * TvUi.u);
 
         for app[idx] in AppsPage.apps: Rectangle {
+            property <bool> is-foc: MetroState.focus-id == "app:" + app.id;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
             property <int> app-col: idx < root.rows-per-col ? 0 : 1;
             property <int> app-row: idx < root.rows-per-col ? idx : idx - root.rows-per-col;
             property <bool> is-last: AppsPage.has-last-app && app.id == AppsPage.last-app-id;
 
             x: (8 + self.app-col * 590) * 1px * TvUi.u;
-            y: (6 + self.app-row * 114) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
+            y: (6 + self.app-row * 114) * 1px * TvUi.u;
             width: 530px * TvUi.u;
             height: 96px * TvUi.u;
             background: transparent;
@@ -77,17 +80,13 @@ export component MetroApps inherits Rectangle {
             }
 
             MetroFocusRing {
-                active: !TvUi.bar-focused && TvUi.focused-tile == idx;
+                active: MetroState.focus-id == "app:" + app.id;
                 outset: 6px * TvUi.u;
                 target-w: parent.width;
                 target-h: parent.height;
             }
 
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(idx); }
-                changed has-hover => { if self.has-hover { TvUi.tile-hovered(idx); } }
-            }
+            MetroHit { target: "app:" + app.id; }
         }
     }
 
@@ -146,17 +145,13 @@ export component MetroApps inherits Rectangle {
         }
 
         MetroFocusRing {
-            active: !TvUi.bar-focused && TvUi.focused-tile == root.count;
+            active: MetroState.focus-id == "last";
             outset: 6px * TvUi.u;
             target-w: parent.width;
             target-h: parent.height;
         }
 
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { TvUi.tile-activated(root.count); }
-            changed has-hover => { if self.has-hover { TvUi.tile-hovered(root.count); } }
-        }
+        MetroHit { target: "last"; }
     }
 
     Text {

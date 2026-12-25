@@ -14,8 +14,8 @@ use crate::bridge::float_collections as data;
 use crate::bridge::float_detail::Loaded;
 use crate::bridge::float_library::Title;
 use crate::focus::{Dir, Rect};
-use crate::tv_nav::{self, decode_dir, is_back};
-use crate::{CollectionCardData, FloatButtonItem, FloatPosterItem, FloatRowItem, FloatState, GnomeNav, LaptopWindow, Library, TvUi};
+use crate::tv_nav::{decode_dir, is_back};
+use crate::{CollectionCardData, FloatButtonItem, FloatPosterItem, FloatRowItem, FloatState, LaptopWindow, Library, TvUi};
 
 const COLS: usize = 5;
 const ROWS: usize = 2;
@@ -147,7 +147,7 @@ impl Colls {
                 Dir::Left => back,
                 Dir::Right if i + 1 < list => Go::To(i + 1),
                 Dir::Down if end > list => Go::To(list + self.row.min(self.movies.len() - 1)),
-                Dir::Down => Go::Dock,
+                Dir::Down => Go::Below,
                 Dir::Right | Dir::Up => Go::End,
             };
         }
@@ -155,7 +155,7 @@ impl Colls {
             Dir::Up if i > list => Go::To(i - 1),
             Dir::Up => Go::To(btn),
             Dir::Down if i + 1 < end => Go::To(i + 1),
-            Dir::Down => Go::Dock,
+            Dir::Down => Go::Below,
             Dir::Left => back,
             Dir::Right => Go::End,
         }
@@ -217,7 +217,7 @@ fn load(laptop: &LaptopWindow) {
         c.asked.clone_from(&c.sel);
         c.sel.clone()
     });
-    laptop.global::<GnomeNav>().invoke_preview_collection(key.into());
+    laptop.global::<Library>().invoke_preview_collection(key.into());
 }
 
 /// Show the selected collection in the panel as soon as it's there.
@@ -308,7 +308,7 @@ fn publish_scroll(laptop: &LaptopWindow) {
 
 /// Mouse wheel: the panel's list when the pointer is on it, otherwise the posters.
 pub(super) fn wheel(laptop: &LaptopWindow, up: bool) {
-    let idx = tv_nav::focused_tile();
+    let idx = super::focused();
     C.with_borrow_mut(|c| {
         let step = if idx < c.cards.len() { &mut c.step } else { &mut c.list_step };
         *step = if up { step.saturating_sub(1) } else { *step + 1 };
@@ -375,7 +375,7 @@ pub(super) fn key(laptop: &LaptopWindow, idx: usize, text: &str) -> Option<bool>
             super::focus_index(laptop, i);
             publish_scroll(laptop);
         }
-        Go::Dock => super::to_dock(laptop),
+        Go::Below => super::to_dock(laptop),
         Go::End => {}
     }
     Some(true)
@@ -403,6 +403,8 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
                 if let Some(t) = t {
                     titles::open(laptop, &t);
                 }
+            } else {
+                super::no_action(id);
             }
         }
     }

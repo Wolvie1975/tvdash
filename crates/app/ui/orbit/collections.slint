@@ -1,14 +1,14 @@
 import { Library, TvUi } from "../state.slint";
+import { OrbitState } from "state.slint";
+import { OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 
 // Orbit Collections landing (§8.1):
 // Gold section tint (#F2C66B); Hero (x 110, y 160, w 900);
 // 6-across 200px circular covers with progress rings in vertical Flickable + bottom fade.
 export component OrbitCollections inherits Rectangle {
-    in-out property <int> focused-idx: 0;
-
     property <int> count: Library.collections.length;
-    property <int> safe-idx: count > 0 ? Math.clamp(focused-idx, 0, count - 1) : 0;
+    property <int> safe-idx: count > 0 ? Math.clamp(OrbitState.sel, 0, count - 1) : 0;
 
     // Gold-tinted backdrop glow
     Rectangle {
@@ -57,7 +57,8 @@ export component OrbitCollections inherits Rectangle {
         color: OrbitTheme.sub;
     }
 
-    Flickable {
+    scroll := OrbitScroll {
+        below: 120px * TvUi.u;
         x: 96px * TvUi.u;
         y: 452px * TvUi.u;
         width: parent.width - 192px * TvUi.u;
@@ -67,7 +68,9 @@ export component OrbitCollections inherits Rectangle {
         for col[i] in Library.collections: col-card := Rectangle {
             property <int> gx: Math.mod(i, 6);
             property <int> gy: Math.floor(i / 6);
-            property <bool> is-foc: (safe-idx == i) || col-ta.has-hover;
+            property <bool> is-foc: OrbitState.focus-id == "item:" + col.rating-key;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
 
             x: (14px + self.gx * 284px) * TvUi.u;
             y: (12px + self.gy * 296px) * TvUi.u;
@@ -128,15 +131,7 @@ export component OrbitCollections inherits Rectangle {
                 overflow: elide;
             }
 
-            col-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { Library.open-collection(col.rating-key); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move {
-                        root.focused-idx = i;
-                    }
-                }
-            }
+            OrbitHit { target: "item:" + col.rating-key; }
         }
     }
 

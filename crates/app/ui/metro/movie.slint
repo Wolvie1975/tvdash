@@ -1,4 +1,6 @@
 import { MoviePageState, TvUi } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroFocusRing, MetroProgress, MetroRow, MetroSectionLabel, MetroSubPivot } from "components.slint";
 
@@ -9,12 +11,7 @@ export component MetroMovie inherits Rectangle {
     height: 100%;
     background: MetroTheme.bg;
 
-    property <int> active-tab: MoviePageState.tab == "cast" ? 1 : MoviePageState.tab == "extras" ? 2 : 0;
-    property <string> extras-label: MoviePageState.extras.length > 0 ? ("extras · " + MoviePageState.extras.length) : "extras";
-    property <int> idx-from-start: 1;
-    property <int> idx-trailer: 1 + (MoviePageState.show-from-start ? 1 : 0);
-    property <int> idx-col: 1 + (MoviePageState.show-from-start ? 1 : 0) + (MoviePageState.has-trailer ? 1 : 0);
-    property <int> idx-more: root.idx-col + (MoviePageState.in-collection ? 1 : 0);
+    property <int> active-tab: MoviePageState.tab == "cast" ? 1 : MoviePageState.tab == "extras" && MoviePageState.extras.length > 0 ? 2 : 0;
 
     if MoviePageState.has-backdrop: Image {
         source: MoviePageState.backdrop;
@@ -41,13 +38,12 @@ export component MetroMovie inherits Rectangle {
     MetroSubPivot {
         x: 80px * TvUi.u;
         y: 94px * TvUi.u;
-        items: ["overview", "cast & crew", root.extras-label];
+        items: MoviePageState.extras.length > 0
+            ? ["overview", "cast & crew", "extras · " + MoviePageState.extras.length]
+            : ["overview", "cast & crew"];
         current-index: root.active-tab;
-        focused-index: -1;
+        targets: ["tab:overview", "tab:cast", "tab:extras"];
         inactive-color: MoviePageState.has-backdrop ? #FFFFFF99 : MetroTheme.dim;
-        activated(idx) => {
-            MoviePageState.set-tab(idx == 1 ? "cast" : idx == 2 ? "extras" : "overview");
-        }
     }
 
     // ── Overview tab ────────────────────────────────────────────────────────
@@ -138,7 +134,6 @@ export component MetroMovie inherits Rectangle {
             has-thumb: person.has-photo;
             thumb-size: 64px * TvUi.u;
             title-size: 30px * TvUi.u;
-            focused: false;
         }
 
         // Bottom-left action buttons
@@ -151,30 +146,22 @@ export component MetroMovie inherits Rectangle {
             MetroButton {
                 label: (MoviePageState.play-label != "" ? MoviePageState.play-label : "play").to-lowercase();
                 primary: true;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
-                activated => { TvUi.tile-activated(0); }
-                hovered => { TvUi.tile-hovered(0); }
+                target: "play";
             }
 
             if MoviePageState.show-from-start: MetroButton {
                 label: "from start";
-                focused: !TvUi.bar-focused && TvUi.focused-tile == root.idx-from-start;
-                activated => { TvUi.tile-activated(root.idx-from-start); }
-                hovered => { TvUi.tile-hovered(root.idx-from-start); }
+                target: "restart";
             }
 
             if MoviePageState.has-trailer: MetroButton {
                 label: "trailer";
-                focused: !TvUi.bar-focused && TvUi.focused-tile == root.idx-trailer;
-                activated => { TvUi.tile-activated(root.idx-trailer); }
-                hovered => { TvUi.tile-hovered(root.idx-trailer); }
+                target: "trailer";
             }
 
             MetroButton {
-                label: MoviePageState.watched ? "watched ✓" : "···";
-                focused: !TvUi.bar-focused && TvUi.focused-tile == root.idx-more;
-                activated => { TvUi.tile-activated(root.idx-more); }
-                hovered => { TvUi.tile-hovered(root.idx-more); }
+                label: MoviePageState.watched ? "watched ✓" : "mark watched";
+                target: "watched";
             }
         }
 
@@ -207,32 +194,30 @@ export component MetroMovie inherits Rectangle {
             }
 
             MetroFocusRing {
-                active: !TvUi.bar-focused && TvUi.focused-tile == root.idx-col;
+                active: MetroState.focus-id == "collection";
                 outset: 4px * TvUi.u;
                 target-w: parent.width;
                 target-h: parent.height;
             }
 
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(root.idx-col); }
-                changed has-hover => { if self.has-hover { TvUi.tile-hovered(root.idx-col); } }
-            }
+            MetroHit { target: "collection"; }
         }
     }
 
     // ── Cast & crew tab ─────────────────────────────────────────────────────
-    if root.active-tab == 1: Rectangle {
+    if root.active-tab == 1: scroll := MetroScroll {
         x: 72px * TvUi.u;
         y: 220px * TvUi.u;
         width: 1776px * TvUi.u;
         height: 800px * TvUi.u;
-        clip: true;
-        background: transparent;
+        content-height: max(self.height, Math.ceil(MoviePageState.cast.length / 2) * 88px * TvUi.u);
 
         for person[idx] in MoviePageState.cast: MetroRow {
+            property <bool> is-foc: MetroState.focus-id == "cast:" + idx;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
             x: (8 + mod(idx, 2) * 890) * 1px * TvUi.u;
-            y: (6 + Math.floor(idx / 2) * 88) * 1px * TvUi.u - TvUi.show-scroll * TvUi.u;
+            y: (6 + Math.floor(idx / 2) * 88) * 1px * TvUi.u;
             width: 850px * TvUi.u;
             height: 72px * TvUi.u;
             title: person.name;
@@ -241,23 +226,24 @@ export component MetroMovie inherits Rectangle {
             has-thumb: person.has-photo;
             thumb-size: 64px * TvUi.u;
             title-size: 30px * TvUi.u;
-            focused: false;
-            activated => { MoviePageState.search-person(person.name); }
+            target: "cast:" + idx;
         }
     }
 
     // ── Extras tab ──────────────────────────────────────────────────────────
-    if root.active-tab == 2: Rectangle {
+    if root.active-tab == 2: extra-scroll := MetroScroll {
         x: 72px * TvUi.u;
         y: 220px * TvUi.u;
         width: 1776px * TvUi.u;
         height: 800px * TvUi.u;
-        clip: true;
-        background: transparent;
+        content-height: max(self.height, MoviePageState.extras.length * 104px * TvUi.u);
 
         for ex[idx] in MoviePageState.extras: MetroRow {
+            property <bool> is-foc: MetroState.focus-id == "extra:" + ex.key;
+            changed is-foc => { if self.is-foc { extra-scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { extra-scroll.show(self.absolute-position.y, self.height, false); } }
             x: 8px * TvUi.u;
-            y: (6 + idx * 104) * 1px * TvUi.u - TvUi.show-scroll * TvUi.u;
+            y: (6 + idx * 104) * 1px * TvUi.u;
             width: 1100px * TvUi.u;
             height: 88px * TvUi.u;
             title: ex.title;
@@ -266,8 +252,7 @@ export component MetroMovie inherits Rectangle {
             has-thumb: ex.thumb.width > 0;
             thumb-size: 80px * TvUi.u;
             title-size: 30px * TvUi.u;
-            focused: false;
-            activated => { MoviePageState.play-extra(ex.key); }
+            target: "extra:" + ex.key;
         }
     }
 }

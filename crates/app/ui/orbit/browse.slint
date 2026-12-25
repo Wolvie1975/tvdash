@@ -1,4 +1,6 @@
 import { Browse, TvUi } from "../state.slint";
+import { OrbitState } from "state.slint";
+import { OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { OrbitRing } from "ring.slint";
 
@@ -6,9 +8,6 @@ import { OrbitRing } from "ring.slint";
 // Left: 124px glass letter column (x 112, y 200, 9 visible slots, focused letter 100px centered).
 // Right: label (x 290, y 214) + 6-across 190px OrbitRing poster grid (x 290, y 260, col gap 76, row gap 26).
 export component OrbitBrowse inherits Rectangle {
-    in-out property <int> focused-item: 0;
-    in-out property <bool> focus-in-grid: false;
-
     property <[string]> letters: [
         "All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L",
         "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"
@@ -25,8 +24,6 @@ export component OrbitBrowse inherits Rectangle {
 
     // ── Letter Column (x 112, y 200, w 124) ──────────────────────────────────
     Rectangle {
-        property <length> wheel-accum: 0px;
-
         x: 112px * TvUi.u;
         y: 200px * TvUi.u;
         width: 124px * TvUi.u;
@@ -36,35 +33,11 @@ export component OrbitBrowse inherits Rectangle {
         border-width: 1px;
         border-color: OrbitTheme.glass-border;
 
-        TouchArea {
-            scroll-event(ev) => {
-                parent.wheel-accum += ev.delta-y;
-                if parent.wheel-accum <= -40px {
-                    parent.wheel-accum = 0px;
-                    if Browse.letter + 1 < letters.length {
-                        root.focus-in-grid = false;
-                        root.focused-item = 0;
-                        Browse.set-letter(Browse.letter + 1);
-                    }
-                    return accept;
-                }
-                if parent.wheel-accum >= 40px {
-                    parent.wheel-accum = 0px;
-                    if Browse.letter > 0 {
-                        root.focus-in-grid = false;
-                        root.focused-item = 0;
-                        Browse.set-letter(Browse.letter - 1);
-                    }
-                    return accept;
-                }
-                accept
-            }
-        }
-
         for si in 9: Rectangle {
             property <int> li: win-start + si;
             property <int> dist: Math.abs(li - Browse.letter);
             property <bool> is-center: li == Browse.letter;
+            property <bool> is-foc: OrbitState.focus-id == "letter:" + li;
             property <length> circle-sz: (is-center ? 100px : dist == 1 ? 70px : 54px) * TvUi.u;
             property <length> slot-h: (parent.height - 24px * TvUi.u) / 9;
 
@@ -74,8 +47,7 @@ export component OrbitBrowse inherits Rectangle {
             height: slot-h;
             opacity: Math.max(0.25, 1.0 - dist * 0.15);
 
-            // Focus ring around active centered letter or hovered slot
-            if (is-center && !focus-in-grid) || letter-ta.has-hover: Rectangle {
+            if is-foc: Rectangle {
                 x: (parent.width - circle-sz) / 2 - 7px * TvUi.u;
                 y: (parent.height - circle-sz) / 2 - 7px * TvUi.u;
                 width: circle-sz + 14px * TvUi.u;
@@ -91,7 +63,7 @@ export component OrbitBrowse inherits Rectangle {
                 width: circle-sz;
                 height: circle-sz;
                 border-radius: self.width / 2;
-                background: is-center ? OrbitTheme.text : (letter-ta.has-hover ? OrbitTheme.row-focus : #FFFFFF10);
+                background: is-center ? OrbitTheme.text : (is-foc ? OrbitTheme.row-focus : #FFFFFF10);
                 border-width: is-center ? 0px : 1px;
                 border-color: OrbitTheme.glass-border;
 
@@ -121,14 +93,7 @@ export component OrbitBrowse inherits Rectangle {
                 }
             }
 
-            letter-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    root.focus-in-grid = false;
-                    root.focused-item = 0;
-                    Browse.set-letter(li);
-                }
-            }
+            OrbitHit { target: "letter:" + li; }
         }
     }
 
@@ -159,7 +124,11 @@ export component OrbitBrowse inherits Rectangle {
     }
 
     // ── 6-Across Poster Ring Grid (x 290, y 260) ─────────────────────────────
-    Flickable {
+    scroll := OrbitScroll {
+        // From the top again with another letter or sort.
+        property <string> shows: Browse.library + Browse.letter + Browse.sort-label;
+        changed shows => { self.to-top(); }
+        below: 60px * TvUi.u;
         x: 274px * TvUi.u;
         y: 252px * TvUi.u;
         width: parent.width - 300px * TvUi.u;
@@ -169,7 +138,9 @@ export component OrbitBrowse inherits Rectangle {
         for item[idx] in Browse.items: Rectangle {
             property <int> grid-col: Math.mod(idx, 6);
             property <int> grid-row: Math.floor(idx / 6);
-            property <bool> is-foc: (focus-in-grid && focused-item == idx) || item-ta.has-hover;
+            property <bool> is-foc: OrbitState.focus-id == "item:" + item.key;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
 
             x: 16px * TvUi.u + grid-col * 266px * TvUi.u;
             y: 12px * TvUi.u + grid-row * 274px * TvUi.u;
@@ -249,16 +220,7 @@ export component OrbitBrowse inherits Rectangle {
                 overflow: elide;
             }
 
-            item-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { Browse.activate(item.key); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move {
-                        root.focus-in-grid = true;
-                        root.focused-item = idx;
-                    }
-                }
-            }
+            OrbitHit { target: "item:" + item.key; }
         }
     }
 

@@ -50,7 +50,6 @@ use tvdash_events::format::college_abbreviation;
 
 use crate::image_cache::{BACKDROP_CAP, FixedImageCache, POSTER_CAP, SPORTS_LOGO_CAP};
 
-pub use info::leaf_last_ok;
 
 pub use home::{
     HeroAction, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, float_home_data, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, try_recent_apps, up_next,
@@ -275,6 +274,14 @@ pub fn set_command_sender(tx: UnboundedSender<Command>) {
     STATE.with_borrow_mut(|s| s.cmd_tx = Some(tx));
 }
 
+/// For an action without a Slint callback of its own.
+pub fn send_command(cmd: Command) {
+    let tx = STATE.with_borrow(|s| s.cmd_tx.clone());
+    if tx.is_none_or(|tx| tx.send(cmd).is_err()) {
+        tracing::error!("command handler stopped");
+    }
+}
+
 thread_local! {
     pub static STATE: RefCell<UiState> = RefCell::new(UiState::default());
 }
@@ -294,7 +301,6 @@ pub struct UiConfig {
     pub dashboard_ui: tvdash_core::config::DashboardUi,
     pub metro_accent: tvdash_core::config::MetroAccent,
     pub cinematic_accent: tvdash_core::config::CinematicAccent,
-    pub googlebook_accent: tvdash_core::config::GooglebookAccent,
     pub backdrop_motion: tvdash_core::config::BackdropMotion,
     pub tv_connected: bool,
     pub sites: Vec<StreamingSite>,
@@ -414,7 +420,6 @@ pub fn init(laptop: &LaptopWindow, c: UiConfig) {
         display::refresh_dashboard_choices(laptop, c.dashboard_ui);
         d.set_metro_accent(c.metro_accent.as_str().into());
         d.set_cinematic_accent(c.cinematic_accent.as_str().into());
-        d.set_googlebook_accent(c.googlebook_accent.as_str().into());
         d.set_backdrop_motion(c.backdrop_motion.as_str().into());
         d.set_celsius(c.units == Units::Celsius);
         d.set_h12(c.clock == ClockFormat::H12);
@@ -899,7 +904,6 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         AppEvent::CollectionDetail(res) => {
             float_collections::arrived(s, &res);
             library::on_collection_detail(s, laptop, res);
-            crate::tv_nav::on_collection_loaded(laptop);
         }
         AppEvent::SportsEvents(res) => {
             let sp = laptop.global::<Sports>();

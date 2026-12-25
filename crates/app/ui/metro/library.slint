@@ -1,6 +1,8 @@
 import { Library, LibraryLanding, TvUi } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
-import { MetroButton, MetroFocusRing, MetroLink, MetroPoster, MetroProgress, MetroSubPivot } from "components.slint";
+import { MetroButton, MetroLink, MetroPoster, MetroSubPivot } from "components.slint";
 
 // Metro Library (boards MetroLibrary & MetroLibraryTV, §8.3):
 // Sub-pivot: movies · tv series · browse all (Movies default).
@@ -12,14 +14,7 @@ export component MetroLibrary inherits Rectangle {
 
     property <bool> is-movies: Library.media-tab != "tv";
     property <bool> is-start-watching: !is-movies && LibraryLanding.rail-idx == 1;
-    property <int> shelf-base: 4;
-    property <int> shelf-count:
-        (LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
-        + (LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0)
-        + (LibraryLanding.rail.length > 2 && LibraryLanding.rail[2].enabled ? 1 : 0);
-    property <int> grid-base: root.shelf-base + root.shelf-count;
     property <int> grid-count: LibraryLanding.grid.length;
-    property <int> btn-base: root.grid-base + root.grid-count;
     property <bool> has-from-start: LibraryLanding.focus.play-label == "Resume";
 
     // Sub-pivot: movies · tv series · browse all (x 80, y 212)
@@ -28,9 +23,7 @@ export component MetroLibrary inherits Rectangle {
         y: 212px * TvUi.u;
         items: ["movies", "tv series", "browse all"];
         current-index: root.is-movies ? 0 : 1;
-        focused-index: !TvUi.bar-focused && TvUi.focused-tile < 3 ? TvUi.focused-tile : -1;
-        activated(idx) => { TvUi.tile-activated(idx); }
-        hovered(idx) => { TvUi.tile-hovered(idx); }
+        targets: ["tab:movies", "tab:tv", "tab:browse"];
     }
 
     // Shelf links on the right of the sub-pivot row
@@ -46,20 +39,19 @@ export component MetroLibrary inherits Rectangle {
             label: r.title.to-lowercase();
             font-size: 26px * TvUi.u;
             ink: idx == LibraryLanding.rail-idx ? MetroTheme.accent : MetroTheme.sub;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == (root.shelf-base + idx);
-            activated => { TvUi.tile-activated(root.shelf-base + idx); }
-            hovered => { TvUi.tile-hovered(root.shelf-base + idx); }
+            target: "shelf:" + idx;
         }
     }
 
     // ── Grid (x 72, y 292, w 1200, h 730) ────────────────────────────────────
-    Rectangle {
+    scroll := MetroScroll {
+        property <string> shows: Library.media-tab + LibraryLanding.rail-idx;
+        changed shows => { self.to-top(); }
         x: 72px * TvUi.u;
         y: 292px * TvUi.u;
         width: 1200px * TvUi.u;
         height: 730px * TvUi.u;
-        clip: true;
-        background: transparent;
+        content-height: root.is-start-watching ? self.height : max(self.height, (Math.ceil(root.grid-count / 6) * 344 + 8) * 1px * TvUi.u);
 
         // Standard 6-across poster grid (Movies, TV Continue watching / Recently released)
         if !root.is-start-watching: Rectangle {
@@ -68,14 +60,15 @@ export component MetroLibrary inherits Rectangle {
             background: transparent;
 
             for item[idx] in LibraryLanding.grid: MetroPoster {
+                property <bool> is-foc: MetroState.focus-id == "item:" + item.rating-key;
+                changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+                init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
                 x: (8 + mod(idx, 6) * 199) * 1px * TvUi.u;
-                y: (8 + Math.floor(idx / 6) * 344) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
+                y: (8 + Math.floor(idx / 6) * 344) * 1px * TvUi.u;
                 poster: item.poster;
                 has-poster: item.has-poster;
                 title: item.title;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == (root.grid-base + idx);
-                activated => { TvUi.tile-activated(root.grid-base + idx); }
-                hovered => { TvUi.tile-hovered(root.grid-base + idx); }
+                target: "item:" + item.rating-key;
             }
         }
 
@@ -87,7 +80,7 @@ export component MetroLibrary inherits Rectangle {
 
             for item[idx] in LibraryLanding.grid: Rectangle {
                 x: (8 + mod(idx, 3) * 396) * 1px * TvUi.u;
-                y: (8 + Math.floor(idx / 3) * 310) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
+                y: (8 + Math.floor(idx / 3) * 310) * 1px * TvUi.u;
                 width: 378px * TvUi.u;
                 height: 286px * TvUi.u;
                 visible: idx < 6;
@@ -151,15 +144,11 @@ export component MetroLibrary inherits Rectangle {
                     y: -6px * TvUi.u;
                     width: parent.width + 12px * TvUi.u;
                     height: 214px * TvUi.u + 12px * TvUi.u;
-                    border-width: !TvUi.bar-focused && TvUi.focused-tile == (root.grid-base + idx) ? 4px * TvUi.u : 0px;
+                    border-width: MetroState.focus-id == "item:" + item.rating-key ? 4px * TvUi.u : 0px;
                     border-color: MetroTheme.text;
                 }
 
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { TvUi.tile-activated(root.grid-base + idx); }
-                    changed has-hover => { if self.has-hover { TvUi.tile-hovered(root.grid-base + idx); } }
-                }
+                MetroHit { target: "item:" + item.rating-key; }
             }
         }
     }
@@ -243,24 +232,18 @@ export component MetroLibrary inherits Rectangle {
             MetroButton {
                 label: (LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "play").to-lowercase();
                 primary: true;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == root.btn-base;
-                activated => { TvUi.tile-activated(root.btn-base); }
-                hovered => { TvUi.tile-hovered(root.btn-base); }
+                target: "play";
             }
 
             if root.has-from-start: MetroButton {
                 label: "from start";
-                focused: !TvUi.bar-focused && TvUi.focused-tile == (root.btn-base + 1);
-                activated => { TvUi.tile-activated(root.btn-base + 1); }
-                hovered => { TvUi.tile-hovered(root.btn-base + 1); }
+                target: "restart";
             }
 
             MetroButton {
                 label: "···";
                 square: true;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == (root.btn-base + (root.has-from-start ? 2 : 1));
-                activated => { TvUi.tile-activated(root.btn-base + (root.has-from-start ? 2 : 1)); }
-                hovered => { TvUi.tile-hovered(root.btn-base + (root.has-from-start ? 2 : 1)); }
+                target: "page";
             }
         }
     }

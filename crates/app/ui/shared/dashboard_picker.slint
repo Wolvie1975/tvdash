@@ -1,5 +1,5 @@
 // Choose a dashboard (UI picker) sub-page under Settings › Display, shared by every UI.
-// docs/gnome/gnome-build-spec.md §9: an on-screen ‹ Back button (focus index = count), and with
+// An on-screen ‹ Back button (focus index = count), and with
 // more than 4 UIs the tiles go in rows of 4 (410 × 330, gap 22, from y 300) instead of shrinking.
 // Keep in step with tv_nav.rs dashboard_picker_rects().
 
@@ -128,9 +128,7 @@ export component TvDashboardPicker inherits Rectangle {
                 y: 0;
                 width: parent.width;
                 height: preview-h;
-                background: choice.id == "googlebook" ? #0F1617
-                    : choice.id == "cinematic" ? #05080A
-                    : choice.id == "gnome" ? #161E35
+                background: choice.id == "cinematic" ? #05080A
                     : choice.id == "orbit" ? #2B313D
                     : choice.id == "float" ? #24272E
                     : choice.id == "ps5" ? #111622
@@ -143,64 +141,6 @@ export component TvDashboardPicker inherits Rectangle {
                 width: 420px * TvUi.u;
                 height: 300px * TvUi.u;
                 transform-scale: preview-h / (300px * TvUi.u);
-
-                // Googlebook preview: rail strip with a teal rounded square, teal-grey hero with a wavy
-                // line, three small rounded cards (googlebook-build-spec §9)
-                if choice.id == "googlebook": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    background: #0F1617;
-                    Rectangle {
-                        width: 84px * TvUi.u;
-                        height: parent.height;
-                        background: #141D1F;
-                    }
-                    Rectangle {
-                        x: 18px * TvUi.u;
-                        y: 18px * TvUi.u;
-                        width: 48px * TvUi.u;
-                        height: 48px * TvUi.u;
-                        border-radius: 16px * TvUi.u;
-                        background: #8FD3DD;
-                    }
-                    for i in 4: Rectangle {
-                        x: 30px * TvUi.u;
-                        y: (100px + i * 44px) * TvUi.u;
-                        width: 24px * TvUi.u;
-                        height: 24px * TvUi.u;
-                        border-radius: 12px * TvUi.u;
-                        background: #22383C;
-                    }
-                    Rectangle {
-                        x: 108px * TvUi.u;
-                        y: 22px * TvUi.u;
-                        width: 290px * TvUi.u;
-                        height: 160px * TvUi.u;
-                        border-radius: 28px * TvUi.u;
-                        background: #2F4A4F;
-                        Path {
-                            x: 22px * TvUi.u;
-                            y: 116px * TvUi.u;
-                            width: 170px * TvUi.u;
-                            height: 20px * TvUi.u;
-                            viewbox-x: 0;
-                            viewbox-y: 0;
-                            viewbox-width: 170;
-                            viewbox-height: 20;
-                            stroke: #8FD3DD;
-                            stroke-width: 5px * TvUi.u;
-                            commands: "M 4 10 Q 14 0 24 10 T 44 10 T 64 10 T 84 10 T 104 10 T 124 10 T 144 10 T 164 10";
-                        }
-                    }
-                    for i in 3: Rectangle {
-                        x: (108px + i * 100px) * TvUi.u;
-                        y: 200px * TvUi.u;
-                        width: 90px * TvUi.u;
-                        height: 78px * TvUi.u;
-                        border-radius: 22px * TvUi.u;
-                        background: #172427;
-                    }
-                }
 
                 // Cinematic preview: teal-grey radial backdrop, left gradient, serif title, white pill, bottom rule (§10)
                 if choice.id == "cinematic": Rectangle {
@@ -236,29 +176,6 @@ export component TvDashboardPicker inherits Rectangle {
                         height: 1px * TvUi.u;
                         background: #F4EFE833;
                     }
-                }
-
-                // GNOME preview: wallpaper, black top bar, dash (left), workspace thumbs (right), two windows
-                if choice.id == "gnome": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    background: @linear-gradient(170deg, #1B2440 0%, #121829 60%, #0B0F1A 100%);
-                    Rectangle { x: 0; y: 0; width: parent.width; height: 14px * TvUi.u; background: #000000; }
-                    Rectangle { x: 0; y: 14px * TvUi.u; width: 30px * TvUi.u; height: 286px * TvUi.u; background: #00000080; }
-                    Rectangle { x: 7px * TvUi.u; y: 26px * TvUi.u; width: 16px * TvUi.u; height: 16px * TvUi.u; border-radius: 4px * TvUi.u; background: #E53935; }
-                    Rectangle { x: 7px * TvUi.u; y: 48px * TvUi.u; width: 16px * TvUi.u; height: 16px * TvUi.u; border-radius: 4px * TvUi.u; background: #B20710; }
-                    Rectangle { x: 7px * TvUi.u; y: 70px * TvUi.u; width: 16px * TvUi.u; height: 16px * TvUi.u; border-radius: 4px * TvUi.u; background: #113CCF; }
-                    Rectangle { x: 352px * TvUi.u; y: 14px * TvUi.u; width: 68px * TvUi.u; height: 286px * TvUi.u; background: #00000080; }
-                    Rectangle { x: 360px * TvUi.u; y: 26px * TvUi.u; width: 52px * TvUi.u; height: 30px * TvUi.u; border-radius: 4px * TvUi.u; background: #2A3A64; border-width: 2px * TvUi.u; border-color: #FFFFFF; }
-                    Rectangle { x: 360px * TvUi.u; y: 64px * TvUi.u; width: 52px * TvUi.u; height: 30px * TvUi.u; border-radius: 4px * TvUi.u; background: #2A3A64; opacity: 0.8; }
-                    Rectangle { x: 360px * TvUi.u; y: 102px * TvUi.u; width: 52px * TvUi.u; height: 30px * TvUi.u; border-radius: 4px * TvUi.u; background: #2A3A64; opacity: 0.8; }
-                    Rectangle { x: 360px * TvUi.u; y: 140px * TvUi.u; width: 52px * TvUi.u; height: 30px * TvUi.u; border-radius: 4px * TvUi.u; background: #2A3A64; opacity: 0.8; }
-                    Rectangle { x: 40px * TvUi.u; y: 24px * TvUi.u; width: 160px * TvUi.u; height: 266px * TvUi.u; border-radius: 6px * TvUi.u; background: #222226; }
-                    Rectangle { x: 40px * TvUi.u; y: 24px * TvUi.u; width: 160px * TvUi.u; height: 16px * TvUi.u; border-radius: 6px * TvUi.u; background: #2E2E32; }
-                    Rectangle { x: 52px * TvUi.u; y: 210px * TvUi.u; width: 60px * TvUi.u; height: 16px * TvUi.u; border-radius: 8px * TvUi.u; background: #3584E4; }
-                    Rectangle { x: 208px * TvUi.u; y: 24px * TvUi.u; width: 136px * TvUi.u; height: 150px * TvUi.u; border-radius: 6px * TvUi.u; background: #222226; }
-                    Rectangle { x: 208px * TvUi.u; y: 24px * TvUi.u; width: 136px * TvUi.u; height: 16px * TvUi.u; border-radius: 6px * TvUi.u; background: #2E2E32; }
-                    Rectangle { x: 208px * TvUi.u; y: 182px * TvUi.u; width: 136px * TvUi.u; height: 108px * TvUi.u; border-radius: 6px * TvUi.u; background: #222226; }
                 }
 
                 // Metro preview: pivot + What's On + square tiles

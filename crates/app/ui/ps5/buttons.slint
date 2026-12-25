@@ -1,11 +1,14 @@
 import { TvUi } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsHit } from "focus.slint";
 import { PsTheme } from "theme.slint";
 
 // Pill button (§1.3): primary h72 #E8EAED fill, secondary glass, round "more" 72x72, compact h56.
 export component PsPillButton inherits Rectangle {
     in property <string> label: "";
     in property <bool> primary: false;
-    in property <bool> focused: false;
+    in property <string> target;    // its id; without one it only has `clicked`
+    property <bool> focused: root.target != "" && Ps5State.focus-id == root.target;
     in property <bool> compact: false;
     in property <bool> round: false;
     callback clicked();
@@ -48,8 +51,8 @@ export component PsPillButton inherits Rectangle {
         }
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+    ta := PsHit {
+        target: root.target;
+        clicked => { if root.target != "" { Ps5State.activate(root.target); } root.clicked(); }
     }
 }

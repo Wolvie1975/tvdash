@@ -3,8 +3,9 @@
 
 import { CinematicTheme } from "theme.slint";
 import { Backdrop } from "backdrop.slint";
-import { CineButton, CineEyebrow, CineMeta } from "components.slint";
+import { CineButton, CineEyebrow, CineFocus, CineMeta } from "components.slint";
 import { Dash, HomeState, InfoState, TvUi } from "../state.slint";
+import { CinematicState } from "state.slint";
 
 export component CinematicHome inherits Rectangle {
     in property <length> progress-width;
@@ -40,9 +41,6 @@ export component CinematicHome inherits Rectangle {
         : has-up-next
             ? HomeState.up-next[0].progress
             : 0.0;
-
-    // Focus slots: 0 = Primary button, 1 = Secondary button, 2 = Weather, 3 = Leaf, 4.. = New tonight items
-    property <int> foc: TvUi.bar-focused ? -1 : TvUi.focused-tile;
 
     // Title card block (left-aligned, bottom-anchored above footer line)
     Rectangle {
@@ -89,38 +87,18 @@ export component CinematicHome inherits Rectangle {
 
             CineButton {
                 primary: true;
-                focused: root.foc == 0;
+                focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
                 text: root.has-whats-on || root.has-up-next ? "Resume" : "Play";
-                clicked => {
-                    if root.has-whats-on {
-                        HomeState.activate-hero();
-                    } else if root.has-up-next {
-                        HomeState.activate-up-next(HomeState.up-next[0].key);
-                    } else if root.has-just-added {
-                        HomeState.activate-just-added();
-                    } else {
-                        HomeState.activate-hero();
-                    }
-                }
+                clicked => { CinematicState.activate("play"); }
             }
 
             CineButton {
                 primary: false;
-                focused: root.foc == 1;
+                focused: CinematicState.focus-id == "page"; hovered => { CinematicState.hover("page"); }
                 text: root.has-whats-on ? "Details"
                     : root.has-up-next && !HomeState.up-next[0].up-next ? "Episodes"
                     : "Details";
-                clicked => {
-                    if root.has-whats-on {
-                        TvUi.tile-activated(1);
-                    } else if root.has-up-next {
-                        TvUi.tile-activated(1);
-                    } else if root.has-just-added {
-                        HomeState.activate-just-added();
-                    } else {
-                        TvUi.tab-clicked(2);
-                    }
-                }
+                clicked => { CinematicState.activate("page"); }
             }
         }
     }
@@ -153,12 +131,14 @@ export component CinematicHome inherits Rectangle {
                 text: Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition : "");
                 font-family: CinematicTheme.sans;
                 font-size: 20px * TvUi.u;
-                color: root.foc == 2 ? CinematicTheme.ink : CinematicTheme.soft;
+                color: CinematicState.focus-id == "weather" ? CinematicTheme.ink : CinematicTheme.soft;
                 vertical-alignment: center;
                 TouchArea {
                     mouse-cursor: pointer;
-                    clicked => { TvUi.tab-clicked(7); }
+                    clicked => { CinematicState.activate("weather"); }
+                    pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("weather"); } }
                 }
+                if CinematicState.focus-id == "weather": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             }
 
             if Dash.weather-on && InfoState.leaf-state != "off" && InfoState.leaf-centre != "—": Text {
@@ -173,12 +153,14 @@ export component CinematicHome inherits Rectangle {
                 text: "Leaf " + InfoState.leaf-centre + (InfoState.leaf-headline != "" ? " · " + InfoState.leaf-headline : "");
                 font-family: CinematicTheme.sans;
                 font-size: 20px * TvUi.u;
-                color: root.foc == 3 ? CinematicTheme.ink : CinematicTheme.watched;
+                color: CinematicState.focus-id == "leaf" ? CinematicTheme.ink : CinematicTheme.watched;
                 vertical-alignment: center;
                 TouchArea {
                     mouse-cursor: pointer;
-                    clicked => { TvUi.tab-clicked(7); }
+                    clicked => { CinematicState.activate("leaf"); }
+                    pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("leaf"); } }
                 }
+                if CinematicState.focus-id == "leaf": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             }
 
             if root.has-just-added: Text {
@@ -203,12 +185,14 @@ export component CinematicHome inherits Rectangle {
                     font-family: CinematicTheme.serif;
                     font-size: 21px * TvUi.u;
                     font-italic: true;
-                    color: root.foc == 4 ? CinematicTheme.ink : CinematicTheme.ink-2;
+                    color: CinematicState.focus-id == "added" ? CinematicTheme.ink : CinematicTheme.ink-2;
                     vertical-alignment: center;
                     TouchArea {
                         mouse-cursor: pointer;
-                        clicked => { HomeState.activate-just-added(); }
+                        clicked => { CinematicState.activate("added"); }
+                    pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("added"); } }
                     }
+                    if CinematicState.focus-id == "added": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
                 }
             }
         }

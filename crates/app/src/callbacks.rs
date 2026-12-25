@@ -26,16 +26,6 @@ fn parse_source(s: &str) -> Option<SourceKind> {
 const QUIT_FALLBACK: std::time::Duration = std::time::Duration::from_secs(8);
 
 /// Quit even if the controller never answers [`Command::Quit`] (e.g. it panicked).
-/// GNOME shows a collection in release order with nothing hidden (§6.7–6.8).
-fn gnome_collection_order(l: &LaptopWindow) {
-    // GNOME and Googlebook show collections in release order, watched included.
-    if matches!(l.global::<Display>().get_dashboard_ui().as_str(), "gnome" | "googlebook") {
-        let cp = l.global::<CollectionPageState>();
-        cp.set_order("release".into());
-        cp.set_hide_watched(false);
-    }
-}
-
 pub fn quit_fallback() {
     slint::Timer::single_shot(QUIT_FALLBACK, || {
         tracing::warn!("controller didn't finish quitting in time; exiting anyway");
@@ -55,8 +45,12 @@ pub fn request_quit(cmd_tx: &UnboundedSender<Command>) {
 pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     crate::saver::set_cmd_tx(cmd_tx.clone());
-    crate::googlebook::wire(laptop);
     crate::float::wire(laptop);
+    crate::cinematic::wire(laptop);
+    crate::ps5::wire(laptop);
+    crate::metro::wire(laptop);
+    crate::orbit::wire(laptop);
+    crate::settings::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
             error!("command handler stopped");
@@ -98,8 +92,8 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
         bridge::HeroAction::Play(item) => s(Command::Play(item)),
         bridge::HeroAction::OpenSearch => {
             if let Some(l) = weak.upgrade() {
-                // Float has no Search: its empty Home offers the whole library instead.
-                if l.global::<Display>().get_dashboard_ui() == "float" {
+                // Float and Cinematic have no Search: an empty Home offers the whole library instead.
+                if matches!(l.global::<Display>().get_dashboard_ui().as_str(), "float" | "cinematic") {
                     crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
                     l.global::<Library>().invoke_set_browse_all(true);
                 } else {
@@ -352,28 +346,8 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     });
 
     let (weak, s) = (laptop.as_weak(), send.clone());
-    ll.on_open_watching_now(move || {
-        if let Some(l) = weak.upgrade() {
-            l.global::<crate::LibraryLanding>().set_watching_now_open(true);
-            l.global::<crate::TvUi>().set_focused_tile(0);
-        }
-        s(Command::RefreshSessions);
-    });
-
-    let weak = laptop.as_weak();
-    ll.on_close_watching_now(move || {
-        if let Some(l) = weak.upgrade() {
-            l.global::<crate::LibraryLanding>().set_watching_now_open(false);
-            l.global::<crate::TvUi>().set_focused_tile(3);
-        }
-    });
-
-    let (weak, s) = (laptop.as_weak(), send.clone());
     ll.on_select_watching_now(move |idx| {
         if let Some(item) = bridge::watching_now_item(idx as usize) {
-            if let Some(l) = weak.upgrade() {
-                l.global::<crate::LibraryLanding>().set_watching_now_open(false);
-            }
             if item.kind == tvdash_core::models::MediaKind::Movie {
                 if let Some(l) = weak.upgrade() {
                     l.global::<Library>().invoke_open_movie(item.id.into());
@@ -569,16 +543,6 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
             s_ca(Command::SetCinematicAccent(accent));
         });
 
-        let weak_gb = laptop.as_weak();
-        let s_gb = send.clone();
-        laptop.global::<crate::Display>().on_set_googlebook_accent(move |a| {
-            let accent = tvdash_core::config::GooglebookAccent::parse(&a);
-            if let Some(l) = weak_gb.upgrade() {
-                l.global::<crate::Display>().set_googlebook_accent(accent.as_str().into());
-            }
-            s_gb(Command::SetGooglebookAccent(accent));
-        });
-
         let weak_bm = laptop.as_weak();
         let s_bm = send.clone();
         laptop.global::<crate::Display>().on_set_backdrop_motion(move |m| {
@@ -653,7 +617,6 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     lib.on_set_media_tab(move |tab| {
         if let Some(l) = weak.upgrade() {
             bridge::clear_browse_visit();
-            crate::tv_nav::reset_lib_scroll(&l);
             bridge::set_media_tab(&l, &tab);
             reload_shelves(&l, &s);
             if l.global::<Library>().get_browse_all()
@@ -719,7 +682,6 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
 
     let (weak, s) = (laptop.as_weak(), send.clone());
     lib.on_open_show(move |key| {
-        crate::orbit::wheel::reset();
         if let Some(l) = weak.upgrade() {
             let sp = l.global::<ShowPageState>();
             sp.set_loading(true);
@@ -743,19 +705,17 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     lib.on_open_collection(move |key| {
         bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
-            gnome_collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
             crate::tv_nav::push_collection(&l);
         }
         s(Command::OpenCollection(key.to_string()));
     });
 
-    // GNOME Collections › Details: load the focused collection without opening its page.
+    // A details panel: load the focused collection without opening its page.
     let (weak, s) = (laptop.as_weak(), send.clone());
-    laptop.global::<crate::GnomeNav>().on_preview_collection(move |key| {
+    lib.on_preview_collection(move |key| {
         bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
-            gnome_collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
         }
         s(Command::OpenCollection(key.to_string()));
@@ -864,8 +824,6 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     });
 
     let sp = laptop.global::<ShowPageState>();
-    crate::orbit::wheel::wire(laptop);
-    crate::orbit::orbit_ring::wire(laptop);
     let (weak, s) = (laptop.as_weak(), send.clone());
     sp.on_select_season(move |key| {
         if let Some(l) = weak.upgrade() {
@@ -1020,8 +978,8 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     let weak = laptop.as_weak();
     mp.on_set_tab(move |tab| {
         if let Some(l) = weak.upgrade() {
-            l.global::<MoviePageState>().set_tab(tab.clone());
-            crate::tv_nav::focus_movie_tab(&l, tab.as_str());
+            l.global::<MoviePageState>().set_tab(tab);
+            crate::tv_nav::sync(&l);
         }
     });
     let s = send.clone();
@@ -1332,25 +1290,19 @@ fn wire_watch(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
                     send(Command::Play(item));
                     l.global::<Watch>().set_detail_open(false);
                     if l.global::<crate::TvUi>().get_layout_tv() {
-                        l.global::<crate::TvUi>().set_screen("home".into());
-                        crate::tv_nav::sync(&l);
+                        crate::tv_nav::go_home(&l);
                     }
                     l.global::<Nav>().set_page("home".into());
                 }
             }
             "library" => {
                 if l.global::<crate::TvUi>().get_layout_tv() {
+                    l.global::<Watch>().set_detail_open(false);
                     if let Some(item) = hit.library.filter(|i| i.kind == tvdash_core::models::MediaKind::Series) {
-                        l.global::<ShowPageState>().set_loading(true);
-                        send(Command::OpenShow(item.id));
-                        l.global::<crate::TvUi>().set_screen("library".into());
-                        l.global::<Watch>().set_detail_open(false);
-                        crate::tv_nav::sync(&l);
+                        l.global::<Library>().invoke_open_show(item.id.into());
                         return;
                     }
-                    l.global::<crate::TvUi>().set_screen("library".into());
-                    l.global::<Watch>().set_detail_open(false);
-                    crate::tv_nav::sync(&l);
+                    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
                 }
                 let lib = l.global::<Library>();
                 lib.set_query(hit.title.as_str().into());

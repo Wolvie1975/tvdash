@@ -8,16 +8,17 @@ mod brand;
 mod bridge;
 mod browse_rotation;
 mod callbacks;
+mod cinematic;
 mod clock;
 mod clock_face;
 mod controller;
+mod dashboards;
 mod displays;
 mod float;
 mod focus;
 mod format;
 mod leaf;
 mod home_cmd;
-mod googlebook;
 mod hotkey;
 mod idle_suggestions;
 mod image_cache;
@@ -25,7 +26,10 @@ mod instance;
 mod intro;
 mod layout;
 mod intro_math;
+mod metro;
+mod model;
 mod movie;
+mod nav;
 mod orbit;
 mod portal;
 mod ps5;
@@ -33,7 +37,7 @@ mod recent;
 mod ring_geom;
 mod saver;
 mod scoreboard_view;
-mod settings_rows;
+mod settings;
 mod setup;
 mod shell_tv;
 mod sleep;
@@ -413,7 +417,6 @@ fn main() -> anyhow::Result<()> {
             dashboard_ui,
             metro_accent: config.display.metro_accent,
             cinematic_accent: config.display.cinematic_accent,
-            googlebook_accent: config.display.googlebook_accent,
             backdrop_motion: config.display.backdrop_motion,
             tv_connected: decision.tv_connected,
             sites: config.streaming.clone(),

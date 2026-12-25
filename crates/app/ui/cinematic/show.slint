@@ -2,18 +2,25 @@
 // Title card; serif season row; vertical scrolling episodes list with expanded focused row.
 
 import { CinematicTheme } from "theme.slint";
-import { CineButton, CineEyebrow, CineProgress } from "components.slint";
+import { CineButton, CineEyebrow, CineFocus, CineProgress } from "components.slint";
 import { ShowPageState, TvUi } from "../state.slint";
+import { CinematicState } from "state.slint";
 
 export component CinematicShow inherits Rectangle {
     width: 100%;
     height: 100%;
 
     property <int> ep-count: ShowPageState.episodes.length;
-    property <int> ep-foc: Math.clamp(TvUi.focused-tile, 0, Math.max(0, ep-count - 1));
+    property <int> ep-foc: Math.clamp(CinematicState.sel, 0, Math.max(0, ep-count - 1));
     property <string> cur-season: ShowPageState.selected-season;
-    changed cur-season => { ep-scroll.content-y = 0px; }
-    changed ep-foc => {
+    // The season's first episode, or the next one to watch.
+    changed cur-season => { ep-scroll.content-y = 0px; self.show-sel(); }
+    changed ep-count => { self.show-sel(); }
+    property <bool> on-list: CinematicState.list-focus;
+    changed on-list => { self.show-sel(); }
+    changed ep-foc => { self.show-sel(); }
+    init => { self.show-sel(); }
+    function show-sel() {
         if self.ep-foc * 76px * TvUi.u < -ep-scroll.content-y {
             ep-scroll.content-y = -self.ep-foc * 76px * TvUi.u;
         } else if (self.ep-foc + 1) * 76px * TvUi.u + 56px * TvUi.u > -ep-scroll.content-y + ep-scroll.height {
@@ -79,57 +86,73 @@ export component CinematicShow inherits Rectangle {
 
             CineButton {
                 primary: true;
-                focused: false; // Focus sits on the expanded episode row (§ Ground rules)
+                focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
                 text: ShowPageState.can-resume && ShowPageState.up-next-label != ""
                     ? "Resume " + ShowPageState.up-next-label
                     : "Play";
-                clicked => {
-                    if ShowPageState.up-next-key != "" {
-                        ShowPageState.play-episode(ShowPageState.up-next-key, false);
-                    } else {
-                        ShowPageState.play-first();
-                    }
-                }
+                clicked => { CinematicState.activate("play"); }
             }
             if ShowPageState.has-trailer: CineButton {
                 primary: false;
+                focused: CinematicState.focus-id == "trailer"; hovered => { CinematicState.hover("trailer"); }
                 text: "Trailer";
-                clicked => { ShowPageState.play-trailer(); }
+                clicked => { CinematicState.activate("trailer"); }
             }
         }
     }
 
-    // Season row
-    HorizontalLayout {
-        x: 96px * TvUi.u;
-        y: 552px * TvUi.u;
-        height: 50px * TvUi.u;
-        width: parent.width - 360px * TvUi.u;
-        spacing: 42px * TvUi.u;
-        alignment: start;
+    // Season row; more seasons than fit scroll along with the focus
+    season-scroll := Flickable {
+        x: 82px * TvUi.u;
+        y: 544px * TvUi.u;
+        width: parent.width - 332px * TvUi.u;
+        height: 62px * TvUi.u;
+        content-width: max(self.width, seasons.preferred-width + 28px * TvUi.u);
+        content-height: self.height;
+        function show(left: length, w: length) {
+            if left < -self.content-x {
+                self.content-x = -left;
+            } else if left + w + 28px * TvUi.u > -self.content-x + self.width {
+                self.content-x = self.width - left - w - 28px * TvUi.u;
+            }
+        }
 
-        for s[i] in ShowPageState.seasons: Rectangle {
-            width: s-lbl.preferred-width;
+        seasons := HorizontalLayout {
+            x: 14px * TvUi.u;
+            y: 6px * TvUi.u;
+            width: self.preferred-width;
             height: 50px * TvUi.u;
-            property <bool> cur: s.rating-key == ShowPageState.selected-season;
+            spacing: 42px * TvUi.u;
+            alignment: start;
 
-            s-lbl := Text {
-                text: s.title;
-                font-family: CinematicTheme.serif;
-                font-size: 34px * TvUi.u;
-                font-weight: cur ? 600 : 400;
-                color: cur ? CinematicTheme.ink : CinematicTheme.ink-2.with-alpha(0.88);
-                vertical-alignment: center;
-            }
-            if cur: Rectangle {
-                y: parent.height - 2px * TvUi.u;
-                width: parent.width;
-                height: 3px * TvUi.u;
-                background: CinematicTheme.accent;
-            }
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { ShowPageState.select-season(s.rating-key); }
+            for s[i] in ShowPageState.seasons: Rectangle {
+                width: s-lbl.preferred-width;
+                height: 50px * TvUi.u;
+                property <bool> cur: s.rating-key == ShowPageState.selected-season;
+                property <bool> foc: CinematicState.focus-id == "season:" + s.rating-key;
+                changed foc => { if self.foc { season-scroll.show(self.x, self.width); } }
+                changed cur => { if self.cur { season-scroll.show(self.x, self.width); } }
+
+                if foc: CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
+                s-lbl := Text {
+                    text: s.title;
+                    font-family: CinematicTheme.serif;
+                    font-size: 34px * TvUi.u;
+                    font-weight: cur ? 600 : 400;
+                    color: cur ? CinematicTheme.ink : CinematicTheme.ink-2.with-alpha(0.88);
+                    vertical-alignment: center;
+                }
+                if cur: Rectangle {
+                    y: parent.height - 2px * TvUi.u;
+                    width: parent.width;
+                    height: 3px * TvUi.u;
+                    background: CinematicTheme.accent;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { CinematicState.activate("season:" + s.rating-key); }
+                    pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("season:" + s.rating-key); } }
+                }
             }
         }
     }
@@ -173,9 +196,9 @@ export component CinematicShow inherits Rectangle {
                 width: parent.width;
                 height: (is-foc ? (ep.summary != "" ? 132px : 84px) : 68px) * TvUi.u;
                 border-radius: 12px * TvUi.u;
-                background: is-foc ? CinematicTheme.ink.with-alpha(0.10) : transparent;
-                border-width: is-foc ? 1.5px * TvUi.u : 0px;
-                border-color: CinematicTheme.ink.with-alpha(0.45);
+                background: is-foc ? CinematicTheme.ink.with-alpha(CinematicState.list-focus ? 0.10 : 0.05) : transparent;
+                border-width: is-foc && CinematicState.list-focus ? 3px * TvUi.u : 0px;
+                border-color: CinematicTheme.ink.with-alpha(0.75);
 
                 // Accent left bar on focused episode
                 if is-foc: Rectangle {
@@ -266,9 +289,9 @@ export component CinematicShow inherits Rectangle {
 
                 TouchArea {
                     mouse-cursor: pointer;
-                    clicked => { ShowPageState.play-episode(ep.rating-key, false); }
+                    clicked => { CinematicState.activate-item(i); }
                     pointer-event(ev) => {
-                        if ev.kind == PointerEventKind.move { TvUi.tile-hovered(i); }
+                        if ev.kind == PointerEventKind.move { CinematicState.hover-item(i); }
                     }
                 }
             }

@@ -14,7 +14,7 @@ import { MetroCollections } from "collections.slint";
 import { MetroCollection } from "collection.slint";
 import { MetroSports } from "sports.slint";
 import { MetroSearch } from "search.slint";
-import { MetroSettings } from "settings.slint";
+import { SettingsPage } from "../shared/settings.slint";
 import { MetroBreadcrumb } from "components.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
@@ -68,15 +68,6 @@ export component MetroShell inherits Rectangle {
             ? (root.clock-text + " · " + Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition.to-lowercase() : ""))
             : root.clock-text);
 
-    // Mouse wheel / trackpad scrolling for Metro pages (as Float). Behind the pages so
-    // their row TouchAreas still get hover/click; scroll events fall through to here.
-    TouchArea {
-        scroll-event(event) => {
-            TvUi.scroll-panorama(event.delta-y);
-            accept
-        }
-    }
-
     // Active pages
     if TvUi.screen == "home" || TvUi.screen == "": MetroHome { }
     if TvUi.screen == "apps": MetroApps { }
@@ -89,7 +80,32 @@ export component MetroShell inherits Rectangle {
     if TvUi.screen == "collection": MetroCollection { }
     if TvUi.screen == "sports": MetroSports { }
     if TvUi.screen == "search": MetroSearch { }
-    if TvUi.screen == "settings": MetroSettings { }
+    if TvUi.screen == "settings": SettingsPage {
+        st: {
+            font: MetroTheme.font,
+            heading-font: MetroTheme.font,
+            lower: true,
+            text: MetroTheme.text,
+            sub: MetroTheme.sub,
+            muted: MetroTheme.muted,
+            accent: MetroTheme.accent,
+            on-accent: #FFFFFF,
+            good: #8CBF26,
+            warn: MetroTheme.warn,
+            danger: #FF5A4A,
+            card: MetroTheme.tile-fallback,
+            card-focus: #2B2B2B,
+            button: #3A3A3A,
+            field: #0D0D0D,
+            ring: MetroTheme.text,
+            card-radius: 0,
+            row-radius: 0,
+            button-radius: 0,
+            icon-radius: 0,
+            icon-tints: [MetroTheme.accent, MetroTheme.accent, MetroTheme.accent, MetroTheme.accent, MetroTheme.accent, MetroTheme.accent, MetroTheme.accent, MetroTheme.accent],
+            icon-ink: #FFFFFF,
+        };
+    }
     if !root.is-picker && TvUi.screen != "home" && TvUi.screen != "" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "library" && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "collections" && TvUi.screen != "collection" && TvUi.screen != "sports" && TvUi.screen != "search" && TvUi.screen != "settings": Text {
         x: 80px * TvUi.u;
         y: 260px * TvUi.u;
@@ -126,7 +142,6 @@ export component MetroShell inherits Rectangle {
             : TvUi.screen == "show" ? "‹ TVDASH · LIBRARY · " + ShowPageState.title.to-uppercase()
             : TvUi.screen == "collection" ? "‹ TVDASH · COLLECTIONS"
             : "‹ TVDASH · SEARCH";
-        back => { TvUi.back-clicked(); }
     }
 
     if !root.is-picker: Text {

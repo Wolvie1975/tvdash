@@ -1,7 +1,9 @@
-import { Dash, GnomeNav, HomeState, InfoState, TvUi } from "../state.slint";
+import { Dash, HomeState, InfoState, TvUi } from "../state.slint";
 import { FitTitle } from "../shared/fit_title.slint";
 import { ArcSegment } from "../shared/arc_ring.slint";
 import { IntroRise } from "../shared/intro.slint";
+import { OrbitState } from "state.slint";
+import { OrbitFocus, OrbitHit } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 
 // Orbit Home (§3): Circular-inspired full-backdrop hero with round bottom row.
@@ -13,12 +15,10 @@ export component OrbitHome inherits Rectangle {
     property <bool> has-hero: HomeState.whats-on.has-item;
     property <string> hero-title: has-hero ? HomeState.whats-on.title : "Nothing queued";
     property <bool> has-prog: has-hero && !HomeState.whats-on.is-app && HomeState.whats-on.progress > 0.0;
-    property <string> second-label: GnomeNav.hero-page == "show" ? "Episodes"
-        : GnomeNav.hero-page == "movie" ? "Details"
+    property <string> second-label: HomeState.hero-page == "show" ? "Episodes"
+        : HomeState.hero-page == "movie" ? "Details"
         : "";
     property <bool> has-second: has-hero && !HomeState.whats-on.is-app && second-label != "";
-    property <int> hero-count: HomeState.whats-on.is-app ? 0 : has-second ? 2 : 1;
-    property <int> recent-base: hero-count + (InfoState.leaf-state == "charging" || InfoState.leaf-state == "done" ? 1 : 0);
     property <int> rp-count: Math.min(HomeState.recently-played.length, 4);
     property <int> app-count: Math.min(HomeState.apps-bar.length, 4);
     property <int> tonight-count: Math.min(HomeState.tonight-rows.length, 3);
@@ -104,20 +104,11 @@ export component OrbitHome inherits Rectangle {
 
                 // Primary: Resume / Play / Browse Library
                 primary-btn := Rectangle {
-                    property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == 0);
+                    property <bool> is-foc: OrbitState.focus-id == "play";
                     width: p-row.preferred-width + 52px * TvUi.u;
                     height: 64px * TvUi.u;
 
-                    if primary-btn.is-foc: Rectangle {
-                        x: -9px * TvUi.u;
-                        y: -9px * TvUi.u;
-                        width: parent.width + 18px * TvUi.u;
-                        height: parent.height + 18px * TvUi.u;
-                        border-radius: self.height / 2;
-                        border-width: 4px * TvUi.u;
-                        border-color: OrbitTheme.text;
-                        background: transparent;
-                    }
+                    OrbitFocus { on: parent.is-foc; target-w: parent.width; target-h: parent.height; }
 
                     Rectangle {
                         width: parent.width;
@@ -152,31 +143,16 @@ export component OrbitHome inherits Rectangle {
                         }
                     }
 
-                    p-ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { TvUi.tile-activated(0); }
-                        pointer-event(ev) => {
-                            if ev.kind == PointerEventKind.move { TvUi.tile-hovered(0); }
-                        }
-                    }
+                    OrbitHit { target: "play"; }
                 }
 
                 // Secondary: Episodes / Details
                 if has-second: sec-btn := Rectangle {
-                    property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == 1);
+                    property <bool> is-foc: OrbitState.focus-id == "page";
                     width: s-lbl.preferred-width + 52px * TvUi.u;
                     height: 64px * TvUi.u;
 
-                    if sec-btn.is-foc: Rectangle {
-                        x: -9px * TvUi.u;
-                        y: -9px * TvUi.u;
-                        width: parent.width + 18px * TvUi.u;
-                        height: parent.height + 18px * TvUi.u;
-                        border-radius: self.height / 2;
-                        border-width: 4px * TvUi.u;
-                        border-color: OrbitTheme.text;
-                        background: transparent;
-                    }
+                    OrbitFocus { on: parent.is-foc; target-w: parent.width; target-h: parent.height; }
 
                     Rectangle {
                         width: parent.width;
@@ -199,13 +175,7 @@ export component OrbitHome inherits Rectangle {
                         vertical-alignment: center;
                     }
 
-                    s-ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { TvUi.tile-activated(1); }
-                        pointer-event(ev) => {
-                            if ev.kind == PointerEventKind.move { TvUi.tile-hovered(1); }
-                        }
-                    }
+                    OrbitHit { target: "page"; }
                 }
             }
         }
@@ -232,7 +202,7 @@ export component OrbitHome inherits Rectangle {
         for card[i] in HomeState.recently-played: rp-node := Rectangle {
             visible: i < 4;
             property <length> cx: 190px * TvUi.u + root.poster-step * i;
-            property <bool> is-foc: !TvUi.bar-focused && TvUi.focused-tile == root.recent-base + i;
+            property <bool> is-foc: OrbitState.focus-id == "recent:" + card.key;
             x: cx - self.width / 2;
             y: 760px * TvUi.u;
             width: root.poster-step - 10px * TvUi.u;
@@ -319,13 +289,7 @@ export component OrbitHome inherits Rectangle {
                 overflow: elide;
             }
 
-            rp-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(root.recent-base + i); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.recent-base + i); }
-                }
-            }
+            OrbitHit { target: i < 4 ? "recent:" + card.key : ""; }
         }
 
         // 2b. Tonight (940, 715), up to 3 rows (explicit y coords so layout never collapses)
@@ -342,12 +306,13 @@ export component OrbitHome inherits Rectangle {
 
         for row[ri] in HomeState.tonight-rows: tn-rect := Rectangle {
             visible: ri < 3;
+            property <bool> is-foc: OrbitState.focus-id == "tonight:" + ri;
             x: root.tonight-x - 6px * TvUi.u;
             y: (750px + 64px * ri) * TvUi.u;
             width: (root.app-count > 0 ? root.apps-x - 36px * TvUi.u : root.width - 110px * TvUi.u) - self.x;
             height: 60px * TvUi.u;
             border-radius: 10px * TvUi.u;
-            background: (!TvUi.bar-focused && TvUi.focused-tile == root.recent-base + root.rp-count + ri) ? OrbitTheme.row-focus : transparent;
+            background: self.is-foc ? OrbitTheme.row-focus : transparent;
 
             Text {
                 x: 6px * TvUi.u;
@@ -376,13 +341,7 @@ export component OrbitHome inherits Rectangle {
                 overflow: elide;
             }
 
-            tn-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(root.recent-base + root.rp-count + ri); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.recent-base + root.rp-count + ri); }
-                }
-            }
+            OrbitHit { target: ri < 3 ? "tonight:" + ri : ""; }
         }
 
         // 2c. Apps (4 most recent apps)
@@ -399,22 +358,13 @@ export component OrbitHome inherits Rectangle {
 
         for app[ai] in HomeState.apps-bar: app-node := Rectangle {
             visible: ai < 4;
-            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.recent-base + root.rp-count + root.tonight-count + ai);
+            property <bool> is-foc: OrbitState.focus-id == "app:" + app.id;
             x: root.apps-x + root.app-step * ai;
             y: (840px - 48px) * TvUi.u;
             width: 96px * TvUi.u;
             height: 96px * TvUi.u;
 
-            if app-node.is-foc: Rectangle {
-                x: -9px * TvUi.u;
-                y: -9px * TvUi.u;
-                width: 114px * TvUi.u;
-                height: 114px * TvUi.u;
-                border-radius: 57px * TvUi.u;
-                border-width: 4px * TvUi.u;
-                border-color: OrbitTheme.text;
-                background: transparent;
-            }
+            OrbitFocus { on: parent.is-foc; target-w: parent.width; target-h: parent.height; }
 
             Rectangle {
                 width: parent.width;
@@ -445,13 +395,7 @@ export component OrbitHome inherits Rectangle {
                 }
             }
 
-            a-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(root.recent-base + root.rp-count + root.tonight-count + ai); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.recent-base + root.rp-count + root.tonight-count + ai); }
-                }
-            }
+            OrbitHit { target: ai < 4 ? "app:" + app.id : ""; }
         }
     }
 }

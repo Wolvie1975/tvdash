@@ -145,7 +145,7 @@ pub struct DisplayConfig {
     /// End of night-mode hours in `HH:MM` 24-hour format (default `"07:00"`).
     #[serde(default = "default_night_end")]
     pub night_end: String,
-    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"gnome"`, `"cinematic"`, `"googlebook"`).
+    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"cinematic"`).
     #[serde(default)]
     pub dashboard_ui: DashboardUi,
     /// Metro accent colour (`"blue"`, `"lime"`, `"orange"`, `"pink"`).
@@ -154,9 +154,6 @@ pub struct DisplayConfig {
     /// Cinematic accent colour (`"amber"`, `"teal"`, `"red"`, `"violet"`).
     #[serde(default)]
     pub cinematic_accent: CinematicAccent,
-    /// Googlebook accent colour (`"teal"`, `"coral"`, `"lavender"`, `"sand"`).
-    #[serde(default)]
-    pub googlebook_accent: GooglebookAccent,
     /// Cinematic backdrop motion (`"off"`, `"gentle"`, `"lively"`).
     #[serde(default)]
     pub backdrop_motion: BackdropMotion,
@@ -167,15 +164,20 @@ pub struct DisplayConfig {
 pub enum DashboardUi {
     #[default]
     // Retired dashboards load as Metro.
-    #[serde(alias = "classic", alias = "paper", alias = "blades", alias = "river")]
+    #[serde(
+        alias = "classic",
+        alias = "paper",
+        alias = "blades",
+        alias = "river",
+        alias = "gnome",
+        alias = "googlebook"
+    )]
     Metro,
     Ps5,
     #[serde(alias = "circular")]
     Orbit,
     Float,
-    Gnome,
     Cinematic,
-    Googlebook,
 }
 
 impl DashboardUi {
@@ -185,9 +187,7 @@ impl DashboardUi {
         DashboardUi::Ps5,
         DashboardUi::Orbit,
         DashboardUi::Float,
-        DashboardUi::Gnome,
         DashboardUi::Cinematic,
-        DashboardUi::Googlebook,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -196,9 +196,7 @@ impl DashboardUi {
             Self::Ps5 => "ps5",
             Self::Orbit => "orbit",
             Self::Float => "float",
-            Self::Gnome => "gnome",
             Self::Cinematic => "cinematic",
-            Self::Googlebook => "googlebook",
         }
     }
 
@@ -208,9 +206,7 @@ impl DashboardUi {
             Self::Ps5 => "PS5",
             Self::Orbit => "Orbit",
             Self::Float => "Float",
-            Self::Gnome => "GNOME",
             Self::Cinematic => "Cinematic",
-            Self::Googlebook => "Googlebook",
         }
     }
 
@@ -220,9 +216,7 @@ impl DashboardUi {
             Self::Ps5 => "Header tabs · app row",
             Self::Orbit => "Pill nav · dials · rings",
             Self::Float => "Dock · shelves · big artwork",
-            Self::Gnome => "Workspaces · dash · windows",
             Self::Cinematic => "Backdrops · Title cards",
-            Self::Googlebook => "Rail · Expressive shapes",
         }
     }
 
@@ -232,21 +226,17 @@ impl DashboardUi {
             Self::Ps5 => "Full-screen art, a row of apps and cards along the bottom.",
             Self::Orbit => "Round everything: dials, rings and a floating pill nav.",
             Self::Float => "Graphite panels and an icon dock that opens upward into what's inside each section.",
-            Self::Gnome => "Each section is a workspace: a dash on the left, workspace thumbnails on the right, tiled windows in between.",
             Self::Cinematic => "Full-screen backdrops with big film-title type laid over them; no panels or tiles.",
-            Self::Googlebook => "A Material-style rail with rounded tonal cards, expressive shapes and wavy progress lines.",
         }
     }
 
     pub fn parse(s: &str) -> Self {
         match s {
-            "metro" | "classic" | "paper" | "blades" | "river" => Self::Metro,
+            "metro" | "classic" | "paper" | "blades" | "river" | "gnome" | "googlebook" => Self::Metro,
             "ps5" => Self::Ps5,
             "orbit" | "circular" => Self::Orbit,
             "float" => Self::Float,
-            "gnome" => Self::Gnome,
             "cinematic" => Self::Cinematic,
-            "googlebook" => Self::Googlebook,
             other => {
                 if !other.is_empty() {
                     tracing::warn!(dashboard_ui = %other, "unknown dashboard_ui; falling back to metro");
@@ -262,10 +252,8 @@ impl DashboardUi {
             Self::Metro => Self::Ps5,
             Self::Ps5 => Self::Orbit,
             Self::Orbit => Self::Float,
-            Self::Float => Self::Gnome,
-            Self::Gnome => Self::Cinematic,
-            Self::Cinematic => Self::Googlebook,
-            Self::Googlebook => Self::Metro,
+            Self::Float => Self::Cinematic,
+            Self::Cinematic => Self::Metro,
         }
     }
 
@@ -275,9 +263,7 @@ impl DashboardUi {
             Self::Ps5 => "PS5 · header tabs · app row",
             Self::Orbit => "Orbit · pill nav · dials · rings",
             Self::Float => "Float · dock · shelves · big artwork",
-            Self::Gnome => "GNOME · workspaces · dash · windows",
             Self::Cinematic => "Cinematic · backdrops · title cards",
-            Self::Googlebook => "Googlebook · rail · expressive shapes",
         }
     }
 }
@@ -360,56 +346,6 @@ impl CinematicAccent {
             Self::Teal => Self::Red,
             Self::Red => Self::Violet,
             Self::Violet => Self::Amber,
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum GooglebookAccent {
-    #[default]
-    Teal,
-    Coral,
-    Lavender,
-    Sand,
-}
-
-impl GooglebookAccent {
-    pub const ALL: &'static [GooglebookAccent] = &[Self::Teal, Self::Coral, Self::Lavender, Self::Sand];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Teal => "teal",
-            Self::Coral => "coral",
-            Self::Lavender => "lavender",
-            Self::Sand => "sand",
-        }
-    }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Teal => "Teal",
-            Self::Coral => "Coral",
-            Self::Lavender => "Lavender",
-            Self::Sand => "Sand",
-        }
-    }
-
-    pub fn parse(s: &str) -> Self {
-        match s {
-            "coral" => Self::Coral,
-            "lavender" => Self::Lavender,
-            "sand" => Self::Sand,
-            _ => Self::Teal,
-        }
-    }
-
-    pub fn next(self) -> Self {
-        match self {
-            Self::Teal => Self::Coral,
-            Self::Coral => Self::Lavender,
-            Self::Lavender => Self::Sand,
-            Self::Sand => Self::Teal,
         }
     }
 }
@@ -1112,7 +1048,6 @@ impl Default for DisplayConfig {
             dashboard_ui: DashboardUi::Metro,
             metro_accent: MetroAccent::Blue,
             cinematic_accent: CinematicAccent::Amber,
-            googlebook_accent: GooglebookAccent::Teal,
             backdrop_motion: BackdropMotion::Gentle,
         }
     }
@@ -1481,19 +1416,15 @@ mod tests {
         assert_eq!(DashboardUi::Metro.next(), DashboardUi::Ps5);
         assert_eq!(DashboardUi::Ps5.next(), DashboardUi::Orbit);
         assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Float);
-        assert_eq!(DashboardUi::Float.next(), DashboardUi::Gnome);
-        assert_eq!(DashboardUi::Gnome.next(), DashboardUi::Cinematic);
-        assert_eq!(DashboardUi::Cinematic.next(), DashboardUi::Googlebook);
-        assert_eq!(DashboardUi::Googlebook.next(), DashboardUi::Metro);
+        assert_eq!(DashboardUi::Float.next(), DashboardUi::Cinematic);
+        assert_eq!(DashboardUi::Cinematic.next(), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
         assert_eq!(DashboardUi::parse("paper"), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("blades"), DashboardUi::Metro);
-        assert_eq!(DashboardUi::parse("gnome"), DashboardUi::Gnome);
-        assert_eq!(DashboardUi::Gnome.as_str(), "gnome");
+        assert_eq!(DashboardUi::parse("gnome"), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("cinematic"), DashboardUi::Cinematic);
         assert_eq!(DashboardUi::Cinematic.as_str(), "cinematic");
-        assert_eq!(DashboardUi::parse("googlebook"), DashboardUi::Googlebook);
-        assert_eq!(DashboardUi::Googlebook.as_str(), "googlebook");
+        assert_eq!(DashboardUi::parse("googlebook"), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("classic"), DashboardUi::Metro);
 
         for &ui in DashboardUi::ALL {
@@ -1504,16 +1435,11 @@ mod tests {
             assert_eq!(back.display.dashboard_ui, ui);
         }
 
-        // GooglebookAccent round-trips and falls back to teal.
-        assert_eq!(GooglebookAccent::parse("coral"), GooglebookAccent::Coral);
-        assert_eq!(GooglebookAccent::parse("lavender"), GooglebookAccent::Lavender);
-        assert_eq!(GooglebookAccent::parse("sand"), GooglebookAccent::Sand);
-        assert_eq!(GooglebookAccent::parse("unknown"), GooglebookAccent::Teal);
-        assert_eq!(GooglebookAccent::Teal.next().next().next().next(), GooglebookAccent::Teal);
-
-        // A pre-1.15 config file still loads, as Metro.
-        let old: Config = toml::from_str("[display]\ndashboard_ui = \"classic\"\n").unwrap();
-        assert_eq!(old.display.dashboard_ui, DashboardUi::Metro);
+        // A config file with a dashboard that is gone still loads, as Metro.
+        for ui in ["classic", "gnome", "googlebook"] {
+            let old: Config = toml::from_str(&format!("[display]\ndashboard_ui = \"{ui}\"\n")).unwrap();
+            assert_eq!(old.display.dashboard_ui, DashboardUi::Metro, "{ui}");
+        }
     }
 
     #[test]

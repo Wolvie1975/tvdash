@@ -148,7 +148,7 @@ pub(super) fn sync(laptop: &LaptopWindow) {
             FloatAppItem {
                 id: a.id.clone(),
                 name: a.name.clone(),
-                meta: at.map(|t| crate::googlebook::apps::last_used(t, now)).unwrap_or_default().into(),
+                meta: at.map(|t| crate::format::last_used(t, now)).unwrap_or_default().into(),
                 logo: a.logo.clone(),
                 has_logo: a.has_logo,
                 color: a.color,
@@ -208,6 +208,8 @@ pub(super) fn sideways(laptop: &LaptopWindow, i: usize, dir: Dir) -> Option<usiz
 pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
     if let Some(app) = id.strip_prefix("app:") {
         laptop.global::<HomeState>().invoke_launch_app(app.into());
+    } else {
+        super::no_action(id);
     }
 }
 

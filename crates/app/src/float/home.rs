@@ -9,7 +9,7 @@ use tvdash_widgets::weather::{condition, weather_glyph};
 use super::Target;
 use crate::focus::{Dir, Rect};
 use crate::format;
-use crate::{Dash, FloatButtonItem, FloatState, GnomeNav, HomeState, InfoState, LaptopWindow, Library, TvUi};
+use crate::{Dash, FloatButtonItem, FloatState, HomeState, InfoState, LaptopWindow, Library, TvUi};
 
 const BUTTON_Y: f32 = 370.0;
 const BUTTON_H: f32 = 66.0;
@@ -112,7 +112,7 @@ pub(super) fn left_note(position_ms: u64, duration_ms: u64, now: NaiveDateTime, 
 pub(super) fn page_targets(laptop: &LaptopWindow) -> Vec<Target> {
     let hs = laptop.global::<HomeState>();
     let wo = hs.get_whats_on();
-    let page = laptop.global::<GnomeNav>().get_hero_page();
+    let page = laptop.global::<HomeState>().get_hero_page();
     let hero = Hero {
         has_item: wo.has_item,
         is_app: wo.is_app,
@@ -155,7 +155,7 @@ pub(super) fn sync(laptop: &LaptopWindow) {
     fs.set_home_weather(line.join(" · ").into());
     fs.set_home_date(now.format("%a, %b %-d").to_string().into());
 
-    let page = laptop.global::<GnomeNav>().get_hero_page();
+    let page = laptop.global::<HomeState>().get_hero_page();
     let hero =
         Hero { has_item: wo.has_item, is_app: wo.is_app, in_player: data.in_player, started, page: &page };
     let items: Vec<FloatButtonItem> = buttons(hero)
@@ -178,7 +178,7 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
         "hero:page" => {
             if let Some(item) = crate::bridge::hero_item() {
                 let lib = laptop.global::<Library>();
-                if laptop.global::<GnomeNav>().get_hero_page() == "movie" {
+                if laptop.global::<HomeState>().get_hero_page() == "movie" {
                     lib.invoke_open_movie(item.id.into());
                 } else {
                     lib.invoke_open_show(item.id.into());
@@ -186,13 +186,14 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
             }
         }
         "card" => laptop.global::<TvUi>().invoke_tab_clicked(super::Section::Info.tab()),
-        _ => {
-            if let Some(i) = id.strip_prefix("up:").and_then(|n| n.parse().ok())
-                && let Some(card) = hs.get_up_next().row_data(i)
-            {
-                hs.invoke_activate_up_next(card.key);
+        _ => match id.strip_prefix("up:").and_then(|n| n.parse().ok()) {
+            Some(i) => {
+                if let Some(card) = hs.get_up_next().row_data(i) {
+                    hs.invoke_activate_up_next(card.key);
+                }
             }
-        }
+            None => super::no_action(id),
+        },
     }
 }
 

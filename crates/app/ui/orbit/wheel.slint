@@ -19,16 +19,11 @@ export struct OrbitWedge {
 export global OrbitWheel {
     in property <[OrbitWedge]> season-wedges;
     in property <[OrbitWedge]> ep-wedges;
-    in property <bool> focus-in-seasons: false;
-    in property <int> focused-ep: 0;
-    in property <int> focused-season: 0;
     in property <string> hub-kicker: "UP NEXT";
     in property <string> hub-title: "";
     in property <string> hub-sub: "";
-    in property <string> hub-key: "";
-    in property <bool> hub-can-resume: false;
+    in property <string> hub-target: "";     // what a click on the middle does
 
-    callback refresh();
     callback pointer-move(float, float);   // local design px (0..872)
     callback pointer-click(float, float);  // local design px (0..872)
     callback scroll(float);
@@ -43,8 +38,6 @@ export component OrbitShowWheel inherits Rectangle {
     width: box-sz;
     height: box-sz;
     background: transparent;
-
-    init => { OrbitWheel.refresh(); }
 
     // Inner ring: Seasons (r 140..252)
     for w in OrbitWheel.season-wedges: Path {

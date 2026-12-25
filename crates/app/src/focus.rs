@@ -46,18 +46,6 @@ pub fn next(tiles: &[Rect], from: usize, dir: Dir) -> Option<usize> {
         .map(|(i, _)| i)
 }
 
-/// Adjust horizontal panorama scroll so `tile` stays at least `margin` px
-/// inside `[0, viewport_w]`.
-pub fn panorama_scroll(tile: Rect, current_scroll: f32, viewport_w: f32, margin: f32) -> f32 {
-    if tile.x - current_scroll < margin {
-        (tile.x - margin).max(0.0)
-    } else if tile.x + tile.w - current_scroll > viewport_w - margin {
-        tile.x + tile.w - (viewport_w - margin)
-    } else {
-        current_scroll
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -102,15 +90,5 @@ mod tests {
     #[test]
     fn out_of_bounds_returns_none() {
         assert_eq!(next(&home_tiles(), 99, Dir::Right), None);
-    }
-
-    #[test]
-    fn panorama_scroll_keeps_margin() {
-        let off_right = Rect { x: 1900.0, y: 180.0, w: 384.0, h: 240.0 };
-        let s = panorama_scroll(off_right, 0.0, 1920.0, 96.0);
-        assert_eq!(s, 1900.0 + 384.0 - (1920.0 - 96.0));
-
-        let off_left = Rect { x: 100.0, y: 180.0, w: 384.0, h: 240.0 };
-        assert_eq!(panorama_scroll(off_left, 400.0, 1920.0, 96.0), 4.0);
     }
 }

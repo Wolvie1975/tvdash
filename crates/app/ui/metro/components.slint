@@ -1,5 +1,7 @@
 import { MetroTheme } from "theme.slint";
 import { TvUi } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroHit } from "focus.slint";
 
 // 4 px square-corner focus outline drawn outside the element (§6.1).
 export component MetroFocusRing inherits Rectangle {
@@ -22,7 +24,8 @@ export component MetroFocusRing inherits Rectangle {
 
 // Square or wide tile: solid colour or art, bottom-left label, optional count top-right (§6.4).
 export component MetroTile inherits Rectangle {
-    in property <bool> focused: false;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && MetroState.focus-id == root.target;
     in property <brush> fill: MetroTheme.tile-fallback;
     in property <string> label;
     in property <color> ink: #FFFFFF;
@@ -31,9 +34,6 @@ export component MetroTile inherits Rectangle {
     in property <bool> has-art: false;
     in property <length> label-size: 16px * TvUi.u;
     in property <length> outset: 4px * TvUi.u;
-
-    callback activated();
-    callback hovered();
 
     background: transparent;
 
@@ -82,24 +82,16 @@ export component MetroTile inherits Rectangle {
         target-h: root.height;
     }
 
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        changed has-hover => {
-            if self.has-hover { root.hovered(); }
-        }
-    }
+    MetroHit { target: root.target; }
 }
 
 // Button: h 64, 3 px text border, label 26 / 400 lower case. Primary = text fill, bg ink (§6.4).
 export component MetroButton inherits Rectangle {
     in property <string> label;
     in property <bool> primary: false;
-    in property <bool> focused: false;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && MetroState.focus-id == root.target;
     in property <bool> square: false;
-
-    callback activated();
-    callback hovered();
 
     height: 64px * TvUi.u;
     width: root.square ? 64px * TvUi.u : max(120px * TvUi.u, txt.preferred-width + 80px * TvUi.u);
@@ -123,24 +115,16 @@ export component MetroButton inherits Rectangle {
         target-h: root.height;
     }
 
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        changed has-hover => {
-            if self.has-hover { root.hovered(); }
-        }
-    }
+    MetroHit { target: root.target; }
 }
 
 // Plain text link (34-40 / 300), focus = outline (§6.4).
 export component MetroLink inherits Rectangle {
     in property <string> label;
-    in property <bool> focused: false;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && MetroState.focus-id == root.target;
     in property <color> ink: MetroTheme.text;
     in property <length> font-size: 40px * TvUi.u;
-
-    callback activated();
-    callback hovered();
 
     width: txt.preferred-width + 12px * TvUi.u;
     height: txt.preferred-height + 8px * TvUi.u;
@@ -162,36 +146,7 @@ export component MetroLink inherits Rectangle {
         target-h: root.height;
     }
 
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        changed has-hover => {
-            if self.has-hover { root.hovered(); }
-        }
-    }
-}
-
-// Toggle: 84 x 34, 3 px border, knob = half width in accent on right when on, dim on left when off (§6.4).
-export component MetroToggle inherits Rectangle {
-    in property <bool> checked: false;
-
-    width: 84px * TvUi.u;
-    height: 34px * TvUi.u;
-    background: transparent;
-    border-width: 3px * TvUi.u;
-    border-color: MetroTheme.text;
-
-    Rectangle {
-        property <length> pad: 6px * TvUi.u;
-        property <length> knob-w: (parent.width - 2 * self.pad) / 2;
-        x: root.checked ? parent.width - self.pad - self.knob-w : self.pad;
-        y: self.pad;
-        width: self.knob-w;
-        height: parent.height - 2 * self.pad;
-        background: root.checked ? MetroTheme.accent : MetroTheme.dim;
-
-        animate x { duration: 140ms; easing: ease-out; }
-    }
+    MetroHit { target: root.target; }
 }
 
 // 6 px progress bar (§6.4).
@@ -223,10 +178,8 @@ export component MetroSectionLabel inherits Text {
 export component MetroSubPivot inherits Rectangle {
     in property <[string]> items;
     in property <int> current-index: 0;
-    in property <int> focused-index: -1;
+    in property <[string]> targets;     // the id of each
     in property <color> inactive-color: MetroTheme.dim;
-    callback activated(int);
-    callback hovered(int);
 
     height: 76px * TvUi.u;
     background: transparent;
@@ -258,17 +211,16 @@ export component MetroSubPivot inherits Rectangle {
             }
 
             MetroFocusRing {
-                active: idx == root.focused-index;
+                active: MetroState.focus-id != "" && MetroState.focus-id == root.targets[idx];
                 outset: 4px * TvUi.u;
+                outset-x: 10px * TvUi.u;
+                // Below the tails of the section names (the "y" in "library"), and around the underline.
+                y: 6px * TvUi.u;
                 target-w: lbl.preferred-width;
                 target-h: 64px * TvUi.u;
             }
 
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { root.activated(idx); }
-                changed has-hover => { if self.has-hover { root.hovered(idx); } }
-            }
+            MetroHit { target: root.targets[idx]; }
         }
     }
 }
@@ -276,11 +228,9 @@ export component MetroSubPivot inherits Rectangle {
 // Sub-page breadcrumb: ‹ TVDASH · LIBRARY · SEVERANCE (§6.3).
 export component MetroBreadcrumb inherits Rectangle {
     in property <string> label;
-    callback back();
 
     height: 36px * TvUi.u;
     width: txt.preferred-width + 16px * TvUi.u;
-    background: ta.has-hover ? #FFFFFF22 : transparent;
 
     txt := Text {
         x: 8px * TvUi.u;
@@ -289,13 +239,16 @@ export component MetroBreadcrumb inherits Rectangle {
         font-size: 20px * TvUi.u;
         font-weight: 600;
         letter-spacing: 3px * TvUi.u;
-        color: ta.has-hover ? #FFFFFF : MetroTheme.sub;
+        color: MetroState.focus-id == "back" ? MetroTheme.text : MetroTheme.sub;
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.back(); }
+    MetroFocusRing {
+        active: MetroState.focus-id == "back";
+        target-w: root.width;
+        target-h: root.height;
     }
+
+    MetroHit { target: "back"; }
 }
 
 // List row with optional square thumb, title 30-38 / 300, meta under, focus outline (§6.4).
@@ -305,13 +258,11 @@ export component MetroRow inherits Rectangle {
     in property <image> thumb;
     in property <bool> has-thumb: false;
     in property <length> thumb-size: 0px;
-    in property <bool> focused: false;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && MetroState.focus-id == root.target;
     in property <bool> dimmed: false;
     in property <length> title-size: 34px * TvUi.u;
     in property <length> ring-pad-x: 6px * TvUi.u;
-
-    callback activated();
-    callback hovered();
 
     background: transparent;
 
@@ -364,13 +315,7 @@ export component MetroRow inherits Rectangle {
         target-h: root.height;
     }
 
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        changed has-hover => {
-            if self.has-hover { root.hovered(); }
-        }
-    }
+    MetroHit { target: root.target; }
 }
 
 // 2:3 poster, 0 radius, title 22 under it + optional meta, watched ✓, progress bar (§6.4).
@@ -381,12 +326,10 @@ export component MetroPoster inherits Rectangle {
     in property <string> meta;
     in property <bool> watched: false;
     in property <float> progress: 0.0;
-    in property <bool> focused: false;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && MetroState.focus-id == root.target;
     in property <length> poster-width: 183px * TvUi.u;
     in property <length> poster-height: 275px * TvUi.u;
-
-    callback activated();
-    callback hovered();
 
     width: root.poster-width;
     height: root.poster-height + (root.title != "" ? 42px * TvUi.u : 0px) + (root.meta != "" ? 26px * TvUi.u : 0px);
@@ -466,92 +409,5 @@ export component MetroPoster inherits Rectangle {
         border-color: MetroTheme.text;
     }
 
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        changed has-hover => {
-            if self.has-hover { root.hovered(); }
-        }
-    }
-}
-
-// Single-line text box (3 px border, as the Search query box). Keyboard focus goes in on
-// click, on `focus-request` changing, or at once when `grab-on-show`. ↑ ↓ hand the keyboard
-// back to the TV key handler and move focus; Esc gives it back and calls `cancelled`.
-export component MetroTextBox inherits Rectangle {
-    in-out property <string> text;
-    in property <string> placeholder;
-    in property <bool> focused: false;
-    in property <int> focus-request: 0;
-    in property <bool> grab-on-show: false;
-    out property <bool> editing: input.has-focus;
-    callback accepted(string);
-    callback cancelled();
-    callback hovered();
-
-    height: 56px * TvUi.u;
-    background: transparent;
-    border-width: 3px * TvUi.u;
-    border-color: input.has-focus ? MetroTheme.accent : MetroTheme.text;
-
-    changed focus-request => { input.focus(); }
-    init => { if root.grab-on-show { input.focus(); } }
-
-    if input.text == "": Text {
-        x: 16px * TvUi.u;
-        width: parent.width - 32px * TvUi.u;
-        height: parent.height;
-        vertical-alignment: center;
-        text: root.placeholder;
-        font-size: 24px * TvUi.u;
-        font-weight: 300;
-        color: MetroTheme.muted;
-        overflow: elide;
-    }
-
-    FocusScope {
-        x: 16px * TvUi.u;
-        width: parent.width - 32px * TvUi.u;
-        height: parent.height;
-
-        capture-key-pressed(event) => {
-            if event.text == Key.Escape {
-                TvUi.focus-ticket += 1;
-                root.cancelled();
-                accept
-            } else if event.text == Key.UpArrow || event.text == Key.DownArrow {
-                TvUi.focus-ticket += 1;
-                TvUi.key(event.text);
-                accept
-            } else {
-                reject
-            }
-        }
-
-        input := TextInput {
-            width: 100%;
-            height: 100%;
-            text <=> root.text;
-            vertical-alignment: center;
-            font-size: 24px * TvUi.u;
-            font-weight: 300;
-            color: MetroTheme.text;
-            single-line: true;
-            accepted => { root.accepted(self.text); }
-        }
-    }
-
-    TouchArea {
-        // Hover = focus outline; a click puts the cursor in (TextInput handles the click itself).
-        changed has-hover => { if self.has-hover { root.hovered(); } }
-        pointer-event(e) => { if e.kind == PointerEventKind.down { input.focus(); } }
-        mouse-cursor: MouseCursor.text;
-    }
-
-    MetroFocusRing {
-        active: root.focused && !input.has-focus;
-        outset: 6px * TvUi.u;
-        target-w: root.width;
-        target-h: root.height;
-    }
+    MetroHit { target: root.target; }
 }

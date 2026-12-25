@@ -196,7 +196,7 @@ impl View {
                 Dir::Left => left,
                 Dir::Right if i + 1 < p.seasons => Go::To(i + 1),
                 Dir::Right | Dir::Up => Go::End,
-                Dir::Down => rows.or(season).unwrap_or(Go::Dock),
+                Dir::Down => rows.or(season).unwrap_or(Go::Below),
             };
         }
         if i < p.rows {
@@ -204,7 +204,7 @@ impl View {
                 Dir::Up if i > p.seasons => Go::To(i - 1),
                 Dir::Up => tab.unwrap_or(Go::End),
                 Dir::Down if i + 1 < p.rows => Go::To(i + 1),
-                Dir::Down => Go::Dock,
+                Dir::Down => Go::Below,
                 Dir::Left => left,
                 Dir::Right => rows.unwrap_or(Go::End),
             };
@@ -213,7 +213,7 @@ impl View {
             Dir::Up if i > p.rows => Go::To(i - 1),
             Dir::Up => tab.unwrap_or(Go::End),
             Dir::Down if i + 1 < end => Go::To(i + 1),
-            Dir::Down => Go::Dock,
+            Dir::Down => Go::Below,
             Dir::Left => season.unwrap_or(left),
             Dir::Right => Go::End,
         }
@@ -271,7 +271,7 @@ fn publish_scroll(laptop: &LaptopWindow) {
 
 /// Mouse wheel: the seasons when the pointer is on them, otherwise the rows.
 pub(super) fn wheel(laptop: &LaptopWindow, up: bool) {
-    let idx = tv_nav::focused_tile();
+    let idx = super::focused();
     D.with_borrow_mut(|d| {
         let p = d.v.parts();
         let step = if (p.seasons..p.rows).contains(&idx) { &mut d.season_step } else { &mut d.row_step };
@@ -325,7 +325,7 @@ pub(super) fn key(laptop: &LaptopWindow, idx: usize, text: &str) -> Option<bool>
                 _ => {}
             }
         }
-        Go::Dock => super::to_dock(laptop),
+        Go::Below => super::to_dock(laptop),
         Go::End => {}
     }
     Some(true)
@@ -413,7 +413,7 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
                     sp.invoke_play_episode(row.into(), started);
                 }
             },
-            _ => {}
+            _ => super::no_action(id),
         },
     }
 }
@@ -870,7 +870,7 @@ mod tests {
             let i = t.iter().position(|t| t.id == from).unwrap();
             match v.go(i, dir, 9, 1) {
                 Go::To(i) => t[i].id.clone(),
-                Go::Dock => "dock".into(),
+                Go::Below => "dock".into(),
                 Go::End => "end".into(),
             }
         };
@@ -889,7 +889,7 @@ mod tests {
         let m = view(false, 1, true, &[Tab::Cast], Tab::Cast, 0, 4);
         let ids: Vec<String> = m.targets().into_iter().map(|t| t.id).collect();
         assert_eq!(ids[..3], ["btn:play", "back", "collection"]);
-        assert_eq!((m.go(0, Dir::Down, 0, 0), m.go(2, Dir::Down, 0, 0)), (Go::To(2), Go::Dock));
+        assert_eq!((m.go(0, Dir::Down, 0, 0), m.go(2, Dir::Down, 0, 0)), (Go::To(2), Go::Below));
         // No tabs: nothing above the first row.
         assert_eq!((m.go(3, Dir::Up, 0, 0), m.go(3, Dir::Left, 0, 2)), (Go::End, Go::To(2)));
     }

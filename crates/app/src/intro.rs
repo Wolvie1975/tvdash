@@ -25,9 +25,7 @@ pub enum Skin {
     Ps5,
     Orbit,
     Float,
-    Gnome,
     Cinematic,
-    Googlebook,
 }
 
 impl From<DashboardUi> for Skin {
@@ -37,9 +35,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Ps5 => Self::Ps5,
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
-            DashboardUi::Gnome => Self::Gnome,
             DashboardUi::Cinematic => Self::Cinematic,
-            DashboardUi::Googlebook => Self::Googlebook,
         }
     }
 }
@@ -82,14 +78,10 @@ impl IntroGate {
             Skin::Ps5 => Duration::from_millis(2000),
             Skin::Orbit => Duration::from_millis(1800),
             Skin::Float => Duration::from_millis(float_frame::LOGO),
-            // Logo + dots up to the hold point (1.5 s); the logo fade-out is part of the reveal (§8).
-            Skin::Gnome => Duration::from_millis(1500),
             // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
             // Leader countdown + flash + title card hold point (§9).
             Skin::Cinematic => Duration::from_millis(2750),
             // Ring draws around "tvdash" before growing into the edge dial (§8).
-            // Shapes bloom in a row across the centre (0.2 -> 2.1 s), then hold (§8).
-            Skin::Googlebook => Duration::from_millis(2100),
         }
     }
 
@@ -99,14 +91,10 @@ impl IntroGate {
             Skin::Ps5 => Duration::from_millis(2150),
             Skin::Orbit => Duration::from_millis(1900),
             Skin::Float => Duration::from_millis(float_frame::REVEAL),
-            // Logo fade-out, rail in, workspace sweep, bars and windows: 1.5 s → 5.3 s (§8).
-            Skin::Gnome => Duration::from_millis(3800),
             // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
             // Bars open + title fade + Home settle (§9).
             Skin::Cinematic => Duration::from_millis(1150),
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
-            // Shapes fly to the rail, rail slides in, Home rises (2.0 -> 4.0 s, §8).
-            Skin::Googlebook => Duration::from_millis(1900),
         }
     }
 

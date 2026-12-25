@@ -3,8 +3,9 @@
 
 import { CinematicMatte } from "menu.slint";
 import { CinematicTheme } from "theme.slint";
-import { CineButton, CineEyebrow, CineMeta, CineProgress } from "components.slint";
+import { CineButton, CineEyebrow, CineFocus, CineMeta, CineProgress } from "components.slint";
 import { MoviePageState, TvUi } from "../state.slint";
+import { CinematicState } from "state.slint";
 
 export component CinematicMovie inherits Rectangle {
     width: 100%;
@@ -75,19 +76,21 @@ export component CinematicMovie inherits Rectangle {
 
             CineButton {
                 primary: true;
-                focused: !TvUi.bar-focused;
+                focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
                 text: MoviePageState.play-label != "" ? MoviePageState.play-label : "Play";
-                clicked => { MoviePageState.play(); }
+                clicked => { CinematicState.activate("play"); }
             }
             if MoviePageState.show-from-start: CineButton {
                 primary: false;
+                focused: CinematicState.focus-id == "restart"; hovered => { CinematicState.hover("restart"); }
                 text: "From the start";
-                clicked => { MoviePageState.play-from-start(); }
+                clicked => { CinematicState.activate("restart"); }
             }
             if MoviePageState.has-trailer: CineButton {
                 primary: false;
+                focused: CinematicState.focus-id == "trailer"; hovered => { CinematicState.hover("trailer"); }
                 text: "Trailer";
-                clicked => { MoviePageState.play-trailer(); }
+                clicked => { CinematicState.activate("trailer"); }
             }
         }
 
@@ -165,7 +168,9 @@ export component CinematicMovie inherits Rectangle {
         color: CinematicTheme.soft;
         TouchArea {
             mouse-cursor: pointer;
-            clicked => { MoviePageState.open-collection(); }
+            clicked => { CinematicState.activate("collection"); }
+            pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("collection"); } }
         }
+        if CinematicState.focus-id == "collection": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
     }
 }

@@ -1,5 +1,7 @@
 import { CollectionPageState, Dash, SportsSettings, TvUi } from "../state.slint";
+import { CinematicState } from "state.slint";
 import { CinematicTheme } from "theme.slint";
+import { CineFocus } from "components.slint";
 
 component Section inherits Rectangle {
     in property <string> label;
@@ -74,7 +76,13 @@ export component CinematicMenu inherits Rectangle {
             vertical-alignment: center;
             back := TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.back-clicked(); }
+                clicked => { CinematicState.activate("back"); }
+                pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("back"); } }
+            }
+            if CinematicState.focus-id == "back": CineFocus {
+                y: (parent.height - self.height) / 2;
+                width: parent.width + 28px * TvUi.u;
+                height: 48px * TvUi.u;
             }
         }
         Text {

@@ -8,6 +8,10 @@ use super::*;
 
 pub(crate) fn windows() -> (LaptopWindow, TvWindow) {
     i_slint_backend_testing::init_no_event_loop();
+    make_windows()
+}
+
+fn make_windows() -> (LaptopWindow, TvWindow) {
     let (l, t) = (LaptopWindow::new().unwrap(), TvWindow::new().unwrap());
     let sites = vec!["Netflix".to_string(), "Hulu".to_string()];
     init(
@@ -24,7 +28,6 @@ pub(crate) fn windows() -> (LaptopWindow, TvWindow) {
             dashboard_ui: tvdash_core::config::DashboardUi::Metro,
             metro_accent: tvdash_core::config::MetroAccent::Blue,
             cinematic_accent: tvdash_core::config::CinematicAccent::Amber,
-            googlebook_accent: tvdash_core::config::GooglebookAccent::Teal,
             backdrop_motion: tvdash_core::config::BackdropMotion::Gentle,
             tv_connected: true,
             sites: sites
@@ -42,7 +45,7 @@ fn send(l: &LaptopWindow, t: &TvWindow, e: AppEvent) {
     STATE.with_borrow_mut(|s| apply(s, l, t, e));
 }
 
-fn item(source: SourceKind, id: &str, title: &str) -> MediaItem {
+pub(crate) fn item(source: SourceKind, id: &str, title: &str) -> MediaItem {
     MediaItem {
         source,
         id: id.into(),
@@ -59,80 +62,68 @@ fn item(source: SourceKind, id: &str, title: &str) -> MediaItem {
 }
 
 #[test]
-fn googlebook_collection_load_shows_selected_movie_details() {
-    check_googlebook_collection_load(crate::tv_nav::push_collection);
-}
-
-#[test]
-fn googlebook_collection_load_from_movie() {
-    check_googlebook_collection_load(|l| crate::tv_nav::open_collection_from_movie(l, "m1".into()));
-}
-
-#[cfg(feature = "ui-googlebook")]
-#[test]
-fn googlebook_wheel_over_movie_rows_scrolls_and_stops_at_edges() {
-    use crate::{CollectionItemData, CollectionPageState, GbColls};
-    use slint::{LogicalPosition, LogicalSize, VecModel, platform::WindowEvent};
-
-    let (l, _t) = windows();
-    l.global::<Display>().set_dashboard_ui("googlebook".into());
-    crate::googlebook::wire(&l);
-    let page = l.global::<CollectionPageState>();
-    page.set_title("Movies".into());
-    page.set_loading(false);
-    page.set_items(slint::ModelRc::new(VecModel::from(vec![CollectionItemData::default(); 9])));
-    crate::tv_nav::push_collection(&l);
-    l.show().unwrap();
-    l.window().set_size(LogicalSize::new(1920.0, 1080.0));
-    let list = l.global::<GbColls>();
-    let wheel = |delta_y| {
-        l.window().dispatch_event(WindowEvent::PointerScrolled {
-            position: LogicalPosition::new(1100.0, 630.0),
-            delta_x: 0.0,
-            delta_y,
-        });
-        list.get_item_first()
-    };
-    assert_eq!(wheel(-60.0), 1);
-    assert_eq!(wheel(-60.0), 2);
-    assert_eq!(wheel(-60.0), 2);
-    assert_eq!(wheel(60.0), 1);
-    assert_eq!(wheel(60.0), 0);
-    assert_eq!(wheel(60.0), 0);
-    l.hide().unwrap();
-}
-
-fn check_googlebook_collection_load(open: impl FnOnce(&LaptopWindow)) {
+fn a_collection_opened_from_a_movie_starts_on_it_and_ok_opens_it() {
+    use slint::platform::Key;
     use tvdash_core::models::{CollectionDetail, CollectionInfo};
 
     let (l, t) = windows();
-    l.global::<Display>().set_dashboard_ui("googlebook".into());
-    l.global::<crate::CollectionPageState>().set_loading(true);
-    open(&l);
-
-    let mut movie = item(SourceKind::Plex, "m1", "First movie");
-    movie.summary = Some("Movie synopsis".into());
-    let detail = CollectionDetail {
-        collection: CollectionInfo {
-            rating_key: "c1".into(),
-            title: "Collection".into(),
-            child_count: 1,
-            watched_count: 0,
-            smart: false,
-            thumb: None,
-            summary: None,
-            min_year: None,
-            max_year: None,
-            total_duration_ms: 7_200_000,
-        },
-        items: vec![movie],
-        watched_keys: vec![],
-        up_next_key: None,
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    let tile = || l.global::<crate::TvUi>().get_focused_tile();
+    let mut ok = || {
+        while rx.try_recv().is_ok() {}
+        crate::tv_nav::key(&l, "\n");
+        let mut opened = None;
+        while let Ok(c) = rx.try_recv() {
+            if let Command::OpenMovie(k) = c {
+                opened = Some(k);
+            }
+        }
+        opened
     };
-    apply_for_test(&l, &t, AppEvent::CollectionDetail(Ok(detail)));
+    // The 14th of 15 movies, and where it is among the page's tiles.
+    for (ui, at, opens) in
+        [("metro", 16, "m14"), ("orbit", 13, "m14"), ("cinematic", 13, "m14"), ("ps5", 15, "m14")]
+    {
+        l.global::<Display>().set_dashboard_ui(ui.into());
+        crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+        crate::tv_nav::open_collection_from_movie(&l, "m14".into());
+        let items: Vec<_> = (1..=15).map(|i| item(SourceKind::Plex, &format!("m{i}"), &format!("Film {i:02}"))).collect();
+        let detail = CollectionDetail {
+            collection: CollectionInfo {
+                rating_key: "c1".into(),
+                title: "Collection".into(),
+                child_count: 15,
+                watched_count: 1,
+                smart: false,
+                thumb: None,
+                summary: None,
+                min_year: None,
+                max_year: None,
+                total_duration_ms: 108_000_000,
+            },
+            items,
+            watched_keys: vec!["m1".into()],
+            up_next_key: Some("m2".into()),
+        };
+        apply_for_test(&l, &t, AppEvent::CollectionDetail(Ok(detail)));
+        assert_eq!(tile(), at, "{ui}");
+        assert_eq!(ok().as_deref(), Some(opens), "{ui}");
+        assert_eq!(l.global::<crate::TvUi>().get_screen(), "movie", "{ui}");
 
-    assert_eq!(l.global::<crate::GbState>().get_focus_id(), "item:0");
-    assert_eq!(l.global::<crate::GbColls>().get_detail_summary(), "Movie synopsis");
+        // Back returns to the same place, and the next one over opens the next movie.
+        crate::tv_nav::key(&l, &slint::SharedString::from(Key::Escape));
+        assert_eq!(tile(), at, "{ui}");
+        let (arrow, opens) = match ui {
+            "orbit" => (Key::DownArrow, "m15"),
+            _ => (Key::LeftArrow, "m13"),
+        };
+        crate::tv_nav::key(&l, &slint::SharedString::from(arrow));
+        assert_eq!(ok().as_deref(), Some(opens), "{ui}");
+    }
+    // Leave nothing behind for the next test on this thread.
+    crate::tv_nav::go_home(&l);
 }
 
 #[test]
@@ -190,6 +181,7 @@ fn cinematic_browse_hover_follows_the_row_and_ignores_late_art() {
         s.browse_current_items = (0..16).map(|i| item(SourceKind::Plex, &i.to_string(), &format!("Film {i}"))).collect();
         browse::rebuild(s, &l);
     });
+    crate::tv_nav::sync(&l);
     l.show().unwrap();
     l.window().set_size(LogicalSize::new(1920.0, 1080.0));
     let tick = || i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(150));
@@ -521,6 +513,40 @@ fn backdrop_cache_caps_at_40_and_emits_forget_images() {
     assert!(rx.try_recv().is_err(), "expected exactly one ForgetImages command");
 }
 
+/// Orbit and Cinematic Home: the second button is Episodes for a show and Details for a movie.
+#[test]
+fn the_hero_has_its_page() {
+    let (l, t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let mut ep = item(SourceKind::Plex, "e1", "Some Show");
+    ep.kind = MediaKind::Episode;
+    for ui in ["orbit", "cinematic"] {
+        l.global::<Display>().set_dashboard_ui(ui.into());
+        for (hero, page) in [(ep.clone(), "show"), (item(SourceKind::Plex, "m1", "Film"), "movie")] {
+            crate::tv_nav::go_home(&l);
+            apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![hero]));
+            assert_eq!(l.global::<crate::HomeState>().get_hero_page(), page, "{ui}");
+            while rx.try_recv().is_ok() {}
+            match ui {
+                "cinematic" => l.global::<crate::CinematicState>().invoke_activate("page".into()),
+                _ => l.global::<crate::OrbitState>().invoke_activate("page".into()),
+            }
+            let sent: Vec<Command> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+            assert!(sent.iter().any(|c| match c {
+                Command::OpenShow(k) => page == "show" && k == "e1",
+                Command::OpenMovie(k) => page == "movie" && k == "m1",
+                _ => false,
+            }), "{ui} {page}: {sent:?}");
+        }
+    }
+    // Leave nothing behind for the next test on this thread.
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![]));
+    crate::tv_nav::go_home(&l);
+}
+
 #[test]
 fn float_library_by_remote() {
     use slint::platform::Key;
@@ -648,6 +674,13 @@ fn float_library_by_remote() {
     assert_eq!(fs.get_lib_line(), "5 of 20 episodes watched");
     assert_eq!(fs.get_lib_buttons().row_data(0).unwrap().label, "Resume S2 E5");
 
+    // Every button does something: on the landing, in See all and in Browse all.
+    assert!(crate::float::press_all(&l) >= 6);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Home);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    fs.invoke_activate("tab:browse".into());
+    assert!(crate::float::press_all(&l) >= 4);
+
     // Leave nothing behind for the next test on this thread.
     apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![]));
     lib.invoke_set_media_tab("movies".into());
@@ -700,7 +733,7 @@ fn float_movie_and_show_by_remote() {
         thumb: None,
         primary_extra_key: None,
     };
-    apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(detail)));
+    apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(detail.clone())));
     assert_eq!((at().as_str(), rows(), fs.get_det_tabs().row_count()), ("btn:play", 10, 1));
     assert_eq!(fs.get_det_line(), "2013 · PG-13 · 2 h 26 min · Action, Sci-Fi · 4K · 5.1");
     assert!(!fs.get_det_has_collection());
@@ -756,6 +789,12 @@ fn float_movie_and_show_by_remote() {
     assert_eq!((screen().as_str(), at().as_str()), ("movie", "collection"));
     key(Key::Escape);
     assert_eq!(screen(), "library");
+
+    // Every button on a Movie page does something.
+    lib.invoke_open_movie("m1".into());
+    apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(detail)));
+    assert!(crate::float::press_all(&l) >= 12);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
 
     // Show: the next episode is highlighted with the one before it on top.
     let season = |i: u32| SeasonInfo {
@@ -838,6 +877,7 @@ fn float_movie_and_show_by_remote() {
     assert_eq!(at(), "tab:episodes");
     key(Key::RightArrow);
     assert_eq!((at().as_str(), rows(), fs.get_det_seasons().row_count()), ("tab:cast", 3, 0));
+    assert!(crate::float::press_all(&l) >= 6);
 
     // It failed to load.
     lib.invoke_open_show("s2".into());
@@ -968,98 +1008,302 @@ fn float_collections_by_remote() {
     key(Key::Escape);
     assert_eq!((screen().as_str(), at().as_str()), ("collections", "col:b"));
 
+    // Every button does something, there and on a collection's page.
+    assert!(crate::float::press_all(&l) >= 3);
+    answer("b", "The Beta", 14, 3);
+    l.global::<Library>().invoke_open_collection("b".into());
+    assert!(crate::float::press_all(&l) >= 17);
+
     // Leave nothing behind for the next test on this thread.
     l.global::<Library>().set_collections(Default::default());
     crate::tv_nav::go_home(&l);
 }
 
 #[test]
-fn float_settings_by_remote() {
+fn settings_by_remote_in_every_dashboard() {
     use slint::platform::Key;
     let (l, _t) = windows();
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    l.global::<Display>().set_dashboard_ui("float".into());
     crate::callbacks::wire(&l, tx.clone());
     super::set_command_sender(tx);
-    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
-    let fs = l.global::<crate::FloatState>();
-    let tab = || l.global::<crate::TvUi>().get_settings_tab().to_string();
+    let st = l.global::<crate::SettingsState>();
+    let tv = l.global::<crate::TvUi>();
     let key = |k: Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
     let ok = || crate::tv_nav::key(&l, "\n");
-    let at = || fs.get_page_focus().to_string();
-    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+    let at = || st.get_focus_id().to_string();
+    let value = |id: &str| st.get_rows().iter().find(|r| r.id == id).map(|r| r.value.to_string()).unwrap_or_default();
     let site = |i: i32, name: &str| crate::SiteRow { index: i, name: name.into(), ..Default::default() };
-    let sites = slint::VecModel::from(vec![site(0, "Netflix"), site(1, "Hulu")]);
-    l.global::<Accounts>().set_sites(slint::ModelRc::new(sites));
 
-    // Options follow the icon in focus after a short rest.
-    l.global::<crate::TvUi>().set_settings_tab("display".into());
-    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
-    assert_eq!((at().as_str(), fs.get_set_rows().row_count(), fs.get_set_lit()), ("set:display", 11, 0));
-    key(Key::RightArrow);
-    assert_eq!((at().as_str(), tab().as_str(), fs.get_set_lit()), ("set:accounts", "display", 1));
-    wait(210);
-    assert_eq!(tab(), "accounts");
+    for (ui, menu, extra) in [
+        ("metro", Key::UpArrow, "x:metro"),
+        ("ps5", Key::UpArrow, "x:theme"),
+        ("orbit", Key::UpArrow, "x:theme"),
+        ("float", Key::DownArrow, "x:theme"),
+        ("cinematic", Key::UpArrow, "x:cinematic"),
+    ] {
+        l.global::<Display>().set_dashboard_ui(ui.into());
+        crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+        l.global::<Accounts>().set_sites(slint::ModelRc::new(slint::VecModel::from(vec![site(0, "Netflix"), site(1, "Hulu")])));
+        crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+        assert_eq!((at().as_str(), st.get_section().as_str(), st.get_cards().row_count()), ("card:display", "", 8), "{ui}");
 
-    // ▼ doesn't wait. A site keeps focus while it moves; Back goes to its icon.
-    key(Key::RightArrow);
-    key(Key::DownArrow);
-    assert_eq!((at().as_str(), tab().as_str(), fs.get_set_rows().row_count()), ("site:add", "sites", 3));
-    key(Key::DownArrow);
-    assert_eq!(at(), "site-edit:0");
-    key(Key::LeftArrow);
-    key(Key::LeftArrow);
-    assert_eq!(at(), "site-down:0");
-    while rx.try_recv().is_ok() {}
-    ok();
-    assert!(matches!(rx.try_recv(), Ok(Command::MoveSite { from: 0, to: 1 })));
-    assert_eq!(at(), "site-up:1");
-    key(Key::Escape);
-    assert_eq!((at().as_str(), fs.get_set_lit()), ("set:sites", 2));
+        // Every card opens, every option can be reached by ▼, and Back returns to its card.
+        for (i, section) in ["display", "accounts", "sites", "sports", "server", "diagnostics", "changelog"].into_iter().enumerate() {
+            assert_eq!(at(), format!("card:{section}"), "{ui}");
+            ok();
+            assert_eq!(st.get_section(), section, "{ui}");
+            key(Key::UpArrow);
+            let rows = st.get_rows().iter().filter(|r| !r.id.is_empty() && r.kind != "field").map(|r| r.id.to_string()).collect::<Vec<_>>();
+            let mut seen = vec![at()];
+            for _ in 0..300 {
+                if tv.get_bar_focused() {
+                    break;
+                }
+                let before = at();
+                key(Key::DownArrow);
+                if at() == before {
+                    break;
+                }
+                seen.push(at());
+            }
+            for id in &rows {
+                assert!(seen.contains(id), "{ui} {section}: {id} not in {seen:?}");
+            }
+            if tv.get_bar_focused() {
+                // Float: ▼ from the last row went to the dock. Back returns to the page.
+                assert_eq!((ui, at().as_str()), ("float", ""));
+                key(Key::Escape);
+                assert!(!tv.get_bar_focused());
+            }
+            key(Key::Escape);
+            assert_eq!((at(), st.get_section().as_str()), (format!("card:{section}"), ""), "{ui}");
+            key(Key::RightArrow);
+            if i == 3 {
+                // The second row of cards.
+                key(Key::DownArrow);
+                for _ in 0..3 {
+                    key(Key::LeftArrow);
+                }
+            }
+        }
 
-    // Accent, and the place of the weather in a text field that Back closes.
-    set_theme(&l, ThemeMode::Dark);
-    key(Key::LeftArrow);
-    key(Key::LeftArrow);
-    key(Key::DownArrow);
-    assert_eq!(at(), "d:ui");
-    key(Key::RightArrow);
-    ok();
-    assert_eq!((at().as_str(), fs.get_set_rows().row_data(1).unwrap().value.as_str()), ("f:accent", "Aubergine"));
-    key(Key::DownArrow);
-    assert_eq!(at(), "wx:edit");
-    ok();
-    assert_eq!((at().as_str(), fs.get_set_field(), fs.get_set_rows().row_count()), ("field", true, 12));
-    fs.set_set_field_text("Lawrence".into());
-    while rx.try_recv().is_ok() {}
-    fs.invoke_activate(fs.get_set_field_save());
-    assert!(matches!(rx.try_recv(), Ok(Command::FindPlace(p)) if p == "Lawrence"));
-    key(Key::Escape);
-    assert_eq!((at().as_str(), fs.get_set_field()), ("wx:edit", false));
+        // Quit asks first, on Cancel.
+        assert_eq!(at(), "card:quit", "{ui}");
+        ok();
+        if ui == "float" {
+            assert!(l.global::<crate::FloatState>().get_quit_open());
+        } else {
+            assert_eq!((tv.get_confirm_quit(), at().as_str()), (true, "quit:cancel"), "{ui}");
+            key(Key::RightArrow);
+            assert_eq!(at(), "quit:ok");
+            key(Key::LeftArrow);
+        }
+        ok();
+        assert_eq!((tv.get_confirm_quit(), at().as_str()), (false, "card:quit"), "{ui}");
+        assert!(!l.global::<crate::FloatState>().get_quit_open());
 
-    // Quit asks first and has no options: ▼ goes to the dock.
-    key(Key::Escape);
-    for _ in 0..9 {
-        key(Key::RightArrow);
+        // Its own accent, clock, temperature and place, in every one.
+        st.invoke_activate("card:display".into());
+        key(Key::DownArrow);
+        assert_eq!(at(), extra, "{ui}");
+        let before = value(extra);
+        ok();
+        assert_eq!(at(), extra);
+        assert_ne!(value(extra), before, "{ui}: {extra}");
+        for id in ["d:time", "wx:units"] {
+            if id == "wx:units" {
+                key(Key::Escape);
+                st.invoke_activate("card:accounts".into());
+            }
+            let before = value(id);
+            st.invoke_activate(id.into());
+            assert_ne!(value(id), before, "{ui}: {id}");
+        }
+        st.invoke_activate("wx:edit".into());
+        assert_eq!((at().as_str(), st.get_field()), ("field", true), "{ui}");
+        st.set_field_text("Lawrence".into());
+        while rx.try_recv().is_ok() {}
+        st.invoke_activate(st.get_field_save());
+        assert!(matches!(rx.try_recv(), Ok(Command::FindPlace(p)) if p == "Lawrence"), "{ui}");
+        // Back closes the field first.
+        key(Key::Escape);
+        assert_eq!((at().as_str(), st.get_field()), ("wx:edit", false), "{ui}");
+        key(Key::Escape);
+
+        // A site keeps focus while it moves.
+        st.invoke_activate("card:sites".into());
+        key(Key::DownArrow);
+        assert_eq!(at(), "site-edit:0");
+        key(Key::LeftArrow);
+        key(Key::LeftArrow);
+        assert_eq!(at(), "site-down:0");
+        while rx.try_recv().is_ok() {}
+        ok();
+        assert!(matches!(rx.try_recv(), Ok(Command::MoveSite { from: 0, to: 1 })));
+        assert_eq!(at(), "site-up:1", "{ui}");
+
+        // The picker opens from Display and comes back to the same row.
+        key(Key::Escape);
+        st.invoke_activate("card:display".into());
+        ok();
+        assert_eq!(tv.get_screen(), "dashboard_picker", "{ui}");
+        key(Key::Escape);
+        assert_eq!((tv.get_screen().as_str(), at().as_str()), ("settings", "d:ui"), "{ui}");
+
+        // The dashboard's menu, and back to the card that had focus.
+        key(Key::Escape);
+        if ui == "float" {
+            key(Key::DownArrow);
+        }
+        let card = at();
+        key(menu);
+        assert_eq!((tv.get_bar_focused(), at().as_str()), (true, ""), "{ui}");
+        key(if matches!(ui, "float" | "ps5") { Key::Escape } else { Key::DownArrow });
+        assert_eq!((tv.get_bar_focused(), at()), (false, card), "{ui}");
+
+        // Leaving the page closes the section.
+        st.invoke_activate("card:server".into());
+        crate::tv_nav::go_home(&l);
+        crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+        assert_eq!((st.get_section().as_str(), at().as_str()), ("", "card:display"), "{ui}");
+        crate::tv_nav::go_home(&l);
     }
-    assert_eq!(at(), "set:quit");
-    ok();
-    assert_eq!((fs.get_quit_open(), fs.get_quit_focus()), (true, 0));
-    ok();
-    assert!(!fs.get_quit_open());
-    key(Key::DownArrow);
-    assert_eq!((at().as_str(), fs.get_focus_id().as_str()), ("", "dock:settings"));
-
-    // Coming back opens on the section shown last; Back from its icon goes Home.
-    key(Key::Escape);
-    crate::tv_nav::go_home(&l);
-    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
-    assert_eq!((at().as_str(), tab().as_str()), ("set:display", "display"));
-    key(Key::Escape);
-    assert_eq!(l.global::<crate::TvUi>().get_screen(), "home");
-
+    l.global::<Accounts>().set_sites(Default::default());
     set_theme(&l, ThemeMode::Dark);
+    l.global::<Display>().set_celsius(false);
+    l.global::<Display>().set_h12(false);
+}
+
+#[test]
+fn settings_stop_asks_twice_and_the_wheel_scrolls() {
+    let (l, _t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    l.global::<Display>().set_dashboard_ui("metro".into());
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let st = l.global::<crate::SettingsState>();
+    let srv = l.global::<crate::Server>();
+    let stream = |i: i32| crate::ServerStreamRow {
+        title: format!("Movie {i}").into(),
+        session_id: format!("s{i}").into(),
+        ..Default::default()
+    };
+    srv.set_streams_detail(slint::ModelRc::new(slint::VecModel::from((0..12).map(stream).collect::<Vec<_>>())));
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+    st.invoke_activate("card:server".into());
+    let label = |id: &str| st.get_buttons().iter().find(|b| b.id == id).map(|b| b.label.to_string()).unwrap_or_default();
+    while rx.try_recv().is_ok() {}
+    st.invoke_activate("srv:stop:s3".into());
+    assert_eq!(label("srv:stop:s3"), "Press again to stop");
+    assert!(rx.try_recv().is_err());
+    // Somewhere else and back: it asks again.
+    st.invoke_hover("srv:stop:s4".into());
+    assert_eq!(label("srv:stop:s3"), "Stop");
+    st.invoke_activate("srv:stop:s3".into());
+    assert!(rx.try_recv().is_err());
+    st.invoke_activate("srv:stop:s3".into());
+    assert!(rx.try_recv().is_ok());
+
+    // The wheel scrolls without moving focus, one row per notch.
+    st.invoke_wheel(4000.0);
+    crate::tv_nav::key(&l, &slint::SharedString::from(slint::platform::Key::Escape));
+    st.invoke_activate("card:server".into());
+    let on = st.get_focus_id();
+    assert_eq!(st.get_scroll(), 0.0);
+    st.invoke_wheel(-30.0);
+    assert_eq!(st.get_scroll(), 0.0);
+    st.invoke_wheel(-30.0);
+    assert!(st.get_scroll() > 0.0);
+    assert_eq!(st.get_focus_id(), on);
+    // A refresh leaves it there.
+    let scroll = st.get_scroll();
+    crate::tv_nav::sync(&l);
+    assert_eq!(st.get_scroll(), scroll);
+    srv.set_streams_detail(Default::default());
     crate::tv_nav::go_home(&l);
+}
+
+/// Windows that `save` can draw to a file.
+pub(crate) fn offscreen() -> (LaptopWindow, TvWindow) {
+    use slint::platform::{Platform, WindowAdapter, software_renderer::{MinimalSoftwareWindow, RepaintBufferType}};
+    use std::rc::Rc;
+    struct Offscreen;
+    impl Platform for Offscreen {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            // One per window: tvdash has two.
+            let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+            w.set_size(slint::PhysicalSize::new(1920, 1080));
+            Ok(w)
+        }
+    }
+    slint::platform::set_platform(Box::new(Offscreen)).unwrap();
+    make_windows()
+}
+
+pub(crate) fn save(l: &LaptopWindow, file: &std::path::Path) {
+    for _ in 0..3 {
+        slint::platform::update_timers_and_animations();
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    let p = l.window().take_snapshot().unwrap();
+    image::save_buffer(file, p.as_bytes(), p.width(), p.height(), image::ExtendedColorType::Rgba8).unwrap();
+}
+
+/// Settings as PNGs, drawn offscreen, for a look at every dashboard's colors:
+/// SNAP_DIR=/some/dir SNAP_UI=metro tvdash-test-binary --ignored settings_snapshots
+#[test]
+#[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
+fn settings_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let ui = std::env::var("SNAP_UI").unwrap_or("metro".into());
+    let (l, _t) = offscreen();
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    l.global::<Display>().set_dashboard_ui(ui.as_str().into());
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    l.global::<crate::Intro>().set_stage(crate::IntroStage::Done);
+    let site = |i: i32, name: &str, hidden: bool| crate::SiteRow {
+        index: i,
+        name: name.into(),
+        url: format!("https://www.{}.example", name.to_lowercase()).into(),
+        hidden,
+        ..Default::default()
+    };
+    let sites = ["Netflix", "Hulu", "Max", "Peacock", "Prime", "Tubi", "YouTube", "Paramount", "Apple"];
+    let sites = sites.iter().enumerate().map(|(i, n)| site(i as i32, n, i == 2)).collect::<Vec<_>>();
+    l.global::<Accounts>().set_sites(slint::ModelRc::new(slint::VecModel::from(sites)));
+    let st = l.global::<crate::SettingsState>();
+    let key = |k: slint::platform::Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+    l.show().unwrap();
+    let save = |name: &str| save(&l, &dir.join(format!("{ui}-{name}.png")));
+    save("cards");
+    st.invoke_activate("card:display".into());
+    save("display");
+    st.invoke_activate("back".into());
+    st.invoke_activate("card:accounts".into());
+    st.invoke_activate("wx:edit".into());
+    save("accounts");
+    key(slint::platform::Key::Escape);
+    st.invoke_activate("back".into());
+    st.invoke_activate("card:sites".into());
+    for _ in 0..8 {
+        key(slint::platform::Key::DownArrow);
+    }
+    save("sites");
+    st.invoke_activate("back".into());
+    st.invoke_activate("card:sports".into());
+    save("sports");
+    st.invoke_activate("back".into());
+    st.invoke_activate("card:changelog".into());
+    save("changelog");
+    st.invoke_activate("back".into());
+    if ui != "float" {
+        st.invoke_activate("card:quit".into());
+        save("quit");
+    }
 }
 
 #[test]

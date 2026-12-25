@@ -124,33 +124,20 @@ pub(super) fn rebuild_browse(s: &mut UiState, laptop: &LaptopWindow) {
             _ => browse_sort_key(&a.title).cmp(&browse_sort_key(&b.title)),
         });
     }
-    let noun = if movies { "movies" } else { "shows" };
-    let total = s.browse_current_total.max(s.lib_total_count).max(items.len() as u32) as usize;
-    let status = if letter.is_empty() {
+    if letter.is_empty() {
         items.truncate(10);
-        if total <= 10 {
-            format!("{} {noun}, A–Z", format_count(total))
-        } else {
-            format!(
-                "10 of {} {noun}, A–Z · new picks every visit · pick a letter to see the rest",
-                format_count(total)
-            )
-        }
-    } else {
-        format!("{} · {} {noun}", letter, format_count(items.len()))
-    };
-    lib.set_browse_status(status.into());
+    }
     s.lib_browse = items;
     s.lib_browse_cards.set_vec(cards_for(s, &s.lib_browse));
     super::browse::rebuild(s, laptop);
 }
 
-/// Posters per library shelf: Orbit and Googlebook (5 × 2 grid) hold
+/// Posters per library shelf: Orbit (5 × 2 grid) holds
 /// [`library_rail::SHELF_LIMIT`], Float [`FLOAT_SHELF_LIMIT`], the other UIs lay out 6. The
 /// controller fetches at least that many ([`shelf_fetch_limit`]).
 pub fn shelf_cap(laptop: &LaptopWindow) -> usize {
     match laptop.global::<crate::Display>().get_dashboard_ui().as_str() {
-        "orbit" | "googlebook" => library_rail::SHELF_LIMIT,
+        "orbit" => library_rail::SHELF_LIMIT,
         "float" => FLOAT_SHELF_LIMIT,
         _ => 6,
     }
@@ -315,7 +302,7 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
     let is_tv = !movies;
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
     // PS5 uses Library.set-browse-letter. The other dashboards use Browse.set-letter.
-    let uses_browse = matches!(ui.as_str(), "orbit" | "float" | "metro" | "gnome" | "googlebook" | "cinematic");
+    let uses_browse = matches!(ui.as_str(), "orbit" | "float" | "metro" | "cinematic");
     STATE.with_borrow_mut(|s| {
         let (letter, sort_str, genre) = if uses_browse {
             let idx = if movies { s.browse_letter_movies } else { s.browse_letter_tv };
@@ -568,7 +555,6 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     sp.set_scrolled(false);
     let sel_season = detail.up_next_season_key.clone().unwrap_or_default();
     sp.set_selected_season(sel_season.as_str().into());
-    crate::orbit::wheel::sync(laptop);
     s.show_detail = Some(detail);
     update_season_column(s, laptop, &sel_season, &[]);
     sp.set_open(true);
@@ -773,7 +759,6 @@ pub(super) fn on_show_extras(
         });
         sp.set_seasons(ModelRc::new(VecModel::from(tabs)));
     }
-    crate::orbit::wheel::rebase(laptop);
 }
 
 pub fn first_trailer_key() -> Option<String> {
@@ -813,7 +798,6 @@ fn show_extras_tab(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     sp.set_episodes(ModelRc::new(VecModel::from(rows)));
-    crate::orbit::wheel::loaded(laptop);
 
     let show_poster = s
         .show_detail
@@ -923,7 +907,6 @@ pub(super) fn on_season_episodes(
         .collect();
     sp.set_focused_episode(rows.first().cloned().unwrap_or_default());
     sp.set_episodes(ModelRc::new(VecModel::from(rows)));
-    crate::orbit::wheel::loaded(laptop);
 }
 
 pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result<CollectionDetail, String>) {
@@ -962,7 +945,7 @@ pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: 
         let has_resume = detail.items.iter().find(|i| &i.id == k).is_some_and(|i| i.resume_ms.is_some());
         cp.set_up_next_label(if has_resume { "Resume next on TV" } else { "Play next on TV" }.into());
     }
-    // GNOME: year range, watched count, the next movie.
+    // Year range and watched count.
     let years: Vec<u32> = detail.items.iter().filter_map(|i| i.extra.year).collect();
     cp.set_years(match (years.iter().min(), years.iter().max()) {
         (Some(a), Some(b)) if a != b => format!("{a}–{b}").into(),
@@ -971,30 +954,12 @@ pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: 
     });
     cp.set_watched_count(watched_count as i32);
     let next = detail.up_next_key.as_ref().and_then(|k| detail.items.iter().find(|i| &i.id == k));
-    cp.set_next_title(next.map(|i| i.title.as_str()).unwrap_or("").into());
-    cp.set_next_resume(next.is_some_and(|i| i.resume_ms.is_some()));
     if next.is_none() {
         cp.set_up_next_key("".into());
     }
     s.collection_detail = Some(detail);
     rebuild_collection_items(s, laptop);
     cp.set_open(true);
-}
-
-/// Googlebook Collection page details: `1965 · 2h 10m · PG` and the summary of one item.
-pub fn collection_item_info(key: &str) -> Option<(String, String)> {
-    STATE.with_borrow(|s| {
-        let item = s.collection_detail.as_ref()?.items.iter().find(|i| i.id == key)?;
-        let mut parts: Vec<String> = item.extra.year.iter().map(|y| y.to_string()).collect();
-        if let Some(d) = item.duration_ms.filter(|&d| d > 0) {
-            parts.push(format::length(d));
-        }
-        if let Some(r) = &item.extra.content_rating {
-            parts.push(r.clone());
-        }
-        let summary = item.summary.clone().unwrap_or_default();
-        Some((parts.join(" · "), summary))
-    })
 }
 
 pub fn reorder_collection(laptop: &LaptopWindow) {
@@ -1287,7 +1252,6 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
         poster: poster.unwrap_or_default(),
         ring_lit: rp.lit.into(),
         ring_unlit: rp.unlit.into(),
-        tint_accent: t.accent,
         tint_poster: t.poster,
         tint_card: t.card,
     }
@@ -1363,72 +1327,6 @@ fn poster_caption(item: &MediaItem) -> String {
         .flatten()
         .map(|n| format!("{n} {}", if n == 1 { "season" } else { "seasons" }));
     [year, seasons].into_iter().flatten().collect::<Vec<_>>().join(" · ")
-}
-
-/// GNOME Library (§6.3): Details follow the focused shelf poster (`shelf` 0–2, `cell` in it).
-pub fn gnome_focus_shelf(laptop: &LaptopWindow, shelf: usize, cell: usize) {
-    STATE.with_borrow_mut(|s| {
-        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let items = match shelf {
-            0 => &s.lib_shelf1_items,
-            1 => &s.lib_shelf2_items,
-            _ => &s.lib_shelf3_items,
-        };
-        let Some(item) = items.get(cell).cloned() else { return };
-        if is_tv {
-            // focus_info_for reads it: Start watching (1) offers "Play S1 · E1".
-            s.orbit_rail_tv = shelf.min(2);
-        }
-        gnome_focus(s, laptop, item, shelf == 0, is_tv);
-    });
-}
-
-/// GNOME Browse all (§6.4): Details follow the focused result.
-pub fn gnome_focus_browse(laptop: &LaptopWindow, idx: usize) {
-    STATE.with_borrow_mut(|s| {
-        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let Some(item) = s.orbit_browse_items.get(idx).cloned() else { return };
-        if is_tv {
-            s.orbit_rail_tv = 2; // Resume / Play
-        }
-        gnome_focus(s, laptop, item, false, is_tv);
-    });
-}
-
-/// Googlebook Browse all (§6.5): Details follow the focused result, with its backdrop.
-/// Unlike GNOME this keeps the remembered TV shelf (Googlebook Library shows it).
-pub fn focus_browse_item(laptop: &LaptopWindow, idx: usize) {
-    STATE.with_borrow_mut(|s| {
-        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let Some(item) = s.orbit_browse_items.get(idx).cloned() else { return };
-        let shelf = s.orbit_rail_tv;
-        s.orbit_rail_tv = 2; // Resume / Play, not "Play S1 · E1"
-        gnome_focus(s, laptop, item, false, is_tv);
-        s.orbit_rail_tv = shelf;
-    });
-}
-
-fn gnome_focus(s: &mut UiState, laptop: &LaptopWindow, item: MediaItem, is_shelf1: bool, is_tv: bool) {
-    apply_focus_item(s, laptop, &item, is_shelf1, is_tv);
-    // The backdrop band: on_backdrop re-applies focus when it arrives.
-    if let Some(tx) = &s.cmd_tx {
-        let _ = tx.send(tvdash_core::events::Command::PrefetchBackdrop(item));
-    }
-}
-
-/// Watched fraction of the focused Library item (GNOME Details progress bar), 0 when none.
-pub fn focused_progress() -> f32 {
-    STATE.with_borrow(|s| {
-        let Some(key) = &s.lib_focused_key else { return 0.0 };
-        s.lib_shelf1_items
-            .iter()
-            .chain(&s.lib_shelf2_items)
-            .chain(&s.lib_shelf3_items)
-            .chain(&s.orbit_browse_items)
-            .find(|i| (i.source, i.id.clone()) == *key)
-            .and_then(MediaItem::progress)
-            .unwrap_or(0.0)
-    })
 }
 
 pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
@@ -1575,23 +1473,6 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
         s.lib_shelf3_items = s3_items;
     }
 
-    // GNOME shows all three shelves as posters; the other UIs fetch what they draw themselves.
-    if laptop.global::<crate::Display>().get_dashboard_ui() == "gnome" {
-        let missing: Vec<MediaItem> = s
-            .lib_shelf1_items
-            .iter()
-            .chain(&s.lib_shelf2_items)
-            .chain(&s.lib_shelf3_items)
-            .filter(|i| !s.posters.contains(&(i.source, i.id.clone())))
-            .cloned()
-            .collect();
-        if !missing.is_empty()
-            && let Some(tx) = &s.cmd_tx
-        {
-            let _ = tx.send(tvdash_core::events::Command::FetchPosters(missing));
-        }
-    }
-
     if let Some(first) = s.lib_shelf1_items.first().cloned() {
         apply_focus_item(s, laptop, &first, true, is_tv);
     } else if let Some(first) = s.lib_shelf2_items.first().cloned() {
@@ -1611,7 +1492,6 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
             has_poster: false,
             ring_lit: Default::default(),
             ring_unlit: Default::default(),
-            tint_accent: t.accent,
             tint_poster: t.poster,
             tint_card: t.card,
         });
@@ -1619,39 +1499,9 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
     }
 
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
-    if matches!(ui.as_str(), "orbit" | "float" | "metro" | "googlebook") {
+    if matches!(ui.as_str(), "orbit" | "float" | "metro") {
         rebuild_orbit_rail(s, laptop, is_tv);
     }
-}
-
-/// Googlebook Library (§6.4): the details bar follows the focused grid poster.
-pub fn focus_orbit_cell(laptop: &LaptopWindow, cell: usize) {
-    STATE.with_borrow_mut(|s| {
-        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
-        let Some(item) = s.orbit_rail_items[shelf_idx].get(cell).cloned() else { return };
-        if is_tv {
-            s.orbit_cell_tv[shelf_idx] = cell;
-        } else {
-            s.orbit_cell_movies[shelf_idx] = cell;
-        }
-        apply_focus_text_and_poster(s, laptop, &item, shelf_idx == 0, is_tv);
-    });
-}
-
-/// Googlebook Library: watched fraction of each poster in the current shelf (-1 = none),
-/// and the remembered cell of that shelf.
-pub fn orbit_grid_progress(laptop: &LaptopWindow) -> (Vec<f32>, usize) {
-    STATE.with_borrow(|s| {
-        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
-        let cell = if is_tv { s.orbit_cell_tv[shelf_idx] } else { s.orbit_cell_movies[shelf_idx] };
-        let progress = s.orbit_rail_items[shelf_idx]
-            .iter()
-            .map(|i| i.progress().filter(|&p| p > 0.0).unwrap_or(-1.0))
-            .collect();
-        (progress, cell)
-    })
 }
 
 fn build_orbit_grid(s: &UiState, is_tv: bool, shelf_idx: usize) -> Vec<RailGridItem> {
@@ -1831,19 +1681,6 @@ pub fn activate_orbit_grid(laptop: &LaptopWindow, cell_idx: usize) {
     }
 }
 
-pub fn orbit_remembered_cell(laptop: &LaptopWindow) -> usize {
-    STATE.with_borrow(|s| {
-        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
-        let cell = if is_tv {
-            s.orbit_cell_tv[shelf_idx]
-        } else {
-            s.orbit_cell_movies[shelf_idx]
-        };
-        cell.min(s.orbit_rail_items[shelf_idx].len().saturating_sub(1))
-    })
-}
-
 pub(super) fn on_poster(s: &UiState, laptop: &LaptopWindow, source: SourceKind, item_id: &str) {
     let key = (source, item_id.to_string());
     let Some(img) = s.posters.peek(&key).cloned() else { return };
@@ -1858,7 +1695,7 @@ pub(super) fn on_poster(s: &UiState, laptop: &LaptopWindow, source: SourceKind, 
             grid.set_row_data(i, row);
         }
     }
-    // The landing shelves (GNOME shows all three as posters).
+    // The landing shelves.
     let shelf1 = ll.get_shelf1();
     for i in 0..shelf1.row_count() {
         if let Some(mut row) = shelf1.row_data(i)
@@ -1888,21 +1725,6 @@ pub(super) fn on_poster(s: &UiState, laptop: &LaptopWindow, source: SourceKind, 
     }
 }
 
-/// Orbit helper: compute the first bubble rect index (after sub-tabs, enabled chips, and buttons).
-fn orbit_bubble_base(ll: &LibraryLanding, is_tv: bool, grid_len: usize) -> usize {
-    let rail_n = ll.get_rail().iter().filter(|r| r.enabled).count();
-    let btn_n = if grid_len == 0 {
-        0
-    } else if is_tv {
-        2
-    } else if ll.get_focus().play_label == "Resume" {
-        3
-    } else {
-        2
-    };
-    4 + rail_n + btn_n
-}
-
 /// Debounce (300 ms) Library focus → FocusBackdrop + FocusInfo update and neighbor prefetch.
 /// In Orbit Spotlight, the spotlight text and poster update immediately; the backdrop uses the 300 ms settle.
 pub fn on_library_focus_changed(
@@ -1918,23 +1740,10 @@ pub fn on_library_focus_changed(
     }
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
     if matches!(ui.as_str(), "orbit" | "metro") {
-        let is_metro = ui == "metro";
         STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-            let ll = laptop.global::<LibraryLanding>();
             let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
-            let grid_len = s.orbit_rail_items[shelf_idx].len();
-            let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
-            let grid_base = if is_metro {
-                4 + rail_cnt
-            } else {
-                orbit_bubble_base(&ll, is_tv, grid_len)
-            };
-            let t = tile_idx as usize;
-            if t < grid_base {
-                return;
-            }
-            let cell = t - grid_base;
+            let cell = (tile_idx - 4) as usize;
             if let Some(it) = s.orbit_rail_items[shelf_idx].get(cell).cloned() {
                 if is_tv {
                     s.orbit_cell_tv[shelf_idx] = cell;
@@ -1953,20 +1762,9 @@ pub fn on_library_focus_changed(
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
             let ui = laptop.global::<crate::Display>().get_dashboard_ui();
             if matches!(ui.as_str(), "orbit" | "metro") {
-                let ll = laptop.global::<LibraryLanding>();
                 let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
                 let items = &s.orbit_rail_items[shelf_idx];
-                let rail_cnt = ll.get_rail().iter().filter(|r| r.enabled).count();
-                let grid_base = if ui == "metro" {
-                    4 + rail_cnt
-                } else {
-                    orbit_bubble_base(&ll, is_tv, items.len())
-                };
-                let t = tile_idx as usize;
-                if t < grid_base {
-                    return Vec::new();
-                }
-                let cell = t - grid_base;
+                let cell = (tile_idx - 4) as usize;
                 let Some(it) = items.get(cell).cloned() else {
                     return Vec::new();
                 };

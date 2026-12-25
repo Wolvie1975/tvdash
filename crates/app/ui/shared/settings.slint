@@ -1,0 +1,558 @@
+import { Dash, TickerSettings, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { TickerBar } from "ticker_bar.slint";
+
+// Settings, the same page in every dashboard (docs/unified-base/build-spec.md, step 2): eight big
+// buttons, and a list of options behind each. Options, places, focus and scrolling come from
+// src/settings/; each shell passes its colors and shapes as a SettingsStyle. Everything is in
+// 1920 × 1080 design px.
+
+export struct SettingsStyle {
+    font: string,
+    heading-font: string,
+    lower: bool,            // names in lower case
+    text: color,
+    sub: color,
+    muted: color,
+    accent: color,
+    on-accent: color,
+    good: color,
+    warn: color,
+    danger: color,
+    card: color,
+    card-focus: color,
+    button: color,
+    field: color,
+    ring: color,
+    card-radius: float,
+    row-radius: float,
+    button-radius: float,
+    // Icon backgrounds: 0 is a square, 0.5 a circle. One color per section, in order.
+    icon-radius: float,
+    icon-tints: [color],
+    icon-ink: color,
+}
+
+export struct SettingsCard {
+    id: string, name: string, summary: string, icon: string, danger: bool,
+    x: float, y: float, w: float, h: float,
+}
+
+export struct SettingsRow {
+    id: string,             // "" = takes no focus (its buttons do, or it's a heading)
+    kind: string,           // "nav" | "switch" | "buttons" | "field" | "info" | "note" | "head" | "ticker"
+    label: string,
+    sub: string,
+    value: string,
+    on: bool,
+    tone: string,           // status dot: "ok" | "warn" | "off" | "busy" | ""
+    progress: float,
+    dim: bool,
+    text-w: float,
+    x: float, y: float, w: float, h: float,
+}
+
+export struct SettingsButton { id: string, label: string, primary: bool, x: float, y: float, w: float, h: float }
+
+export global SettingsState {
+    in property <string> focus-id;          // "" while the dashboard's menu has focus
+    in property <string> section;           // "" = the cards
+    in property <string> section-name;
+    in property <[SettingsCard]> cards;
+    in property <[SettingsRow]> rows;
+    in property <[SettingsButton]> buttons;
+    in property <float> scroll;
+    in property <float> bar-pos;            // scroll bar, 0–1; a length of 1 hides it
+    in property <float> bar-len: 1;
+    // The part of the screen the page may use, and where the list starts in it.
+    in property <float> x;
+    in property <float> y;
+    in property <float> w;
+    in property <float> h;
+    in property <float> list-top;
+    // The open text field.
+    in property <bool> field;
+    in property <float> field-x;
+    in property <float> field-y;            // before scrolling
+    in property <float> field-w;
+    in property <float> field-h;
+    in property <string> field-hint;
+    in property <string> field-save;        // the button Enter presses
+    in-out property <string> field-text;
+
+    callback hover(string);
+    callback activate(string);
+    callback wheel(float);
+}
+
+component Press inherits TouchArea {
+    in property <string> target;
+    mouse-cursor: pointer;
+    clicked => { SettingsState.activate(root.target); }
+    pointer-event(ev) => {
+        if ev.kind == PointerEventKind.move { SettingsState.hover(root.target); }
+    }
+    scroll-event(ev) => {
+        SettingsState.wheel(ev.delta-y / 1px);
+        accept
+    }
+}
+
+component Ring inherits Rectangle {
+    in property <color> tint;
+    in property <float> radius;
+    in property <length> w;         // the size of what it's around
+    in property <length> h;
+    property <length> u: 1px * TvUi.u;
+
+    x: -7 * u;
+    y: -7 * u;
+    width: w + 14 * u;
+    height: h + 14 * u;
+    border-radius: radius == 0 ? 0px : (radius + 7) * u;
+    border-width: 4 * u;
+    border-color: tint;
+}
+
+component Label inherits Text {
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component Card inherits Rectangle {
+    in property <SettingsStyle> st;
+    in property <SettingsCard> item;
+    in property <color> tint;
+    property <length> u: 1px * TvUi.u;
+    property <bool> focused: SettingsState.focus-id == item.id;
+
+    border-radius: st.card-radius * u;
+    background: focused ? st.card-focus : st.card;
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 42 * u;
+        width: 116 * u;
+        height: 116 * u;
+        border-radius: self.width * st.icon-radius;
+        background: item.danger ? st.danger.with-alpha(0.22) : tint;
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            name: item.icon;
+            size: 52 * u;
+            line: 3 * u;
+            tint: item.danger ? st.danger : st.icon-ink;
+        }
+    }
+    Label {
+        x: 20 * u;
+        y: 180 * u;
+        width: parent.width - 40 * u;
+        height: 40 * u;
+        text: st.lower ? item.name.to-lowercase() : item.name;
+        font-family: st.heading-font;
+        font-size: 28 * u;
+        font-weight: st.lower ? 300 : 700;
+        color: item.danger ? st.danger : st.text;
+        horizontal-alignment: center;
+    }
+    Label {
+        x: 20 * u;
+        y: 226 * u;
+        width: parent.width - 40 * u;
+        height: 28 * u;
+        text: item.summary;
+        font-family: st.font;
+        font-size: 18 * u;
+        color: st.sub;
+        horizontal-alignment: center;
+    }
+    if focused: Ring { tint: st.ring; radius: st.card-radius; w: root.width; h: root.height; }
+    Press { target: item.id; }
+}
+
+component Button inherits Rectangle {
+    in property <SettingsStyle> st;
+    in property <string> target;
+    in property <string> label;
+    in property <bool> primary;
+    in property <bool> danger;
+    property <length> u: 1px * TvUi.u;
+
+    border-radius: min(st.button-radius * u, self.height / 2);
+    background: danger ? st.danger : primary ? st.accent : st.button;
+    Label {
+        width: 100%;
+        height: 100%;
+        text: label;
+        font-family: st.font;
+        font-size: 20 * u;
+        font-weight: 600;
+        color: danger ? #14060A : primary ? st.on-accent : st.text;
+        horizontal-alignment: center;
+    }
+    if SettingsState.focus-id == target: Ring { tint: st.ring; radius: min(st.button-radius, root.height / 2 / u); w: root.width; h: root.height; }
+    Press { target: root.target; }
+}
+
+component Switch inherits Rectangle {
+    in property <SettingsStyle> st;
+    in property <bool> on;
+    property <length> u: 1px * TvUi.u;
+    property <float> rnd: st.button-radius == 0 ? 0 : 1;
+
+    width: 72 * u;
+    height: 42 * u;
+    border-radius: 21 * u * rnd;
+    background: on ? st.accent : st.button;
+    animate background { duration: 140ms; }
+    Rectangle {
+        x: (on ? 35 : 5) * u;
+        y: 5 * u;
+        width: 32 * u;
+        height: 32 * u;
+        border-radius: 16 * u * rnd;
+        background: on ? st.on-accent : st.sub;
+        animate x { duration: 140ms; easing: ease-out; }
+    }
+}
+
+component Option inherits Rectangle {
+    in property <SettingsStyle> st;
+    in property <SettingsRow> item;
+    property <length> u: 1px * TvUi.u;
+    property <length> pad: 28 * u;
+    property <bool> head: item.kind == "head";
+    property <bool> note: item.kind == "note";
+    property <bool> ticker: item.kind == "ticker";
+    property <bool> dot: item.tone != "" && item.kind != "field";
+    property <bool> focused: item.id != "" && SettingsState.focus-id == item.id && item.kind != "field";
+    property <length> text-x: pad + (dot ? 28 * u : 0px);
+    property <length> text-w: item.text-w * u - (dot ? 28 * u : 0px);
+    property <length> mid: self.height / 2;
+
+    if !head: Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: st.row-radius * u;
+        background: ticker ? #1E232D : focused ? st.card-focus : st.card;
+        clip: ticker;
+
+        // The real bar over a stand-in picture.
+        if ticker: Rectangle {
+            opacity: TickerSettings.show-over == "Off" ? 0.4 : 1;
+            TickerBar {
+                preview: true;
+                strip: TickerSettings.strip;
+                items: TickerSettings.preview-items;
+                speed: TickerSettings.preview-speed;
+                empty-text: "Nothing to show yet";
+            }
+        }
+    }
+    if head: Label {
+        x: 4 * u;
+        y: 14 * u;
+        width: parent.width;
+        height: 30 * u;
+        text: item.label;
+        font-family: st.font;
+        font-size: 17 * u;
+        font-weight: 700;
+        letter-spacing: 1.5 * u;
+        color: st.muted;
+    }
+    if dot: Rectangle {
+        x: pad;
+        y: mid - 7 * u;
+        width: 14 * u;
+        height: 14 * u;
+        border-radius: 7 * u;
+        background: item.tone == "ok" ? st.good : item.tone == "warn" ? st.warn
+            : item.tone == "busy" ? st.accent : st.muted;
+    }
+    if !head: Label {
+        x: text-x;
+        y: note || ticker ? 18 * u : item.sub == "" ? mid - 16 * u : mid - 31 * u;
+        width: text-w;
+        height: 32 * u;
+        text: item.label;
+        font-family: st.font;
+        font-size: 23 * u;
+        font-weight: 600;
+        color: ticker ? white : note ? st.accent : st.text;
+        opacity: item.dim ? 0.55 : 1;
+    }
+    if item.sub != "" && !note: Label {
+        x: text-x;
+        y: mid + 4 * u;
+        width: text-w;
+        height: 26 * u;
+        text: item.sub;
+        font-family: st.font;
+        font-size: 17 * u;
+        color: item.kind == "field" && item.tone == "warn" ? st.warn : st.sub;
+        opacity: item.dim ? 0.55 : 1;
+    }
+    // Broken into lines that fit already, 26 px each.
+    if note: Text {
+        x: pad;
+        y: 56 * u;
+        width: parent.width - 2 * pad;
+        height: parent.height - 62 * u;
+        text: item.sub;
+        font-family: st.font;
+        font-size: 17 * u;
+        color: st.text;
+        overflow: clip;
+    }
+    if item.value != "" && item.kind != "field": Label {
+        x: parent.width - pad - self.width;
+        y: note ? 18 * u : mid - 16 * u;
+        width: 364 * u;
+        height: 32 * u;
+        text: item.kind == "nav" ? item.value + "  ›" : item.value;
+        font-family: st.font;
+        font-size: 21 * u;
+        color: item.tone == "warn" ? st.warn : item.kind == "nav" ? st.accent : st.sub;
+        horizontal-alignment: right;
+    }
+    if item.kind == "switch": Switch {
+        x: parent.width - pad - self.width;
+        y: mid - self.height / 2;
+        opacity: item.dim ? 0.55 : 1;
+        st: root.st;
+        on: item.on;
+    }
+    if item.progress > 0: Rectangle {
+        x: pad;
+        y: parent.height - 11 * u;
+        width: item.text-w * u;
+        height: 5 * u;
+        background: st.button;
+        Rectangle {
+            x: 0;
+            width: parent.width * min(item.progress, 1);
+            height: 100%;
+            background: st.accent;
+        }
+    }
+    if focused: Ring { tint: st.ring; radius: st.row-radius; w: root.width; h: root.height; }
+    if item.id != "" && item.kind != "field": Press { target: item.id; }
+}
+
+// Takes the keyboard when it opens. Esc cancels; ▲ ▼ give the keyboard back to the remote.
+component Field inherits Rectangle {
+    in property <SettingsStyle> st;
+    property <length> u: 1px * TvUi.u;
+    property <int> request: TvUi.text-focus-request;
+    changed request => { input.focus(); }
+    init => { input.focus(); }
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: min(st.button-radius * u, self.height / 2);
+        background: st.field;
+        border-width: 2 * u;
+        border-color: input.has-focus ? st.accent : st.button;
+    }
+    if SettingsState.focus-id == "field": Ring { tint: st.ring; radius: min(st.button-radius, root.height / 2 / u); w: root.width; h: root.height; }
+    if input.text == "": Label {
+        x: 22 * u;
+        width: parent.width - 44 * u;
+        height: 100%;
+        text: SettingsState.field-hint;
+        font-family: st.font;
+        font-size: 20 * u;
+        color: st.muted;
+    }
+    FocusScope {
+        x: 22 * u;
+        width: parent.width - 44 * u;
+        height: 100%;
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape || event.text == Key.UpArrow || event.text == Key.DownArrow {
+                TvUi.focus-ticket += 1;
+                TvUi.key(event.text);
+                return accept;
+            }
+            reject
+        }
+        input := TextInput {
+            width: 100%;
+            height: 100%;
+            text <=> SettingsState.field-text;
+            font-family: st.font;
+            font-size: 20 * u;
+            color: st.text;
+            vertical-alignment: center;
+            single-line: true;
+            accepted => { SettingsState.activate(SettingsState.field-save); }
+        }
+    }
+}
+
+export component SettingsPage inherits Rectangle {
+    in property <SettingsStyle> st;
+    property <length> u: 1px * TvUi.u;
+    // Room around the list for focus rings.
+    property <length> room: 12 * u;
+    property <length> scroll: SettingsState.scroll * u;
+    animate scroll { duration: 200ms; easing: ease-out; }
+
+    width: 100%;
+    height: 100%;
+
+    // ── The eight buttons ──
+    if SettingsState.section == "": Rectangle {
+        width: 100%;
+        height: 100%;
+        for c[i] in SettingsState.cards: Card {
+            x: c.x * u;
+            y: c.y * u;
+            width: c.w * u;
+            height: c.h * u;
+            st: root.st;
+            item: c;
+            tint: root.st.icon-tints[i];
+        }
+        Text {
+            x: SettingsState.x * u;
+            y: (SettingsState.y + 654) * u;
+            text: "tvdash v" + Dash.version + " · " + Dash.browser-name;
+            font-family: root.st.font;
+            font-size: 17 * u;
+            color: root.st.muted;
+        }
+    }
+
+    // ── An open section ──
+    if SettingsState.section != "": Rectangle {
+        width: 100%;
+        height: 100%;
+
+        Button {
+            x: SettingsState.x * u;
+            y: SettingsState.y * u;
+            width: 190 * u;
+            height: 60 * u;
+            st: root.st;
+            target: "back";
+            label: root.st.lower ? "‹ settings" : "‹ Settings";
+        }
+        Label {
+            x: (SettingsState.x + 222) * u;
+            y: SettingsState.y * u;
+            width: 900 * u;
+            height: 60 * u;
+            text: root.st.lower ? SettingsState.section-name.to-lowercase() : SettingsState.section-name;
+            font-family: root.st.heading-font;
+            font-size: 38 * u;
+            font-weight: root.st.lower ? 300 : 700;
+            color: root.st.text;
+        }
+        Rectangle {
+            x: SettingsState.x * u - room;
+            y: SettingsState.list-top * u - room;
+            width: SettingsState.w * u + 2 * room;
+            height: (SettingsState.y + SettingsState.h - SettingsState.list-top) * u + 2 * room;
+            clip: true;
+
+            TouchArea {
+                scroll-event(ev) => {
+                    SettingsState.wheel(ev.delta-y / 1px);
+                    accept
+                }
+            }
+            // Back to screen coordinates, scrolled.
+            Rectangle {
+                x: room - SettingsState.x * u;
+                y: room - SettingsState.list-top * u - scroll;
+                width: 1920 * u;
+                height: 1080 * u;
+
+                for r in SettingsState.rows: Option {
+                    x: r.x * u;
+                    y: r.y * u;
+                    width: r.w * u;
+                    height: r.h * u;
+                    st: root.st;
+                    item: r;
+                }
+                for b in SettingsState.buttons: Button {
+                    x: b.x * u;
+                    y: b.y * u;
+                    width: b.w * u;
+                    height: b.h * u;
+                    st: root.st;
+                    target: b.id;
+                    label: b.label;
+                    primary: b.primary;
+                }
+                if SettingsState.field: Field {
+                    x: SettingsState.field-x * u;
+                    y: SettingsState.field-y * u;
+                    width: SettingsState.field-w * u;
+                    height: SettingsState.field-h * u;
+                    st: root.st;
+                }
+            }
+        }
+        if SettingsState.bar-len < 1: Rectangle {
+            property <length> track: (SettingsState.y + SettingsState.h - SettingsState.list-top) * u;
+            x: (SettingsState.x + SettingsState.w + 18) * u;
+            y: SettingsState.list-top * u + self.track * SettingsState.bar-pos;
+            width: 6 * u;
+            height: self.track * SettingsState.bar-len;
+            border-radius: root.st.button-radius == 0 ? 0px : 3 * u;
+            background: root.st.muted.with-alpha(0.6);
+            animate y { duration: 200ms; easing: ease-out; }
+        }
+    }
+
+    // ── Quit asks first, on Cancel ──
+    if TvUi.confirm-quit: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000A8;
+        TouchArea { }
+        Rectangle {
+            x: 640 * u;
+            y: 350 * u;
+            width: 640 * u;
+            height: 334 * u;
+            border-radius: root.st.card-radius * u;
+            background: #20242C;
+            border-width: 1px;
+            border-color: #FFFFFF2B;
+        }
+        Label {
+            x: 640 * u;
+            y: 396 * u;
+            width: 640 * u;
+            height: 48 * u;
+            text: root.st.lower ? "quit tvdash?" : "Quit tvdash?";
+            font-family: root.st.heading-font;
+            font-size: 36 * u;
+            font-weight: root.st.lower ? 300 : 700;
+            color: white;
+            horizontal-alignment: center;
+        }
+        Text {
+            x: 680 * u;
+            y: 462 * u;
+            width: 560 * u;
+            text: "Playback stops, " + Dash.browser-name + " closes and your place is saved to Plex.";
+            font-family: root.st.font;
+            font-size: 20 * u;
+            color: #C9CDD3;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+        // Same places as QUIT_CANCEL and QUIT_OK in src/settings/mod.rs.
+        Button { x: 680 * u; y: 580 * u; width: 264 * u; height: 64 * u; st: root.st; target: "quit:cancel"; label: "Cancel"; }
+        Button { x: 976 * u; y: 580 * u; width: 264 * u; height: 64 * u; st: root.st; target: "quit:ok"; label: "Quit"; danger: true; }
+    }
+}
