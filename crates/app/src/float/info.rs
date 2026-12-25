@@ -11,6 +11,7 @@ use tvdash_core::models::Weather;
 use tvdash_widgets::weather::weather_glyph;
 
 use super::Target;
+use crate::bridge::info::Facts;
 use crate::focus::Rect;
 use crate::{FloatInfoPoint, FloatState, InfoDay, InfoState, LaptopWindow};
 
@@ -170,16 +171,9 @@ fn update<T: Clone + PartialEq + 'static>(old: ModelRc<T>, new: Vec<T>, set: imp
     }
 }
 
-/// Fill the page from the weather and Leaf's stop time. `InfoState` must be up to date. All times are
-/// the weather location's.
-pub fn fill(
-    laptop: &LaptopWindow,
-    w: Option<&Weather>,
-    now: NaiveDateTime,
-    stop_at: Option<NaiveDateTime>,
-    alert_until: &str,
-    clock: ClockFormat,
-) {
+/// Fill the page from the weather and Leaf's stop time. `InfoState` must be up to date.
+pub(super) fn fill(laptop: &LaptopWindow, facts: &Facts) {
+    let &Facts { weather: w, now, leaf_stop: stop_at, alert_until, clock } = facts;
     let fs = laptop.global::<FloatState>();
     let info = laptop.global::<InfoState>();
 

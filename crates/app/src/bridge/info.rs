@@ -5,6 +5,7 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::{
     config::{ClockFormat, Units},
     events::ChargeEvent,
+    models::Weather,
 };
 use tvdash_widgets::weather::weather_glyph;
 
@@ -51,11 +52,22 @@ pub fn refresh(s: &UiState, laptop: &LaptopWindow) {
 
 pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
     refresh_weather(s, laptop);
-    refresh_float(s, laptop);
+    refresh_dashboards(s, laptop);
 }
 
-/// Float's Information page, from the weather and Leaf together (after `InfoState` is filled).
-fn refresh_float(s: &UiState, laptop: &LaptopWindow) {
+/// What the Information pages are made of, besides `InfoState`. All times are the weather location's.
+pub struct Facts<'a> {
+    pub weather: Option<&'a Weather>,
+    pub now: NaiveDateTime,
+    /// When Leaf stops charging.
+    pub leaf_stop: Option<NaiveDateTime>,
+    pub alert_until: &'a str,
+    pub clock: ClockFormat,
+}
+
+/// A dashboard's own Information page, from the weather and Leaf together (after `InfoState` is
+/// filled). Also for the ones that aren't on screen, so it's there after switching.
+fn refresh_dashboards(s: &UiState, laptop: &LaptopWindow) {
     let clock = s.clock.unwrap_or(ClockFormat::H12);
     let until = s
         .weather_alerts
@@ -66,7 +78,10 @@ fn refresh_float(s: &UiState, laptop: &LaptopWindow) {
         .unwrap_or_default();
     let stop_at = s.charge.last_session.as_ref().map(|c| local(c.stop_at, s.tz));
     let weather = s.weather.as_ref().map(|(w, _)| w);
-    crate::float::info::fill(laptop, weather, local(Utc::now(), s.tz), stop_at, &until, clock);
+    let facts = Facts { weather, now: local(Utc::now(), s.tz), leaf_stop: stop_at, alert_until: &until, clock };
+    for dashboard in crate::dashboards::ALL {
+        dashboard.information(laptop, &facts);
+    }
 }
 
 fn refresh_weather(s: &UiState, laptop: &LaptopWindow) {
@@ -206,7 +221,7 @@ pub fn refresh_leaf(s: &UiState, laptop: &LaptopWindow) {
     info.set_leaf_source(d.source.into());
     info.set_leaf_warning(d.warning.into());
     info.set_card_leaf(d.card_leaf.into());
-    refresh_float(s, laptop);
+    refresh_dashboards(s, laptop);
 }
 
 pub fn card_line(condition: &str, has_alert: bool) -> String {

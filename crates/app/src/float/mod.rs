@@ -12,7 +12,7 @@ mod detail;
 mod dock;
 mod guide;
 mod home;
-pub mod info;
+mod info;
 pub mod intro_frame;
 mod library;
 mod nav;
@@ -26,6 +26,7 @@ use chrono::Utc;
 use slint::{Color, ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 use tvdash_core::config::DashboardUi;
 
+use crate::bridge::info::Facts;
 use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{Dir, Rect};
 use crate::nav::{FocusSet, Target};
@@ -129,6 +130,10 @@ impl Dashboard for Float {
 
     fn wire(&self, laptop: &LaptopWindow) {
         wire(laptop);
+    }
+
+    fn information(&self, laptop: &LaptopWindow, facts: &Facts) {
+        info::fill(laptop, facts);
     }
 
     fn on_minute(&self, laptop: &LaptopWindow) {
