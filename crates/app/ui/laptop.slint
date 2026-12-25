@@ -4,7 +4,7 @@ import { Artwork, Dash, Display, FirstRun, Saver, SiteEditor, SleepState, TvUi }
 import { SetupShell } from "setup/shell.slint";
 import { SetupTheme } from "setup/theme.slint";
 import { SiteEditorDialog } from "site_editor.slint";
-import { TickerSkipPicker } from "shared/ticker_settings.slint";
+import { TickerSkipPicker } from "shared/ticker_skip.slint";
 import { SleepPicker, SleepWarning } from "shared/sleep.slint";
 import { NextEpisodeCard } from "shared/up_next_card.slint";
 import { WeatherBanner } from "shared/weather_banner.slint";
@@ -23,22 +23,17 @@ import { FloatTheme } from "float/theme.slint";
 import { FloatShell } from "@shell-float";
 import { CinematicTheme } from "cinematic/theme.slint";
 import { CinematicShell } from "@shell-cinematic";
-import { GbTheme } from "googlebook/theme.slint";
-import { GooglebookShell } from "@shell-googlebook";
 
 // The main window. Renders Metro (MetroShell), PS5 (Ps5Shell), Orbit (OrbitShell),
-// Float (FloatShell), Cinematic (CinematicShell)
-// or Googlebook (GooglebookShell) based on Display.dashboard-ui.
+// Float (FloatShell) or Cinematic (CinematicShell) based on Display.dashboard-ui.
 export component LaptopWindow inherits Window {
     title: "tvdash";
     background: FirstRun.active ? SetupTheme.bg
-        : Display.dashboard-ui == "googlebook" ? GbTheme.bg
         : Display.dashboard-ui == "cinematic" ? CinematicTheme.bg
         : Display.dashboard-ui == "float" ? FloatTheme.bg
         : Display.dashboard-ui == "orbit" ? OrbitTheme.bg
         : Display.dashboard-ui == "ps5" ? PsTheme.bg : MetroTheme.bg;
     default-font-family: FirstRun.active ? SetupTheme.font
-        : Display.dashboard-ui == "googlebook" ? GbTheme.font
         : Display.dashboard-ui == "cinematic" ? CinematicTheme.sans
         : Display.dashboard-ui == "float" ? FloatTheme.font
         : Display.dashboard-ui == "orbit" ? OrbitTheme.font
@@ -57,12 +52,11 @@ export component LaptopWindow inherits Window {
         }
     }
 
-    if !FirstRun.active && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "cinematic" && Display.dashboard-ui != "googlebook": MetroShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "cinematic": MetroShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "float": FloatShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "cinematic": CinematicShell { width: root.width; height: root.height; }
-    if !FirstRun.active && Display.dashboard-ui == "googlebook": GooglebookShell { width: root.width; height: root.height; }
     if FirstRun.active: SetupShell { width: root.width; height: root.height; }
 
     if (Dash.tv.mode == "playing" || Dash.tv.mode == "paused") && !(TvUi.video-on && TvUi.video-full): DualPlayerBar {

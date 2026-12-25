@@ -17,7 +17,6 @@ mod focus;
 mod format;
 mod leaf;
 mod home_cmd;
-mod googlebook;
 mod hotkey;
 mod idle_suggestions;
 mod image_cache;
@@ -415,7 +414,6 @@ fn main() -> anyhow::Result<()> {
             dashboard_ui,
             metro_accent: config.display.metro_accent,
             cinematic_accent: config.display.cinematic_accent,
-            googlebook_accent: config.display.googlebook_accent,
             backdrop_motion: config.display.backdrop_motion,
             tv_connected: decision.tv_connected,
             sites: config.streaming.clone(),

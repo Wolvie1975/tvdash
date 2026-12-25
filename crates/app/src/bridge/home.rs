@@ -857,7 +857,7 @@ pub(super) fn update_cw_state(s: &UiState, laptop: &LaptopWindow) {
     accounts::refresh(s, laptop);
 }
 
-/// When each app was last opened: (service id, Unix seconds), newest first (Googlebook Apps).
+/// When each app was last opened: (service id, Unix seconds), newest first.
 pub fn recent_apps() -> Vec<(String, i64)> {
     super::STATE.with_borrow(|s| s.recent.iter().map(|r| (r.id.clone(), r.at)).collect())
 }

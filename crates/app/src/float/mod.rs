@@ -1,6 +1,6 @@
 //! Float dashboard UI backend. See `docs/float-dock/float-dock-build-spec.md`.
 //!
-//! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`), like Googlebook.
+//! Focus: the dock and its shelf use string ids (`dock:<section>`, `shelf:<n>`).
 //! `tv_nav`'s `bar_focused` says whether the dock (true) or the page (false) has focus. Pages
 //! list `Target`s with ids; `tv_nav` still keeps the focused one's index.
 

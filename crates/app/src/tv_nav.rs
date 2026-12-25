@@ -517,7 +517,7 @@ pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
 }
 
 /// Only update focus here. The bridge calls sync after releasing its mutable
-/// borrow, so Googlebook can read the selected movie's details during sync.
+/// borrow, so a dashboard can read the loaded collection during sync.
 pub fn on_collection_loaded(laptop: &LaptopWindow) {
     let target = STATE.with_borrow_mut(|s| s.pending_collection_focus.take());
     let Some(movie_key) = target else { return };
@@ -632,7 +632,6 @@ pub fn close_clock_face_picker(laptop: &LaptopWindow) {
 pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
     STATE.with_borrow_mut(|s| {
         s.shell.switch_tab(Tab::Settings);
-        // Googlebook: the Display card.
         s.shell.focused_tile = 0;
     });
     sync(laptop);
@@ -788,9 +787,6 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     if tv.get_screen() == "collections" {
         crate::bridge::ensure_collections_loaded(laptop);
-    }
-    if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
-        crate::googlebook::sync(laptop);
     }
     crate::settings::sync(laptop);
     crate::float::sync(laptop);
@@ -1262,9 +1258,6 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     }
     if ui == "cinematic" {
         return cinematic_tile_rects(laptop, page);
-    }
-    if ui == "googlebook" {
-        return crate::googlebook::tile_rects(laptop, page);
     }
     if ui == "metro" {
         return metro_tile_rects(laptop, page);
@@ -3108,9 +3101,6 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = crate::settings::handle_key(laptop, text) {
         return handled;
     }
-    if let Some(handled) = crate::googlebook::handle_key(laptop, text) {
-        return handled;
-    }
     if let Some(handled) = crate::float::handle_key(laptop, text) {
         return handled;
     }
@@ -3288,7 +3278,6 @@ mod tests {
                 dashboard_ui: tvdash_core::config::DashboardUi::Metro,
                 metro_accent: tvdash_core::config::MetroAccent::Blue,
                 cinematic_accent: tvdash_core::config::CinematicAccent::Amber,
-                googlebook_accent: tvdash_core::config::GooglebookAccent::Teal,
                 backdrop_motion: tvdash_core::config::BackdropMotion::Gentle,
                 tv_connected: true,
                 sites: ["YouTube TV", "YouTube", "Disney+", "Hulu", "Netflix"]

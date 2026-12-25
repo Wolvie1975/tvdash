@@ -26,7 +26,6 @@ pub enum Skin {
     Orbit,
     Float,
     Cinematic,
-    Googlebook,
 }
 
 impl From<DashboardUi> for Skin {
@@ -37,7 +36,6 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
             DashboardUi::Cinematic => Self::Cinematic,
-            DashboardUi::Googlebook => Self::Googlebook,
         }
     }
 }
@@ -84,8 +82,6 @@ impl IntroGate {
             // Leader countdown + flash + title card hold point (§9).
             Skin::Cinematic => Duration::from_millis(2750),
             // Ring draws around "tvdash" before growing into the edge dial (§8).
-            // Shapes bloom in a row across the centre (0.2 -> 2.1 s), then hold (§8).
-            Skin::Googlebook => Duration::from_millis(2100),
         }
     }
 
@@ -99,8 +95,6 @@ impl IntroGate {
             // Bars open + title fade + Home settle (§9).
             Skin::Cinematic => Duration::from_millis(1150),
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
-            // Shapes fly to the rail, rail slides in, Home rises (2.0 -> 4.0 s, §8).
-            Skin::Googlebook => Duration::from_millis(1900),
         }
     }
 

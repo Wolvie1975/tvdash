@@ -4,7 +4,6 @@
 //! This module has the options, their places, focus and what OK does; `ui/shared/settings.slint`
 //! draws them in the colors its dashboard's shell passes. The page keeps its own focus. `tv_nav`
 //! only knows whether the page or the dashboard's menu has it, and gets a copy of the index.
-//! Googlebook still has a page of its own, until it is removed.
 
 mod list;
 pub mod rows;
@@ -70,13 +69,9 @@ fn card_rect(area: Rect, i: usize) -> Rect {
     Rect { x: area.x + col * (w + CARD_GAP), y: area.y + row * (CARD_H + CARD_GAP), w, h: CARD_H }
 }
 
-fn has_own_page(ui: &str) -> bool {
-    ui == "googlebook"
-}
-
 /// The shared page is on screen.
 fn showing(laptop: &LaptopWindow) -> bool {
-    laptop.global::<TvUi>().get_screen() == "settings" && !has_own_page(&laptop.global::<Display>().get_dashboard_ui())
+    laptop.global::<TvUi>().get_screen() == "settings"
 }
 
 pub fn wire(laptop: &LaptopWindow) {

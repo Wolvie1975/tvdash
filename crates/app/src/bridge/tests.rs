@@ -28,7 +28,6 @@ fn make_windows() -> (LaptopWindow, TvWindow) {
             dashboard_ui: tvdash_core::config::DashboardUi::Metro,
             metro_accent: tvdash_core::config::MetroAccent::Blue,
             cinematic_accent: tvdash_core::config::CinematicAccent::Amber,
-            googlebook_accent: tvdash_core::config::GooglebookAccent::Teal,
             backdrop_motion: tvdash_core::config::BackdropMotion::Gentle,
             tv_connected: true,
             sites: sites
@@ -60,83 +59,6 @@ fn item(source: SourceKind, id: &str, title: &str) -> MediaItem {
         summary: None,
         extra: Default::default(),
     }
-}
-
-#[test]
-fn googlebook_collection_load_shows_selected_movie_details() {
-    check_googlebook_collection_load(crate::tv_nav::push_collection);
-}
-
-#[test]
-fn googlebook_collection_load_from_movie() {
-    check_googlebook_collection_load(|l| crate::tv_nav::open_collection_from_movie(l, "m1".into()));
-}
-
-#[cfg(feature = "ui-googlebook")]
-#[test]
-fn googlebook_wheel_over_movie_rows_scrolls_and_stops_at_edges() {
-    use crate::{CollectionItemData, CollectionPageState, GbColls};
-    use slint::{LogicalPosition, LogicalSize, VecModel, platform::WindowEvent};
-
-    let (l, _t) = windows();
-    l.global::<Display>().set_dashboard_ui("googlebook".into());
-    crate::googlebook::wire(&l);
-    let page = l.global::<CollectionPageState>();
-    page.set_title("Movies".into());
-    page.set_loading(false);
-    page.set_items(slint::ModelRc::new(VecModel::from(vec![CollectionItemData::default(); 9])));
-    crate::tv_nav::push_collection(&l);
-    l.show().unwrap();
-    l.window().set_size(LogicalSize::new(1920.0, 1080.0));
-    let list = l.global::<GbColls>();
-    let wheel = |delta_y| {
-        l.window().dispatch_event(WindowEvent::PointerScrolled {
-            position: LogicalPosition::new(1100.0, 630.0),
-            delta_x: 0.0,
-            delta_y,
-        });
-        list.get_item_first()
-    };
-    assert_eq!(wheel(-60.0), 1);
-    assert_eq!(wheel(-60.0), 2);
-    assert_eq!(wheel(-60.0), 2);
-    assert_eq!(wheel(60.0), 1);
-    assert_eq!(wheel(60.0), 0);
-    assert_eq!(wheel(60.0), 0);
-    l.hide().unwrap();
-}
-
-fn check_googlebook_collection_load(open: impl FnOnce(&LaptopWindow)) {
-    use tvdash_core::models::{CollectionDetail, CollectionInfo};
-
-    let (l, t) = windows();
-    l.global::<Display>().set_dashboard_ui("googlebook".into());
-    l.global::<crate::CollectionPageState>().set_loading(true);
-    open(&l);
-
-    let mut movie = item(SourceKind::Plex, "m1", "First movie");
-    movie.summary = Some("Movie synopsis".into());
-    let detail = CollectionDetail {
-        collection: CollectionInfo {
-            rating_key: "c1".into(),
-            title: "Collection".into(),
-            child_count: 1,
-            watched_count: 0,
-            smart: false,
-            thumb: None,
-            summary: None,
-            min_year: None,
-            max_year: None,
-            total_duration_ms: 7_200_000,
-        },
-        items: vec![movie],
-        watched_keys: vec![],
-        up_next_key: None,
-    };
-    apply_for_test(&l, &t, AppEvent::CollectionDetail(Ok(detail)));
-
-    assert_eq!(l.global::<crate::GbState>().get_focus_id(), "item:0");
-    assert_eq!(l.global::<crate::GbColls>().get_detail_summary(), "Movie synopsis");
 }
 
 #[test]

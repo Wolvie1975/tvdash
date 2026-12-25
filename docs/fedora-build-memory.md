@@ -72,7 +72,7 @@ echo '/swapfile none swap defaults,pri=10 0 0' | sudo tee -a /etc/fstab
     cargo test -j 1 -p tvdash --no-default-features --features ui-float -- --test-threads=1
   ```
   `--test-threads=1` on the app crate is also for memory, not because tests share state. Leave out both feature flags to test all the UIs.
-- Most of my iteration is UI work, so build only the UI being worked on. Swap `ui-float` for any of `ui-metro`, `ui-ps5`, `ui-orbit`, `ui-float`, `ui-gnome`, `ui-river`, `ui-cinematic`, `ui-googlebook`:
+- Most of my iteration is UI work, so build only the UI being worked on. Swap `ui-float` for any of `ui-metro`, `ui-ps5`, `ui-orbit`, `ui-cinematic`:
   ```bash
   systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
     cargo run -j 1 -p tvdash --no-default-features --features ui-float -- --windowed --layout tv

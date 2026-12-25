@@ -1,5 +1,4 @@
-//! Rows of Settings and what OK does on them. Googlebook's own page (`googlebook/settings.rs`) uses
-//! them too.
+//! Rows of Settings and what OK does on them.
 
 use slint::{ComponentHandle, Model};
 
@@ -39,7 +38,7 @@ impl Row {
     }
 }
 
-/// "googlebook" → "Googlebook" (Settings › Display › Dashboard UI).
+/// "metro" → "Metro" (Settings › Display › Dashboard UI).
 pub fn ui_name(id: &str) -> String {
     match id {
         "ps5" => "PS5".into(),

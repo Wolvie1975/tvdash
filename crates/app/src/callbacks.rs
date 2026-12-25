@@ -25,15 +25,6 @@ fn parse_source(s: &str) -> Option<SourceKind> {
 /// (Brave gets up to 5 s after SIGTERM) before ending the event loop anyway.
 const QUIT_FALLBACK: std::time::Duration = std::time::Duration::from_secs(8);
 
-/// Googlebook always shows a collection in release order with nothing hidden.
-fn collection_order(l: &LaptopWindow) {
-    if l.global::<Display>().get_dashboard_ui() == "googlebook" {
-        let cp = l.global::<CollectionPageState>();
-        cp.set_order("release".into());
-        cp.set_hide_watched(false);
-    }
-}
-
 /// Quit even if the controller never answers [`Command::Quit`] (e.g. it panicked).
 pub fn quit_fallback() {
     slint::Timer::single_shot(QUIT_FALLBACK, || {
@@ -54,7 +45,6 @@ pub fn request_quit(cmd_tx: &UnboundedSender<Command>) {
 pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     crate::saver::set_cmd_tx(cmd_tx.clone());
-    crate::googlebook::wire(laptop);
     crate::float::wire(laptop);
     crate::settings::wire(laptop);
     let send = move |cmd: Command| {
@@ -569,16 +559,6 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
             s_ca(Command::SetCinematicAccent(accent));
         });
 
-        let weak_gb = laptop.as_weak();
-        let s_gb = send.clone();
-        laptop.global::<crate::Display>().on_set_googlebook_accent(move |a| {
-            let accent = tvdash_core::config::GooglebookAccent::parse(&a);
-            if let Some(l) = weak_gb.upgrade() {
-                l.global::<crate::Display>().set_googlebook_accent(accent.as_str().into());
-            }
-            s_gb(Command::SetGooglebookAccent(accent));
-        });
-
         let weak_bm = laptop.as_weak();
         let s_bm = send.clone();
         laptop.global::<crate::Display>().on_set_backdrop_motion(move |m| {
@@ -743,7 +723,6 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     lib.on_open_collection(move |key| {
         bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
-            collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
             crate::tv_nav::push_collection(&l);
         }
@@ -755,7 +734,6 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     lib.on_preview_collection(move |key| {
         bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
-            collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
         }
         s(Command::OpenCollection(key.to_string()));

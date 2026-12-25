@@ -21,7 +21,7 @@
 - **Always run a live test on the host before bumping the version or building an RPM** (e.g., `cargo run -j 1 -- --windowed --layout tv` or `cargo run -j 1 -- --windowed`).
 - **Working on one dashboard UI?** Build only that one; it needs about half the RAM and compiles much faster:
   - `cargo run -j 1 -p tvdash --no-default-features --features ui-orbit -- --windowed --layout tv`
-  - Features: `ui-metro`, `ui-ps5`, `ui-orbit`, `ui-float`, `ui-cinematic`, `ui-googlebook` (default = all). Combine them with commas.
+  - Features: `ui-metro`, `ui-ps5`, `ui-orbit`, `ui-float`, `ui-cinematic` (default = all). Combine them with commas.
   - **Always do the final live test and the release/RPM build with default features.**
 - Verify the changed UI/feature interactively (navigation, layout, focus, playback/controls) and fix any issues before moving to the version bump and RPM build.
 - **Editing `extras/back-pill/`?** tvdash loads the extension unpacked with `--load-extension`, so changes require restarting Brave to take effect.

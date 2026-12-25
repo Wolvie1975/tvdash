@@ -128,8 +128,7 @@ export component TvDashboardPicker inherits Rectangle {
                 y: 0;
                 width: parent.width;
                 height: preview-h;
-                background: choice.id == "googlebook" ? #0F1617
-                    : choice.id == "cinematic" ? #05080A
+                background: choice.id == "cinematic" ? #05080A
                     : choice.id == "orbit" ? #2B313D
                     : choice.id == "float" ? #24272E
                     : choice.id == "ps5" ? #111622
@@ -142,64 +141,6 @@ export component TvDashboardPicker inherits Rectangle {
                 width: 420px * TvUi.u;
                 height: 300px * TvUi.u;
                 transform-scale: preview-h / (300px * TvUi.u);
-
-                // Googlebook preview: rail strip with a teal rounded square, teal-grey hero with a wavy
-                // line, three small rounded cards (googlebook-build-spec §9)
-                if choice.id == "googlebook": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    background: #0F1617;
-                    Rectangle {
-                        width: 84px * TvUi.u;
-                        height: parent.height;
-                        background: #141D1F;
-                    }
-                    Rectangle {
-                        x: 18px * TvUi.u;
-                        y: 18px * TvUi.u;
-                        width: 48px * TvUi.u;
-                        height: 48px * TvUi.u;
-                        border-radius: 16px * TvUi.u;
-                        background: #8FD3DD;
-                    }
-                    for i in 4: Rectangle {
-                        x: 30px * TvUi.u;
-                        y: (100px + i * 44px) * TvUi.u;
-                        width: 24px * TvUi.u;
-                        height: 24px * TvUi.u;
-                        border-radius: 12px * TvUi.u;
-                        background: #22383C;
-                    }
-                    Rectangle {
-                        x: 108px * TvUi.u;
-                        y: 22px * TvUi.u;
-                        width: 290px * TvUi.u;
-                        height: 160px * TvUi.u;
-                        border-radius: 28px * TvUi.u;
-                        background: #2F4A4F;
-                        Path {
-                            x: 22px * TvUi.u;
-                            y: 116px * TvUi.u;
-                            width: 170px * TvUi.u;
-                            height: 20px * TvUi.u;
-                            viewbox-x: 0;
-                            viewbox-y: 0;
-                            viewbox-width: 170;
-                            viewbox-height: 20;
-                            stroke: #8FD3DD;
-                            stroke-width: 5px * TvUi.u;
-                            commands: "M 4 10 Q 14 0 24 10 T 44 10 T 64 10 T 84 10 T 104 10 T 124 10 T 144 10 T 164 10";
-                        }
-                    }
-                    for i in 3: Rectangle {
-                        x: (108px + i * 100px) * TvUi.u;
-                        y: 200px * TvUi.u;
-                        width: 90px * TvUi.u;
-                        height: 78px * TvUi.u;
-                        border-radius: 22px * TvUi.u;
-                        background: #172427;
-                    }
-                }
 
                 // Cinematic preview: teal-grey radial backdrop, left gradient, serif title, white pill, bottom rule (§10)
                 if choice.id == "cinematic": Rectangle {

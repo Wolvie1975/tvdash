@@ -12,7 +12,7 @@ v2 (Android) is separate and lives on `feature/android`.
 | 2 | 2026-12-24 | Clean up the code so it is unified instead of one-off |
 | 3 | 2026-12-24 | Keep a build spec and this log as we go |
 | 4 | 2026-12-24 | **Remove River.** A saved `river` setting opens Metro. Merge top menus first, since it adds a River menu. **Done** in v1.24.0 (`14e66b6`) |
-| 5 | 2026-12-24 | **Remove Googlebook** as a dashboard |
+| 5 | 2026-12-24 | **Remove Googlebook** as a dashboard. **Done** on `feature/remove-googlebook` |
 | 6 | 2026-12-24 | **Keep Googlebook's Settings page** with its big buttons |
 | 7 | 2026-12-24 | **Keep Googlebook's unified code** as the base for the other dashboards |
 | 8 | 2026-12-24 | **The big-button Settings is universal.** Every dashboard uses it, Float dock included. This replaces Float dock's icon-row Settings, which has since shipped in v1.25.0 |

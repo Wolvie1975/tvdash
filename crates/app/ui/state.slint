@@ -274,7 +274,6 @@ export global Library {
     in-out property <int> popular-days: 30;   // 7 | 30
     in-out property <bool> browse-all: false;
     in-out property <string> browse-letter: ""; // "" (all) | "#" | "A".."Z"
-    in property <string> browse-status;
     in-out property <string> query;
     in property <bool> searching;
     // Non-empty while showing search results ("Results for “x”").
@@ -360,7 +359,6 @@ export struct FocusInfoData {
     has-poster: bool,
     ring-lit: string,
     ring-unlit: string,
-    tint-accent: color,
     tint-poster: color,
     tint-card: color,
 }
@@ -863,11 +861,10 @@ export global Display {
     in property <string> place-message;     // "No place called …" / errors
     in property <[string]> places;          // matches to pick from
     in-out property <string> layout-setting: "tv"; // "tv" (two screens is switched off)
-    in-out property <string> dashboard-ui: "metro"; // "metro" | "ps5" | "orbit" | "float" | "cinematic" | "googlebook"
+    in-out property <string> dashboard-ui: "metro"; // "metro" | "ps5" | "orbit" | "float" | "cinematic"
     in property <string> dashboard-ui-label: "Metro · Pivots · live tiles";
     in-out property <string> metro-accent: "blue"; // "blue" | "lime" | "orange" | "pink"
     in-out property <string> cinematic-accent: "amber"; // "amber" | "teal" | "red" | "violet"
-    in-out property <string> googlebook-accent: "teal"; // "teal" | "coral" | "lavender" | "sand"
     in-out property <string> backdrop-motion: "gentle"; // "off" | "gentle" | "lively"
     in property <[DashboardChoice]> dashboard-choices;
     callback set-layout(bool);  // true = TV only
@@ -875,7 +872,6 @@ export global Display {
     callback set-dashboard-ui(string);
     callback set-metro-accent(string);
     callback set-cinematic-accent(string);
-    callback set-googlebook-accent(string);
     callback set-backdrop-motion(string);
     callback choose-dashboard(string);
     callback open-dashboard-picker();
@@ -1701,7 +1697,7 @@ export struct TickerSkipUi {
     on: bool,
 }
 
-// Settings › Sports & ticker (shared/ticker_settings.slint), rendered by bridge::ticker.
+// Settings › Sports & ticker (shared/settings.slint), rendered by bridge::ticker.
 export global TickerSettings {
     in property <[TickerSourceUi]> sources;
     in property <string> show-over: "Streaming + Plex";

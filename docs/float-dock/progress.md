@@ -55,7 +55,6 @@ Jason looked at Float on the TV on December 24, 2026: "looks good". The items be
 - [ ] One collection: James Bond, one with 200+ movies, one with 10 or more decades (two lines), a long name in the header, Starring filled in.
 - [ ] Settings is now the page every dashboard shares (`docs/unified-base/build-spec.md`, step 2). Check the 5 accents, long site addresses, the text field (typing, Enter, Esc, ▲ ▼), the ticker preview and the release notes' line breaks.
 - [ ] Settings › Server with someone else watching: Stop, then Press again to stop.
-- [ ] Googlebook's Settings: its rows moved to `crates/app/src/settings/rows.rs` and should look and work as before.
 - [ ] Home and Apps on the TV itself. The screenshots were from a window on the desktop.
 - [ ] Apps with more than 4 cards + 8 others, so that it scrolls. The usual 12 apps fit without scrolling.
 
