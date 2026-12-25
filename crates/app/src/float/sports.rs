@@ -929,7 +929,7 @@ pub(super) fn sync(laptop: &LaptopWindow) {
             s.empty = match (&d.board, sb.get_error()) {
                 _ if !s.blocks.is_empty() => String::new(),
                 (Some(p), _) if !p.empty_message.is_empty() => p.empty_message.clone(),
-                (Some(_), _) => "No games on this day.".into(),
+                (Some(_), _) => format!("{}.", words::NO_GAMES_DAY),
                 (None, e) if !e.is_empty() => e.into(),
                 (None, _) => words::LOADING_SCORES.into(),
             };
@@ -944,7 +944,7 @@ pub(super) fn sync(laptop: &LaptopWindow) {
                 _ if !s.blocks.is_empty() => String::new(),
                 (Some(_), _) => format!("No games in the next {DAYS} days."),
                 (None, e) if !e.is_empty() => e.into(),
-                (None, _) => "Loading the schedule…".into(),
+                (None, _) => words::LOADING_SCHEDULE.into(),
             };
         }
         s.settle();

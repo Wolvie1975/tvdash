@@ -161,7 +161,7 @@ export component MetroMovie inherits Rectangle {
             }
 
             MetroButton {
-                label: MoviePageState.watched ? Words.watched.to-lowercase() + " ✓" : Words.mark-watched.to-lowercase();
+                label: MoviePageState.watched ? "✓ " + Words.watched.to-lowercase() : Words.mark-watched.to-lowercase();
                 target: "watched";
             }
         }

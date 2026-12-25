@@ -254,7 +254,7 @@ pub(super) fn buttons(laptop: &LaptopWindow, page: Cine, sel: usize) -> Vec<Targ
             let mut row = Row::buttons(599.0);
             row.add("play", &mp.get_play_label());
             if mp.get_show_from_start() {
-                row.add("restart", "From the start");
+                row.add("restart", words::FROM_START);
             }
             if mp.get_has_trailer() {
                 row.add("trailer", words::TRAILER);

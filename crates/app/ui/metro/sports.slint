@@ -101,7 +101,7 @@ export component MetroSports inherits Rectangle {
         if Scoreboard.loading: Text {
             x: 8px * TvUi.u;
             y: 0;
-            text: "loading scoreboard…";
+            text: Words.loading-scores.to-lowercase();
             font-size: 30px * TvUi.u;
             font-weight: 300;
             color: MetroTheme.sub;
@@ -110,7 +110,7 @@ export component MetroSports inherits Rectangle {
         if !Scoreboard.loading && Scoreboard.groups.length == 0: Text {
             x: 8px * TvUi.u;
             y: 0;
-            text: Scoreboard.empty-message != "" ? Scoreboard.empty-message.to-lowercase() : "no games today";
+            text: Scoreboard.empty-message != "" ? Scoreboard.empty-message.to-lowercase() : Words.no-games-day.to-lowercase();
             font-size: 30px * TvUi.u;
             font-weight: 300;
             color: MetroTheme.sub;

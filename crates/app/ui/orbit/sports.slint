@@ -219,7 +219,9 @@ export component OrbitSports inherits Rectangle {
         x: root.wheel-x - self.width / 2; y: 345px * TvUi.u; width: 430px * TvUi.u; height: self.width;
         border-radius: self.width / 2; border-width: 16px * TvUi.u; border-color: OrbitTheme.track;
         Caption { x: 50px * TvUi.u; width: 330px * TvUi.u; height: parent.height; wrap: word-wrap;
-            text: root.busy ? "Loading" : root.scores && Scoreboard.empty-message != "" ? Scoreboard.empty-message : "No games"; }
+            text: root.busy ? (root.scores ? Words.loading-scores : Words.loading-schedule)
+                : !root.scores ? "No games"
+                : Scoreboard.empty-message != "" ? Scoreboard.empty-message : Words.no-games-day; }
     }
     for item in Board.rings: GameRing { game: item; centre-x: root.wheel-x; }
     // Keep links below the main game and clear of the bottom satellite.

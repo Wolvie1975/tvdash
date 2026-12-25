@@ -1,4 +1,4 @@
-# TV checklist: steps 1 to 7a
+# TV checklist: steps 1 to 7b
 
 For checking the unified base on the TV. Tests already press every button on made-up data. This is for what they can't see: real posters and feeds, how it looks from the couch, the real remote, and playback.
 
@@ -23,6 +23,7 @@ Leave out `--windowed` for the TV itself. If something is wrong, note the dashbo
 - [ ] The sleep timer can be set and cancelled
 - [ ] Step 7a: every dashboard has a drawing in Settings › Display, and also on the last page of "Run setup again" (Cinematic's was black)
 - [ ] Step 7a: after switching from another dashboard to Float, "See all" in its Library is still a long list
+- [ ] Step 7b: the changed texts fit: "From start" on a Cinematic movie, "✓ watched" on a Metro movie, "✓ Watched" in a Cinematic show's episodes, and "Loading scores…" in Orbit's Sports
 - [ ] F12 still brings tvdash up, and the TV output can still be chosen
 
 ## 2. In every dashboard

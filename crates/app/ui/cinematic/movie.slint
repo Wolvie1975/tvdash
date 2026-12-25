@@ -84,7 +84,7 @@ export component CinematicMovie inherits Rectangle {
             if MoviePageState.show-from-start: CineButton {
                 primary: false;
                 focused: CinematicState.focus-id == "restart"; hovered => { CinematicState.hover("restart"); }
-                text: "From the start";
+                text: Words.from-start;
                 clicked => { CinematicState.activate("restart"); }
             }
             if MoviePageState.has-trailer: CineButton {
