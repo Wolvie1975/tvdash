@@ -16,7 +16,7 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 3 | Remove River | **Done** (v1.24.0) | – |
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
-| 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, tests pass. Not checked on screen yet. Next: Cinematic | Steps 1 and 2 |
+| 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`. Tests pass, not checked on screen yet. Next: PS5 | Steps 1 and 2 |
 | 7 | One registry, shared text, split big files | Not written | Step 6 |
 
 **Suggested order:** 6, 7. Steps 1, 2, 4 and 5 are built. Top menus, step 3 and Float dock are merged into `development`.
@@ -355,10 +355,24 @@ Branch `feature/float-shared-focus`. Tests pass; not yet checked on screen.
 - Checked by sending the same 18,000 random steps to the old and new code. The only 15 that differed were that bug
 - Left for step 7: `settings/mod.rs` still checks for Float by name, for its quit dialog and its screen area
 
-### Known gaps for the next ones
+### Cinematic: what was built
 
-- Cinematic: "Play next" and the order buttons on a collection can't be reached by remote
-- PS5: a collection's page only focuses its two buttons, not its movies
+Branch `feature/cinematic-shared-focus`. Tests pass; not yet checked on screen.
+
+- `src/cinematic/mod.rs` keeps the focus and decides where the arrows go. `pages.rs` lists what each page has and what OK does. The mouse uses the same actions, so a click and OK can't differ any more
+- Before this, most buttons couldn't be reached by remote, and some that could did something else than they showed: OK on a Library poster changed the tab, and OK on a Show's first episodes could change the season. Now every button works by remote: tabs, letters, seasons, filters, "‹ Library", Trailer, From the start, Play next, the order, Add site
+- A page's list (posters, episodes, apps, games) keeps its selected item while a button has focus, and the title card stays about it. Going back into the list returns to it
+- ▲ ▼ into a row of tabs, letters, seasons or filters go to the chosen one. Seasons and filters scroll when there are more than fit
+- A Show opens on the next episode to watch, as `docs/cinematic/` says. Play in the Library plays; it used to open the title's page
+- On a Movie, Show or Collection page ▲ ends at "‹ Library". It used to go to a menu that isn't shown there
+- Clicking a day on Information opened an empty weather card, so days can't be clicked now. The hourly card from `docs/cinematic/` was never built
+- Shared for the next ones: `FocusSet::settle` (where focus goes when a page opens or its list changes), which Float uses too, and default answers in the `Dashboard` trait
+- Checked with `cinematic::tests::by_remote`, which also presses every button, and with 18,000 random steps in which focus was never lost. Float did exactly the same as before over its own 18,000
+- `cinematic_snapshots` (ignored by default) draws every page as a picture
+
+### Known gap for PS5
+
+- A collection's page only focuses its two buttons, not its movies
 
 ### Done when
 

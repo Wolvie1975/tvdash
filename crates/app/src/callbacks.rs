@@ -46,6 +46,7 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     crate::saver::set_cmd_tx(cmd_tx.clone());
     crate::float::wire(laptop);
+    crate::cinematic::wire(laptop);
     crate::settings::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
@@ -88,8 +89,8 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
         bridge::HeroAction::Play(item) => s(Command::Play(item)),
         bridge::HeroAction::OpenSearch => {
             if let Some(l) = weak.upgrade() {
-                // Float has no Search: its empty Home offers the whole library instead.
-                if l.global::<Display>().get_dashboard_ui() == "float" {
+                // Float and Cinematic have no Search: an empty Home offers the whole library instead.
+                if matches!(l.global::<Display>().get_dashboard_ui().as_str(), "float" | "cinematic") {
                     crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
                     l.global::<Library>().invoke_set_browse_all(true);
                 } else {

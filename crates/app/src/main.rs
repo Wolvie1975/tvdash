@@ -8,6 +8,7 @@ mod brand;
 mod bridge;
 mod browse_rotation;
 mod callbacks;
+mod cinematic;
 mod clock;
 mod clock_face;
 mod controller;

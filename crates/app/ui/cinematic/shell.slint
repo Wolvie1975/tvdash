@@ -25,6 +25,7 @@ import {
     Browse, Display, HomeState, Library, LibraryLanding, MoviePageState,
     ShowPageState, TickerState, TvUi
 } from "../state.slint";
+import { CinematicState } from "state.slint";
 
 import { CinematicMenu } from "menu.slint";
 
@@ -51,7 +52,7 @@ export component CinematicShell inherits Rectangle {
     }
 
     // Bind active page artwork into the single shared Backdrop layer
-    property <int> browse-index: Math.clamp(TvUi.focused-tile, 0, max(0, Browse.items.length - 1));
+    property <int> browse-index: Math.clamp(CinematicState.sel, 0, max(0, Browse.items.length - 1));
     Timer {
         interval: 120ms;
         running: true;

@@ -522,7 +522,7 @@ pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
 /// PS5 has only its two buttons, so no movie can have focus.
 fn first_collection_movie(ui: &str) -> Option<usize> {
     match ui {
-        "orbit" | "cinematic" => Some(0),
+        "orbit" => Some(0),
         "ps5" => None,
         _ => Some(3),
     }
@@ -741,7 +741,7 @@ pub fn sync(laptop: &LaptopWindow) {
                 Page::Collection(_) => {
                     s.col_scroll = 0.0;
                 }
-                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "cinematic") => {
+                Page::Sports if laptop.global::<Display>().get_dashboard_ui() != "orbit" => {
                     let sp = laptop.global::<Sports>();
                     if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
                         sp.invoke_load(sp.get_schedule(), 0);
@@ -783,7 +783,7 @@ pub fn sync(laptop: &LaptopWindow) {
     if laptop.global::<Display>().get_dashboard_ui() == "orbit" {
         crate::orbit::wheel::sync(laptop);
     }
-    if tv.get_screen() == "sports" && matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "cinematic") {
+    if tv.get_screen() == "sports" && laptop.global::<Display>().get_dashboard_ui() == "orbit" {
         sports_ensure_loaded(laptop);
     }
     if tv.get_screen() == "library" {
@@ -853,7 +853,7 @@ pub(crate) fn leave_dock(laptop: &LaptopWindow) {
 
 /// Load the shown view once. Every reply carries its filter choices, so no choices = never
 /// loaded (an empty schedule or game day must not load again on every sync).
-fn sports_ensure_loaded(laptop: &LaptopWindow) {
+pub(crate) fn sports_ensure_loaded(laptop: &LaptopWindow) {
     if laptop.global::<TvUi>().get_sports_tab() == "competitions" {
         let sp = laptop.global::<Sports>();
         if sp.get_choices().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
@@ -1243,104 +1243,8 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "orbit" {
         return orbit_tile_rects(laptop, page);
     }
-    if ui == "cinematic" {
-        return cinematic_tile_rects(laptop, page);
-    }
     // Metro, and the shared pages of a dashboard with its own.
     metro_tile_rects(laptop, page)
-}
-
-/// Focusable target rects for the Cinematic UI (§4.5).
-fn cinematic_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
-    match page {
-        Page::Home => {
-            let hs = laptop.global::<crate::HomeState>();
-            let mut rects = vec![
-                Rect { x: 96.0, y: 650.0, w: 200.0, h: 64.0 }, // 0: Primary (Resume / Play)
-                Rect { x: 316.0, y: 650.0, w: 200.0, h: 64.0 }, // 1: Secondary (Episodes / Details)
-                Rect { x: 96.0, y: 972.0, w: 220.0, h: 44.0 }, // 2: Weather
-                Rect { x: 340.0, y: 972.0, w: 220.0, h: 44.0 }, // 3: Leaf
-            ];
-            if hs.get_just_added().visible {
-                rects.push(Rect { x: 580.0, y: 972.0, w: 320.0, h: 44.0 }); // 4: Just added
-            }
-            rects
-        }
-        Page::Apps => {
-            let count = laptop.global::<crate::AppsPage>().get_apps().row_count();
-            if count == 0 {
-                vec![Rect { x: 96.0, y: 550.0, w: 200.0, h: 64.0 }]
-            } else {
-                (0..count)
-                    .map(|i| Rect { x: 1180.0, y: 244.0 + i as f32 * 64.0, w: 644.0, h: 64.0 })
-                    .collect()
-            }
-        }
-        Page::Information => {
-            let count = laptop.global::<crate::InfoState>().get_days().row_count().min(6);
-            if count == 0 {
-                vec![Rect { x: 96.0, y: 510.0, w: 200.0, h: 64.0 }]
-            } else {
-                (0..count)
-                    .map(|i| Rect { x: 96.0 + i as f32 * 206.0, y: 785.0, w: 150.0, h: 92.0 })
-                    .collect()
-            }
-        }
-        Page::Library => {
-            let lib = laptop.global::<crate::Library>();
-            if lib.get_browse_all() {
-                let count = laptop.global::<crate::Browse>().get_items().row_count();
-                (0..count)
-                    .map(|i| Rect { x: 1180.0, y: 215.0 + i as f32 * 52.0, w: 644.0, h: 40.0 })
-                    .collect()
-            } else {
-                let count = laptop.global::<crate::LibraryLanding>().get_shelf1().row_count().min(10);
-                if count == 0 {
-                    vec![Rect { x: 96.0, y: 491.0, w: 200.0, h: 64.0 }]
-                } else {
-                    (0..count)
-                        .map(|i| Rect { x: 96.0 + i as f32 * 160.0, y: 669.0, w: 136.0, h: 204.0 })
-                        .collect()
-                }
-            }
-        }
-        Page::Movie => {
-            vec![Rect { x: 96.0, y: 603.0, w: 240.0, h: 64.0 }]
-        }
-        Page::Show(_) => {
-            let count = laptop.global::<crate::ShowPageState>().get_episodes().row_count();
-            (0..count)
-                .map(|i| Rect { x: 96.0, y: 622.0 + i as f32 * 72.0, w: 1728.0, h: 68.0 })
-                .collect()
-        }
-        Page::Collections => {
-            let count = laptop.global::<crate::Library>().get_collections().row_count();
-            (0..count)
-                .map(|i| Rect {
-                    x: 96.0 + (i % 7) as f32 * 251.0,
-                    y: 458.0 + (i / 7) as f32 * 380.0,
-                    w: 220.0,
-                    h: 356.0,
-                })
-                .collect()
-        }
-        Page::Collection(_) => {
-            let count = laptop.global::<crate::CollectionPageState>().get_items().row_count();
-            (0..count)
-                .map(|i| Rect {
-                    x: 96.0 + (i % 7) as f32 * 251.0,
-                    y: 490.0 + (i / 7) as f32 * 412.0,
-                    w: 220.0,
-                    h: 388.0,
-                })
-                .collect()
-        }
-        Page::Sports => {
-            vec![Rect { x: 96.0, y: 637.0, w: 220.0, h: 64.0 }]
-        }
-        Page::Settings => crate::settings::rects(),
-        _ => metro_tile_rects(laptop, page),
-    }
 }
 
 fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
@@ -2132,28 +2036,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             _ => {}
         }
     }
-    if laptop.global::<Display>().get_dashboard_ui() == "cinematic" && page == Page::Home {
-        let hs = laptop.global::<crate::HomeState>();
-        match idx {
-            0 => hs.invoke_activate_hero(),
-            1 => {
-                if let Some(item) = crate::bridge::hero_item() {
-                    let lib = laptop.global::<Library>();
-                    if laptop.global::<crate::HomeState>().get_hero_page() == "movie" {
-                        lib.invoke_open_movie(item.id.into());
-                    } else {
-                        lib.invoke_open_show(item.id.into());
-                    }
-                } else {
-                    laptop.global::<TvUi>().invoke_tab_clicked(2);
-                }
-            }
-            2 | 3 => laptop.global::<TvUi>().invoke_tab_clicked(7),
-            4 => hs.invoke_activate_just_added(),
-            _ => {}
-        }
-        return;
-    }
     let tv = laptop.global::<TvUi>();
     let dash = laptop.global::<Dash>();
 
@@ -2286,13 +2168,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Library => {
             let lib = laptop.global::<Library>();
-            if lib.get_browse_all() && laptop.global::<Display>().get_dashboard_ui() == "cinematic" {
-                let browse = laptop.global::<crate::Browse>();
-                if let Some(item) = browse.get_items().row_data(idx) {
-                    browse.invoke_activate(item.key);
-                }
-                return;
-            }
             let ll = laptop.global::<LibraryLanding>();
             if idx < 4 {
                 STATE.with_borrow_mut(|s| s.lib_scroll = 0.0);

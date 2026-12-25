@@ -59,6 +59,26 @@ impl FocusSet {
         }
     }
 
+    /// Which of `targets` gets focus on a page that keeps it here, while `tv_nav` has the page stack.
+    /// `from` is `tv_nav`'s number: another one than ours means it opened the page (`entered`) or
+    /// went Back to it. Otherwise focus stays on the same id, or goes to `gone` without it.
+    /// `start` is for a page that was just opened and hasn't been used yet.
+    pub fn settle(&self, targets: &[Target], from: usize, entered: bool, start: Option<usize>, gone: usize) -> usize {
+        if let Some(start) = start {
+            start
+        } else if !entered && from == self.focus && !self.same_ids(targets) {
+            self.follow(targets, gone)
+        } else if from < targets.len() || targets.is_empty() {
+            from
+        } else {
+            0
+        }
+    }
+
+    pub fn position(&self, id: &str) -> Option<usize> {
+        self.targets.iter().position(|t| t.id == id)
+    }
+
     /// The screen of the last rebuild.
     pub fn screen(&self) -> &str {
         &self.screen
@@ -181,6 +201,19 @@ mod tests {
         let mut f = FocusSet::default();
         f.place(column(&playing), 0);
         assert!(f.same_ids(&column(&playing)) && !f.same_ids(&column(&stopped)));
+    }
+
+    #[test]
+    fn focus_settles_on_what_tv_nav_asks_for_or_stays_on_its_target() {
+        let mut f = FocusSet::default();
+        f.place(column(&["a", "b", "c"]), 2);
+        let new = column(&["x", "a", "b", "c"]);
+        assert_eq!(f.settle(&new, 2, false, None, 0), 3); // the same target
+        assert_eq!(f.settle(&new, 1, false, None, 0), 1); // `tv_nav` moved it
+        assert_eq!(f.settle(&new, 2, true, None, 0), 2); // Back to the page
+        assert_eq!(f.settle(&new, 9, true, None, 0), 0); // the list got shorter
+        assert_eq!(f.settle(&new, 0, true, Some(2), 0), 2); // just opened
+        assert_eq!(f.settle(&column(&["x", "a"]), 2, false, None, 1), 1); // it's gone
     }
 
     #[test]

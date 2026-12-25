@@ -45,7 +45,7 @@ fn send(l: &LaptopWindow, t: &TvWindow, e: AppEvent) {
     STATE.with_borrow_mut(|s| apply(s, l, t, e));
 }
 
-fn item(source: SourceKind, id: &str, title: &str) -> MediaItem {
+pub(crate) fn item(source: SourceKind, id: &str, title: &str) -> MediaItem {
     MediaItem {
         source,
         id: id.into(),
@@ -182,6 +182,7 @@ fn cinematic_browse_hover_follows_the_row_and_ignores_late_art() {
         s.browse_current_items = (0..16).map(|i| item(SourceKind::Plex, &i.to_string(), &format!("Film {i}"))).collect();
         browse::rebuild(s, &l);
     });
+    crate::tv_nav::sync(&l);
     l.show().unwrap();
     l.window().set_size(LogicalSize::new(1920.0, 1080.0));
     let tick = || i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(150));
@@ -530,7 +531,10 @@ fn the_hero_has_its_page() {
             apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![hero]));
             assert_eq!(l.global::<crate::HomeState>().get_hero_page(), page, "{ui}");
             while rx.try_recv().is_ok() {}
-            l.global::<crate::TvUi>().invoke_tile_activated(1);
+            match ui {
+                "cinematic" => l.global::<crate::CinematicState>().invoke_activate("page".into()),
+                _ => l.global::<crate::TvUi>().invoke_tile_activated(1),
+            }
             let sent: Vec<Command> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
             assert!(sent.iter().any(|c| match c {
                 Command::OpenShow(k) => page == "show" && k == "e1",
@@ -1221,11 +1225,8 @@ fn settings_stop_asks_twice_and_the_wheel_scrolls() {
     crate::tv_nav::go_home(&l);
 }
 
-/// Settings as PNGs, drawn offscreen, for a look at every dashboard's colors:
-/// SNAP_DIR=/some/dir SNAP_UI=metro tvdash-test-binary --ignored settings_snapshots
-#[test]
-#[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
-fn settings_snapshots() {
+/// Windows that `save` can draw to a file.
+pub(crate) fn offscreen() -> (LaptopWindow, TvWindow) {
     use slint::platform::{Platform, WindowAdapter, software_renderer::{MinimalSoftwareWindow, RepaintBufferType}};
     use std::rc::Rc;
     struct Offscreen;
@@ -1237,10 +1238,27 @@ fn settings_snapshots() {
             Ok(w)
         }
     }
+    slint::platform::set_platform(Box::new(Offscreen)).unwrap();
+    make_windows()
+}
+
+pub(crate) fn save(l: &LaptopWindow, file: &std::path::Path) {
+    for _ in 0..3 {
+        slint::platform::update_timers_and_animations();
+        std::thread::sleep(Duration::from_millis(150));
+    }
+    let p = l.window().take_snapshot().unwrap();
+    image::save_buffer(file, p.as_bytes(), p.width(), p.height(), image::ExtendedColorType::Rgba8).unwrap();
+}
+
+/// Settings as PNGs, drawn offscreen, for a look at every dashboard's colors:
+/// SNAP_DIR=/some/dir SNAP_UI=metro tvdash-test-binary --ignored settings_snapshots
+#[test]
+#[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
+fn settings_snapshots() {
     let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
     let ui = std::env::var("SNAP_UI").unwrap_or("metro".into());
-    slint::platform::set_platform(Box::new(Offscreen)).unwrap();
-    let (l, _t) = make_windows();
+    let (l, _t) = offscreen();
     let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
     crate::callbacks::wire(&l, tx.clone());
     super::set_command_sender(tx);
@@ -1261,15 +1279,7 @@ fn settings_snapshots() {
     let key = |k: slint::platform::Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
     crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
     l.show().unwrap();
-    let save = |name: &str| {
-        for _ in 0..3 {
-            slint::platform::update_timers_and_animations();
-            std::thread::sleep(Duration::from_millis(150));
-        }
-        let p = l.window().take_snapshot().unwrap();
-        let file = dir.join(format!("{ui}-{name}.png"));
-        image::save_buffer(file, p.as_bytes(), p.width(), p.height(), image::ExtendedColorType::Rgba8).unwrap();
-    };
+    let save = |name: &str| save(&l, &dir.join(format!("{ui}-{name}.png")));
     save("cards");
     st.invoke_activate("card:display".into());
     save("display");

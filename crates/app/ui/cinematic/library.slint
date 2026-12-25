@@ -1,8 +1,9 @@
 // Cinematic Library landings & Browse all credits roll (§6.5, §6.6).
 
 import { CinematicTheme } from "theme.slint";
-import { CineButton, CineEyebrow, CineMeta, CineProgress } from "components.slint";
+import { CineButton, CineEyebrow, CineFocus, CineMeta } from "components.slint";
 import { Browse, Library, LibraryLanding, TvUi } from "../state.slint";
+import { CinematicState } from "state.slint";
 
 export component CinematicLibrary inherits Rectangle {
     width: 100%;
@@ -10,8 +11,7 @@ export component CinematicLibrary inherits Rectangle {
 
     property <bool> is-browse: Library.browse-all;
     property <bool> is-tv: Library.media-tab == "tv";
-    in-out property <int> shelf-sel: 0;
-    changed is-tv => { self.shelf-sel = 0; }
+    property <int> shelf-sel: CinematicState.sel;
 
     // Sub-tabs: Movies · TV Series · Browse all
     HorizontalLayout {
@@ -22,33 +22,36 @@ export component CinematicLibrary inherits Rectangle {
 
         Rectangle {
             width: mv-t.preferred-width; height: 34px * TvUi.u;
+            if CinematicState.focus-id == "tab:movies": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             mv-t := Text {
                 text: "Movies"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
                 font-weight: !root.is-browse && !root.is-tv ? 600 : 400;
                 color: !root.is-browse && !root.is-tv ? CinematicTheme.ink : CinematicTheme.muted;
             }
             if !root.is-browse && !root.is-tv: Rectangle { y: parent.height - 2px * TvUi.u; width: parent.width; height: 3px * TvUi.u; background: CinematicTheme.accent; }
-            TouchArea { mouse-cursor: pointer; clicked => { Library.set-browse-all(false); Library.set-media-tab("movies"); } }
+            TouchArea { mouse-cursor: pointer; clicked => { CinematicState.activate("tab:movies"); } pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("tab:movies"); } } }
         }
         Rectangle {
             width: tv-t.preferred-width; height: 34px * TvUi.u;
+            if CinematicState.focus-id == "tab:tv": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             tv-t := Text {
                 text: "TV Series"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
                 font-weight: !root.is-browse && root.is-tv ? 600 : 400;
                 color: !root.is-browse && root.is-tv ? CinematicTheme.ink : CinematicTheme.muted;
             }
             if !root.is-browse && root.is-tv: Rectangle { y: parent.height - 2px * TvUi.u; width: parent.width; height: 3px * TvUi.u; background: CinematicTheme.accent; }
-            TouchArea { mouse-cursor: pointer; clicked => { Library.set-browse-all(false); Library.set-media-tab("tv"); } }
+            TouchArea { mouse-cursor: pointer; clicked => { CinematicState.activate("tab:tv"); } pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("tab:tv"); } } }
         }
         Rectangle {
             width: br-t.preferred-width; height: 34px * TvUi.u;
+            if CinematicState.focus-id == "tab:browse": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             br-t := Text {
                 text: "Browse all"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
                 font-weight: root.is-browse ? 600 : 400;
                 color: root.is-browse ? CinematicTheme.ink : CinematicTheme.muted;
             }
             if root.is-browse: Rectangle { y: parent.height - 2px * TvUi.u; width: parent.width; height: 3px * TvUi.u; background: CinematicTheme.accent; }
-            TouchArea { mouse-cursor: pointer; clicked => { Library.set-browse-all(true); } }
+            TouchArea { mouse-cursor: pointer; clicked => { CinematicState.activate("tab:browse"); } pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("tab:browse"); } } }
         }
     }
 
@@ -89,26 +92,18 @@ export component CinematicLibrary inherits Rectangle {
             y: 256px * TvUi.u;
             height: 68px * TvUi.u;
             spacing: 20px * TvUi.u;
-            CineButton {
+            alignment: start;
+            if LibraryLanding.shelf1.length > 0 || LibraryLanding.focus.rating-key != "": CineButton {
                 primary: true;
-                focused: !TvUi.bar-focused;
-                text: root.is-tv ? "Resume" : "Play";
-                clicked => {
-                    if LibraryLanding.focus.rating-key != "" {
-                        if root.is-tv { Library.open-show(LibraryLanding.focus.rating-key); }
-                        else { Library.open-movie(LibraryLanding.focus.rating-key); }
-                    }
-                }
+                focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
+                text: root.is-tv || LibraryLanding.focus.play-label == "Resume" ? "Resume" : "Play";
+                clicked => { CinematicState.activate("play"); }
             }
-            CineButton {
+            if LibraryLanding.shelf1.length > 0 || LibraryLanding.focus.rating-key != "": CineButton {
                 primary: false;
+                focused: CinematicState.focus-id == "page"; hovered => { CinematicState.hover("page"); }
                 text: root.is-tv ? "Episodes" : "Details";
-                clicked => {
-                    if LibraryLanding.focus.rating-key != "" {
-                        if root.is-tv { Library.open-show(LibraryLanding.focus.rating-key); }
-                        else { Library.open-movie(LibraryLanding.focus.rating-key); }
-                    }
-                }
+                clicked => { CinematicState.activate("page"); }
             }
         }
     }
@@ -154,7 +149,7 @@ export component CinematicLibrary inherits Rectangle {
                     animate height { duration: 120ms; easing: ease-out; }
                     border-radius: 6px * TvUi.u;
                     clip: true;
-                    border-width: is-foc ? 4px * TvUi.u : 0px;
+                    border-width: is-foc && CinematicState.list-focus ? 4px * TvUi.u : 0px;
                     border-color: CinematicTheme.ink;
                     background: #1A1E24;
 
@@ -180,15 +175,9 @@ export component CinematicLibrary inherits Rectangle {
                 }
                 TouchArea {
                     mouse-cursor: pointer;
-                    clicked => {
-                        if root.is-tv { Library.open-show(item.rating-key); }
-                        else { Library.open-movie(item.rating-key); }
-                    }
+                    clicked => { CinematicState.activate-item(i); }
                     pointer-event(ev) => {
-                        if ev.kind == PointerEventKind.move && root.shelf-sel != i {
-                            root.shelf-sel = i;
-                            LibraryLanding.focus-changed(i + 4);
-                        }
+                        if ev.kind == PointerEventKind.move { CinematicState.hover-item(i); }
                     }
                 }
             }
@@ -199,8 +188,9 @@ export component CinematicLibrary inherits Rectangle {
     if root.is-browse: Rectangle {
         property <[string]> letters: ["All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L",
             "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"];
-        property <int> sel: Math.clamp(TvUi.focused-tile, 0, Math.max(0, Browse.items.length - 1));
+        property <int> sel: Math.clamp(CinematicState.sel, 0, Math.max(0, Browse.items.length - 1));
         property <int> first: 0;
+        init => { self.first = Math.clamp(self.first, max(0, self.sel - 13), self.sel); }
         changed sel => {
             self.first = Math.clamp(self.first, max(0, self.sel - 13), self.sel);
         }
@@ -249,6 +239,8 @@ export component CinematicLibrary inherits Rectangle {
                     height: 36px * TvUi.u;
                     opacity: self.empty && !self.current ? 0.38 : 1.0;
 
+                    if CinematicState.focus-id == "letter:" + i: CineFocus { x: -3px * TvUi.u; y: 0; width: parent.width + 6px * TvUi.u; height: parent.height; }
+
                     Text {
                         width: parent.width;
                         height: parent.height;
@@ -271,7 +263,8 @@ export component CinematicLibrary inherits Rectangle {
                     }
                     lta := TouchArea {
                         mouse-cursor: pointer;
-                        clicked => { Browse.set-letter(i); }
+                        clicked => { CinematicState.activate("letter:" + i); }
+                        pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("letter:" + i); } }
                     }
                 }
             }
@@ -314,9 +307,9 @@ export component CinematicLibrary inherits Rectangle {
                 x: 0;
                 y: 304px * TvUi.u;
                 primary: true;
-                focused: !TvUi.bar-focused;
+                focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
                 text: Browse.items[sel].is-movie ? "Details" : "Episodes";
-                clicked => { Browse.activate(Browse.items[sel].key); }
+                clicked => { CinematicState.activate("play"); }
             }
         }
 
@@ -342,12 +335,12 @@ export component CinematicLibrary inherits Rectangle {
                 scroll-event(ev) => {
                     if ev.delta-y < 0px && first + 14 < Browse.items.length {
                         first += 1;
-                        TvUi.tile-hovered(sel + 1);
+                        CinematicState.hover-item(sel + 1);
                         return accept;
                     }
                     if ev.delta-y > 0px && first > 0 {
                         first -= 1;
-                        TvUi.tile-hovered(sel - 1);
+                        CinematicState.hover-item(sel - 1);
                         return accept;
                     }
                     reject
@@ -361,6 +354,7 @@ export component CinematicLibrary inherits Rectangle {
                 width: parent.width;
 
                 if i == sel: Rectangle {
+                    opacity: CinematicState.list-focus ? 1 : 0.4;
                     x: -18px * TvUi.u; y: 6px * TvUi.u; width: 3px * TvUi.u; height: 40px * TvUi.u;
                     background: CinematicTheme.accent;
                 }
@@ -380,9 +374,9 @@ export component CinematicLibrary inherits Rectangle {
                 }
                 TouchArea {
                     mouse-cursor: pointer;
-                    clicked => { Browse.activate(item.key); }
+                    clicked => { CinematicState.activate-item(i); }
                     pointer-event(ev) => {
-                        if ev.kind == PointerEventKind.move { TvUi.tile-hovered(i); }
+                        if ev.kind == PointerEventKind.move { CinematicState.hover-item(i); }
                     }
                 }
             }

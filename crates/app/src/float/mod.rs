@@ -101,14 +101,6 @@ enum Action {
 pub struct Float;
 
 impl Dashboard for Float {
-    fn owns(&self, page: &Page) -> bool {
-        // The pickers and Settings are shared, and there is no Search page.
-        !matches!(
-            page,
-            Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker | Page::Settings | Page::Search
-        )
-    }
-
     fn sync(&self, laptop: &LaptopWindow) {
         sync(laptop);
     }
@@ -445,21 +437,12 @@ fn sync_page(laptop: &LaptopWindow) {
         let idx = if from < targets.len() || targets.is_empty() { from } else { 0 };
         let moved = RT.with_borrow_mut(|rt| {
             let entered = rt.page != Some(page);
-            let same = from == rt.focus.index();
             if entered {
                 rt.fresh = idx == 0;
             }
-            let to = if rt.fresh && !matches!(page, IdPage::Home | IdPage::Apps | IdPage::Info) {
-                first
-            } else if !entered && same && !rt.focus.same_ids(&targets) {
-                let gone = match page {
-                    IdPage::Sports => first,
-                    _ => 0,
-                };
-                rt.focus.follow(&targets, gone)
-            } else {
-                idx
-            };
+            let start = rt.fresh && !matches!(page, IdPage::Home | IdPage::Apps | IdPage::Info);
+            let gone = if page == IdPage::Sports { first } else { 0 };
+            let to = rt.focus.settle(&targets, from, entered, start.then_some(first), gone);
             if entered {
                 rt.shown.clear();
                 if page == IdPage::Apps {

@@ -10,14 +10,22 @@ use crate::shell_tv::Page;
 use crate::{Display, LaptopWindow};
 
 pub trait Dashboard {
-    /// Its own page: `tv_nav` leaves its focus, keys and scrolling alone.
-    fn owns(&self, page: &Page) -> bool;
+    /// Its own page: `tv_nav` leaves its focus, keys and scrolling alone. The pickers and Settings
+    /// are shared, and a dashboard with a Search page of its own says so here.
+    fn owns(&self, page: &Page) -> bool {
+        !matches!(
+            page,
+            Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker | Page::Settings | Page::Search
+        )
+    }
     /// Rebuild what's on screen (from `tv_nav::sync`).
     fn sync(&self, laptop: &LaptopWindow);
     /// `tv_nav::hover_tile` moved focus to the page.
     fn hovered(&self, laptop: &LaptopWindow);
     /// The mouse wheel. False: not handled here.
-    fn wheel(&self, laptop: &LaptopWindow, delta: f32) -> bool;
+    fn wheel(&self, _laptop: &LaptopWindow, _delta: f32) -> bool {
+        false
+    }
     /// A remote key. `None`: not handled here.
     fn key(&self, laptop: &LaptopWindow, text: &str) -> Option<bool>;
     /// A collection opens, from a Movie page on that movie. The page to show, on its first target.
@@ -32,6 +40,7 @@ pub trait Dashboard {
 pub fn current(laptop: &LaptopWindow) -> Option<&'static dyn Dashboard> {
     match laptop.global::<Display>().get_dashboard_ui().as_str() {
         "float" => Some(&crate::float::Float),
+        "cinematic" => Some(&crate::cinematic::Cinematic),
         _ => None,
     }
 }
