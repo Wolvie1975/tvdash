@@ -6,9 +6,9 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 
 ## Start here
 
-1. **v1.25.0**: `development` (v1.24.0: PS5 and Cinematic menus, River removed, shared Slint library) is merged into this branch, the version is bumped and all tests pass with the default features. Still to do: click through the other dashboards, especially Googlebook's Settings and Cinematic's Sports filters (bottom left).
-2. **Release build and RPM**: `docs/fedora.md`.
-3. **Merge into `development`** and push.
+**v1.25.0 is released**: tested with the default features, built as `releases/tvdash-1.25.0-1.x86_64.rpm`, installed and working, and merged into `development` on 2026-12-24.
+
+Left: the unticked checks on screen below. None of them holds up the release.
 
 ## Done
 
