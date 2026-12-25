@@ -11,7 +11,7 @@ use tvdash_core::config::Layout;
 use crate::{
     Artwork, CollectionPageState, Dash, Display, LaptopWindow, Library, LibraryLanding, MoviePageState, Nav,
     Scoreboard, ShowPageState, SiteEditor, SleepState, Sports, SportsSettings, TvUi,
-    UiTheme, Watch,
+    Watch,
     dashboards,
     focus::{self, Dir, Rect},
     shell_tv::{Page, ShellState, Tab},
@@ -99,19 +99,6 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
     laptop.global::<TvUi>().on_tile_hovered(move |idx| {
         if let Some(l) = weak.upgrade() {
             hover_tile(&l, idx.max(0) as usize);
-        }
-    });
-
-    let weak = laptop.as_weak();
-    laptop.global::<TvUi>().on_set_menu_open(move |open| {
-        if let Some(l) = weak.upgrade() {
-            set_ps5_menu_open(&l, open);
-        }
-    });
-    let weak = laptop.as_weak();
-    laptop.global::<TvUi>().on_menu_activate(move |index| {
-        if let Some(l) = weak.upgrade() {
-            activate_ps5_menu(&l, index as usize);
         }
     });
 
@@ -233,23 +220,20 @@ pub fn go_search(laptop: &LaptopWindow) {
 /// Settings › Sports: show or hide the Sports tab. Leaves Sports for Home if it's open.
 pub fn set_sports_visible(laptop: &LaptopWindow, on: bool) {
     laptop.global::<SportsSettings>().set_tab_visible(on);
-    let refresh = STATE.with_borrow_mut(|s| {
-        let reset_sheet = s.shell.bar_focused && s.shell.sports_hidden == on
-            && laptop.global::<Display>().get_dashboard_ui() == "ps5";
+    let (left, menu_changed) = STATE.with_borrow_mut(|s| {
+        let menu_changed = s.shell.bar_focused && s.shell.sports_hidden == on;
         s.shell.sports_hidden = !on;
-        if !on && s.shell.tab == Tab::Sports {
+        let left = !on && s.shell.tab == Tab::Sports;
+        if left {
             s.shell.bar_focused = false;
             s.shell.switch_tab(Tab::Home);
-            true
-        } else if reset_sheet {
-            s.shell.open_sheet();
-            true
-        } else {
-            false
         }
+        (left, menu_changed)
     });
-    if refresh {
+    if left {
         sync(laptop);
+    } else if menu_changed && let Some(dashboard) = dashboards::current(laptop) {
+        dashboard.open_menu(laptop);
     }
 }
 
@@ -332,41 +316,6 @@ fn quick_switch_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     rects
 }
 
-fn ps5_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
-    let mp = laptop.global::<MoviePageState>();
-    let mut rects = vec![Rect { x: 532.0, y: 462.0, w: 232.0, h: 72.0 }]; // 0: Play
-    let mut bx = 780.0;
-    if mp.get_show_from_start() {
-        rects.push(Rect { x: bx, y: 462.0, w: 214.0, h: 72.0 });
-        bx += 230.0;
-    }
-    if mp.get_has_trailer() {
-        rects.push(Rect { x: bx, y: 462.0, w: 204.0, h: 72.0 });
-    }
-    if mp.get_in_collection() {
-        rects.push(Rect { x: 532.0, y: 560.0, w: 540.0, h: 64.0 });
-    }
-    rects.push(Rect { x: 101.0, y: 775.0, w: 240.0, h: 46.0 }); // Cast & crew
-    let has_extras = mp.get_extras().row_count() > 0;
-    if has_extras {
-        rects.push(Rect { x: 345.0, y: 775.0, w: 180.0, h: 46.0 }); // Extras
-    }
-    if mp.get_tab() == "extras" && has_extras {
-        for i in 0..mp.get_extras().row_count() {
-            let col = (i % 5) as f32;
-            let row = (i / 5) as f32;
-            rects.push(Rect { x: 96.0 + col * 350.0, y: 846.0 + row * 262.0, w: 328.0, h: 184.0 });
-        }
-    } else {
-        for i in 0..mp.get_cast().row_count() {
-            let col = (i % 8) as f32;
-            let row = (i / 8) as f32;
-            rects.push(Rect { x: 96.0 + col * 222.0, y: 846.0 + row * 300.0, w: 200.0, h: 200.0 });
-        }
-    }
-    rects
-}
-
 fn orbit_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     let mp = laptop.global::<MoviePageState>();
     let mut rects = vec![Rect { x: 110.0, y: 500.0, w: 104.0, h: 104.0 }]; // 0: Play
@@ -393,11 +342,7 @@ fn orbit_movie_rects(laptop: &LaptopWindow) -> Vec<Rect> {
             rects.push(Rect { x: 1000.0, y: 320.0 + i as f32 * 96.0, w: 810.0, h: 88.0 });
         }
     } else {
-        let crew_n = if laptop.global::<Display>().get_dashboard_ui() == "ps5" {
-            0
-        } else {
-            mp.get_crew().row_count()
-        };
+        let crew_n = mp.get_crew().row_count();
         for i in 0..crew_n {
             rects.push(Rect { x: 1000.0 + i as f32 * 274.0, y: 320.0, w: 258.0, h: 72.0 });
         }
@@ -468,11 +413,7 @@ fn movie_activate_tile(laptop: &LaptopWindow, idx: usize) {
             mp.invoke_play_extra(ex.key);
         }
     } else {
-        let crew_n = if laptop.global::<Display>().get_dashboard_ui() == "ps5" {
-            0
-        } else {
-            mp.get_crew().row_count()
-        };
+        let crew_n = mp.get_crew().row_count();
         if rel < crew_n {
             if let Some(p) = mp.get_crew().row_data(rel) {
                 mp.invoke_search_person(p.name);
@@ -496,11 +437,15 @@ pub fn push_movie(laptop: &LaptopWindow) {
 }
 
 pub fn push_search_results(laptop: &LaptopWindow) {
+    let own = dashboards::current(laptop).filter(|d| d.owns(&Page::Search));
+    if let Some(dashboard) = own {
+        dashboard.search_opens_on_results();
+    }
     STATE.with_borrow_mut(|s| {
         if !matches!(s.shell.current(), Page::Search) {
             s.shell.push(Page::Search);
         }
-        s.shell.focused_tile = 39;
+        s.shell.focused_tile = if own.is_some() { 0 } else { 39 };
     });
     sync(laptop);
 }
@@ -518,22 +463,13 @@ pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
     sync(laptop);
 }
 
-/// Where the movies start among the Collection page's tiles. Metro has three buttons before them;
-/// PS5 has only its two buttons, so no movie can have focus.
-fn first_collection_movie(ui: &str) -> Option<usize> {
-    match ui {
-        "orbit" => Some(0),
-        "ps5" => None,
-        _ => Some(3),
-    }
-}
-
 /// Only update focus here. The bridge calls sync after releasing its mutable
 /// borrow, so a dashboard can read the loaded collection during sync.
 pub fn on_collection_loaded(laptop: &LaptopWindow) {
     let target = STATE.with_borrow_mut(|s| s.pending_collection_focus.take());
     let Some(movie_key) = target else { return };
-    let Some(first) = first_collection_movie(&laptop.global::<Display>().get_dashboard_ui()) else { return };
+    // Where the movies start among the tiles: Metro has three buttons before them.
+    let first = if laptop.global::<Display>().get_dashboard_ui() == "orbit" { 0 } else { 3 };
     let col = laptop.global::<CollectionPageState>();
     let items = col.get_items();
     for i in 0..items.row_count() {
@@ -551,6 +487,9 @@ pub fn on_collection_loaded(laptop: &LaptopWindow) {
 }
 
 pub fn focus_movie_tab(laptop: &LaptopWindow, _tab: &str) {
+    if dashboards::owns(laptop, &Page::Movie) {
+        return sync(laptop);
+    }
     let mp = laptop.global::<MoviePageState>();
     let is_orbit = laptop.global::<Display>().get_dashboard_ui() == "orbit";
     let first = 2
@@ -695,11 +634,7 @@ pub fn sync(laptop: &LaptopWindow) {
                         + usize::from(mp.get_has_trailer())
                         + usize::from(mp.get_in_collection())
                         + usize::from(mp.get_extras().row_count() > 0);
-                    let crew_n = if mp.get_tab() == "cast" && laptop.global::<Display>().get_dashboard_ui() != "ps5" {
-                        mp.get_crew().row_count()
-                    } else {
-                        0
-                    };
+                    let crew_n = if mp.get_tab() == "cast" { mp.get_crew().row_count() } else { 0 };
                     let grid_base = content_base + crew_n;
                     if s.shell.focused_tile < grid_base {
                         s.show_scroll = 0.0;
@@ -807,12 +742,19 @@ pub fn sync(laptop: &LaptopWindow) {
 
 /// ▲ from the top of the page (▼ from the bottom, if the menu is there): the dashboard's own menu.
 pub(crate) fn focus_menu(laptop: &LaptopWindow) {
-    if laptop.global::<Display>().get_dashboard_ui() == "ps5" {
-        set_ps5_menu_open(laptop, true);
+    if dashboards::current(laptop).is_some_and(|d| d.open_menu(laptop)) {
         return;
     }
     focus_dock(laptop);
     sync(laptop);
+}
+
+/// For a dashboard's own menu.
+pub(crate) fn with_shell<R>(f: impl FnOnce(&mut ShellState) -> R) -> R {
+    STATE.with_borrow_mut(|s| {
+        s.last_key = Instant::now();
+        f(&mut s.shell)
+    })
 }
 
 /// The dashboard's menu (true) or the page (false) has focus.
@@ -1048,164 +990,6 @@ fn picker_nav_override(laptop: &LaptopWindow, from: usize, dir: Dir) -> Option<u
     Some(choices.iter().position(|c| c.current).unwrap_or(0))
 }
 
-fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
-    match page {
-        Page::Home => vec![
-            Rect { x: 96.0, y: 620.0, w: 220.0, h: 72.0 }, // 0: Primary button
-            Rect { x: 332.0, y: 620.0, w: 200.0, h: 72.0 }, // 1: From start
-            Rect { x: 1364.0, y: 590.0, w: 460.0, h: 136.0 }, // 2: Information card
-        ],
-        Page::Information => Vec::new(),
-        Page::Apps => {
-            let apps_page = laptop.global::<crate::AppsPage>();
-            let n = apps_page.get_apps().row_count();
-            let has_last = apps_page.get_has_last_app();
-            let cols = if has_last { 5 } else { 6 };
-            let pitch = if has_last { 264.0 } else { 272.0 };
-            let mut rects: Vec<Rect> = (0..n)
-                .map(|i| {
-                    let col = (i % cols) as f32;
-                    let row = (i / cols) as f32;
-                    Rect {
-                        x: 96.0 + col * pitch,
-                        y: 196.0 + row * 214.0,
-                        w: 248.0,
-                        h: 186.0,
-                    }
-                })
-                .collect();
-            if has_last {
-                rects.push(Rect {
-                    x: 1436.0,
-                    y: 196.0,
-                    w: 388.0,
-                    h: 240.0,
-                });
-            }
-            rects
-        }
-        Page::Library => {
-            let mut rects = vec![
-                Rect { x: 96.0, y: 420.0, w: 180.0, h: 72.0 }, // 0: Play
-                Rect { x: 292.0, y: 420.0, w: 200.0, h: 72.0 }, // 1: Show / From start
-            ];
-            let ll = laptop.global::<crate::LibraryLanding>();
-            for i in 0..ll.get_shelf1().row_count().min(12) {
-                let col = (i % 6) as f32;
-                let row = (i / 6) as f32;
-                rects.push(Rect {
-                    x: 96.0 + col * 292.0,
-                    y: 570.0 + row * 240.0,
-                    w: 268.0,
-                    h: 216.0,
-                });
-            }
-            rects
-        }
-        Page::Show(_) => {
-            let show = laptop.global::<ShowPageState>();
-            let mut rects = Vec::new();
-            if !show.get_scrolled() {
-                rects.push(Rect { x: 128.0, y: 444.0, w: 300.0, h: 72.0 }); // 0: Resume / Play
-                rects.push(Rect { x: 444.0, y: 444.0, w: 220.0, h: 72.0 }); // 1: From S1 · E1
-                if show.get_has_trailer() {
-                    rects.push(Rect { x: 680.0, y: 444.0, w: 204.0, h: 72.0 }); // 2: Trailer
-                }
-                rects.push(Rect { x: 101.0, y: 593.0, w: 180.0, h: 46.0 }); // Seasons
-                if show.get_extras_count() > 0 {
-                    rects.push(Rect { x: 285.0, y: 593.0, w: 160.0, h: 46.0 }); // Extras
-                }
-                let season_n = show.get_seasons().row_count().saturating_sub(usize::from(show.get_extras_count() > 0)).min(6);
-                for i in 0..season_n {
-                    rects.push(Rect { x: 96.0 + i as f32 * 292.0, y: 676.0, w: 268.0, h: 268.0 });
-                }
-                rects.push(Rect { x: 96.0, y: 1010.0, w: 260.0, h: 52.0 }); // Cue pill
-            } else {
-                rects.push(Rect { x: 128.0, y: 406.0, w: 260.0, h: 72.0 }); // 0: Resume / Play
-                rects.push(Rect { x: 404.0, y: 406.0, w: 200.0, h: 72.0 }); // 1: From start
-                let season_n = show.get_seasons().row_count();
-                for i in 0..season_n {
-                    rects.push(Rect { x: 100.0 + i as f32 * 160.0, y: 545.0, w: 152.0, h: 46.0 });
-                }
-                let ep_n = show.get_episodes().row_count() + usize::from(!show.get_next_season_key().is_empty());
-                for i in 0..ep_n {
-                    let col = (i % 6) as f32;
-                    let row = (i / 6) as f32;
-                    rects.push(Rect {
-                        x: 96.0 + col * 292.0,
-                        y: 624.0 + row * 240.0,
-                        w: 268.0,
-                        h: 216.0,
-                    });
-                }
-            }
-            rects
-        }
-        Page::Collections => {
-            let n = laptop.global::<Library>().get_collections().row_count();
-            (0..n)
-                .map(|i| {
-                    let col = (i % 6) as f32;
-                    let row = (i / 6) as f32;
-                    Rect {
-                        x: 96.0 + col * 292.0,
-                        y: 196.0 + row * 440.0,
-                        w: 248.0,
-                        h: 416.0,
-                    }
-                })
-                .collect()
-        }
-        Page::Collection(_) => vec![
-            Rect { x: 96.0, y: 540.0, w: 260.0, h: 72.0 }, // 0: Resume
-            Rect { x: 372.0, y: 540.0, w: 200.0, h: 72.0 }, // 1: From start
-        ],
-        Page::Sports => {
-            let groups = laptop.global::<crate::Scoreboard>().get_groups();
-            let mut rects = Vec::new();
-            let mut y = 320.0;
-            for g in 0..groups.row_count() {
-                if let Some(grp) = groups.row_data(g) {
-                    let count = grp.cards.row_count();
-                    for ci in 0..count {
-                        let col = (ci % 3) as f32;
-                        let row = (ci / 3) as f32;
-                        rects.push(Rect {
-                            x: 96.0 + col * 582.0,
-                            y: y + row * 224.0,
-                            w: 562.0,
-                            h: 204.0,
-                        });
-                    }
-                    let rows = count.div_ceil(3) as f32;
-                    y += rows * 224.0 + 48.0;
-                }
-            }
-            if rects.is_empty() {
-                rects.push(Rect { x: 96.0, y: 208.0, w: 240.0, h: 56.0 });
-            }
-            rects
-        }
-        Page::Movie => ps5_movie_rects(laptop),
-        Page::DashboardPicker => dashboard_picker_rects(laptop),
-        Page::QuickSwitchPicker => quick_switch_rects(laptop),
-        Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => crate::settings::rects(),
-        Page::Search => (0..36)
-            .map(|i| {
-                let col = (i % 6) as f32;
-                let row = (i / 6) as f32;
-                Rect {
-                    x: 96.0 + col * 94.0,
-                    y: 238.0 + row * 84.0,
-                    w: 84.0,
-                    h: 74.0,
-                }
-            })
-            .collect(),
-    }
-}
-
 fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if laptop.global::<crate::WeatherCardState>().get_visible() {
         let bottom = if laptop.global::<TvUi>().get_hud_open() { 250.0 } else { 120.0 };
@@ -1237,9 +1021,6 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         return Vec::new();
     }
     let ui = laptop.global::<Display>().get_dashboard_ui();
-    if ui == "ps5" {
-        return ps5_tile_rects(laptop, page);
-    }
     if ui == "orbit" {
         return orbit_tile_rects(laptop, page);
     }
@@ -1571,7 +1352,6 @@ fn scroll_show_to_focus(laptop: &LaptopWindow) {
     let tv = laptop.global::<TvUi>();
     let rects = tile_rects(laptop, &Page::Show(String::new()));
     let ui = laptop.global::<Display>().get_dashboard_ui();
-    let is_ps5 = ui == "ps5";
     let is_metro = ui == "metro";
     STATE.with_borrow_mut(|s| {
         let Some(&r) = rects.get(s.shell.focused_tile) else { return };
@@ -1584,13 +1364,6 @@ fn scroll_show_to_focus(laptop: &LaptopWindow) {
                 let vert = Rect { x: r.y - 220.0, y: 0.0, w: r.h, h: r.w };
                 s.show_scroll = focus::panorama_scroll(vert, s.show_scroll, 794.0, 16.0);
             } else {
-                s.show_scroll = 0.0;
-            }
-        } else if is_ps5 {
-            if show.get_scrolled() && s.shell.focused_tile >= grid_base {
-                let vert = Rect { x: r.y - 624.0, y: 0.0, w: r.h, h: r.w };
-                s.show_scroll = focus::panorama_scroll(vert, s.show_scroll, 440.0, 16.0);
-            } else if !show.get_scrolled() {
                 s.show_scroll = 0.0;
             }
         } else if s.shell.focused_tile >= grid_base {
@@ -2001,26 +1774,6 @@ pub(crate) fn go_back(laptop: &LaptopWindow) -> bool {
     changed
 }
 
-fn activate_library_selection(laptop: &LaptopWindow, lib: &Library, section: &str, idx: usize) {
-    lib.invoke_select(section.into(), idx as i32);
-    if laptop.global::<Display>().get_dashboard_ui() == "ps5" {
-        return;
-    }
-    let show_key = lib.get_detail().show_key;
-    if !show_key.is_empty() {
-        lib.invoke_close_detail();
-        lib.invoke_open_show(show_key);
-    } else if let Some(item) = crate::bridge::selected()
-        && item.kind == tvdash_core::models::MediaKind::Movie
-        && item.source == tvdash_core::models::SourceKind::Plex
-    {
-        lib.invoke_close_detail();
-        lib.invoke_open_movie(item.id.into());
-    } else {
-        lib.invoke_play_detail(false);
-    }
-}
-
 fn activate_tile(laptop: &LaptopWindow, idx: usize) {
     let page = STATE.with_borrow_mut(|s| {
         s.shell.bar_focused = false;
@@ -2037,7 +1790,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
     }
     let tv = laptop.global::<TvUi>();
-    let dash = laptop.global::<Dash>();
 
     match page {
         Page::Home => {
@@ -2085,62 +1837,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     _ => {}
                 }
                 return;
-            }
-            if ui == "ps5" && idx == 2
-            {
-                STATE.with_borrow_mut(|s| {
-                    s.shell.bar_focused = false;
-                    s.shell.switch_tab(Tab::Information);
-                });
-                sync(laptop);
-                return;
-            }
-            let hs = laptop.global::<crate::HomeState>();
-            match idx {
-                0 => hs.invoke_activate_hero(),
-                1..=4 => {
-                    if let Some(card) = hs.get_up_next().row_data(idx - 1) {
-                        hs.invoke_activate_up_next(card.key);
-                    }
-                }
-                5 => {
-                    if hs.get_just_added().visible {
-                        hs.invoke_activate_just_added();
-                    }
-                }
-                6 => {
-                    STATE.with_borrow_mut(|s| s.shell.push(Page::Search));
-                    sync(laptop);
-                }
-                7 => {
-                    tv.set_ambient(true);
-                    crate::bridge::start_ambient(laptop);
-                }
-                8 => laptop.global::<SleepState>().invoke_open_picker(),
-                9 => {
-                    let next = match laptop.global::<crate::Theme>().get_mode() {
-                        UiTheme::Dark => UiTheme::Aubergine,
-                        UiTheme::Aubergine => UiTheme::Ku,
-                        UiTheme::Ku => UiTheme::Stone,
-                        UiTheme::Stone => UiTheme::Mist,
-                        UiTheme::Mist => UiTheme::Dark,
-                    };
-                    dash.invoke_set_theme(next);
-                }
-                10..=16 => {
-                    if let Some(app) = hs.get_apps_bar().row_data(idx - 10) {
-                        hs.invoke_launch_app(app.id);
-                    }
-                }
-                17 => hs.invoke_open_apps_page(),
-                18 => {
-                    STATE.with_borrow_mut(|s| {
-                        s.shell.bar_focused = false;
-                        s.shell.switch_tab(Tab::Information);
-                    });
-                    sync(laptop);
-                }
-                _ => {}
             }
         }
         Page::Information => {
@@ -2196,31 +1892,15 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             }
             let is_tv = lib.get_media_tab() == "tv";
             if lib.get_browse_all() {
-                if matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "metro") {
-                    let br = laptop.global::<crate::Browse>();
-                    if idx == 3 {
-                        lib.invoke_set_browse_all(false);
-                    } else if idx < 32 {
-                        STATE.with_borrow_mut(|s| s.lib_scroll = 0.0);
-                        tv.set_lib_scroll(0.0);
-                        br.invoke_set_letter((idx - 4) as i32);
-                    } else if let Some(item) = br.get_items().row_data(idx - 32) {
-                        br.invoke_activate(item.key);
-                    }
-                    return;
-                }
-                if idx < 32 {
-                    let li = idx - 4;
-                    let letter = match li {
-                        0 => String::new(),
-                        27 => "#".to_string(),
-                        n => ((b'A' + (n as u8 - 1)) as char).to_string(),
-                    };
+                let br = laptop.global::<crate::Browse>();
+                if idx == 3 {
+                    lib.invoke_set_browse_all(false);
+                } else if idx < 32 {
                     STATE.with_borrow_mut(|s| s.lib_scroll = 0.0);
                     tv.set_lib_scroll(0.0);
-                    lib.invoke_set_browse_letter(letter.into());
-                } else {
-                    activate_library_selection(laptop, &lib, "browse", idx - 32);
+                    br.invoke_set_letter((idx - 4) as i32);
+                } else if let Some(item) = br.get_items().row_data(idx - 32) {
+                    br.invoke_activate(item.key);
                 }
                 return;
             }
@@ -2285,37 +1965,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 }
                 return;
             }
-
-            let item_idx = idx - 4;
-            let s1_n = ll.get_shelf1().row_count().min(4);
-            let s2_n = ll.get_shelf2().row_count().min(6);
-            if item_idx < s1_n {
-                if let Some(row) = ll.get_shelf1().row_data(item_idx) {
-                    if is_tv {
-                        lib.invoke_play_key(row.rating_key, true);
-                    } else {
-                        lib.invoke_open_movie(row.rating_key);
-                    }
-                }
-            } else if item_idx < s1_n + s2_n {
-                let s2_idx = item_idx - s1_n;
-                if let Some(row) = ll.get_shelf2().row_data(s2_idx) {
-                    if is_tv {
-                        lib.invoke_open_show(row.rating_key);
-                    } else {
-                        lib.invoke_open_movie(row.rating_key);
-                    }
-                }
-            } else {
-                let s3_idx = item_idx - s1_n - s2_n;
-                if let Some(row) = ll.get_shelf3().row_data(s3_idx) {
-                    if is_tv {
-                        lib.invoke_open_show(row.rating_key);
-                    } else {
-                        lib.invoke_open_movie(row.rating_key);
-                    }
-                }
-            }
         }
         Page::Movie => movie_activate_tile(laptop, idx),
         Page::Show(_) => {
@@ -2358,7 +2007,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         Page::Collection(_) => {
             let col = laptop.global::<CollectionPageState>();
             let ui = laptop.global::<Display>().get_dashboard_ui();
-            if let Some(i) = first_collection_movie(&ui).and_then(|first| idx.checked_sub(first)) {
+            if let Some(i) = idx.checked_sub(if ui == "orbit" { 0 } else { 3 }) {
                 if let Some(item) = col.get_items().row_data(i) {
                     col.invoke_play_item(item.rating_key, true);
                 }
@@ -2369,11 +2018,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                     let key = col.get_up_next_key();
                     if !key.is_empty() {
                         col.invoke_play_item(key, true);
-                    }
-                }
-                1 if ui == "ps5" => {
-                    if let Some(item) = col.get_items().row_data(0) {
-                        col.invoke_play_item(item.rating_key, true);
                     }
                 }
                 1 => {
@@ -2565,55 +2209,6 @@ fn minimize_to_home(laptop: &LaptopWindow) {
     tv.set_video_full(false);
     if !dash.get_tv().paused {
         dash.invoke_transport("play-pause".into());
-    }
-}
-
-fn set_ps5_menu_open(laptop: &LaptopWindow, open: bool) {
-    if open && laptop.global::<crate::Intro>().get_stage() != crate::IntroStage::Done {
-        return;
-    }
-    STATE.with_borrow_mut(|s| {
-        s.last_key = Instant::now();
-        if open {
-            s.shell.open_sheet();
-        } else {
-            s.shell.bar_focused = false;
-        }
-    });
-    sync(laptop);
-}
-
-fn activate_ps5_menu(laptop: &LaptopWindow, index: usize) {
-    let tv = laptop.global::<TvUi>();
-    if !tv.get_bar_focused() || laptop.global::<Display>().get_dashboard_ui() != "ps5" {
-        return;
-    }
-    let (tab, count) = STATE.with_borrow(|s| (s.shell.menu_tabs().nth(index), s.shell.menu_tabs().count()));
-    if let Some(tab) = tab {
-        tv.invoke_tab_clicked(tab as i32);
-        return;
-    }
-    let dash = laptop.global::<Dash>();
-    match index - count {
-        0 => {
-            set_ps5_menu_open(laptop, false);
-            dash.invoke_open_screensaver();
-        }
-        1 => {
-            set_ps5_menu_open(laptop, false);
-            laptop.global::<SleepState>().invoke_open_picker();
-        }
-        2 => {
-            let next = match laptop.global::<crate::Theme>().get_mode() {
-                UiTheme::Dark => UiTheme::Aubergine,
-                UiTheme::Aubergine => UiTheme::Ku,
-                UiTheme::Ku => UiTheme::Stone,
-                UiTheme::Stone => UiTheme::Mist,
-                UiTheme::Mist => UiTheme::Dark,
-            };
-            dash.invoke_set_theme(next);
-        }
-        _ => {}
     }
 }
 
@@ -2940,18 +2535,6 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     }
     let ui = laptop.global::<Display>().get_dashboard_ui();
     let bar_focused = STATE.with_borrow(|s| s.shell.bar_focused);
-    if ui == "ps5" && bar_focused {
-        if is_back(text) {
-            set_ps5_menu_open(laptop, false);
-        } else if let Some(dir) = decode_dir(text) {
-            STATE.with_borrow_mut(|s| s.shell.move_sheet_focus(dir));
-            sync(laptop);
-        } else if is_ok(text) {
-            activate_ps5_menu(laptop, tv.get_menu_focus() as usize);
-        }
-        return true;
-    }
-
     if is_back(text) {
         return go_back(laptop);
     }
@@ -3044,14 +2627,7 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
             }
         }
         if dir == (if dashboards::menu_below(laptop) { Dir::Down } else { Dir::Up }) {
-            if ui == "ps5" {
-                if !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
-                    set_ps5_menu_open(laptop, true);
-                }
-                return true;
-            }
-            STATE.with_borrow_mut(|s| s.shell.bar_focused = true);
-            sync(laptop);
+            focus_menu(laptop);
             return true;
         }
         return false;

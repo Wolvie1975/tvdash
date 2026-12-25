@@ -30,6 +30,13 @@ pub trait Dashboard {
     fn key(&self, laptop: &LaptopWindow, text: &str) -> Option<bool>;
     /// A collection opens, from a Movie page on that movie. The page to show, on its first target.
     fn open_collection(&self, laptop: &LaptopWindow, movie: Option<String>) -> Page;
+    /// Search opens to show results (a person's titles): focus belongs on the first one.
+    fn search_opens_on_results(&self) {}
+    /// Open its own menu, or open it again when what's in it changed. False: `tv_nav` gives the
+    /// menu the focus.
+    fn open_menu(&self, _laptop: &LaptopWindow) -> bool {
+        false
+    }
     /// Its menu is below the page: ▼ goes there instead of ▲.
     fn menu_below(&self) -> bool {
         false
@@ -41,6 +48,7 @@ pub fn current(laptop: &LaptopWindow) -> Option<&'static dyn Dashboard> {
     match laptop.global::<Display>().get_dashboard_ui().as_str() {
         "float" => Some(&crate::float::Float),
         "cinematic" => Some(&crate::cinematic::Cinematic),
+        "ps5" => Some(&crate::ps5::Ps5),
         _ => None,
     }
 }

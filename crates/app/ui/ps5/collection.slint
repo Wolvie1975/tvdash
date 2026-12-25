@@ -1,12 +1,12 @@
 import { CollectionPageState, TvUi } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
 import { PsSegmented, PsToggle } from "controls.slint";
 
 // PS5 Collection page (§7.2). No Shuffle.
 export component PsCollection inherits Rectangle {
-    in property <int> focused-idx: -1;
-
     // Left (w760)
     VerticalLayout {
         x: 96px * TvUi.u;
@@ -60,13 +60,11 @@ export component PsCollection inherits Rectangle {
             if CollectionPageState.up-next-key != "": PsPillButton {
                 label: "▶  " + CollectionPageState.up-next-label;
                 primary: true;
-                focused: root.focused-idx == 0;
-                clicked => { CollectionPageState.play-item(CollectionPageState.up-next-key, false); }
+                target: "play";
             }
             if CollectionPageState.items.length > 0: PsPillButton {
                 label: "From start";
-                focused: root.focused-idx == 1;
-                clicked => { CollectionPageState.play-item(CollectionPageState.items[0].rating-key, true); }
+                target: "restart";
             }
         }
     }
@@ -83,9 +81,7 @@ export component PsCollection inherits Rectangle {
             y: 0;
             options: ["Collection order", "Release date", "A–Z"];
             current: CollectionPageState.order == "release" ? 1 : CollectionPageState.order == "alpha" ? 2 : 0;
-            selected(idx) => {
-                CollectionPageState.set-order(idx == 1 ? "release" : idx == 2 ? "alpha" : "collection");
-            }
+            targets: ["order:collection", "order:release", "order:alpha"];
         }
 
         HorizontalLayout {
@@ -105,11 +101,13 @@ export component PsCollection inherits Rectangle {
             }
             PsToggle {
                 checked: CollectionPageState.hide-watched;
-                toggled => { CollectionPageState.set-hide-watched(!CollectionPageState.hide-watched); }
+                target: "hide";
             }
         }
 
-        Flickable {
+        scroll := PsScroll {
+            property <string> shows: CollectionPageState.order + (CollectionPageState.hide-watched ? " hide" : "");
+            changed shows => { self.to-top(); }
             x: 0;
             y: 78px * TvUi.u;
             width: parent.width;
@@ -119,7 +117,9 @@ export component PsCollection inherits Rectangle {
             for item[i] in CollectionPageState.items: Rectangle {
                 property <int> gx: Math.mod(i, 4);
                 property <int> gy: Math.floor(i / 4);
-                property <bool> is-foc: root.focused-idx == 100 + i;
+                property <bool> is-foc: Ps5State.focus-id == "item:" + item.rating-key;
+                changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+                init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
 
                 x: (self.gx * 234px) * TvUi.u;
                 y: (10px + self.gy * 380px) * TvUi.u;
@@ -127,15 +127,7 @@ export component PsCollection inherits Rectangle {
                 height: 360px * TvUi.u;
                 opacity: item.watched ? 0.7 : 1.0;
 
-                if self.is-foc || ta.has-hover: Rectangle {
-                    x: -5px * TvUi.u;
-                    y: -5px * TvUi.u;
-                    width: 220px * TvUi.u;
-                    height: 310px * TvUi.u;
-                    border-radius: 22px * TvUi.u;
-                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
-                    border-color: PsTheme.highlight;
-                }
+                if self.is-foc: PsRing { w: 210px * TvUi.u; h: 300px * TvUi.u; radius: 17px * TvUi.u; }
 
                 Rectangle {
                     x: 0;
@@ -190,7 +182,7 @@ export component PsCollection inherits Rectangle {
                     font-family: PsTheme.font;
                     font-size: 20px * TvUi.u;
                     font-weight: 600;
-                    color: (parent.is-foc || ta.has-hover) ? PsTheme.text : PsTheme.sub;
+                    color: parent.is-foc ? PsTheme.text : PsTheme.sub;
                     overflow: elide;
                 }
                 Text {
@@ -204,10 +196,7 @@ export component PsCollection inherits Rectangle {
                     overflow: elide;
                 }
 
-                ta := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { CollectionPageState.play-item(item.rating-key, false); }
-                }
+                PsHit { target: "item:" + item.rating-key; }
             }
         }
     }

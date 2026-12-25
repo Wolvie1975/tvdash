@@ -1,11 +1,12 @@
-import { AppsPage, HomeState, TvUi } from "../state.slint";
+import { AppsPage, TvUi } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsCard } from "controls.slint";
 
 // PS5 Apps tab (§3.6):
 // Label APPS · N; 5-column (when Last Played is shown) or 6-column grid of 248x140 r20 brand tiles + Last Played card.
 export component PsApps inherits Rectangle {
-    in property <int> focused-idx: -1;
     property <int> cols: AppsPage.has-last-app ? 5 : 6;
     property <length> col-pitch: AppsPage.has-last-app ? 264px : 272px;
 
@@ -20,7 +21,7 @@ export component PsApps inherits Rectangle {
         letter-spacing: 1.2px;
     }
 
-    Flickable {
+    scroll := PsScroll {
         x: 0;
         y: 184px * TvUi.u;
         width: AppsPage.has-last-app ? 1420px * TvUi.u : parent.width;
@@ -30,22 +31,16 @@ export component PsApps inherits Rectangle {
         for app[i] in AppsPage.apps: Rectangle {
             property <int> gx: Math.mod(i, root.cols);
             property <int> gy: Math.floor(i / root.cols);
-            property <bool> is-foc: root.focused-idx == i;
+            property <bool> is-foc: Ps5State.focus-id == "app:" + app.id;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
 
             x: 96px * TvUi.u + self.gx * root.col-pitch * TvUi.u;
             y: (12px + self.gy * 214px) * TvUi.u;
             width: 248px * TvUi.u;
             height: 186px * TvUi.u;
 
-            if self.is-foc || ta.has-hover: Rectangle {
-                x: -6px * TvUi.u;
-                y: -6px * TvUi.u;
-                width: 260px * TvUi.u;
-                height: 152px * TvUi.u;
-                border-radius: 26px * TvUi.u;
-                border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
-                border-color: PsTheme.highlight;
-            }
+            if self.is-foc: PsRing { w: 248px * TvUi.u; h: 140px * TvUi.u; gap: 6px * TvUi.u; }
 
             Rectangle {
                 x: 0;
@@ -88,15 +83,12 @@ export component PsApps inherits Rectangle {
                 font-family: PsTheme.font;
                 font-size: 22px * TvUi.u;
                 font-weight: 600;
-                color: (parent.is-foc || ta.has-hover) ? PsTheme.text : PsTheme.sub;
+                color: parent.is-foc ? PsTheme.text : PsTheme.sub;
                 horizontal-alignment: center;
                 overflow: elide;
             }
 
-            ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { HomeState.launch-app(app.id); }
-            }
+            PsHit { target: "app:" + app.id; }
         }
     }
 
@@ -107,8 +99,7 @@ export component PsApps inherits Rectangle {
         width: 388px * TvUi.u;
         height: 240px * TvUi.u;
         card-radius: 20px * TvUi.u;
-        focused: root.focused-idx == AppsPage.apps.length;
-        hovered: ta-last.has-hover;
+        focused: Ps5State.focus-id == "last";
 
         VerticalLayout {
             padding: 22px * TvUi.u;
@@ -162,9 +153,6 @@ export component PsApps inherits Rectangle {
             }
         }
 
-        ta-last := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { HomeState.launch-app(AppsPage.last-app-id); }
-        }
+        PsHit { target: "last"; }
     }
 }

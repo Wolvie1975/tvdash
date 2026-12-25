@@ -16,7 +16,7 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 3 | Remove River | **Done** (v1.24.0) | – |
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
-| 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`. Tests pass, not checked on screen yet. Next: PS5 | Steps 1 and 2 |
+| 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`. Tests pass, not checked on screen yet. Next: Metro | Steps 1 and 2 |
 | 7 | One registry, shared text, split big files | Not written | Step 6 |
 
 **Suggested order:** 6, 7. Steps 1, 2, 4 and 5 are built. Top menus, step 3 and Float dock are merged into `development`.
@@ -370,9 +370,22 @@ Branch `feature/cinematic-shared-focus`. Tests pass; not yet checked on screen.
 - Checked with `cinematic::tests::by_remote`, which also presses every button, and with 18,000 random steps in which focus was never lost. Float did exactly the same as before over its own 18,000
 - `cinematic_snapshots` (ignored by default) draws every page as a picture
 
-### Known gap for PS5
+### PS5: what was built
 
-- A collection's page only focuses its two buttons, not its movies
+Branch `feature/ps5-shared-focus`. Tests pass; not yet checked on screen.
+
+- `src/ps5/mod.rs` keeps the focus and decides where the arrows go. `pages.rs` lists what each page has and what OK does. `menu.rs` is the page menu, moved out of `tv_nav.rs`. The mouse uses the same actions as OK
+- `ui/ps5/state.slint` and `focus.slint` hold what every PS5 page shares: the focused button's name, the yellow ring, the click area and a list that keeps the focused item in view
+- A collection's page focuses its movies, its order and "Hide watched", not only its two buttons. Opened from a movie, it starts on that movie
+- Also reachable by remote now: the season list, the filter list on Sports, and the stream and stats links of each event
+- Home starts on the tiles. OK on a tile does what its main button does
+- ◀ ▶ along a Movie's tabs and the seasons over the episodes switch right away
+- Pointing at something moves the focus there, so there's only ever one ring
+- Fixed on the way: Delete in Search didn't delete, and "From S1 · E1" didn't start at the first episode
+- "Watching now" in the Library is plain text for now. It opened a list that no dashboard draws, and that list then took every key
+- Shared for the next ones: `FocusSet::by_rows` (▲ ▼ don't skip a row that has nothing straight above or below)
+- Checked with `ps5::tests::by_remote`, which also presses every button, and with 18,000 random steps in which focus was never lost
+- `ps5_snapshots` (ignored by default) draws every page as a picture
 
 ### Done when
 

@@ -95,14 +95,10 @@ export component Ps5Shell inherits Rectangle {
     if TvUi.screen == "home" || TvUi.screen == "": PsHome {
         width: parent.width;
         height: parent.height;
-        focused-hero-btn: !TvUi.bar-focused ? TvUi.focused-tile : -1;
-        open-search => { TvUi.tab-clicked(6); }
-        open-apps => { HomeState.open-apps-page(); }
     }
     if TvUi.screen == "apps": PsApps {
         width: parent.width;
         height: parent.height;
-        focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
     if TvUi.screen == "info": PsInfo {
         width: parent.width;
@@ -111,37 +107,30 @@ export component Ps5Shell inherits Rectangle {
     if TvUi.screen == "library": PsLibrary {
         width: parent.width;
         height: parent.height;
-        focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
     if TvUi.screen == "show": PsShow {
         width: parent.width;
         height: parent.height;
-        focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
     if TvUi.screen == "movie": PsMovie {
         width: parent.width;
         height: parent.height;
-        focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
     if TvUi.screen == "sports": PsSports {
         width: parent.width;
         height: parent.height;
-        focused-card: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
     if TvUi.screen == "collections": PsCollections {
         width: parent.width;
         height: parent.height;
-        focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : 0;
     }
     if TvUi.screen == "collection": PsCollection {
         width: parent.width;
         height: parent.height;
-        focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
     if TvUi.screen == "search": PsSearch {
         width: parent.width;
         height: parent.height;
-        focused-key: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
     if TvUi.screen == "settings": SettingsPage {
         st: {

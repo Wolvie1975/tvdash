@@ -1,10 +1,10 @@
 import { Library, TvUi } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 
 // PS5 Collections landing (§7.1).
 export component PsCollections inherits Rectangle {
-    in-out property <int> focused-idx: 0;
-
     Text {
         x: 96px * TvUi.u;
         y: 136px * TvUi.u;
@@ -16,7 +16,7 @@ export component PsCollections inherits Rectangle {
         letter-spacing: 1.2px;
     }
 
-    Flickable {
+    scroll := PsScroll {
         x: 0;
         y: 184px * TvUi.u;
         width: parent.width;
@@ -27,22 +27,16 @@ export component PsCollections inherits Rectangle {
         for col[i] in Library.collections: Rectangle {
             property <int> gx: Math.mod(i, 6);
             property <int> gy: Math.floor(i / 6);
-            property <bool> is-foc: root.focused-idx == i;
+            property <bool> is-foc: Ps5State.focus-id == "item:" + col.rating-key;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
 
             x: (96px + self.gx * 292px) * TvUi.u;
             y: (12px + self.gy * 440px) * TvUi.u;
             width: 248px * TvUi.u;
             height: 416px * TvUi.u;
 
-            if self.is-foc || ta.has-hover: Rectangle {
-                x: -6px * TvUi.u;
-                y: -6px * TvUi.u;
-                width: 260px * TvUi.u;
-                height: 366px * TvUi.u;
-                border-radius: 26px * TvUi.u;
-                border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
-                border-color: PsTheme.highlight;
-            }
+            if self.is-foc: PsRing { w: 248px * TvUi.u; h: 354px * TvUi.u; gap: 6px * TvUi.u; }
 
             Rectangle {
                 x: 0;
@@ -82,7 +76,7 @@ export component PsCollections inherits Rectangle {
                 font-family: PsTheme.font;
                 font-size: 22px * TvUi.u;
                 font-weight: 600;
-                color: (parent.is-foc || ta.has-hover) ? PsTheme.text : PsTheme.sub;
+                color: parent.is-foc ? PsTheme.text : PsTheme.sub;
                 overflow: elide;
             }
             Text {
@@ -96,13 +90,7 @@ export component PsCollections inherits Rectangle {
                 overflow: elide;
             }
 
-            ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    root.focused-idx = i;
-                    Library.open-collection(col.rating-key);
-                }
-            }
+            PsHit { target: "item:" + col.rating-key; }
         }
     }
 }

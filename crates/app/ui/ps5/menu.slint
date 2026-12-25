@@ -1,7 +1,8 @@
-import { AppsPage, Dash, HomeState, Scoreboard, SleepState, SportsSettings, TvUi } from "../state.slint";
+import { AppsPage, Dash, HomeState, Scoreboard, ShowPageState, SleepState, SportsSettings, TvUi } from "../state.slint";
 import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
+import { Ps5State } from "state.slint";
 
 // A section's stable tab ID is distinct from its position in the sheet.
 component MenuCard inherits Rectangle {
@@ -198,9 +199,9 @@ export component PsMenuSheet inherits Rectangle {
         back := PsPillButton {
             visible: root.detail;
             x: 0; y: (parent.height - self.height) / 2;
-            label: TvUi.screen == "collection" ? "‹ Collections" : TvUi.screen == "show" ? "‹ Library" : "‹ Back";
+            label: TvUi.screen == "collection" ? "‹ Collections" : TvUi.screen == "show" ? (ShowPageState.scrolled ? "‹ Seasons" : "‹ Library") : "‹ Back";
             compact: true;
-            clicked => { if root.open { TvUi.set-menu-open(false); } else { TvUi.back-clicked(); } }
+            clicked => { if root.open { TvUi.set-menu-open(false); } else { Ps5State.activate("back"); } }
         }
         Rectangle {
             x: root.detail ? back.width + 16px * root.u : 0px;

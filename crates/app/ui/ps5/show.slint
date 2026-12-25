@@ -1,4 +1,6 @@
 import { EpisodeRowData, ShowPageState, TvUi } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
 import { PsSegmented } from "controls.slint";
@@ -6,15 +8,8 @@ import { PsSeasonPicker } from "season_picker.slint";
 
 // PS5 Show page (§3): Hub state (!scrolled) and Episodes state (scrolled).
 export component PsShow inherits Rectangle {
-    in property <int> focused-idx: -1;
-    in-out property <bool> picker-open: false;
-
     property <int> season-count: Math.max(0, ShowPageState.seasons.length - (ShowPageState.extras-count > 0 ? 1 : 0));
     property <bool> has-extras: ShowPageState.extras-count > 0;
-    property <int> sw-base: 1
-        + (ShowPageState.scrolled ? 1 : (1 + (ShowPageState.has-trailer ? 1 : 0)));
-    property <int> hub-grid-base: root.sw-base + (root.has-extras ? 2 : 1);
-    property <int> ep-grid-base: root.sw-base + ShowPageState.seasons.length;
 
     property <EpisodeRowData> active-ep: ShowPageState.focused-episode.rating-key != ""
         ? ShowPageState.focused-episode
@@ -115,24 +110,17 @@ export component PsShow inherits Rectangle {
                     alignment: start;
                     spacing: 16px * TvUi.u;
                     PsPillButton {
-                        label: ShowPageState.can-resume ? ("▶  Resume " + ShowPageState.up-next) : ("▶  Play " + ShowPageState.up-next);
+                        label: ShowPageState.up-next == "" ? "▶  Play" : ShowPageState.can-resume ? ("▶  Resume " + ShowPageState.up-next) : ("▶  Play " + ShowPageState.up-next);
                         primary: true;
-                        focused: root.focused-idx == 0;
-                        clicked => {
-                            if ShowPageState.up-next-key != "" {
-                                ShowPageState.play-episode(ShowPageState.up-next-key, true);
-                            }
-                        }
+                        target: "play";
                     }
                     PsPillButton {
                         label: "From S1 · E1";
-                        focused: root.focused-idx == 1;
-                        clicked => { ShowPageState.play-from-start(); }
+                        target: "first";
                     }
                     if ShowPageState.has-trailer: PsPillButton {
                         label: "▶  Trailer";
-                        focused: root.focused-idx == 2;
-                        clicked => { ShowPageState.play-trailer(); }
+                        target: "trailer";
                     }
                 }
             }
@@ -152,13 +140,7 @@ export component PsShow inherits Rectangle {
                     ? ["Seasons · " + root.season-count, "Extras · " + ShowPageState.extras-count]
                     : ["Seasons · " + root.season-count];
                 current: 0;
-                focused-idx: root.focused-idx == root.sw-base ? 0 : (root.has-extras && root.focused-idx == root.sw-base + 1 ? 1 : -1);
-                selected(idx) => {
-                    if idx == 1 && root.has-extras {
-                        ShowPageState.select-season("extras");
-                        ShowPageState.scrolled = true;
-                    }
-                }
+                targets: ["tab:seasons", "tab:extras"];
             }
 
             Text {
@@ -180,7 +162,7 @@ export component PsShow inherits Rectangle {
             for s[i] in ShowPageState.seasons: Rectangle {
                 property <bool> is-season: s.rating-key != "extras";
                 property <bool> show-slot: self.is-season && (root.season-count <= 6 ? i < 6 : i < 5);
-                property <bool> is-foc: root.focused-idx == root.hub-grid-base + i;
+                property <bool> is-foc: self.show-slot && Ps5State.focus-id == "season:" + s.rating-key;
                 visible: self.show-slot;
 
                 x: i * 292px * TvUi.u;
@@ -188,15 +170,7 @@ export component PsShow inherits Rectangle {
                 width: 268px * TvUi.u;
                 height: 320px * TvUi.u;
 
-                if self.is-foc || ta-hub-s.has-hover: Rectangle {
-                    x: -5px * TvUi.u;
-                    y: -5px * TvUi.u;
-                    width: 278px * TvUi.u;
-                    height: 278px * TvUi.u;
-                    border-radius: 25px * TvUi.u;
-                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
-                    border-color: PsTheme.highlight;
-                }
+                if self.is-foc: PsRing { w: 268px * TvUi.u; h: 268px * TvUi.u; }
 
                 Rectangle {
                     x: 0;
@@ -265,7 +239,7 @@ export component PsShow inherits Rectangle {
                     font-family: PsTheme.font;
                     font-size: 22px * TvUi.u;
                     font-weight: 600;
-                    color: (parent.is-foc || ta-hub-s.has-hover) ? PsTheme.text : PsTheme.sub;
+                    color: parent.is-foc ? PsTheme.text : PsTheme.sub;
                     overflow: elide;
                 }
                 Text {
@@ -279,32 +253,18 @@ export component PsShow inherits Rectangle {
                     overflow: elide;
                 }
 
-                ta-hub-s := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        ShowPageState.select-season(s.rating-key);
-                        ShowPageState.scrolled = true;
-                    }
-                }
+                PsHit { target: "season:" + s.rating-key; }
             }
 
             // 7+ seasons: 6th slot = All N seasons -> PsSeasonPicker
             if root.season-count > 6: Rectangle {
-                property <bool> is-foc: root.focused-idx == root.hub-grid-base + 5;
+                property <bool> is-foc: Ps5State.focus-id == "all-seasons";
                 x: 5 * 292px * TvUi.u;
                 y: 0;
                 width: 268px * TvUi.u;
                 height: 268px * TvUi.u;
 
-                if self.is-foc || ta-all-s.has-hover: Rectangle {
-                    x: -5px * TvUi.u;
-                    y: -5px * TvUi.u;
-                    width: 278px * TvUi.u;
-                    height: 278px * TvUi.u;
-                    border-radius: 25px * TvUi.u;
-                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
-                    border-color: PsTheme.highlight;
-                }
+                if self.is-foc: PsRing { w: 268px * TvUi.u; h: 268px * TvUi.u; }
 
                 Rectangle {
                     width: parent.width;
@@ -334,21 +294,17 @@ export component PsShow inherits Rectangle {
                     }
                 }
 
-                ta-all-s := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.picker-open = true; }
-                }
+                PsHit { target: "all-seasons"; }
             }
         }
 
         // Bottom cue pill (x96, y1010)
-        PsPillButton {
+        if root.season-count > 0: PsPillButton {
             x: 96px * TvUi.u;
             y: 1010px * TvUi.u;
             label: "↓  " + (ShowPageState.season.name != "" ? (ShowPageState.season.name + " episodes") : "Episodes");
             compact: true;
-            focused: root.focused-idx == root.hub-grid-base + Math.min(root.season-count, 6);
-            clicked => { ShowPageState.scrolled = true; }
+            target: "episodes";
         }
     }
 
@@ -423,27 +379,17 @@ export component PsShow inherits Rectangle {
                     overflow: elide;
                 }
                 Rectangle { height: 22px * TvUi.u; }
-                HorizontalLayout {
+                if root.active-ep.rating-key != "": HorizontalLayout {
                     alignment: start;
                     spacing: 16px * TvUi.u;
                     PsPillButton {
                         label: root.active-ep.can-resume ? "▶  Resume" : "▶  Play";
                         primary: true;
-                        focused: root.focused-idx == 0;
-                        clicked => {
-                            if root.active-ep.rating-key != "" {
-                                ShowPageState.play-episode(root.active-ep.rating-key, root.active-ep.can-resume);
-                            }
-                        }
+                        target: "play";
                     }
                     PsPillButton {
                         label: "From start";
-                        focused: root.focused-idx == 1;
-                        clicked => {
-                            if root.active-ep.rating-key != "" {
-                                ShowPageState.play-episode(root.active-ep.rating-key, false);
-                            }
-                        }
+                        target: "restart";
                     }
                 }
             }
@@ -471,13 +417,13 @@ export component PsShow inherits Rectangle {
                     for s[i] in ShowPageState.seasons: Rectangle {
                         property <bool> show-tab: s.rating-key == "extras" || root.season-count <= 6 || i < 5 || s.rating-key == ShowPageState.selected-season;
                         property <bool> is-sel: s.rating-key == ShowPageState.selected-season;
-                        property <bool> is-foc: root.focused-idx == root.sw-base + i;
+                        property <bool> is-foc: Ps5State.focus-id == "season:" + s.rating-key;
                         visible: self.show-tab;
                         width: self.show-tab ? (s-txt.preferred-width + 36px * TvUi.u) : 0px;
                         height: 46px * TvUi.u;
                         border-radius: 23px * TvUi.u;
                         background: self.is-sel ? PsTheme.text : (ta-stab.has-hover ? #E8EAED30 : transparent);
-                        border-width: (self.is-foc || ta-stab.has-hover) ? 2.5px * TvUi.u : 0px;
+                        border-width: self.is-foc ? 3px * TvUi.u : 0px;
                         border-color: PsTheme.highlight;
 
                         s-txt := Text {
@@ -489,10 +435,7 @@ export component PsShow inherits Rectangle {
                             horizontal-alignment: center;
                             vertical-alignment: center;
                         }
-                        ta-stab := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { ShowPageState.select-season(s.rating-key); }
-                        }
+                        ta-stab := PsHit { target: "season:" + s.rating-key; }
                     }
 
                     if root.season-count > 6: Rectangle {
@@ -500,7 +443,7 @@ export component PsShow inherits Rectangle {
                         height: 46px * TvUi.u;
                         border-radius: 23px * TvUi.u;
                         background: ta-all-tab.has-hover ? #E8EAED30 : transparent;
-                        border-width: ta-all-tab.has-hover ? 2.5px * TvUi.u : 0px;
+                        border-width: Ps5State.focus-id == "all-seasons" ? 3px * TvUi.u : 0px;
                         border-color: PsTheme.highlight;
                         all-s-txt := Text {
                             text: "All " + root.season-count + " seasons";
@@ -510,10 +453,7 @@ export component PsShow inherits Rectangle {
                             horizontal-alignment: center;
                             vertical-alignment: center;
                         }
-                        ta-all-tab := TouchArea {
-                            mouse-cursor: pointer;
-                            clicked => { root.picker-open = true; }
-                        }
+                        ta-all-tab := PsHit { target: "all-seasons"; }
                     }
                 }
             }
@@ -529,37 +469,32 @@ export component PsShow inherits Rectangle {
         }
 
         // Episodes 6-across grid (y624 -> 1080)
-        Flickable {
+        scroll := PsScroll {
+            above: 6px * TvUi.u;
+            property <string> shows: ShowPageState.selected-season;
+            changed shows => { self.to-top(); }
             x: 0;
             y: 624px * TvUi.u;
             width: parent.width;
             height: parent.height - 624px * TvUi.u;
-            content-y: -TvUi.show-scroll * TvUi.u;
             content-height: Math.max(
                 parent.height - 624px * TvUi.u,
                 Math.ceil((ShowPageState.episodes.length + (ShowPageState.next-season-key != "" ? 1 : 0)) / 6) * 240px * TvUi.u + 140px * TvUi.u
             );
-            animate content-y { duration: 200ms; easing: ease-out; }
 
             for ep[i] in ShowPageState.episodes: Rectangle {
                 property <int> gx: Math.mod(i, 6);
                 property <int> gy: Math.floor(i / 6);
-                property <bool> is-foc: root.focused-idx == root.ep-grid-base + i;
+                property <bool> is-foc: Ps5State.focus-id == "ep:" + ep.rating-key;
+                changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+                init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
 
                 x: (96px + self.gx * 292px) * TvUi.u;
                 y: (6px + self.gy * 240px) * TvUi.u;
                 width: 268px * TvUi.u;
                 height: 216px * TvUi.u;
 
-                if self.is-foc || ta-ep.has-hover: Rectangle {
-                    x: -5px * TvUi.u;
-                    y: -5px * TvUi.u;
-                    width: 278px * TvUi.u;
-                    height: 226px * TvUi.u;
-                    border-radius: 25px * TvUi.u;
-                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
-                    border-color: PsTheme.highlight;
-                }
+                if self.is-foc: PsRing { w: 268px * TvUi.u; h: 216px * TvUi.u; }
 
                 Rectangle {
                     width: parent.width;
@@ -651,38 +586,24 @@ export component PsShow inherits Rectangle {
                     }
                 }
 
-                ta-ep := TouchArea {
-                    mouse-cursor: pointer;
-                    changed has-hover => {
-                        if self.has-hover {
-                            ShowPageState.focused-episode = ep;
-                        }
-                    }
-                    clicked => { ShowPageState.play-episode(ep.rating-key, ep.can-resume); }
-                }
+                PsHit { target: "ep:" + ep.rating-key; }
             }
 
             // Continue to next season card
-            if ShowPageState.next-season-key != "": Rectangle {
+            if ShowPageState.next-season-key != "" && ShowPageState.episodes.length > 0: Rectangle {
                 property <int> ni: ShowPageState.episodes.length;
                 property <int> gx: Math.mod(self.ni, 6);
                 property <int> gy: Math.floor(self.ni / 6);
-                property <bool> is-foc: root.focused-idx == root.ep-grid-base + self.ni;
+                property <bool> is-foc: Ps5State.focus-id == "next";
+                changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+                init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
 
                 x: (96px + self.gx * 292px) * TvUi.u;
                 y: (6px + self.gy * 240px) * TvUi.u;
                 width: 268px * TvUi.u;
                 height: 216px * TvUi.u;
 
-                if self.is-foc || ta-next-s.has-hover: Rectangle {
-                    x: -5px * TvUi.u;
-                    y: -5px * TvUi.u;
-                    width: 278px * TvUi.u;
-                    height: 226px * TvUi.u;
-                    border-radius: 25px * TvUi.u;
-                    border-width: (parent.is-foc ? 4px : 2.5px) * TvUi.u;
-                    border-color: PsTheme.highlight;
-                }
+                if self.is-foc: PsRing { w: 268px * TvUi.u; h: 216px * TvUi.u; }
 
                 Rectangle {
                     width: parent.width;
@@ -707,10 +628,7 @@ export component PsShow inherits Rectangle {
                     }
                 }
 
-                ta-next-s := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { ShowPageState.select-season(ShowPageState.next-season-key); }
-                }
+                PsHit { target: "next"; }
             }
         }
 
@@ -724,9 +642,9 @@ export component PsShow inherits Rectangle {
         }
     }
 
-    if root.picker-open: PsSeasonPicker {
+    if Ps5State.open-list == "seasons": PsSeasonPicker {
         width: parent.width;
         height: parent.height;
-        close => { root.picker-open = false; }
+        season-count: root.season-count;
     }
 }

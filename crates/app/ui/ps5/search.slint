@@ -1,12 +1,12 @@
 import { TvUi, Watch } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
-import { PsCard, PsToggle } from "controls.slint";
+import { PsToggle } from "controls.slint";
 
 // PS5 Search page (§8).
 export component PsSearch inherits Rectangle {
-    in property <int> focused-key: -1;
-
     property <[string]> keys: [
         "A", "B", "C", "D", "E", "F",
         "G", "H", "I", "J", "K", "L",
@@ -72,7 +72,7 @@ export component PsSearch inherits Rectangle {
         for k[i] in root.keys: Rectangle {
             property <int> gx: Math.mod(i, 6);
             property <int> gy: Math.floor(i / 6);
-            property <bool> is-foc: root.focused-key == i;
+            property <bool> is-foc: Ps5State.focus-id == "key:" + i;
 
             x: (self.gx * 94px) * TvUi.u;
             y: (98px + self.gy * 84px) * TvUi.u;
@@ -90,13 +90,7 @@ export component PsSearch inherits Rectangle {
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => {
-                    Watch.query = Watch.query + k;
-                    Watch.edited(Watch.query);
-                }
-            }
+            PsHit { target: "key:" + i; }
         }
 
         // Space / Delete / Clear
@@ -104,33 +98,25 @@ export component PsSearch inherits Rectangle {
             x: 0;
             y: 616px * TvUi.u;
             width: 554px * TvUi.u;
+            height: 56px * TvUi.u;
             spacing: 10px * TvUi.u;
             PsPillButton {
                 horizontal-stretch: 2;
                 label: "Space";
                 compact: true;
-                focused: root.focused-key == 36;
-                clicked => {
-                    Watch.query = Watch.query + " ";
-                    Watch.edited(Watch.query);
-                }
+                target: "space";
             }
             PsPillButton {
                 horizontal-stretch: 1;
                 label: "Delete";
                 compact: true;
-                focused: root.focused-key == 37;
-                clicked => { Watch.search(Watch.query); }
+                target: "delete";
             }
             PsPillButton {
                 horizontal-stretch: 1;
                 label: "Clear";
                 compact: true;
-                focused: root.focused-key == 38;
-                clicked => {
-                    Watch.query = "";
-                    Watch.edited("");
-                }
+                target: "clear";
             }
         }
 
@@ -139,6 +125,7 @@ export component PsSearch inherits Rectangle {
             x: 0;
             y: 698px * TvUi.u;
             width: 554px * TvUi.u;
+            height: 34px * TvUi.u;
             spacing: 14px * TvUi.u;
             Text {
                 horizontal-stretch: 1;
@@ -151,21 +138,25 @@ export component PsSearch inherits Rectangle {
             }
             PsToggle {
                 checked: Watch.only-now;
-                toggled => { Watch.only-now = !Watch.only-now; }
+                target: "only-now";
             }
         }
     }
 
     // Right: Grouped 4-column 16:9 tiles r16
-    Flickable {
-        x: 700px * TvUi.u;
+    scroll := PsScroll {
+        above: 50px * TvUi.u;   // the group's heading
+        x: 690px * TvUi.u;
         y: 140px * TvUi.u;
-        width: 1124px * TvUi.u;
+        width: 1140px * TvUi.u;
         height: parent.height - 140px * TvUi.u;
-        content-height: res-col.preferred-height + 100px * TvUi.u;
+        content-height: res-col.preferred-height + 150px * TvUi.u;
 
         res-col := VerticalLayout {
-            width: parent.width;
+            height: self.preferred-height;
+            x: 10px * TvUi.u;
+            y: 8px * TvUi.u;
+            width: parent.width - 16px * TvUi.u;
             spacing: 28px * TvUi.u;
 
             if Watch.searching: Text {
@@ -201,18 +192,24 @@ export component PsSearch inherits Rectangle {
                     for item[i] in Watch.library: Rectangle {
                         property <int> gx: Math.mod(i, 4);
                         property <int> gy: Math.floor(i / 4);
+                        property <bool> is-foc: Ps5State.focus-id == "lib:" + item.key;
+                        changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+                        init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
                         x: (self.gx * 284px) * TvUi.u;
                         y: (self.gy * 214px) * TvUi.u;
                         width: 268px * TvUi.u;
                         height: 198px * TvUi.u;
 
+                        if self.is-foc: PsRing { w: 268px * TvUi.u; h: 144px * TvUi.u; radius: 16px * TvUi.u; }
                         Rectangle {
+                            x: 0;
+                            y: 0;
                             width: 268px * TvUi.u;
                             height: 144px * TvUi.u;
                             border-radius: 16px * TvUi.u;
                             background: PsTheme.card;
-                            border-width: Watch.selected == item.key ? 3px * TvUi.u : 1px;
-                            border-color: Watch.selected == item.key ? PsTheme.text : PsTheme.card-border;
+                            border-width: 1px;
+                            border-color: PsTheme.card-border;
                             clip: true;
                             if item.has-poster: Image { source: item.poster; width: parent.width; height: parent.height; image-fit: cover; }
                             Rectangle {
@@ -224,7 +221,7 @@ export component PsSearch inherits Rectangle {
                         }
                         Text { x: 0; y: 150px * TvUi.u; width: 268px * TvUi.u; text: item.title; font-family: PsTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: PsTheme.text; overflow: elide; }
                         Text { x: 0; y: 174px * TvUi.u; width: 268px * TvUi.u; text: item.meta; font-family: PsTheme.font; font-size: 15px * TvUi.u; color: PsTheme.muted; overflow: elide; }
-                        TouchArea { mouse-cursor: pointer; clicked => { Watch.select(item.key); } }
+                        PsHit { target: "lib:" + item.key; }
                     }
                 }
             }
@@ -246,18 +243,24 @@ export component PsSearch inherits Rectangle {
                     for item[i] in Watch.included: Rectangle {
                         property <int> gx: Math.mod(i, 4);
                         property <int> gy: Math.floor(i / 4);
+                        property <bool> is-foc: Ps5State.focus-id == "inc:" + item.key;
+                        changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+                        init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
                         x: (self.gx * 284px) * TvUi.u;
                         y: (self.gy * 214px) * TvUi.u;
                         width: 268px * TvUi.u;
                         height: 198px * TvUi.u;
 
+                        if self.is-foc: PsRing { w: 268px * TvUi.u; h: 144px * TvUi.u; radius: 16px * TvUi.u; }
                         Rectangle {
+                            x: 0;
+                            y: 0;
                             width: 268px * TvUi.u;
                             height: 144px * TvUi.u;
                             border-radius: 16px * TvUi.u;
                             background: PsTheme.card;
-                            border-width: Watch.selected == item.key ? 3px * TvUi.u : 1px;
-                            border-color: Watch.selected == item.key ? PsTheme.text : PsTheme.card-border;
+                            border-width: 1px;
+                            border-color: PsTheme.card-border;
                             clip: true;
                             if item.has-poster: Image { source: item.poster; width: parent.width; height: parent.height; image-fit: cover; }
                             Rectangle {
@@ -269,7 +272,7 @@ export component PsSearch inherits Rectangle {
                         }
                         Text { x: 0; y: 150px * TvUi.u; width: 268px * TvUi.u; text: item.title; font-family: PsTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: PsTheme.text; overflow: elide; }
                         Text { x: 0; y: 174px * TvUi.u; width: 268px * TvUi.u; text: item.meta; font-family: PsTheme.font; font-size: 15px * TvUi.u; color: PsTheme.muted; overflow: elide; }
-                        TouchArea { mouse-cursor: pointer; clicked => { Watch.select(item.key); } }
+                        PsHit { target: "inc:" + item.key; }
                     }
                 }
             }
@@ -291,12 +294,18 @@ export component PsSearch inherits Rectangle {
                     for item[i] in Watch.extra: Rectangle {
                         property <int> gx: Math.mod(i, 4);
                         property <int> gy: Math.floor(i / 4);
+                        property <bool> is-foc: Ps5State.focus-id == "extra:" + item.key;
+                        changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+                        init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
                         x: (self.gx * 284px) * TvUi.u;
                         y: (self.gy * 214px) * TvUi.u;
                         width: 268px * TvUi.u;
                         height: 198px * TvUi.u;
 
+                        if self.is-foc: PsRing { w: 268px * TvUi.u; h: 144px * TvUi.u; radius: 16px * TvUi.u; }
                         Rectangle {
+                            x: 0;
+                            y: 0;
                             width: 268px * TvUi.u;
                             height: 144px * TvUi.u;
                             border-radius: 16px * TvUi.u;
@@ -306,7 +315,7 @@ export component PsSearch inherits Rectangle {
                         }
                         Text { x: 0; y: 150px * TvUi.u; width: 268px * TvUi.u; text: item.title; font-family: PsTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: PsTheme.text; overflow: elide; }
                         Text { x: 0; y: 174px * TvUi.u; width: 268px * TvUi.u; text: item.line; font-family: PsTheme.font; font-size: 15px * TvUi.u; color: PsTheme.muted; overflow: elide; }
-                        TouchArea { mouse-cursor: pointer; clicked => { Watch.select(item.key); } }
+                        PsHit { target: "extra:" + item.key; }
                     }
                 }
             }
@@ -345,6 +354,8 @@ export component PsSearch inherits Rectangle {
             x: 32px * TvUi.u;
             y: 250px * TvUi.u;
             width: parent.width - 64px * TvUi.u;
+            height: self.preferred-height;
+            alignment: start;
             spacing: 14px * TvUi.u;
 
             Text {
@@ -371,17 +382,18 @@ export component PsSearch inherits Rectangle {
                 overflow: elide;
             }
             HorizontalLayout {
+                alignment: start;
                 spacing: 12px * TvUi.u;
-                for act in Watch.detail-actions: PsPillButton {
+                for act[i] in Watch.detail-actions: PsPillButton {
                     label: act.label;
                     primary: act.primary;
                     compact: true;
-                    clicked => { Watch.action(act); }
+                    target: "action:" + i;
                 }
                 PsPillButton {
                     label: "Close";
                     compact: true;
-                    clicked => { Watch.close-detail(); }
+                    target: "close";
                 }
             }
         }

@@ -1,12 +1,26 @@
 import { Sports, TvUi } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
+import { PsFilterList } from "filter_list.slint";
 import { PsPillButton } from "buttons.slint";
+
+component PsLink inherits Rectangle {
+    in property <string> label;
+    in property <string> target;
+    callback shown(length, length, bool);
+    property <bool> is-foc: Ps5State.focus-id == root.target;
+    changed is-foc => { if root.is-foc { root.shown(self.absolute-position.y, self.height, true); } }
+    init => { if root.is-foc { root.shown(self.absolute-position.y, self.height, false); } }
+    height: 40px * TvUi.u;
+    border-radius: 20px * TvUi.u;
+    background: root.is-foc ? PsTheme.highlight : PsTheme.glass;
+    Text { text: root.label; font-family: PsTheme.font; font-size: 15px * TvUi.u; font-weight: 600; color: root.is-foc ? PsTheme.on-light : PsTheme.text; horizontal-alignment: center; vertical-alignment: center; }
+    PsHit { target: root.target; }
+}
 
 // PS5 Sports Competitions view (§6.5).
 export component PsCompetitions inherits Rectangle {
-    in-out property <bool> choice-menu-open: false;
-    in property <int> focused-row: -1;
-
     // Controls row (y0)
     HorizontalLayout {
         x: 96px * TvUi.u;
@@ -18,7 +32,7 @@ export component PsCompetitions inherits Rectangle {
         PsPillButton {
             label: Sports.schedule-label + " ▾";
             compact: true;
-            clicked => { root.choice-menu-open = !root.choice-menu-open; }
+            target: "filter";
         }
         Text {
             text: Sports.last-updated != "" ? ("Schedule last updated " + Sports.last-updated + " · " + Sports.total-count + " events") : (Sports.total-count + " events");
@@ -37,7 +51,8 @@ export component PsCompetitions inherits Rectangle {
             background: PsTheme.glass;
             opacity: Sports.page > 0 ? 1.0 : 0.5;
             Text { text: "← Earlier"; font-family: PsTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: PsTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea { mouse-cursor: pointer; clicked => { if Sports.page > 0 { Sports.load(Sports.schedule, Sports.page - 1); } } }
+            if Ps5State.focus-id == "page:prev": PsRing { w: parent.width; h: parent.height; radius: 24px * TvUi.u; }
+            PsHit { target: "page:prev"; }
         }
         Text {
             text: "Page " + (Sports.page + 1) + " of " + Math.max(Sports.total-pages, 1);
@@ -54,12 +69,16 @@ export component PsCompetitions inherits Rectangle {
             background: PsTheme.glass;
             opacity: Sports.page + 1 < Sports.total-pages ? 1.0 : 0.5;
             Text { text: "Later →"; font-family: PsTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: PsTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-            TouchArea { mouse-cursor: pointer; clicked => { if Sports.page + 1 < Sports.total-pages { Sports.load(Sports.schedule, Sports.page + 1); } } }
+            if Ps5State.focus-id == "page:next": PsRing { w: parent.width; h: parent.height; radius: 24px * TvUi.u; }
+            PsHit { target: "page:next"; }
         }
     }
 
     // List
-    Flickable {
+    scroll := PsScroll {
+        above: 90px * TvUi.u;   // the day's heading
+        property <string> shows: Sports.schedule + " " + Sports.page;
+        changed shows => { self.to-top(); }
         x: 0;
         y: 76px * TvUi.u;
         width: parent.width;
@@ -76,6 +95,7 @@ export component PsCompetitions inherits Rectangle {
                 height: row.kind == "day" ? 44px * TvUi.u : row.kind == "league" ? 30px * TvUi.u : 92px * TvUi.u;
 
                 if row.kind == "day": Text {
+                    x: 0;
                     text: row.header-text;
                     font-family: PsTheme.font;
                     font-size: 26px * TvUi.u;
@@ -84,6 +104,7 @@ export component PsCompetitions inherits Rectangle {
                     vertical-alignment: bottom;
                 }
                 if row.kind == "league": Text {
+                    x: 0;
                     text: row.header-text;
                     font-family: PsTheme.font;
                     font-size: 16px * TvUi.u;
@@ -97,8 +118,12 @@ export component PsCompetitions inherits Rectangle {
                     height: 92px * TvUi.u;
                     border-radius: 18px * TvUi.u;
                     background: PsTheme.card;
-                    border-width: root.focused-row == i ? 4px * TvUi.u : 1px;
-                    border-color: root.focused-row == i ? PsTheme.text : PsTheme.card-border;
+                    property <bool> is-foc: Ps5State.focus-id == "link:" + i + ":none";
+                    changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+                    init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
+                    border-width: self.is-foc ? 4px * TvUi.u : 1px;
+                    border-color: self.is-foc ? PsTheme.highlight : PsTheme.card-border;
+                    PsHit { target: "link:" + i + ":none"; }
 
                     // Overlapping badges
                     Rectangle {
@@ -131,6 +156,7 @@ export component PsCompetitions inherits Rectangle {
                         x: 112px * TvUi.u;
                         y: 18px * TvUi.u;
                         width: 720px * TvUi.u;
+                        height: self.preferred-height;
                         spacing: 4px * TvUi.u;
                         Text {
                             text: row.away-name + " vs " + row.home-name;
@@ -178,26 +204,10 @@ export component PsCompetitions inherits Rectangle {
                         x: 1220px * TvUi.u;
                         y: 26px * TvUi.u;
                         spacing: 8px * TvUi.u;
-                        if row.stream-url != "": Rectangle {
-                            width: 100px * TvUi.u; height: 40px * TvUi.u; border-radius: 20px * TvUi.u; background: PsTheme.glass;
-                            Text { text: "Stream"; font-family: PsTheme.font; font-size: 15px * TvUi.u; font-weight: 600; color: PsTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                            TouchArea { mouse-cursor: pointer; clicked => { Sports.open-url(row.stream-url, "Stream"); } }
-                        }
-                        if row.stats-url != "": Rectangle {
-                            width: 110px * TvUi.u; height: 40px * TvUi.u; border-radius: 20px * TvUi.u; background: PsTheme.glass;
-                            Text { text: "Live stats"; font-family: PsTheme.font; font-size: 15px * TvUi.u; font-weight: 600; color: PsTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                            TouchArea { mouse-cursor: pointer; clicked => { Sports.open-url(row.stats-url, "Live stats"); } }
-                        }
-                        if row.audio-url != "": Rectangle {
-                            width: 90px * TvUi.u; height: 40px * TvUi.u; border-radius: 20px * TvUi.u; background: PsTheme.glass;
-                            Text { text: "Audio"; font-family: PsTheme.font; font-size: 15px * TvUi.u; font-weight: 600; color: PsTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                            TouchArea { mouse-cursor: pointer; clicked => { Sports.open-url(row.audio-url, "Audio"); } }
-                        }
-                        if row.details-url != "": Rectangle {
-                            width: 96px * TvUi.u; height: 40px * TvUi.u; border-radius: 20px * TvUi.u; background: PsTheme.glass;
-                            Text { text: "Details"; font-family: PsTheme.font; font-size: 15px * TvUi.u; font-weight: 600; color: PsTheme.text; horizontal-alignment: center; vertical-alignment: center; }
-                            TouchArea { mouse-cursor: pointer; clicked => { Sports.open-url(row.details-url, "Details"); } }
-                        }
+                        if row.stream-url != "": PsLink { width: 100px * TvUi.u; label: "Stream"; target: "link:" + i + ":stream"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
+                        if row.stats-url != "": PsLink { width: 110px * TvUi.u; label: "Live stats"; target: "link:" + i + ":stats"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
+                        if row.audio-url != "": PsLink { width: 90px * TvUi.u; label: "Audio"; target: "link:" + i + ":audio"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
+                        if row.details-url != "": PsLink { width: 96px * TvUi.u; label: "Details"; target: "link:" + i + ":details"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
                     }
                 }
             }
@@ -205,45 +215,8 @@ export component PsCompetitions inherits Rectangle {
     }
 
     // Schedule dropdown
-    if root.choice-menu-open: Rectangle {
-        x: 96px * TvUi.u;
-        y: 64px * TvUi.u;
-        width: 300px * TvUi.u;
-        height: Math.min(Sports.choices.length * 46px + 16px, 400px) * TvUi.u;
-        border-radius: 16px * TvUi.u;
-        background: #1C2026F8;
-        border-width: 1px;
-        border-color: PsTheme.card-border;
-        clip: true;
-
-        Flickable {
-            width: parent.width;
-            height: parent.height;
-            content-height: (Sports.choices.length * 46px + 16px) * TvUi.u;
-            VerticalLayout {
-                padding: 8px * TvUi.u;
-                for c in Sports.choices: Rectangle {
-                    height: 46px * TvUi.u;
-                    border-radius: 10px * TvUi.u;
-                    background: c.value == Sports.schedule ? PsTheme.text : transparent;
-                    Text {
-                        x: 16px * TvUi.u;
-                        text: c.label;
-                        font-family: PsTheme.font;
-                        font-size: 18px * TvUi.u;
-                        font-weight: 600;
-                        color: c.value == Sports.schedule ? PsTheme.on-light : PsTheme.text;
-                        vertical-alignment: center;
-                    }
-                    TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            Sports.load(c.value, 0);
-                            root.choice-menu-open = false;
-                        }
-                    }
-                }
-            }
-        }
+    if Ps5State.open-list == "filter": PsFilterList {
+        list-x: 96px * TvUi.u;
+        current: Sports.schedule;
     }
 }

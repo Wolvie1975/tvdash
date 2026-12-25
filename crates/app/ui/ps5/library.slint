@@ -1,11 +1,12 @@
 import { Library, LibraryLanding, TvUi } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
 import { PsSegmented } from "controls.slint";
 
 // PS5 Library tab (§4).
 export component PsLibrary inherits Rectangle {
-    in property <int> focused-idx: -1;
     property <int> seg-idx: Library.browse-all ? 2 : (Library.media-tab == "tv" ? 1 : 0);
 
     // Sub-tabs (y124) + Watching now pill
@@ -14,17 +15,7 @@ export component PsLibrary inherits Rectangle {
         y: 124px * TvUi.u;
         options: ["Movies", "TV Series", "Browse all"];
         current: root.seg-idx;
-        selected(idx) => {
-            if idx == 0 {
-                Library.set-browse-all(false);
-                Library.set-media-tab("movies");
-            } else if idx == 1 {
-                Library.set-browse-all(false);
-                Library.set-media-tab("tv");
-            } else {
-                Library.set-browse-all(true);
-            }
-        }
+        targets: ["tab:movies", "tab:tv", "tab:browse"];
     }
 
     if Library.browse-all: Rectangle {
@@ -33,9 +24,10 @@ export component PsLibrary inherits Rectangle {
         width: br-txt.preferred-width + 36px * TvUi.u;
         height: 44px * TvUi.u;
         border-radius: 22px * TvUi.u;
-        background: ta-br.has-hover ? #050608E0 : #050608B8;
-        border-width: ta-br.has-hover ? 2px * TvUi.u : 1px;
-        border-color: ta-br.has-hover ? PsTheme.highlight : PsTheme.card-border;
+        background: #050608B8;
+        border-width: 1px;
+        border-color: PsTheme.card-border;
+        if Ps5State.focus-id == "kind": PsRing { w: parent.width; h: parent.height; radius: 22px * TvUi.u; }
         br-txt := Text {
             text: (Library.media-tab == "tv" ? "TV Series" : "Movies") + " · " + Library.browse-items.length + "  ⇄";
             font-family: PsTheme.font;
@@ -45,10 +37,7 @@ export component PsLibrary inherits Rectangle {
             horizontal-alignment: center;
             vertical-alignment: center;
         }
-        ta-br := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { Library.set-media-tab(Library.media-tab == "tv" ? "movies" : "tv"); }
-        }
+        PsHit { target: "kind"; }
     }
 
     if LibraryLanding.watching-now-count > 0: Rectangle {
@@ -78,10 +67,6 @@ export component PsLibrary inherits Rectangle {
                 vertical-alignment: center;
             }
         }
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { LibraryLanding.open-watching-now(); }
-        }
     }
 
     // ── Browse all view ──────────────────────────────────────────────────────
@@ -110,11 +95,12 @@ export component PsLibrary inherits Rectangle {
                 for ch in ["All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]: Rectangle {
                     property <string> val: ch == "All" ? "" : ch;
                     property <bool> is-sel: Library.browse-letter == self.val;
+                    property <bool> is-foc: Ps5State.focus-id == "letter:" + self.val;
                     width: ch == "All" ? 56px * TvUi.u : 40px * TvUi.u;
                     height: 36px * TvUi.u;
                     border-radius: 18px * TvUi.u;
-                    background: self.is-sel ? PsTheme.text : (ta-az.has-hover ? #E8EAED38 : transparent);
-                    border-width: ta-az.has-hover ? 2px * TvUi.u : 0px;
+                    background: self.is-sel ? PsTheme.text : (self.is-foc ? #E8EAED38 : transparent);
+                    border-width: self.is-foc ? 3px * TvUi.u : 0px;
                     border-color: PsTheme.highlight;
                     Text {
                         text: ch;
@@ -125,15 +111,14 @@ export component PsLibrary inherits Rectangle {
                         horizontal-alignment: center;
                         vertical-alignment: center;
                     }
-                    ta-az := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { Library.set-browse-letter(parent.val); }
-                    }
+                    PsHit { target: "letter:" + parent.val; }
                 }
             }
         }
 
-        Flickable {
+        scroll := PsScroll {
+            property <string> shows: Library.media-tab + Library.browse-letter;
+            changed shows => { self.to-top(); }
             x: 0;
             y: 64px * TvUi.u;
             width: parent.width;
@@ -143,11 +128,15 @@ export component PsLibrary inherits Rectangle {
             for item[i] in Library.browse-items: Rectangle {
                 property <int> gx: Math.mod(i, 6);
                 property <int> gy: Math.floor(i / 6);
+                property <bool> is-foc: Ps5State.focus-id == "item:" + i;
+                changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+                init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
                 x: (96px + self.gx * 292px) * TvUi.u;
                 y: (12px + self.gy * 340px) * TvUi.u;
                 width: 268px * TvUi.u;
                 height: 316px * TvUi.u;
 
+                if self.is-foc: PsRing { w: 268px * TvUi.u; h: 268px * TvUi.u; }
                 Rectangle {
                     x: 0;
                     y: 0;
@@ -155,8 +144,8 @@ export component PsLibrary inherits Rectangle {
                     height: 268px * TvUi.u;
                     border-radius: 20px * TvUi.u;
                     background: PsTheme.card;
-                    border-width: ta-b.has-hover ? 2.5px * TvUi.u : 1px;
-                    border-color: ta-b.has-hover ? PsTheme.highlight : PsTheme.card-border;
+                    border-width: 1px;
+                    border-color: PsTheme.card-border;
                     clip: true;
                     if item.has-poster: Image {
                         source: item.poster;
@@ -173,19 +162,18 @@ export component PsLibrary inherits Rectangle {
                     font-family: PsTheme.font;
                     font-size: 20px * TvUi.u;
                     font-weight: 600;
-                    color: ta-b.has-hover ? PsTheme.text : PsTheme.sub;
+                    color: parent.is-foc ? PsTheme.text : PsTheme.sub;
                     overflow: elide;
                 }
-                ta-b := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { Library.select("browse", i); }
-                }
+                PsHit { target: "item:" + i; }
             }
         }
     }
 
     // ── Landing view ─────────────────────────────────────────────────────────
-    if !Library.browse-all: Flickable {
+    if !Library.browse-all: landing := PsScroll {
+        property <bool> top: Ps5State.above;
+        changed top => { if self.top { self.to-top(); } }
         x: 0;
         y: 190px * TvUi.u;
         width: parent.width;
@@ -243,31 +231,17 @@ export component PsLibrary inherits Rectangle {
                     wrap: word-wrap;
                     overflow: elide;
                 }
-                HorizontalLayout {
+                if LibraryLanding.focus.rating-key != "": HorizontalLayout {
                     alignment: start;
                     spacing: 16px * TvUi.u;
                     PsPillButton {
                         label: "▶  Play";
                         primary: true;
-                        focused: root.focused-idx == 0;
-                        clicked => {
-                            if LibraryLanding.focus.rating-key != "" {
-                                Library.play-key(LibraryLanding.focus.rating-key, true);
-                            }
-                        }
+                        target: "play";
                     }
                     PsPillButton {
                         label: Library.media-tab == "tv" ? "Show page" : "From start";
-                        focused: root.focused-idx == 1;
-                        clicked => {
-                            if LibraryLanding.focus.rating-key != "" {
-                                if Library.media-tab == "tv" {
-                                    Library.open-show(LibraryLanding.focus.rating-key);
-                                } else {
-                                    Library.play-key(LibraryLanding.focus.rating-key, false);
-                                }
-                            }
-                        }
+                        target: "page";
                     }
                 }
             }
@@ -300,7 +274,9 @@ export component PsLibrary inherits Rectangle {
                         visible: i < 12;
                         property <int> gx: Math.mod(i, 6);
                         property <int> gy: Math.floor(i / 6);
-                        property <bool> is-foc: root.focused-idx == 10 + i;
+                        property <bool> is-foc: Ps5State.focus-id == "s1:" + tile.rating-key;
+                        changed is-foc => { if self.is-foc { landing.show(self.absolute-position.y, self.height, true); } }
+                        init => { if self.is-foc { landing.show(self.absolute-position.y, self.height, false); } }
 
                         x: (self.gx * 292px) * TvUi.u;
                         y: (self.gy * 240px) * TvUi.u;
@@ -308,8 +284,8 @@ export component PsLibrary inherits Rectangle {
                         height: 216px * TvUi.u;
                         border-radius: 20px * TvUi.u;
                         background: PsTheme.card;
-                        border-width: self.is-foc ? 4px * TvUi.u : (ta-s1.has-hover ? 2.5px * TvUi.u : 1px);
-                        border-color: (self.is-foc || ta-s1.has-hover) ? PsTheme.highlight : PsTheme.card-border;
+                        border-width: self.is-foc ? 4px * TvUi.u : 1px;
+                        border-color: self.is-foc ? PsTheme.highlight : PsTheme.card-border;
                         clip: true;
 
                         if tile.has-art: Image {
@@ -357,15 +333,7 @@ export component PsLibrary inherits Rectangle {
                                 background: PsTheme.accent;
                             }
                         }
-                        ta-s1 := TouchArea {
-                            mouse-cursor: pointer;
-                            changed has-hover => {
-                                if self.has-hover {
-                                    LibraryLanding.focus-changed(4 + i);
-                                }
-                            }
-                            clicked => { Library.select("shelf1", i); }
-                        }
+                        PsHit { target: "s1:" + tile.rating-key; }
                     }
                 }
             }
@@ -388,7 +356,9 @@ export component PsLibrary inherits Rectangle {
                         visible: i < 12;
                         property <int> gx: Math.mod(i, 6);
                         property <int> gy: Math.floor(i / 6);
-                        property <bool> is-foc: root.focused-idx == 30 + i;
+                        property <bool> is-foc: Ps5State.focus-id == "s2:" + tile.rating-key;
+                        changed is-foc => { if self.is-foc { landing.show(self.absolute-position.y, self.height, true); } }
+                        init => { if self.is-foc { landing.show(self.absolute-position.y, self.height, false); } }
 
                         x: (self.gx * 292px) * TvUi.u;
                         y: (self.gy * 340px) * TvUi.u;
@@ -402,8 +372,8 @@ export component PsLibrary inherits Rectangle {
                             height: 268px * TvUi.u;
                             border-radius: 20px * TvUi.u;
                             background: PsTheme.card;
-                            border-width: parent.is-foc ? 4px * TvUi.u : (ta-s2.has-hover ? 2.5px * TvUi.u : 1px);
-                            border-color: (parent.is-foc || ta-s2.has-hover) ? PsTheme.highlight : PsTheme.card-border;
+                            border-width: parent.is-foc ? 4px * TvUi.u : 1px;
+                            border-color: parent.is-foc ? PsTheme.highlight : PsTheme.card-border;
                             clip: true;
 
                             if tile.has-poster: Image {
@@ -438,18 +408,10 @@ export component PsLibrary inherits Rectangle {
                             font-family: PsTheme.font;
                             font-size: 20px * TvUi.u;
                             font-weight: 600;
-                            color: (parent.is-foc || ta-s2.has-hover) ? PsTheme.text : PsTheme.sub;
+                            color: parent.is-foc ? PsTheme.text : PsTheme.sub;
                             overflow: elide;
                         }
-                        ta-s2 := TouchArea {
-                            mouse-cursor: pointer;
-                            changed has-hover => {
-                                if self.has-hover {
-                                    LibraryLanding.focus-changed(4 + LibraryLanding.shelf1.length + i);
-                                }
-                            }
-                            clicked => { Library.select("shelf2", i); }
-                        }
+                        PsHit { target: "s2:" + tile.rating-key; }
                     }
                 }
             }
@@ -472,7 +434,9 @@ export component PsLibrary inherits Rectangle {
                         visible: i < 12;
                         property <int> gx: Math.mod(i, 6);
                         property <int> gy: Math.floor(i / 6);
-                        property <bool> is-foc: root.focused-idx == 50 + i;
+                        property <bool> is-foc: Ps5State.focus-id == "s3:" + tile.rating-key;
+                        changed is-foc => { if self.is-foc { landing.show(self.absolute-position.y, self.height, true); } }
+                        init => { if self.is-foc { landing.show(self.absolute-position.y, self.height, false); } }
 
                         x: (self.gx * 292px) * TvUi.u;
                         y: (self.gy * 340px) * TvUi.u;
@@ -486,8 +450,8 @@ export component PsLibrary inherits Rectangle {
                             height: 268px * TvUi.u;
                             border-radius: 20px * TvUi.u;
                             background: PsTheme.card;
-                            border-width: parent.is-foc ? 4px * TvUi.u : (ta-s3.has-hover ? 2.5px * TvUi.u : 1px);
-                            border-color: (parent.is-foc || ta-s3.has-hover) ? PsTheme.highlight : PsTheme.card-border;
+                            border-width: parent.is-foc ? 4px * TvUi.u : 1px;
+                            border-color: parent.is-foc ? PsTheme.highlight : PsTheme.card-border;
                             clip: true;
 
                             if tile.has-poster: Image {
@@ -505,18 +469,10 @@ export component PsLibrary inherits Rectangle {
                             font-family: PsTheme.font;
                             font-size: 20px * TvUi.u;
                             font-weight: 600;
-                            color: (parent.is-foc || ta-s3.has-hover) ? PsTheme.text : PsTheme.sub;
+                            color: parent.is-foc ? PsTheme.text : PsTheme.sub;
                             overflow: elide;
                         }
-                        ta-s3 := TouchArea {
-                            mouse-cursor: pointer;
-                            changed has-hover => {
-                                if self.has-hover {
-                                    LibraryLanding.focus-changed(4 + LibraryLanding.shelf1.length + LibraryLanding.shelf2.length + i);
-                                }
-                            }
-                            clicked => { Library.select("shelf3", i); }
-                        }
+                        PsHit { target: "s3:" + tile.rating-key; }
                     }
                 }
             }

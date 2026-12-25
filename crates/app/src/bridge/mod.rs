@@ -274,6 +274,14 @@ pub fn set_command_sender(tx: UnboundedSender<Command>) {
     STATE.with_borrow_mut(|s| s.cmd_tx = Some(tx));
 }
 
+/// For an action without a Slint callback of its own.
+pub fn send_command(cmd: Command) {
+    let tx = STATE.with_borrow(|s| s.cmd_tx.clone());
+    if tx.is_none_or(|tx| tx.send(cmd).is_err()) {
+        tracing::error!("command handler stopped");
+    }
+}
+
 thread_local! {
     pub static STATE: RefCell<UiState> = RefCell::new(UiState::default());
 }

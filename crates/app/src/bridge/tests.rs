@@ -82,9 +82,9 @@ fn a_collection_opened_from_a_movie_starts_on_it_and_ok_opens_it() {
         }
         opened
     };
-    // The 14th of 15 movies, and where it is among the page's tiles. PS5 can only focus its buttons.
+    // The 14th of 15 movies, and where it is among the page's tiles.
     for (ui, at, opens) in
-        [("metro", 16, "m14"), ("orbit", 13, "m14"), ("cinematic", 13, "m14"), ("ps5", 0, "m2")]
+        [("metro", 16, "m14"), ("orbit", 13, "m14"), ("cinematic", 13, "m14"), ("ps5", 15, "m14")]
     {
         l.global::<Display>().set_dashboard_ui(ui.into());
         crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
@@ -116,7 +116,6 @@ fn a_collection_opened_from_a_movie_starts_on_it_and_ok_opens_it() {
         crate::tv_nav::key(&l, &slint::SharedString::from(Key::Escape));
         assert_eq!(tile(), at, "{ui}");
         let (arrow, opens) = match ui {
-            "ps5" => (Key::RightArrow, "m1"),
             "orbit" => (Key::DownArrow, "m15"),
             _ => (Key::LeftArrow, "m13"),
         };

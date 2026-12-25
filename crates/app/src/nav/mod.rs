@@ -115,6 +115,34 @@ impl FocusSet {
         focus::next(&self.rects(), self.focus, dir).map(|i| self.targets[i].id.as_str())
     }
 
+    /// Where an arrow key goes on a page of rows, among the targets `may` lets through: ◀ ▶ stay
+    /// beside the focused one, ▲ ▼ go to the nearest row and there to the nearest target.
+    pub fn by_rows(&self, dir: Dir, may: impl Fn(&str) -> bool) -> Option<usize> {
+        /// Rows this much apart (from the focused one) count as the same row.
+        const SAME_ROW: f32 = 40.0;
+        let at = self.targets.get(self.focus)?.rect;
+        let gap = |r: &Rect| match dir {
+            Dir::Up => at.y - (r.y + r.h),
+            Dir::Down => r.y - (at.y + at.h),
+            Dir::Left => at.x - (r.x + r.w),
+            Dir::Right => r.x - (at.x + at.w),
+        };
+        let sideways = matches!(dir, Dir::Left | Dir::Right);
+        let there: Vec<(usize, Rect, f32)> = (self.targets.iter().enumerate())
+            .filter(|(i, t)| *i != self.focus && may(&t.id))
+            .map(|(i, t)| (i, t.rect, gap(&t.rect)))
+            .filter(|(_, r, gap)| *gap >= -1.0 && (!sideways || (r.y < at.y + at.h && r.y + r.h > at.y)))
+            .collect();
+        let nearest = there.iter().map(|(_, _, gap)| *gap).min_by(f32::total_cmp)?;
+        let off = |r: &Rect| ((r.x + r.w / 2.0) - (at.x + at.w / 2.0)).abs();
+        let score = |(_, r, gap): &(usize, Rect, f32)| if sideways { *gap } else { off(r) };
+        there
+            .iter()
+            .filter(|(_, _, gap)| sideways || *gap <= nearest + SAME_ROW)
+            .min_by(|a, b| score(a).total_cmp(&score(b)))
+            .map(|(i, _, _)| *i)
+    }
+
     pub fn rects(&self) -> Vec<Rect> {
         self.targets.iter().map(|t| t.rect).collect()
     }
@@ -182,6 +210,21 @@ mod tests {
         assert_eq!(f.focused_id(), Some("a"));
         assert_eq!((f.focus_id("b"), f.focus_id("b"), f.focus_id("nope")), (Some(true), Some(false), None));
         assert_eq!(f.focused_id(), Some("b"));
+    }
+
+    #[test]
+    fn rows_are_not_skipped() {
+        let t = |id: &str, x: f32, y: f32| Target { id: id.into(), rect: Rect { x, y, w: 200.0, h: 80.0 } };
+        let mut f = FocusSet::default();
+        // Three posters, a short row, three more. The last one of a row has nothing beside it.
+        let page = [("a0", 0.0, 0.0), ("a1", 300.0, 0.0), ("a2", 600.0, 0.0), ("b0", 0.0, 100.0), ("c0", 0.0, 200.0), ("c2", 600.0, 200.0)];
+        f.place(page.iter().map(|(id, x, y)| t(id, *x, *y)).collect(), 2);
+        let go = |f: &FocusSet, dir| f.by_rows(dir, |_| true).and_then(|i| f.id_at(i)).map(str::to_owned);
+        assert_eq!((go(&f, Dir::Down).as_deref(), go(&f, Dir::Left).as_deref()), (Some("b0"), Some("a1")));
+        assert_eq!((go(&f, Dir::Right), go(&f, Dir::Up)), (None, None));
+        assert_eq!(f.by_rows(Dir::Down, |id| !id.starts_with('b')), Some(5));
+        f.focus_id("c2");
+        assert_eq!((go(&f, Dir::Up).as_deref(), go(&f, Dir::Left).as_deref()), (Some("b0"), Some("c0")));
     }
 
     #[test]

@@ -1,0 +1,60 @@
+import { TvUi } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsTheme } from "theme.slint";
+
+// The mouse on something with an id: pointing at it gives it focus, a click is OK.
+export component PsHit inherits TouchArea {
+    in property <string> target;
+    mouse-cursor: pointer;
+    pointer-event(ev) => {
+        if ev.kind == PointerEventKind.move { Ps5State.hover(root.target); }
+    }
+    clicked => { Ps5State.activate(root.target); }
+}
+
+// The focus ring, around something of `w` × `h` at its parent's top left.
+export component PsRing inherits Rectangle {
+    in property <length> w;
+    in property <length> h;
+    in property <length> radius: 20px * TvUi.u;
+    in property <length> gap: 5px * TvUi.u;
+    x: -root.gap;
+    y: -root.gap;
+    width: root.w + 2 * root.gap;
+    height: root.h + 2 * root.gap;
+    border-radius: root.radius + root.gap;
+    border-width: 4px * TvUi.u;
+    border-color: PsTheme.highlight;
+}
+
+// A list that scrolls: by the wheel, and to what has focus.
+export component PsScroll inherits Flickable {
+    in property <length> above: 24px * TvUi.u;      // room kept above and below the focused item
+    in property <length> below: 120px * TvUi.u;
+    property <length> goal: self.content-y;
+    property <bool> gliding: false;
+    interactive: true;
+    animate content-y { duration: root.gliding ? 200ms : 0ms; easing: ease-out; }
+    flicked => { root.gliding = false; root.goal = self.content-y; }
+
+    // `top` is the item's absolute y. `glide`: not on a page that just opened.
+    public function show(top: length, size: length, glide: bool) {
+        root.reveal(top - self.absolute-position.y - self.content-y, size, glide);
+    }
+    public function to-top() { root.reveal(0px, 1px, true); }
+    function reveal(top: length, size: length, glide: bool) {
+        root.gliding = glide;
+        if top - root.above < -root.goal {
+            root.goal = min(0px, root.above - top);
+            self.content-y = root.goal;
+        } else if top + size + root.below > self.height - root.goal {
+            root.goal = min(0px, max(self.height - self.content-height, self.height - root.below - size - top));
+            self.content-y = root.goal;
+        }
+    }
+    Timer {
+        interval: 250ms;
+        running: root.gliding;
+        triggered => { root.gliding = false; }
+    }
+}
