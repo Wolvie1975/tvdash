@@ -2,6 +2,7 @@
 //! place on the 1920 × 1080 design), and this keeps track of it. How a page looks stays with its
 //! dashboard. See `docs/unified-base/build-spec.md`.
 
+pub mod decades;
 pub mod rows;
 pub mod scroll;
 

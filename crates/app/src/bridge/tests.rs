@@ -525,6 +525,37 @@ fn backdrop_cache_caps_at_40_and_emits_forget_images() {
     assert!(rx.try_recv().is_err(), "expected exactly one ForgetImages command");
 }
 
+/// Orbit and Cinematic Home: the second button is Episodes for a show and Details for a movie.
+#[test]
+fn the_hero_has_its_page() {
+    let (l, t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let mut ep = item(SourceKind::Plex, "e1", "Some Show");
+    ep.kind = MediaKind::Episode;
+    for ui in ["orbit", "cinematic"] {
+        l.global::<Display>().set_dashboard_ui(ui.into());
+        for (hero, page) in [(ep.clone(), "show"), (item(SourceKind::Plex, "m1", "Film"), "movie")] {
+            crate::tv_nav::go_home(&l);
+            apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![hero]));
+            assert_eq!(l.global::<crate::HomeState>().get_hero_page(), page, "{ui}");
+            while rx.try_recv().is_ok() {}
+            l.global::<crate::TvUi>().invoke_tile_activated(1);
+            let sent: Vec<Command> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
+            assert!(sent.iter().any(|c| match c {
+                Command::OpenShow(k) => page == "show" && k == "e1",
+                Command::OpenMovie(k) => page == "movie" && k == "m1",
+                _ => false,
+            }), "{ui} {page}: {sent:?}");
+        }
+    }
+    // Leave nothing behind for the next test on this thread.
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![]));
+    crate::tv_nav::go_home(&l);
+}
+
 #[test]
 fn float_library_by_remote() {
     use slint::platform::Key;

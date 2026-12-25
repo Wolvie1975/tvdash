@@ -43,7 +43,6 @@ impl Row {
 pub fn ui_name(id: &str) -> String {
     match id {
         "ps5" => "PS5".into(),
-        "gnome" => "GNOME".into(),
         other => {
             let mut c = other.chars();
             c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()

@@ -1,6 +1,6 @@
 //! Googlebook Browse all (spec §6.5, board GbookBrowse2): ‹ Library · Movies | TV Series ·
 //! note, then the letter keypad (shapes), the results list and a details panel.
-//! Data is the shared `Browse` global (the letter index GNOME and Orbit use).
+//! Data is the shared `Browse` global (the letter index Orbit uses).
 //!
 //! Targets: `br:back`, `br:movies`, `br:tv`, `key:<i>` (0 All, 1 #, 2.. A–Z), `res:<i>`, `br:play`.
 

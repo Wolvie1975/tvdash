@@ -52,7 +52,7 @@ pub const STOPS: usize = 7;
 const PLAY: Rect = Rect { x: 1540.0, y: 150.0 + 410.0 + 236.0 + 24.0, w: 284.0, h: 68.0 };
 
 thread_local! {
-    /// The collection key the details pane asked for (debounced like GNOME).
+    /// The collection key the details pane asked for (debounced).
     static PREVIEWED: RefCell<String> = RefCell::new(String::new());
     /// (collection, item count) last laid out on the Collection page: a change re-focuses.
     static SEEN: RefCell<(String, usize)> = RefCell::new(Default::default());

@@ -6,6 +6,23 @@ pub fn keep_visible(first: usize, sel: usize, n: usize, rows: usize) -> usize {
     first.min(n.saturating_sub(rows))
 }
 
+/// The wheel over a list or grid of `items` (`per_row` across, `rows` in view): scroll by `delta`
+/// rows, and take the focused item along so it stays in view. Returns the first row and the item.
+///
+/// Kept from the GNOME dashboard for the shared lists and grids (unified base, step 6).
+#[allow(dead_code)]
+pub fn wheel(
+    first: usize, delta: i32, items: usize, per_row: usize, rows: usize, focused: Option<usize>,
+) -> (usize, Option<usize>) {
+    let last = items.div_ceil(per_row).saturating_sub(rows);
+    let first = first.saturating_add_signed(delta as isize).min(last);
+    let focused = focused.filter(|i| *i < items).map(|i| {
+        let row = (i / per_row).clamp(first, first + rows - 1);
+        (row * per_row + i % per_row).min(items - 1)
+    });
+    (first, focused)
+}
+
 /// A list of rows with their own heights, between y `top` and `bottom` with `gap` between rows.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Window {
@@ -61,6 +78,18 @@ mod tests {
         assert_eq!((keep_visible(5, 6, 10, 4), keep_visible(5, 2, 10, 4)), (5, 2));
         // The list got shorter.
         assert_eq!((keep_visible(6, 6, 7, 4), keep_visible(3, 0, 2, 4)), (3, 0));
+    }
+
+    #[test]
+    fn the_wheel_takes_the_focused_item_along() {
+        // 12 items, 5 across: 3 rows, 2 in view.
+        assert_eq!(wheel(0, 1, 12, 5, 2, Some(3)), (1, Some(8)));
+        assert_eq!(wheel(1, 1, 12, 5, 2, Some(8)), (1, Some(8))); // the end
+        assert_eq!(wheel(1, -1, 12, 5, 2, Some(11)), (0, Some(6)));
+        assert_eq!(wheel(0, -1, 12, 5, 2, None), (0, None));
+        // The last row is short.
+        assert_eq!(wheel(0, 2, 12, 5, 1, Some(4)), (2, Some(11)));
+        assert_eq!(wheel(0, 1, 0, 5, 2, Some(0)), (0, None));
     }
 
     #[test]

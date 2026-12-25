@@ -277,26 +277,6 @@ pub(super) fn refresh_tiles(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     laptop.global::<crate::HomeState>().set_apps_bar(ModelRc::new(VecModel::from(apps_bar)));
-    // GNOME dash: 4 apps, recent first, the rest random for this launch (§4.3).
-    let dash_ids = crate::apps::dash_apps(&recent_ids, &fixed_ids, 4, crate::apps::launch_seed());
-    let dash_apps: Vec<(crate::AppTile, String)> = dash_ids
-        .iter()
-        .filter_map(|id| {
-            visible.iter().find(|(_, vid, _)| vid == id).map(|(_, _, site)| {
-                let ago = s.recent.iter().find(|r| r.id == *id).map(|r| crate::recent::ago(r.at, now));
-                (crate::apps::app_tile(site, &s.logos), ago.unwrap_or_default())
-            })
-        })
-        .collect();
-    let gn = laptop.global::<crate::GnomeNav>();
-    // Apps › Last used + Recent show the same four, with "Opened …" only for real history (§6.1).
-    gn.set_recent_apps(ModelRc::new(VecModel::from(
-        dash_apps
-            .iter()
-            .map(|(app, ago)| crate::GnomeApp { app: app.clone(), ago: ago.as_str().into() })
-            .collect::<Vec<_>>(),
-    )));
-    gn.set_dash_apps(ModelRc::new(VecModel::from(dash_apps.into_iter().map(|(a, _)| a).collect::<Vec<_>>())));
     refresh_last_played(s, laptop);
 }
 

@@ -4,7 +4,7 @@
 //! This module has the options, their places, focus and what OK does; `ui/shared/settings.slint`
 //! draws them in the colors its dashboard's shell passes. The page keeps its own focus. `tv_nav`
 //! only knows whether the page or the dashboard's menu has it, and gets a copy of the index.
-//! GNOME and Googlebook still have pages of their own, until they are removed.
+//! Googlebook still has a page of its own, until it is removed.
 
 mod list;
 pub mod rows;
@@ -71,7 +71,7 @@ fn card_rect(area: Rect, i: usize) -> Rect {
 }
 
 fn has_own_page(ui: &str) -> bool {
-    matches!(ui, "gnome" | "googlebook")
+    ui == "googlebook"
 }
 
 /// The shared page is on screen.

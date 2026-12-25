@@ -25,10 +25,9 @@ fn parse_source(s: &str) -> Option<SourceKind> {
 /// (Brave gets up to 5 s after SIGTERM) before ending the event loop anyway.
 const QUIT_FALLBACK: std::time::Duration = std::time::Duration::from_secs(8);
 
-/// Some dashboards always show a collection in release order with nothing hidden.
+/// Googlebook always shows a collection in release order with nothing hidden.
 fn collection_order(l: &LaptopWindow) {
-    // GNOME and Googlebook show collections in release order, watched included.
-    if matches!(l.global::<Display>().get_dashboard_ui().as_str(), "gnome" | "googlebook") {
+    if l.global::<Display>().get_dashboard_ui() == "googlebook" {
         let cp = l.global::<CollectionPageState>();
         cp.set_order("release".into());
         cp.set_hide_watched(false);

@@ -5,8 +5,8 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 **Goal:** Googlebook's way of working becomes the base for every dashboard. Googlebook's look goes away.
 
 **Dashboards that stay:** Metro (default), PS5, Orbit, Float, Cinematic.
-**Already removed:** River.
-**Being removed:** GNOME, Googlebook. Each one's saved setting opens Metro.
+**Already removed:** River, GNOME.
+**Being removed:** Googlebook. Each one's saved setting opens Metro.
 
 ## Status
 
@@ -15,12 +15,12 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 1 | Shared focus code (`nav/`) | **Built**, tests pass. Not checked on screen yet | Nothing |
 | 2 | Shared Settings with big buttons | **Built** in the five dashboards that stay, tests pass. Not checked on screen yet | Step 1 |
 | 3 | Remove River | **Done** (v1.24.0) | – |
-| 4 | Remove GNOME | **Ready to build** | Nothing. Top menus is merged |
+| 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | Drafted | Steps 1 and 2, and one other dashboard using both |
 | 6 | Move the five dashboards onto the shared base | Order set, details per dashboard to come | Steps 1 and 2 |
 | 7 | One registry, shared text, split big files | Not written | Step 6 |
 
-**Suggested order:** 4, 5, 6, 7. Steps 1 and 2 are built. Top menus, step 3 and Float dock are merged into `development`.
+**Suggested order:** 5, 6, 7. Steps 1, 2 and 4 are built. Top menus, step 3 and Float dock are merged into `development`.
 
 ## Ground rules
 
@@ -149,7 +149,7 @@ This was the sketch. The built version is `crates/app/src/nav/mod.rs`. `nav/scro
 - `ui/shared/settings.slint`: one `SettingsPage`. Each `shell.slint` passes a `SettingsStyle` with its colors, font, corners and icon backgrounds
 - `src/model.rs`: updates a Slint list without rebuilding it. Moved out of Float
 - The old pages in `ui/{metro,ps5,orbit,float,cinematic}/settings.slint` and `src/float/settings.rs` are deleted
-- **GNOME and Googlebook keep their own pages** until steps 4 and 5 remove them. Googlebook still uses `settings/rows.rs`
+- **Googlebook keeps its own page** until step 5 removes it. It still uses `settings/rows.rs`
 - `settings_snapshots` in `src/bridge/tests.rs` saves pictures of the page: `SNAP_DIR=<folder> SNAP_UI=metro <test binary> --ignored settings_snapshots`
 
 The rest of this step is the plan as it was written.
@@ -214,7 +214,7 @@ Delete each old settings page as it is replaced.
 ### Done when
 
 - [x] All five dashboards open the same Settings page, in their own colors (from test pictures; not seen on the TV yet)
-- [ ] No dashboard has a settings page of its own (GNOME and Googlebook still do, until steps 4 and 5)
+- [ ] No dashboard has a settings page of its own (Googlebook still does, until step 5)
 - [ ] Clock format, temperature unit and weather location work in all five
 - [ ] Every button and row works by keyboard, remote and mouse
 
@@ -237,7 +237,16 @@ Done in `14e66b6`, as part of top menus (PR #34, v1.24.0). There was no separate
 
 ## Step 4: Remove GNOME
 
-**Branch:** `feature/remove-gnome`
+**Branch:** `feature/remove-gnome`, on top of `feature/unified-base`
+
+### What was built
+
+- The shared parts have neutral names, as in the table below, in a commit of their own
+- GNOME's code, pages, stub, feature, picker preview and startup animation are gone. So is what only GNOME used: the random app picks, the short date, and a few unread fields in `state.slint`
+- `nav/scroll.rs` has `wheel()` (the wheel over a list or grid) and `nav/decades.rs` has the decade rows. **Nothing uses them yet**; they are for step 6. Focus in view was already in `nav::scroll::keep_visible`
+- `focus_browse_item` in `bridge/library.rs` stays, because Googlebook uses it
+
+The rest of this step is the plan as it was written.
 
 > **Careful:** "gnome" in the code also means the **GNOME desktop** that tvdash runs on. Do not delete by searching for the word. Leave these alone: `displays.rs` (Mutter display settings), `setup/f12.rs` (the F12 shortcut), `portal.rs`, `hotkey.rs`, `secrets.rs`, `player/browser.rs` and `packaging/install.sh`.
 
@@ -278,8 +287,8 @@ If step 1 isn't done yet, move these into `nav/scroll.rs` anyway.
 
 ### Done when
 
-- [ ] `GnomeNav` and the `gnome_*` functions are gone
-- [ ] The remaining "gnome" matches are the desktop or the Metro alias
+- [x] `GnomeNav` and the `gnome_*` functions are gone
+- [x] The remaining "gnome" matches are the desktop or the Metro alias
 
 ### Design ideas kept on the list
 

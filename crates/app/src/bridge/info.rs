@@ -164,9 +164,6 @@ fn refresh_weather(s: &UiState, laptop: &LaptopWindow) {
 
     // The forecast has a 6th day for Float only.
     let daily = &w.daily[..w.daily.len().min(5)];
-    let min_lo = daily.iter().map(|d| d.low).fold(f64::INFINITY, f64::min);
-    let max_hi = daily.iter().map(|d| d.high).fold(f64::NEG_INFINITY, f64::max);
-    let span = (max_hi - min_lo).max(1.0);
     let days: Vec<InfoDay> = daily
         .iter()
         .enumerate()
@@ -182,8 +179,6 @@ fn refresh_weather(s: &UiState, laptop: &LaptopWindow) {
                 hi: format!("{}°", d.high.round() as i64).into(),
                 lo: format!("{}°", d.low.round() as i64).into(),
                 today: i == 0,
-                lo_frac: ((d.low - min_lo) / span).clamp(0.0, 1.0) as f32,
-                hi_frac: ((d.high - min_lo) / span).clamp(0.0, 1.0) as f32,
             }
         })
         .collect();

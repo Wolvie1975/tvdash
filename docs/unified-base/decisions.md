@@ -17,7 +17,7 @@ v2 (Android) is separate and lives on `feature/android`.
 | 7 | 2026-12-24 | **Keep Googlebook's unified code** as the base for the other dashboards |
 | 8 | 2026-12-24 | **The big-button Settings is universal.** Every dashboard uses it, Float dock included. This replaces Float dock's icon-row Settings, which has since shipped in v1.25.0 |
 | 9 | 2026-12-24 | **Plain icon backgrounds** in the shared Settings, not Googlebook's shapes |
-| 10 | 2026-12-24 | **Remove GNOME.** Shared parts are renamed and moved out first |
+| 10 | 2026-12-24 | **Remove GNOME.** Shared parts are renamed and moved out first. **Done** on `feature/remove-gnome` |
 
 **Dashboards that stay:** Metro, PS5, Orbit, Float, Cinematic.
 

@@ -315,7 +315,7 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
     let is_tv = !movies;
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
     // PS5 uses Library.set-browse-letter. The other dashboards use Browse.set-letter.
-    let uses_browse = matches!(ui.as_str(), "orbit" | "float" | "metro" | "gnome" | "googlebook" | "cinematic");
+    let uses_browse = matches!(ui.as_str(), "orbit" | "float" | "metro" | "googlebook" | "cinematic");
     STATE.with_borrow_mut(|s| {
         let (letter, sort_str, genre) = if uses_browse {
             let idx = if movies { s.browse_letter_movies } else { s.browse_letter_tv };
@@ -962,7 +962,7 @@ pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: 
         let has_resume = detail.items.iter().find(|i| &i.id == k).is_some_and(|i| i.resume_ms.is_some());
         cp.set_up_next_label(if has_resume { "Resume next on TV" } else { "Play next on TV" }.into());
     }
-    // GNOME: year range, watched count, the next movie.
+    // Year range and watched count.
     let years: Vec<u32> = detail.items.iter().filter_map(|i| i.extra.year).collect();
     cp.set_years(match (years.iter().min(), years.iter().max()) {
         (Some(a), Some(b)) if a != b => format!("{a}–{b}").into(),
@@ -971,8 +971,6 @@ pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: 
     });
     cp.set_watched_count(watched_count as i32);
     let next = detail.up_next_key.as_ref().and_then(|k| detail.items.iter().find(|i| &i.id == k));
-    cp.set_next_title(next.map(|i| i.title.as_str()).unwrap_or("").into());
-    cp.set_next_resume(next.is_some_and(|i| i.resume_ms.is_some()));
     if next.is_none() {
         cp.set_up_next_key("".into());
     }
@@ -1365,70 +1363,21 @@ fn poster_caption(item: &MediaItem) -> String {
     [year, seasons].into_iter().flatten().collect::<Vec<_>>().join(" · ")
 }
 
-/// GNOME Library (§6.3): Details follow the focused shelf poster (`shelf` 0–2, `cell` in it).
-pub fn gnome_focus_shelf(laptop: &LaptopWindow, shelf: usize, cell: usize) {
-    STATE.with_borrow_mut(|s| {
-        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let items = match shelf {
-            0 => &s.lib_shelf1_items,
-            1 => &s.lib_shelf2_items,
-            _ => &s.lib_shelf3_items,
-        };
-        let Some(item) = items.get(cell).cloned() else { return };
-        if is_tv {
-            // focus_info_for reads it: Start watching (1) offers "Play S1 · E1".
-            s.orbit_rail_tv = shelf.min(2);
-        }
-        gnome_focus(s, laptop, item, shelf == 0, is_tv);
-    });
-}
-
-/// GNOME Browse all (§6.4): Details follow the focused result.
-pub fn gnome_focus_browse(laptop: &LaptopWindow, idx: usize) {
-    STATE.with_borrow_mut(|s| {
-        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let Some(item) = s.orbit_browse_items.get(idx).cloned() else { return };
-        if is_tv {
-            s.orbit_rail_tv = 2; // Resume / Play
-        }
-        gnome_focus(s, laptop, item, false, is_tv);
-    });
-}
-
 /// Googlebook Browse all (§6.5): Details follow the focused result, with its backdrop.
-/// Unlike GNOME this keeps the remembered TV shelf (Googlebook Library shows it).
+/// This keeps the remembered TV shelf (Googlebook Library shows it).
 pub fn focus_browse_item(laptop: &LaptopWindow, idx: usize) {
     STATE.with_borrow_mut(|s| {
         let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
         let Some(item) = s.orbit_browse_items.get(idx).cloned() else { return };
         let shelf = s.orbit_rail_tv;
         s.orbit_rail_tv = 2; // Resume / Play, not "Play S1 · E1"
-        gnome_focus(s, laptop, item, false, is_tv);
+        apply_focus_item(s, laptop, &item, false, is_tv);
+        // on_backdrop applies the focus again when the backdrop arrives.
+        if let Some(tx) = &s.cmd_tx {
+            let _ = tx.send(tvdash_core::events::Command::PrefetchBackdrop(item));
+        }
         s.orbit_rail_tv = shelf;
     });
-}
-
-fn gnome_focus(s: &mut UiState, laptop: &LaptopWindow, item: MediaItem, is_shelf1: bool, is_tv: bool) {
-    apply_focus_item(s, laptop, &item, is_shelf1, is_tv);
-    // The backdrop band: on_backdrop re-applies focus when it arrives.
-    if let Some(tx) = &s.cmd_tx {
-        let _ = tx.send(tvdash_core::events::Command::PrefetchBackdrop(item));
-    }
-}
-
-/// Watched fraction of the focused Library item (GNOME Details progress bar), 0 when none.
-pub fn focused_progress() -> f32 {
-    STATE.with_borrow(|s| {
-        let Some(key) = &s.lib_focused_key else { return 0.0 };
-        s.lib_shelf1_items
-            .iter()
-            .chain(&s.lib_shelf2_items)
-            .chain(&s.lib_shelf3_items)
-            .chain(&s.orbit_browse_items)
-            .find(|i| (i.source, i.id.clone()) == *key)
-            .and_then(MediaItem::progress)
-            .unwrap_or(0.0)
-    })
 }
 
 pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
@@ -1573,23 +1522,6 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
         s.lib_shelf1_items = s1_items;
         s.lib_shelf2_items = s2_items;
         s.lib_shelf3_items = s3_items;
-    }
-
-    // GNOME shows all three shelves as posters; the other UIs fetch what they draw themselves.
-    if laptop.global::<crate::Display>().get_dashboard_ui() == "gnome" {
-        let missing: Vec<MediaItem> = s
-            .lib_shelf1_items
-            .iter()
-            .chain(&s.lib_shelf2_items)
-            .chain(&s.lib_shelf3_items)
-            .filter(|i| !s.posters.contains(&(i.source, i.id.clone())))
-            .cloned()
-            .collect();
-        if !missing.is_empty()
-            && let Some(tx) = &s.cmd_tx
-        {
-            let _ = tx.send(tvdash_core::events::Command::FetchPosters(missing));
-        }
     }
 
     if let Some(first) = s.lib_shelf1_items.first().cloned() {
@@ -1858,7 +1790,7 @@ pub(super) fn on_poster(s: &UiState, laptop: &LaptopWindow, source: SourceKind, 
             grid.set_row_data(i, row);
         }
     }
-    // The landing shelves (GNOME shows all three as posters).
+    // The landing shelves.
     let shelf1 = ll.get_shelf1();
     for i in 0..shelf1.row_count() {
         if let Some(mut row) = shelf1.row_data(i)

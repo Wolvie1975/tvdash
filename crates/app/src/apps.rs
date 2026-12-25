@@ -21,32 +21,6 @@ pub fn apps_bar(recent: &[String], all: &[String], n: usize) -> Vec<String> {
     out
 }
 
-/// GNOME dash / Apps › Recent (docs/gnome/gnome-build-spec.md §4.3): the most recent apps first;
-/// slots without history are filled with random configured apps (shuffled with `seed`, so the
-/// pick stays put for one launch), no duplicates.
-pub fn dash_apps(recent: &[String], all: &[String], n: usize, seed: u64) -> Vec<String> {
-    use rand::{SeedableRng, seq::SliceRandom};
-    let mut out: Vec<String> = Vec::with_capacity(n);
-    for id in recent {
-        if out.len() == n {
-            return out;
-        }
-        if all.contains(id) && !out.contains(id) {
-            out.push(id.clone());
-        }
-    }
-    let mut rest: Vec<&String> = all.iter().filter(|id| !out.contains(id)).collect();
-    rest.shuffle(&mut rand_chacha::ChaCha8Rng::seed_from_u64(seed));
-    out.extend(rest.into_iter().take(n - out.len()).cloned());
-    out
-}
-
-/// One random seed per launch for [`dash_apps`].
-pub fn launch_seed() -> u64 {
-    static SEED: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
-    *SEED.get_or_init(rand::random)
-}
-
 /// Service ids never offered in Quick switch.
 pub const QUICK_SWITCH_EXCLUDED: &[&str] = &["google-meet"];
 pub const QUICK_SWITCH_MAX: usize = 4;
@@ -109,26 +83,6 @@ pub fn apps_page_tiles(sites: &[StreamingSite], logos: &HashMap<String, Image>) 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn dash_apps_recent_first_then_a_stable_random_fill() {
-        let all: Vec<String> = ["a", "b", "c", "d", "e", "f"].map(String::from).to_vec();
-        // Enough history: recent only, in order, unknown ids skipped.
-        let recent: Vec<String> = ["c", "zz", "a", "e", "b", "d"].map(String::from).to_vec();
-        assert_eq!(dash_apps(&recent, &all, 4, 1), ["c", "a", "e", "b"]);
-        // No history: 4 distinct configured apps; the same seed gives the same pick.
-        let fill = dash_apps(&[], &all, 4, 7);
-        assert_eq!(fill.len(), 4);
-        assert!(fill.iter().all(|id| all.contains(id)));
-        assert!(fill.iter().enumerate().all(|(i, id)| !fill[i + 1..].contains(id)));
-        assert_eq!(fill, dash_apps(&[], &all, 4, 7));
-        // Some history: it stays first.
-        let some = dash_apps(&["f".into()], &all, 4, 7);
-        assert_eq!(some[0], "f");
-        assert!(!some[1..].contains(&"f".to_string()));
-        // Fewer configured apps than slots: just those.
-        assert_eq!(dash_apps(&[], &all[..2], 4, 3).len(), 2);
-    }
 
     fn site(name: &str) -> StreamingSite {
         StreamingSite {

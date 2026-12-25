@@ -1,7 +1,6 @@
 //! Googlebook Settings (spec §6.11, board GbookSet3): eight section cards; OK opens a section
 //! full width in the same shell (rows 88 high with switches / `value ›` / buttons); Quit asks
-//! first with Cancel focused. The options are the same as the other UIs' Settings (GNOME's
-//! `gnome_activate_settings` in `tv_nav.rs` is the reference).
+//! first with Cancel focused. The options are the same as the other UIs' Settings.
 
 use std::cell::RefCell;
 
@@ -435,7 +434,6 @@ mod tests {
     fn names_and_cycles() {
         assert_eq!(ui_name("googlebook"), "Googlebook");
         assert_eq!(ui_name("ps5"), "PS5");
-        assert_eq!(ui_name("gnome"), "GNOME");
         assert_eq!(next_accent("teal"), "coral");
         assert_eq!(next_accent("sand"), "teal");
         assert_eq!(sleep_label("2m"), "2 min");
