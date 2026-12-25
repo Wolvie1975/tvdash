@@ -99,14 +99,11 @@ pub(super) fn entered(laptop: &LaptopWindow) {
 
 /// Decades with movies, in order, laid out in as many lines as they need.
 fn decades(movies: &[Title]) -> Vec<Decade> {
-    let mut out: Vec<Decade> = Vec::new();
-    for (i, t) in movies.iter().enumerate() {
-        let Some(start) = t.item.extra.year.map(|y| y / 10 * 10) else { continue };
-        match out.iter_mut().find(|d| d.start == start) {
-            Some(d) => d.count += 1,
-            None => out.push(Decade { start, count: 1, first: i, x: 0.0, y: 0.0, w: 0.0 }),
-        }
-    }
+    let years: Vec<_> = movies.iter().map(|t| t.item.extra.year).collect();
+    let mut out: Vec<Decade> = crate::nav::decades::decades(&years)
+        .into_iter()
+        .map(|(start, count, first)| Decade { start, count, first, x: 0.0, y: 0.0, w: 0.0 })
+        .collect();
     if out.len() < 2 {
         return Vec::new();
     }

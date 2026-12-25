@@ -1027,7 +1027,7 @@ fn app_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, Action
                 color: a.color,
                 ink: a.text_color,
                 label_w: 160.0,
-                ..tile("app", r, &a.name, &crate::googlebook::apps::last_used(at, now))
+                ..tile("app", r, &a.name, &crate::format::last_used(at, now))
             };
             (t, Action::App(a.id.to_string()))
         })

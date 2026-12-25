@@ -1,13 +1,13 @@
 //! Googlebook Apps (spec §6.2, board GbookApps2): A–Z list on the left, the focused app's
 //! detail on the right. Rows are `app:<id>`; the detail's Open is `apps:open`.
 
-use chrono::{TimeZone, Timelike, Utc};
-use chrono_tz::America::Chicago;
+use chrono::Utc;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::Target;
 use super::shapes::ShapeKind;
 use crate::focus::Rect;
+use crate::format::last_used;
 use crate::{AppsPage, Dash, GbAppRow, GbApps, HomeState, LaptopWindow};
 
 // List card (232, 170, 700 × 854): rows 70 high on a 76 px pitch from y 233.
@@ -22,34 +22,6 @@ const OPEN: Rect = Rect { x: 1299.0, y: 801.0, w: 198.0, h: 88.0 };
 
 /// Services that are live TV rather than on demand (the detail's "Live TV ·" prefix).
 const LIVE_TV: &[&str] = &["youtube-tv", "sling", "sling-tv", "fubo", "fubotv", "philo", "directv", "directv-stream"];
-
-/// "Last used" wording from the board: `20 min ago`, `This morning`, `Yesterday`, `Friday`,
-/// `Last week`, `3 weeks ago`, `Last month`. Days are Central Time calendar days.
-pub fn last_used(at: i64, now: i64) -> String {
-    let mins = (now - at).max(0) / 60;
-    if mins < 60 {
-        return format!("{} min ago", mins.max(1));
-    }
-    let (Some(then), Some(today)) = (Utc.timestamp_opt(at, 0).single(), Utc.timestamp_opt(now, 0).single()) else {
-        return String::new();
-    };
-    let then = then.with_timezone(&Chicago);
-    let today = today.with_timezone(&Chicago);
-    let days = (today.date_naive() - then.date_naive()).num_days();
-    match days {
-        ..=0 => match then.hour() {
-            0..=11 => "This morning".into(),
-            12..=16 => "This afternoon".into(),
-            _ => "This evening".into(),
-        },
-        1 => "Yesterday".into(),
-        2..=6 => then.format("%A").to_string(),
-        7..=13 => "Last week".into(),
-        14..=29 => format!("{} weeks ago", days / 7),
-        30..=59 => "Last month".into(),
-        _ => format!("{} months ago", days / 30),
-    }
-}
 
 /// How the app opens, under its name: `Live TV · opens full screen in Edge · F12 or the pill comes back`.
 pub fn how_it_opens(id: &str, browser: &str) -> String {
@@ -179,22 +151,6 @@ impl LowerFirst for String {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    // 2026-12-21 20:42 CST = 2026-12-22 02:42 UTC (a Monday evening).
-    const NOW: i64 = 1_797_907_320;
-
-    #[test]
-    fn last_used_matches_board_wording() {
-        assert_eq!(last_used(NOW - 20 * 60, NOW), "20 min ago");
-        assert_eq!(last_used(NOW - 10, NOW), "1 min ago");
-        // 09:00 the same day.
-        assert_eq!(last_used(NOW - (11 * 60 + 42) * 60, NOW), "This morning");
-        assert_eq!(last_used(NOW - 86_400, NOW), "Yesterday");
-        assert_eq!(last_used(NOW - 3 * 86_400, NOW), "Friday");
-        assert_eq!(last_used(NOW - 9 * 86_400, NOW), "Last week");
-        assert_eq!(last_used(NOW - 21 * 86_400, NOW), "3 weeks ago");
-        assert_eq!(last_used(NOW - 40 * 86_400, NOW), "Last month");
-    }
 
     #[test]
     fn opened_line_reads_naturally() {

@@ -11,6 +11,7 @@ use std::time::Duration;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::Target;
+use crate::nav::decades::decades;
 use crate::nav::scroll::keep_visible;
 use crate::focus::Rect;
 use crate::{CollectionPageState, GbColItem, GbColls, GbDecade, LaptopWindow, Library};
@@ -62,21 +63,6 @@ thread_local! {
 pub fn year_of(s: &str) -> Option<u32> {
     let digits: String = s.chars().take(4).collect();
     (digits.len() == 4 && digits.chars().all(|c| c.is_ascii_digit())).then(|| digits.parse().ok()).flatten()
-}
-
-/// Decades with movies in them, in order: (decade start, count, index of the first item).
-pub fn decades(years: &[Option<u32>]) -> Vec<(u32, usize, usize)> {
-    let mut out: Vec<(u32, usize, usize)> = Vec::new();
-    for (i, y) in years.iter().enumerate() {
-        let Some(y) = y else { continue };
-        let d = y / 10 * 10;
-        match out.iter_mut().find(|(dd, ..)| *dd == d) {
-            Some(e) => e.1 += 1,
-            None => out.push((d, 1, i)),
-        }
-    }
-    out.sort_by_key(|e| e.0);
-    out
 }
 
 /// Years with movies in `decade`, in order: (year, count, index of the first item).
@@ -359,13 +345,6 @@ mod tests {
         // The year at 9 stays in view.
         assert_eq!(year_window(2, 10, 9), (906.0, 3, 7));
         assert_eq!(year_window(2, 3, 2), (906.0, 0, 3));
-    }
-
-    #[test]
-    fn decades_count_and_point_at_first_movie() {
-        let years = [Some(1962), Some(1963), None, Some(1971), Some(1965), Some(2021)];
-        assert_eq!(decades(&years), vec![(1960, 3, 0), (1970, 1, 3), (2020, 1, 5)]);
-        assert!(decades(&[]).is_empty());
     }
 
     #[test]
