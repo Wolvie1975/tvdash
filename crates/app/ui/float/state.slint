@@ -114,32 +114,6 @@ export struct FloatCoverItem {
     has-art: bool,
 }
 
-export struct FloatSetRow {
-    id: string,         // "" when its buttons take focus, or nothing does
-    kind: string,       // "nav" | "switch" | "buttons" | "field" | "info" | "note" | "head" | "ticker"
-    label: string,
-    sub: string,
-    value: string,
-    on: bool,
-    tone: string,       // status dot: "ok" | "warn" | "off" | "busy" | ""
-    progress: float,    // 0 hides the bar
-    dim: bool,
-    text-w: float,
-    x: float,
-    y: float,           // before scrolling
-    w: float,
-    h: float,
-}
-
-export struct FloatSetButton {
-    id: string,
-    label: string,
-    primary: bool,
-    x: float,
-    y: float,           // before scrolling
-    w: float,
-}
-
 // Sports: a tab, chip or link, with its place on the page.
 export struct FloatSportPill {
     id: string,
@@ -365,20 +339,6 @@ export global FloatState {
     in property <image> col-art;
     in property <bool> col-has-art;
 
-    // Settings (§11), filled by src/float/settings.rs.
-    in property <int> set-lit;              // the big icon: the one in focus, or the open section's
-    in property <[FloatSetRow]> set-rows;
-    in property <[FloatSetButton]> set-buttons;
-    in property <float> set-scroll;
-    in property <bool> set-more;            // there are options below
-    in property <bool> set-quit;            // Quit's section: a line instead of options
-    in property <bool> set-field;           // a text field is open
-    in property <float> set-field-x;
-    in property <float> set-field-y;        // before scrolling
-    in property <float> set-field-w;
-    in property <string> set-field-hint;
-    in property <string> set-field-save;    // the button Enter presses
-    in-out property <string> set-field-text;
 
     // Sports (§10), filled by src/float/sports.rs.
     in property <[FloatSportPill]> sp-pills;    // the two tabs, then the day and filter chips

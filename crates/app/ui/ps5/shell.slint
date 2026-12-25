@@ -12,7 +12,7 @@ import { PsSports } from "sports.slint";
 import { PsCollections } from "collections.slint";
 import { PsCollection } from "collection.slint";
 import { PsSearch } from "search.slint";
-import { PsSettings } from "settings.slint";
+import { SettingsPage } from "../shared/settings.slint";
 import { PsIntro, Ps5Intro } from "intro.slint";
 import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
@@ -143,17 +143,38 @@ export component Ps5Shell inherits Rectangle {
         height: parent.height;
         focused-key: !TvUi.bar-focused ? TvUi.focused-tile : -1;
     }
-    if TvUi.screen == "settings": PsSettings {
-        width: parent.width;
-        height: parent.height;
-        focused-idx: !TvUi.bar-focused ? TvUi.focused-tile : -1;
+    if TvUi.screen == "settings": SettingsPage {
+        st: {
+            font: PsTheme.font,
+            heading-font: PsTheme.font,
+            lower: false,
+            text: PsTheme.text,
+            sub: PsTheme.sub,
+            muted: PsTheme.muted,
+            accent: PsTheme.accent,
+            on-accent: PsTheme.on-accent,
+            good: PsTheme.green,
+            warn: #E5A84B,
+            danger: PsTheme.live-text,
+            card: PsTheme.card,
+            card-focus: #262B33,
+            button: PsTheme.glass,
+            field: #00000066,
+            ring: PsTheme.text,
+            card-radius: 24,
+            row-radius: 18,
+            button-radius: 28,
+            icon-radius: 0.5,
+            icon-tints: [PsTheme.glass, PsTheme.glass, PsTheme.glass, PsTheme.glass, PsTheme.glass, PsTheme.glass, PsTheme.glass, PsTheme.glass],
+            icon-ink: PsTheme.text,
+        };
     }
     // Both shared pickers provide their own focusable Back button.
     if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
     if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
 
     // Bottom fade on scrolling pages
-    if TvUi.screen != "home" && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "dashboard_picker" && TvUi.screen != "clock_face_picker": Rectangle {
+    if TvUi.screen != "home" && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "settings" && TvUi.screen != "dashboard_picker" && TvUi.screen != "clock_face_picker": Rectangle {
         x: 0;
         y: parent.height - 110px * TvUi.u;
         width: parent.width;

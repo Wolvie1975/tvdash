@@ -46,7 +46,16 @@ impl FocusSet {
     }
 
     pub fn focused_id(&self) -> Option<&str> {
-        self.targets.get(self.focus).map(|t| t.id.as_str())
+        self.id_at(self.focus)
+    }
+
+    pub fn id_at(&self, idx: usize) -> Option<&str> {
+        self.targets.get(idx).map(|t| t.id.as_str())
+    }
+
+    /// The focused target's place in the list.
+    pub fn index(&self) -> usize {
+        self.focus
     }
 
     /// The focused id, if the last rebuild was for `screen`.

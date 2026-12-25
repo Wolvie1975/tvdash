@@ -4,12 +4,13 @@ use std::cell::RefCell;
 use std::time::Duration;
 
 use chrono::{NaiveDateTime, TimeDelta};
-use slint::{ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
+use slint::{ComponentHandle, Timer, TimerMode};
 use tvdash_core::Command;
 use tvdash_core::config::ClockFormat;
 use tvdash_core::models::{MediaItem, MediaKind, SourceKind};
 
 use super::home::left_note;
+pub(super) use crate::model::update;
 use crate::bridge::float_library::{self as data, Title};
 use crate::focus::Rect;
 use crate::{FloatButtonItem, FloatPosterItem, FloatState, LaptopWindow, Library, format};
@@ -115,19 +116,6 @@ pub(super) fn button_widths(buttons: impl Iterator<Item = FloatButtonItem>) -> V
             (b.id.to_string(), super::nav::pill_w(&b.label, px, pad))
         })
         .collect()
-}
-
-/// Change only the rows that differ, so nothing is rebuilt under the pointer.
-pub(super) fn update<T: Clone + PartialEq + 'static>(old: ModelRc<T>, new: Vec<T>, set: impl FnOnce(ModelRc<T>)) {
-    if old.row_count() == new.len() {
-        for (i, item) in new.into_iter().enumerate() {
-            if old.row_data(i).as_ref() != Some(&item) {
-                old.set_row_data(i, item);
-            }
-        }
-    } else {
-        set(ModelRc::new(VecModel::from(new)));
-    }
 }
 
 pub(super) fn show_posters(laptop: &LaptopWindow, titles: &[Title], rect: impl Fn(usize) -> Rect) {

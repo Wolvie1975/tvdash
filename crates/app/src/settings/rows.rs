@@ -1,5 +1,5 @@
-//! Rows of Settings and what OK does on them, for the UIs that draw Settings from Rust: Googlebook
-//! (`googlebook/settings.rs`) and Float (`float/settings.rs`). Each lays them out its own way.
+//! Rows of Settings and what OK does on them. Googlebook's own page (`googlebook/settings.rs`) uses
+//! them too.
 
 use slint::{ComponentHandle, Model};
 

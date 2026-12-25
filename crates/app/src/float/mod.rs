@@ -16,7 +16,6 @@ pub mod info;
 pub mod intro_frame;
 mod library;
 mod nav;
-mod settings;
 mod sports;
 mod titles;
 
@@ -253,7 +252,6 @@ enum IdPage {
     Collections,
     Collection,
     Sports,
-    Settings,
 }
 
 impl IdPage {
@@ -265,7 +263,7 @@ impl IdPage {
             IdPage::Browse => Some(2),
             IdPage::Home | IdPage::Info => None,
             // They keep their own place.
-            IdPage::Movie | IdPage::Show | IdPage::Collections | IdPage::Collection | IdPage::Sports | IdPage::Settings => None,
+            IdPage::Movie | IdPage::Show | IdPage::Collections | IdPage::Collection | IdPage::Sports => None,
         }
     }
 }
@@ -282,7 +280,6 @@ fn id_page(laptop: &LaptopWindow) -> Option<IdPage> {
         "collections" => Some(IdPage::Collections),
         "collection" => Some(IdPage::Collection),
         "sports" => Some(IdPage::Sports),
-        "settings" => Some(IdPage::Settings),
         _ => None,
     }
 }
@@ -298,7 +295,6 @@ fn targets(laptop: &LaptopWindow, page: IdPage) -> Vec<Target> {
         IdPage::Collections => collections::page_targets(),
         IdPage::Collection => collection::page_targets(),
         IdPage::Sports => sports::page_targets(),
-        IdPage::Settings => settings::page_targets(),
     }
 }
 
@@ -313,7 +309,6 @@ fn activate_id(laptop: &LaptopWindow, page: IdPage, id: &str) {
         IdPage::Collections => collections::activate(laptop, id),
         IdPage::Collection => collection::activate(laptop, id),
         IdPage::Sports => sports::activate(laptop, id),
-        IdPage::Settings => settings::activate(laptop, id),
     }
 }
 
@@ -355,11 +350,6 @@ pub fn collection_rects(laptop: &LaptopWindow, one: bool) -> Vec<Rect> {
 /// Sports' rects, for `tv_nav::tile_rects`.
 pub fn sports_rects(laptop: &LaptopWindow) -> Vec<Rect> {
     rects(laptop, IdPage::Sports)
-}
-
-/// Settings' rects, for `tv_nav::tile_rects`.
-pub fn settings_rects(laptop: &LaptopWindow) -> Vec<Rect> {
-    rects(laptop, IdPage::Settings)
 }
 
 /// A collection opens; from a Movie page on that movie. Called before its page is synced.
@@ -423,9 +413,6 @@ fn sync_page(laptop: &LaptopWindow) {
             _ => {}
         }
     }
-    if page == Some(IdPage::Settings) && RT.with_borrow(|rt| rt.page != page) {
-        settings::entered(laptop);
-    }
     if page == Some(IdPage::Sports) && RT.with_borrow(|rt| rt.page != page) {
         sports::entered(laptop);
     }
@@ -438,7 +425,6 @@ fn sync_page(laptop: &LaptopWindow) {
         Some(IdPage::Collections) => collections::sync(laptop),
         Some(IdPage::Collection) => collection::sync(laptop),
         Some(IdPage::Sports) => sports::sync(laptop),
-        Some(IdPage::Settings) => settings::sync(laptop),
         // `bridge::info` fills Information.
         Some(IdPage::Info) | None => {}
     }
@@ -448,7 +434,6 @@ fn sync_page(laptop: &LaptopWindow) {
         let first = match page {
             IdPage::Collection => collection::start(),
             IdPage::Sports => sports::start(),
-            IdPage::Settings => settings::start(),
             _ => 0,
         };
         let idx = tv_nav::focused_tile();
@@ -463,7 +448,6 @@ fn sync_page(laptop: &LaptopWindow) {
                 first
             } else if !entered && ids != rt.page_ids && same {
                 let gone = match page {
-                    IdPage::Settings => settings::gone(rt.page_focus, ids.len()),
                     IdPage::Sports => first,
                     _ => 0,
                 };
@@ -551,7 +535,6 @@ pub fn wheel(laptop: &LaptopWindow, delta: f32) -> bool {
         IdPage::Collections => collections::wheel(laptop, up),
         IdPage::Collection => collection::wheel(laptop, up),
         IdPage::Sports => sports::wheel(laptop, up),
-        IdPage::Settings => settings::wheel(laptop, up),
         _ => detail::wheel(laptop, up),
     }
     true
@@ -584,7 +567,6 @@ fn publish_page_focus(laptop: &LaptopWindow) {
             IdPage::Collections => collections::on_focus(laptop, &on),
             IdPage::Collection => collection::on_focus(laptop, &on),
             IdPage::Sports => sports::on_focus(laptop, &on),
-            IdPage::Settings => settings::on_focus(laptop, &on),
             _ => {}
         }
         if !tv_nav::dock_focused() {
@@ -660,7 +642,6 @@ fn page_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         IdPage::Collections => return collections::key(laptop, idx, text),
         IdPage::Collection => return collection::key(laptop, idx, text),
         IdPage::Sports => return sports::key(laptop, idx, text),
-        IdPage::Settings => return settings::key(laptop, idx, text),
     }
     Some(true)
 }
@@ -920,7 +901,7 @@ fn run(laptop: &LaptopWindow, action: Action) {
 }
 
 /// Quit asks first, on Cancel.
-fn ask_quit(laptop: &LaptopWindow) {
+pub fn ask_quit(laptop: &LaptopWindow) {
     let fs = laptop.global::<FloatState>();
     fs.set_quit_focus(0);
     fs.set_quit_open(true);

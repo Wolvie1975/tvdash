@@ -13,19 +13,19 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | Step | What | State | Depends on |
 |---|---|---|---|
 | 1 | Shared focus code (`nav/`) | **Built**, tests pass. Not checked on screen yet | Nothing |
-| 2 | Shared Settings with big buttons | **Ready to build** | Step 1. Easier after 4, since there are fewer pages to replace |
+| 2 | Shared Settings with big buttons | **Built** in the five dashboards that stay, tests pass. Not checked on screen yet | Step 1 |
 | 3 | Remove River | **Done** (v1.24.0) | – |
 | 4 | Remove GNOME | **Ready to build** | Nothing. Top menus is merged |
 | 5 | Remove Googlebook | Drafted | Steps 1 and 2, and one other dashboard using both |
 | 6 | Move the five dashboards onto the shared base | Order set, details per dashboard to come | Steps 1 and 2 |
 | 7 | One registry, shared text, split big files | Not written | Step 6 |
 
-**Suggested order:** 1, 4, 2, 5, 6, 7. Top menus, step 3 and Float dock are merged into `development`.
+**Suggested order:** 4, 5, 6, 7. Steps 1 and 2 are built. Top menus, step 3 and Float dock are merged into `development`.
 
 ## Ground rules
 
 - Move code without changing how it looks or behaves. Bug fixes go in their own commits.
-- One step per branch. Step 1 is built on `feature/unified-base`, the branch that holds this spec. Later steps branch off `development` once step 1 is merged.
+- One step per branch. Steps 1 and 2 are built on `feature/unified-base`, the branch that holds this spec. Later steps branch off `development` once it is merged.
 - No new dashboards until step 7 is done.
 - Follow `GEMINI.md`: Jason runs the Cargo builds and tests on the host, one job at a time.
 
@@ -141,7 +141,18 @@ This was the sketch. The built version is `crates/app/src/nav/mod.rs`. `nav/scro
 
 ## Step 2: Shared Settings with big buttons
 
-**Branch:** `feature/unified-settings`
+**Branch:** `feature/unified-base`, with step 1
+
+### What was built
+
+- `src/settings/`: `mod.rs` (state, keys, actions, and each dashboard's screen area), `sections.rs` (the options), `list.rs` (places and scrolling), `rows.rs` (was `settings_rows.rs`)
+- `ui/shared/settings.slint`: one `SettingsPage`. Each `shell.slint` passes a `SettingsStyle` with its colors, font, corners and icon backgrounds
+- `src/model.rs`: updates a Slint list without rebuilding it. Moved out of Float
+- The old pages in `ui/{metro,ps5,orbit,float,cinematic}/settings.slint` and `src/float/settings.rs` are deleted
+- **GNOME and Googlebook keep their own pages** until steps 4 and 5 remove them. Googlebook still uses `settings/rows.rs`
+- `settings_snapshots` in `src/bridge/tests.rs` saves pictures of the page: `SNAP_DIR=<folder> SNAP_UI=metro <test binary> --ignored settings_snapshots`
+
+The rest of this step is the plan as it was written.
 
 Googlebook's Settings becomes **the one Settings page for every dashboard**, Float dock included:
 
@@ -202,8 +213,8 @@ Delete each old settings page as it is replaced.
 
 ### Done when
 
-- [ ] All five dashboards open the same Settings page, in their own colors
-- [ ] No dashboard has a settings page of its own
+- [x] All five dashboards open the same Settings page, in their own colors (from test pictures; not seen on the TV yet)
+- [ ] No dashboard has a settings page of its own (GNOME and Googlebook still do, until steps 4 and 5)
 - [ ] Clock format, temperature unit and weather location work in all five
 - [ ] Every button and row works by keyboard, remote and mouse
 

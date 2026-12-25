@@ -8,6 +8,10 @@ use super::*;
 
 pub(crate) fn windows() -> (LaptopWindow, TvWindow) {
     i_slint_backend_testing::init_no_event_loop();
+    make_windows()
+}
+
+fn make_windows() -> (LaptopWindow, TvWindow) {
     let (l, t) = (LaptopWindow::new().unwrap(), TvWindow::new().unwrap());
     let sites = vec!["Netflix".to_string(), "Hulu".to_string()];
     init(
@@ -974,92 +978,284 @@ fn float_collections_by_remote() {
 }
 
 #[test]
-fn float_settings_by_remote() {
+fn settings_by_remote_in_every_dashboard() {
     use slint::platform::Key;
     let (l, _t) = windows();
     let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    l.global::<Display>().set_dashboard_ui("float".into());
     crate::callbacks::wire(&l, tx.clone());
     super::set_command_sender(tx);
-    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
-    let fs = l.global::<crate::FloatState>();
-    let tab = || l.global::<crate::TvUi>().get_settings_tab().to_string();
+    let st = l.global::<crate::SettingsState>();
+    let tv = l.global::<crate::TvUi>();
     let key = |k: Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
     let ok = || crate::tv_nav::key(&l, "\n");
-    let at = || fs.get_page_focus().to_string();
-    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+    let at = || st.get_focus_id().to_string();
+    let value = |id: &str| st.get_rows().iter().find(|r| r.id == id).map(|r| r.value.to_string()).unwrap_or_default();
     let site = |i: i32, name: &str| crate::SiteRow { index: i, name: name.into(), ..Default::default() };
-    let sites = slint::VecModel::from(vec![site(0, "Netflix"), site(1, "Hulu")]);
-    l.global::<Accounts>().set_sites(slint::ModelRc::new(sites));
 
-    // Options follow the icon in focus after a short rest.
-    l.global::<crate::TvUi>().set_settings_tab("display".into());
-    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
-    assert_eq!((at().as_str(), fs.get_set_rows().row_count(), fs.get_set_lit()), ("set:display", 11, 0));
-    key(Key::RightArrow);
-    assert_eq!((at().as_str(), tab().as_str(), fs.get_set_lit()), ("set:accounts", "display", 1));
-    wait(210);
-    assert_eq!(tab(), "accounts");
+    for (ui, menu, extra) in [
+        ("metro", Key::UpArrow, "x:metro"),
+        ("ps5", Key::UpArrow, "x:theme"),
+        ("orbit", Key::UpArrow, "x:theme"),
+        ("float", Key::DownArrow, "x:theme"),
+        ("cinematic", Key::UpArrow, "x:cinematic"),
+    ] {
+        l.global::<Display>().set_dashboard_ui(ui.into());
+        crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+        l.global::<Accounts>().set_sites(slint::ModelRc::new(slint::VecModel::from(vec![site(0, "Netflix"), site(1, "Hulu")])));
+        crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+        assert_eq!((at().as_str(), st.get_section().as_str(), st.get_cards().row_count()), ("card:display", "", 8), "{ui}");
 
-    // ▼ doesn't wait. A site keeps focus while it moves; Back goes to its icon.
-    key(Key::RightArrow);
-    key(Key::DownArrow);
-    assert_eq!((at().as_str(), tab().as_str(), fs.get_set_rows().row_count()), ("site:add", "sites", 3));
-    key(Key::DownArrow);
-    assert_eq!(at(), "site-edit:0");
-    key(Key::LeftArrow);
-    key(Key::LeftArrow);
-    assert_eq!(at(), "site-down:0");
-    while rx.try_recv().is_ok() {}
-    ok();
-    assert!(matches!(rx.try_recv(), Ok(Command::MoveSite { from: 0, to: 1 })));
-    assert_eq!(at(), "site-up:1");
-    key(Key::Escape);
-    assert_eq!((at().as_str(), fs.get_set_lit()), ("set:sites", 2));
+        // Every card opens, every option can be reached by ▼, and Back returns to its card.
+        for (i, section) in ["display", "accounts", "sites", "sports", "server", "diagnostics", "changelog"].into_iter().enumerate() {
+            assert_eq!(at(), format!("card:{section}"), "{ui}");
+            ok();
+            assert_eq!(st.get_section(), section, "{ui}");
+            key(Key::UpArrow);
+            let rows = st.get_rows().iter().filter(|r| !r.id.is_empty() && r.kind != "field").map(|r| r.id.to_string()).collect::<Vec<_>>();
+            let mut seen = vec![at()];
+            for _ in 0..300 {
+                if tv.get_bar_focused() {
+                    break;
+                }
+                let before = at();
+                key(Key::DownArrow);
+                if at() == before {
+                    break;
+                }
+                seen.push(at());
+            }
+            for id in &rows {
+                assert!(seen.contains(id), "{ui} {section}: {id} not in {seen:?}");
+            }
+            if tv.get_bar_focused() {
+                // Float: ▼ from the last row went to the dock. Back returns to the page.
+                assert_eq!((ui, at().as_str()), ("float", ""));
+                key(Key::Escape);
+                assert!(!tv.get_bar_focused());
+            }
+            key(Key::Escape);
+            assert_eq!((at(), st.get_section().as_str()), (format!("card:{section}"), ""), "{ui}");
+            key(Key::RightArrow);
+            if i == 3 {
+                // The second row of cards.
+                key(Key::DownArrow);
+                for _ in 0..3 {
+                    key(Key::LeftArrow);
+                }
+            }
+        }
 
-    // Accent, and the place of the weather in a text field that Back closes.
-    set_theme(&l, ThemeMode::Dark);
-    key(Key::LeftArrow);
-    key(Key::LeftArrow);
-    key(Key::DownArrow);
-    assert_eq!(at(), "d:ui");
-    key(Key::RightArrow);
-    ok();
-    assert_eq!((at().as_str(), fs.get_set_rows().row_data(1).unwrap().value.as_str()), ("f:accent", "Aubergine"));
-    key(Key::DownArrow);
-    assert_eq!(at(), "wx:edit");
-    ok();
-    assert_eq!((at().as_str(), fs.get_set_field(), fs.get_set_rows().row_count()), ("field", true, 12));
-    fs.set_set_field_text("Lawrence".into());
-    while rx.try_recv().is_ok() {}
-    fs.invoke_activate(fs.get_set_field_save());
-    assert!(matches!(rx.try_recv(), Ok(Command::FindPlace(p)) if p == "Lawrence"));
-    key(Key::Escape);
-    assert_eq!((at().as_str(), fs.get_set_field()), ("wx:edit", false));
+        // Quit asks first, on Cancel.
+        assert_eq!(at(), "card:quit", "{ui}");
+        ok();
+        if ui == "float" {
+            assert!(l.global::<crate::FloatState>().get_quit_open());
+        } else {
+            assert_eq!((tv.get_confirm_quit(), at().as_str()), (true, "quit:cancel"), "{ui}");
+            key(Key::RightArrow);
+            assert_eq!(at(), "quit:ok");
+            key(Key::LeftArrow);
+        }
+        ok();
+        assert_eq!((tv.get_confirm_quit(), at().as_str()), (false, "card:quit"), "{ui}");
+        assert!(!l.global::<crate::FloatState>().get_quit_open());
 
-    // Quit asks first and has no options: ▼ goes to the dock.
-    key(Key::Escape);
-    for _ in 0..9 {
-        key(Key::RightArrow);
+        // Its own accent, clock, temperature and place, in every one.
+        st.invoke_activate("card:display".into());
+        key(Key::DownArrow);
+        assert_eq!(at(), extra, "{ui}");
+        let before = value(extra);
+        ok();
+        assert_eq!(at(), extra);
+        assert_ne!(value(extra), before, "{ui}: {extra}");
+        for id in ["d:time", "wx:units"] {
+            if id == "wx:units" {
+                key(Key::Escape);
+                st.invoke_activate("card:accounts".into());
+            }
+            let before = value(id);
+            st.invoke_activate(id.into());
+            assert_ne!(value(id), before, "{ui}: {id}");
+        }
+        st.invoke_activate("wx:edit".into());
+        assert_eq!((at().as_str(), st.get_field()), ("field", true), "{ui}");
+        st.set_field_text("Lawrence".into());
+        while rx.try_recv().is_ok() {}
+        st.invoke_activate(st.get_field_save());
+        assert!(matches!(rx.try_recv(), Ok(Command::FindPlace(p)) if p == "Lawrence"), "{ui}");
+        // Back closes the field first.
+        key(Key::Escape);
+        assert_eq!((at().as_str(), st.get_field()), ("wx:edit", false), "{ui}");
+        key(Key::Escape);
+
+        // A site keeps focus while it moves.
+        st.invoke_activate("card:sites".into());
+        key(Key::DownArrow);
+        assert_eq!(at(), "site-edit:0");
+        key(Key::LeftArrow);
+        key(Key::LeftArrow);
+        assert_eq!(at(), "site-down:0");
+        while rx.try_recv().is_ok() {}
+        ok();
+        assert!(matches!(rx.try_recv(), Ok(Command::MoveSite { from: 0, to: 1 })));
+        assert_eq!(at(), "site-up:1", "{ui}");
+
+        // The picker opens from Display and comes back to the same row.
+        key(Key::Escape);
+        st.invoke_activate("card:display".into());
+        ok();
+        assert_eq!(tv.get_screen(), "dashboard_picker", "{ui}");
+        key(Key::Escape);
+        assert_eq!((tv.get_screen().as_str(), at().as_str()), ("settings", "d:ui"), "{ui}");
+
+        // The dashboard's menu, and back to the card that had focus.
+        key(Key::Escape);
+        if ui == "float" {
+            key(Key::DownArrow);
+        }
+        let card = at();
+        key(menu);
+        assert_eq!((tv.get_bar_focused(), at().as_str()), (true, ""), "{ui}");
+        key(if matches!(ui, "float" | "ps5") { Key::Escape } else { Key::DownArrow });
+        assert_eq!((tv.get_bar_focused(), at()), (false, card), "{ui}");
+
+        // Leaving the page closes the section.
+        st.invoke_activate("card:server".into());
+        crate::tv_nav::go_home(&l);
+        crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+        assert_eq!((st.get_section().as_str(), at().as_str()), ("", "card:display"), "{ui}");
+        crate::tv_nav::go_home(&l);
     }
-    assert_eq!(at(), "set:quit");
-    ok();
-    assert_eq!((fs.get_quit_open(), fs.get_quit_focus()), (true, 0));
-    ok();
-    assert!(!fs.get_quit_open());
-    key(Key::DownArrow);
-    assert_eq!((at().as_str(), fs.get_focus_id().as_str()), ("", "dock:settings"));
-
-    // Coming back opens on the section shown last; Back from its icon goes Home.
-    key(Key::Escape);
-    crate::tv_nav::go_home(&l);
-    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
-    assert_eq!((at().as_str(), tab().as_str()), ("set:display", "display"));
-    key(Key::Escape);
-    assert_eq!(l.global::<crate::TvUi>().get_screen(), "home");
-
+    l.global::<Accounts>().set_sites(Default::default());
     set_theme(&l, ThemeMode::Dark);
+    l.global::<Display>().set_celsius(false);
+    l.global::<Display>().set_h12(false);
+}
+
+#[test]
+fn settings_stop_asks_twice_and_the_wheel_scrolls() {
+    let (l, _t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    l.global::<Display>().set_dashboard_ui("metro".into());
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let st = l.global::<crate::SettingsState>();
+    let srv = l.global::<crate::Server>();
+    let stream = |i: i32| crate::ServerStreamRow {
+        title: format!("Movie {i}").into(),
+        session_id: format!("s{i}").into(),
+        ..Default::default()
+    };
+    srv.set_streams_detail(slint::ModelRc::new(slint::VecModel::from((0..12).map(stream).collect::<Vec<_>>())));
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+    st.invoke_activate("card:server".into());
+    let label = |id: &str| st.get_buttons().iter().find(|b| b.id == id).map(|b| b.label.to_string()).unwrap_or_default();
+    while rx.try_recv().is_ok() {}
+    st.invoke_activate("srv:stop:s3".into());
+    assert_eq!(label("srv:stop:s3"), "Press again to stop");
+    assert!(rx.try_recv().is_err());
+    // Somewhere else and back: it asks again.
+    st.invoke_hover("srv:stop:s4".into());
+    assert_eq!(label("srv:stop:s3"), "Stop");
+    st.invoke_activate("srv:stop:s3".into());
+    assert!(rx.try_recv().is_err());
+    st.invoke_activate("srv:stop:s3".into());
+    assert!(rx.try_recv().is_ok());
+
+    // The wheel scrolls without moving focus, one row per notch.
+    st.invoke_wheel(4000.0);
+    crate::tv_nav::key(&l, &slint::SharedString::from(slint::platform::Key::Escape));
+    st.invoke_activate("card:server".into());
+    let on = st.get_focus_id();
+    assert_eq!(st.get_scroll(), 0.0);
+    st.invoke_wheel(-30.0);
+    assert_eq!(st.get_scroll(), 0.0);
+    st.invoke_wheel(-30.0);
+    assert!(st.get_scroll() > 0.0);
+    assert_eq!(st.get_focus_id(), on);
+    // A refresh leaves it there.
+    let scroll = st.get_scroll();
+    crate::tv_nav::sync(&l);
+    assert_eq!(st.get_scroll(), scroll);
+    srv.set_streams_detail(Default::default());
     crate::tv_nav::go_home(&l);
+}
+
+/// Settings as PNGs, drawn offscreen, for a look at every dashboard's colors:
+/// SNAP_DIR=/some/dir SNAP_UI=metro tvdash-test-binary --ignored settings_snapshots
+#[test]
+#[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
+fn settings_snapshots() {
+    use slint::platform::{Platform, WindowAdapter, software_renderer::{MinimalSoftwareWindow, RepaintBufferType}};
+    use std::rc::Rc;
+    struct Offscreen;
+    impl Platform for Offscreen {
+        fn create_window_adapter(&self) -> Result<Rc<dyn WindowAdapter>, slint::PlatformError> {
+            // One per window: tvdash has two.
+            let w = MinimalSoftwareWindow::new(RepaintBufferType::NewBuffer);
+            w.set_size(slint::PhysicalSize::new(1920, 1080));
+            Ok(w)
+        }
+    }
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let ui = std::env::var("SNAP_UI").unwrap_or("metro".into());
+    slint::platform::set_platform(Box::new(Offscreen)).unwrap();
+    let (l, _t) = make_windows();
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    l.global::<Display>().set_dashboard_ui(ui.as_str().into());
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    l.global::<crate::Intro>().set_stage(crate::IntroStage::Done);
+    let site = |i: i32, name: &str, hidden: bool| crate::SiteRow {
+        index: i,
+        name: name.into(),
+        url: format!("https://www.{}.example", name.to_lowercase()).into(),
+        hidden,
+        ..Default::default()
+    };
+    let sites = ["Netflix", "Hulu", "Max", "Peacock", "Prime", "Tubi", "YouTube", "Paramount", "Apple"];
+    let sites = sites.iter().enumerate().map(|(i, n)| site(i as i32, n, i == 2)).collect::<Vec<_>>();
+    l.global::<Accounts>().set_sites(slint::ModelRc::new(slint::VecModel::from(sites)));
+    let st = l.global::<crate::SettingsState>();
+    let key = |k: slint::platform::Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+    l.show().unwrap();
+    let save = |name: &str| {
+        for _ in 0..3 {
+            slint::platform::update_timers_and_animations();
+            std::thread::sleep(Duration::from_millis(150));
+        }
+        let p = l.window().take_snapshot().unwrap();
+        let file = dir.join(format!("{ui}-{name}.png"));
+        image::save_buffer(file, p.as_bytes(), p.width(), p.height(), image::ExtendedColorType::Rgba8).unwrap();
+    };
+    save("cards");
+    st.invoke_activate("card:display".into());
+    save("display");
+    st.invoke_activate("back".into());
+    st.invoke_activate("card:accounts".into());
+    st.invoke_activate("wx:edit".into());
+    save("accounts");
+    key(slint::platform::Key::Escape);
+    st.invoke_activate("back".into());
+    st.invoke_activate("card:sites".into());
+    for _ in 0..8 {
+        key(slint::platform::Key::DownArrow);
+    }
+    save("sites");
+    st.invoke_activate("back".into());
+    st.invoke_activate("card:sports".into());
+    save("sports");
+    st.invoke_activate("back".into());
+    st.invoke_activate("card:changelog".into());
+    save("changelog");
+    st.invoke_activate("back".into());
+    if ui != "float" {
+        st.invoke_activate("card:quit".into());
+        save("quit");
+    }
 }
 
 #[test]

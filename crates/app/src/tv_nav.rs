@@ -682,40 +682,25 @@ pub fn open_clock_face_picker(laptop: &LaptopWindow) {
     crate::clock_face::refresh(laptop);
 }
 
-/// After a face is chosen: back to Settings › Display, focus on the row (Metro).
+/// After a face is chosen: back to Settings, which kept its place.
 pub fn close_clock_face_picker(laptop: &LaptopWindow) {
-    let ui = laptop.global::<Display>().get_dashboard_ui();
     STATE.with_borrow_mut(|s| {
         if matches!(s.shell.current(), Page::ClockFacePicker) {
             s.shell.back();
-        }
-        if ui == "metro" {
-            s.shell.focused_tile = 22;
         }
     });
     sync(laptop);
 }
 
+/// A dashboard was chosen: Settings › Display, on its first row.
 pub fn open_settings_display_focused_on_picker(laptop: &LaptopWindow) {
-    laptop.global::<TvUi>().set_settings_tab("display".into());
-    let picker_tile = match tvdash_core::config::DashboardUi::parse(&laptop.global::<Display>().get_dashboard_ui()) {
-        tvdash_core::config::DashboardUi::Metro => 0,
-        tvdash_core::config::DashboardUi::Ps5 => 0,
-        // Orbit's Settings focus table only covers the left-rail categories (0 = Display).
-        tvdash_core::config::DashboardUi::Orbit => 0,
-        tvdash_core::config::DashboardUi::Float => 0,
-        // GNOME Settings: 0 = the Dashboard UI pill (§7).
-        tvdash_core::config::DashboardUi::Gnome => 0,
-        // Cinematic Settings: 0 = Display / Dashboard UI row.
-        tvdash_core::config::DashboardUi::Cinematic => 0,
-        // Googlebook Settings: 0 = the Display section card.
-        tvdash_core::config::DashboardUi::Googlebook => 0,
-    };
     STATE.with_borrow_mut(|s| {
         s.shell.switch_tab(Tab::Settings);
-        s.shell.focused_tile = picker_tile; // "Dashboard UI" row in each UI's Settings › Display
+        // GNOME: the Dashboard UI pill. Googlebook: the Display card.
+        s.shell.focused_tile = 0;
     });
     sync(laptop);
+    crate::settings::open_display(laptop, "d:ui");
 }
 
 pub fn sync(laptop: &LaptopWindow) {
@@ -825,34 +810,11 @@ pub fn sync(laptop: &LaptopWindow) {
                         };
                     }
                 }
-                Page::Settings if tv.get_settings_tab() == "sites" => {
-                    if s.shell.focused_tile > SETTINGS_FIRST {
-                        let vert = Rect { x: r.y - 244.0, y: 0.0, w: r.h, h: r.w };
-                        s.lib_scroll = focus::panorama_scroll(vert, s.lib_scroll, 836.0, 16.0);
-                    } else {
-                        s.lib_scroll = 0.0;
-                    }
-                }
-                Page::Settings
-                    if tv.get_settings_tab() == "accounts"
-                        && laptop.global::<Display>().get_dashboard_ui() == "metro" =>
-                {
-                    // settings.slint accounts panel: content from y 224, 780 px viewport.
-                    if s.shell.focused_tile >= SETTINGS_FIRST {
-                        let vert = Rect { x: r.y - 224.0, y: 0.0, w: r.h, h: r.w };
-                        s.lib_scroll = focus::panorama_scroll(vert, s.lib_scroll, 780.0, 16.0);
-                    } else {
-                        s.lib_scroll = 0.0;
-                    }
-                }
                 _ => {}
             }
         }
         s.cw_scroll = 0.0;
-        let keep_settings_scroll = matches!(s.shell.current(), Page::Settings)
-            && (tv.get_settings_tab() == "sites"
-                || (tv.get_settings_tab() == "accounts" && laptop.global::<Display>().get_dashboard_ui() == "metro"));
-        if !matches!(s.shell.current(), Page::Apps | Page::Library | Page::Collections | Page::Sports) && !keep_settings_scroll {
+        if !matches!(s.shell.current(), Page::Apps | Page::Library | Page::Collections | Page::Sports) {
             s.lib_scroll = 0.0;
         }
         if !matches!(s.shell.current(), Page::Show(_)) {
@@ -899,10 +861,21 @@ pub fn sync(laptop: &LaptopWindow) {
     if laptop.global::<Display>().get_dashboard_ui() == "googlebook" {
         crate::googlebook::sync(laptop);
     }
+    crate::settings::sync(laptop);
     crate::float::sync(laptop);
 }
 
-/// Float: the dock (true) or the page (false) has focus.
+/// ▲ from the top of the page (▼ from the bottom in Float): the dashboard's own menu.
+pub(crate) fn focus_menu(laptop: &LaptopWindow) {
+    if laptop.global::<Display>().get_dashboard_ui() == "ps5" {
+        set_ps5_menu_open(laptop, true);
+        return;
+    }
+    focus_dock(laptop);
+    sync(laptop);
+}
+
+/// The dashboard's menu (true; Float: the dock) or the page (false) has focus.
 pub(crate) fn dock_focused() -> bool {
     STATE.with_borrow(|s| s.shell.bar_focused)
 }
@@ -3260,17 +3233,7 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => {
-            let mut rects: Vec<Rect> = (0..SETTINGS_FIRST)
-                .map(|i| Rect { x: 110.0, y: 196.0 + i as f32 * 88.0, w: 380.0, h: 80.0 })
-                .collect();
-            match laptop.global::<TvUi>().get_settings_tab().as_str() {
-                "sports" => rects.push(Rect { x: 560.0, y: 252.0, w: 1250.0, h: 74.0 }),
-                "ticker" => rects.extend(ticker_settings_rects(560.0, 252.0, 1250.0, false)),
-                _ => {}
-            }
-            rects
-        }
+        Page::Settings => crate::settings::rects(),
     }
 }
 
@@ -3291,44 +3254,7 @@ fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => crate::float::settings_rects(laptop),
-    }
-}
-
-/// Settings' sections in list order: tiles 0..SETTINGS_FIRST. Each section's own controls start
-/// at tile SETTINGS_FIRST (the same number as `TvUi.settings-first` in state.slint).
-const SETTINGS_SECTIONS: [&str; 8] = ["display", "accounts", "sites", "sports", "ticker", "server", "diagnostics", "changelog"];
-pub const SETTINGS_FIRST: usize = SETTINGS_SECTIONS.len();
-
-/// Settings › Ticker (shared/ticker_settings.slint) with its top-left at `ox, oy` and `w` wide:
-/// the source bubbles from SETTINGS_FIRST, then the five capsules. `compact`: the smaller source
-/// panel (130 instead of 170), which moves the capsules up.
-fn ticker_settings_rects(ox: f32, oy: f32, w: f32, compact: bool) -> Vec<Rect> {
-    let slot = w / 7.0;
-    let cw = (w - 64.0) / 5.0;
-    let caps_y = oy + 266.0 + if compact { 130.0 } else { 170.0 } + 20.0;
-    let bubbles = (0..7).map(|i| Rect { x: ox + i as f32 * slot + (slot - 140.0) / 2.0, y: oy + 48.0, w: 140.0, h: 140.0 });
-    let capsules = (0..5).map(|i| Rect { x: ox + i as f32 * (cw + 16.0), y: caps_y, w: cw, h: 76.0 });
-    bubbles.chain(capsules).collect()
-}
-
-/// OK on Settings › Ticker tile `idx`: a source bubble, or SHOW OVER · SKIP IN · HEADLINES FROM
-/// · SPEED · STYLE.
-fn activate_ticker_setting(laptop: &LaptopWindow, idx: usize) {
-    let ts = laptop.global::<crate::TickerSettings>();
-    let Some(i) = idx.checked_sub(SETTINGS_FIRST) else { return };
-    match i {
-        0..=6 => {
-            if let Some((id, ..)) = crate::ticker::SOURCES.get(i) {
-                ts.invoke_toggle_source((*id).into());
-            }
-        }
-        7 => ts.invoke_cycle_show_over(),
-        8 => ts.invoke_open_skip(),
-        9 => ts.invoke_cycle_age(),
-        10 => ts.invoke_cycle_speed(),
-        11 => ts.invoke_toggle_style(),
-        _ => {}
+        Page::Settings => crate::settings::rects(),
     }
 }
 
@@ -3534,18 +3460,7 @@ fn ps5_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => {
-            // The section pills on the left.
-            let mut rects: Vec<Rect> = (0..SETTINGS_FIRST)
-                .map(|i| Rect { x: 96.0, y: 150.0 + i as f32 * 84.0, w: 380.0, h: 74.0 })
-                .collect();
-            match laptop.global::<TvUi>().get_settings_tab().as_str() {
-                "sports" => rects.push(Rect { x: 540.0, y: 150.0, w: 1284.0, h: 76.0 }),
-                "ticker" => rects.extend(ticker_settings_rects(540.0, 150.0, 1284.0, false)),
-                _ => {}
-            }
-            rects
-        }
+        Page::Settings => crate::settings::rects(),
         Page::Search => (0..36)
             .map(|i| {
                 let col = (i % 6) as f32;
@@ -3701,11 +3616,7 @@ fn cinematic_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Sports => {
             vec![Rect { x: 96.0, y: 637.0, w: 220.0, h: 64.0 }]
         }
-        Page::Settings => {
-            (0..10)
-                .map(|i| Rect { x: 96.0, y: 220.0 + i as f32 * 60.0, w: 500.0, h: 46.0 })
-                .collect()
-        }
+        Page::Settings => crate::settings::rects(),
         _ => metro_tile_rects(laptop, page),
     }
 }
@@ -3985,59 +3896,7 @@ fn metro_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
         Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => {
-            let mut rects: Vec<Rect> = (0..SETTINGS_FIRST)
-                .map(|i| Rect { x: 80.0, y: 224.0 + i as f32 * 86.0, w: 540.0, h: 74.0 })
-                .collect();
-            match tv.get_settings_tab().as_str() {
-                "accounts" => {
-                    // settings.slint accounts panel (content top = y 224; layout comment there).
-                    let acc = laptop.global::<Accounts>();
-                    let disp = laptop.global::<Display>();
-                    let n = acc.get_accounts().row_count();
-                    for i in 0..n {
-                        rects.push(Rect { x: 710.0, y: 288.0 + i as f32 * 88.0, w: 1130.0, h: 78.0 });
-                    }
-                    let edit_h = if acc.get_editing().is_empty() { 0.0 } else { 140.0 };
-                    let w0 = 224.0 + 64.0 + n as f32 * 88.0 + edit_h;
-                    rects.push(Rect { x: 710.0, y: w0 + 80.0, w: 1130.0, h: 78.0 }); // first+n: units
-                    rects.push(Rect { x: 710.0, y: w0 + 168.0, w: 1130.0, h: 78.0 }); // first+n+1: location
-                    let msg_h = if disp.get_place_searching() || !disp.get_place_message().is_empty() { 44.0 } else { 0.0 };
-                    for i in 0..disp.get_places().row_count() {
-                        // first+n+2+i: place matches
-                        rects.push(Rect { x: 710.0, y: w0 + 256.0 + msg_h + i as f32 * 64.0, w: 1130.0, h: 56.0 });
-                    }
-                }
-                "sites" => {
-                    rects.push(Rect { x: 710.0, y: 286.0, w: 300.0, h: 64.0 });
-                    let n = laptop.global::<Accounts>().get_sites().row_count();
-                    for i in 0..n {
-                        rects.push(Rect {
-                            x: 710.0 + (i % 2) as f32 * 570.0,
-                            y: 376.0 + (i / 2) as f32 * 82.0,
-                            w: 540.0,
-                            h: 72.0,
-                        });
-                    }
-                }
-                "sports" => rects.push(Rect { x: 710.0, y: 286.0, w: 1130.0, h: 82.0 }),
-                "ticker" => rects.extend(ticker_settings_rects(710.0, 286.0, 1130.0, true)),
-                "server" => {
-                    rects.push(Rect { x: 710.0, y: 286.0, w: 300.0, h: 64.0 });
-                }
-                // "run setup again" only exists when first-run setup is enabled.
-                "diagnostics" if laptop.global::<crate::FirstRun>().get_enabled() => {
-                    rects.push(Rect { x: 710.0, y: 286.0, w: 300.0, h: 64.0 });
-                }
-                "diagnostics" | "changelog" => {}
-                _ => {
-                    for i in 0..7 {
-                        rects.push(Rect { x: 710.0, y: 286.0 + i as f32 * 96.0, w: 1130.0, h: 82.0 });
-                    }
-                }
-            }
-            rects
-        }
+        Page::Settings => crate::settings::rects(),
     }
 }
 
@@ -4242,26 +4101,6 @@ fn scroll_panorama(laptop: &LaptopWindow, delta: f32) {
             }
             Page::Sports => {
                 s.lib_scroll = (s.lib_scroll + step).clamp(0.0, 12000.0);
-                tv.set_lib_scroll(s.lib_scroll);
-            }
-            Page::Settings if tv.get_settings_tab() == "sites" => {
-                let rows = laptop.global::<Accounts>().get_sites().row_count().div_ceil(2);
-                let max_scroll = (rows as f32 * 144.0 + 32.0 - 836.0).max(0.0);
-                s.lib_scroll = (s.lib_scroll + step).clamp(0.0, max_scroll);
-                tv.set_lib_scroll(s.lib_scroll);
-            }
-            Page::Settings
-                if tv.get_settings_tab() == "accounts" && laptop.global::<Display>().get_dashboard_ui() == "metro" =>
-            {
-                // settings.slint accounts panel height (layout comment there), 780 px viewport.
-                let acc = laptop.global::<Accounts>();
-                let disp = laptop.global::<Display>();
-                let n = acc.get_accounts().row_count() as f32;
-                let edit_h = if acc.get_editing().is_empty() { 0.0 } else { 140.0 };
-                let msg_h = if disp.get_place_searching() || !disp.get_place_message().is_empty() { 44.0 } else { 0.0 };
-                let places = disp.get_places().row_count() as f32;
-                let h = 64.0 + n * 88.0 + edit_h + 256.0 + msg_h + places * 64.0;
-                s.lib_scroll = (s.lib_scroll + step).clamp(0.0, (h - 780.0).max(0.0));
                 tv.set_lib_scroll(s.lib_scroll);
             }
             _ => {}
@@ -4752,7 +4591,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 laptop.global::<crate::HomeState>().invoke_launch_app(app.id);
             }
         }
-        Page::Library | Page::Collections | Page::Collection(_) | Page::Movie | Page::Show(_) | Page::Sports | Page::Settings
+        Page::Library | Page::Collections | Page::Collection(_) | Page::Movie | Page::Show(_) | Page::Sports
             if laptop.global::<Display>().get_dashboard_ui() == "float" =>
         {
             crate::float::activate_page(laptop, idx);
@@ -5065,200 +4904,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 laptop.global::<crate::ClockFace>().invoke_choose_face((*id).into());
             }
         }
-        Page::Settings => {
-            if let Some(&next_tab) = SETTINGS_SECTIONS.get(idx) {
-                tv.set_confirm_quit(false);
-                tv.set_settings_tab(next_tab.into());
-                if next_tab != "accounts" {
-                    laptop.global::<Accounts>().set_editing("".into());
-                }
-                if next_tab == "server" {
-                    laptop.global::<Server>().invoke_open();
-                }
-                return;
-            }
-            let sub = tv.get_settings_tab();
-            match sub.as_str() {
-                "accounts" if laptop.global::<Display>().get_dashboard_ui() == "metro" && idx >= SETTINGS_FIRST + laptop.global::<Accounts>().get_accounts().row_count() => {
-                    // Metro's weather rows after the accounts (settings.slint).
-                    let n = laptop.global::<Accounts>().get_accounts().row_count();
-                    let disp = laptop.global::<Display>();
-                    match idx - SETTINGS_FIRST - n {
-                        0 => {
-                            disp.set_celsius(!disp.get_celsius());
-                            disp.invoke_changed();
-                        }
-                        1 => tv.set_text_focus_request(tv.get_text_focus_request() + 1),
-                        i => disp.invoke_pick_place((i - 2) as i32),
-                    }
-                }
-                "accounts" => {
-                    let acc = laptop.global::<Accounts>();
-                    if let Some(a) = idx.checked_sub(SETTINGS_FIRST).and_then(|i| acc.get_accounts().row_data(i)) {
-                        let action = if !a.primary_id.is_empty() {
-                            a.primary_id
-                        } else {
-                            a.secondary_id
-                        };
-                        if action == "edit" {
-                            acc.set_edit_error("".into());
-                            acc.set_editing(a.id);
-                        } else if !action.is_empty() {
-                            acc.invoke_action(a.id, action);
-                        }
-                    }
-                }
-                "sites" => {
-                    let ed = laptop.global::<SiteEditor>();
-                    if idx == SETTINGS_FIRST {
-                        ed.invoke_add();
-                    } else if let Some(s) =
-                        idx.checked_sub(SETTINGS_FIRST + 1).and_then(|i| laptop.global::<Accounts>().get_sites().row_data(i))
-                    {
-                        ed.invoke_edit(s.index);
-                    }
-                }
-                "sports" => {
-                    let sp = laptop.global::<SportsSettings>();
-                    if idx == SETTINGS_FIRST {
-                        sp.invoke_set_tab_visible(!sp.get_tab_visible());
-                    }
-                }
-                "ticker" => activate_ticker_setting(laptop, idx),
-                "server" => {
-                    if idx == SETTINGS_FIRST {
-                        laptop.global::<Server>().invoke_scan_all();
-                    }
-                }
-                // Metro: "run setup again" (shown only when first-run setup is enabled).
-                "diagnostics"
-                    if idx == SETTINGS_FIRST
-                        && laptop.global::<Display>().get_dashboard_ui() == "metro"
-                        && laptop.global::<crate::FirstRun>().get_enabled() =>
-                {
-                    laptop.global::<Accounts>().invoke_run_setup();
-                }
-                "diagnostics" | "changelog" => {}
-                _ if laptop.global::<Display>().get_dashboard_ui() == "metro" => {
-                    let disp = laptop.global::<Display>();
-                    match idx - SETTINGS_FIRST {
-                        0 => disp.invoke_open_dashboard_picker(),
-                        1 => {
-                            // Metro is dark-only: its row cycles the accent, not the app theme.
-                            let next = match disp.get_metro_accent().as_str() {
-                                "blue" => "lime",
-                                "lime" => "orange",
-                                "orange" => "pink",
-                                _ => "blue",
-                            };
-                            disp.invoke_set_metro_accent(next.into());
-                        }
-                        2 => {
-                            disp.set_h12(!disp.get_h12());
-                            disp.invoke_changed();
-                        }
-                        3 => laptop.global::<crate::ClockFace>().invoke_open_picker(),
-                        4 => {
-                            let sl = laptop.global::<SleepState>();
-                            let next = match sl.get_warn_before().as_str() {
-                                "30s" => "60s",
-                                "60s" => "2m",
-                                _ => "30s",
-                            };
-                            sl.invoke_set_warn_before(next.into());
-                        }
-                        5 => {
-                            let intro = laptop.global::<crate::Intro>();
-                            intro.invoke_set_enabled(!intro.get_enabled());
-                        }
-                        6 => {
-                            let next = match disp.get_layout_setting().as_str() {
-                                "auto" => "tv",
-                                _ => "auto",
-                            };
-                            disp.set_layout_setting(next.into());
-                            disp.invoke_set_layout_setting(next.into());
-                        }
-                        _ => {}
-                    }
-                }
-                _ => {
-                    let disp = laptop.global::<Display>();
-                    let item = idx - SETTINGS_FIRST;
-                    if item != 5 {
-                        tv.set_confirm_quit(false);
-                    }
-                    match item {
-                        0 => {
-                            let next = match disp.get_layout_setting().as_str() {
-                                "auto" => "tv",
-                                _ => "auto",
-                            };
-                            disp.set_layout_setting(next.into());
-                            disp.invoke_set_layout_setting(next.into());
-                        }
-                        1 => {
-                            let next = match laptop.global::<crate::Theme>().get_mode() {
-                                UiTheme::Dark => UiTheme::Aubergine,
-                                UiTheme::Aubergine => UiTheme::Ku,
-                                UiTheme::Ku => UiTheme::Stone,
-                                UiTheme::Stone => UiTheme::Mist,
-                                UiTheme::Mist => UiTheme::Dark,
-                            };
-                            dash.invoke_set_theme(next);
-                        }
-                        2 => {
-                            disp.set_celsius(!disp.get_celsius());
-                            disp.invoke_changed();
-                        }
-                        3 => {
-                            disp.set_h12(!disp.get_h12());
-                            disp.invoke_changed();
-                        }
-                        4 => tv.invoke_clear_recent(),
-                        5 => {
-                            if tv.get_confirm_quit() {
-                                dash.invoke_quit();
-                            } else {
-                                tv.set_confirm_quit(true);
-                            }
-                        }
-                        6 => {
-                            let cur = tvdash_core::config::DashboardUi::parse(&disp.get_dashboard_ui());
-                            let cur_idx = crate::bridge::display::enabled_uis()
-                                .iter()
-                                .position(|&u| u == cur)
-                                .unwrap_or(0);
-                            STATE.with_borrow_mut(|s| {
-                                s.shell.push(Page::DashboardPicker);
-                                s.shell.focused_tile = cur_idx;
-                            });
-                            sync(laptop);
-                        }
-                        7 => {
-                            let sl = laptop.global::<SleepState>();
-                            let next = match sl.get_warn_before().as_str() {
-                                "30s" => "60s",
-                                "60s" => "2m",
-                                _ => "30s",
-                            };
-                            sl.invoke_set_warn_before(next.into());
-                        }
-                        8..=11 => disp.invoke_pick_place((item - 8) as i32),
-                        12 => {
-                            let intro = laptop.global::<crate::Intro>();
-                            intro.invoke_set_enabled(!intro.get_enabled());
-                        }
-                        13 => laptop.global::<crate::Intro>().invoke_preview(),
-                        14 => laptop.global::<crate::QuickSwitch>().invoke_open_picker(),
-                        15 => laptop.global::<crate::ClockFace>().invoke_open_picker(),
-                        16 => laptop.global::<crate::ClockFace>().invoke_preview(),
-                        17 if crate::setup::ENABLED => laptop.global::<Accounts>().invoke_run_setup(),
-                        _ => {}
-                    }
-                }
-            }
-        }
+        Page::Settings => crate::settings::activate_index(laptop, idx),
         Page::Sports => {
             if idx < 2 {
                 let next_tab = if laptop.global::<Display>().get_dashboard_ui() == "metro" {
@@ -5741,6 +5387,9 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
         && crate::orbit::home::play_recent(laptop,tv.get_focused_tile() as usize) {
         return true;
     }
+    if let Some(handled) = crate::settings::handle_key(laptop, text) {
+        return handled;
+    }
     if let Some(handled) = gnome_key(laptop, text) {
         return handled;
     }
@@ -6203,21 +5852,15 @@ mod tests {
             assert!(key(&l, &SharedString::from(Key::RightArrow)));
         }
         assert_eq!(tv.get_screen(), "settings");
-        assert_eq!(tv.get_settings_first() as usize, SETTINGS_FIRST, "state.slint and tv_nav agree");
-        activate_tile(&l, SETTINGS_FIRST + 2);
+        let st = l.global::<crate::SettingsState>();
+        assert_eq!(st.get_focus_id(), "");
+        assert!(key(&l, &SharedString::from(Key::DownArrow)));
+        assert_eq!(st.get_focus_id(), "card:display");
+        key(&l, "\n");
+        assert_eq!((st.get_section().as_str(), st.get_focus_id().as_str()), ("display", "d:ui"));
+        st.invoke_activate("d:time".into());
         assert!(l.global::<Display>().get_h12());
-        activate_tile(&l, 1);
-        assert_eq!(tv.get_settings_tab(), "accounts");
-        activate_tile(&l, 2);
-        assert_eq!(tv.get_settings_tab(), "sites");
-        activate_tile(&l, 3);
-        assert_eq!(tv.get_settings_tab(), "sports");
-        activate_tile(&l, 4);
-        assert_eq!(tv.get_settings_tab(), "ticker");
-        activate_tile(&l, 6);
-        assert_eq!(tv.get_settings_tab(), "diagnostics");
-        activate_tile(&l, 0);
-        assert_eq!(tv.get_settings_tab(), "display");
+        assert_eq!(st.get_focus_id(), "d:time");
 
         // Full-screen video: with the HUD closed, ← / → jump -10 s / +30 s.
         tv.set_video_on(true);
@@ -6320,10 +5963,13 @@ mod tests {
         key(&l, "\n");
         assert_eq!((tv.get_screen().as_str(), fs.get_open()), ("settings", false));
         // The Dashboard UI row opens the picker page.
-        activate_tile(&l, SETTINGS_FIRST);
+        let st = l.global::<crate::SettingsState>();
+        assert_eq!(st.get_focus_id(), "card:display");
+        key(&l, "\n");
+        key(&l, "\n");
         assert_eq!(tv.get_screen(), "dashboard_picker");
         press(Key::Escape);
-        assert_eq!(tv.get_screen(), "settings");
+        assert_eq!((tv.get_screen().as_str(), st.get_focus_id().as_str()), ("settings", "d:ui"));
         focus_dock(&l);
         sync(&l);
         assert_eq!((fs.get_focus_id().as_str(), fs.get_open()), ("dock:settings", true));

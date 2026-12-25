@@ -10,7 +10,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use super::Target;
 use crate::focus::Rect;
 use crate::nav::scroll::Window;
-use crate::settings_rows::{self as shared, Row, plural, ui_name};
+use crate::settings::rows::{self as shared, Row, plural, ui_name};
 use crate::{
     Accounts, ClockFace, Dash, Display, GbSetCard, GbSetRow, GbSettings, LaptopWindow, Server, SportsSettings,
     TickerSettings, TvUi,
@@ -421,7 +421,7 @@ pub(crate) fn activate(laptop: &LaptopWindow, id: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings_rows::sleep_label;
+    use crate::settings::rows::sleep_label;
 
     #[test]
     fn cards_four_across() {

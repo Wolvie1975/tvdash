@@ -57,6 +57,7 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     crate::saver::set_cmd_tx(cmd_tx.clone());
     crate::googlebook::wire(laptop);
     crate::float::wire(laptop);
+    crate::settings::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
             error!("command handler stopped");

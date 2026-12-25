@@ -12,7 +12,7 @@ import { CinematicMovie } from "movie.slint";
 import { CinematicShow } from "show.slint";
 import { CinematicCollections } from "collections.slint";
 import { CinematicCollection } from "collection.slint";
-import { CinematicSettings } from "settings.slint";
+import { SettingsPage } from "../shared/settings.slint";
 import { CinematicIntro } from "intro.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
@@ -142,7 +142,32 @@ export component CinematicShell inherits Rectangle {
         if TvUi.screen == "show": CinematicShow { width: parent.width; height: parent.height; }
         if TvUi.screen == "collections": CinematicCollections { width: parent.width; height: parent.height; }
         if TvUi.screen == "collection": CinematicCollection { width: parent.width; height: parent.height; }
-        if TvUi.screen == "settings": CinematicSettings { width: parent.width; height: parent.height; }
+        if TvUi.screen == "settings": SettingsPage {
+            st: {
+                font: CinematicTheme.sans,
+                heading-font: CinematicTheme.serif,
+                lower: false,
+                text: CinematicTheme.ink,
+                sub: CinematicTheme.soft,
+                muted: CinematicTheme.muted,
+                accent: CinematicTheme.accent,
+                on-accent: CinematicTheme.on-ink,
+                good: CinematicTheme.watched,
+                warn: CinematicTheme.advisory,
+                danger: CinematicTheme.live,
+                card: CinematicTheme.ink.with-alpha(0.05),
+                card-focus: CinematicTheme.ink.with-alpha(0.11),
+                button: CinematicTheme.ink.with-alpha(0.14),
+                field: #00000073,
+                ring: CinematicTheme.accent,
+                card-radius: 10,
+                row-radius: 8,
+                button-radius: 6,
+                icon-radius: 0.5,
+                icon-tints: [CinematicTheme.accent.with-alpha(0.16), CinematicTheme.accent.with-alpha(0.16), CinematicTheme.accent.with-alpha(0.16), CinematicTheme.accent.with-alpha(0.16), CinematicTheme.accent.with-alpha(0.16), CinematicTheme.accent.with-alpha(0.16), CinematicTheme.accent.with-alpha(0.16), CinematicTheme.accent.with-alpha(0.16)],
+                icon-ink: CinematicTheme.accent,
+            };
+        }
 
         CinematicMenu { }
 

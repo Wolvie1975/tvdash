@@ -1,10 +1,6 @@
 // Settings › Ticker: source bubbles, the focused source's panel, five capsules and a live preview.
-// Shared by Metro, PS5, Orbit, Float and GNOME; each passes its theme colors. The geometry is fixed
-// so tv_nav::ticker_settings_rects can mirror it (F = TvUi.settings-first):
-//   line at y 0 · bubbles (tiles F..F+6) at y 48, 140 px, centered in width/7 slots ·
-//   panel at y 266, h 170 (130 when `compact`) · capsules (tiles F+7..F+11) 20 px under it, h 76,
-//   (width − 64)/5 wide, 16 apart · live preview 24 px under the capsules, filling the rest of
-//   the pane's height, at most 200 px (not focusable).
+// Mouse only. GNOME and Googlebook use it until they are removed; every other dashboard has the
+// ticker as rows of the shared Settings page (settings.slint).
 
 import { Icon } from "../icons.slint";
 import { Theme } from "../theme.slint";
@@ -23,22 +19,13 @@ export component TickerSettingsPane inherits Rectangle {
     in property <length> radius: 20px * TvUi.u;
     // The smaller source panel (130 instead of 170), for UIs with less room for the preview.
     in property <bool> compact: false;
-    // Off where the remote doesn't reach the pane (GNOME): its tile ids mean other things there.
-    in property <bool> remote-focus: true;
 
     // Full size: the controls, the 24 px gap and a 200 px preview.
     height: 756px * TvUi.u;
     background: transparent;
 
-    property <int> first: TvUi.settings-first;
-    // The panel describes the focused bubble, or the last one focused.
-    property <int> ft: TvUi.focused-tile;
+    // The panel describes the last bubble the pointer was on.
     property <int> panel: 0;
-    changed ft => {
-        if root.remote-focus && root.ft >= root.first && root.ft <= root.first + 6 {
-            root.panel = root.ft - root.first;
-        }
-    }
     init => { TickerSettings.opened(); }
 
     property <length> slot: root.width / 7;
@@ -50,7 +37,6 @@ export component TickerSettingsPane inherits Rectangle {
     property <length> preview-h: min(200px * TvUi.u, root.height - root.preview-y);
     // SHOW OVER is Off: the sources stay readable and changeable, just dimmed.
     property <bool> dim: TickerSettings.show-over == "Off";
-    property <bool> remote: root.remote-focus && !TvUi.bar-focused;
 
     Text {
         x: 0;
@@ -64,7 +50,7 @@ export component TickerSettingsPane inherits Rectangle {
     }
 
     for s[i] in TickerSettings.sources: Rectangle {
-        property <bool> foc: (root.remote && TvUi.focused-tile == root.first + i) || src-ta.has-hover;
+        property <bool> foc: src-ta.has-hover;
         opacity: root.dim ? 0.55 : 1.0;
         x: i * root.slot;
         y: 40px * TvUi.u;
@@ -121,21 +107,11 @@ export component TickerSettingsPane inherits Rectangle {
         src-ta := TouchArea {
             mouse-cursor: pointer;
             clicked => {
-                if root.remote-focus {
-                    TvUi.tile-activated(root.first + i);
-                } else {
-                    root.panel = i;
-                    TickerSettings.toggle-source(s.id);
-                }
+                root.panel = i;
+                TickerSettings.toggle-source(s.id);
             }
             changed has-hover => {
-                if self.has-hover {
-                    if root.remote-focus {
-                        TvUi.tile-hovered(root.first + i);
-                    } else {
-                        root.panel = i;
-                    }
-                }
+                if self.has-hover { root.panel = i; }
             }
         }
     }
@@ -215,7 +191,7 @@ export component TickerSettingsPane inherits Rectangle {
         { label: "SPEED", value: TickerSettings.speed },
         { label: "STYLE", value: TickerSettings.style },
     ]: Rectangle {
-        property <bool> foc: (root.remote && TvUi.focused-tile == root.first + 7 + i) || cap-ta.has-hover;
+        property <bool> foc: cap-ta.has-hover;
         x: i * (root.cw + 16px * TvUi.u);
         y: root.caps-y;
         width: root.cw;
@@ -253,9 +229,7 @@ export component TickerSettingsPane inherits Rectangle {
         cap-ta := TouchArea {
             mouse-cursor: pointer;
             clicked => {
-                if root.remote-focus {
-                    TvUi.tile-activated(root.first + 7 + i);
-                } else if i == 0 {
+                if i == 0 {
                     TickerSettings.cycle-show-over();
                 } else if i == 1 {
                     TickerSettings.open-skip();
@@ -267,7 +241,6 @@ export component TickerSettingsPane inherits Rectangle {
                     TickerSettings.toggle-style();
                 }
             }
-            changed has-hover => { if self.has-hover && root.remote-focus { TvUi.tile-hovered(root.first + 7 + i); } }
         }
     }
 

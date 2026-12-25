@@ -1000,9 +1000,6 @@ export global TvUi {
     callback set-menu-open(bool);
     callback menu-activate(int);
     in-out property <int> focused-tile: 1;
-    // Settings: tiles 0..settings-first are the section list; each section's own controls start
-    // here. Same value as tv_nav::SETTINGS_FIRST (a test checks).
-    out property <int> settings-first: 8;
     in-out property <length> cw-scroll: 0px;
     in-out property <length> lib-scroll: 0px;
     in-out property <length> show-scroll: 0px;
@@ -1017,7 +1014,6 @@ export global TvUi {
     in property <bool> last-played-has-poster;
     in property <float> last-played-progress;
     in property <Brand> last-played-brand;
-    in-out property <string> settings-tab: "display"; // "display" | "accounts" | "server" | "changelog"
     in-out property <string> sports-tab: "competitions"; // "competitions" | "scoreboard"
     in property <bool> rail-open;
     // What has focus: "rail" | "hero" | "prompts" | "continue" | "services" | "lib-continue"

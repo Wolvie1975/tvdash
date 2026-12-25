@@ -15,7 +15,7 @@ import { OrbitCollections } from "collections.slint";
 import { OrbitCollection } from "collection.slint";
 import { OrbitSports } from "sports.slint";
 import { OrbitSearch } from "search.slint";
-import { OrbitSettings } from "settings.slint";
+import { SettingsPage } from "../shared/settings.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
 import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
@@ -103,7 +103,32 @@ export component OrbitShell inherits Rectangle {
     if TvUi.screen == "collection": OrbitCollection { width: parent.width; height: parent.height; }
     if TvUi.screen == "sports": OrbitSports { width: parent.width; height: parent.height; }
     if TvUi.screen == "search": OrbitSearch { width: parent.width; height: parent.height; }
-    if TvUi.screen == "settings": OrbitSettings { width: parent.width; height: parent.height; }
+    if TvUi.screen == "settings": SettingsPage {
+        st: {
+            font: OrbitTheme.font,
+            heading-font: OrbitTheme.font,
+            lower: false,
+            text: OrbitTheme.text,
+            sub: OrbitTheme.sub,
+            muted: OrbitTheme.muted,
+            accent: OrbitTheme.accent,
+            on-accent: #10141A,
+            good: OrbitTheme.search-accent,
+            warn: OrbitTheme.collections-accent,
+            danger: OrbitTheme.live,
+            card: OrbitTheme.row,
+            card-focus: #FFFFFF2B,
+            button: #FFFFFF24,
+            field: #00000059,
+            ring: OrbitTheme.accent,
+            card-radius: 40,
+            row-radius: 34,
+            button-radius: 28,
+            icon-radius: 0.5,
+            icon-tints: [#8FC1FF, #7EE0B0, #F2C66B, #FF9C8A, #C3A2FF, #86D3D8, #C9CFD8, #FF6B6B],
+            icon-ink: #1A1F29,
+        };
+    }
     if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
     if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
     if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }

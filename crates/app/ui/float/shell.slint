@@ -15,7 +15,7 @@ import { FloatMovie } from "movie.slint";
 import { FloatCollections } from "collections.slint";
 import { FloatCollection } from "collection.slint";
 import { FloatSports } from "sports.slint";
-import { FloatSettings } from "settings.slint";
+import { SettingsPage } from "../shared/settings.slint";
 import { FloatIntroLayer } from "intro.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
@@ -121,7 +121,41 @@ export component FloatShell inherits Rectangle {
         if TvUi.screen == "collections": FloatCollections { }
         if TvUi.screen == "collection": FloatCollection { }
         if TvUi.screen == "sports": FloatSports { }
-        if TvUi.screen == "settings": FloatSettings { }
+        if TvUi.screen == "settings": Text {
+            x: 110px * TvUi.u;
+            y: 62px * TvUi.u;
+            text: "Settings";
+            font-family: FloatTheme.font;
+            font-size: 28px * TvUi.u;
+            font-weight: 700;
+            color: FloatTheme.text;
+        }
+        if TvUi.screen == "settings": SettingsPage {
+            st: {
+                font: FloatTheme.font,
+                heading-font: FloatTheme.font,
+                lower: false,
+                text: FloatTheme.text,
+                sub: FloatTheme.sub,
+                muted: FloatTheme.muted,
+                accent: FloatTheme.accent,
+                on-accent: FloatTheme.on-accent,
+                good: FloatTheme.good,
+                warn: FloatTheme.warn,
+                danger: FloatTheme.live-text,
+                card: #FFFFFF12,
+                card-focus: #FFFFFF24,
+                button: FloatTheme.dock-icon,
+                field: #00000059,
+                ring: FloatTheme.ring,
+                card-radius: 48,
+                row-radius: 34,
+                button-radius: 28,
+                icon-radius: 0.27,
+                icon-tints: [#3568D4, #27804F, #B3601C, #B13A30, #6748C4, #1D7577, #5B6473, #A32C38],
+                icon-ink: #FFFFFF,
+            };
+        }
 
         // 3. Dock, and the time on every page except Home (docs/float-dock §2.5, §3)
         if !picker && TvUi.screen != "home" && TvUi.screen != "": FloatTimeBubble { }
