@@ -5,6 +5,7 @@
 
 import { Theme } from "../theme.slint";
 import { Display, TvUi } from "../state.slint";
+import { DashPreview } from "dash_preview.slint";
 
 export component TvDashboardPicker inherits Rectangle {
     property <int> count: Display.dashboard-choices.length;
@@ -122,132 +123,12 @@ export component TvDashboardPicker inherits Rectangle {
             border-color: Theme.border;
             clip: true;
 
-            // Top shape preview per UI: drawn at 420 x 300, scaled down to fit 160 px in rows of four
-            Rectangle {
+            DashPreview {
                 x: 0;
                 y: 0;
                 width: parent.width;
                 height: preview-h;
-                background: choice.id == "cinematic" ? #05080A
-                    : choice.id == "orbit" ? #2B313D
-                    : choice.id == "float" ? #24272E
-                    : choice.id == "ps5" ? #111622
-                    : #000000;
-                clip: true;
-
-              Rectangle {
-                x: (parent.width - self.width) / 2;
-                y: (parent.height - self.height) / 2;
-                width: 420px * TvUi.u;
-                height: 300px * TvUi.u;
-                transform-scale: preview-h / (300px * TvUi.u);
-
-                // Cinematic preview: teal-grey radial backdrop, left gradient, serif title, white pill, bottom rule (§10)
-                if choice.id == "cinematic": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    background: @radial-gradient(circle, #3F6A73 0%, #0B1419 72%, #05080A 100%);
-                    Rectangle {
-                        width: parent.width;
-                        height: parent.height;
-                        background: @linear-gradient(90deg, #05080AE0 0%, #05080A66 45%, #05080A00 80%);
-                    }
-                    Text {
-                        x: 24px * TvUi.u;
-                        y: 120px * TvUi.u;
-                        text: "Severance";
-                        font-family: "Fraunces";
-                        font-size: 40px * TvUi.u;
-                        font-weight: 600;
-                        color: #F4EFE8;
-                    }
-                    Rectangle {
-                        x: 24px * TvUi.u;
-                        y: 178px * TvUi.u;
-                        width: 60px * TvUi.u;
-                        height: 14px * TvUi.u;
-                        border-radius: 7px * TvUi.u;
-                        background: #F4EFE8;
-                    }
-                    Rectangle {
-                        x: 24px * TvUi.u;
-                        y: 274px * TvUi.u;
-                        width: parent.width - 48px * TvUi.u;
-                        height: 1px * TvUi.u;
-                        background: #F4EFE833;
-                    }
-                }
-
-                // Metro preview: pivot + What's On + square tiles
-                if choice.id == "metro": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    Rectangle { x: 24px * TvUi.u; y: 18px * TvUi.u; width: 96px * TvUi.u; height: 22px * TvUi.u; background: #FFFFFF; }
-                    Rectangle { x: 132px * TvUi.u; y: 18px * TvUi.u; width: 84px * TvUi.u; height: 22px * TvUi.u; background: #4A4A4A; }
-                    Rectangle { x: 228px * TvUi.u; y: 18px * TvUi.u; width: 92px * TvUi.u; height: 22px * TvUi.u; background: #4A4A4A; }
-                    Rectangle { x: 24px * TvUi.u; y: 54px * TvUi.u; width: 170px * TvUi.u; height: 140px * TvUi.u; background: #1A1A1A; }
-                    Rectangle { x: 24px * TvUi.u; y: 202px * TvUi.u; width: 82px * TvUi.u; height: 70px * TvUi.u; background: #1BA1E2; }
-                    Rectangle { x: 112px * TvUi.u; y: 202px * TvUi.u; width: 82px * TvUi.u; height: 70px * TvUi.u; background: #5A2E14; }
-                    Rectangle { x: 208px * TvUi.u; y: 54px * TvUi.u; width: 90px * TvUi.u; height: 64px * TvUi.u; background: #FFFFFF1C; }
-                    Rectangle { x: 308px * TvUi.u; y: 54px * TvUi.u; width: 90px * TvUi.u; height: 64px * TvUi.u; background: #FFFFFF1C; }
-                    Rectangle { x: 208px * TvUi.u; y: 130px * TvUi.u; width: 90px * TvUi.u; height: 64px * TvUi.u; background: #FFFFFF1C; }
-                    Rectangle { x: 308px * TvUi.u; y: 130px * TvUi.u; width: 90px * TvUi.u; height: 64px * TvUi.u; background: #FFFFFF1C; }
-                    Rectangle { x: 208px * TvUi.u; y: 208px * TvUi.u; width: 190px * TvUi.u; height: 64px * TvUi.u; background: #A20025; }
-                }
-
-                // PS5 preview: full-bleed art + top-left app row + bottom cards
-                if choice.id == "ps5": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    Rectangle { x: 24px * TvUi.u; y: 24px * TvUi.u; width: 42px * TvUi.u; height: 42px * TvUi.u; border-radius: 10px * TvUi.u; background: Theme.accent; }
-                    Rectangle { x: 76px * TvUi.u; y: 24px * TvUi.u; width: 42px * TvUi.u; height: 42px * TvUi.u; border-radius: 10px * TvUi.u; background: #FFFFFF22; }
-                    Rectangle { x: 128px * TvUi.u; y: 24px * TvUi.u; width: 42px * TvUi.u; height: 42px * TvUi.u; border-radius: 10px * TvUi.u; background: #FFFFFF22; }
-                    Rectangle { x: 180px * TvUi.u; y: 24px * TvUi.u; width: 42px * TvUi.u; height: 42px * TvUi.u; border-radius: 10px * TvUi.u; background: #FFFFFF22; }
-                    Rectangle { x: 24px * TvUi.u; y: 112px * TvUi.u; width: 180px * TvUi.u; height: 28px * TvUi.u; border-radius: 4px * TvUi.u; background: #FFFFFFCC; }
-                    Rectangle { x: 24px * TvUi.u; y: 150px * TvUi.u; width: 120px * TvUi.u; height: 14px * TvUi.u; border-radius: 3px * TvUi.u; background: #FFFFFF44; }
-                    Rectangle { x: 24px * TvUi.u; y: 204px * TvUi.u; width: 112px * TvUi.u; height: 68px * TvUi.u; border-radius: 6px * TvUi.u; background: #FFFFFF24; }
-                    Rectangle { x: 148px * TvUi.u; y: 204px * TvUi.u; width: 112px * TvUi.u; height: 68px * TvUi.u; border-radius: 6px * TvUi.u; background: #FFFFFF18; }
-                    Rectangle { x: 272px * TvUi.u; y: 204px * TvUi.u; width: 112px * TvUi.u; height: 68px * TvUi.u; border-radius: 6px * TvUi.u; background: #FFFFFF18; }
-                }
-
-                // Orbit preview: pill nav + play ring + curved rows + bottom dial
-                if choice.id == "orbit": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    Rectangle { x: 110px * TvUi.u; y: 18px * TvUi.u; width: 200px * TvUi.u; height: 24px * TvUi.u; border-radius: 12px * TvUi.u; background: #0B0A12B3; }
-                    Rectangle { x: 114px * TvUi.u; y: 21px * TvUi.u; width: 46px * TvUi.u; height: 18px * TvUi.u; border-radius: 9px * TvUi.u; background: #EEF1F4; }
-                    Rectangle { x: 28px * TvUi.u; y: 92px * TvUi.u; width: 130px * TvUi.u; height: 22px * TvUi.u; border-radius: 4px * TvUi.u; background: #EEF1F4; }
-                    Rectangle { x: 28px * TvUi.u; y: 126px * TvUi.u; width: 42px * TvUi.u; height: 42px * TvUi.u; border-radius: 21px * TvUi.u; border-width: 4px * TvUi.u; border-color: #8FC1FF; background: #EEF1F4; }
-                    Rectangle { x: 266px * TvUi.u; y: 80px * TvUi.u; width: 128px * TvUi.u; height: 34px * TvUi.u; border-radius: 17px * TvUi.u; background: #0B0A12B3; }
-                    Rectangle { x: 248px * TvUi.u; y: 124px * TvUi.u; width: 146px * TvUi.u; height: 34px * TvUi.u; border-radius: 17px * TvUi.u; background: #0B0A12B3; }
-                    Rectangle { x: 185px * TvUi.u; y: 224px * TvUi.u; width: 50px * TvUi.u; height: 50px * TvUi.u; border-radius: 25px * TvUi.u; background: #8FC1FF; }
-                    Rectangle { x: 128px * TvUi.u; y: 238px * TvUi.u; width: 38px * TvUi.u; height: 38px * TvUi.u; border-radius: 19px * TvUi.u; background: #FFFFFF30; }
-                    Rectangle { x: 254px * TvUi.u; y: 238px * TvUi.u; width: 38px * TvUi.u; height: 38px * TvUi.u; border-radius: 19px * TvUi.u; background: #FFFFFF30; }
-                }
-
-                // Float preview: title and Up next, time card, icon dock
-                if choice.id == "float": Rectangle {
-                    width: parent.width;
-                    height: parent.height;
-                    // Title, progress and Resume
-                    Rectangle { x: 24px * TvUi.u; y: 32px * TvUi.u; width: 44px * TvUi.u; height: 5px * TvUi.u; border-radius: 2px * TvUi.u; background: #6AA8FF; }
-                    Rectangle { x: 24px * TvUi.u; y: 46px * TvUi.u; width: 166px * TvUi.u; height: 22px * TvUi.u; border-radius: 6px * TvUi.u; background: #F2F4F7; }
-                    Rectangle { x: 24px * TvUi.u; y: 84px * TvUi.u; width: 170px * TvUi.u; height: 5px * TvUi.u; border-radius: 2px * TvUi.u; background: #FFFFFF2E; }
-                    Rectangle { x: 24px * TvUi.u; y: 84px * TvUi.u; width: 94px * TvUi.u; height: 5px * TvUi.u; border-radius: 2px * TvUi.u; background: #6AA8FF; }
-                    Rectangle { x: 24px * TvUi.u; y: 102px * TvUi.u; width: 46px * TvUi.u; height: 18px * TvUi.u; border-radius: 9px * TvUi.u; background: #6AA8FF; }
-                    // Up next
-                    for c[i] in [#A5402A, #35639F, #8A5E26, #2D7068]: Rectangle { x: (24px + i * 60px) * TvUi.u; y: 158px * TvUi.u; width: 54px * TvUi.u; height: 34px * TvUi.u; border-radius: 7px * TvUi.u; background: c; }
-                    // Time card with Leaf
-                    Rectangle { x: 296px * TvUi.u; y: 18px * TvUi.u; width: 100px * TvUi.u; height: 80px * TvUi.u; border-radius: 14px * TvUi.u; background: #363B45; border-width: 1px; border-color: #FFFFFF2B; }
-                    Rectangle { x: 308px * TvUi.u; y: 32px * TvUi.u; width: 42px * TvUi.u; height: 14px * TvUi.u; border-radius: 4px * TvUi.u; background: #F2F4F7; }
-                    Rectangle { x: 308px * TvUi.u; y: 54px * TvUi.u; width: 60px * TvUi.u; height: 4px * TvUi.u; border-radius: 2px * TvUi.u; background: #C3C9D2; }
-                    Rectangle { x: 308px * TvUi.u; y: 76px * TvUi.u; width: 76px * TvUi.u; height: 7px * TvUi.u; border-radius: 3px * TvUi.u; background: #FFFFFF2E; }
-                    Rectangle { x: 308px * TvUi.u; y: 76px * TvUi.u; width: 62px * TvUi.u; height: 7px * TvUi.u; border-radius: 3px * TvUi.u; background: #7EE0B0; }
-                    // Dock
-                    Rectangle { x: 72px * TvUi.u; y: 232px * TvUi.u; width: 276px * TvUi.u; height: 46px * TvUi.u; border-radius: 14px * TvUi.u; background: #363B45; border-width: 1px; border-color: #FFFFFF2B; }
-                    for i in 7: Rectangle { x: (91px + i * 36px) * TvUi.u; y: 244px * TvUi.u; width: 22px * TvUi.u; height: 22px * TvUi.u; border-radius: 6px * TvUi.u; background: i == 0 ? #F2F4F7 : #474D59; }
-                }
-              }
+                id: choice.id;
             }
 
             // Name

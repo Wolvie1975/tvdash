@@ -1306,6 +1306,26 @@ fn settings_snapshots() {
     }
 }
 
+/// The dashboards' previews as PNGs, in the picker and in the last step of setup:
+/// SNAP_DIR=/some/dir tvdash-test-binary --ignored preview_snapshots
+#[test]
+#[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
+fn preview_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, _t) = offscreen();
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    l.global::<crate::Intro>().set_stage(crate::IntroStage::Done);
+    crate::tv_nav::open_dashboard_picker(&l);
+    l.show().unwrap();
+    save(&l, &dir.join("previews-picker.png"));
+
+    let fr = l.global::<crate::FirstRun>();
+    fr.set_dashboards(l.global::<Display>().get_dashboard_choices());
+    fr.set_page("look".into());
+    fr.set_active(true);
+    save(&l, &dir.join("previews-setup.png"));
+}
+
 #[test]
 fn float_startup_can_be_skipped() {
     use crate::{FloatIntro, Intro, IntroStage, intro};

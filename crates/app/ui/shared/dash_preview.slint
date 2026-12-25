@@ -1,0 +1,130 @@
+// What a dashboard looks like, in a few shapes: for "Choose a dashboard" and the last step of setup.
+
+import { Theme } from "../theme.slint";
+
+export component DashPreview inherits Rectangle {
+    in property <string> id;
+    in property <color> accent: Theme.accent;
+    clip: true;
+    background: root.id == "cinematic" ? #05080A
+        : root.id == "orbit" ? #2B313D
+        : root.id == "float" ? #24272E
+        : root.id == "ps5" ? #111622
+        : #000000;
+
+    // Drawn at 420 x 300. One of its pixels, scaled to fit.
+    property <length> s: min(root.width / 420, root.height / 300);
+
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: 420 * root.s;
+        height: 300 * root.s;
+
+        // Cinematic preview: teal-grey radial backdrop, left gradient, serif title, white pill, bottom rule (§10)
+        if root.id == "cinematic": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: @radial-gradient(circle, #3F6A73 0%, #0B1419 72%, #05080A 100%);
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                background: @linear-gradient(90deg, #05080AE0 0%, #05080A66 45%, #05080A00 80%);
+            }
+            Text {
+                x: 24 * root.s;
+                y: 120 * root.s;
+                text: "Severance";
+                font-family: "Fraunces";
+                font-size: 40 * root.s;
+                font-weight: 600;
+                color: #F4EFE8;
+            }
+            Rectangle {
+                x: 24 * root.s;
+                y: 178 * root.s;
+                width: 60 * root.s;
+                height: 14 * root.s;
+                border-radius: 7 * root.s;
+                background: #F4EFE8;
+            }
+            Rectangle {
+                x: 24 * root.s;
+                y: 274 * root.s;
+                width: parent.width - 48 * root.s;
+                height: 1 * root.s;
+                background: #F4EFE833;
+            }
+        }
+
+        // Metro preview: pivot + What's On + square tiles
+        if root.id == "metro": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Rectangle { x: 24 * root.s; y: 18 * root.s; width: 96 * root.s; height: 22 * root.s; background: #FFFFFF; }
+            Rectangle { x: 132 * root.s; y: 18 * root.s; width: 84 * root.s; height: 22 * root.s; background: #4A4A4A; }
+            Rectangle { x: 228 * root.s; y: 18 * root.s; width: 92 * root.s; height: 22 * root.s; background: #4A4A4A; }
+            Rectangle { x: 24 * root.s; y: 54 * root.s; width: 170 * root.s; height: 140 * root.s; background: #1A1A1A; }
+            Rectangle { x: 24 * root.s; y: 202 * root.s; width: 82 * root.s; height: 70 * root.s; background: #1BA1E2; }
+            Rectangle { x: 112 * root.s; y: 202 * root.s; width: 82 * root.s; height: 70 * root.s; background: #5A2E14; }
+            Rectangle { x: 208 * root.s; y: 54 * root.s; width: 90 * root.s; height: 64 * root.s; background: #FFFFFF1C; }
+            Rectangle { x: 308 * root.s; y: 54 * root.s; width: 90 * root.s; height: 64 * root.s; background: #FFFFFF1C; }
+            Rectangle { x: 208 * root.s; y: 130 * root.s; width: 90 * root.s; height: 64 * root.s; background: #FFFFFF1C; }
+            Rectangle { x: 308 * root.s; y: 130 * root.s; width: 90 * root.s; height: 64 * root.s; background: #FFFFFF1C; }
+            Rectangle { x: 208 * root.s; y: 208 * root.s; width: 190 * root.s; height: 64 * root.s; background: #A20025; }
+        }
+
+        // PS5 preview: full-bleed art + top-left app row + bottom cards
+        if root.id == "ps5": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Rectangle { x: 24 * root.s; y: 24 * root.s; width: 42 * root.s; height: 42 * root.s; border-radius: 10 * root.s; background: root.accent; }
+            Rectangle { x: 76 * root.s; y: 24 * root.s; width: 42 * root.s; height: 42 * root.s; border-radius: 10 * root.s; background: #FFFFFF22; }
+            Rectangle { x: 128 * root.s; y: 24 * root.s; width: 42 * root.s; height: 42 * root.s; border-radius: 10 * root.s; background: #FFFFFF22; }
+            Rectangle { x: 180 * root.s; y: 24 * root.s; width: 42 * root.s; height: 42 * root.s; border-radius: 10 * root.s; background: #FFFFFF22; }
+            Rectangle { x: 24 * root.s; y: 112 * root.s; width: 180 * root.s; height: 28 * root.s; border-radius: 4 * root.s; background: #FFFFFFCC; }
+            Rectangle { x: 24 * root.s; y: 150 * root.s; width: 120 * root.s; height: 14 * root.s; border-radius: 3 * root.s; background: #FFFFFF44; }
+            Rectangle { x: 24 * root.s; y: 204 * root.s; width: 112 * root.s; height: 68 * root.s; border-radius: 6 * root.s; background: #FFFFFF24; }
+            Rectangle { x: 148 * root.s; y: 204 * root.s; width: 112 * root.s; height: 68 * root.s; border-radius: 6 * root.s; background: #FFFFFF18; }
+            Rectangle { x: 272 * root.s; y: 204 * root.s; width: 112 * root.s; height: 68 * root.s; border-radius: 6 * root.s; background: #FFFFFF18; }
+        }
+
+        // Orbit preview: pill nav + play ring + curved rows + bottom dial
+        if root.id == "orbit": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Rectangle { x: 110 * root.s; y: 18 * root.s; width: 200 * root.s; height: 24 * root.s; border-radius: 12 * root.s; background: #0B0A12B3; }
+            Rectangle { x: 114 * root.s; y: 21 * root.s; width: 46 * root.s; height: 18 * root.s; border-radius: 9 * root.s; background: #EEF1F4; }
+            Rectangle { x: 28 * root.s; y: 92 * root.s; width: 130 * root.s; height: 22 * root.s; border-radius: 4 * root.s; background: #EEF1F4; }
+            Rectangle { x: 28 * root.s; y: 126 * root.s; width: 42 * root.s; height: 42 * root.s; border-radius: 21 * root.s; border-width: 4 * root.s; border-color: #8FC1FF; background: #EEF1F4; }
+            Rectangle { x: 266 * root.s; y: 80 * root.s; width: 128 * root.s; height: 34 * root.s; border-radius: 17 * root.s; background: #0B0A12B3; }
+            Rectangle { x: 248 * root.s; y: 124 * root.s; width: 146 * root.s; height: 34 * root.s; border-radius: 17 * root.s; background: #0B0A12B3; }
+            Rectangle { x: 185 * root.s; y: 224 * root.s; width: 50 * root.s; height: 50 * root.s; border-radius: 25 * root.s; background: #8FC1FF; }
+            Rectangle { x: 128 * root.s; y: 238 * root.s; width: 38 * root.s; height: 38 * root.s; border-radius: 19 * root.s; background: #FFFFFF30; }
+            Rectangle { x: 254 * root.s; y: 238 * root.s; width: 38 * root.s; height: 38 * root.s; border-radius: 19 * root.s; background: #FFFFFF30; }
+        }
+
+        // Float preview: title and Up next, time card, icon dock
+        if root.id == "float": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            // Title, progress and Resume
+            Rectangle { x: 24 * root.s; y: 32 * root.s; width: 44 * root.s; height: 5 * root.s; border-radius: 2 * root.s; background: #6AA8FF; }
+            Rectangle { x: 24 * root.s; y: 46 * root.s; width: 166 * root.s; height: 22 * root.s; border-radius: 6 * root.s; background: #F2F4F7; }
+            Rectangle { x: 24 * root.s; y: 84 * root.s; width: 170 * root.s; height: 5 * root.s; border-radius: 2 * root.s; background: #FFFFFF2E; }
+            Rectangle { x: 24 * root.s; y: 84 * root.s; width: 94 * root.s; height: 5 * root.s; border-radius: 2 * root.s; background: #6AA8FF; }
+            Rectangle { x: 24 * root.s; y: 102 * root.s; width: 46 * root.s; height: 18 * root.s; border-radius: 9 * root.s; background: #6AA8FF; }
+            // Up next
+            for c[i] in [#A5402A, #35639F, #8A5E26, #2D7068]: Rectangle { x: (24 + i * 60) * root.s; y: 158 * root.s; width: 54 * root.s; height: 34 * root.s; border-radius: 7 * root.s; background: c; }
+            // Time card with Leaf
+            Rectangle { x: 296 * root.s; y: 18 * root.s; width: 100 * root.s; height: 80 * root.s; border-radius: 14 * root.s; background: #363B45; border-width: 1px; border-color: #FFFFFF2B; }
+            Rectangle { x: 308 * root.s; y: 32 * root.s; width: 42 * root.s; height: 14 * root.s; border-radius: 4 * root.s; background: #F2F4F7; }
+            Rectangle { x: 308 * root.s; y: 54 * root.s; width: 60 * root.s; height: 4 * root.s; border-radius: 2 * root.s; background: #C3C9D2; }
+            Rectangle { x: 308 * root.s; y: 76 * root.s; width: 76 * root.s; height: 7 * root.s; border-radius: 3 * root.s; background: #FFFFFF2E; }
+            Rectangle { x: 308 * root.s; y: 76 * root.s; width: 62 * root.s; height: 7 * root.s; border-radius: 3 * root.s; background: #7EE0B0; }
+            // Dock
+            Rectangle { x: 72 * root.s; y: 232 * root.s; width: 276 * root.s; height: 46 * root.s; border-radius: 14 * root.s; background: #363B45; border-width: 1px; border-color: #FFFFFF2B; }
+            for i in 7: Rectangle { x: (91 + i * 36) * root.s; y: 244 * root.s; width: 22 * root.s; height: 22 * root.s; border-radius: 6 * root.s; background: i == 0 ? #F2F4F7 : #474D59; }
+        }
+    }
+}
