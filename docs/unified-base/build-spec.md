@@ -17,9 +17,9 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
 | 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`, **Orbit** on `feature/orbit-shared-focus`. Tests pass. Float, Cinematic and Orbit not checked on screen yet | Steps 1 and 2 |
-| 7 | One registry, shared text, split big files | **Planned**, not started | Step 6, checked on the TV |
+| 7 | One registry, shared text, split big files | **7a built** on `feature/dashboard-registry`, tests pass. Not checked on screen yet. The other parts are planned | Step 6, checked on the TV |
 
-**Next:** step 7. Steps 1, 2, 4, 5 and 6 are built. All of them are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md) before step 7.
+**Next:** step 7b. Steps 1, 2, 4, 5 and 6 are merged into `development`, and 7a is built. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
 
 ## Ground rules
 
@@ -442,13 +442,24 @@ Counted on 2026-12-25 at `1559899`. Four parts, each on its own branch and usabl
 
 - [ ] Check steps 1 to 6 on the TV, with [`tv-checklist.md`](tv-checklist.md)
 - [x] Merge the stacked branches into `development`. 7c moves most of the app's code, so a fix made on an older branch afterwards would be hard to merge
-- [ ] Turn the random walk used in step 6 into a permanent test, ignored by default, for all five dashboards. It has only been a temporary test so far, and 7a and 7d rely on it
+- [x] Turn the random walk used in step 6 into a permanent test for all five dashboards: `src/walk.rs`. A short walk always runs, longer ones and a record to compare are set with `WALK_STEPS`, `WALK_SEED` and `WALK_OUT`
 
 `feature/android` changes only `crates/app/Cargo.toml` under `crates/`, so it isn't in the way.
 
-### 7a: One registry
+### 7a: One registry. What was built
 
-**Now:** a dashboard's name is checked all over the shared code. Adding or removing one means finding every place.
+- **`dashboards.rs`**: `ALL`, `of`, `current`, and an `Info` per dashboard with plain data. `Info` sits in the dashboard's own `mod.rs`. What a dashboard does is in the `Dashboard` trait: besides what it had, `wire`, `settings_rows`, `settings_ok`, `theme_name`, `ask_quit`, `dialog_open`, `on_minute`, `sports_changed` and `information`
+- **`core`**: one table, `DASHBOARDS`, for ids, old ids, names and texts. `next` and `label` weren't used and are gone
+- **Moved out of `orbit/`** to `bridge/`: `rings`, `library_rail` and `home_rows` (recently played and tonight). `LETTERS` is in `bridge/browse.rs`. `counts` never had anything in it and is gone
+- **One preview** in `ui/shared/dash_preview.slint`, for the picker and first start
+- **A test** in `dashboards.rs` searches the Rust and Slint source for dashboard names. The ticker's "float" style is the one exception
+- What to add for another dashboard is in [`../new-dashboard.md`](../new-dashboard.md)
+
+`Info` differs a little from the shape below: titles to load follow from the titles shown, and sports days is a yes or no.
+
+### 7a: The plan
+
+**Before:** a dashboard's name is checked all over the shared code. Adding or removing one means finding every place.
 
 | Where | What depends on the dashboard |
 |---|---|
@@ -509,9 +520,9 @@ pub fn of(ui: DashboardUi) -> &'static dyn Dashboard;
 
 **Done when**
 
-- [ ] No dashboard name is checked outside its own folder, `dashboards.rs`, `core/src/config.rs` and `intro.rs`. A test searches the source for it
-- [ ] A new dashboard needs: its folder and stub, one entry in `core`, one in `dashboards.rs`, its Cargo feature and `build.rs` line, its lines in `laptop.slint`, an intro and a preview. This list goes in `docs/`
-- [ ] The walks give the same result as before
+- [x] No dashboard name is checked outside its own folder, `dashboards.rs`, `core/src/config.rs` and `intro.rs`. A test searches the source for it
+- [x] A new dashboard needs: its folder and stub, one entry in `core`, one in `dashboards.rs`, its Cargo feature and `build.rs` line, its lines in `laptop.slint`, an intro and a preview. This list goes in `docs/`
+- [x] The walks give the same result as before (three walks of 6,000 steps in each dashboard). In Orbit one unused number differs: "added this week" is now cut to the 10 titles of a shelf, which is also the most that is ever loaded
 
 ### 7b: Shared text
 
