@@ -31,7 +31,7 @@ Don't start this spec until `docs/android-test-results.md` exists. It decides ho
 - You can't see the phone or the TV. Never report something as working on them; ask Jason to check.
 - Don't change `crates/app` or `crates/player`. They are the desktop app.
 - Changes to shared crates (`core`, `media`, `widgets`, `events`) must keep the desktop build working.
-- No other dashboards, no tablets, no Play Store, no Jellyfin, no Brave.
+- No other dashboards, no tablets, no Play Store, no Jellyfin, no Brave, **no search**. Browse all and its letters are how you find a title.
 - Commit one milestone (section 12) at a time, and stop for Jason to test.
 
 ---
@@ -555,7 +555,6 @@ These have no picture. Build a plain version in the page's own style, and show i
 | Missing | Plain version |
 |---|---|
 | **First run and Plex sign-in** | Phone only: one step per page (network permission, Plex code, Leaf, scores, weather place). On the TV: "Finish setup on the phone" |
-| **Search** | **Ask Jason first.** Neither the TV nor the phone has a place for it |
 | Cast & crew, Extras | A list or grid in the movie page's style |
 | Game details | The score by period, place and channel |
 | Collection letters on the phone | Same as 8.3 |
@@ -617,8 +616,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, and the list of sports services.
+**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, and having no search.
 
-**Assumed, and easy to change:** the options and defaults in Settings, the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, and the lens icon.
-
-**Ask Jason:** where search goes (section 10).
+**Assumed, and easy to change:** the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, and the lens icon.
