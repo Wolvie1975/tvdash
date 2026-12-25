@@ -452,7 +452,8 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
             let art = art_of(&st.item);
             let prog = format::fraction(st);
             let rp = hero_ring(prog);
-            s.hero_item = (laptop.global::<crate::Display>().get_dashboard_ui() == "orbit")
+            // Orbit and Float offer the Movie / Show page while it plays.
+            s.hero_item = matches!(laptop.global::<crate::Display>().get_dashboard_ui().as_str(), "orbit" | "float")
                 .then(|| st.item.clone());
             (
                 crate::WhatsOn {
@@ -666,12 +667,6 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     hs.set_tonight_rows(ModelRc::new(VecModel::from(tonight_cards)));
 
     hs.set_just_added(just_added_card);
-
-    let screen = laptop.global::<crate::TvUi>().get_screen();
-    if screen == "home" || screen == "" {
-        let frost_key = s.hero_item.as_ref().map(|it| (it.source, it.id.clone()));
-        super::set_frost(s, laptop, frost_key.as_ref());
-    }
 }
 
 pub fn just_added_item() -> Option<MediaItem> {
@@ -885,4 +880,69 @@ pub(super) fn update_cw_state(s: &UiState, laptop: &LaptopWindow) {
 /// When each app was last opened: (service id, Unix seconds), newest first (Googlebook Apps).
 pub fn recent_apps() -> Vec<(String, i64)> {
     super::STATE.with_borrow(|s| s.recent.iter().map(|r| (r.id.clone(), r.at)).collect())
+}
+
+/// `recent_apps`, or `None` while the state is being updated (Float).
+pub fn try_recent_apps() -> Option<Vec<(String, i64)>> {
+    super::STATE.with(|cell| Some(cell.try_borrow().ok()?.recent.iter().map(|r| (r.id.clone(), r.at)).collect()))
+}
+
+/// Up to `limit` continue-watching titles with their posters, one per show (Float's dock).
+/// `None` while the state is being updated.
+pub fn continue_posters(limit: usize) -> Option<Vec<crate::UpNextCard>> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let mut shows = std::collections::HashSet::new();
+        Some(
+            in_order(&s.continue_watching)
+                .into_iter()
+                .filter(|it| it.kind != MediaKind::Episode || shows.insert(it.title.to_lowercase()))
+                .take(limit)
+                .map(|it| {
+                    let poster = s.posters.peek(&(it.source, it.id.clone())).cloned();
+                    crate::UpNextCard {
+                        key: it.id.as_str().into(),
+                        title: it.title.as_str().into(),
+                        meta: crate::up_next::up_next_meta(&it).into(),
+                        has_thumb: poster.is_some(),
+                        thumb: poster.unwrap_or_default(),
+                        progress: it.progress().unwrap_or(0.0),
+                        up_next: false,
+                    }
+                })
+                .collect(),
+        )
+    })
+}
+
+/// What Float's Home needs beyond the shared globals.
+pub struct FloatHomeData {
+    /// Something is loaded in the player.
+    pub in_player: bool,
+    pub position_ms: Option<u64>,
+    pub duration_ms: Option<u64>,
+    /// Hour by hour, 3 days. `InfoState.hours` stops after 8.
+    pub hours: Vec<tvdash_core::models::HourWeather>,
+}
+
+/// `None` while the state is being updated.
+pub fn float_home_data() -> Option<FloatHomeData> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let (position_ms, duration_ms) = match (&s.player, &s.hero_item) {
+            (Some(p), _) => (Some(p.position_ms), p.duration_ms.or(p.item.duration_ms)),
+            (None, Some(it)) => (it.resume_ms, it.duration_ms),
+            (None, None) => (None, None),
+        };
+        Some(FloatHomeData {
+            in_player: s.player.is_some(),
+            position_ms,
+            duration_ms,
+            hours: s.weather.as_ref().map(|(w, _)| w.hourly.clone()).unwrap_or_default(),
+        })
+    })
+}
+
+pub fn continue_item_by_key(key: &str) -> Option<MediaItem> {
+    super::STATE.with_borrow(|s| in_order(&s.continue_watching).into_iter().find(|it| it.id == key))
 }

@@ -1,342 +1,417 @@
-import { Browse, Library, LibraryLanding, TvUi } from "../state.slint";
+import { LibraryLanding, TvUi, WatchingNowRowData } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { FitTitle } from "../shared/fit_title.slint";
 import { FloatTheme } from "theme.slint";
-import { FloatChip } from "chip.slint";
-import { FloatPanel } from "panel.slint";
-import { FloatPill } from "pill.slint";
-import { FloatPoster } from "poster.slint";
-import { FloatBrowse } from "browse.slint";
+import { FloatState } from "state.slint";
+import { FloatButton } from "button.slint";
+import { FloatPillTarget } from "pill_target.slint";
+import { FloatPosterGrid, FloatPosterTarget } from "poster_target.slint";
 
-// Float Library page (§6.1–6.2 · Grid + detail panel):
-// Sub-tabs (Movies · TV Series · Browse all + Watching now),
-// Shelf chips, 4-across FloatPoster grid, Right FloatPanel with details & buttons.
-export component FloatLibrary inherits Rectangle {
-    in property <bool> has-backdrop: false;
+// Float Library (docs/float-dock/float-dock-build-spec.md §5.1–5.2): the focused title over its
+// backdrop with one shelf below, and See all, the same page as a grid. The shell draws the backdrop.
+// Positions match the focus targets in src/float/library.rs.
 
-    property <bool> is-movies: Library.media-tab == "movies";
-    property <bool> is-browse: Library.browse-all;
+component Chips inherits HorizontalLayout {
+    property <length> u: 1px * TvUi.u;
+    height: 46 * u;
+    spacing: 10 * u;
 
-    function chip-rect-idx(i: int) -> int {
-        return 4
-            + (i > 0 && LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
-            + (i > 1 && LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0);
+    for c in FloatState.lib-chips: FloatPillTarget {
+        target: "chip:" + c.shelf;
+        label: c.label;
+        count: c.count;
+        selected: c.shelf == FloatState.lib-shelf;
+        size: 46;
+        font: 17;
+        pad: 20;
     }
+}
 
-    property <int> enabled-rail-count:
-        (LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
-        + (LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0)
-        + (LibraryLanding.rail.length > 2 && LibraryLanding.rail[2].enabled ? 1 : 0);
-    property <int> grid-base: 4 + enabled-rail-count;
-    property <int> grid-n: LibraryLanding.grid.length;
-    property <int> panel-base: grid-base + grid-n;
-    property <bool> has-from-start: is-movies ? LibraryLanding.focus.play-label == "Resume" : grid-n > 0;
+component Buttons inherits HorizontalLayout {
+    in property <float> size: 64;
+    property <length> u: 1px * TvUi.u;
+    height: size * u;
+
+    for b[i] in FloatState.lib-buttons: FloatButton {
+        target: b.id;
+        label: b.label;
+        primary: i == 0;
+        plays: i == 0;
+        size: root.size;
+    }
+}
+
+component SeeAllCard inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    width: 152 * u;
+    height: 226 * u;
+
+    if FloatState.page-focus == "see-all": Rectangle {
+        x: -9 * u;
+        y: -9 * u;
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        border-radius: 33 * u;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 24 * u;
+        background: FloatTheme.frost;
+        border-width: 1px;
+        border-color: FloatTheme.frost-border;
+    }
+    Text {
+        y: 74 * u;
+        width: 100%;
+        text: "See all";
+        font-family: FloatTheme.font;
+        font-size: 19 * u;
+        font-weight: 700;
+        color: FloatTheme.text;
+        horizontal-alignment: center;
+    }
+    Text {
+        y: 104 * u;
+        width: 100%;
+        text: FloatState.lib-see-all;
+        font-family: FloatTheme.font;
+        font-size: 30 * u;
+        font-weight: 800;
+        color: FloatTheme.accent;
+        horizontal-alignment: center;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { FloatState.activate("see-all"); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FloatState.hover("see-all"); }
+        }
+    }
+}
+
+// The focused title. Everything below it moves down when it needs a second line.
+component Hero inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    property <bool> started: FloatState.lib-progress > 0;
+    property <length> line-y: title.y + title.height + 8 * u;
+    property <length> summary-y: line-y + (FloatState.lib-line != "" ? 40 * u : 0px);
+    property <length> bar-y: summary-y + (FloatState.lib-summary != "" ? summary.height + 16 * u : 0px);
+
+    title := FitTitle {
+        x: 0;
+        // The line's own leading: the letters start at y 142.
+        y: -13 * u;
+        width: 860 * u;
+        text: FloatState.lib-title;
+        max-size: 76 * u;
+        min-scale: 0.7;
+        font-weight: 700;
+        font-family: FloatTheme.font;
+        letter-spacing: -2 * u;
+        color: FloatTheme.text;
+    }
+    Text {
+        x: 0;
+        y: line-y;
+        width: 860 * u;
+        text: FloatState.lib-line;
+        font-family: FloatTheme.font;
+        font-size: 21 * u;
+        color: #E3E7EC;
+        overflow: elide;
+    }
+    summary := Text {
+        x: 0;
+        y: summary-y;
+        width: 760 * u;
+        // Two lines.
+        height: min(self.preferred-height, 56 * u);
+        text: FloatState.lib-summary;
+        font-family: FloatTheme.font;
+        font-size: 20 * u;
+        color: #D7DCE3;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+    if started: Rectangle {
+        x: 0;
+        y: bar-y;
+        width: 760 * u;
+        height: 8 * u;
+        border-radius: 4 * u;
+        background: #FFFFFF3D;
+
+        Rectangle {
+            x: 0;
+            width: parent.width * min(FloatState.lib-progress, 1);
+            height: parent.height;
+            border-radius: 4 * u;
+            background: FloatTheme.accent;
+        }
+    }
+    HorizontalLayout {
+        x: 0;
+        y: bar-y + (started ? 28 * u : 6 * u);
+        height: 64 * u;
+        spacing: 22 * u;
+        alignment: start;
+
+        Buttons { spacing: 12 * u; }
+        Text {
+            text: FloatState.lib-note;
+            font-family: FloatTheme.font;
+            font-size: 18 * u;
+            color: #E3E7EC;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// Who else is watching: one row per stream.
+component WatchingRow inherits Rectangle {
+    in property <WatchingNowRowData> entry;
+    in property <int> index;
+    property <length> u: 1px * TvUi.u;
+    property <string> target: "watch:" + index;
+
+    width: 800 * u;
+    height: 96 * u;
+
+    if FloatState.page-focus == target: Rectangle {
+        x: -9 * u;
+        y: -9 * u;
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        border-radius: 33 * u;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 24 * u;
+        background: FloatTheme.card;
+        clip: true;
+
+        if entry.has-poster: Image {
+            x: 0;
+            width: 64 * u;
+            height: 100%;
+            source: entry.poster;
+            image-fit: cover;
+        }
+        Text {
+            x: 86 * u;
+            y: 14 * u;
+            width: 480 * u;
+            text: entry.title + (entry.subtitle != "" ? " · " + entry.subtitle : "");
+            font-family: FloatTheme.font;
+            font-size: 21 * u;
+            font-weight: 700;
+            color: FloatTheme.text;
+            overflow: elide;
+        }
+        Text {
+            x: 86 * u;
+            y: 50 * u;
+            width: 480 * u;
+            text: entry.is-this-tv ? "This TV" : entry.player-line;
+            font-family: FloatTheme.font;
+            font-size: 17 * u;
+            color: FloatTheme.sub;
+            overflow: elide;
+        }
+        Text {
+            x: 580 * u;
+            y: 16 * u;
+            width: 196 * u;
+            text: entry.state-text;
+            font-family: FloatTheme.font;
+            font-size: 18 * u;
+            font-weight: 700;
+            color: entry.state-text == "Paused" ? FloatTheme.sub : FloatTheme.good;
+            horizontal-alignment: right;
+        }
+        Text {
+            x: 580 * u;
+            y: 50 * u;
+            width: 196 * u;
+            text: entry.time-left;
+            font-family: FloatTheme.font;
+            font-size: 17 * u;
+            color: FloatTheme.sub;
+            horizontal-alignment: right;
+        }
+        Rectangle {
+            x: 0;
+            y: parent.height - 5 * u;
+            width: parent.width * entry.progress;
+            height: 5 * u;
+            background: FloatTheme.accent;
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { FloatState.activate(root.target); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FloatState.hover(root.target); }
+        }
+    }
+}
+
+export component FloatLibrary inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    property <bool> all: FloatState.lib-all;
+    property <bool> nothing: FloatState.lib-posters.length == 0;
 
     width: 100%;
     height: 100%;
-    background: transparent;
 
-    if !is-browse: Rectangle {
-        width: parent.width;
-        height: parent.height;
-        background: transparent;
+    // The grid first: the header lies over it.
+    if all: FloatPosterGrid {
+        width: 100%;
+        height: 100%;
+    }
+    if !all: Rectangle {
+        width: 100%;
+        height: 100%;
 
-        // 1. Sub-tabs (x 110, y 56)
-        HorizontalLayout {
-            x: 110px * TvUi.u;
-            y: 56px * TvUi.u;
-            height: 48px * TvUi.u;
-            spacing: 12px * TvUi.u;
-
-            FloatChip {
-                label: "Movies";
-                selected: is-movies;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
-                hovered => { TvUi.tile-hovered(0); }
-                activated => { Library.set-media-tab("movies"); }
-            }
-            FloatChip {
-                label: "TV Series";
-                selected: !is-movies;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
-                hovered => { TvUi.tile-hovered(1); }
-                activated => { Library.set-media-tab("tv"); }
-            }
-            FloatChip {
-                label: "Browse all";
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
-                hovered => { TvUi.tile-hovered(2); }
-                activated => { Library.set-browse-all(true); }
-            }
-            if LibraryLanding.watching-now-count > 0: FloatChip {
-                label: "Watching now · " + LibraryLanding.watching-now-count;
-                live-dot: true;
-                selected: LibraryLanding.watching-now-open;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
-                hovered => { TvUi.tile-hovered(3); }
-                activated => { LibraryLanding.open-watching-now(); }
-            }
+        for p in FloatState.lib-posters: FloatPosterTarget {
+            x: p.x * u;
+            y: p.y * u;
+            item: p;
         }
-
-        // 2. Shelf chips (x 110, y 136)
-        HorizontalLayout {
-            x: 110px * TvUi.u;
-            y: 136px * TvUi.u;
-            height: 46px * TvUi.u;
-            spacing: 12px * TvUi.u;
-
-            for shelf[i] in LibraryLanding.rail: FloatChip {
-                opacity: shelf.enabled ? 1.0 : 0.45;
-                label: shelf.title;
-                count: shelf.count;
-                selected: LibraryLanding.rail-idx == i;
-                accent-selected: true;
-                focused: !TvUi.bar-focused && shelf.enabled && TvUi.focused-tile == root.chip-rect-idx(i);
-                hovered => {
-                    if shelf.enabled {
-                        TvUi.tile-hovered(root.chip-rect-idx(i));
-                        LibraryLanding.rail-selected(i);
-                    }
-                }
-                activated => {
-                    if shelf.enabled {
-                        LibraryLanding.rail-selected(i);
-                    }
-                }
-            }
+        if FloatState.lib-see-all > 0: SeeAllCard {
+            x: 1658 * u;
+            y: 610 * u;
         }
-
-        // 3. 4-across Poster Grid (x 110, y 216, w 1090, h 744)
-        Rectangle {
-            x: 100px * TvUi.u;
-            y: 206px * TvUi.u;
-            width: 1120px * TvUi.u;
-            height: 754px * TvUi.u;
-            clip: true;
-
-            if grid-n == 0: Text {
-                x: 10px * TvUi.u;
-                y: 40px * TvUi.u;
-                text: "Nothing here yet";
-                font-family: FloatTheme.font;
-                font-size: 22px * TvUi.u;
-                color: FloatTheme.sub;
-            }
-
-            for item[i] in LibraryLanding.grid: Rectangle {
-                property <int> g-col: Math.mod(i, 4);
-                property <int> g-row: Math.floor(i / 4);
-                x: (10px + g-col * 276px) * TvUi.u;
-                y: (10px + g-row * 356px) * TvUi.u - TvUi.lib-scroll * TvUi.u;
-                width: 252px * TvUi.u;
-                height: 340px * TvUi.u;
-                background: transparent;
-
-                FloatPoster {
-                    x: 0;
-                    y: 0;
-                    width: 252px * TvUi.u;
-                    height: 300px * TvUi.u;
-                    poster: item.poster;
-                    has-poster: item.has-poster;
-                    title: item.title;
-                    focused: !TvUi.bar-focused && TvUi.focused-tile == root.grid-base + i;
-                    hovered => { TvUi.tile-hovered(root.grid-base + i); }
-                    activated => { LibraryLanding.grid-activated(i); }
-                }
-
-                Text {
-                    x: 4px * TvUi.u;
-                    y: 310px * TvUi.u;
-                    width: 244px * TvUi.u;
-                    text: item.title;
-                    font-family: FloatTheme.font;
-                    font-size: 16px * TvUi.u;
-                    font-weight: 700;
-                    color: FloatTheme.text;
-                    overflow: elide;
-                }
-            }
+        if !nothing: Hero {
+            x: 110 * u;
+            y: 142 * u;
+            width: 1100 * u;
+            height: 388 * u;
         }
-
-        // 4. Right Detail Panel (x 1280, y 50, 590 x 910)
-        fp := FloatPanel {
-            has-backdrop: root.has-backdrop;
-            pad: 28px * TvUi.u;
-
-            // Top: 190x280 poster + title/kicker/meta
-            Rectangle {
-                x: 0;
-                y: 0;
-                width: 190px * TvUi.u;
-                height: 280px * TvUi.u;
-                border-radius: 22px * TvUi.u;
-                background: FloatTheme.card;
-                clip: true;
-
-                if LibraryLanding.focus.has-poster: Image {
-                    width: parent.width;
-                    height: parent.height;
-                    source: LibraryLanding.focus.poster;
-                    image-fit: cover;
-                }
-            }
-
-            VerticalLayout {
-                x: 212px * TvUi.u;
-                y: 0;
-                width: fp.inner-w - 212px * TvUi.u;
-                height: 280px * TvUi.u;
-                alignment: center;
-                spacing: 8px * TvUi.u;
-
-                Text {
-                    text: LibraryLanding.focus.kicker != "" ? LibraryLanding.focus.kicker.to-uppercase() : (is-movies ? "MOVIES" : "TV SERIES");
-                    font-family: FloatTheme.font;
-                    font-size: 13px * TvUi.u;
-                    font-weight: 700;
-                    letter-spacing: 2px * TvUi.u;
-                    color: FloatTheme.accent;
-                    overflow: elide;
-                }
-
-                Text {
-                    text: LibraryLanding.focus.title != "" ? LibraryLanding.focus.title : "Library";
-                    font-family: FloatTheme.font;
-                    font-size: 36px * TvUi.u;
-                    font-weight: 700;
-                    letter-spacing: -1px * TvUi.u;
-                    color: FloatTheme.text;
-                    wrap: word-wrap;
-                    max-height: 132px * TvUi.u;
-                    overflow: elide;
-                }
-
-                if LibraryLanding.focus-chips.length > 0: Text {
-                    text: LibraryLanding.focus-chips[0]
-                        + (LibraryLanding.focus-chips.length > 1 ? " · " + LibraryLanding.focus-chips[1] : "")
-                        + (LibraryLanding.focus-chips.length > 2 ? " · " + LibraryLanding.focus-chips[2] : "");
-                    font-family: FloatTheme.font;
-                    font-size: 15px * TvUi.u;
-                    color: FloatTheme.sub;
-                    wrap: word-wrap;
-                    overflow: elide;
-                }
-            }
-
-            // Action pills (y 308)
-            if grid-n > 0: HorizontalLayout {
-                x: 0;
-                y: 308px * TvUi.u;
-                height: 52px * TvUi.u;
-                spacing: 10px * TvUi.u;
-                alignment: start;
-
-                FloatPill {
-                    label: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "Play";
-                    primary: true;
-                    plays: true;
-                    pill-height: 50px * TvUi.u;
-                    h-pad: 20px * TvUi.u;
-                    focused: !TvUi.bar-focused && TvUi.focused-tile == root.panel-base;
-                    hovered => { TvUi.tile-hovered(root.panel-base); }
-                    activated => {
-                        if LibraryLanding.focus.rating-key != "" {
-                            Library.play-key(LibraryLanding.focus.rating-key, is-movies);
-                        }
-                    }
-                }
-
-                if root.has-from-start: FloatPill {
-                    label: "From start";
-                    pill-height: 50px * TvUi.u;
-                    h-pad: 18px * TvUi.u;
-                    focused: !TvUi.bar-focused && TvUi.focused-tile == root.panel-base + 1;
-                    hovered => { TvUi.tile-hovered(root.panel-base + 1); }
-                    activated => {
-                        if LibraryLanding.focus.rating-key != "" {
-                            Library.play-key(LibraryLanding.focus.rating-key, false);
-                        }
-                    }
-                }
-
-                FloatPill {
-                    label: is-movies ? "Movie page" : "Show page";
-                    pill-height: 50px * TvUi.u;
-                    h-pad: 18px * TvUi.u;
-                    focused: !TvUi.bar-focused && TvUi.focused-tile == root.panel-base + (root.has-from-start ? 2 : 1);
-                    hovered => { TvUi.tile-hovered(root.panel-base + (root.has-from-start ? 2 : 1)); }
-                    activated => {
-                        if LibraryLanding.focus.rating-key != "" {
-                            if is-movies { Library.open-movie(LibraryLanding.focus.rating-key); }
-                            else { Library.open-show(LibraryLanding.focus.rating-key); }
-                        }
-                    }
-                }
-            }
-
-            // 3-line summary (y 382)
-            Text {
-                x: 0;
-                y: 382px * TvUi.u;
-                width: fp.inner-w;
-                height: 82px * TvUi.u;
-                text: LibraryLanding.focus.summary;
-                font-family: FloatTheme.font;
-                font-size: 17px * TvUi.u;
-                color: FloatTheme.sub;
-                wrap: word-wrap;
-                overflow: elide;
-            }
-
-            // Detail rows at bottom (y 488)
-            VerticalLayout {
-                x: 0;
-                y: 488px * TvUi.u;
-                width: fp.inner-w;
-                spacing: 10px * TvUi.u;
-                alignment: start;
-
-                if LibraryLanding.focus.sub-line != "": Rectangle {
-                    height: 60px * TvUi.u;
-                    border-radius: 30px * TvUi.u;
-                    background: FloatTheme.row-alt;
-
-                    Text {
-                        x: 22px * TvUi.u;
-                        width: parent.width - 44px * TvUi.u;
-                        height: parent.height;
-                        text: LibraryLanding.focus.sub-line;
-                        font-family: FloatTheme.font;
-                        font-size: 16px * TvUi.u;
-                        font-weight: 600;
-                        color: FloatTheme.text;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                }
-
-                if LibraryLanding.focus-foot != "": Rectangle {
-                    height: 60px * TvUi.u;
-                    border-radius: 30px * TvUi.u;
-                    background: FloatTheme.row-alt;
-
-                    Text {
-                        x: 22px * TvUi.u;
-                        width: parent.width - 44px * TvUi.u;
-                        height: parent.height;
-                        text: LibraryLanding.focus-foot;
-                        font-family: FloatTheme.font;
-                        font-size: 16px * TvUi.u;
-                        color: FloatTheme.sub;
-                        vertical-alignment: center;
-                        overflow: elide;
-                    }
-                }
-            }
+        Chips {
+            x: 110 * u;
+            y: 544 * u;
+        }
+        if nothing: Text {
+            x: 110 * u;
+            y: 142 * u;
+            text: "Nothing on these shelves yet";
+            font-family: FloatTheme.font;
+            font-size: 46 * u;
+            font-weight: 700;
+            color: FloatTheme.text;
+        }
+        if nothing: Text {
+            x: 110 * u;
+            y: 216 * u;
+            text: "Browse all shows everything in your library.";
+            font-family: FloatTheme.font;
+            font-size: 21 * u;
+            color: FloatTheme.sub;
         }
     }
 
-    if is-browse: FloatBrowse {
-        width: parent.width;
-        height: parent.height;
+    HorizontalLayout {
+        x: 110 * u;
+        y: 50 * u;
+        height: 52 * u;
+        spacing: 10 * u;
+
+        FloatPillTarget {
+            target: "tab:movies";
+            label: "Movies";
+            selected: !FloatState.lib-tv;
+        }
+        FloatPillTarget {
+            target: "tab:tv";
+            label: "TV Series";
+            selected: FloatState.lib-tv;
+        }
+        FloatPillTarget {
+            target: "tab:browse";
+            label: "Browse all";
+        }
+        if LibraryLanding.watching-now-count > 0: FloatPillTarget {
+            target: "watch";
+            label: "Watching now · " + LibraryLanding.watching-now-count;
+            good: true;
+            font: 17;
+            pad: 18;
+        }
+    }
+
+    if all: Rectangle {
+        width: 100%;
+        height: 100%;
+
+        chips := Chips {
+            x: 1810 * u - self.preferred-width;
+            y: 53 * u;
+        }
+        Text {
+            x: 110 * u;
+            y: 128 * u;
+            width: 1700 * u - buttons.preferred-width - 40 * u;
+            text: FloatState.lib-title;
+            font-family: FloatTheme.font;
+            font-size: 46 * u;
+            font-weight: 700;
+            letter-spacing: -1 * u;
+            color: FloatTheme.text;
+            overflow: elide;
+        }
+        Text {
+            x: 110 * u;
+            y: 190 * u;
+            width: 1700 * u - buttons.preferred-width - 40 * u;
+            text: FloatState.lib-line;
+            font-family: FloatTheme.font;
+            font-size: 20 * u;
+            font-weight: 500;
+            color: FloatTheme.text;
+            overflow: elide;
+        }
+        buttons := Buttons {
+            x: 1810 * u - self.preferred-width;
+            y: 146 * u;
+            size: 60;
+            spacing: 10 * u;
+        }
+    }
+
+    // Watching now, over the page. Back or a click beside it closes it.
+    if FloatState.lib-watching: Rectangle {
+        x: 0;
+        width: 100%;
+        height: 100%;
+
+        Rectangle {
+            x: -FloatState.side;
+            width: parent.width + 2 * FloatState.side;
+            background: #14181FD9;
+
+            TouchArea { clicked => { FloatState.activate("watch-close"); } }
+        }
+        Text {
+            x: 560 * u;
+            y: 122 * u;
+            text: "Watching now";
+            font-family: FloatTheme.font;
+            font-size: 32 * u;
+            font-weight: 700;
+            color: FloatTheme.text;
+        }
+        for r[i] in LibraryLanding.watching-now-rows: WatchingRow {
+            x: 560 * u;
+            y: (184 + i * 108) * u;
+            entry: r;
+            index: i;
+        }
     }
 }

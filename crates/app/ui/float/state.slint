@@ -1,0 +1,408 @@
+// Float dock state, filled from Rust (`src/float/`).
+// Focus is a string id ("dock:library", "shelf:2"); hover sets it (hover = focus).
+// All sizes are 1920 × 1080 design px.
+
+import { InfoDay } from "../state.slint";
+
+export struct FloatDockItem {
+    id: string,     // "home" | "apps" | "info" | "library" | "collections" | "sports" | "settings"
+    label: string,
+    icon: string,   // Icon name from icons.slint
+}
+
+export struct FloatShelfTile {
+    kind: string,       // "poster" | "app" | "card" | "hours"
+    title: string,
+    meta: string,
+    big: string,        // card: the large value ("82%", "3")
+    icon: string,       // card
+    tag: string,        // poster: "Just added"
+    divider: bool,      // a thin line to the left of this tile
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    label-w: float,     // width of the title and meta under a poster or app
+    art: image,
+    has-art: bool,
+    progress: float,    // 0 hides the bar
+    color: color,
+    ink: color,
+}
+
+export struct FloatButtonItem {
+    id: string,
+    label: string,
+}
+
+export struct FloatAppItem {
+    id: string,
+    name: string,
+    meta: string,       // "20 min ago", "" when never used
+    logo: image,
+    has-logo: bool,
+    color: color,
+    ink: color,
+    big: bool,          // one of the last-used cards
+    x: float,
+    y: float,           // before scrolling
+}
+
+export struct FloatInfoPoint {
+    label: string,      // "Now", "6 PM"
+    temp: string,       // "" when unknown
+    temp-y: float,      // the line at this hour
+    rain: string,       // "60%", "" under 20 %
+    rain-h: float,
+}
+
+export struct FloatPosterItem {
+    key: string,
+    title: string,
+    note: string,       // Collections: "5 movies" or the year
+    poster: image,
+    has-poster: bool,
+    progress: float,    // 0 hides the bar
+    watched: bool,
+    x: float,
+    y: float,           // before scrolling
+    h: float,
+}
+
+export struct FloatChipItem {
+    shelf: int,
+    label: string,
+    count: int,
+}
+
+export struct FloatLetterItem {
+    label: string,
+    empty: bool,        // no titles: dimmed
+}
+
+export struct FloatRowItem {
+    id: string,
+    title: string,
+    note: string,
+    initials: string,   // a person without a photo
+    tint: color,
+    art: image,
+    has-art: bool,
+    progress: float,    // 0 hides the bar
+    watched: bool,
+    next: bool,         // the up-next episode
+}
+
+export struct FloatSeasonItem {
+    key: string,
+    title: string,
+    note: string,       // "9 of 22", "Watched", "22 episodes"
+}
+
+export struct FloatDecadeItem {
+    id: string,         // "dec:1960"
+    label: string,
+    count: int,
+    selected: bool,
+    x: float,
+    y: float,
+    w: float,
+}
+
+export struct FloatCoverItem {
+    art: image,
+    has-art: bool,
+}
+
+export struct FloatSetRow {
+    id: string,         // "" when its buttons take focus, or nothing does
+    kind: string,       // "nav" | "switch" | "buttons" | "field" | "info" | "note" | "head" | "ticker"
+    label: string,
+    sub: string,
+    value: string,
+    on: bool,
+    tone: string,       // status dot: "ok" | "warn" | "off" | "busy" | ""
+    progress: float,    // 0 hides the bar
+    dim: bool,
+    text-w: float,
+    x: float,
+    y: float,           // before scrolling
+    w: float,
+    h: float,
+}
+
+export struct FloatSetButton {
+    id: string,
+    label: string,
+    primary: bool,
+    x: float,
+    y: float,           // before scrolling
+    w: float,
+}
+
+// Sports: a tab, chip or link, with its place on the page.
+export struct FloatSportPill {
+    id: string,
+    label: string,
+    selected: bool,
+    dim: bool,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+}
+
+export struct FloatSportTick {
+    label: string,      // "7 PM", "Thu 24"
+    x: float,
+    bold: bool,
+}
+
+export struct FloatSportRow {
+    label: string,      // the league, over all its lanes
+    y: float,           // before scrolling
+    h: float,
+}
+
+export struct FloatSportBlock {
+    id: string,
+    kind: string,       // "teams" | "text" | "line"
+    x: float,
+    y: float,           // before scrolling
+    w: float,
+    h: float,
+    fill: color,
+    dim: bool,          // postponed, cancelled
+    live: bool,
+    has-away-logo: bool,
+    away-logo: image,
+    away-initials: string,
+    has-home-logo: bool,
+    home-logo: image,
+    home-initials: string,
+    away-score: string, // "" without a score
+    home-score: string,
+    away-bold: bool,    // leads or won
+    home-bold: bool,
+    mid: string,        // "at", "vs", "–"
+    title: string,
+    status: string,     // "Live · 2nd · 8:41", "7:00 PM"
+    note: string,       // the channel
+}
+
+export struct FloatSportHead {
+    kind: string,       // "game" | "event" | ""
+    away-name: string,
+    has-away-logo: bool,
+    away-logo: image,
+    away-initials: string,
+    away-score: string,
+    away-bold: bool,
+    home-name: string,
+    has-home-logo: bool,
+    home-logo: image,
+    home-initials: string,
+    home-score: string,
+    home-bold: bool,
+    live: bool,
+    tag: string,        // event: the league
+    tag-color: color,
+    title: string,
+    line: string,
+    channel: string,
+}
+
+// How far an icon still is from its place in the dock during the startup.
+export struct FloatIntroIcon {
+    dy: float,
+    grow: float,        // added to its size of 1
+    tint: float,        // how much of its own colour it shows
+    hide: float,        // 1: invisible
+}
+
+// Startup (§12), filled by src/intro.rs. Everything is 0 at rest.
+export global FloatIntro {
+    in property <bool> panel;
+    in property <float> fold;               // 0: the whole window, 1: the closed dock
+    in property <float> word-opacity;
+    in property <float> word-dy;
+    in property <float> word-scale: 1;
+    in property <float> bar;
+    in property <float> bar-opacity;
+    in property <float> art-grow;
+    in property <bool> dock-hide;
+    in property <float> dock-soft;          // 1: no shadow and border yet
+    in property <[FloatIntroIcon]> icons;
+    in property <float> hero-hide;
+    in property <float> hero-dy;
+    in property <float> next-hide;
+    in property <float> next-dy;
+    in property <float> card-hide;
+    in property <float> card-dx;
+}
+
+export global FloatState {
+    // Window left and right of the 1920 × 1080 page when it's wider than 16:9 (set by the shell).
+    in-out property <length> side;
+
+    in property <[FloatDockItem]> items;
+    in property <string> current: "home";   // section of the page on screen (white dot)
+    in property <string> focus-id;          // "" while the page has focus
+    in property <int> lit: -1;              // index of the magnified icon
+
+    in property <bool> open;
+    in property <string> shelf-section;
+    in property <string> shelf-title;
+    in property <string> shelf-hint;
+    in property <string> shelf-empty;       // the line shown when there are no tiles
+    in property <[FloatShelfTile]> shelf;
+
+    // Pages rebuilt with string ids (§2.3): the focused target, "" while the dock has focus.
+    in property <string> page-focus;
+
+    // Home (§4)
+    in property <[FloatButtonItem]> home-buttons;
+    in property <bool> home-in-player;      // the hero is loaded in the player
+    in property <string> home-elapsed;      // "58:39", "" when unknown
+    in property <string> home-total;
+    in property <string> home-note;         // "46 min left · ends 4:31 PM"
+    in property <string> home-date;         // "Wed, Dec 23"
+    in property <string> home-weather;      // "Cloudy · light rain after midnight"
+
+    // Apps (§8)
+    in property <[FloatAppItem]> apps;      // the cards, then the rest
+    in property <bool> apps-rest;           // there are apps below the cards
+    in property <float> apps-grid-y: 106;   // first A–Z row, before scrolling
+    in property <float> apps-scroll;
+    in property <string> apps-grid-label;
+    in property <string> apps-how;          // "Full screen in Brave · F12 or the pill comes back"
+    in property <color> apps-wash;          // the focused app's colour
+    in property <bool> apps-wash-on;        // false for near-black and near-white apps
+
+    // Information (§9), filled by src/float/info.rs
+    in property <string> info-sky: "cloudy-night";  // clear | cloudy | rain | snow, -day or -night
+    in property <string> info-line1;        // "Feels like 36° · Wind 9 mph · Humidity 71%"
+    in property <string> info-line2;        // "Today 43° / 33° · Raymore, MO"
+    in property <string> info-alert-until;  // "until 9 AM Thursday"
+    in property <[InfoDay]> info-days;      // the 5 days after today
+    in property <[FloatInfoPoint]> info-points; // now + 14 hours, one every 112 px from x 170
+    in property <string> info-path;         // the temperature line, in a 1568 × info-line-h box
+    in property <float> info-line-y: 405;
+    in property <float> info-line-h: 120;
+    in property <float> info-rain-base: 616;
+    in property <float> info-hours-y: 646;
+    in property <bool> info-leaf;           // charging, done or offline
+    in property <string> info-leaf-pill;    // "Leaf 82%", "Leaf 85% · Done", "" while offline
+    in property <string> info-leaf-label;   // "85% · 12:10 AM", "" unless charging
+    in property <float> info-leaf-stop-frac;    // 0–1 along the axis, more when past its end
+
+    // Library and Browse all (§5), filled by src/float/library.rs and browse.rs. The title is the
+    // focused poster's; it stays while the chips, buttons or dock have focus.
+    in property <[FloatPosterItem]> lib-posters;
+    in property <float> lib-scroll;
+    in property <string> lib-title;
+    in property <string> lib-line;
+    in property <string> lib-summary;
+    in property <float> lib-progress;       // 0 hides the bar
+    in property <string> lib-note;          // "1 h 15 min left · ends 5:41 PM"
+    in property <[FloatButtonItem]> lib-buttons;
+    in property <image> lib-art;
+    in property <bool> lib-has-art;
+    in property <bool> lib-tv;
+    in property <bool> lib-all;             // See all is open
+    in property <int> lib-see-all;          // titles behind the See all card, 0 without it
+    in property <[FloatChipItem]> lib-chips;    // shelves with titles
+    in property <int> lib-shelf;
+    in property <bool> lib-watching;        // the Watching now list is open
+    in property <[FloatLetterItem]> br-letters;
+
+    // Movie and Show (§6), filled by src/float/detail.rs.
+    in property <string> det-back;          // "‹ Library"
+    in property <string> det-title;
+    in property <string> det-line;
+    in property <string> det-summary;
+    in property <string> det-next;          // Show: "S3 E10 · Eyes of the Beholder"
+    in property <float> det-progress;       // 0 hides the bar
+    in property <string> det-note;
+    in property <[FloatButtonItem]> det-buttons;
+    in property <bool> det-has-collection;
+    in property <string> det-collection;    // "The Hunger Games collection ›"
+    in property <string> det-collection-note;
+    in property <[FloatCoverItem]> det-covers;
+    in property <[FloatButtonItem]> det-tabs;   // no panel without any, a heading with one
+    in property <string> det-tab;           // "episodes" | "cast" | "extras"
+    in property <[FloatSeasonItem]> det-seasons;
+    in property <string> det-season;
+    in property <float> det-season-scroll;
+    in property <bool> det-season-more;     // there are seasons below
+    in property <[FloatRowItem]> det-rows;
+    in property <float> det-scroll;
+    in property <bool> det-more;
+    in property <string> det-empty;         // in place of the rows
+
+    // Collections and one collection (§7), filled by src/float/collections.rs and collection.rs.
+    in property <string> col-back;          // "‹ Collections"
+    in property <string> col-heading;
+    in property <string> col-note;          // "24 · A–Z", "3 of 25 watched"
+    in property <string> col-order;
+    in property <string> col-hide;
+    in property <[FloatDecadeItem]> col-decades;
+    in property <[FloatPosterItem]> col-posters;
+    in property <float> col-top: 196;       // one collection: the first row, before scrolling
+    in property <float> col-scroll;
+    in property <string> col-empty;         // in place of the posters
+    in property <bool> col-panel;
+    in property <string> col-title;
+    in property <string> col-line;
+    in property <[FloatButtonItem]> col-buttons;
+    in property <[FloatRowItem]> col-rows;  // Collections: the movies in the panel
+    in property <float> col-row-scroll;
+    in property <bool> col-rows-more;
+    in property <string> col-tag;           // one collection: "Up next", "Watched"
+    in property <string> col-summary;
+    in property <string> col-star;
+    in property <string> col-pos;           // "4 of 25"
+    in property <image> col-art;
+    in property <bool> col-has-art;
+
+    // Settings (§11), filled by src/float/settings.rs.
+    in property <int> set-lit;              // the big icon: the one in focus, or the open section's
+    in property <[FloatSetRow]> set-rows;
+    in property <[FloatSetButton]> set-buttons;
+    in property <float> set-scroll;
+    in property <bool> set-more;            // there are options below
+    in property <bool> set-quit;            // Quit's section: a line instead of options
+    in property <bool> set-field;           // a text field is open
+    in property <float> set-field-x;
+    in property <float> set-field-y;        // before scrolling
+    in property <float> set-field-w;
+    in property <string> set-field-hint;
+    in property <string> set-field-save;    // the button Enter presses
+    in-out property <string> set-field-text;
+
+    // Sports (§10), filled by src/float/sports.rs.
+    in property <[FloatSportPill]> sp-pills;    // the two tabs, then the day and filter chips
+    in property <[FloatSportPill]> sp-links;    // the selected event's
+    in property <[FloatSportPill]> sp-menu;     // the chips behind More
+    in property <bool> sp-menu-open;
+    in property <FloatSportHead> sp-head;       // the selected game
+    in property <[FloatSportTick]> sp-ticks;
+    in property <[FloatSportRow]> sp-rows;
+    in property <[FloatSportBlock]> sp-blocks;
+    in property <float> sp-now-x: -1;           // -1: no now line
+    in property <bool> sp-list;                 // rows instead of a guide
+    in property <float> sp-scroll;
+    in property <bool> sp-more;                 // there are lanes below
+    in property <string> sp-empty;              // in place of the blocks
+    in property <bool> sp-empty-button;
+    in property <string> sp-note;               // how old the scores are, or an error
+    in property <bool> sp-warn;
+
+    in-out property <bool> quit-open: false;
+    in-out property <int> quit-focus: 0;    // 0 Cancel, 1 Quit
+
+    callback activate(string);      // click on an icon, tile or page target
+    callback hover(string);         // pointer moved on one of them
+    callback dock-hover(bool);      // pointer entered / left the dock
+    callback resume(string);        // continue-watching key
+}

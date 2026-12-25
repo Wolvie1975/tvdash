@@ -1,204 +1,247 @@
-import { CollectionPageState, TvUi } from "../state.slint";
+import { TvUi } from "../state.slint";
 import { FloatTheme } from "theme.slint";
-import { FloatChip } from "chip.slint";
-import { FloatPill } from "pill.slint";
-import { FloatPoster } from "poster.slint";
+import { FloatDecadeItem, FloatState } from "state.slint";
+import { FloatButton } from "button.slint";
+import { FloatPillTarget } from "pill_target.slint";
+import { FloatPress, FloatRing } from "detail.slint";
+import { FloatWall, FloatWallPanel } from "wall.slint";
 
-// Float Collection page (§7.2 · Open album):
-// ‹ Collections back pill, ORDER pills + Hide watched, Title row + focused-movie pill,
-// 6-across FloatPoster grid (230x345) scrolling ↑ ↓.
+// Float's page of one collection (docs/float-dock/float-dock-build-spec.md §7.2). The shell draws the
+// backdrop. Positions match the focus targets in src/float/collection.rs.
+
+component DecadeChip inherits Rectangle {
+    in property <FloatDecadeItem> decade;
+    property <length> u: 1px * TvUi.u;
+    property <color> ink: decade.selected ? FloatTheme.on-accent : FloatTheme.text;
+
+    if FloatState.page-focus == decade.id: FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: 23;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 23 * u;
+        background: decade.selected ? FloatTheme.accent : FloatTheme.frost;
+    }
+    HorizontalLayout {
+        alignment: center;
+        spacing: 9 * u;
+
+        Text {
+            text: decade.label;
+            font-family: FloatTheme.font;
+            font-size: 17 * u;
+            font-weight: 700;
+            color: ink;
+            vertical-alignment: center;
+        }
+        Text {
+            text: decade.count;
+            font-family: FloatTheme.font;
+            font-size: 16 * u;
+            font-weight: 600;
+            color: ink;
+            vertical-alignment: center;
+        }
+    }
+    FloatPress { target: decade.id; }
+}
+
+component Fact inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    property <length> u: 1px * TvUi.u;
+
+    x: 1278 * u;
+    width: 504 * u;
+    height: 54 * u;
+    border-radius: 26 * u;
+    background: #FFFFFF14;
+
+    name := Text {
+        x: 20 * u;
+        text: label;
+        font-family: FloatTheme.font;
+        font-size: 17 * u;
+        color: FloatTheme.sub;
+    }
+    Text {
+        x: name.x + name.width + 20 * u;
+        width: parent.width - self.x - 20 * u;
+        text: value;
+        font-family: FloatTheme.font;
+        font-size: 17 * u;
+        font-weight: 600;
+        color: FloatTheme.text;
+        horizontal-alignment: right;
+        overflow: elide;
+    }
+}
+
 export component FloatCollection inherits Rectangle {
-    property <int> item-n: CollectionPageState.items.length;
-    property <int> sel: (!TvUi.bar-focused && TvUi.focused-tile >= 5 && TvUi.focused-tile < 5 + item-n)
-        ? (TvUi.focused-tile - 5) : 0;
+    property <length> u: 1px * TvUi.u;
 
     width: 100%;
     height: 100%;
-    background: FloatTheme.bg;
 
-    // Header (y 48)
-    FloatPill {
-        x: 110px * TvUi.u;
-        y: 48px * TvUi.u;
-        label: "‹ Collections";
-        pill-height: 48px * TvUi.u;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
-        hovered => { TvUi.tile-hovered(0); }
-        activated => { TvUi.back-clicked(); }
+    FloatWall {
+        x: 0;
+        y: 0;
+        stack: false;
+        top: FloatState.col-top;
+        poster-w: 168;
+        bottom: FloatState.col-top + 526;
     }
 
-    HorizontalLayout {
-        x: 1920px * TvUi.u - 110px * TvUi.u - self.preferred-width;
-        y: 48px * TvUi.u;
-        height: 48px * TvUi.u;
-        spacing: 10px * TvUi.u;
-        alignment: end;
+    back := FloatPillTarget {
+        x: 110 * u;
+        y: 50 * u;
+        target: "back";
+        label: FloatState.col-back;
+        pad: 24;
+    }
+    heading := Text {
+        x: back.x + back.width + 18 * u;
+        y: 50 * u;
+        width: min(self.preferred-width, controls.x - self.x - note.preferred-width - 36 * u);
+        height: 52 * u;
+        text: FloatState.col-heading;
+        font-family: FloatTheme.font;
+        font-size: 28 * u;
+        font-weight: 700;
+        color: FloatTheme.text;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    note := Text {
+        x: heading.x + heading.width + 18 * u;
+        y: 50 * u;
+        height: 52 * u;
+        text: FloatState.col-note;
+        font-family: FloatTheme.font;
+        font-size: 18 * u;
+        color: #E3E7EC;
+        vertical-alignment: center;
+    }
+    controls := HorizontalLayout {
+        x: 1218 * u - self.preferred-width;
+        y: 52 * u;
+        width: self.preferred-width;
+        height: 48 * u;
+        spacing: 10 * u;
 
-        Text {
-            text: "ORDER";
-            font-family: FloatTheme.font;
-            font-size: 13px * TvUi.u;
-            font-weight: 700;
-            letter-spacing: 2px * TvUi.u;
-            color: FloatTheme.muted;
-            vertical-alignment: center;
-        }
-        FloatChip {
-            label: "Collection order";
-            selected: CollectionPageState.order == "collection";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 1;
-            hovered => { TvUi.tile-hovered(1); }
-            activated => { CollectionPageState.set-order("collection"); }
-        }
-        FloatChip {
-            label: "Release date";
-            selected: CollectionPageState.order == "release";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 2;
-            hovered => { TvUi.tile-hovered(2); }
-            activated => { CollectionPageState.set-order("release"); }
-        }
-        FloatChip {
-            label: "A–Z";
-            selected: CollectionPageState.order == "alpha";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 3;
-            hovered => { TvUi.tile-hovered(3); }
-            activated => { CollectionPageState.set-order("alpha"); }
-        }
-        FloatChip {
-            label: "Hide watched";
-            selected: CollectionPageState.hide-watched;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 4;
-            hovered => { TvUi.tile-hovered(4); }
-            activated => { CollectionPageState.set-hide-watched(!CollectionPageState.hide-watched); }
-        }
+        FloatPillTarget { target: "order"; label: FloatState.col-order; size: 48; font: 17; pad: 20; }
+        FloatPillTarget { target: "hide"; label: FloatState.col-hide; size: 48; font: 17; pad: 20; }
+    }
+    for d in FloatState.col-decades: DecadeChip {
+        x: d.x * u;
+        y: d.y * u;
+        width: d.w * u;
+        height: 46 * u;
+        decade: d;
     }
 
-    // Title row (x 110, y 124)
-    VerticalLayout {
-        x: 110px * TvUi.u;
-        y: 124px * TvUi.u;
-        width: 1000px * TvUi.u;
-        spacing: 6px * TvUi.u;
-        alignment: start;
+    if FloatState.col-panel: FloatWallPanel { }
+    if FloatState.col-panel: Rectangle {
+        x: 0;
+        y: 0;
+        width: 1920 * u;
+        height: 1080 * u;
 
-        Text {
-            text: CollectionPageState.title;
-            font-family: FloatTheme.font;
-            font-size: 56px * TvUi.u;
-            font-weight: 700;
-            letter-spacing: -1.5px * TvUi.u;
-            color: FloatTheme.text;
-            overflow: elide;
-        }
-        Text {
-            text: CollectionPageState.meta + (CollectionPageState.progress-text != "" ? " · " + CollectionPageState.progress-text : "");
-            font-family: FloatTheme.font;
-            font-size: 17px * TvUi.u;
-            color: FloatTheme.sub;
-            overflow: elide;
-        }
-    }
+        Rectangle {
+            x: 1278 * u;
+            y: 78 * u;
+            width: 180 * u;
+            height: 270 * u;
+            border-radius: 26 * u;
+            background: FloatTheme.card;
+            clip: true;
 
-    // Focused-movie pill on the right (x 1150, y 132)
-    if item-n > 0: Rectangle {
-        x: 1150px * TvUi.u;
-        y: 132px * TvUi.u;
-        width: 660px * TvUi.u;
-        height: 84px * TvUi.u;
-        border-radius: 42px * TvUi.u;
-        background: FloatTheme.frost;
-        border-width: 1px;
-        border-color: FloatTheme.frost-border;
-
-        HorizontalLayout {
-            x: 24px * TvUi.u;
-            width: parent.width - 40px * TvUi.u;
-            height: parent.height;
-            spacing: 16px * TvUi.u;
-            alignment: stretch;
-
-            VerticalLayout {
-                horizontal-stretch: 1;
-                alignment: center;
-                spacing: 2px * TvUi.u;
-
-                Text {
-                    text: CollectionPageState.items[root.sel].title;
-                    font-family: FloatTheme.font;
-                    font-size: 19px * TvUi.u;
-                    font-weight: 700;
-                    color: FloatTheme.text;
-                    overflow: elide;
-                }
-                Text {
-                    text: CollectionPageState.items[root.sel].year
-                        + (CollectionPageState.items[root.sel].status != "" ? " · " + CollectionPageState.items[root.sel].status : "");
-                    font-family: FloatTheme.font;
-                    font-size: 14px * TvUi.u;
-                    color: FloatTheme.sub;
-                    overflow: elide;
-                }
-            }
-
-            FloatPill {
-                y: (parent.height - 48px * TvUi.u) / 2;
-                label: CollectionPageState.items[root.sel].can-resume ? "OK · Resume" : "OK · Play";
-                primary: true;
-                plays: true;
-                pill-height: 48px * TvUi.u;
-                activated => {
-                    CollectionPageState.play-item(
-                        CollectionPageState.items[root.sel].rating-key,
-                        CollectionPageState.items[root.sel].can-resume
-                    );
-                }
+            if FloatState.col-has-art: Image {
+                width: 100%;
+                height: 100%;
+                source: FloatState.col-art;
+                image-fit: cover;
             }
         }
-    }
+        VerticalLayout {
+            x: 1482 * u;
+            y: 78 * u;
+            width: 300 * u;
+            height: 270 * u;
+            alignment: end;
+            spacing: 6 * u;
 
-    // 6-across Poster Grid (x 110, y 244, 230x345)
-    Rectangle {
-        x: 100px * TvUi.u;
-        y: 240px * TvUi.u;
-        width: 1720px * TvUi.u;
-        height: 720px * TvUi.u;
-        clip: true;
-
-        for item[i] in CollectionPageState.items: Rectangle {
-            property <int> g-col: Math.mod(i, 6);
-            property <int> g-row: Math.floor(i / 6);
-            x: (10px + g-col * 284px) * TvUi.u;
-            y: (12px + g-row * 408px) * TvUi.u - TvUi.col-scroll * TvUi.u;
-            width: 230px * TvUi.u;
-            height: 392px * TvUi.u;
-            background: transparent;
-
-            FloatPoster {
-                x: 0;
-                y: 0;
-                width: 230px * TvUi.u;
-                height: 345px * TvUi.u;
-                poster: item.poster;
-                has-poster: item.has-poster;
-                title: item.title;
-                watched: item.watched;
-                progress: item.can-resume ? 0.5 : 0.0;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 5 + i;
-                hovered => { TvUi.tile-hovered(5 + i); }
-                activated => { CollectionPageState.play-item(item.rating-key, item.can-resume); }
-            }
-
-            Text {
-                x: 2px * TvUi.u;
-                y: 355px * TvUi.u;
-                width: 226px * TvUi.u;
-                text: item.title;
+            if FloatState.col-tag != "": Text {
+                text: FloatState.col-tag;
                 font-family: FloatTheme.font;
-                font-size: 16px * TvUi.u;
+                font-size: 18 * u;
                 font-weight: 700;
-                color: FloatTheme.text;
+                color: FloatTheme.accent;
                 overflow: elide;
             }
+            Text {
+                property <bool> long: FloatState.col-title.character-count > 24;
+                text: FloatState.col-title;
+                // Three lines, four smaller ones for long titles.
+                max-height: (long ? 154 : 156) * u;
+                font-family: FloatTheme.font;
+                font-size: (long ? 28 : 38) * u;
+                font-weight: 700;
+                letter-spacing: -1 * u;
+                color: FloatTheme.text;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+            Text {
+                text: FloatState.col-line;
+                max-height: 54 * u;
+                font-family: FloatTheme.font;
+                font-size: 19 * u;
+                color: #D7DCE3;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+        }
+        HorizontalLayout {
+            x: 1278 * u;
+            y: 374 * u;
+            height: 60 * u;
+            spacing: 10 * u;
+            alignment: start;
+
+            for b[i] in FloatState.col-buttons: FloatButton {
+                target: b.id;
+                label: b.label;
+                primary: i == 0;
+                plays: i == 0;
+                size: 60;
+            }
+        }
+        Text {
+            x: 1278 * u;
+            y: 458 * u;
+            width: 504 * u;
+            // Six lines.
+            height: min(self.preferred-height, 157 * u);
+            text: FloatState.col-summary;
+            font-family: FloatTheme.font;
+            font-size: 19 * u;
+            color: #D7DCE3;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        if FloatState.col-star != "": Fact {
+            y: 692 * u;
+            label: "Starring";
+            value: FloatState.col-star;
+        }
+        Fact {
+            y: 754 * u;
+            label: "In this collection";
+            value: FloatState.col-pos;
         }
     }
 }

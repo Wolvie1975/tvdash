@@ -8,7 +8,7 @@ import { SetupButton, SetupFooter } from "controls.slint";
 component DashPreview inherits Rectangle {
     in property <string> ui-id;
     clip: true;
-    background: root.ui-id == "gnome" ? #161E35 : root.ui-id == "orbit" ? #2B313D : root.ui-id == "float" ? #0C0E12 : root.ui-id == "ps5" ? #111622 : #000000;
+    background: root.ui-id == "gnome" ? #161E35 : root.ui-id == "orbit" ? #2B313D : root.ui-id == "float" ? #24272E : root.ui-id == "ps5" ? #111622 : #000000;
     // Drawn at 420 × 300 and scaled to fit.
     property <float> k: self.width / 420px / TvUi.u;
     property <length> s: 1px * TvUi.u * self.k;
@@ -47,18 +47,23 @@ component DashPreview inherits Rectangle {
         Rectangle { x: 254 * root.s; y: 238 * root.s; width: 38 * root.s; height: 38 * root.s; border-radius: 19 * root.s; background: #FFFFFF30; }
     }
     if root.ui-id == "float": Rectangle {
-        // Left hero + progress + pill
-        Rectangle { x: 24 * root.s; y: 68 * root.s; width: 156 * root.s; height: 22 * root.s; border-radius: 6 * root.s; background: #F5F7FA; }
-        Rectangle { x: 24 * root.s; y: 100 * root.s; width: 120 * root.s; height: 6 * root.s; border-radius: 3 * root.s; background: #3E7BFA; }
-        Rectangle { x: 24 * root.s; y: 118 * root.s; width: 64 * root.s; height: 22 * root.s; border-radius: 11 * root.s; background: #3E7BFA; }
-        // Right Quick panel
-        Rectangle { x: 254 * root.s; y: 20 * root.s; width: 142 * root.s; height: 214 * root.s; border-radius: 20 * root.s; background: #FFFFFF14; border-width: 1px; border-color: #FFFFFF26; }
-        Rectangle { x: 268 * root.s; y: 38 * root.s; width: 114 * root.s; height: 34 * root.s; border-radius: 12 * root.s; background: #FFFFFF14; }
-        Rectangle { x: 268 * root.s; y: 84 * root.s; width: 52 * root.s; height: 42 * root.s; border-radius: 12 * root.s; background: #FFFFFF18; }
-        Rectangle { x: 330 * root.s; y: 84 * root.s; width: 52 * root.s; height: 42 * root.s; border-radius: 12 * root.s; background: #FFFFFF18; }
-        // Centred bottom pill nav
-        Rectangle { x: 100 * root.s; y: 252 * root.s; width: 220 * root.s; height: 26 * root.s; border-radius: 13 * root.s; background: #262A34CC; border-width: 1px; border-color: #FFFFFF24; }
-        Rectangle { x: 106 * root.s; y: 256 * root.s; width: 48 * root.s; height: 18 * root.s; border-radius: 9 * root.s; background: #3E7BFA; }
+        // Title, progress and Resume
+        Rectangle { x: 24 * root.s; y: 32 * root.s; width: 44 * root.s; height: 5 * root.s; border-radius: 2 * root.s; background: #6AA8FF; }
+        Rectangle { x: 24 * root.s; y: 46 * root.s; width: 166 * root.s; height: 22 * root.s; border-radius: 6 * root.s; background: #F2F4F7; }
+        Rectangle { x: 24 * root.s; y: 84 * root.s; width: 170 * root.s; height: 5 * root.s; border-radius: 2 * root.s; background: #FFFFFF2E; }
+        Rectangle { x: 24 * root.s; y: 84 * root.s; width: 94 * root.s; height: 5 * root.s; border-radius: 2 * root.s; background: #6AA8FF; }
+        Rectangle { x: 24 * root.s; y: 102 * root.s; width: 46 * root.s; height: 18 * root.s; border-radius: 9 * root.s; background: #6AA8FF; }
+        // Up next
+        for c[i] in [#A5402A, #35639F, #8A5E26, #2D7068]: Rectangle { x: (24 + i * 60) * root.s; y: 158 * root.s; width: 54 * root.s; height: 34 * root.s; border-radius: 7 * root.s; background: c; }
+        // Time card with Leaf
+        Rectangle { x: 296 * root.s; y: 18 * root.s; width: 100 * root.s; height: 80 * root.s; border-radius: 14 * root.s; background: #363B45; border-width: 1px; border-color: #FFFFFF2B; }
+        Rectangle { x: 308 * root.s; y: 32 * root.s; width: 42 * root.s; height: 14 * root.s; border-radius: 4 * root.s; background: #F2F4F7; }
+        Rectangle { x: 308 * root.s; y: 54 * root.s; width: 60 * root.s; height: 4 * root.s; border-radius: 2 * root.s; background: #C3C9D2; }
+        Rectangle { x: 308 * root.s; y: 76 * root.s; width: 76 * root.s; height: 7 * root.s; border-radius: 3 * root.s; background: #FFFFFF2E; }
+        Rectangle { x: 308 * root.s; y: 76 * root.s; width: 62 * root.s; height: 7 * root.s; border-radius: 3 * root.s; background: #7EE0B0; }
+        // Dock
+        Rectangle { x: 72 * root.s; y: 232 * root.s; width: 276 * root.s; height: 46 * root.s; border-radius: 14 * root.s; background: #363B45; border-width: 1px; border-color: #FFFFFF2B; }
+        for i in 7: Rectangle { x: (91 + i * 36) * root.s; y: 244 * root.s; width: 22 * root.s; height: 22 * root.s; border-radius: 6 * root.s; background: i == 0 ? #F2F4F7 : #474D59; }
     }
     if root.ui-id == "gnome": Rectangle {
         background: @linear-gradient(170deg, #1B2440 0%, #121829 60%, #0B0F1A 100%);

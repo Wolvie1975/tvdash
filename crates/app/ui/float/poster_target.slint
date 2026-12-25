@@ -1,0 +1,134 @@
+import { TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatPosterItem, FloatState } from "state.slint";
+
+// Poster on the Library pages (docs/float-dock §2.4): art, a bar and ✓. The title only without art.
+export component FloatPosterTarget inherits Rectangle {
+    in property <FloatPosterItem> item;
+    property <length> u: 1px * TvUi.u;
+    property <string> target: "poster:" + item.key;
+
+    width: 152 * u;
+    height: item.h * u;
+
+    if FloatState.page-focus == target: Rectangle {
+        x: -9 * u;
+        y: -9 * u;
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        border-radius: 33 * u;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 24 * u;
+        background: FloatTheme.card;
+        clip: true;
+
+        if item.has-poster: Image {
+            width: 100%;
+            height: 100%;
+            source: item.poster;
+            image-fit: cover;
+        }
+        // The bar stays readable on light art.
+        if !item.has-poster || item.progress > 0: Rectangle {
+            y: parent.height - self.height;
+            width: 100%;
+            height: (item.has-poster ? 60 : 110) * u;
+            background: @linear-gradient(180deg, #00000000 0%, #000000B3 100%);
+        }
+        if !item.has-poster: Text {
+            x: 14 * u;
+            y: parent.height - self.height - (item.progress > 0 ? 34 : 16) * u;
+            width: parent.width - 24 * u;
+            height: min(self.preferred-height, 50 * u);
+            text: item.title;
+            font-family: FloatTheme.font;
+            font-size: 17 * u;
+            font-weight: 800;
+            color: FloatTheme.text;
+            wrap: word-wrap;
+            overflow: elide;
+        }
+        if item.progress > 0: Rectangle {
+            x: 14 * u;
+            y: parent.height - 20 * u;
+            width: parent.width - 28 * u;
+            height: 6 * u;
+            border-radius: 3 * u;
+            background: #FFFFFF59;
+
+            Rectangle {
+                x: 0;
+                width: parent.width * min(item.progress, 1);
+                height: parent.height;
+                border-radius: 3 * u;
+                background: FloatTheme.accent;
+            }
+        }
+        if item.watched: Rectangle {
+            x: parent.width - 46 * u;
+            y: 12 * u;
+            width: 34 * u;
+            height: 34 * u;
+            border-radius: 17 * u;
+            background: FloatTheme.accent;
+
+            Icon {
+                x: 7 * u;
+                y: 7 * u;
+                name: "check";
+                tint: FloatTheme.on-accent;
+                size: 20 * u;
+            }
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { FloatState.activate(root.target); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FloatState.hover(root.target); }
+        }
+    }
+}
+
+// The rows of See all and Browse all: they scroll under the header, and the third one fades out.
+export component FloatPosterGrid inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    property <length> scroll: FloatState.lib-scroll * u;
+    animate scroll { duration: 220ms; easing: ease-out; }
+
+    Rectangle {
+        x: 0;
+        y: 236 * u;
+        width: 1700 * u;
+        height: parent.height - self.y;
+        clip: true;
+
+        for p in FloatState.lib-posters: Rectangle {
+            x: p.x * u;
+            y: (p.y - 236) * u - root.scroll;
+            width: 152 * u;
+            height: p.h * u;
+            property <bool> near: p.y - FloatState.lib-scroll > -260 && p.y - FloatState.lib-scroll < 1080;
+
+            if near: FloatPosterTarget { item: p; }
+        }
+        // Nothing to click or point at below the second row.
+        TouchArea {
+            y: 506 * u;
+            height: parent.height - self.y;
+        }
+    }
+    Rectangle {
+        x: -FloatState.side;
+        y: 740 * u;
+        width: root.width + 2 * FloatState.side;
+        height: parent.height - self.y;
+        background: FloatTheme.scrim-grid;
+    }
+}

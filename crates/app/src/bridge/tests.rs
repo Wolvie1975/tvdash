@@ -6,7 +6,7 @@ use tvdash_core::models::{MediaKind, PlayState, RgbaImage};
 
 use super::*;
 
-fn windows() -> (LaptopWindow, TvWindow) {
+pub(crate) fn windows() -> (LaptopWindow, TvWindow) {
     i_slint_backend_testing::init_no_event_loop();
     let (l, t) = (LaptopWindow::new().unwrap(), TvWindow::new().unwrap());
     let sites = vec!["Netflix".to_string(), "Hulu".to_string()];
@@ -519,4 +519,603 @@ fn backdrop_cache_caps_at_40_and_emits_forget_images() {
         other => panic!("unexpected command: {other:?}"),
     }
     assert!(rx.try_recv().is_err(), "expected exactly one ForgetImages command");
+}
+
+#[test]
+fn float_library_by_remote() {
+    use slint::platform::Key;
+    use tvdash_core::models::LibraryShelves;
+    let (l, t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("float".into());
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let (fs, lib) = (l.global::<crate::FloatState>(), l.global::<Library>());
+    let key = |k: Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
+    let ok = || crate::tv_nav::key(&l, "\n");
+    let at = || fs.get_page_focus().to_string();
+    let shown = || fs.get_lib_posters().row_count();
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+    let films = |p: &str, n: usize| -> Vec<MediaItem> {
+        (0..n).map(|i| item(SourceKind::Plex, &format!("{p}{i}"), &format!("{p} {i:02}"))).collect()
+    };
+    let mut commands = || std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+
+    // Opened before anything is loaded: focus goes to the first poster once it's there.
+    for kind in SOURCES {
+        send(&l, &t, AppEvent::RecentlyAdded(kind, vec![]));
+        send(&l, &t, AppEvent::ContinueWatching(kind, vec![]));
+    }
+    set_media_tab(&l, "movies");
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, films("m", 24)));
+    let shelves = LibraryShelves { recently_released: films("r", 3), total_count: 40, ..Default::default() };
+    apply_for_test(&l, &t, AppEvent::LibraryShelves(shelves));
+    assert_eq!((at().as_str(), fs.get_lib_title().as_str()), ("poster:m0", "m 00"));
+    assert_eq!((shown(), fs.get_lib_see_all()), (9, 24));
+    let chips: Vec<_> = fs.get_lib_chips().iter().map(|c| (c.shelf, c.count)).collect();
+    assert_eq!(chips, [(0, 24), (2, 3)]);
+
+    // See all keeps the place, going in and out.
+    for _ in 0..9 {
+        key(Key::RightArrow);
+    }
+    assert_eq!(at(), "see-all");
+    ok();
+    assert_eq!((fs.get_lib_all(), shown(), at().as_str()), (true, 24, "poster:m8"));
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_lib_scroll()), ("poster:m18", 0.0));
+    ok();
+    assert_eq!(l.global::<crate::TvUi>().get_screen(), "movie");
+    assert!(commands().iter().any(|c| matches!(c, Command::OpenMovie(k) if k == "m18")));
+    key(Key::Escape);
+    assert_eq!((fs.get_lib_all(), at().as_str()), (true, "poster:m18"));
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_lib_scroll()), ("poster:m23", 248.0));
+    key(Key::Escape);
+    assert_eq!((fs.get_lib_all(), at().as_str(), fs.get_lib_title().as_str()), (false, "see-all", "m 23"));
+
+    // Focusing a shelf opens it; the pointer has to rest on it.
+    key(Key::UpArrow);
+    assert_eq!(at(), "chip:0");
+    fs.invoke_hover("chip:2".into());
+    assert_eq!((at().as_str(), fs.get_lib_shelf()), ("chip:2", 0));
+    wait(360);
+    assert_eq!((at().as_str(), fs.get_lib_shelf(), shown()), ("chip:2", 2, 3));
+    key(Key::LeftArrow);
+    assert_eq!((at().as_str(), fs.get_lib_shelf()), ("chip:0", 0));
+    key(Key::RightArrow);
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_lib_title().as_str()), ("poster:r0", "r 00"));
+    // Down goes to the dock, Back to the tabs and then Home.
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_focus_id().as_str()), ("", "dock:library"));
+    key(Key::Escape);
+    assert_eq!(at(), "poster:r0");
+    key(Key::Escape);
+    assert_eq!(at(), "tab:movies");
+    key(Key::RightArrow);
+    key(Key::RightArrow);
+    assert_eq!(at(), "tab:browse");
+
+    // Browse all: the picks, then a letter once focus rests on it.
+    commands();
+    ok();
+    let reply = |cmd: &Command, items: Vec<MediaItem>, counts: &[(&str, u32)]| {
+        let Command::BrowseLetter { request_id, is_tv, letter, sort, genre } = cmd.clone() else { unreachable!() };
+        let letter_counts = counts.iter().map(|(l, n)| (l.to_string(), *n)).collect();
+        let e = AppEvent::BrowseItems { request_id, is_tv, letter, sort, genre, items, total: 40, letter_counts };
+        apply_for_test(&l, &t, e);
+    };
+    let mut asked = || commands().into_iter().find(|c| matches!(c, Command::BrowseLetter { .. }));
+    assert_eq!((at().as_str(), shown()), ("br:back", 0));
+    reply(&asked().unwrap(), films("b", 10), &[("B", 0), ("M", 12)]);
+    assert_eq!((at().as_str(), shown()), ("poster:b0", 10));
+    assert_eq!(fs.get_lib_line(), "10 random picks, new each visit");
+    for _ in 0..5 {
+        key(Key::RightArrow);
+    }
+    assert_eq!(at(), "br:bar");
+    key(Key::DownArrow);
+    assert_eq!(l.global::<Browse>().get_letter(), 14); // M, past the empty letters
+    assert!(asked().is_none());
+    wait(260);
+    reply(&asked().unwrap(), films("M", 12), &[]);
+    assert_eq!((at().as_str(), shown(), fs.get_lib_line().as_str()), ("br:bar", 12, "1 of 12"));
+    key(Key::LeftArrow);
+    assert_eq!(at(), "poster:M0");
+    key(Key::Escape);
+    assert_eq!((lib.get_browse_all(), at().as_str()), (false, "tab:browse"));
+    key(Key::Escape);
+    assert_eq!(l.global::<crate::TvUi>().get_screen(), "home");
+
+    // TV: the bar counts episodes, from the show each one belongs to.
+    let mut ep = item(SourceKind::Plex, "e1", "Some Show");
+    ep.kind = MediaKind::Episode;
+    ep.episode_label = Some("S2 · E5".into());
+    ep.extra.show_key = Some("s1".into());
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    lib.invoke_set_media_tab("tv".into());
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![ep.clone()]));
+    assert!(commands().iter().any(|c| matches!(c, Command::LoadShows(k) if *k == ["s1"])));
+    assert_eq!(fs.get_lib_posters().row_data(0).unwrap().progress, 0.0);
+    let mut show = item(SourceKind::Plex, "s1", "Some Show");
+    show.kind = MediaKind::Series;
+    (show.extra.leaf_count, show.extra.viewed_leaf_count) = (Some(20), Some(5));
+    apply_for_test(&l, &t, AppEvent::Shows(vec![show]));
+    assert_eq!(fs.get_lib_posters().row_data(0).unwrap().progress, 0.25);
+    assert_eq!(fs.get_lib_line(), "5 of 20 episodes watched");
+    assert_eq!(fs.get_lib_buttons().row_data(0).unwrap().label, "Resume S2 E5");
+
+    // Leave nothing behind for the next test on this thread.
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![]));
+    lib.invoke_set_media_tab("movies".into());
+    crate::tv_nav::go_home(&l);
+}
+
+#[test]
+fn float_movie_and_show_by_remote() {
+    use slint::platform::Key;
+    use tvdash_core::events::{CollectionLink, ExtraItem, ExtraKind, MovieDetail, Person};
+    use tvdash_core::models::{EpisodeInfo, SeasonInfo, ShowDetail};
+    let (l, t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("float".into());
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let (fs, lib) = (l.global::<crate::FloatState>(), l.global::<Library>());
+    let key = |k: Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
+    let ok = || crate::tv_nav::key(&l, "\n");
+    let at = || fs.get_page_focus().to_string();
+    let screen = || l.global::<crate::TvUi>().get_screen().to_string();
+    let rows = || fs.get_det_rows().row_count();
+    let mut commands = || std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+    let person = |i: usize| Person { name: format!("Person {i}"), role: "Role".into(), thumb: None };
+
+    // Movie: Back until it's loaded, then Resume.
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    lib.invoke_open_movie("m1".into());
+    assert_eq!((screen().as_str(), at().as_str(), fs.get_det_back().as_str()), ("movie", "back", "‹ Library"));
+    let film = item(SourceKind::Plex, "m1", "Some Film");
+    let detail = MovieDetail {
+        item: film.clone(),
+        summary: "What it is about.".into(),
+        year: Some(2013),
+        content_rating: Some("PG-13".into()),
+        audience_rating: None,
+        genres: vec!["Action".into(), "Sci-Fi".into()],
+        duration_ms: 146 * 60_000,
+        view_offset_ms: 60 * 60_000,
+        view_count: 0,
+        last_viewed_at: None,
+        resolution: Some("4K".into()),
+        hdr: None,
+        audio: Some("5.1".into()),
+        crew: vec![person(0)],
+        cast: (1..10).map(person).collect(),
+        collections: vec!["Some Films".into()],
+        art: None,
+        thumb: None,
+        primary_extra_key: None,
+    };
+    apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(detail)));
+    assert_eq!((at().as_str(), rows(), fs.get_det_tabs().row_count()), ("btn:play", 10, 1));
+    assert_eq!(fs.get_det_line(), "2013 · PG-13 · 2 h 26 min · Action, Sci-Fi · 4K · 5.1");
+    assert!(!fs.get_det_has_collection());
+
+    // The trailer brings its button and a second tab.
+    let extra = ExtraItem { item: item(SourceKind::Plex, "x1", "Teaser"), kind: ExtraKind::Trailer, duration_ms: Some(120_000) };
+    apply_for_test(&l, &t, AppEvent::MovieExtras { movie_key: "m1".into(), extras: vec![extra.clone()] });
+    let link = CollectionLink {
+        key: "c1".into(),
+        title: "Some Films".into(),
+        position: 1,
+        total: 5,
+        watched: 2,
+        next_unwatched: None,
+        poster: None,
+        first: vec![film],
+    };
+    commands();
+    apply_for_test(&l, &t, AppEvent::MovieCollection { movie_key: "m1".into(), link: Some(link) });
+    assert!(commands().iter().any(|c| matches!(c, Command::FetchPosters(p) if p.len() == 1)));
+    assert_eq!((fs.get_det_buttons().row_count(), fs.get_det_tabs().row_count()), (3, 2));
+    assert_eq!(fs.get_det_collection_note(), "2 of 5 watched");
+    for _ in 0..3 {
+        key(Key::RightArrow);
+    }
+    assert_eq!(at(), "row:0");
+    for _ in 0..8 {
+        key(Key::DownArrow);
+    }
+    assert_eq!((at().as_str(), fs.get_det_scroll()), ("row:8", 176.0));
+    key(Key::LeftArrow);
+    assert_eq!(at(), "btn:trailer");
+    key(Key::RightArrow);
+    assert_eq!(at(), "row:8");
+    for _ in 0..9 {
+        key(Key::UpArrow);
+    }
+    assert_eq!((at().as_str(), fs.get_det_scroll()), ("tab:cast", 0.0));
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), fs.get_det_tab().as_str(), rows()), ("tab:extras", "extras", 1));
+    key(Key::DownArrow);
+    ok();
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayExtra(k) if k == "x1")));
+
+    // The collection and back again.
+    key(Key::LeftArrow);
+    key(Key::DownArrow);
+    assert_eq!(at(), "collection");
+    ok();
+    assert_eq!(screen(), "collection");
+    assert!(commands().iter().any(|c| matches!(c, Command::OpenCollection(k) if k == "c1")));
+    key(Key::Escape);
+    assert_eq!((screen().as_str(), at().as_str()), ("movie", "collection"));
+    key(Key::Escape);
+    assert_eq!(screen(), "library");
+
+    // Show: the next episode is highlighted with the one before it on top.
+    let season = |i: u32| SeasonInfo {
+        rating_key: format!("k{i}"),
+        index: i,
+        title: format!("Season {i}"),
+        leaf_count: 12,
+        viewed_leaf_count: 0,
+        thumb: None,
+        summary: None,
+        year: None,
+    };
+    let episode = |s: u32, i: u32| EpisodeInfo {
+        rating_key: format!("k{s}e{i}"),
+        index: i,
+        season_index: s,
+        title: format!("Part {i}"),
+        summary: None,
+        duration_ms: Some(43 * 60_000),
+        view_offset_ms: (i == 3).then_some(17 * 60_000),
+        view_count: 0,
+        thumb: None,
+        originally_available_at: None,
+    };
+    let answer = |s: u32| AppEvent::SeasonEpisodes {
+        season_key: format!("k{s}"),
+        result: Ok((1..=12).map(|i| episode(s, i)).collect()),
+    };
+    lib.invoke_open_show("s1".into());
+    assert_eq!((screen().as_str(), at().as_str(), fs.get_det_line().as_str()), ("show", "back", "Loading…"));
+    let mut show = item(SourceKind::Plex, "s1", "Some Show");
+    show.kind = MediaKind::Series;
+    let detail = ShowDetail {
+        item: show,
+        seasons: (0..=3).map(season).collect(),
+        up_next_season_key: Some("k2".into()),
+        up_next_episode: Some(episode(2, 3)),
+    };
+    apply_for_test(&l, &t, AppEvent::ShowDetail(Ok(detail)));
+    assert_eq!((at().as_str(), fs.get_det_empty().as_str()), ("btn:play", "Loading episodes…"));
+    assert_eq!(fs.get_det_buttons().row_data(0).unwrap().label, "Resume S2 E3");
+    assert_eq!((fs.get_det_next().as_str(), fs.get_det_note().as_str()), ("S2 E3 · Part 3", "26 min left"));
+    assert_eq!(fs.get_det_seasons().row_data(3).unwrap().title, "Specials");
+    assert!(commands().iter().any(|c| matches!(c, Command::LoadShowPeople(k) if k == "s1")));
+    apply_for_test(&l, &t, answer(2));
+    assert_eq!((rows(), fs.get_det_scroll(), fs.get_det_empty().as_str()), (12, 110.0, ""));
+    assert!(fs.get_det_rows().row_data(2).unwrap().next);
+    key(Key::RightArrow);
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), fs.get_det_scroll()), ("row:k2e3", 110.0));
+
+    // A season loads after a rest; an answer for the one before comes too late.
+    key(Key::LeftArrow);
+    assert_eq!(at(), "season:k2");
+    commands();
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_det_season().as_str()), ("season:k3", "k2"));
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(260));
+    assert_eq!((at().as_str(), fs.get_det_season().as_str(), rows()), ("season:k3", "k3", 0));
+    assert!(commands().iter().any(|c| matches!(c, Command::LoadSeasonEpisodes(k) if k == "k3")));
+    apply_for_test(&l, &t, answer(2));
+    assert_eq!(rows(), 0);
+    apply_for_test(&l, &t, answer(3));
+    assert_eq!((rows(), fs.get_det_scroll()), (12, 0.0));
+    // The pointer only highlights a season.
+    fs.invoke_hover("season:k1".into());
+    assert_eq!((at().as_str(), fs.get_det_season().as_str()), ("season:k1", "k3"));
+    key(Key::DownArrow);
+    key(Key::DownArrow);
+    key(Key::RightArrow);
+    assert_eq!(at(), "row:k3e1");
+    ok();
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayRatingKey { rating_key, resume: false } if rating_key == "k3e1")));
+
+    // Cast and extras come later, each with a tab; focus stays.
+    apply_for_test(&l, &t, AppEvent::ShowPeople { show_key: "s1".into(), people: (0..3).map(person).collect() });
+    apply_for_test(&l, &t, AppEvent::ShowExtras { show_key: "s1".into(), extras: vec![extra] });
+    assert_eq!((at().as_str(), fs.get_det_tabs().row_count(), fs.get_det_season().as_str()), ("row:k3e1", 3, "k3"));
+    key(Key::UpArrow);
+    assert_eq!(at(), "tab:episodes");
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), rows(), fs.get_det_seasons().row_count()), ("tab:cast", 3, 0));
+
+    // It failed to load.
+    lib.invoke_open_show("s2".into());
+    apply_for_test(&l, &t, AppEvent::ShowDetail(Err("no".into())));
+    assert_eq!((fs.get_det_tabs().row_count(), fs.get_det_title().as_str()), (0, ""));
+    assert!(fs.get_det_line().starts_with("Couldn't load"));
+    crate::tv_nav::go_home(&l);
+}
+
+#[test]
+fn float_collections_by_remote() {
+    use slint::platform::Key;
+    use tvdash_core::models::{CollectionDetail, CollectionInfo, LibraryShelves};
+    let (l, t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("float".into());
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let fs = l.global::<crate::FloatState>();
+    let key = |k: Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
+    let ok = || crate::tv_nav::key(&l, "\n");
+    let at = || fs.get_page_focus().to_string();
+    let screen = || l.global::<crate::TvUi>().get_screen().to_string();
+    let mut opened = || {
+        std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|c| match c {
+                Command::OpenCollection(k) | Command::OpenMovie(k) => Some(k),
+                _ => None,
+            })
+            .collect::<Vec<_>>()
+    };
+    let info = |id: &str, title: &str, n: usize| CollectionInfo {
+        rating_key: id.into(),
+        title: title.into(),
+        child_count: n as u32,
+        watched_count: 0,
+        smart: false,
+        thumb: None,
+        summary: None,
+        min_year: None,
+        max_year: None,
+        total_duration_ms: 0,
+    };
+    // One every 2 years from 1960; the first `seen` are watched.
+    let answer = |id: &str, title: &str, n: usize, seen: usize| {
+        let items = (0..n)
+            .map(|i| {
+                let mut m = item(SourceKind::Plex, &format!("{id}m{i}"), &format!("Film {i:02}"));
+                m.resume_ms = None;
+                m.extra.year = Some(1960 + 2 * i as u32);
+                m.extra.view_count = Some(u32::from(i < seen));
+                m
+            })
+            .collect();
+        let d = CollectionDetail { collection: info(id, title, n), items, watched_keys: vec![], up_next_key: None };
+        apply_for_test(&l, &t, AppEvent::CollectionDetail(Ok(d)));
+    };
+
+    // A–Z without the article; the first one loads at once.
+    set_media_tab(&l, "movies");
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Collections);
+    let collections = vec![info("b", "The Beta", 14), info("a", "Alpha", 3)];
+    apply_for_test(&l, &t, AppEvent::LibraryShelves(LibraryShelves { collections, ..Default::default() }));
+    assert_eq!((at().as_str(), fs.get_col_note().as_str()), ("col:a", "2 · A–Z"));
+    assert!(opened().contains(&"a".to_string()));
+    answer("a", "Alpha", 3, 1);
+    assert_eq!(fs.get_col_line(), "3 movies · 1960–1964 · 1 watched");
+    assert_eq!(fs.get_col_rows().row_data(1).unwrap().note, "1962 · Up next");
+
+    // The panel keeps its content until the next collection is there, or until focus goes in.
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), fs.get_col_title().as_str()), ("col:b", "Alpha"));
+    assert!(opened().is_empty());
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(260));
+    assert_eq!(opened(), ["b"]);
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), fs.get_col_title().as_str(), fs.get_col_rows().row_count()), ("cs:open", "The Beta", 0));
+    answer("b", "The Beta", 14, 3);
+    assert_eq!((at().as_str(), fs.get_col_rows().row_count(), fs.get_col_row_scroll()), ("cs:open", 14, 204.0));
+    key(Key::DownArrow);
+    assert_eq!(at(), "movie:bm3");
+    key(Key::LeftArrow);
+    assert_eq!(at(), "col:b");
+
+    // The page opens on the next movie.
+    ok();
+    assert_eq!((screen().as_str(), at().as_str()), ("collection", "item:bm3"));
+    assert_eq!((fs.get_col_back().as_str(), fs.get_col_note().as_str()), ("‹ Collections", "3 of 14 watched"));
+    assert_eq!((fs.get_col_tag().as_str(), fs.get_col_pos().as_str()), ("Up next", "4 of 14"));
+
+    // Decades scroll to their first movie.
+    key(Key::UpArrow);
+    assert_eq!((at().as_str(), fs.get_col_title().as_str()), ("dec:1960", "Film 03"));
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), fs.get_col_title().as_str(), fs.get_col_scroll()), ("dec:1970", "Film 05", 0.0));
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), fs.get_col_title().as_str(), fs.get_col_scroll()), ("dec:1980", "Film 10", 274.0));
+    assert!(fs.get_col_decades().row_data(2).unwrap().selected);
+    key(Key::DownArrow);
+    assert_eq!(at(), "item:bm10");
+    opened();
+    ok();
+    assert_eq!((screen().as_str(), opened()), ("movie", vec!["bm10".to_string()]));
+    key(Key::Escape);
+    assert_eq!((screen().as_str(), at().as_str(), opened()), ("collection", "item:bm10", vec!["b".to_string()]));
+
+    // Hide watched and the order keep the movie in the panel.
+    key(Key::UpArrow);
+    key(Key::UpArrow);
+    key(Key::UpArrow);
+    assert_eq!(at(), "back");
+    key(Key::RightArrow);
+    key(Key::RightArrow);
+    ok();
+    assert_eq!((at().as_str(), fs.get_col_posters().row_count(), fs.get_col_hide().as_str()), ("hide", 11, "Show watched"));
+    assert_eq!((fs.get_col_title().as_str(), fs.get_col_pos().as_str()), ("Film 04", "5 of 14"));
+    key(Key::LeftArrow);
+    ok();
+    assert_eq!((fs.get_col_order().as_str(), fs.get_col_decades().row_count(), fs.get_col_top()), ("Order: A–Z", 0, 130.0));
+
+    // Another collection from a movie's page, then back twice: the first one again.
+    answer("a", "Alpha", 3, 1);
+    l.global::<Library>().invoke_open_collection("a".into());
+    assert_eq!((fs.get_col_heading().as_str(), at().as_str()), ("Alpha", "item:am1"));
+    key(Key::Escape);
+    assert_eq!((screen().as_str(), fs.get_col_heading().as_str()), ("collection", "The Beta"));
+    key(Key::Escape);
+    assert_eq!((screen().as_str(), at().as_str()), ("collections", "col:b"));
+
+    // Leave nothing behind for the next test on this thread.
+    l.global::<Library>().set_collections(Default::default());
+    crate::tv_nav::go_home(&l);
+}
+
+#[test]
+fn float_settings_by_remote() {
+    use slint::platform::Key;
+    let (l, _t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("float".into());
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let fs = l.global::<crate::FloatState>();
+    let tab = || l.global::<crate::TvUi>().get_settings_tab().to_string();
+    let key = |k: Key| crate::tv_nav::key(&l, &slint::SharedString::from(k));
+    let ok = || crate::tv_nav::key(&l, "\n");
+    let at = || fs.get_page_focus().to_string();
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+    let site = |i: i32, name: &str| crate::SiteRow { index: i, name: name.into(), ..Default::default() };
+    let sites = slint::VecModel::from(vec![site(0, "Netflix"), site(1, "Hulu")]);
+    l.global::<Accounts>().set_sites(slint::ModelRc::new(sites));
+
+    // Options follow the icon in focus after a short rest.
+    l.global::<crate::TvUi>().set_settings_tab("display".into());
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+    assert_eq!((at().as_str(), fs.get_set_rows().row_count(), fs.get_set_lit()), ("set:display", 11, 0));
+    key(Key::RightArrow);
+    assert_eq!((at().as_str(), tab().as_str(), fs.get_set_lit()), ("set:accounts", "display", 1));
+    wait(210);
+    assert_eq!(tab(), "accounts");
+
+    // ▼ doesn't wait. A site keeps focus while it moves; Back goes to its icon.
+    key(Key::RightArrow);
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), tab().as_str(), fs.get_set_rows().row_count()), ("site:add", "sites", 3));
+    key(Key::DownArrow);
+    assert_eq!(at(), "site-edit:0");
+    key(Key::LeftArrow);
+    key(Key::LeftArrow);
+    assert_eq!(at(), "site-down:0");
+    while rx.try_recv().is_ok() {}
+    ok();
+    assert!(matches!(rx.try_recv(), Ok(Command::MoveSite { from: 0, to: 1 })));
+    assert_eq!(at(), "site-up:1");
+    key(Key::Escape);
+    assert_eq!((at().as_str(), fs.get_set_lit()), ("set:sites", 2));
+
+    // Accent, and the place of the weather in a text field that Back closes.
+    set_theme(&l, ThemeMode::Dark);
+    key(Key::LeftArrow);
+    key(Key::LeftArrow);
+    key(Key::DownArrow);
+    assert_eq!(at(), "d:ui");
+    key(Key::RightArrow);
+    ok();
+    assert_eq!((at().as_str(), fs.get_set_rows().row_data(1).unwrap().value.as_str()), ("f:accent", "Aubergine"));
+    key(Key::DownArrow);
+    assert_eq!(at(), "wx:edit");
+    ok();
+    assert_eq!((at().as_str(), fs.get_set_field(), fs.get_set_rows().row_count()), ("field", true, 12));
+    fs.set_set_field_text("Lawrence".into());
+    while rx.try_recv().is_ok() {}
+    fs.invoke_activate(fs.get_set_field_save());
+    assert!(matches!(rx.try_recv(), Ok(Command::FindPlace(p)) if p == "Lawrence"));
+    key(Key::Escape);
+    assert_eq!((at().as_str(), fs.get_set_field()), ("wx:edit", false));
+
+    // Quit asks first and has no options: ▼ goes to the dock.
+    key(Key::Escape);
+    for _ in 0..9 {
+        key(Key::RightArrow);
+    }
+    assert_eq!(at(), "set:quit");
+    ok();
+    assert_eq!((fs.get_quit_open(), fs.get_quit_focus()), (true, 0));
+    ok();
+    assert!(!fs.get_quit_open());
+    key(Key::DownArrow);
+    assert_eq!((at().as_str(), fs.get_focus_id().as_str()), ("", "dock:settings"));
+
+    // Coming back opens on the section shown last; Back from its icon goes Home.
+    key(Key::Escape);
+    crate::tv_nav::go_home(&l);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Settings);
+    assert_eq!((at().as_str(), tab().as_str()), ("set:display", "display"));
+    key(Key::Escape);
+    assert_eq!(l.global::<crate::TvUi>().get_screen(), "home");
+
+    set_theme(&l, ThemeMode::Dark);
+    crate::tv_nav::go_home(&l);
+}
+
+#[test]
+fn float_startup_can_be_skipped() {
+    use crate::{FloatIntro, Intro, IntroStage, intro};
+    use std::time::Instant;
+    let (l, _t) = windows();
+    l.global::<Display>().set_dashboard_ui("float".into());
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let stage = || l.global::<Intro>().get_stage();
+    let fi = l.global::<FloatIntro>();
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(ms));
+    let at_rest = || {
+        assert_eq!(stage(), IntroStage::Done);
+        assert!(!fi.get_panel() && !fi.get_dock_hide());
+        assert_eq!((fi.get_hero_hide(), fi.get_next_hide(), fi.get_card_hide(), fi.get_art_grow()), (0.0, 0.0, 0.0, 0.0));
+        assert!(fi.get_icons().iter().all(|i| (i.dy, i.grow, i.tint, i.hide) == (0.0, 0.0, 0.0, 0.0)));
+    };
+
+    // Without Home's data a key can't show Home yet; it's there as soon as the data is.
+    intro::start(&l, intro::Skin::Float, &Default::default());
+    wait(160);
+    assert!(stage() == IntroStage::Logo && fi.get_panel() && fi.get_dock_hide());
+    assert!(crate::tv_nav::key(&l, "\n"));
+    assert_eq!(stage(), IntroStage::Hold);
+    intro::mark_data_ready(&l);
+    at_rest();
+    // The skipped run's timers don't come back.
+    wait(7000);
+    wait(7000);
+    at_rest();
+
+    // During the logo, with data.
+    intro::preview(&l, intro::Skin::Float);
+    wait(160);
+    assert_eq!(stage(), IntroStage::Logo);
+    crate::tv_nav::key(&l, "\n");
+    at_rest();
+
+    // During the fold. The bar runs on the real clock, so pretend the logo began, with the data there, earlier.
+    let fold = || {
+        intro::preview(&l, intro::Skin::Float);
+        wait(160);
+        intro::with_gate(|g| {
+            let mut g = g.borrow_mut();
+            g.logo_started = Instant::now().checked_sub(Duration::from_secs(3));
+            g.ready_at = g.logo_started;
+        });
+        wait(2010);
+        assert_eq!(stage(), IntroStage::Reveal);
+    };
+    fold();
+    crate::tv_nav::key(&l, "\n");
+    at_rest();
+    // Or left to finish.
+    fold();
+    wait(3710);
+    at_rest();
 }

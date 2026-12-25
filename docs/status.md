@@ -1,8 +1,14 @@
 # tvdash: where things stand
 
-Last updated 2026-12-24 (`v1.24.0` on `development`).
+Last updated 2026-12-24 (`v1.25.0` on `development`).
 
 ## Current development
+
+**Float dock redesign (`v1.25.0`, `feature/float-dock`):** every Float page, its Settings and its startup are rebuilt around an icon dock. Done, open checks and commands: [`docs/float-dock/progress.md`](float-dock/progress.md).
+
+It is merged into `development`. All tests pass with default features.
+
+Built the unsigned Fedora package `releases/tvdash-1.25.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working.
 
 The 1.24.0 release includes the PS5 section menu, full-width Cinematic bars and active league filters on the shared Scoreboard.
 The default build includes seven dashboards. Existing River selections load Metro.

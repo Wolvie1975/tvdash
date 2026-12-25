@@ -14,6 +14,10 @@ mod ambient;
 pub use ambient::start_ambient;
 pub mod browse;
 pub mod display;
+pub mod float_collections;
+pub mod float_detail;
+pub mod float_library;
+pub mod float_sports;
 mod home;
 pub mod info;
 pub mod library;
@@ -23,7 +27,7 @@ mod status;
 pub mod ticker;
 pub mod weather_alerts;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::{
     cell::RefCell,
@@ -49,7 +53,7 @@ use crate::image_cache::{BACKDROP_CAP, FixedImageCache, POSTER_CAP, SPORTS_LOGO_
 pub use info::leaf_last_ok;
 
 pub use home::{
-    HeroAction, hero_action, hero_item, just_added_item, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, up_next,
+    HeroAction, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, float_home_data, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, try_recent_apps, up_next,
     up_next_item_by_key,
 };
 
@@ -107,6 +111,12 @@ pub struct UiState {
     collection_detail: Option<tvdash_core::models::CollectionDetail>,
     show_detail: Option<tvdash_core::models::ShowDetail>,
     show_extras: Vec<tvdash_core::events::ExtraItem>,
+    /// For Float's Show page: the last season loaded (`None`: failed), the cast and crew by show, and
+    /// whether the show itself failed to load.
+    show_episodes: Option<(String, Option<Vec<tvdash_core::models::EpisodeInfo>>)>,
+    show_people: Option<(String, Vec<tvdash_core::events::Person>)>,
+    show_failed: bool,
+    float_collections: float_collections::Loads,
     ambient_starts: usize,
     idle_suggestions: tvdash_core::events::IdleSuggestionsData,
     idle_suggestions_loaded_at: Option<std::time::Instant>,
@@ -167,8 +177,12 @@ pub struct UiState {
     lib_recently_released: Vec<MediaItem>,
     lib_focused_key: Option<(SourceKind, String)>,
     lib_shelves_loading: bool,
+    /// Titles per shelf last asked for.
+    lib_shelves_limit: usize,
+    /// Float: shows of the episodes in Continue watching, by ID, and the (show, episode) pairs asked for.
+    lib_shows: HashMap<String, MediaItem>,
+    lib_shows_asked: Vec<(String, String)>,
     backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
-    frost_backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     backdrop_hues: HashMap<(SourceKind, String), Hue>,
     raw_sessions: Vec<tvdash_core::models::Session>,
     selected: Option<MediaItem>,
@@ -448,24 +462,6 @@ pub fn trigger_idle_suggestions() {
     });
 }
 
-pub(super) fn set_frost(s: &mut UiState, laptop: &LaptopWindow, key: Option<&(SourceKind, String)>) {
-    let ff = laptop.global::<crate::FloatFrost>();
-    if let Some(k) = key
-        && let Some(img) = s.frost_backdrops.get(k)
-    {
-        let show_b = !ff.get_show_b();
-        if show_b {
-            ff.set_frost_b(img);
-        } else {
-            ff.set_frost_a(img);
-        }
-        ff.set_show_b(show_b);
-        ff.set_has_frost(true);
-    } else {
-        ff.set_has_frost(false);
-    }
-}
-
 pub(super) fn refresh_tv_idle(s: &UiState, laptop: &LaptopWindow, tv: &TvWindow) {
     let dash = laptop.global::<Dash>();
     let weather = if dash.get_weather_on() {
@@ -527,6 +523,7 @@ pub fn on_minute(laptop: &LaptopWindow, tv: &TvWindow) {
     if need_idle_refresh {
         trigger_idle_suggestions();
     }
+    crate::float::on_minute(laptop);
     let min = chrono::Local::now().format("%M").to_string().parse::<i32>().unwrap_or(0);
     // Gentle deterministic drift (±8 px x, ±6 px y) to prevent burn-in on the screensaver.
     let dx = ((min * 7) % 17) - 8;
@@ -871,12 +868,21 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
                 letter_counts,
             );
         }
+        AppEvent::Shows(shows) => {
+            s.lib_shows.extend(shows.into_iter().map(|show| (show.id.clone(), show)));
+        }
         AppEvent::ShowDetail(res) => {
+            s.show_failed = res.is_err();
             library::on_show_detail(s, laptop, res);
         }
         AppEvent::SeasonEpisodes { season_key, result } => {
+            // An answer for a season left behind comes too late.
+            if laptop.global::<crate::ShowPageState>().get_selected_season() == season_key.as_str() {
+                s.show_episodes = Some((season_key.clone(), result.as_ref().ok().cloned()));
+            }
             library::on_season_episodes(s, laptop, &season_key, result);
         }
+        AppEvent::ShowPeople { show_key, people } => s.show_people = Some((show_key, people)),
         AppEvent::NextEpisodePrompt(opt) => {
             s.next_ep = opt.clone();
             let dash = laptop.global::<Dash>();
@@ -891,6 +897,7 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             show_next_ep_card(s, laptop, &item, "credits");
         }
         AppEvent::CollectionDetail(res) => {
+            float_collections::arrived(s, &res);
             library::on_collection_detail(s, laptop, res);
             crate::tv_nav::on_collection_loaded(laptop);
         }
