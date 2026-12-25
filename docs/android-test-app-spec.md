@@ -87,6 +87,7 @@ Five minutes, about 80 MB, with a running time code in the picture, so a restart
 | `TvActivity` | Full screen on the TV: the video and a few controls (section 3) |
 | `TvPresentation` | The same TV screen, shown with `android.app.Presentation`. Used only when chosen in the test menu |
 | `DisplayWatcher` | Listens for the TV and holds the one shared `StateFlow<TvState>` |
+| `NoticeWatcher` | A `NotificationListenerService` for the default Messages and Phone apps. Logs the app, sender, number of messages and whether the text is readable. **Never logs the text itself** |
 | `EventLog` | The last 200 events, each with a time. Shown on the phone and written to logcat under the tag `tvtest` |
 
 ### 2.1 Finding the TV
@@ -185,6 +186,7 @@ The video, **Resume / Pause**, the position, and the **Test menu** button.
 | Reopen TV screen | Closes and opens it again |
 | Event log | The last 200 lines, and **Copy** |
 | Other apps | Section 5 |
+| Texts and calls | Opens Android's notification access page. Shows the count of unread texts and missed calls it can see, and **Show a label on the TV in 10 seconds**, with "Display over other apps" |
 | Self-check | Phone model, Android version, displays, `player created` count, build type |
 
 ---
@@ -242,6 +244,17 @@ Jason runs these on the **release** build and fills in the results. Do the whole
 | 15 | On-screen keyboard | With the Bluetooth keyboard still paired and the TV unplugged, tapping the link field shows the phone's keyboard. Note if it doesn't | | |
 | 16 | Tests 1 to 9 with **Presentation** | Note anything better or worse than Activity | | |
 
+**Texts and calls.** Turn on notification access first. Ask someone to send the texts.
+
+| # | Test | Note | Result |
+|---|---|---|---|
+| 17 | Three texts in one chat, then one in another | The count says 4. Note which chats are RCS (encrypted) and which are SMS | |
+| 18 | Read one chat in Messages | The count drops | |
+| 19 | A missed call | It counts 1, with the name | |
+| 20 | Label over YouTube TV, then Netflix, on the TV | It shows on the TV, not the phone, and the video keeps playing | |
+| 21 | Open Messages on the TV | It opens there, and the keyboard types in it | |
+| 22 | An incoming call while connected | Whether the ringing and the voice come from the TV or the phone | |
+
 **Other apps.** With the TV connected, use **Open on TV** for each and start a video:
 
 | App | Opens on | Picture | Sound | Keyboard and mouse work |
@@ -267,6 +280,7 @@ For Netflix, also note the Widevine level in App Settings > Playback Specificati
 5. `Android test app: keyboard and mouse on the TV`
 6. `Android test app: Presentation, for comparison`
 7. `Android test app: open other apps on the TV`
+8. `Android test app: count texts and calls`
 
 After commit 3, **stop** and let Jason try it on the TV. If nothing shows there, the rest is wasted work.
 
@@ -295,11 +309,13 @@ Use **wireless** debugging: the TV adapter takes the USB-C port. Close other tvd
 | Neither method passes | Stop. The two-screen idea needs another approach |
 | Some apps refuse the TV | v2 still works. Those tiles need another plan while connected |
 | Channel links work | The Scoreboard's YouTube TV buttons can open the right channel |
+| The text count is wrong for RCS | Show "new texts" without a number |
+| The label doesn't show over other apps | Over those apps, only the phone shows texts |
 | Locking the phone turns the TV off | The information display must keep the phone unlocked while connected |
 
 ## 9. Done when
 
-- [ ] Both tables in section 6 are filled in, from the release build
+- [ ] All tables in section 6 are filled in, from the release build
 - [ ] The results and the event log are saved as `docs/android-test-results.md`
 - [ ] `docs/android-progress.md` says what was chosen: Activity or Presentation, mirror or desktop
 - [ ] `player created` stays at 1 through every unplug

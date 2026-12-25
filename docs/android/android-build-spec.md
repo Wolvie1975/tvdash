@@ -8,7 +8,7 @@ Written 2026-12-24 for a coding agent. Branch `feature/android`, folder `android
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | A PNG of each of the 42 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
+| [`screens/`](screens/) | A PNG of each of the 46 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
 | [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on each screen, in the units above. **Use it for exact numbers**; this spec gives the rules behind them |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
 | [`../android-progress.md`](../android-progress.md) | Tools, versions and phone pairing |
@@ -91,6 +91,7 @@ Pass the app's private folder in for files. Keep tokens and the database passwor
 
 - `ACCESS_LOCAL_NETWORK`: ask on first run, before the first server call. If refused, say what won't work and offer to open Android's settings.
 - `<queries>` lines for every streaming app, or Android hides them.
+- **Notification access** for texts and calls (9.4): optional, and off until Jason turns it on. Android only lets the app open the right settings page. If the switch there is greyed out, he first allows restricted settings on tvdash's App info page.
 - `rustls-platform-verifier` needs its small Kotlin part set up before the first HTTPS request.
 
 ---
@@ -237,6 +238,7 @@ Leave a gap of about 0.8° on each side of a ray. Resting rays are 13 to 18% opa
 - Side rays are the other sections, each with one line of detail.
 - Top right: weather, and the Leaf with its target time ("Leaf 82% · 85% by 12:10 AM").
 - ←→ moves across the rays. ↑↓ on the center moves between Resume and the three titles. The artwork follows the selected title.
+- **Unread texts and missed calls** (9.4) are two small buttons under the weather, each only when there are some. ↑ from any side ray reaches them. [Picture](screens/tv-23-home-texts.png)
 - Nothing to continue: show the newest just added movie with **Play**.
 
 ### 5.2 Apps
@@ -339,7 +341,7 @@ Leave a gap of about 0.8° on each side of a ray. Resting rays are 13 to 18% opa
 | Apps | Which apps show | [17](screens/tv-17-settings-apps.png) |
 | Sports | YouTube TV, ESPN, Prime Video, Netflix, Apple TV (on) · Peacock, Paramount+ (off) | [18](screens/tv-18-settings-sports.png) |
 | TV screen | Picture size (Fit to TV) · Resolution (opens Android's display settings) · Screensaver after (10 min) | [19](screens/tv-19-settings-tv-screen.png) |
-| Under the TV | Dim at night, 10 PM – 6 AM (on) · Dim while playing (on) · Show the Leaf while charging (on) · Match the light to the section (off) | [14](screens/tv-14-settings-under-the-tv.png) |
+| Under the TV | Dim at night, 10 PM – 6 AM (on) · Dim while playing (on) · Show the Leaf while charging (on) · Match the light to the section (off) · Texts and calls on the TV (Name · Count only · Off; Name) | [14](screens/tv-14-settings-under-the-tv.png) |
 | Look | Clock (12-hour) · Temperature (°F) · Text size (Normal) · **Opening animation (on)**, with Enter to preview | [20](screens/tv-20-settings-look.png) |
 | About | Status of each account · Version · Save a log | [21](screens/tv-21-settings-about.png) |
 
@@ -404,6 +406,7 @@ Sideways, full screen, Outfit. The lens sits at the middle of the top edge, righ
 | Idle, Leaf charging | Charge, green | Charge, clock, target time, weather |
 | Idle | Empty, dim lens | Large clock, date, weather |
 | A streaming app is on the TV | As idle | The app's name under the clock |
+| A text or call just came in | Blue for 10 seconds, `#8AB4FF` ([picture](screens/lens-04-text.png)) | Count, name, clock. Then back to the state before, with a small "3 unread" under the clock while there are any |
 
 - **Whenever the Leaf is charging it is shown.** While playing, that's the bar along the bottom, with a mark at the target.
 - **Nothing reacts to touch**, except: a tap while a video plays shows Play / Pause for 5 seconds, in case the keyboard is asleep.
@@ -442,6 +445,9 @@ Sideways, full screen, Outfit. The lens sits at the middle of the top edge, righ
 **Start:** clock, date, weather. Then the Resume tile, continue watching, Leaf (opens Information), library, three last used apps and all apps, games, settings.
 
 - **Games tile:** red with a count while games are live, cycling through them. Grey with "next 6:00" when there are games today but none live. No games: gone, and settings takes the row.
+
+- **Texts and calls:** a row under the big tile, **only while there is something new**. Texts `#00756B`, missed calls `#333333`: the count, the newest name and when. If there is only one of the two, its tile fills the row. Start scrolls when it doesn't fit. [Picture](screens/phone-19-start-texts.png)
+- tvdash shows **no pop-up of its own on the phone**; Android already does.
 
 **Apps:** the last used app large on top, the rest three across by last use. Logos only.
 
@@ -534,7 +540,35 @@ Logos are in `assets/logos` and colors in `crates/app/src/brand.rs`. **ESPN need
 
 Keep this table in one data file, easy to change. Check the channel list with Jason; rights change every season.
 
-### 9.4 When something is missing
+### 9.4 Texts and calls
+
+<img src="screens/tv-22-text-arrives.png" width="720">
+
+tvdash tells you about them and opens the real apps. It never shows a message's text, and has no reading or replying.
+
+**Where it comes from:** a `NotificationListenerService`, looking only at the default Messages app (`Telephony.Sms.getDefaultSmsPackage`) and Phone app (`TelecomManager.getDefaultDialerPackage`).
+
+| Count | How |
+|---|---|
+| Unread texts | Messages still waiting in the Messages app's notifications. Leave out group summaries, or each text counts twice |
+| Missed calls | The Phone app's missed call notifications |
+
+- It counts what still has a notification. One that's swiped away unread leaves the count. That's expected.
+- Keep only the name, time and count, in memory. **Never save or log message text.** Android hides the text of login codes; the name and count still work.
+- No access given: no tiles, no buttons, no reminders to turn it on, except in Settings › Accounts.
+
+**On the TV, when a text arrives:** a glow in `#8AB4FF` rises from the bottom center, radius 430, over 400 ms, with a label on it: name, "sent a text", count. It fades after 5 seconds.
+
+- It **never takes focus** and never pauses the video. Click it, or press **M**, to open Messages while it shows.
+- Subtitles on, or the dock showing: the label sits above them.
+- Several within 5 seconds share one label: "Sam and 2 more".
+- **Incoming call:** the same light with "Alex is calling", for as long as it rings. M opens the Phone app.
+- "Count only" shows "New text · 3 unread", with no name. "Off" shows nothing on the TV, and the lens still does.
+- **Over Netflix, YouTube TV and other apps**, this needs Android's "Display over other apps". Use it only if the test app shows that it works on the TV. Otherwise only the lens shows it.
+
+**The buttons and tiles** open the real app, on the TV when connected and on the phone when not. If the app won't open on the TV, open it on the phone.
+
+### 9.5 When something is missing
 
 | Problem | Do |
 |---|---|
@@ -588,8 +622,9 @@ Stop after each one. Jason tests a **release** build.
 | 8 | Lens | It runs all evening without attention |
 | 9 | Information on both, Leaf, weather | The Leaf shows while charging, on every TV page |
 | 10 | Apps and Sports on both, watch buttons | Each of the five services opens on the TV |
-| 11 | Settings on both | A change on one screen shows on the other |
-| 12 | Openings, icon, first run, missing states, signed build | A clean install needs no help from a computer |
+| 11 | Texts and calls on both | A text shows on the TV and the lens, and the count drops when it's read in Messages |
+| 12 | Settings on both | A change on one screen shows on the other |
+| 13 | Openings, icon, first run, missing states, signed build | A clean install needs no help from a computer |
 
 ### Commands for Jason
 
@@ -616,6 +651,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, and having no search.
+**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, and texts and calls as in 9.4: the light on the TV, the tiles on the phone.
 
-**Assumed, and easy to change:** the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, and the lens icon.
+**Assumed, and easy to change:** the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, the lens icon, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
