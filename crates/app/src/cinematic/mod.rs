@@ -87,14 +87,14 @@ impl Dashboard for Cinematic {
             return Some(true);
         }
         if is_ok(text) {
-            RT.with_borrow_mut(|rt| rt.fresh = false);
+            used();
             if let Some(id) = RT.with_borrow(|rt| rt.focus.focused_id().map(str::to_owned)) {
                 activate(laptop, page, &id);
             }
             return Some(true);
         }
         let dir = decode_dir(text)?;
-        RT.with_borrow_mut(|rt| rt.fresh = false);
+        used();
         let to = RT.with_borrow(|rt| step(laptop, page, rt, dir));
         match to {
             Some(i) => {
@@ -187,10 +187,24 @@ fn item_at(i: i32) -> Option<usize> {
     usize::try_from(i).ok().filter(|i| RT.with_borrow(|rt| *i < rt.len))
 }
 
+/// The page was used. A collection opened from a movie has that one selected now, and doesn't start on
+/// it again.
+fn used() {
+    RT.with_borrow_mut(|rt| {
+        rt.fresh = false;
+        if rt.page == Some(Cine::Collection)
+            && let Some(id) = rt.focus.id_at(rt.sel).filter(|_| rt.sel < rt.len).map(str::to_owned)
+            && rt.from_movie.take().is_some()
+        {
+            rt.selected.entry(Cine::Collection).or_default().id = id;
+        }
+    });
+}
+
 /// The pointer is on target `idx`.
 fn point_at(laptop: &LaptopWindow, idx: Option<usize>) {
     let Some(idx) = idx else { return };
-    RT.with_borrow_mut(|rt| rt.fresh = false);
+    used();
     if tv_nav::dock_focused() || tv_nav::focused_tile() != idx {
         tv_nav::hover_tile(laptop, idx);
     }

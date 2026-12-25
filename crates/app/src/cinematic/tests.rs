@@ -212,6 +212,15 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
     collection();
     assert_eq!((screen().as_str(), at().as_str()), ("collection", "#14"));
     look("collection-from-movie");
+    cs.invoke_hover("order".into());
+    assert_eq!((at().as_str(), cs.get_sel()), ("order", 14));
+    // Back to its first movie stays there, instead of going to the one it was opened from.
+    cs.invoke_hover_item(0);
+    ok();
+    assert_eq!(screen(), "movie");
+    keys(&[Escape]);
+    assert_eq!((screen().as_str(), at().as_str()), ("collection", "#0"));
+    cs.invoke_hover_item(14);
     keys(&[Up, Up, Up]);
     assert_eq!((at().as_str(), cs.get_sel()), ("play", 0));
     keys(&[Right]);
