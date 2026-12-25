@@ -8,7 +8,7 @@ Written 2026-12-24 for a coding agent. Branch `feature/android`, folder `android
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | A PNG of each of the 54 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
+| [`screens/`](screens/) | A PNG of each of the 55 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
 | [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on each screen, in the units above. **Use it for exact numbers**; this spec gives the rules behind them |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
 | [`../android-progress.md`](../android-progress.md) | Tools, versions and phone pairing |
@@ -406,12 +406,13 @@ Sideways, full screen, Outfit. The lens sits at the middle of the top edge, righ
 | Playing | Progress, `#FFE2A0` | Minutes left, clock, end time, title, next. Under 1 minute: "1" |
 | Paused | Progress, dimmed | The same, with "paused" in place of the end time |
 | Idle, Leaf charging | Charge, green | Charge, clock, target time, weather |
+| Leaf alarm ringing | Green ([picture](screens/lens-05-leaf-alarm.png)) | Charge, clock, and Stop, Snooze, Open Autel |
 | Idle | Empty, dim lens | Large clock, date, weather |
 | A streaming app is on the TV | As idle | The app's name under the clock |
 | A text or call just came in | Blue for 10 seconds, `#8AB4FF` ([picture](screens/lens-04-text.png)) | Count, name, clock. Then back to the state before, with a small "3 unread" under the clock while there are any |
 
 - **Whenever the Leaf is charging it is shown.** While playing, that's the bar along the bottom, with a mark at the target.
-- **Nothing reacts to touch**, except: a tap while a video plays shows Play / Pause for 5 seconds, in case the keyboard is asleep.
+- **Nothing reacts to touch**, except the Leaf alarm's buttons (9.6) and: a tap while a video plays shows Play / Pause for 5 seconds, in case the keyboard is asleep.
 - Keep the screen on only while connected. Dim at night and while playing, as set.
 - Move everything by up to 6 dp every few minutes, to protect the screen.
 - "Match the light to the section": the lens takes the color of the section open on the TV.
@@ -647,7 +648,17 @@ When the Leaf reaches its target there is **always a quiet notification**, "Leaf
 - It works after an exit (9.5). That's the point of it.
 - **tvdash only opens the Autel app.** It doesn't control the charger. Find Autel Charge's package name on the phone (`adb shell pm list packages | grep -i autel`), add it to `<queries>`, and open its launch intent. Not installed: leave the button out.
 
-**While connected**, the phone rings and the TV shows the light in `#7EE0B0` for as long as it rings: "Leaf reached 85% · press S to stop". Clicking it stops it too. The video keeps playing. Without the alarm, the light shows for 5 seconds with no sound. The rules for showing over other apps are in 9.4. [Picture](screens/tv-24-leaf-alarm.png)
+**While connected**, the phone rings and both screens offer the choices. The video keeps playing.
+
+| Screen | Shows | Autel opens |
+|---|---|---|
+| [TV](screens/tv-24-leaf-alarm.png) | The light in `#7EE0B0` for as long as it rings: "Leaf reached 85%", **S** Stop, **O** Open Autel. Click or press the key. Nothing takes focus | On the TV, for the keyboard and mouse. The video pauses |
+| [Phone](screens/lens-05-leaf-alarm.png) | The lens in green with **Stop**, **Snooze** and **Open Autel**. This is the one time the lens has buttons | On the phone. The video on the TV keeps playing |
+
+- Closing Autel brings back what was there before: the paused video on the TV, or the lens on the phone.
+- If Autel won't open on the TV, open it on the phone.
+- Answering on one screen clears both.
+- Without the alarm, the light shows for 5 seconds with no sound, with **O** Open Autel. The rules for showing over other apps are in 9.4.
 
 ### 9.7 When something is missing
 
