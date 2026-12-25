@@ -22,7 +22,9 @@ export component CinematicCollection inherits Rectangle {
     property <length> row-gap: 24px * TvUi.u;
     in-out property <length> scroll-y: 0px;
 
-    changed sel => {
+    changed sel => { self.show-sel(); }
+    init => { self.show-sel(); }
+    function show-sel() {
         if Math.floor(self.sel / self.cols) * (self.cell-h + self.row-gap) < -self.scroll-y {
             self.scroll-y = -Math.floor(self.sel / self.cols) * (self.cell-h + self.row-gap);
         } else if (Math.floor(self.sel / self.cols) + 1) * (self.cell-h + self.row-gap) > -self.scroll-y + (self.height - 548px * TvUi.u) {

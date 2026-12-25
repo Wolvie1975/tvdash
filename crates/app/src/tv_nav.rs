@@ -516,11 +516,22 @@ pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
     sync(laptop);
 }
 
+/// Where the movies start among the Collection page's tiles. Metro has three buttons before them;
+/// PS5 has only its two buttons, so no movie can have focus. Float keeps its own focus.
+fn first_collection_movie(ui: &str) -> Option<usize> {
+    match ui {
+        "orbit" | "cinematic" => Some(0),
+        "ps5" => None,
+        _ => Some(3),
+    }
+}
+
 /// Only update focus here. The bridge calls sync after releasing its mutable
 /// borrow, so a dashboard can read the loaded collection during sync.
 pub fn on_collection_loaded(laptop: &LaptopWindow) {
     let target = STATE.with_borrow_mut(|s| s.pending_collection_focus.take());
     let Some(movie_key) = target else { return };
+    let Some(first) = first_collection_movie(&laptop.global::<Display>().get_dashboard_ui()) else { return };
     let col = laptop.global::<CollectionPageState>();
     let items = col.get_items();
     for i in 0..items.row_count() {
@@ -529,7 +540,7 @@ pub fn on_collection_loaded(laptop: &LaptopWindow) {
         {
             STATE.with_borrow_mut(|s| {
                 if matches!(s.shell.current(), Page::Collection(_)) {
-                    s.shell.focused_tile = 1 + i;
+                    s.shell.focused_tile = first + i;
                 }
             });
             break;
@@ -961,7 +972,7 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         Page::Movie => orbit_movie_rects(laptop),
         Page::Show(_) => crate::orbit::wheel::rects(laptop),
         Page::Collection(_) => {
-            let n = laptop.global::<crate::CollectionPageState>().get_items().row_count().min(12);
+            let n = laptop.global::<crate::CollectionPageState>().get_items().row_count();
             (0..n)
                 .map(|i| Rect { x: 750.0, y: 214.0 + i as f32 * 92.0, w: 1060.0, h: 72.0 })
                 .collect()
@@ -2513,29 +2524,10 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Collection(_) => {
             let col = laptop.global::<CollectionPageState>();
-            if laptop.global::<Display>().get_dashboard_ui() == "metro" {
-                match idx {
-                    0 => {
-                        let key = col.get_up_next_key();
-                        if !key.is_empty() {
-                            col.invoke_play_item(key, true);
-                        }
-                    }
-                    1 => {
-                        let next = match col.get_order().as_str() {
-                            "collection" => "release",
-                            "release" => "alpha",
-                            _ => "collection",
-                        };
-                        col.invoke_set_order(next.into());
-                    }
-                    2 => col.invoke_set_hide_watched(!col.get_hide_watched()),
-                    i if i >= 3 => {
-                        if let Some(item) = col.get_items().row_data(i - 3) {
-                            col.invoke_play_item(item.rating_key, true);
-                        }
-                    }
-                    _ => {}
+            let ui = laptop.global::<Display>().get_dashboard_ui();
+            if let Some(i) = first_collection_movie(&ui).and_then(|first| idx.checked_sub(first)) {
+                if let Some(item) = col.get_items().row_data(i) {
+                    col.invoke_play_item(item.rating_key, true);
                 }
                 return;
             }
@@ -2546,11 +2538,20 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                         col.invoke_play_item(key, true);
                     }
                 }
-                i if i >= 1 => {
-                    if let Some(item) = col.get_items().row_data(i - 1) {
+                1 if ui == "ps5" => {
+                    if let Some(item) = col.get_items().row_data(0) {
                         col.invoke_play_item(item.rating_key, true);
                     }
                 }
+                1 => {
+                    let next = match col.get_order().as_str() {
+                        "collection" => "release",
+                        "release" => "alpha",
+                        _ => "collection",
+                    };
+                    col.invoke_set_order(next.into());
+                }
+                2 => col.invoke_set_hide_watched(!col.get_hide_watched()),
                 _ => {}
             }
         }

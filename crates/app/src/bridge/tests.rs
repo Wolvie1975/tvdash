@@ -62,6 +62,72 @@ fn item(source: SourceKind, id: &str, title: &str) -> MediaItem {
 }
 
 #[test]
+fn a_collection_opened_from_a_movie_starts_on_it_and_ok_opens_it() {
+    use slint::platform::Key;
+    use tvdash_core::models::{CollectionDetail, CollectionInfo};
+
+    let (l, t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx.clone());
+    super::set_command_sender(tx);
+    let tile = || l.global::<crate::TvUi>().get_focused_tile();
+    let mut ok = || {
+        while rx.try_recv().is_ok() {}
+        crate::tv_nav::key(&l, "\n");
+        let mut opened = None;
+        while let Ok(c) = rx.try_recv() {
+            if let Command::OpenMovie(k) = c {
+                opened = Some(k);
+            }
+        }
+        opened
+    };
+    // The 14th of 15 movies, and where it is among the page's tiles. PS5 can only focus its buttons.
+    for (ui, at, opens) in
+        [("metro", 16, "m14"), ("orbit", 13, "m14"), ("cinematic", 13, "m14"), ("ps5", 0, "m2")]
+    {
+        l.global::<Display>().set_dashboard_ui(ui.into());
+        crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+        crate::tv_nav::open_collection_from_movie(&l, "m14".into());
+        let items: Vec<_> = (1..=15).map(|i| item(SourceKind::Plex, &format!("m{i}"), &format!("Film {i:02}"))).collect();
+        let detail = CollectionDetail {
+            collection: CollectionInfo {
+                rating_key: "c1".into(),
+                title: "Collection".into(),
+                child_count: 15,
+                watched_count: 1,
+                smart: false,
+                thumb: None,
+                summary: None,
+                min_year: None,
+                max_year: None,
+                total_duration_ms: 108_000_000,
+            },
+            items,
+            watched_keys: vec!["m1".into()],
+            up_next_key: Some("m2".into()),
+        };
+        apply_for_test(&l, &t, AppEvent::CollectionDetail(Ok(detail)));
+        assert_eq!(tile(), at, "{ui}");
+        assert_eq!(ok().as_deref(), Some(opens), "{ui}");
+        assert_eq!(l.global::<crate::TvUi>().get_screen(), "movie", "{ui}");
+
+        // Back returns to the same place, and the next one over opens the next movie.
+        crate::tv_nav::key(&l, &slint::SharedString::from(Key::Escape));
+        assert_eq!(tile(), at, "{ui}");
+        let (arrow, opens) = match ui {
+            "ps5" => (Key::RightArrow, "m1"),
+            "orbit" => (Key::DownArrow, "m15"),
+            _ => (Key::LeftArrow, "m13"),
+        };
+        crate::tv_nav::key(&l, &slint::SharedString::from(arrow));
+        assert_eq!(ok().as_deref(), Some(opens), "{ui}");
+    }
+    // Leave nothing behind for the next test on this thread.
+    crate::tv_nav::go_home(&l);
+}
+
+#[test]
 fn cinematic_browse_fetches_f_beyond_all_picks_and_ignores_late_replies() {
     let (l, t) = windows();
     l.global::<Display>().set_dashboard_ui("cinematic".into());
