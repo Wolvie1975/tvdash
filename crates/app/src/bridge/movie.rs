@@ -201,7 +201,6 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
         mp.set_backdrop(Image::default());
         mp.set_has_backdrop(false);
     }
-    super::set_frost(s, laptop, Some(&key));
     let hue = s.backdrop_hues.get(&key).or_else(|| s.hues.get(&key)).copied().unwrap_or(tint::DEFAULT);
     let card = tint::card_tint(hue, s.effective_theme());
     let (tint, on_tint) = (card.accent, card.on_accent);
@@ -460,7 +459,7 @@ fn person_row(s: &UiState, p: &Person) -> PersonData {
     }
 }
 
-fn initials_for(name: &str) -> String {
+pub(super) fn initials_for(name: &str) -> String {
     let mut parts = name.split_whitespace();
     let first = parts.next().and_then(|w| w.chars().next());
     let last = parts.next_back().and_then(|w| w.chars().next());
@@ -471,7 +470,7 @@ fn initials_for(name: &str) -> String {
     }
 }
 
-fn disc_tint_for(name: &str) -> Color {
+pub(super) fn disc_tint_for(name: &str) -> Color {
     let hash = name.bytes().fold(0u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32));
     let rgb = DISC_TINTS[(hash as usize) % DISC_TINTS.len()];
     Color::from_rgb_u8(((rgb >> 16) & 0xFF) as u8, ((rgb >> 8) & 0xFF) as u8, (rgb & 0xFF) as u8)

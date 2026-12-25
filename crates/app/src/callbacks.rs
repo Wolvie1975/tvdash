@@ -55,8 +55,8 @@ pub fn request_quit(cmd_tx: &UnboundedSender<Command>) {
 pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     crate::saver::set_cmd_tx(cmd_tx.clone());
-    crate::river::wire(laptop);
     crate::googlebook::wire(laptop);
+    crate::float::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
             error!("command handler stopped");
@@ -98,13 +98,25 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
         bridge::HeroAction::Play(item) => s(Command::Play(item)),
         bridge::HeroAction::OpenSearch => {
             if let Some(l) = weak.upgrade() {
-                crate::tv_nav::go_search(&l);
+                // Float has no Search: its empty Home offers the whole library instead.
+                if l.global::<Display>().get_dashboard_ui() == "float" {
+                    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+                    l.global::<Library>().invoke_set_browse_all(true);
+                } else {
+                    crate::tv_nav::go_search(&l);
+                }
             }
         }
     });
     let s = send.clone();
     home_state.on_activate_up_next(move |key| {
         if let Some(item) = bridge::up_next_item_by_key(&key) {
+            s(Command::Play(item));
+        }
+    });
+    let s = send.clone();
+    laptop.global::<crate::FloatState>().on_resume(move |key| {
+        if let Some(item) = bridge::continue_item_by_key(&key) {
             s(Command::Play(item));
         }
     });
@@ -633,7 +645,8 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
         let is_tv = lib.get_media_tab() != "movies";
         let sort = tvdash_core::models::LibrarySort::parse(&lib.get_sort());
         let popular_days = lib.get_popular_days().max(7) as u32;
-        s(Command::LoadLibraryShelves { is_tv, sort, popular_days });
+        let limit = bridge::library::begin_shelf_load(l);
+        s(Command::LoadLibraryShelves { is_tv, sort, popular_days, limit });
     };
 
     let (weak, s) = (laptop.as_weak(), send.clone());
@@ -728,6 +741,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
 
     let (weak, s) = (laptop.as_weak(), send.clone());
     lib.on_open_collection(move |key| {
+        bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
             gnome_collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
@@ -739,6 +753,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     // GNOME Collections › Details: load the focused collection without opening its page.
     let (weak, s) = (laptop.as_weak(), send.clone());
     laptop.global::<crate::GnomeNav>().on_preview_collection(move |key| {
+        bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
             gnome_collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
@@ -792,7 +807,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
                             s2(cmd);
                         } else {
                             // A cache hit rebuilt Browse but has no incoming event
-                            // to refresh derived views such as River's timeline.
+                            // to refresh the dashboard.
                             crate::tv_nav::sync(&l);
                         }
                         let missing = bridge::browse::missing_posters();
@@ -976,6 +991,7 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     let (weak, s) = (laptop.as_weak(), send.clone());
     mp.on_open_collection(move || {
         if let Some((col_key, movie_key)) = bridge::movie::collection_target() {
+            bridge::float_collections::asked(&col_key);
             if let Some(l) = weak.upgrade() {
                 l.global::<CollectionPageState>().set_loading(true);
                 crate::tv_nav::open_collection_from_movie(&l, movie_key);
@@ -990,6 +1006,10 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
             return;
         }
         if let Some(l) = weak.upgrade() {
+            // Float has no Search page to show the results on.
+            if l.global::<Display>().get_dashboard_ui() == "float" {
+                return;
+            }
             let w = l.global::<Watch>();
             w.set_query(q.as_str().into());
             w.invoke_edited(q.as_str().into());

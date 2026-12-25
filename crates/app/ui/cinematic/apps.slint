@@ -2,6 +2,7 @@
 // Brand-colour backdrop with the focused app's logo (or huge faint serif wordmark) on the right;
 // scrollable vertical list of all apps on the right so every configured site is easy to reach.
 
+import { CinematicMatte } from "menu.slint";
 import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow, CineMeta } from "components.slint";
 import { AppsPage, HomeState, SiteEditor, TvUi } from "../state.slint";
@@ -77,6 +78,9 @@ export component CinematicApps inherits Rectangle {
             CinematicTheme.bg.with-alpha(0.42) 30%,
             transparent 48%);
     }
+
+    in property <length> matte-height;
+    CinematicMatte { height: root.matte-height; }
 
     // Left: focused app title card
     Rectangle {

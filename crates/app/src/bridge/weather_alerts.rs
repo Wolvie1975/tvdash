@@ -341,6 +341,19 @@ pub fn open_details(laptop: &LaptopWindow) {
     });
 }
 
+/// The details of the most severe active alert, also when its card is long gone (Float Information).
+pub fn open_active(laptop: &LaptopWindow) {
+    STATE.with_borrow_mut(|s| {
+        let Some(a) = s.weather_alerts.active_alerts.first().cloned() else { return };
+        if s.weather_alerts.showing_card.as_ref().is_some_and(|c| c.id == a.id) {
+            s.weather_alerts.showing_card = None;
+            laptop.global::<WeatherCardState>().set_visible(false);
+        }
+        show_takeover(s, laptop, a, true);
+        publish_http(s, laptop);
+    });
+}
+
 pub fn on_http_action(laptop: &LaptopWindow, id: &str, action: &str) {
     let matches_takeover = laptop.global::<WeatherAlertState>().get_visible()
         && laptop.global::<WeatherAlertState>().get_alert_id() == id;

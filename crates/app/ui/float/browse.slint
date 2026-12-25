@@ -1,183 +1,202 @@
-import { Browse, Library, TvUi } from "../state.slint";
+import { Browse, TvUi } from "../state.slint";
 import { FloatTheme } from "theme.slint";
-import { FloatPill } from "pill.slint";
-import { FloatPoster } from "poster.slint";
-import { FloatSegmented } from "segmented.slint";
-import { FloatIndexBar } from "index_bar.slint";
+import { FloatState } from "state.slint";
+import { FloatButton } from "button.slint";
+import { FloatPillTarget } from "pill_target.slint";
+import { FloatPosterGrid } from "poster_target.slint";
 
-// Float Browse all screen (§6.3 · Contacts-style index):
-// Header: ‹ Library back pill + Browse all + Movies | TV Series segmented switch.
-// 6-across FloatPoster grid (230x330) + right FloatIndexBar (All · # · A–Z).
+// Float Browse all (docs/float-dock/float-dock-build-spec.md §5.3): 10 random picks or one letter,
+// and the A–Z bar. The shell draws the backdrop. Positions match the focus targets in src/float/browse.rs.
+
+// All, #, A–Z. One focus target; the pointer picks a letter by its height.
+component LetterBar inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    property <length> step: 27.1 * u;
+    property <bool> focused: FloatState.page-focus == "br:bar";
+
+    width: 64 * u;
+    height: 782 * u;
+
+    if focused: Rectangle {
+        x: -9 * u;
+        y: -9 * u;
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        border-radius: 41 * u;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 32 * u;
+        background: FloatTheme.dock;
+        border-width: 1px;
+        border-color: FloatTheme.dock-border;
+    }
+    for l[i] in FloatState.br-letters: Text {
+        y: 11 * u + i * step;
+        width: 100%;
+        height: step;
+        text: l.label;
+        font-family: FloatTheme.font;
+        font-size: 18 * u;
+        font-weight: i == Browse.letter ? 800 : 600;
+        color: i == Browse.letter ? FloatTheme.accent : l.empty ? #F2F4F747 : FloatTheme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    // The current letter, large, beside its place on the bar.
+    if focused: Rectangle {
+        x: -105 * u;
+        y: Math.clamp(11 * u + (Browse.letter + 0.5) * step - 42 * u, 0px, root.height - self.height);
+        width: 84 * u;
+        height: 84 * u;
+        border-radius: 42 * u;
+        background: FloatTheme.accent;
+
+        Text {
+            text: Browse.letter < FloatState.br-letters.length ? FloatState.br-letters[Browse.letter].label : "";
+            font-family: FloatTheme.font;
+            font-size: 36 * u;
+            font-weight: 800;
+            color: FloatTheme.on-accent;
+        }
+    }
+    ta := TouchArea {
+        function at() -> int {
+            return Math.clamp(Math.floor((self.mouse-y - 11 * u) / step), 0, 27);
+        }
+        mouse-cursor: pointer;
+        clicked => { FloatState.activate("letter:" + ta.at()); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FloatState.hover("letter:" + ta.at()); }
+        }
+    }
+}
+
 export component FloatBrowse inherits Rectangle {
-    property <bool> is-movies: Browse.library == "movies";
-    property <int> items-n: Browse.items.length;
-    property <int> focused-item-idx: (!TvUi.bar-focused && TvUi.focused-tile >= 3 && TvUi.focused-tile < 3 + items-n)
-        ? (TvUi.focused-tile - 3) : 0;
-    property <string> cur-letter: Browse.letter == 0 ? "All"
-        : Browse.letter == 1 ? "#"
-        : Browse.letter == 2 ? "A" : Browse.letter == 3 ? "B" : Browse.letter == 4 ? "C"
-        : Browse.letter == 5 ? "D" : Browse.letter == 6 ? "E" : Browse.letter == 7 ? "F"
-        : Browse.letter == 8 ? "G" : Browse.letter == 9 ? "H" : Browse.letter == 10 ? "I"
-        : Browse.letter == 11 ? "J" : Browse.letter == 12 ? "K" : Browse.letter == 13 ? "L"
-        : Browse.letter == 14 ? "M" : Browse.letter == 15 ? "N" : Browse.letter == 16 ? "O"
-        : Browse.letter == 17 ? "P" : Browse.letter == 18 ? "Q" : Browse.letter == 19 ? "R"
-        : Browse.letter == 20 ? "S" : Browse.letter == 21 ? "T" : Browse.letter == 22 ? "U"
-        : Browse.letter == 23 ? "V" : Browse.letter == 24 ? "W" : Browse.letter == 25 ? "X"
-        : Browse.letter == 26 ? "Y" : "Z";
+    property <length> u: 1px * TvUi.u;
 
     width: 100%;
     height: 100%;
-    background: FloatTheme.bg;
 
-    // Header (y 50)
-    HorizontalLayout {
-        x: 110px * TvUi.u;
-        y: 50px * TvUi.u;
-        height: 54px * TvUi.u;
-        spacing: 20px * TvUi.u;
-        alignment: start;
-
-        FloatPill {
-            label: "‹ Library";
-            pill-height: 48px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
-            hovered => { TvUi.tile-hovered(0); }
-            activated => { Library.set-browse-all(false); }
-        }
-
-        Text {
-            text: "Browse all";
-            font-family: FloatTheme.font;
-            font-size: 32px * TvUi.u;
-            font-weight: 700;
-            color: FloatTheme.text;
-            vertical-alignment: center;
-        }
-
-        FloatSegmented {
-            items: [
-                { label: "Movies", badge: "" },
-                { label: "TV Series", badge: "" },
-            ];
-            selected: is-movies ? 0 : 1;
-            focused-idx: !TvUi.bar-focused && TvUi.focused-tile == 1 ? 0
-                : (!TvUi.bar-focused && TvUi.focused-tile == 2 ? 1 : -1);
-            hovered(i) => { TvUi.tile-hovered(1 + i); }
-            activated(i) => { Browse.set-library(i == 0 ? "movies" : "tv"); }
-        }
+    FloatPosterGrid {
+        width: 100%;
+        height: 100%;
     }
 
-    // Letter header (x 110, y 132)
-    HorizontalLayout {
-        x: 110px * TvUi.u;
-        y: 132px * TvUi.u;
-        width: 1580px * TvUi.u;
-        height: 80px * TvUi.u;
-        spacing: 20px * TvUi.u;
-        alignment: start;
-
-        Text {
-            text: root.cur-letter;
-            font-family: FloatTheme.font;
-            font-size: 64px * TvUi.u;
-            font-weight: 700;
-            color: FloatTheme.text;
-            vertical-alignment: center;
-        }
-        Text {
-            text: Browse.note != "" ? Browse.note : (items-n + " titles · ↑ ↓ rows · → index");
-            font-family: FloatTheme.font;
-            font-size: 18px * TvUi.u;
-            color: FloatTheme.sub;
-            vertical-alignment: center;
-        }
+    FloatPillTarget {
+        x: 110 * u;
+        y: 50 * u;
+        target: "br:back";
+        label: "‹ Library";
+        pad: 24;
     }
-
-    // 6-across poster grid (x 110, y 230, w 1600, h 730)
+    Text {
+        x: 264 * u;
+        y: 50 * u;
+        height: 52 * u;
+        text: "Browse all";
+        font-family: FloatTheme.font;
+        font-size: 28 * u;
+        font-weight: 700;
+        color: FloatTheme.text;
+        vertical-alignment: center;
+    }
     Rectangle {
-        x: 100px * TvUi.u;
-        y: 224px * TvUi.u;
-        width: 1620px * TvUi.u;
-        height: 736px * TvUi.u;
-        clip: true;
+        x: 1622 * u - self.width;
+        y: 50 * u;
+        width: switch.preferred-width;
+        height: 54 * u;
+        border-radius: 27 * u;
+        background: FloatTheme.frost;
+        border-width: 1px;
+        border-color: FloatTheme.frost-border;
 
-        for item[i] in Browse.items: Rectangle {
-            property <int> g-col: Math.mod(i, 6);
-            property <int> g-row: Math.floor(i / 6);
-            x: (10px + g-col * 268px) * TvUi.u;
-            y: (12px + g-row * 392px) * TvUi.u - TvUi.lib-scroll * TvUi.u;
-            width: 230px * TvUi.u;
-            height: 376px * TvUi.u;
-            background: transparent;
+        switch := HorizontalLayout {
+            padding: 4 * u;
+            spacing: 4 * u;
 
-            FloatPoster {
-                x: 0;
-                y: 0;
-                width: 230px * TvUi.u;
-                height: 330px * TvUi.u;
-                poster: item.poster;
-                has-poster: item.has-poster;
-                title: item.title;
-                watched: item.watched;
-                progress: 0.0;
-                focused: !TvUi.bar-focused && TvUi.focused-tile == 3 + i;
-                hovered => { TvUi.tile-hovered(3 + i); }
-                activated => { Browse.activate(item.key); }
+            FloatPillTarget {
+                target: "br:movies";
+                label: "Movies";
+                selected: !FloatState.lib-tv;
+                bare: true;
+                size: 46;
+                font: 18;
+                pad: 22;
             }
+            FloatPillTarget {
+                target: "br:tv";
+                label: "TV Series";
+                selected: FloatState.lib-tv;
+                bare: true;
+                size: 46;
+                font: 18;
+                pad: 22;
+            }
+        }
+    }
+
+    HorizontalLayout {
+        x: 110 * u;
+        y: 126 * u;
+        width: 1512 * u - buttons.preferred-width - 40 * u;
+        height: 96 * u;
+        spacing: 28 * u;
+
+        Text {
+            text: Browse.letter < FloatState.br-letters.length ? FloatState.br-letters[Browse.letter].label : "";
+            font-family: FloatTheme.font;
+            font-size: 84 * u;
+            font-weight: 800;
+            letter-spacing: -3 * u;
+            color: FloatTheme.accent;
+            horizontal-stretch: 0;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
 
             Text {
-                x: 2px * TvUi.u;
-                y: 340px * TvUi.u;
-                width: 226px * TvUi.u;
-                text: item.title;
+                text: FloatState.lib-title;
                 font-family: FloatTheme.font;
-                font-size: 16px * TvUi.u;
+                font-size: 40 * u;
                 font-weight: 700;
+                letter-spacing: -1 * u;
+                color: FloatTheme.text;
+                overflow: elide;
+            }
+            Text {
+                text: FloatState.lib-line;
+                font-family: FloatTheme.font;
+                font-size: 19 * u;
+                font-weight: 500;
                 color: FloatTheme.text;
                 overflow: elide;
             }
         }
     }
+    buttons := HorizontalLayout {
+        x: 1622 * u - self.preferred-width;
+        y: 144 * u;
+        height: 60 * u;
+        spacing: 10 * u;
 
-    // Contacts-style Index bar (28 items: All · # · A–Z)
-    FloatIndexBar {
-        items: [
-            { label: "All", sub: "", muted: false, dot: false },
-            { label: "#", sub: "", muted: false, dot: false },
-            { label: "A", sub: "", muted: false, dot: false },
-            { label: "B", sub: "", muted: false, dot: false },
-            { label: "C", sub: "", muted: false, dot: false },
-            { label: "D", sub: "", muted: false, dot: false },
-            { label: "E", sub: "", muted: false, dot: false },
-            { label: "F", sub: "", muted: false, dot: false },
-            { label: "G", sub: "", muted: false, dot: false },
-            { label: "H", sub: "", muted: false, dot: false },
-            { label: "I", sub: "", muted: false, dot: false },
-            { label: "J", sub: "", muted: false, dot: false },
-            { label: "K", sub: "", muted: false, dot: false },
-            { label: "L", sub: "", muted: false, dot: false },
-            { label: "M", sub: "", muted: false, dot: false },
-            { label: "N", sub: "", muted: false, dot: false },
-            { label: "O", sub: "", muted: false, dot: false },
-            { label: "P", sub: "", muted: false, dot: false },
-            { label: "Q", sub: "", muted: false, dot: false },
-            { label: "R", sub: "", muted: false, dot: false },
-            { label: "S", sub: "", muted: false, dot: false },
-            { label: "T", sub: "", muted: false, dot: false },
-            { label: "U", sub: "", muted: false, dot: false },
-            { label: "V", sub: "", muted: false, dot: false },
-            { label: "W", sub: "", muted: false, dot: false },
-            { label: "X", sub: "", muted: false, dot: false },
-            { label: "Y", sub: "", muted: false, dot: false },
-            { label: "Z", sub: "", muted: false, dot: false },
-        ];
-        current: Browse.letter;
-        bubble-text: root.cur-letter;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 3 + root.items-n;
-        hovered(i) => {
-            TvUi.tile-hovered(3 + root.items-n);
-            Browse.set-letter(i);
+        for b[i] in FloatState.lib-buttons: FloatButton {
+            target: b.id;
+            label: b.label;
+            primary: i == 0;
+            plays: i == 0;
+            size: 60;
         }
-        selected(i) => { Browse.set-letter(i); }
+    }
+
+    LetterBar {
+        x: 1746 * u;
+        // Its focus ring stays clear of the time bubble.
+        y: 58 * u;
     }
 }

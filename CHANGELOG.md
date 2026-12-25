@@ -1,5 +1,36 @@
 # tvdash Changelog
 
+## v1.25.0 — 2026-12-24
+
+- **Float: icon dock.** The text pills at the bottom are now a centred dock of icons that grow under focus. It opens upward into a shelf with what's inside the section: recent apps, the next hours, continue watching and just added, collections, game counts, and Screensaver / Sleep timer / Dashboard UI / Quit. ◀ ▶ on the dock no longer switches pages; OK does.
+- **Float: new Home.** The title, progress with times, and buttons on the left, including Movie page / Show page; Up next below; one card with the time, date, weather for the night and Leaf. The app tiles, quick icons and Just added moved into the dock.
+- **Float: new Apps.** The last 4 apps used are big cards; everything else is below, A–Z, with when you last opened it. The background takes the focused app's colour.
+- **Float: new Information.** The sky behind the page follows the weather. One timeline shows the next 14 hours: temperature, chance of rain, and when Leaf reaches its target. OK on an advisory opens its details; OK on Leaf checks it again. The forecast now covers 5 days after today.
+- **Float: new Library.** The focused title over its backdrop, with Resume / Play, From start and Movie page / Show page, and one shelf of posters below. Shelves hold up to 60 titles; **See all** opens the whole shelf as a grid and Back returns to the same poster. TV posters show how many episodes you've watched, and ✓ marks what you've finished. OK on Watching now lists the streams.
+- **Float: new Browse all.** 10 random picks per visit, or every title of a letter. An A–Z bar on the right loads a letter after a short rest, and skips letters without titles.
+- **Float: new Movie page.** The title, buttons and collection on the left; a panel with **Cast & crew** and **Trailers & extras** on the right.
+- **Float: new Show page.** Seasons and episodes in one panel, opened on the next episode with the one before it above, plus **Cast & crew** (when Plex has it) and **Extras**. Seasons load after a short rest.
+- **Float: new Collections.** Posters A–Z, and a panel with the movies of the collection in focus: Play next, Open collection, and the next one highlighted.
+- **Float: new collection page.** Opens on the next movie to watch. Decade buttons scroll to their first movie, **Hide watched** and three orders, and a panel about the movie in focus. Back after opening another collection from a movie returns to the right one.
+- **Float: new Sports.** Scoreboard is a guide of the day: games by league on a time line, with a line for now, the selected game large on top, and a list when one league has too many at once. Scores follow by themselves every minute. Competitions shows 8 days at once instead of 4; a day with several games opens as a list, and each game has its Stream, Live stats, Audio and Details.
+- **Float: new Settings.** A row of icons, one per section, and its options in two columns below. Everything works by remote, including account keys, the weather's place and moving streaming sites. Stopping someone's stream asks again.
+- **Float: new startup.** The wordmark and a loading bar on one dark panel, which folds down into the dock; then the icons drop in and Home follows. The bar waits when Plex is slow. Any key or click goes straight to Home.
+- **Float:** Settings › Display › Accent now changes Float's colours: Galaxy blue, Aubergine, Coral, Sand or Mist. Before, it had no effect in Float.
+- **Float:** in a window wider than 16:9 the page is centred; before, all the spare width was on the right.
+- **Float:** time and temperature in the upper right of every page except Home.
+- **Float:** Settings › Dashboard UI opens the page with all the dashboards, also by remote. Search is gone from Float.
+- **Float:** the small preview in the dashboard picker and in first-run setup shows the dock and the time card, with a new description.
+- **Cinematic** Sports: the filters at the bottom line up with the page on the left again. Since v1.24.0 they were centered.
+- Backdrops are no longer blurred a second time in the background. Only Float's old panels used that copy, but every dashboard paid for it in work and memory.
+
+## v1.24.0 — 2026-12-24
+
+- **PS5** opens a section menu with Up or a click on the current section. Browse without leaving the page, use Screensaver, Sleep timer or Theme, and press Back to close. Fixed missed first clicks and duplicate Back buttons in Settings.
+- **Cinematic** keeps its letterbox bars across the full window. Remote navigation follows the displayed tab order. Sports uses filters and event links from the feed.
+- **Scoreboard** shows leagues with games within seven days before or after today across all dashboards. Inactive league selections fall back to All sports.
+- **Dashboard picker** now offers seven dashboards. Saved River configurations open Metro.
+- **Builds** share compiled Slint bindings across the app, tests and examples. Cargo defaults to one build job to limit peak memory use.
+
 ## v1.23.0 — 2026-12-22
 
 - **New dashboard UI: Googlebook** (`dashboard_ui = "googlebook"`, feature `ui-googlebook`). In the style of Material 3 Expressive: a navigation rail on the left, dark tonal surfaces with big rounded corners, expressive shapes (cookie, clover, squircle, flower, sunny) for icons and logos, and wavy progress lines. Teal (default) / Coral / Lavender / Sand accent options (`[display] googlebook_accent`).

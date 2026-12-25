@@ -9,9 +9,10 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::Target;
 use crate::focus::Rect;
+use crate::settings_rows::{self as shared, Row, plural, ui_name};
 use crate::{
-    Accounts, ClockFace, Dash, Diagnostics, Display, GbSetCard, GbSetRow, GbSettings, LaptopWindow, Server, SiteEditor,
-    SleepState, SportsSettings, TickerSettings, TvUi,
+    Accounts, ClockFace, Dash, Display, GbSetCard, GbSetRow, GbSettings, LaptopWindow, Server, SportsSettings,
+    TickerSettings, TvUi,
 };
 
 /// Section cards in board order: (id, name, shape, icon). The shape colour is the card's index
@@ -46,36 +47,8 @@ const BTN_H: f32 = 56.0;
 const QUIT_CANCEL: Rect = Rect { x: 680.0, y: 620.0, w: 264.0, h: 64.0 };
 const QUIT_OK: Rect = Rect { x: 976.0, y: 620.0, w: 264.0, h: 64.0 };
 
-/// One row of an open section.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub(crate) struct Row {
-    /// Focus id of the whole row ("" = the row itself isn't focusable).
-    key: String,
-    /// "nav" (`value ›`) | "switch" | "buttons" | "field" | "info" | "note" | "head" | "ticker"
-    kind: &'static str,
-    label: String,
-    sub: String,
-    value: String,
-    on: bool,
-    /// Status dot: "ok" | "warn" | "off" | "busy" | "".
-    tone: String,
-    b1: String,
-    b1_id: String,
-    b1_primary: bool,
-    b2: String,
-    b2_id: String,
-}
-
+/// Where Googlebook puts a row.
 impl Row {
-    fn new(kind: &'static str, key: impl Into<String>, label: impl Into<String>) -> Self {
-        Row { kind, key: key.into(), label: label.into(), ..Default::default() }
-    }
-    fn nav(key: &str, label: impl Into<String>, sub: impl Into<String>, value: impl Into<String>) -> Self {
-        Row { sub: sub.into(), value: value.into(), ..Row::new("nav", key, label) }
-    }
-    fn head(label: impl Into<String>) -> Self {
-        Row::new("head", "", label)
-    }
     fn h(&self) -> f32 {
         match self.kind {
             "head" => 48.0,
@@ -127,26 +100,6 @@ fn section_name(id: &str) -> &'static str {
     SECTIONS.iter().find(|s| s.0 == id).map_or("", |s| s.1)
 }
 
-/// "googlebook" → "Googlebook" (Settings › Display › Dashboard UI).
-pub(crate) fn ui_name(id: &str) -> String {
-    match id {
-        "ps5" => "PS5".into(),
-        "gnome" => "GNOME".into(),
-        other => {
-            let mut c = other.chars();
-            c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
-        }
-    }
-}
-
-fn sleep_label(v: &str) -> &'static str {
-    match v {
-        "30s" => "30 sec",
-        "2m" => "2 min",
-        _ => "60 sec",
-    }
-}
-
 fn next_accent(a: &str) -> &'static str {
     match a {
         "teal" => "coral",
@@ -154,10 +107,6 @@ fn next_accent(a: &str) -> &'static str {
         "lavender" => "sand",
         _ => "teal",
     }
-}
-
-fn plural(n: usize, one: &str, many: &str) -> String {
-    format!("{n} {}", if n == 1 { one } else { many })
 }
 
 /// Y of every row with `first` at the top of the list; rows above it sit above the window
@@ -215,24 +164,9 @@ fn section_rows(laptop: &LaptopWindow, section: &str) -> Vec<Row> {
                 ..Row::new("switch", "d:intro", "Startup animation")
             });
             rows.push(Row::nav("d:preview", "Preview startup animation", "Plays it now", "Play"));
-            rows.push(Row::nav(
-                "d:time",
-                "Time format",
-                "Clock in the header and the screensaver",
-                if disp.get_h12() { "12-hour" } else { "24-hour" },
-            ));
-            rows.push(Row::nav(
-                "d:layout",
-                "Display layout",
-                "Auto follows the screen tvdash opens on",
-                if disp.get_layout_setting() == "tv" { "TV only" } else { "Auto" },
-            ));
-            rows.push(Row::nav(
-                "d:sleep",
-                "Sleep warning",
-                "Before the sleep timer stops playback",
-                sleep_label(&laptop.global::<SleepState>().get_warn_before()),
-            ));
+            rows.push(shared::time_format(laptop, "Clock in the header and the screensaver"));
+            rows.push(shared::layout_setting(laptop));
+            rows.push(shared::sleep_warning(laptop));
             rows.push(Row::nav("d:recent", "Clear recent apps", "Empties Recently used on Home and Apps", "Clear"));
         }
         "accounts" => {
@@ -240,21 +174,7 @@ fn section_rows(laptop: &LaptopWindow, section: &str) -> Vec<Row> {
             let editing = acc.get_editing().to_string();
             rows.push(Row::head("ACCOUNTS"));
             for (i, a) in acc.get_accounts().iter().enumerate() {
-                let mut r = Row {
-                    sub: if a.detail.is_empty() { a.status.to_string() } else { a.detail.to_string() },
-                    tone: a.state.to_string(),
-                    ..Row::new("buttons", format!("acc:{i}"), a.name.to_string())
-                };
-                if !a.primary.is_empty() {
-                    r.b1 = a.primary.to_string();
-                    r.b1_id = format!("acc:{i}:p");
-                    r.b1_primary = a.state != "ok";
-                }
-                if !a.secondary.is_empty() {
-                    r.b2 = a.secondary.to_string();
-                    r.b2_id = format!("acc:{i}:s");
-                }
-                rows.push(r);
+                rows.push(shared::account(i, &a));
                 if !editing.is_empty() && a.id == editing {
                     let err = acc.get_edit_error();
                     rows.push(Row {
@@ -314,51 +234,16 @@ fn section_rows(laptop: &LaptopWindow, section: &str) -> Vec<Row> {
             rows.push(Row::new("ticker", "", ""));
         }
         "server" => {
-            let server = laptop.global::<Server>();
-            rows.push(Row::nav(
-                "srv:scan",
-                "Scan all libraries",
-                format!("{} · {}", server.get_name(), server.get_status()),
-                "Scan",
-            ));
+            rows.push(shared::scan_all(laptop));
             rows.push(Row::head("LIBRARIES · OK SCANS ONE"));
-            for (i, lib) in server.get_libraries().iter().enumerate() {
-                let sub = if lib.scanned.is_empty() {
-                    plural(lib.count.max(0) as usize, "item", "items")
-                } else {
-                    format!("{} · scanned {}", plural(lib.count.max(0) as usize, "item", "items"), lib.scanned)
-                };
-                rows.push(Row::nav(
-                    &format!("srv:lib:{i}"),
-                    lib.title.to_string(),
-                    sub,
-                    if lib.loading { "Scanning…" } else { "Scan" },
-                ));
-            }
+            rows.extend(shared::libraries(laptop));
         }
         "diagnostics" => {
-            let diag = laptop.global::<Diagnostics>();
-            rows.push(Row::nav("diag:setup", "Run setup again", "Walks through accounts and sites again", "Start"));
+            rows.push(shared::run_setup());
             rows.push(Row::head("SERVICES"));
-            for (i, h) in diag.get_rows().iter().enumerate() {
-                let sub = match (h.last_ok.is_empty(), h.last_error.is_empty()) {
-                    (false, true) => format!("OK {}", h.last_ok),
-                    (true, false) => format!("Error {}", h.last_error),
-                    (false, false) => format!("OK {} · error {}", h.last_ok, h.last_error),
-                    (true, true) => "Not checked yet".into(),
-                };
-                let value = match h.state.as_str() {
-                    "ok" => "Working",
-                    "warn" => "Needs a look",
-                    _ => "Off",
-                };
-                rows.push(Row { sub, value: value.into(), tone: h.state.to_string(), ..Row::new("info", format!("diag:{i}"), h.name.to_string()) });
-            }
+            rows.extend(shared::services(laptop));
             rows.push(Row::head("FILES"));
-            for (i, p) in diag.get_paths().iter().enumerate() {
-                let (label, sub) = p.split_once(": ").map_or((p.to_string(), String::new()), |(a, b)| (a.to_string(), b.to_string()));
-                rows.push(Row { sub, ..Row::new("info", format!("path:{i}"), label) });
-            }
+            rows.extend(shared::files(laptop));
         }
         "changelog" => {
             let dash = laptop.global::<Dash>();
@@ -542,7 +427,6 @@ pub(crate) fn back(laptop: &LaptopWindow) -> Option<String> {
 pub(crate) fn activate(laptop: &LaptopWindow, id: &str) -> Option<String> {
     let tv = laptop.global::<TvUi>();
     let disp = laptop.global::<Display>();
-    let acc = laptop.global::<Accounts>();
     match id {
         "back" => return back(laptop),
         "quit:cancel" => return back(laptop),
@@ -554,92 +438,15 @@ pub(crate) fn activate(laptop: &LaptopWindow, id: &str) -> Option<String> {
         _ if id.starts_with("card:") => {
             open(laptop, &id["card:".len()..]); // focus lands on the section's start
         }
-        // Display
-        "d:ui" => disp.invoke_open_dashboard_picker(),
         "d:accent" => disp.invoke_set_googlebook_accent(next_accent(&disp.get_googlebook_accent()).into()),
-        "d:saver" => laptop.global::<ClockFace>().invoke_open_picker(),
-        "d:intro" => {
-            let intro = laptop.global::<crate::Intro>();
-            intro.invoke_set_enabled(!intro.get_enabled());
-        }
-        "d:preview" => laptop.global::<crate::Intro>().invoke_preview(),
-        "d:time" => {
-            disp.set_h12(!disp.get_h12());
-            disp.invoke_changed();
-        }
-        "d:layout" => {
-            let next = if disp.get_layout_setting() == "auto" { "tv" } else { "auto" };
-            disp.set_layout_setting(next.into());
-            disp.invoke_set_layout_setting(next.into());
-        }
-        "d:sleep" => {
-            let sl = laptop.global::<SleepState>();
-            let next = match sl.get_warn_before().as_str() {
-                "30s" => "60s",
-                "60s" => "2m",
-                _ => "30s",
-            };
-            sl.invoke_set_warn_before(next.into());
-        }
-        "d:recent" => tv.invoke_clear_recent(),
-        // Accounts
-        "acc:save" => {
-            acc.invoke_submit(acc.get_editing(), laptop.global::<GbSettings>().get_edit_text());
-            tv.set_focus_ticket(tv.get_focus_ticket() + 1);
-        }
-        "acc:cancel" => {
-            let row = acc.get_accounts().iter().position(|a| a.id == acc.get_editing());
-            acc.set_editing("".into());
-            tv.set_focus_ticket(tv.get_focus_ticket() + 1);
-            return row.map(|i| format!("acc:{i}:p"));
-        }
-        "wx:units" => {
-            disp.set_celsius(!disp.get_celsius());
-            disp.invoke_changed();
-        }
-        "wx:loc" => tv.set_text_focus_request(tv.get_text_focus_request() + 1),
-        _ if id.starts_with("wx:place:") => {
-            if let Ok(j) = id["wx:place:".len()..].parse::<i32>() {
-                disp.invoke_pick_place(j);
+        _ => {
+            let gs = laptop.global::<GbSettings>();
+            let next = shared::activate(laptop, id, &gs.get_edit_text());
+            if next.as_deref() == Some("acc:save") {
+                gs.set_edit_text("".into()); // a text field opened
             }
+            return next;
         }
-        _ if id.starts_with("acc:") => {
-            let mut parts = id["acc:".len()..].split(':');
-            let i: usize = parts.next()?.parse().ok()?;
-            let which = parts.next()?;
-            let a = acc.get_accounts().row_data(i)?;
-            let action = if which == "p" { a.primary_id } else { a.secondary_id };
-            if action == "edit" {
-                acc.set_edit_error("".into());
-                laptop.global::<GbSettings>().set_edit_text("".into());
-                acc.set_editing(a.id);
-                return Some("acc:save".into());
-            } else if !action.is_empty() {
-                acc.invoke_action(a.id, action);
-            }
-        }
-        // Streaming sites
-        "site:add" => laptop.global::<SiteEditor>().invoke_add(),
-        _ if id.starts_with("site:") => {
-            let i: usize = id["site:".len()..].parse().ok()?;
-            if let Some(site) = acc.get_sites().row_data(i) {
-                laptop.global::<SiteEditor>().invoke_edit(site.index);
-            }
-        }
-        // Sports & Ticker
-        "sp:tab" => {
-            let sp = laptop.global::<SportsSettings>();
-            sp.invoke_set_tab_visible(!sp.get_tab_visible());
-        }
-        // Server
-        "srv:scan" => laptop.global::<Server>().invoke_scan_all(),
-        _ if id.starts_with("srv:lib:") => {
-            let i: i32 = id["srv:lib:".len()..].parse().ok()?;
-            laptop.global::<Server>().invoke_scan_section(i);
-        }
-        // Diagnostics
-        "diag:setup" => acc.invoke_run_setup(),
-        _ => {}
     }
     None
 }
@@ -647,6 +454,7 @@ pub(crate) fn activate(laptop: &LaptopWindow, id: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::settings_rows::sleep_label;
 
     #[test]
     fn cards_four_across() {

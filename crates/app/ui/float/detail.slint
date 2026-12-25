@@ -1,0 +1,384 @@
+import { TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatButtonItem, FloatRowItem, FloatSeasonItem, FloatState } from "state.slint";
+import { FloatButton } from "button.slint";
+
+// Parts of the Movie, Show and Collections pages (docs/float-dock/float-dock-build-spec.md §6–7).
+// Positions match the focus targets in src/float/detail.rs.
+
+export component FloatRing inherits Rectangle {
+    in property <float> radius;
+    property <length> u: 1px * TvUi.u;
+
+    x: -9 * u;
+    y: -9 * u;
+    border-radius: (radius + 9) * u;
+    border-width: 4 * u;
+    border-color: FloatTheme.ring;
+}
+
+export component FloatPress inherits TouchArea {
+    in property <string> target;
+    in property <bool> acts: true;
+
+    mouse-cursor: acts ? pointer : default;
+    clicked => { FloatState.activate(root.target); }
+    pointer-event(ev) => {
+        if ev.kind == PointerEventKind.move { FloatState.hover(root.target); }
+    }
+}
+
+export component FloatBar inherits Rectangle {
+    in property <float> value;
+    in property <brush> fill: FloatTheme.accent;
+
+    border-radius: self.height / 2;
+    background: #FFFFFF59;
+
+    Rectangle {
+        x: 0;
+        width: parent.width * min(value, 1);
+        height: parent.height;
+        border-radius: parent.border-radius;
+        background: fill;
+    }
+}
+
+// The bar under the title, and the buttons with the time left.
+export component FloatDetailBar inherits FloatBar {
+    value: FloatState.det-progress;
+    height: 8px * TvUi.u;
+    background: #FFFFFF3D;
+}
+
+export component FloatDetailButtons inherits HorizontalLayout {
+    property <length> u: 1px * TvUi.u;
+    height: 66 * u;
+    spacing: 12 * u;
+    alignment: start;
+
+    for b[i] in FloatState.det-buttons: FloatButton {
+        target: b.id;
+        label: b.label;
+        primary: i == 0;
+        plays: i == 0;
+    }
+    HorizontalLayout {
+        padding-left: 10 * u;
+        Text {
+            text: FloatState.det-note;
+            font-family: FloatTheme.font;
+            font-size: 18 * u;
+            color: #E3E7EC;
+            vertical-alignment: center;
+        }
+    }
+}
+
+component TabPill inherits Rectangle {
+    in property <FloatButtonItem> tab;
+    property <length> u: 1px * TvUi.u;
+    property <bool> selected: FloatState.det-tab == tab.id;
+    property <string> target: "tab:" + tab.id;
+
+    if FloatState.page-focus == target: FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: 24;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 24 * u;
+        background: selected ? FloatTheme.accent : transparent;
+    }
+    Text {
+        width: 100%;
+        height: 100%;
+        text: tab.label;
+        font-family: FloatTheme.font;
+        font-size: 18 * u;
+        font-weight: 700;
+        color: selected ? FloatTheme.on-accent : FloatTheme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    FloatPress { target: root.target; }
+}
+
+component SeasonButton inherits Rectangle {
+    in property <FloatSeasonItem> season;
+    property <length> u: 1px * TvUi.u;
+    property <bool> selected: FloatState.det-season == season.key;
+    property <string> target: "season:" + season.key;
+
+    width: 210 * u;
+    height: 86 * u;
+
+    if FloatState.page-focus == target: FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: 30;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 30 * u;
+        background: selected ? FloatTheme.accent : #FFFFFF12;
+    }
+    Text {
+        x: 20 * u;
+        y: 14 * u;
+        width: 170 * u;
+        text: season.title;
+        font-family: FloatTheme.font;
+        font-size: 20 * u;
+        font-weight: 700;
+        color: selected ? FloatTheme.on-accent : FloatTheme.text;
+        overflow: elide;
+    }
+    Text {
+        x: 20 * u;
+        y: 44 * u;
+        width: 170 * u;
+        text: season.note;
+        font-family: FloatTheme.font;
+        font-size: 16 * u;
+        font-weight: 600;
+        color: selected ? FloatTheme.on-accent : FloatTheme.sub;
+        overflow: elide;
+    }
+    FloatPress { target: root.target; }
+}
+
+// A person, an extra or an episode.
+component DetailRow inherits Rectangle {
+    in property <FloatRowItem> entry;
+    property <length> u: 1px * TvUi.u;
+    property <string> tab: FloatState.det-tab;
+    property <bool> person: tab == "cast";
+    property <float> r: person ? 39 : 34;
+    property <float> art-w: person ? 60 : tab == "extras" ? 148 : 142;
+    property <float> art-h: person ? 60 : tab == "extras" ? 84 : 80;
+    property <string> target: "row:" + entry.id;
+
+    if FloatState.page-focus == target: FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: r;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: r * u;
+        background: entry.next ? FloatTheme.accent.with-alpha(0.3) : #FFFFFF12;
+        border-width: entry.next ? 2 * u : 0px;
+        border-color: FloatTheme.accent;
+    }
+    Rectangle {
+        x: 10 * u;
+        width: art-w * u;
+        height: art-h * u;
+        y: (parent.height - self.height) / 2;
+        border-radius: (person ? 30 : 25) * u;
+        background: person ? entry.tint : FloatTheme.card;
+        clip: true;
+
+        if entry.has-art: Image {
+            width: 100%;
+            height: 100%;
+            source: entry.art;
+            image-fit: cover;
+        }
+        if person && !entry.has-art: Text {
+            text: entry.initials;
+            font-family: FloatTheme.font;
+            font-size: 20 * u;
+            font-weight: 800;
+            color: #FFFFFFD9;
+        }
+        if tab == "extras": Icon {
+            name: "play";
+            tint: #FFFFFFE6;
+            size: 32 * u;
+        }
+        if entry.progress > 0: FloatBar {
+            x: 16 * u;
+            y: parent.height - 16 * u;
+            width: parent.width - 32 * u;
+            height: 6 * u;
+            value: entry.progress;
+            fill: white;
+        }
+    }
+    Text {
+        x: (28 + art-w) * u;
+        y: parent.height / 2 - 27 * u;
+        width: parent.width - self.x - (entry.watched ? 68 : 22) * u;
+        text: entry.title;
+        font-family: FloatTheme.font;
+        font-size: (tab == "episodes" ? 19 : 20) * u;
+        font-weight: 700;
+        color: FloatTheme.text;
+        overflow: elide;
+    }
+    Text {
+        x: (28 + art-w) * u;
+        y: parent.height / 2 + 2 * u;
+        width: parent.width - self.x - (entry.watched ? 68 : 22) * u;
+        text: entry.note;
+        font-family: FloatTheme.font;
+        font-size: 17 * u;
+        color: #D7DCE3;
+        overflow: elide;
+    }
+    if entry.watched: Rectangle {
+        x: parent.width - 50 * u;
+        width: 32 * u;
+        height: 32 * u;
+        border-radius: 16 * u;
+        background: FloatTheme.accent;
+
+        Icon {
+            name: "check";
+            tint: FloatTheme.on-accent;
+            size: 19 * u;
+        }
+    }
+    FloatPress {
+        target: root.target;
+        acts: !person;
+    }
+}
+
+// Covers the last, half-visible row down to the panel's bottom edge.
+export component FloatFade inherits Rectangle {
+    background: @linear-gradient(180deg, #2A2E3600 0%, #2A2E36FF 70%);
+}
+
+export component FloatDetailPanel inherits Rectangle {
+    in property <bool> show;
+    property <length> u: 1px * TvUi.u;
+    property <float> left: show ? 910 : 1290;
+    property <float> inner: show ? 850 : 470;
+    property <string> tab: FloatState.det-tab;
+    // The rows, as in Tab::rows().
+    property <float> row-x: tab == "episodes" ? 1165 : left + 25;
+    property <float> row-y: tab == "episodes" ? 151 : 149;
+    property <float> row-w: tab == "episodes" ? 620 : inner;
+    property <float> row-h: tab == "episodes" ? 100 : tab == "extras" ? 104 : 78;
+    property <float> pitch: tab == "episodes" ? 110 : tab == "extras" ? 116 : 88;
+    property <float> fit: tab == "episodes" ? 6 : tab == "extras" ? 5 : 7;
+
+    property <length> scroll: FloatState.det-scroll * u;
+    property <length> season-scroll: FloatState.det-season-scroll * u;
+    animate scroll, season-scroll { duration: 220ms; easing: ease-out; }
+
+    width: 1920 * u;
+    height: 1080 * u;
+
+    Rectangle {
+        x: left * u;
+        y: 50 * u;
+        width: (inner + 50) * u;
+        height: 786 * u;
+        border-radius: 48 * u;
+        background: FloatTheme.dock;
+        border-width: 1px;
+        border-color: FloatTheme.frost-border;
+        drop-shadow-blur: 80 * u;
+        drop-shadow-offset-y: 30 * u;
+        drop-shadow-color: #00000088;
+    }
+
+    if FloatState.det-tabs.length == 1: Text {
+        x: (left + 33) * u;
+        y: 75 * u;
+        width: (inner - 16) * u;
+        height: 56 * u;
+        text: FloatState.det-tabs[0].label;
+        font-family: FloatTheme.font;
+        font-size: 24 * u;
+        font-weight: 700;
+        color: FloatTheme.text;
+        vertical-alignment: center;
+    }
+    if FloatState.det-tabs.length > 1: Rectangle {
+        property <float> each: (inner - 8 - 4 * (FloatState.det-tabs.length - 1)) / FloatState.det-tabs.length;
+
+        x: (left + 25) * u;
+        y: 75 * u;
+        width: inner * u;
+        height: 56 * u;
+        border-radius: 28 * u;
+        background: #FFFFFF14;
+
+        for t[i] in FloatState.det-tabs: TabPill {
+            x: (4 + i * (each + 4)) * u;
+            y: 4 * u;
+            width: each * u;
+            height: 48 * u;
+            tab: t;
+        }
+    }
+
+    // Both lists stop at the panel's edge, with room for the focus ring.
+    if FloatState.det-seasons.length > 0: Rectangle {
+        x: 924 * u;
+        y: 140 * u;
+        width: 232 * u;
+        height: 695 * u;
+        clip: true;
+
+        for s[i] in FloatState.det-seasons: SeasonButton {
+            x: 11 * u;
+            y: (11 + i * 96) * u - season-scroll;
+            season: s;
+        }
+        if FloatState.det-season-more: FloatFade {
+            y: 675 * u;
+            width: 100%;
+            height: 20 * u;
+        }
+    }
+    Rectangle {
+        x: (row-x - 10) * u;
+        y: 139 * u;
+        width: (row-w + 20) * u;
+        height: 696 * u;
+        clip: true;
+
+        for r[i] in FloatState.det-rows: Rectangle {
+            property <float> top: row-y - 139 + i * pitch;
+            property <bool> near: top - FloatState.det-scroll > -400 && top - FloatState.det-scroll < 1100;
+
+            x: 10 * u;
+            y: top * u - root.scroll;
+            width: row-w * u;
+            height: row-h * u;
+
+            if near: DetailRow {
+                width: parent.width;
+                height: parent.height;
+                entry: r;
+            }
+        }
+        if FloatState.det-more: FloatFade {
+            x: 0;
+            y: (row-y - 139 + fit * pitch - 8) * u;
+            width: 100%;
+            height: parent.height - self.y;
+        }
+    }
+    if FloatState.det-empty != "": Text {
+        x: row-x * u;
+        y: 380 * u;
+        width: row-w * u;
+        text: FloatState.det-empty;
+        font-family: FloatTheme.font;
+        font-size: 20 * u;
+        color: FloatTheme.sub;
+        horizontal-alignment: center;
+    }
+}

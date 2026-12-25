@@ -1,7 +1,10 @@
-import { HomeState, Library, LibraryLanding, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
+import { HomeState, Library, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { FloatTheme } from "theme.slint";
-import { FloatNav } from "nav.slint";
+import { FloatIntro, FloatState } from "state.slint";
+import { FloatDock } from "dock.slint";
+import { FloatTimeBubble } from "time_bubble.slint";
+import { FloatQuitDialog } from "quit_dialog.slint";
 import { FloatHome } from "home.slint";
 import { FloatApps } from "apps.slint";
 import { FloatInfo } from "info.slint";
@@ -22,7 +25,7 @@ import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 
 // Float Dashboard shell (§1.3):
-// Owns full-screen backdrop + scrims, active page, centred bottom pill nav,
+// Owns full-screen backdrop + scrims, active page, the dock,
 // full-screen video HUD, and screensaver.
 export component FloatShell inherits Rectangle {
     width: 100%;
@@ -31,35 +34,37 @@ export component FloatShell inherits Rectangle {
 
     property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
     changed scale => { TvUi.u = self.scale; }
-    init => { TvUi.u = self.scale; }
+    property <length> side: max(0px, (root.width - 1920px * scale) / 2);
+    changed side => { FloatState.side = self.side; }
+    init => {
+        TvUi.u = self.scale;
+        FloatState.side = self.side;
+    }
 
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
 
-    property <int> eff-tab: TvUi.screen == "apps" ? 1
-        : TvUi.screen == "info" ? 7
-        : (TvUi.screen == "library" || TvUi.screen == "show" || TvUi.screen == "movie") ? 2
-        : (TvUi.screen == "collections" || TvUi.screen == "collection") ? 3
-        : TvUi.screen == "sports" ? 4
-        : (TvUi.screen == "settings" || TvUi.screen == "dashboard_picker" || TvUi.screen == "quick_switch_picker" || TvUi.screen == "clock_face_picker") ? 5
-        : TvUi.screen == "search" ? -1
-        : 0;
+    property <bool> picker: TvUi.screen == "dashboard_picker" || TvUi.screen == "quick_switch_picker" || TvUi.screen == "clock_face_picker";
 
+    property <bool> wall: TvUi.screen == "collections" || TvUi.screen == "collection";
     property <bool> has-art:
         (TvUi.screen == "home" && HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art)
-        || (TvUi.screen == "library" && !Library.browse-all && LibraryLanding.has-backdrop)
+        || ((TvUi.screen == "library" || wall) && FloatState.lib-has-art)
         || (TvUi.screen == "show" && ShowPageState.has-backdrop)
         || (TvUi.screen == "movie" && MoviePageState.has-backdrop);
 
     // 1. Full-screen backdrop
     if TvUi.screen == "home" && HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art: Image {
         source: HomeState.whats-on.art;
-        width: parent.width;
-        height: parent.height;
+        // A little larger while the startup's panel folds away.
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        width: parent.width * (1 + FloatIntro.art-grow);
+        height: parent.height * (1 + FloatIntro.art-grow);
         image-fit: cover;
     }
-    if TvUi.screen == "library" && !Library.browse-all && LibraryLanding.has-backdrop: Image {
-        source: LibraryLanding.backdrop-show-b ? LibraryLanding.backdrop-b : LibraryLanding.backdrop-a;
+    if (TvUi.screen == "library" || wall) && FloatState.lib-has-art: Image {
+        source: FloatState.lib-art;
         width: parent.width;
         height: parent.height;
         image-fit: cover;
@@ -80,12 +85,13 @@ export component FloatShell inherits Rectangle {
     if has-art: Rectangle {
         width: parent.width;
         height: parent.height;
-        background: FloatTheme.scrim-left;
+        background: wall ? FloatTheme.scrim-wall : TvUi.screen == "library" && Library.browse-all ? FloatTheme.scrim-browse : FloatTheme.scrim-left;
     }
     if has-art: Rectangle {
         width: parent.width;
         height: parent.height;
-        background: FloatTheme.scrim-bottom;
+        background: TvUi.screen == "library" && !Library.browse-all && FloatState.lib-all
+            ? FloatTheme.scrim-strip : FloatTheme.scrim-bottom;
     }
 
     // Mouse wheel / trackpad scrolling for active Float pages
@@ -96,26 +102,37 @@ export component FloatShell inherits Rectangle {
         }
     }
 
-    // 2. Pages
-    if TvUi.screen == "home" || TvUi.screen == "": FloatHome { has-backdrop: root.has-art; }
-    if TvUi.screen == "apps": FloatApps { }
-    if TvUi.screen == "info": FloatInfo { }
-    if TvUi.screen == "library" && !Library.browse-all: FloatLibrary { has-backdrop: root.has-art; }
-    if TvUi.screen == "library" && Library.browse-all: FloatBrowse { }
-    if TvUi.screen == "show": FloatShow { }
-    if TvUi.screen == "movie": FloatMovie { has-backdrop: root.has-art; }
-    if TvUi.screen == "collections": FloatCollections { }
-    if TvUi.screen == "collection": FloatCollection { }
-    if TvUi.screen == "sports": FloatSports { }
-    if TvUi.screen == "settings": FloatSettings { has-backdrop: root.has-art; }
+    // Everything placed in 1920 × 1080 design px, centred when the window is wider than that. Layers
+    // that fill the window reach out by FloatState.side.
+    Rectangle {
+        x: root.side;
+        y: 0;
+        width: root.width - 2 * root.side;
+        height: root.height;
+
+        // 2. Pages
+        if TvUi.screen == "home" || TvUi.screen == "": FloatHome { }
+        if TvUi.screen == "apps": FloatApps { }
+        if TvUi.screen == "info": FloatInfo { }
+        if TvUi.screen == "library" && !Library.browse-all: FloatLibrary { }
+        if TvUi.screen == "library" && Library.browse-all: FloatBrowse { }
+        if TvUi.screen == "show": FloatShow { }
+        if TvUi.screen == "movie": FloatMovie { }
+        if TvUi.screen == "collections": FloatCollections { }
+        if TvUi.screen == "collection": FloatCollection { }
+        if TvUi.screen == "sports": FloatSports { }
+        if TvUi.screen == "settings": FloatSettings { }
+
+        // 3. Dock, and the time on every page except Home (docs/float-dock §2.5, §3)
+        if !picker && TvUi.screen != "home" && TvUi.screen != "": FloatTimeBubble { }
+        if !picker: FloatDock { width: parent.width; height: parent.height; }
+    }
     if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
     if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
     if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
-
-    // 3. Centred bottom pill nav (§1.3)
-    if TvUi.screen != "dashboard_picker" && TvUi.screen != "quick_switch_picker" && TvUi.screen != "clock_face_picker": FloatNav {
-        eff-tab: root.eff-tab;
-        has-backdrop: root.has-art;
+    if FloatState.quit-open: FloatQuitDialog {
+        focused-btn <=> FloatState.quit-focus;
+        cancel => { FloatState.quit-open = false; }
     }
 
     // 4. Full-screen video + HUD
@@ -148,7 +165,7 @@ export component FloatShell inherits Rectangle {
     if TvUi.ambient: ClockScreensaver { }
 
     // 5. Startup intro layer (§10)
-    if Intro.stage != IntroStage.done: FloatIntroLayer { eff-tab: root.eff-tab; }
+    if Intro.stage != IntroStage.done: FloatIntroLayer { }
 
     keys := FocusScope {
         width: 0;

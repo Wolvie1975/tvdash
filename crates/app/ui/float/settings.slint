@@ -1,1001 +1,398 @@
-import { Accounts, ClockFace, Dash, Diagnostics, Display, FirstRun, Server, SiteEditor, SleepState, SportsSettings, TvUi } from "../state.slint";
-import { TickerSettingsPane } from "../shared/ticker_settings.slint";
-import { Theme, UiTheme } from "../theme.slint";
-import { Intro } from "../shared/intro.slint";
-import { FloatTheme } from "theme.slint";
+import { TickerSettings, TvUi } from "../state.slint";
 import { Icon } from "../icons.slint";
-import { FloatPanel } from "panel.slint";
-import { FloatPill } from "pill.slint";
-import { FloatRow } from "row.slint";
-import { FloatQuitDialog } from "quit_dialog.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatSetButton, FloatSetRow, FloatState } from "state.slint";
+import { FloatBar, FloatPress, FloatRing } from "detail.slint";
 
-// Toggle switch (76 x 42, accent on) for Float Settings (§9)
-component FloatToggle inherits Rectangle {
-    in property <bool> checked: false;
-    in property <bool> focused: false;
-    callback toggled();
+// Float Settings (docs/float-dock/float-dock-build-spec.md §11): 8 icons, one per section, and the
+// section's options in two columns below. Options, positions and scrolling come from
+// src/float/settings.rs.
 
-    width: 76px * TvUi.u;
-    height: 42px * TvUi.u;
-    border-radius: 21px * TvUi.u;
-    background: checked ? FloatTheme.accent : #FFFFFF1F;
-    border-width: 1px;
-    border-color: focused ? FloatTheme.text : #FFFFFF2E;
+struct SectionIcon { id: string, icon: string, name: string, tint: color }
+
+component SectionTile inherits Rectangle {
+    in property <SectionIcon> section;
+    in property <int> index;
+    property <length> u: 1px * TvUi.u;
+    property <string> target: "set:" + section.id;
+    property <int> away: abs(index - FloatState.set-lit);
+    property <float> size: away == 0 ? 124 : away == 1 ? 104 : 94;
+    animate size { duration: 160ms; easing: ease-out; }
+
+    // The whole slot takes the pointer, so nothing moves away from under it.
+    width: 214 * u;
+    height: 180 * u;
+
+    tile := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 132 * u - self.height;
+        width: size * u;
+        height: size * u;
+        border-radius: size * 0.27 * u;
+        background: section.tint;
+
+        if FloatState.page-focus == target: FloatRing {
+            width: parent.width + 18 * u;
+            height: parent.height + 18 * u;
+            radius: size * 0.27;
+        }
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            name: section.icon;
+            size: root.size * 0.46 * u;
+            line: root.size * 0.032 * u;
+            tint: white;
+        }
+    }
+    Text {
+        y: 147 * u;
+        width: 100%;
+        height: 28 * u;
+        text: section.name;
+        font-family: FloatTheme.font;
+        font-size: 19 * u;
+        font-weight: 700;
+        color: FloatTheme.text;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    FloatPress { target: root.target; }
+}
+
+component Switch inherits Rectangle {
+    in property <bool> on;
+    property <length> u: 1px * TvUi.u;
+
+    width: 72 * u;
+    height: 42 * u;
+    border-radius: 21 * u;
+    background: on ? FloatTheme.accent : #FFFFFF2E;
     animate background { duration: 140ms; }
 
     Rectangle {
-        x: checked ? 38px * TvUi.u : 4px * TvUi.u;
-        y: 4px * TvUi.u;
-        width: 34px * TvUi.u;
-        height: 34px * TvUi.u;
-        border-radius: 17px * TvUi.u;
-        background: checked ? FloatTheme.on-accent : FloatTheme.text;
+        x: (on ? 35 : 5) * u;
+        y: 5 * u;
+        width: 32 * u;
+        height: 32 * u;
+        border-radius: 16 * u;
+        background: white;
         animate x { duration: 140ms; easing: ease-out; }
-    }
-
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.toggled(); }
     }
 }
 
-// Float Settings (§9):
-// Left FloatPanel (x 110, y 50, 500 x 880, radius 48): 8 coloured 54px icons + Quit tvdash
-// Right content (x 660, y 60, w 1150): section title 48/700 + grouped frost cards (radius 40)
+component Label inherits Text {
+    font-family: FloatTheme.font;
+    color: FloatTheme.text;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+component OptionRow inherits Rectangle {
+    in property <FloatSetRow> item;
+    property <length> u: 1px * TvUi.u;
+    property <length> pad: 26 * u;
+    property <bool> head: item.kind == "head";
+    property <bool> note: item.kind == "note";
+    property <bool> ticker: item.kind == "ticker";
+    property <bool> dot: item.tone != "" && item.kind != "field";
+    property <length> text-x: pad + (dot ? 28 * u : 0px);
+    property <length> text-w: item.text-w * u - (dot ? 28 * u : 0px);
+    property <length> mid: self.height / 2;
+
+    if item.id != "" && FloatState.page-focus == item.id: FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: 36;
+    }
+    if !head: Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: min(36 * u, self.height / 2);
+        background: ticker ? #1E232D : #FFFFFF12;
+        clip: ticker;
+
+        // The real bar over a stand-in picture.
+        if ticker: Rectangle {
+            opacity: item.dim ? 0.4 : 1;
+            TickerBar {
+                preview: true;
+                strip: TickerSettings.strip;
+                items: TickerSettings.preview-items;
+                speed: TickerSettings.preview-speed;
+                empty-text: "Nothing to show yet";
+            }
+        }
+    }
+    if head: Label {
+        x: 4 * u;
+        width: parent.width;
+        height: 100%;
+        text: item.label;
+        font-size: 20 * u;
+        font-weight: 700;
+    }
+    if dot: Rectangle {
+        x: pad;
+        y: mid - 7 * u;
+        width: 14 * u;
+        height: 14 * u;
+        border-radius: 7 * u;
+        background: item.tone == "ok" ? FloatTheme.good : item.tone == "warn" ? FloatTheme.warn
+            : item.tone == "busy" ? FloatTheme.accent : FloatTheme.muted;
+    }
+    if !head: Label {
+        x: text-x;
+        y: note || ticker ? 18 * u : item.sub == "" ? mid - 15 * u : mid - 27 * u;
+        width: text-w;
+        height: 30 * u;
+        text: item.label;
+        font-size: 20 * u;
+        font-weight: 700;
+        color: note ? FloatTheme.accent : FloatTheme.text;
+        opacity: item.dim ? 0.55 : 1;
+    }
+    if item.sub != "" && !note: Label {
+        x: text-x;
+        y: mid + 3 * u;
+        width: text-w;
+        height: 24 * u;
+        text: item.sub;
+        font-size: 16 * u;
+        color: item.kind == "field" && item.tone == "warn" ? FloatTheme.warn : FloatTheme.sub;
+        opacity: item.dim ? 0.55 : 1;
+    }
+    // Broken into lines that fit already, 26 px each.
+    if note: Text {
+        x: pad;
+        y: 54 * u;
+        width: parent.width - 2 * pad;
+        height: parent.height - 66 * u;
+        text: item.sub;
+        font-family: FloatTheme.font;
+        font-size: 17 * u;
+        color: FloatTheme.text;
+        overflow: clip;
+    }
+    if item.value != "" && item.kind != "field": Label {
+        x: parent.width - pad - self.width;
+        y: note ? 18 * u : mid - 15 * u;
+        width: 284 * u;
+        height: 30 * u;
+        text: item.kind == "nav" ? item.value + "  ›" : item.value;
+        font-size: 19 * u;
+        font-weight: 500;
+        color: item.tone == "warn" ? FloatTheme.warn : FloatTheme.text;
+        horizontal-alignment: right;
+    }
+    if item.kind == "switch": Switch {
+        x: parent.width - pad - self.width;
+        y: mid - self.height / 2;
+        opacity: item.dim ? 0.55 : 1;
+        on: item.on;
+    }
+    if item.progress > 0: FloatBar {
+        x: pad;
+        y: parent.height - 12 * u;
+        width: item.text-w * u;
+        height: 5 * u;
+        value: item.progress;
+    }
+    if item.id != "" && item.kind != "field": FloatPress { target: item.id; }
+}
+
+component OptionButton inherits Rectangle {
+    in property <FloatSetButton> item;
+    property <length> u: 1px * TvUi.u;
+
+    height: 54 * u;
+    if FloatState.page-focus == item.id: FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: 27;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 27 * u;
+        background: item.primary ? FloatTheme.accent : FloatTheme.dock-icon;
+    }
+    Label {
+        width: 100%;
+        height: 100%;
+        text: item.label;
+        font-size: 18 * u;
+        font-weight: 700;
+        color: item.primary ? FloatTheme.on-accent : FloatTheme.text;
+        horizontal-alignment: center;
+    }
+    FloatPress { target: item.id; }
+}
+
+// Takes the keyboard when it opens. Esc cancels; ▲ ▼ give the keyboard back to the remote.
+component Field inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    property <int> request: TvUi.text-focus-request;
+    changed request => { input.focus(); }
+    init => { input.focus(); }
+
+    height: 54 * u;
+    if FloatState.page-focus == "field": FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: 27;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 27 * u;
+        background: #00000059;
+        border-width: 2 * u;
+        border-color: input.has-focus ? FloatTheme.accent : #FFFFFF2E;
+    }
+    if input.text == "": Label {
+        x: 22 * u;
+        width: parent.width - 44 * u;
+        height: 100%;
+        text: FloatState.set-field-hint;
+        font-size: 18 * u;
+        color: FloatTheme.muted;
+    }
+    FocusScope {
+        x: 22 * u;
+        width: parent.width - 44 * u;
+        height: 100%;
+        capture-key-pressed(event) => {
+            if event.text == Key.Escape {
+                TvUi.focus-ticket += 1;
+                TvUi.key(event.text);
+                return accept;
+            }
+            if event.text == Key.UpArrow || event.text == Key.DownArrow {
+                TvUi.focus-ticket += 1;
+                TvUi.key(event.text);
+                return accept;
+            }
+            reject
+        }
+        input := TextInput {
+            width: 100%;
+            height: 100%;
+            text <=> FloatState.set-field-text;
+            font-family: FloatTheme.font;
+            font-size: 18 * u;
+            color: FloatTheme.text;
+            vertical-alignment: center;
+            single-line: true;
+            accepted => { root.submit(); }
+        }
+    }
+    callback submit();
+}
+
 export component FloatSettings inherits Rectangle {
-    in property <bool> has-backdrop: false;
-    in-out property <bool> quit-dialog-open: false;
+    property <length> u: 1px * TvUi.u;
+    property <length> scroll: FloatState.set-scroll * u;
+    animate scroll { duration: 260ms; easing: ease-out; }
 
-    // ── Left Section Pane ──────────────────────────────────────────────
-    sp := FloatPanel {
-        x: 110px * TvUi.u;
-        y: 50px * TvUi.u;
-        width: 500px * TvUi.u;
-        height: 880px * TvUi.u;
-        has-backdrop: root.has-backdrop;
-        pad: 24px * TvUi.u;
+    width: 100%;
+    height: 100%;
 
-        VerticalLayout {
-            width: sp.inner-w;
-            height: sp.inner-h;
-            alignment: start;
-            spacing: 8px * TvUi.u;
-
-            Text {
-                text: "Settings";
-                font-family: FloatTheme.font;
-                font-size: 40px * TvUi.u;
-                font-weight: 700;
-                color: FloatTheme.text;
-            }
-
-            Rectangle { height: 6px * TvUi.u; background: transparent; }
-
-            for item in [
-                { id: "display", icon: "tv", name: "Display", col: #3E7BFA },
-                { id: "accounts", icon: "user", name: "Accounts", col: #2FA36B },
-                { id: "sites", icon: "grid", name: "Sites", col: #E0822F },
-                { id: "sports", icon: "target", name: "Sports", col: #D9483B },
-                { id: "ticker", icon: "ticker", name: "Ticker", col: #C9A227 },
-                { id: "server", icon: "server", name: "Server", col: #7A5AD9 },
-                { id: "diagnostics", icon: "gear", name: "Diagnostics", col: #22999B },
-                { id: "changelog", icon: "sparkle", name: "What's new", col: #6B7280 },
-            ]: sec-row := Rectangle {
-                property <bool> is-sel: TvUi.settings-tab == item.id || (item.id == "display" && TvUi.settings-tab == "");
-                property <bool> is-foc: self.is-sel || sec-ta.has-hover;
-                height: 70px * TvUi.u;
-                border-radius: 35px * TvUi.u;
-                background: self.is-sel ? FloatTheme.accent
-                    : sec-ta.has-hover ? #FFFFFF18
-                    : transparent;
-                border-width: self.is-sel ? 3px * TvUi.u : 0px;
-                border-color: FloatTheme.text;
-
-                Rectangle {
-                    x: 11px * TvUi.u;
-                    y: 8px * TvUi.u;
-                    width: 54px * TvUi.u;
-                    height: 54px * TvUi.u;
-                    border-radius: 27px * TvUi.u;
-                    background: sec-row.is-sel ? FloatTheme.on-accent : item.col;
-
-                    Icon {
-                        name: item.icon;
-                        size: 24px * TvUi.u;
-                        line: 1.8px * TvUi.u;
-                        tint: FloatTheme.text;
-                    }
-                }
-
-                Text {
-                    x: 80px * TvUi.u;
-                    height: parent.height;
-                    text: item.name;
-                    font-family: FloatTheme.font;
-                    font-size: 20px * TvUi.u;
-                    font-weight: sec-row.is-sel ? 700 : 600;
-                    color: sec-row.is-sel ? FloatTheme.on-accent : FloatTheme.text;
-                    vertical-alignment: center;
-                }
-
-                sec-ta := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        TvUi.settings-tab = item.id;
-                        if item.id == "server" { Server.open(); }
-                    }
-                }
-            }
-
-            Rectangle { height: 4px * TvUi.u; background: transparent; }
-            Rectangle { height: 1px; background: #FFFFFF12; }
-            Rectangle { height: 4px * TvUi.u; background: transparent; }
-
-            // Quit tvdash row (§9)
-            q-row := Rectangle {
-                property <bool> is-foc: q-ta.has-hover;
-                height: 80px * TvUi.u;
-                border-radius: 40px * TvUi.u;
-                background: self.is-foc ? #FF6B6B28 : #FF6B6B14;
-                border-width: self.is-foc ? 2px * TvUi.u : 0px;
-                border-color: #FF8A8A;
-
-                Rectangle {
-                    x: 11px * TvUi.u;
-                    y: 13px * TvUi.u;
-                    width: 54px * TvUi.u;
-                    height: 54px * TvUi.u;
-                    border-radius: 27px * TvUi.u;
-                    background: #3A1418;
-                    border-width: 2px * TvUi.u;
-                    border-color: #FF6B6B66;
-
-                    Icon {
-                        name: "power";
-                        size: 24px * TvUi.u;
-                        line: 2px * TvUi.u;
-                        tint: #FF8A8A;
-                    }
-                }
-
-                VerticalLayout {
-                    x: 80px * TvUi.u;
-                    width: parent.width - 96px * TvUi.u;
-                    height: parent.height;
-                    alignment: center;
-                    spacing: 2px * TvUi.u;
-
-                    Text {
-                        text: "Quit tvdash";
-                        font-family: FloatTheme.font;
-                        font-size: 19px * TvUi.u;
-                        font-weight: 700;
-                        color: #FF8A8A;
-                    }
-                    Text {
-                        text: "Stops playback · closes " + Dash.browser-name + " · asks first";
-                        font-family: FloatTheme.font;
-                        font-size: 13px * TvUi.u;
-                        color: FloatTheme.muted;
-                        overflow: elide;
-                    }
-                }
-
-                q-ta := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.quit-dialog-open = true; }
-                }
-            }
-        }
+    Text {
+        x: 110 * u;
+        y: 62 * u;
+        text: "Settings";
+        font-family: FloatTheme.font;
+        font-size: 28 * u;
+        font-weight: 700;
+        color: FloatTheme.text;
     }
 
-    // ── Right Content Pane ─────────────────────────────────────────────
-    Flickable {
-        x: 660px * TvUi.u;
-        y: 60px * TvUi.u;
-        width: 1150px * TvUi.u;
-        height: 900px * TvUi.u;
-        content-width: self.width;
-        content-height: content-col.preferred-height + 40px * TvUi.u;
-
-        content-col := VerticalLayout {
-            x: 12px * TvUi.u;
-            width: parent.width - 24px * TvUi.u;
-            alignment: start;
-            spacing: 20px * TvUi.u;
-
-            // ── Display (§9.1) ─────────────────────────────────────────
-            if TvUi.settings-tab == "display" || TvUi.settings-tab == "": VerticalLayout {
-                width: parent.width;
-                alignment: start;
-                spacing: 18px * TvUi.u;
-
-                Text {
-                    text: "Display";
-                    font-family: FloatTheme.font;
-                    font-size: 48px * TvUi.u;
-                    font-weight: 700;
-                    color: FloatTheme.text;
-                }
-
-                // Dashboard UI preview cards (§9.1)
-                Rectangle {
-                    width: parent.width;
-                    height: dui-col.preferred-height + 40px * TvUi.u;
-                    border-radius: 40px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 1px;
-                    border-color: FloatTheme.frost-border;
-
-                    dui-col := VerticalLayout {
-                        x: 28px * TvUi.u;
-                        y: 20px * TvUi.u;
-                        width: parent.width - 56px * TvUi.u;
-                        alignment: start;
-                        spacing: 14px * TvUi.u;
-
-                        HorizontalLayout {
-                            Text {
-                                horizontal-stretch: 1;
-                                text: "Dashboard UI";
-                                font-family: FloatTheme.font;
-                                font-size: 19px * TvUi.u;
-                                font-weight: 700;
-                                color: FloatTheme.text;
-                            }
-                            Text {
-                                text: Display.dashboard-ui-label;
-                                font-family: FloatTheme.font;
-                                font-size: 16px * TvUi.u;
-                                font-weight: 600;
-                                color: FloatTheme.accent;
-                            }
-                        }
-
-                        HorizontalLayout {
-                            height: 140px * TvUi.u;
-                            spacing: 14px * TvUi.u;
-                            for choice in Display.dashboard-choices: prev := Rectangle {
-                                property <bool> is-sel: choice.id == Display.dashboard-ui;
-                                property <bool> is-foc: prev-ta.has-hover;
-                                horizontal-stretch: 1;
-                                height: 140px * TvUi.u;
-                                border-radius: 26px * TvUi.u;
-                                background: choice.id == "gnome" ? #1B2440
-                                    : choice.id == "float" ? #2B3448
-                                    : choice.id == "orbit" ? #242A36
-                                    : choice.id == "ps5" ? #12151E
-                                    : #1A1D24;
-                                border-width: self.is-sel ? 3px * TvUi.u : self.is-foc ? 2px * TvUi.u : 1px;
-                                border-color: self.is-sel ? FloatTheme.accent : self.is-foc ? FloatTheme.text : #FFFFFF24;
-
-                                VerticalLayout {
-                                    x: 18px * TvUi.u;
-                                    y: 18px * TvUi.u;
-                                    width: parent.width - 36px * TvUi.u;
-                                    spacing: 6px * TvUi.u;
-
-                                    HorizontalLayout {
-                                        Text {
-                                            horizontal-stretch: 1;
-                                            text: choice.name;
-                                            font-family: FloatTheme.font;
-                                            font-size: 20px * TvUi.u;
-                                            font-weight: 700;
-                                            color: FloatTheme.text;
-                                        }
-                                        if prev.is-sel: Text {
-                                            text: "✓";
-                                            font-family: FloatTheme.font;
-                                            font-size: 18px * TvUi.u;
-                                            font-weight: 800;
-                                            color: FloatTheme.accent;
-                                        }
-                                    }
-                                    Text {
-                                        text: choice.sub;
-                                        font-family: FloatTheme.font;
-                                        font-size: 13px * TvUi.u;
-                                        color: FloatTheme.sub;
-                                        wrap: word-wrap;
-                                    }
-                                }
-
-                                prev-ta := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => { Display.set-dashboard-ui(choice.id); }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Grouped frost card 1: Theme, Time, Weather, Clock face
-                Rectangle {
-                    width: parent.width;
-                    height: grp1-col.preferred-height;
-                    border-radius: 40px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 1px;
-                    border-color: FloatTheme.frost-border;
-                    clip: true;
-
-                    grp1-col := VerticalLayout {
-                        width: parent.width;
-                        spacing: 0px;
-
-                        // Theme
-                        r-theme := Rectangle {
-                            height: 78px * TvUi.u;
-                            background: r-theme-ta.has-hover ? #FFFFFF10 : transparent;
-                            r-theme-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    Dash.set-theme(
-                                        Theme.mode == UiTheme.dark ? UiTheme.aubergine
-                                        : Theme.mode == UiTheme.aubergine ? UiTheme.ku
-                                        : Theme.mode == UiTheme.ku ? UiTheme.stone
-                                        : Theme.mode == UiTheme.stone ? UiTheme.mist
-                                        : UiTheme.dark
-                                    );
-                                }
-                            }
-                            VerticalLayout {
-                                x: 28px * TvUi.u;
-                                height: parent.height;
-                                alignment: center;
-                                spacing: 2px * TvUi.u;
-                                Text { text: "Theme"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                                Text { text: "Accent colour in Float"; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.muted; }
-                            }
-                            Text {
-                                x: parent.width - self.preferred-width - 28px * TvUi.u;
-                                height: parent.height;
-                                text: (Theme.mode == UiTheme.dark ? "Espresso" : Theme.mode == UiTheme.aubergine ? "Aubergine" : Theme.mode == UiTheme.ku ? "Galaxy blue" : Theme.mode == UiTheme.stone ? "Stone" : "Mist") + " ›";
-                                font-family: FloatTheme.font;
-                                font-size: 18px * TvUi.u;
-                                font-weight: 600;
-                                color: FloatTheme.sub;
-                                vertical-alignment: center;
-                            }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        // Time format
-                        r-time := Rectangle {
-                            height: 78px * TvUi.u;
-                            background: r-time-ta.has-hover ? #FFFFFF10 : transparent;
-                            r-time-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { Display.h12 = !Display.h12; Display.changed(); }
-                            }
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Time format"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            Text {
-                                x: parent.width - self.preferred-width - 28px * TvUi.u;
-                                height: parent.height;
-                                text: (Display.h12 ? "12h" : "24h") + " ›";
-                                font-family: FloatTheme.font;
-                                font-size: 18px * TvUi.u;
-                                font-weight: 600;
-                                color: FloatTheme.sub;
-                                vertical-alignment: center;
-                            }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        // Weather units
-                        r-wx := Rectangle {
-                            height: 78px * TvUi.u;
-                            background: r-wx-ta.has-hover ? #FFFFFF10 : transparent;
-                            r-wx-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { Display.celsius = !Display.celsius; Display.changed(); }
-                            }
-                            VerticalLayout {
-                                x: 28px * TvUi.u;
-                                height: parent.height;
-                                alignment: center;
-                                spacing: 2px * TvUi.u;
-                                Text { text: "Weather"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                                Text { text: Display.location-name != "" ? Display.location-name : "Location not set"; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.muted; }
-                            }
-                            Text {
-                                x: parent.width - self.preferred-width - 28px * TvUi.u;
-                                height: parent.height;
-                                text: (Display.location-name != "" ? Display.location-name + " · " : "") + (Display.celsius ? "°C" : "°F") + " ›";
-                                font-family: FloatTheme.font;
-                                font-size: 18px * TvUi.u;
-                                font-weight: 600;
-                                color: FloatTheme.sub;
-                                vertical-alignment: center;
-                            }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        // Screensaver clock face
-                        r-clk := Rectangle {
-                            height: 78px * TvUi.u;
-                            background: r-clk-ta.has-hover ? #FFFFFF10 : transparent;
-                            r-clk-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { ClockFace.open-picker(); }
-                            }
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Screensaver"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            FloatPill {
-                                x: parent.width - self.width - 150px * TvUi.u;
-                                y: 15px * TvUi.u;
-                                pill-height: 48px * TvUi.u;
-                                label: "Preview";
-                                activated => { ClockFace.preview(); }
-                            }
-                            Text {
-                                x: parent.width - self.preferred-width - 28px * TvUi.u;
-                                height: parent.height;
-                                text: ClockFace.face-label + " ›";
-                                font-family: FloatTheme.font;
-                                font-size: 18px * TvUi.u;
-                                font-weight: 600;
-                                color: FloatTheme.sub;
-                                vertical-alignment: center;
-                            }
-                        }
-                    }
-                }
-
-                // Grouped frost card 2: Startup, Sports tab, Sleep warning, Layout, Clear recent
-                Rectangle {
-                    width: parent.width;
-                    height: grp2-col.preferred-height;
-                    border-radius: 40px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 1px;
-                    border-color: FloatTheme.frost-border;
-                    clip: true;
-
-                    grp2-col := VerticalLayout {
-                        width: parent.width;
-                        spacing: 0px;
-
-                        // Startup animation
-                        Rectangle {
-                            height: 78px * TvUi.u;
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Startup animation"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            FloatToggle {
-                                x: parent.width - self.width - 166px * TvUi.u;
-                                y: 18px * TvUi.u;
-                                checked: Intro.enabled;
-                                toggled => { Intro.set-enabled(!Intro.enabled); }
-                            }
-                            FloatPill {
-                                x: parent.width - self.width - 24px * TvUi.u;
-                                y: 15px * TvUi.u;
-                                pill-height: 48px * TvUi.u;
-                                label: "Preview";
-                                activated => { Intro.preview(); }
-                            }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        // Show Sports tab
-                        Rectangle {
-                            height: 78px * TvUi.u;
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Show Sports tab"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            FloatToggle {
-                                x: parent.width - self.width - 24px * TvUi.u;
-                                y: 18px * TvUi.u;
-                                checked: SportsSettings.tab-visible;
-                                toggled => { SportsSettings.set-tab-visible(!SportsSettings.tab-visible); }
-                            }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        // Display layout
-                        r-lay := Rectangle {
-                            height: 78px * TvUi.u;
-                            background: r-lay-ta.has-hover ? #FFFFFF10 : transparent;
-                            r-lay-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { Display.set-layout-setting(Display.layout-setting == "auto" ? "tv" : "auto"); }
-                            }
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Display layout"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            Text {
-                                x: parent.width - self.preferred-width - 28px * TvUi.u;
-                                height: parent.height;
-                                text: (Display.layout-setting == "tv" ? "TV only" : "Automatic") + " ›";
-                                font-family: FloatTheme.font;
-                                font-size: 18px * TvUi.u;
-                                font-weight: 600;
-                                color: FloatTheme.sub;
-                                vertical-alignment: center;
-                            }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        // Sleep warning
-                        r-slp := Rectangle {
-                            height: 78px * TvUi.u;
-                            background: r-slp-ta.has-hover ? #FFFFFF10 : transparent;
-                            r-slp-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => {
-                                    SleepState.set-warn-before(
-                                        SleepState.warn-before == "30s" ? "60s"
-                                        : SleepState.warn-before == "60s" ? "2m"
-                                        : "30s"
-                                    );
-                                }
-                            }
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Sleep warning"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            Text {
-                                x: parent.width - self.preferred-width - 28px * TvUi.u;
-                                height: parent.height;
-                                text: (SleepState.warn-before == "30s" ? "30 s" : SleepState.warn-before == "2m" ? "2 min" : "60 s") + " ›";
-                                font-family: FloatTheme.font;
-                                font-size: 18px * TvUi.u;
-                                font-weight: 600;
-                                color: FloatTheme.sub;
-                                vertical-alignment: center;
-                            }
-                        }
-
-                        Rectangle { height: 1px; background: #FFFFFF12; }
-
-                        // Clear recent apps
-                        Rectangle {
-                            height: 78px * TvUi.u;
-                            VerticalLayout {
-                                x: 28px * TvUi.u;
-                                height: parent.height;
-                                alignment: center;
-                                spacing: 2px * TvUi.u;
-                                Text { text: "Clear recent apps"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                                Text { text: "Resets the order on Home"; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.muted; }
-                            }
-                            FloatPill {
-                                x: parent.width - self.width - 24px * TvUi.u;
-                                y: 15px * TvUi.u;
-                                pill-height: 48px * TvUi.u;
-                                label: "Clear";
-                                activated => { TvUi.clear-recent(); }
-                            }
-                        }
-
-                        if FirstRun.enabled: Rectangle { height: 1px; background: #FFFFFF12; }
-                        if FirstRun.enabled: Rectangle {
-                            height: 78px * TvUi.u;
-                            Text { x: 28px * TvUi.u; height: parent.height; text: "Run setup again"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                            FloatPill {
-                                x: parent.width - self.width - 24px * TvUi.u;
-                                y: 15px * TvUi.u;
-                                pill-height: 48px * TvUi.u;
-                                label: "Start ›";
-                                activated => { Accounts.run-setup(); }
-                            }
-                        }
-                    }
-                }
-
-                // Weather location lookup card
-                Rectangle {
-                    width: parent.width;
-                    height: wl-col.preferred-height + 36px * TvUi.u;
-                    border-radius: 40px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 1px;
-                    border-color: FloatTheme.frost-border;
-
-                    wl-col := VerticalLayout {
-                        x: 28px * TvUi.u;
-                        y: 18px * TvUi.u;
-                        width: parent.width - 56px * TvUi.u;
-                        alignment: start;
-                        spacing: 12px * TvUi.u;
-
-                        Text {
-                            text: Display.location-name != "" ? "Weather location · " + Display.location-name : "Weather location · Not set";
-                            font-family: FloatTheme.font;
-                            font-size: 19px * TvUi.u;
-                            font-weight: 700;
-                            color: FloatTheme.text;
-                        }
-
-                        HorizontalLayout {
-                            height: 48px * TvUi.u;
-                            spacing: 12px * TvUi.u;
-                            Rectangle {
-                                horizontal-stretch: 1;
-                                height: 48px * TvUi.u;
-                                border-radius: 24px * TvUi.u;
-                                background: #00000033;
-                                border-width: 1px;
-                                border-color: wl-input.has-focus ? FloatTheme.accent : FloatTheme.frost-border;
-                                if wl-input.text == "": Text {
-                                    x: 18px * TvUi.u;
-                                    width: parent.width - 36px * TvUi.u;
-                                    height: parent.height;
-                                    text: "Search for a city…";
-                                    font-family: FloatTheme.font;
-                                    font-size: 17px * TvUi.u;
-                                    color: FloatTheme.muted;
-                                    vertical-alignment: center;
-                                }
-                                wl-input := TextInput {
-                                    x: 18px * TvUi.u;
-                                    width: parent.width - 36px * TvUi.u;
-                                    height: parent.height;
-                                    text <=> Display.place-query;
-                                    font-family: FloatTheme.font;
-                                    font-size: 17px * TvUi.u;
-                                    color: FloatTheme.text;
-                                    vertical-alignment: center;
-                                    accepted => { Display.find-place(self.text); }
-                                }
-                            }
-                            FloatPill { label: "Search"; primary: true; pill-height: 48px * TvUi.u; activated => { Display.find-place(wl-input.text); } }
-                        }
-
-                        if Display.place-searching: Text { text: "Looking it up…"; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.accent; }
-                        if !Display.place-searching && Display.place-message != "": Text { text: Display.place-message; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.warn; overflow: elide; }
-                        for p[i] in Display.places: FloatRow { accent-focus: false;
-                            width: parent.width;
-                            row-height: 54px * TvUi.u;
-                            activated => { Display.pick-place(i); }
-                            Text { x: 20px * TvUi.u; text: p; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.text; vertical-alignment: center; overflow: elide; }
-                        }
-                    }
-                }
-            }
-
-            // ── Accounts ───────────────────────────────────────────────
-            if TvUi.settings-tab == "accounts": VerticalLayout {
-                width: parent.width;
-                alignment: start;
-                spacing: 16px * TvUi.u;
-                Text { text: "Accounts"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-
-                for acc in Accounts.accounts: FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 82px * TvUi.u;
-                    activated => {
-                        if acc.primary-id == "edit" {
-                            Accounts.edit-error = "";
-                            Accounts.editing = acc.id;
-                        } else if acc.primary-id != "" {
-                            Accounts.action(acc.id, acc.primary-id);
-                        }
-                    }
-                    HorizontalLayout {
-                        x: 28px * TvUi.u;
-                        width: parent.width - 48px * TvUi.u;
-                        height: parent.height;
-                        spacing: 12px * TvUi.u;
-                        VerticalLayout {
-                            horizontal-stretch: 1;
-                            alignment: center;
-                            spacing: 2px * TvUi.u;
-                            Text {
-                                text: acc.name + (acc.status != "" ? " · " + acc.status : "");
-                                font-family: FloatTheme.font;
-                                font-size: 19px * TvUi.u;
-                                font-weight: 700;
-                                color: FloatTheme.text;
-                                overflow: elide;
-                            }
-                            if acc.detail != "": Text {
-                                text: acc.detail;
-                                font-family: FloatTheme.font;
-                                font-size: 14px * TvUi.u;
-                                color: FloatTheme.muted;
-                                overflow: elide;
-                            }
-                        }
-                        if acc.primary != "": VerticalLayout {
-                            alignment: center;
-                            FloatPill {
-                                label: acc.primary;
-                                primary: true;
-                                pill-height: 46px * TvUi.u;
-                                activated => {
-                                    if acc.primary-id == "edit" {
-                                        Accounts.edit-error = "";
-                                        Accounts.editing = acc.id;
-                                    } else {
-                                        Accounts.action(acc.id, acc.primary-id);
-                                    }
-                                }
-                            }
-                        }
-                        if acc.secondary != "": VerticalLayout {
-                            alignment: center;
-                            FloatPill {
-                                label: acc.secondary;
-                                pill-height: 46px * TvUi.u;
-                                activated => {
-                                    if acc.secondary-id == "edit" {
-                                        Accounts.edit-error = "";
-                                        Accounts.editing = acc.id;
-                                    } else {
-                                        Accounts.action(acc.id, acc.secondary-id);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if Accounts.editing != "": Rectangle {
-                    width: parent.width;
-                    height: 118px * TvUi.u;
-                    border-radius: 32px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 2px;
-                    border-color: FloatTheme.accent;
-
-                    VerticalLayout {
-                        padding: 18px * TvUi.u;
-                        spacing: 8px * TvUi.u;
-                        HorizontalLayout {
-                            spacing: 12px * TvUi.u;
-                            Rectangle {
-                                horizontal-stretch: 1;
-                                height: 46px * TvUi.u;
-                                border-radius: 23px * TvUi.u;
-                                background: #00000033;
-                                border-width: 1px;
-                                border-color: FloatTheme.frost-border;
-                                acc-input := TextInput {
-                                    x: 18px * TvUi.u;
-                                    width: parent.width - 36px * TvUi.u;
-                                    height: parent.height;
-                                    font-family: FloatTheme.font;
-                                    font-size: 17px * TvUi.u;
-                                    color: FloatTheme.text;
-                                    vertical-alignment: center;
-                                    accepted => { Accounts.submit(Accounts.editing, self.text); }
-                                }
-                            }
-                            FloatPill { label: "Save"; primary: true; pill-height: 46px * TvUi.u; activated => { Accounts.submit(Accounts.editing, acc-input.text); } }
-                            FloatPill { label: "Cancel"; pill-height: 46px * TvUi.u; activated => { Accounts.editing = ""; } }
-                        }
-                        if Accounts.edit-error != "": Text { text: Accounts.edit-error; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.live; }
-                    }
-                }
-            }
-
-            // ── Sites ──────────────────────────────────────────────────
-            if TvUi.settings-tab == "sites": VerticalLayout {
-                width: parent.width;
-                alignment: start;
-                spacing: 14px * TvUi.u;
-                Text { text: "Streaming sites"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 76px * TvUi.u;
-                    activated => { SiteEditor.add(); }
-                    Text { x: 28px * TvUi.u; height: parent.height; text: "Add streaming site"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                    FloatPill { x: parent.width - self.width - 20px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: "+ Add"; primary: true; activated => { SiteEditor.add(); } }
-                }
-                for site[i] in Accounts.sites: FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 76px * TvUi.u;
-                    opacity: site.hidden ? 0.55 : 1.0;
-                    activated => { SiteEditor.edit(site.index); }
-                    Text { x: 28px * TvUi.u; height: parent.height; text: (i + 1) + ". " + site.name; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 600; color: FloatTheme.text; vertical-alignment: center; }
-                    Text { x: 290px * TvUi.u; width: 420px * TvUi.u; height: parent.height; text: site.url; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; overflow: elide; }
-                    if site.index > 0: FloatPill { x: parent.width - 370px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: "↑"; activated => { SiteEditor.move(site.index, -1); } }
-                    if site.index + 1 < Accounts.sites.length: FloatPill { x: parent.width - 296px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: "↓"; activated => { SiteEditor.move(site.index, 1); } }
-                    FloatPill { x: parent.width - 220px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: site.hidden ? "Show" : "Hide"; activated => { SiteEditor.set-hidden(site.index, !site.hidden); } }
-                    FloatPill { x: parent.width - self.width - 20px * TvUi.u; y: 15px * TvUi.u; pill-height: 46px * TvUi.u; label: "Edit"; activated => { SiteEditor.edit(site.index); } }
-                }
-            }
-
-            // ── Sports ─────────────────────────────────────────────────
-            // Title at y 0, the row at y 80 (tv_nav: Float origin 672, 140; tile settings-first).
-            if TvUi.settings-tab == "sports": Rectangle {
-                width: parent.width;
-                height: 80px * TvUi.u + 96px * TvUi.u;
-                Text { x: 0; y: 0; text: "Sports"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                Rectangle {
-                    property <bool> foc: (!TvUi.bar-focused && TvUi.focused-tile == TvUi.settings-first) || sp-ta.has-hover;
-                    x: 0;
-                    y: 80px * TvUi.u;
-                    width: parent.width;
-                    height: 96px * TvUi.u;
-                    border-radius: 40px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: self.foc ? 3px * TvUi.u : 1px;
-                    border-color: self.foc ? FloatTheme.accent : FloatTheme.frost-border;
-                    Text { x: 28px * TvUi.u; height: parent.height; text: "Show Sports tab"; font-family: FloatTheme.font; font-size: 19px * TvUi.u; font-weight: 700; color: FloatTheme.text; vertical-alignment: center; }
-                    sp-ta := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => { TvUi.tile-activated(TvUi.settings-first); }
-                        changed has-hover => { if self.has-hover { TvUi.tile-hovered(TvUi.settings-first); } }
-                    }
-                    FloatToggle {
-                        x: parent.width - self.width - 28px * TvUi.u;
-                        y: (parent.height - self.height) / 2;
-                        checked: SportsSettings.tab-visible;
-                        toggled => { TvUi.tile-activated(TvUi.settings-first); }
-                    }
-                }
-            }
-
-            // ── Ticker ─────────────────────────────────────────────────
-            // Title at y 0, the pane at y 80 (tv_nav: Float origin 672, 140).
-            if TvUi.settings-tab == "ticker": Rectangle {
-                width: parent.width;
-                height: 80px * TvUi.u + pane.height;
-                Text { x: 0; y: 0; text: "Ticker"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                pane := TickerSettingsPane {
-                    x: 0;
-                    y: 80px * TvUi.u;
-                    width: parent.width;
-                    font: FloatTheme.font;
-                    text: FloatTheme.text;
-                    muted: FloatTheme.muted;
-                    accent: FloatTheme.accent;
-                    on-accent: FloatTheme.on-accent;
-                    card: FloatTheme.frost;
-                    card-border: FloatTheme.frost-border;
-                    ring: FloatTheme.accent;
-                    radius: 40px * TvUi.u;
-                }
-            }
-
-            // ── Server ─────────────────────────────────────────────────
-            if TvUi.settings-tab == "server": VerticalLayout {
-                width: parent.width;
-                alignment: start;
-                spacing: 16px * TvUi.u;
-
-                HorizontalLayout {
-                    width: parent.width;
-                    Text {
-                        horizontal-stretch: 1;
-                        text: Server.name + " · " + Server.status;
-                        font-family: FloatTheme.font;
-                        font-size: 42px * TvUi.u;
-                        font-weight: 700;
-                        color: FloatTheme.text;
-                        overflow: elide;
-                    }
-                    FloatPill { label: "Scan all"; primary: true; pill-height: 48px * TvUi.u; activated => { Server.scan-all(); } }
-                }
-
-                FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 74px * TvUi.u;
-                    Text {
-                        x: 28px * TvUi.u;
-                        height: parent.height;
-                        text: "Streams: " + Server.streams + "  ·  Transcodes: " + Server.transcodes + "  ·  Bandwidth: " + Server.bandwidth + " Mb/s  ·  CPU: " + Server.cpu + "%  ·  RAM: " + Server.ram + "%";
-                        font-family: FloatTheme.font;
-                        font-size: 18px * TvUi.u;
-                        color: FloatTheme.text;
-                        vertical-alignment: center;
-                    }
-                }
-
-                if Server.libraries.length > 0: Text { text: "Libraries"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                for lib in Server.libraries: FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 66px * TvUi.u;
-                    Text { x: 28px * TvUi.u; height: parent.height; text: lib.title + " (" + lib.count + ")"; font-family: FloatTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: FloatTheme.text; vertical-alignment: center; }
-                    Text { x: parent.width - self.preferred-width - 28px * TvUi.u; height: parent.height; text: lib.loading ? "Scanning…" : lib.scanned; font-family: FloatTheme.font; font-size: 16px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
-                }
-
-                Text { text: "Activity"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                if Server.streams-detail.length == 0: FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 66px * TvUi.u;
-                    Text { x: 28px * TvUi.u; height: parent.height; text: "Nothing running on the server."; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
-                }
-                for st in Server.streams-detail: FloatRow { accent-focus: false;
-                    width: parent.width;
-                    row-height: 74px * TvUi.u;
-                    Text { x: 28px * TvUi.u; width: 420px * TvUi.u; height: parent.height; text: st.title; font-family: FloatTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: FloatTheme.text; vertical-alignment: center; overflow: elide; }
-                    Text { x: 460px * TvUi.u; width: 480px * TvUi.u; height: parent.height; text: st.device + " · " + st.detail; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; overflow: elide; }
-                    if !st.local && st.session-id != "": FloatPill { x: parent.width - self.width - 20px * TvUi.u; y: 14px * TvUi.u; pill-height: 46px * TvUi.u; label: "Stop"; activated => { Server.terminate(st.session-id, Server.stop-reason); } }
-                }
-            }
-
-            // ── Diagnostics ────────────────────────────────────────────
-            if TvUi.settings-tab == "diagnostics": VerticalLayout {
-                width: parent.width;
-                alignment: start;
-                spacing: 16px * TvUi.u;
-                Text { text: "Diagnostics"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-
-                Text { text: "Services"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                for row in Diagnostics.rows: Rectangle {
-                    width: parent.width;
-                    height: diag-row-col.preferred-height + 28px * TvUi.u;
-                    border-radius: 28px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 1px;
-                    border-color: FloatTheme.frost-border;
-
-                    diag-row-col := VerticalLayout {
-                        x: 24px * TvUi.u;
-                        y: 14px * TvUi.u;
-                        width: parent.width - 48px * TvUi.u;
-                        spacing: 4px * TvUi.u;
-
-                        HorizontalLayout {
-                            spacing: 12px * TvUi.u;
-                            Rectangle {
-                                width: 12px * TvUi.u;
-                                height: 12px * TvUi.u;
-                                y: 6px * TvUi.u;
-                                border-radius: 6px * TvUi.u;
-                                background: row.state == "ok" ? FloatTheme.good : row.state == "warn" ? FloatTheme.warn : FloatTheme.muted;
-                            }
-                            Text { text: row.name; font-family: FloatTheme.font; font-size: 18px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                            if row.last-ok != "": Text { horizontal-stretch: 1; text: row.last-ok; font-family: FloatTheme.font; font-size: 16px * TvUi.u; color: FloatTheme.muted; overflow: elide; }
-                        }
-                        if row.last-error != "": Text { text: row.last-error; font-family: FloatTheme.font; font-size: 14px * TvUi.u; color: FloatTheme.warn; wrap: word-wrap; }
-                    }
-                }
-
-                Text { text: "Files"; font-family: FloatTheme.font; font-size: 24px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                Rectangle {
-                    width: parent.width;
-                    height: files-col.preferred-height + 28px * TvUi.u;
-                    border-radius: 28px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 1px;
-                    border-color: FloatTheme.frost-border;
-
-                    files-col := VerticalLayout {
-                        x: 24px * TvUi.u;
-                        y: 14px * TvUi.u;
-                        width: parent.width - 48px * TvUi.u;
-                        spacing: 8px * TvUi.u;
-                        for line in Diagnostics.paths: Text { text: line; font-family: FloatTheme.font; font-size: 15px * TvUi.u; color: FloatTheme.muted; wrap: word-wrap; }
-                    }
-                }
-            }
-
-            // ── What's new ─────────────────────────────────────────────
-            if TvUi.settings-tab == "changelog": VerticalLayout {
-                width: parent.width;
-                alignment: start;
-                spacing: 16px * TvUi.u;
-                Text { text: "What's new"; font-family: FloatTheme.font; font-size: 48px * TvUi.u; font-weight: 700; color: FloatTheme.text; }
-                for entry in Dash.changelog: Rectangle {
-                    width: parent.width;
-                    height: cl-entry-col.preferred-height + 32px * TvUi.u;
-                    border-radius: 28px * TvUi.u;
-                    background: FloatTheme.frost;
-                    border-width: 1px;
-                    border-color: FloatTheme.frost-border;
-
-                    cl-entry-col := VerticalLayout {
-                        x: 24px * TvUi.u;
-                        y: 16px * TvUi.u;
-                        width: parent.width - 48px * TvUi.u;
-                        spacing: 8px * TvUi.u;
-
-                        HorizontalLayout {
-                            height: 140px * TvUi.u;
-                            spacing: 14px * TvUi.u;
-                            Text { text: entry.version; font-family: FloatTheme.font; font-size: 21px * TvUi.u; font-weight: 700; color: FloatTheme.accent; }
-                            Text { text: entry.date; font-family: FloatTheme.font; font-size: 17px * TvUi.u; color: FloatTheme.muted; vertical-alignment: center; }
-                        }
-                        Text { text: entry.notes; font-family: FloatTheme.font; font-size: 16px * TvUi.u; color: FloatTheme.text; wrap: word-wrap; }
-                    }
-                }
-            }
-        }
+    // Same order as SECTIONS in src/float/settings.rs.
+    for s[i] in [
+        { id: "display", icon: "tv", name: "Display", tint: #3568D4 },
+        { id: "accounts", icon: "user", name: "Accounts", tint: #27804F },
+        { id: "sites", icon: "globe", name: "Streaming sites", tint: #B3601C },
+        { id: "sports", icon: "trophy", name: "Sports & Ticker", tint: #B13A30 },
+        { id: "server", icon: "server", name: "Server", tint: #6748C4 },
+        { id: "diagnostics", icon: "pulse", name: "Diagnostics", tint: #1D7577 },
+        { id: "changelog", icon: "sparkle", name: "What's new", tint: #5B6473 },
+        { id: "quit", icon: "power", name: "Quit tvdash", tint: #A32C38 },
+    ]: SectionTile {
+        x: (103 + i * 214) * u;
+        y: 120 * u;
+        section: s;
+        index: i;
     }
 
-    if quit-dialog-open: FloatQuitDialog {
-        cancel => { root.quit-dialog-open = false; }
+    Rectangle {
+        x: 110 * u;
+        y: 326 * u;
+        width: 1700 * u;
+        height: 510 * u;
+        border-radius: 48 * u;
+        background: #2A2E36F2;
+        clip: true;
+
+        // Back to page coordinates, scrolled.
+        Rectangle {
+            x: -110 * u;
+            y: -326 * u - scroll;
+            width: 1920 * u;
+            height: 1080 * u;
+
+            for r in FloatState.set-rows: OptionRow {
+                x: r.x * u;
+                y: r.y * u;
+                width: r.w * u;
+                height: r.h * u;
+                item: r;
+            }
+            for b in FloatState.set-buttons: OptionButton {
+                x: b.x * u;
+                y: b.y * u;
+                width: b.w * u;
+                item: b;
+            }
+            if FloatState.set-field: Field {
+                x: FloatState.set-field-x * u;
+                y: FloatState.set-field-y * u;
+                width: FloatState.set-field-w * u;
+                submit => { FloatState.activate(FloatState.set-field-save); }
+            }
+        }
+        if FloatState.set-quit: Text {
+            width: 100%;
+            height: 100%;
+            text: "OK asks first. Playback stops and your place is saved to Plex.";
+            font-family: FloatTheme.font;
+            font-size: 20 * u;
+            color: FloatTheme.sub;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        // Options that scroll away fade out at the card's edges.
+        if FloatState.set-scroll > 0: Rectangle {
+            y: 0;
+            width: 100%;
+            height: 28 * u;
+            background: @linear-gradient(180deg, #2A2E36FF 0%, #2A2E3600 100%);
+        }
+        if FloatState.set-more: Rectangle {
+            y: parent.height - self.height;
+            width: 100%;
+            height: 30 * u;
+            background: FloatTheme.fade;
+        }
+    }
+    Rectangle {
+        x: 110 * u;
+        y: 326 * u;
+        width: 1700 * u;
+        height: 510 * u;
+        border-radius: 48 * u;
+        border-width: 1px;
+        border-color: FloatTheme.dock-border;
     }
 }

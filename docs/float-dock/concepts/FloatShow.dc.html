@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Float Show C · Wide panel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9cc4ff}a:hover{color:#fff}
+button{font-family:inherit;cursor:pointer}
+@media (prefers-reduced-motion: reduce){button{transition:none !important}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #1b1f26; color: #f2f4f7; font-family: 'Manrope', system-ui, sans-serif">
+  <svg aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; inset: 0">
+    <defs><linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12242b"></stop><stop offset=".45" stop-color="#3f6a68"></stop><stop offset=".75" stop-color="#a9c4b0"></stop></linearGradient><radialGradient id="glow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#f3f0cf" stop-opacity=".7"></stop><stop offset="1" stop-color="#f3f0cf" stop-opacity="0"></stop></radialGradient></defs>
+    <rect width="1920" height="1080" fill="url(#mist)"></rect><circle cx="1090" cy="250" r="260" fill="url(#glow)"></circle><circle cx="1090" cy="250" r="78" fill="#f6f2d8"></circle>
+    <path d="M0 405l21 51h-8l18 50h-9l20 50h-85l20-50h-9l18-50h-8zM48 409l21 47h-7l18 46h-9l19 46h-83l19-46h-9l18-46h-7zM96 318l28 81h-10l24 78h-12l26 78h-113l26-78h-12l24-78h-10zM173 414l26 50h-9l22 49h-11l24 49h-102l24-49h-11l22-49h-9zM228 430l21 48h-8l18 47h-9l20 47h-85l20-47h-9l18-47h-8zM272 308l29 81h-10l24 79h-12l26 79h-114l26-79h-12l24-79h-10zM351 332l22 75h-8l19 73h-9l21 73h-88l21-73h-9l19-73h-8zM399 373l28 68h-10l24 66h-12l26 66h-110l26-66h-12l24-66h-10zM478 325l21 79h-8l18 77h-9l20 77h-84l20-77h-9l18-77h-8zM531 353l25 70h-9l22 68h-11l23 68h-101l23-68h-11l22-68h-9zM582 374l21 61h-8l18 59h-9l20 59h-84l20-59h-9l18-59h-8zM644 333l29 78h-10l25 76h-12l27 76h-115l27-76h-12l25-76h-10zM696 407l27 53h-10l23 52h-12l25 52h-109l25-52h-12l23-52h-10zM755 345l22 74h-8l19 72h-9l21 72h-89l21-72h-9l19-72h-8zM806 403l25 53h-9l21 51h-11l23 51h-99l23-51h-11l21-51h-9zM858 419l28 52h-10l24 50h-12l26 50h-113l26-50h-12l24-50h-10zM911 387l30 61h-11l26 59h-13l28 59h-121l28-59h-13l26-59h-11zM984 359l27 69h-10l23 67h-12l25 67h-109l25-67h-12l23-67h-10zM1038 346l21 70h-7l18 68h-9l19 68h-83l19-68h-9l18-68h-7zM1099 365l25 68h-9l21 66h-11l23 66h-98l23-66h-11l21-66h-9zM1148 394l26 60h-9l22 58h-11l24 58h-104l24-58h-11l22-58h-9zM1216 429l23 49h-8l20 48h-10l22 48h-94l22-48h-10l20-48h-8zM1282 343l23 71h-8l20 69h-10l21 69h-92l21-69h-10l20-69h-8zM1340 323l21 78h-8l18 76h-9l20 76h-86l20-76h-9l18-76h-8zM1403 403l20 53h-7l18 52h-9l19 52h-82l19-52h-9l18-52h-7zM1449 444l30 44h-11l26 43h-13l28 43h-120l28-43h-13l26-43h-11zM1513 350l20 70h-7l17 68h-9l19 68h-81l19-68h-9l17-68h-7zM1556 431l27 47h-10l23 46h-11l25 46h-107l25-46h-11l23-46h-10zM1633 334l27 79h-10l23 76h-12l25 76h-108l25-76h-12l23-76h-10zM1684 353l29 68h-10l25 66h-13l27 66h-117l27-66h-13l25-66h-10zM1746 406l26 52h-9l22 50h-11l24 50h-105l24-50h-11l22-50h-9zM1798 353l24 66h-9l20 64h-10l22 64h-95l22-64h-10l20-64h-9zM1854 405l28 56h-10l24 55h-12l26 55h-113l26-55h-12l24-55h-10zM1940 356l25 66h-9l21 64h-11l23 64h-98l23-64h-11l21-64h-9zM0 550h1920V1080H0z" fill="#6d968c"></path>
+    <path d="M-40 436l30 79h-11l26 77h-13l28 77h-120l28-77h-13l26-77h-11zM16 462l39 76h-14l33 74h-17l36 74h-156l36-74h-17l33-74h-14zM93 493l36 65h-13l31 63h-16l34 63h-145l34-63h-16l31-63h-13zM169 480l41 64h-15l35 62h-18l38 62h-165l38-62h-18l35-62h-15zM257 402l44 97h-16l37 94h-19l40 94h-174l40-94h-19l37-94h-16zM361 439l35 82h-13l30 80h-15l33 80h-140l33-80h-15l30-80h-13zM425 393l33 98h-12l28 95h-14l30 95h-131l30-95h-14l28-95h-12zM520 446l32 80h-11l27 78h-14l30 78h-127l30-78h-14l27-78h-11zM579 429l37 83h-13l32 81h-16l34 81h-147l34-81h-16l32-81h-13zM680 407l33 97h-12l28 94h-14l31 94h-132l31-94h-14l28-94h-12zM752 424l31 88h-11l26 86h-13l29 86h-123l29-86h-13l26-86h-11zM829 491l35 65h-12l30 63h-15l32 63h-139l32-63h-15l30-63h-12zM910 368l43 111h-15l37 108h-18l40 108h-171l40-108h-18l37-108h-15zM995 432l36 87h-13l31 84h-15l33 84h-144l33-84h-15l31-84h-13zM1100 432l35 88h-13l30 86h-15l33 86h-141l33-86h-15l30-86h-13zM1172 428l43 84h-15l36 82h-18l40 82h-170l40-82h-18l36-82h-15zM1299 494l43 68h-15l37 66h-19l40 66h-173l40-66h-19l37-66h-15zM1428 439l35 78h-12l30 75h-15l32 75h-139l32-75h-15l30-75h-12zM1518 439l42 84h-15l36 82h-18l39 82h-166l39-82h-18l36-82h-15zM1637 386l36 101h-13l31 98h-15l33 98h-144l33-98h-15l31-98h-13zM1720 393l41 95h-15l35 92h-17l38 92h-163l38-92h-17l35-92h-15zM1803 446l38 75h-14l33 73h-16l35 73h-152l35-73h-16l33-73h-14zM1883 410l40 96h-14l35 93h-17l37 93h-161l37-93h-17l35-93h-14zM0 670h1920V1080H0z" fill="#3b625c"></path>
+    <path d="M1010 700v-86l74-54 74 54v86z" fill="#14211f"></path><path d="M996 620l88-66 88 66" stroke="#0e1716" stroke-width="12" fill="none"></path><rect x="1036" y="636" width="34" height="34" fill="#ffc566"></rect><rect x="1100" y="636" width="34" height="34" fill="#ffc566"></rect>
+    <path d="M-60 590l39 93h-14l34 90h-17l36 90h-156l36-90h-17l34-90h-14zM56 625l50 82h-18l43 80h-21l46 80h-199l46-80h-21l43-80h-18zM196 461l46 136h-17l40 132h-20l43 132h-186l43-132h-20l40-132h-17zM283 644l49 74h-17l42 72h-21l45 72h-195l45-72h-21l42-72h-17zM386 616l45 79h-16l39 76h-19l42 76h-180l42-76h-19l39-76h-16zM510 690l54 56h-19l46 54h-23l50 54h-216l50-54h-23l46-54h-19zM662 660l47 69h-17l40 67h-20l43 67h-187l43-67h-20l40-67h-17zM757 539l43 108h-15l36 105h-18l39 105h-170l39-105h-18l36-105h-15zM859 485l40 124h-14l34 120h-17l37 120h-158l37-120h-17l34-120h-14zM975 515l57 118h-20l49 115h-24l53 115h-228l53-115h-24l49-115h-20zM1107 461l50 132h-18l43 128h-21l46 128h-200l46-128h-21l43-128h-18zM1255 558l47 107h-17l40 104h-20l44 104h-189l44-104h-20l40-104h-17zM1346 612l55 83h-20l47 81h-23l51 81h-219l51-81h-23l47-81h-20zM1456 620l47 80h-17l41 78h-20l44 78h-190l44-78h-20l41-78h-17zM1561 706l41 55h-15l35 53h-18l38 53h-165l38-53h-18l35-53h-15zM1668 642l40 75h-14l34 73h-17l37 73h-161l37-73h-17l34-73h-14zM1779 455l40 138h-14l34 134h-17l37 134h-158l37-134h-17l34-134h-14zM1862 547l42 105h-15l36 102h-18l39 102h-170l39-102h-18l36-102h-15zM1947 707l39 54h-14l34 53h-17l36 53h-156l36-53h-17l34-53h-14zM0 850h1920V1080H0z" fill="#14211f"></path>
+  </svg>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(90deg, #12191bf7 0%, #12191bdb 32%, #12191b00 64%), linear-gradient(0deg, #12191b 0%, #12191b00 45%)"></div>
+  <button style="position: absolute; left: 110px; top: 50px; height: 52px; padding: 0 24px; border-radius: 26px; border: 1px solid #ffffff24; background: #2e323ae6; color: #f2f4f7; font-size: 19px; font-weight: 700">‹ Library</button>
+  <div style="position: absolute; left: 110px; top: 230px; width: 700px">
+    <h1 style="margin: 0; font-size: 110px; font-weight: 700; line-height: 1; letter-spacing: -3px">Grimm</h1>
+    <div style="font-size: 21px; color: #e3e7ec; margin-top: 18px">2011 · TV-14 · 6 seasons · 53 of 123 episodes watched</div>
+    <p style="margin: 12px 0 0; font-size: 20px; line-height: 1.5; color: #d7dce3; width: 620px">A Portland detective learns he comes from a line of hunters who can see the monsters hiding among us.</p>
+    <div style="font-size: 20px; font-weight: 700; margin-top: 24px">S3 E10 · Eyes of the Beholder</div>
+    <span style="display: block; width: 620px; height: 8px; margin-top: 14px; border-radius: 4px; background: #ffffff3d"><span style="display: block; width: 40%; height: 8px; border-radius: 4px; background: #6aa8ff"></span></span>
+    <div style="display: flex; align-items: center; gap: 12px; margin-top: 24px"><button style="height: 66px; padding: 0 34px 0 26px; border-radius: 33px; border: none; box-shadow: {{pg.ring}}; background: #6aa8ff; color: #10141a; font-size: 22px; font-weight: 700; display: flex; align-items: center; gap: 10px; white-space: nowrap"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#10141a"></path></svg>Resume S3 E10</button><button style="height: 66px; padding: 0 26px; border-radius: 33px; border: 1px solid #ffffff2e; background: #3a3f49; color: #f2f4f7; font-size: 20px; font-weight: 600; white-space: nowrap">From start</button><button aria-label="More: Audio, Subtitles" style="height: 66px; padding: 0 26px; border-radius: 33px; border: 1px solid #ffffff2e; background: #3a3f49; color: #f2f4f7; font-size: 20px; font-weight: 600; white-space: nowrap">···</button><span style="font-size: 18px; color: #e3e7ec; margin-left: 10px; white-space: nowrap">26 m left</span></div>
+  </div>
+  <section aria-label="Episodes, cast and extras" style="position: absolute; right: 110px; top: 50px; width: 900px; height: 786px; box-sizing: border-box; padding: 24px; border-radius: 48px; background: #2a2e36f2; border: 1px solid #ffffff1f; box-shadow: 0 30px 80px #00000088; overflow: hidden">
+    <div style="display: flex; gap: 4px; padding: 4px; border-radius: 30px; background: #ffffff14"><sc-for list="{{pg.tabs}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" onFocus="{{t.pick}}" style="flex: 1 1 auto; height: 48px; padding: 0 14px; border: none; border-radius: 24px; background: {{t.bg}}; color: {{t.fg}}; font-size: 18px; font-weight: 700; white-space: nowrap">{{t.name}}</button></sc-for></div><sc-if value="{{pg.isEp}}" hint-placeholder-val="{{true}}"><div style="display: flex; gap: 20px; margin-top: 20px"><div style="flex: none; width: 210px; display: flex; flex-direction: column; gap: 10px"><sc-for list="{{pg.seasons}}" as="p" hint-placeholder-count="6"><button onClick="{{p.pick}}" onMouseEnter="{{p.pick}}" onFocus="{{p.pick}}" style="width: 100%; height: 86px; padding: 0 20px; border: none; border-radius: 30px; background: {{p.pbg}}; color: {{p.pfg}}; text-align: left"><span style="display: block; font-size: 20px; font-weight: 700">Season {{p.n}}</span><span style="display: block; font-size: 16px; font-weight: 600; margin-top: 2px">{{p.note}}</span></button></sc-for></div><div style="flex: 1; min-width: 0"><div style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{pg.eps}}" as="p" hint-placeholder-count="7"><button style="display: flex; align-items: center; gap: 18px; width: 100%; height: 100px; padding: 0 18px 0 9px; border: 2px solid {{p.line}}; border-radius: 34px; background: {{p.fill}}; color: #f2f4f7; text-align: left"><span aria-hidden="true" style="position: relative; flex: none; width: 142px; height: 80px; border-radius: 25px; background: {{p.bg}}"><sc-if value="{{p.pct}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 16px; right: 16px; bottom: 10px; height: 6px; border-radius: 3px; background: #ffffff59"><span style="display: block; width: {{p.pct}}; height: 6px; border-radius: 3px; background: #fff"></span></span></sc-if></span><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span><span style="display: block; font-size: 17px; color: #d7dce3; margin-top: 3px">{{p.sub}}</span></span><sc-if value="{{p.seen}}" hint-placeholder-val="{{false}}"><span aria-label="Watched" style="flex: none; width: 32px; height: 32px; border-radius: 50%; background: #6aa8ff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10141a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if></button></sc-for></div></div></div></sc-if>
+    <sc-if value="{{pg.isCast}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 10px; margin-top: 18px"><sc-for list="{{pg.cast}}" as="p" hint-placeholder-count="8"><div style="display: flex; align-items: center; gap: 18px; height: 78px; padding: 0 22px 0 10px; border-radius: 39px; background: #ffffff12"><span aria-hidden="true" style="flex: none; width: 60px; height: 60px; border-radius: 50%; background: {{p.bg}}; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: #ffffffd9">{{p.ini}}</span><span><span style="display: block; font-size: 20px; font-weight: 700">{{p.name}}</span><span style="display: block; font-size: 17px; color: #d7dce3; margin-top: 2px">{{p.role}}</span></span></div></sc-for></div></sc-if><sc-if value="{{pg.isExtra}}" hint-placeholder-val="{{false}}"><div style="display: flex; flex-direction: column; gap: 12px; margin-top: 18px"><sc-for list="{{pg.extras}}" as="p" hint-placeholder-count="4"><button style="display: flex; align-items: center; gap: 18px; width: 100%; height: 104px; padding: 0 22px 0 10px; border: none; border-radius: 34px; background: #ffffff12; color: #f2f4f7; text-align: left"><span aria-hidden="true" style="flex: none; width: 148px; height: 84px; border-radius: 26px; background: {{p.bg}}; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#ffffff"></path></svg></span><span><span style="display: block; font-size: 20px; font-weight: 700">{{p.name}}</span><span style="display: block; font-size: 17px; color: #d7dce3; margin-top: 2px">{{p.len}}</span></span></button></sc-for></div></sc-if>
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 100px; background: linear-gradient(0deg, #2a2e36 15%, #2a2e3600)"></div>
+  </section>
+
+  <nav aria-label="Dock" onMouseLeave="{{leave}}" style="position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: 1240px; box-sizing: border-box; padding: 0 34px 26px; border-radius: 52px; background: #2a2e36f2; border: 1px solid #ffffff2b; box-shadow: 0 30px 80px #000000a0">
+    <sc-if value="{{open}}" hint-placeholder-val="{{true}}">
+      <div style="padding: 28px 0 20px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between">
+          <span style="font-size: 30px; font-weight: 700">{{cur.name}}</span>
+          <span style="font-size: 18px; font-weight: 500; color: #c3c9d2">{{cur.hint}}</span>
+        </div>
+        <div style="display: flex; gap: 20px; margin-top: 20px">
+          <sc-for list="{{cur.tiles}}" as="t" hint-placeholder-count="6">
+            <sc-if value="{{t.isNew}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="flex: none; width: 1px; height: 210px; margin: 0 6px; background: #ffffff33"></span></sc-if>
+            <button style="flex: 1 1 0; min-width: 0; padding: 0; border: none; background: none; color: #f2f4f7; text-align: left">
+              <span style="display: flex; align-items: center; justify-content: center; height: {{t.h}}px; border-radius: 26px; background: {{t.bg}}; color: {{t.fg}}; font-size: 38px; font-weight: 800; position: relative">{{t.big}}<sc-if value="{{t.isNew}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 12px; top: 12px; padding: 5px 13px; border-radius: 16px; background: #6aa8ff; color: #10141a; font-size: 16px; font-weight: 700">Just added</span></sc-if><sc-if value="{{t.pct}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 6px; border-radius: 3px; background: #ffffff59"><span style="display: block; width: {{t.pct}}; height: 6px; border-radius: 3px; background: #ffffff"></span></span></sc-if></span>
+              <span style="display: block; font-size: 18px; font-weight: 700; margin-top: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</span>
+              <span style="display: block; font-size: 16px; font-weight: 500; color: #c3c9d2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.sub}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div aria-hidden="true" style="height: 1px; background: #ffffff1f"></div>
+    </sc-if>
+    <div style="height: 150px; display: flex; align-items: center; justify-content: space-between">
+      <sc-for list="{{items}}" as="i" hint-placeholder-count="7">
+        <button aria-label="{{i.name}}" onMouseEnter="{{i.pick}}" onFocus="{{i.pick}}" onClick="{{i.pick}}" style="flex: none; width: 138px; height: 140px; padding: 0; border: none; background: none; color: {{i.ink}}; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; font-size: 18px; font-weight: 700">
+          <span style="width: {{i.size}}px; height: {{i.size}}px; border-radius: {{i.rad}}; background: {{i.bg}}; color: {{i.fg}}; box-shadow: {{i.ring}}; display: flex; align-items: center; justify-content: center; transition: width .22s ease-out, height .22s ease-out"><svg aria-hidden="true" width="50%" height="50%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{i.d}}"></path></svg></span>
+          <span style="position: relative">{{i.name}}<sc-if value="{{i.on}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 50%; bottom: -12px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #f2f4f7"></span></sc-if></span>
+        </button>
+      </sc-for>
+    </div>
+  </nav>
+  <div aria-label="Time and temperature" style="position: absolute; right: 110px; top: 7px; height: 36px; box-sizing: border-box; padding: 0 17px; border-radius: 18px; background: #14181fb8; border: 1px solid #ffffff2b; display: flex; align-items: center; font-size: 22px; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none">4:47 PM<span style="font-weight: 600; color: #e3e7ec; margin-left: 13px">41°</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: -1, t: 'ep', s: 3 }; }
+  renderVals() {
+    const f = this.state.f;
+    const g = (a, b) => 'linear-gradient(150deg,' + a + ',' + b + ')';
+    const P = (name, sub, pct, a, b) => ({ name, sub, pct, bg: g(a, b), fg: '#fff', h: 210, big: '' });
+    const B = (name, sub, big, bg, fg) => ({ name, sub, big, bg, fg: fg || '#f2f4f7', h: 130, pct: '' });
+    const n = '#474d59';
+    const raw = [
+      { name: 'Home', d: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+      { name: 'Apps', hint: '▲ to pick · OK for all 12', d: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', tiles: [
+        B('YouTube TV', '20 min ago', 'TV', '#0f0f10'), B('Apple TV', 'Yesterday', 'A', '#e9eaec', '#1d1d1f'), B('Disney+', 'Monday', 'D+', '#12408f'), B('Hulu', 'Sunday', 'h', '#14532f', '#4bf0a0'), B('Netflix', 'Last week', 'N', '#141414', '#ff5a62')] },
+      { name: 'Information', hint: 'OK for the full forecast', d: 'M7 18h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 11a3.6 3.6 0 0 0 1 7z', tiles: [
+        B('6 PM', 'Cloudy', '38°', n), B('9 PM', 'Cloudy', '34°', n), B('Midnight', 'Light rain', '33°', '#2f5580'), B('Tomorrow', 'Low 29°', '44°', n), B('Leaf', 'Full by 6:10 AM', '82%', '#7ee0b0', '#10231a')] },
+      { name: 'Library', hint: '▲ to pick · OK for all', d: 'M4 5h16v14H4zM8 5v14M16 5v14M4 12h4M16 12h4', tiles: [
+        P('Catching Fire', '43 m left', '70%', '#e2583a', '#4a1008'), P('Musk', '1 h 38 m left', '45%', '#4f8fe0', '#10233f'), P('The Hunger Games', '2 h 21 m left', '4%', '#c98a3a', '#3f220a'), P('The Odyssey', '1 h 15 m left', '48%', '#3f9c93', '#0c2b2b'), P('Severance', 'S2 E5 next', '50%', '#8fa6b8', '#1d2a36'), Object.assign(P('[Movie title]', 'Movie · added today', '', '#a88a6a', '#2e2118'), { isNew: true })] },
+      { name: 'Collections', hint: 'Something left to watch', d: 'M8 8h12v12H8zM4 16V4h12', tiles: [
+        P('The Hunger Games', '2 of 5 watched', '40%', '#c98a3a', '#3f220a'), P('James Bond', '3 of 25 watched', '12%', '#8a8f98', '#1a1c20'), P('Alien', '4 of 7 watched', '57%', '#4a8a5c', '#0d2415'), P('Mission: Impossible', '6 of 8 watched', '75%', '#d0503f', '#3a0d0a'), P('Star Trek', '1 of 13 watched', '8%', '#4c68c0', '#101a3d')] },
+      { name: 'Sports', hint: 'OK for the Scoreboard', d: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v5M8 20h8', tiles: [
+        B('Live now', 'Scoreboard', '3', '#a63a3a'), B('Later today', 'Scoreboard', '8', n), B('Final', 'Scoreboard', '2', n), B('Next events', 'Competitions', '5', n)] },
+      { name: 'Settings', hint: 'OK for everything', d: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M9 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4', tiles: [
+        B('Dashboard UI', 'Float', 'UI', '#3e6bd0'), B('Search', 'Movies, shows, apps', 'Aa', '#277a50'), B('Sleep timer', 'Off', 'Zz', '#6a4cc4'), B('Screensaver', 'Start now', '▶', '#a85a1c'), B('Quit tvdash', 'Asks first', '✕', '#a63a3a')] }
+    ];
+    const items = raw.map((x, k) => {
+      const d = f < 0 ? 9 : Math.abs(k - f), size = d === 0 ? 96 : d === 1 ? 80 : 70;
+      return { name: x.name, d: x.d, on: k === 3, size, rad: Math.round(size * 0.28) + 'px', bg: d === 0 ? '#f2f4f7' : '#474d59', fg: d === 0 ? '#1b1e24' : '#f2f4f7', ink: d === 0 ? '#ffffff' : '#c3c9d2',
+        ring: d === 0 ? '0 0 0 4px #2a2e36, 0 0 0 8px #6aa8ff' : 'none', pick: () => this.setState({ f: k }) };
+    });
+
+    const G = [['#6fb8a6','#0f2f2c'],['#a89a6a','#2c2612'],['#c0563f','#360f08'],['#5f7fa8','#101b2b'],['#8f5a7a','#26111f'],['#7f9150','#1c230c'],['#4aa0b8','#0a2a38'],['#d98a35','#3d1a06']];
+    const gr = (k) => 'linear-gradient(155deg,' + G[k % 8][0] + ',' + G[k % 8][1] + ')';
+    const t = this.state.t, sn = this.state.s, N = [22, 22, 22, 22, 22, 13], W = [22, 22, 9, 0, 0, 0];
+    const E3 = ['The Ungrateful Dead', 'PTZD', 'A Dish Best Served Cold', 'One Night Stand', 'El Cucuy', 'Stories We Tell', 'Cold Blooded', 'Twelve Days of Krampus', 'Red Menace', 'Eyes of the Beholder', 'The Good Soldier', 'The Wild Hunt', 'Revelation', 'Mommy Dearest', 'Once We Were Gods', 'The Show Must Go On'];
+    const from = sn === 3 ? 9 : 1;
+    const eps = Array.from({ length: Math.min(7, N[sn - 1]) }, (_, k) => { const n = from + k, now = sn === 3 && n === 10, seen = n <= W[sn - 1];
+      return { name: n + ' · ' + (sn === 3 ? E3[n - 1] : '[Episode title]'), sub: now ? '26 min left' : seen ? 'Watched' : '43 min', seen, pct: now ? '40%' : '', bg: gr(n * 3 + sn), fill: now ? '#2b4468' : '#ffffff12', line: now ? '#6aa8ff' : '#ffffff00' }; });
+    const seasons = N.map((c, k) => { const n = k + 1, on = n === sn; return { n, bg: gr(k), pct: Math.round(100 * W[k] / c) + '%', note: W[k] === c ? 'Watched' : W[k] ? W[k] + ' of ' + c : c + ' episodes', pbg: on ? '#6aa8ff' : '#ffffff14', pfg: on ? '#10141a' : '#f2f4f7',
+      ring: on ? '0 0 0 4px #1b1f26, 0 0 0 8px #6aa8ff' : '0 10px 26px #00000066', pick: () => this.setState({ s: n, t: 'ep', f: -1 }) }; });
+    const person = (x, k) => ({ name: x[0], role: x[1], ini: x[0].split(' ').map((w) => w[0]).slice(0, 2).join(''), bg: gr(k) });
+    const pg = { ring: f < 0 ? '0 0 0 5px #1b1f26, 0 0 0 9px #f2f4f7' : 'none', s: sn, eps, seasons, count: W[sn - 1] + ' of ' + N[sn - 1] + ' watched', isEp: t === 'ep', isCast: t === 'cast', isExtra: t === 'extra',
+      tabs: [['ep', 'Episodes'], ['cast', 'Cast & crew'], ['extra', 'Extras']].map((x) => ({ name: x[1], bg: t === x[0] ? '#f2f4f7' : '#ffffff00', fg: t === x[0] ? '#1b1e24' : '#f2f4f7', pick: () => this.setState({ t: x[0], f: -1 }) })),
+      cast: [['David Giuntoli', 'Nick Burkhardt'], ['Russell Hornsby', 'Hank Griffin'], ['Silas Weir Mitchell', 'Monroe'], ['Bitsie Tulloch', 'Juliette Silverton'], ['Sasha Roiz', 'Sean Renard'], ['Reggie Lee', 'Sergeant Wu'], ['Bree Turner', 'Rosalee Calvert'], ['Claire Coffee', 'Adalind Schade']].map(person),
+      extras: [['Trailer', '2:10'], ['Making of', '12:30'], ['Deleted scenes', '5:15'], ['Gag reel', '3:48']].map((x, k) => ({ name: x[0], len: x[1], bg: gr(k + 2) })) };
+    const c = raw[f] || {};
+    return { pg, items, open: !!c.tiles && f !== 3, closed: !c.tiles, leave: () => this.setState({ f: -1 }),
+      resumeRing: f === -1 ? '0 0 0 5px #24303a, 0 0 0 9px #f2f4f7' : 'none',
+      cur: { name: c.name || '', hint: c.hint || '', tiles: c.tiles || [] },
+      next: [
+        { name: 'Catching Fire', left: '43 m left', pct: '70%', art: 'linear-gradient(150deg,#e2583a,#4a1008)' },
+        { name: 'Musk', left: '1 h 38 m left', pct: '45%', art: 'linear-gradient(150deg,#4f8fe0,#10233f)' },
+        { name: 'The Hunger Games', left: '2 h 21 m left', pct: '4%', art: 'linear-gradient(150deg,#c98a3a,#3f220a)' },
+        { name: 'The Odyssey', left: '1 h 15 m left', pct: '48%', art: 'linear-gradient(150deg,#3f9c93,#0c2b2b)' }
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

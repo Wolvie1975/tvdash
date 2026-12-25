@@ -2,6 +2,7 @@
 // Huge temperature on the left; Nissan Leaf with animated charging effect on the right
 // (or Tonight, hour by hour when Leaf is off/unavailable); days row along the bottom.
 
+import { CinematicMatte } from "menu.slint";
 import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow } from "components.slint";
 import { InfoState, TvUi, WeatherCardState } from "../state.slint";
@@ -50,6 +51,9 @@ export component CinematicInfo inherits Rectangle {
         height: parent.height;
         background: @linear-gradient(180deg, transparent 0%, transparent 48%, #05080AE8 100%);
     }
+
+    in property <length> matte-height;
+    CinematicMatte { height: root.matte-height; }
 
     // Left: weather hero (or Weather unavailable empty state)
     if InfoState.has-weather: Rectangle {

@@ -145,15 +145,12 @@ pub struct DisplayConfig {
     /// End of night-mode hours in `HH:MM` 24-hour format (default `"07:00"`).
     #[serde(default = "default_night_end")]
     pub night_end: String,
-    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"gnome"`, `"river"`, `"cinematic"`, `"googlebook"`).
+    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"gnome"`, `"cinematic"`, `"googlebook"`).
     #[serde(default)]
     pub dashboard_ui: DashboardUi,
     /// Metro accent colour (`"blue"`, `"lime"`, `"orange"`, `"pink"`).
     #[serde(default)]
     pub metro_accent: MetroAccent,
-    /// River accent colour (`"amber"`, `"teal"`, `"violet"`, `"rose"`).
-    #[serde(default)]
-    pub river_accent: RiverAccent,
     /// Cinematic accent colour (`"amber"`, `"teal"`, `"red"`, `"violet"`).
     #[serde(default)]
     pub cinematic_accent: CinematicAccent,
@@ -169,15 +166,14 @@ pub struct DisplayConfig {
 #[serde(rename_all = "lowercase")]
 pub enum DashboardUi {
     #[default]
-    // Older configs may say "classic", "paper" or "blades"; all load as Metro.
-    #[serde(alias = "classic", alias = "paper", alias = "blades")]
+    // Retired dashboards load as Metro.
+    #[serde(alias = "classic", alias = "paper", alias = "blades", alias = "river")]
     Metro,
     Ps5,
     #[serde(alias = "circular")]
     Orbit,
     Float,
     Gnome,
-    River,
     Cinematic,
     Googlebook,
 }
@@ -190,7 +186,6 @@ impl DashboardUi {
         DashboardUi::Orbit,
         DashboardUi::Float,
         DashboardUi::Gnome,
-        DashboardUi::River,
         DashboardUi::Cinematic,
         DashboardUi::Googlebook,
     ];
@@ -202,7 +197,6 @@ impl DashboardUi {
             Self::Orbit => "orbit",
             Self::Float => "float",
             Self::Gnome => "gnome",
-            Self::River => "river",
             Self::Cinematic => "cinematic",
             Self::Googlebook => "googlebook",
         }
@@ -215,7 +209,6 @@ impl DashboardUi {
             Self::Orbit => "Orbit",
             Self::Float => "Float",
             Self::Gnome => "GNOME",
-            Self::River => "River",
             Self::Cinematic => "Cinematic",
             Self::Googlebook => "Googlebook",
         }
@@ -226,9 +219,8 @@ impl DashboardUi {
             Self::Metro => "Pivots · live tiles",
             Self::Ps5 => "Header tabs · app row",
             Self::Orbit => "Pill nav · dials · rings",
-            Self::Float => "Panels · Now Bar · pill nav",
+            Self::Float => "Dock · shelves · big artwork",
             Self::Gnome => "Workspaces · dash · windows",
-            Self::River => "Timeline · Now point",
             Self::Cinematic => "Backdrops · Title cards",
             Self::Googlebook => "Rail · Expressive shapes",
         }
@@ -239,9 +231,8 @@ impl DashboardUi {
             Self::Metro => "Big thin headings, square live tiles and one accent colour.",
             Self::Ps5 => "Full-screen art, a row of apps and cards along the bottom.",
             Self::Orbit => "Round everything: dials, rings and a floating pill nav.",
-            Self::Float => "Graphite panels, Now Bar capsules and a frosted bottom pill nav.",
+            Self::Float => "Graphite panels and an icon dock that opens upward into what's inside each section.",
             Self::Gnome => "Each section is a workspace: a dash on the left, workspace thumbnails on the right, tiled windows in between.",
-            Self::River => "Your evening as one line through time; everything sits where it happens.",
             Self::Cinematic => "Full-screen backdrops with big film-title type laid over them; no panels or tiles.",
             Self::Googlebook => "A Material-style rail with rounded tonal cards, expressive shapes and wavy progress lines.",
         }
@@ -249,12 +240,11 @@ impl DashboardUi {
 
     pub fn parse(s: &str) -> Self {
         match s {
-            "metro" | "classic" | "paper" | "blades" => Self::Metro,
+            "metro" | "classic" | "paper" | "blades" | "river" => Self::Metro,
             "ps5" => Self::Ps5,
             "orbit" | "circular" => Self::Orbit,
             "float" => Self::Float,
             "gnome" => Self::Gnome,
-            "river" => Self::River,
             "cinematic" => Self::Cinematic,
             "googlebook" => Self::Googlebook,
             other => {
@@ -273,8 +263,7 @@ impl DashboardUi {
             Self::Ps5 => Self::Orbit,
             Self::Orbit => Self::Float,
             Self::Float => Self::Gnome,
-            Self::Gnome => Self::River,
-            Self::River => Self::Cinematic,
+            Self::Gnome => Self::Cinematic,
             Self::Cinematic => Self::Googlebook,
             Self::Googlebook => Self::Metro,
         }
@@ -285,61 +274,10 @@ impl DashboardUi {
             Self::Metro => "Metro · pivots · live tiles",
             Self::Ps5 => "PS5 · header tabs · app row",
             Self::Orbit => "Orbit · pill nav · dials · rings",
-            Self::Float => "Float · panels · Now Bar · pill nav",
+            Self::Float => "Float · dock · shelves · big artwork",
             Self::Gnome => "GNOME · workspaces · dash · windows",
-            Self::River => "River · timeline · Now point",
             Self::Cinematic => "Cinematic · backdrops · title cards",
             Self::Googlebook => "Googlebook · rail · expressive shapes",
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum RiverAccent {
-    #[default]
-    Amber,
-    Teal,
-    Violet,
-    Rose,
-}
-
-impl RiverAccent {
-    pub const ALL: &'static [RiverAccent] = &[Self::Amber, Self::Teal, Self::Violet, Self::Rose];
-
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Amber => "amber",
-            Self::Teal => "teal",
-            Self::Violet => "violet",
-            Self::Rose => "rose",
-        }
-    }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Amber => "Amber",
-            Self::Teal => "Teal",
-            Self::Violet => "Violet",
-            Self::Rose => "Rose",
-        }
-    }
-
-    pub fn parse(s: &str) -> Self {
-        match s {
-            "teal" => Self::Teal,
-            "violet" => Self::Violet,
-            "rose" => Self::Rose,
-            _ => Self::Amber,
-        }
-    }
-
-    pub fn next(self) -> Self {
-        match self {
-            Self::Amber => Self::Teal,
-            Self::Teal => Self::Violet,
-            Self::Violet => Self::Rose,
-            Self::Rose => Self::Amber,
         }
     }
 }
@@ -1173,7 +1111,6 @@ impl Default for DisplayConfig {
             night_end: default_night_end(),
             dashboard_ui: DashboardUi::Metro,
             metro_accent: MetroAccent::Blue,
-            river_accent: RiverAccent::Amber,
             cinematic_accent: CinematicAccent::Amber,
             googlebook_accent: GooglebookAccent::Teal,
             backdrop_motion: BackdropMotion::Gentle,
@@ -1545,8 +1482,7 @@ mod tests {
         assert_eq!(DashboardUi::Ps5.next(), DashboardUi::Orbit);
         assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Float);
         assert_eq!(DashboardUi::Float.next(), DashboardUi::Gnome);
-        assert_eq!(DashboardUi::Gnome.next(), DashboardUi::River);
-        assert_eq!(DashboardUi::River.next(), DashboardUi::Cinematic);
+        assert_eq!(DashboardUi::Gnome.next(), DashboardUi::Cinematic);
         assert_eq!(DashboardUi::Cinematic.next(), DashboardUi::Googlebook);
         assert_eq!(DashboardUi::Googlebook.next(), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
@@ -1554,15 +1490,13 @@ mod tests {
         assert_eq!(DashboardUi::parse("blades"), DashboardUi::Metro);
         assert_eq!(DashboardUi::parse("gnome"), DashboardUi::Gnome);
         assert_eq!(DashboardUi::Gnome.as_str(), "gnome");
-        assert_eq!(DashboardUi::parse("river"), DashboardUi::River);
-        assert_eq!(DashboardUi::River.as_str(), "river");
         assert_eq!(DashboardUi::parse("cinematic"), DashboardUi::Cinematic);
         assert_eq!(DashboardUi::Cinematic.as_str(), "cinematic");
         assert_eq!(DashboardUi::parse("googlebook"), DashboardUi::Googlebook);
         assert_eq!(DashboardUi::Googlebook.as_str(), "googlebook");
         assert_eq!(DashboardUi::parse("classic"), DashboardUi::Metro);
 
-        for ui in [DashboardUi::Metro, DashboardUi::Ps5, DashboardUi::Gnome, DashboardUi::River, DashboardUi::Cinematic, DashboardUi::Orbit, DashboardUi::Googlebook] {
+        for &ui in DashboardUi::ALL {
             let mut c = Config::default();
             c.display.dashboard_ui = ui;
             let text = toml::to_string_pretty(&c).unwrap();
@@ -1576,13 +1510,6 @@ mod tests {
         assert_eq!(GooglebookAccent::parse("sand"), GooglebookAccent::Sand);
         assert_eq!(GooglebookAccent::parse("unknown"), GooglebookAccent::Teal);
         assert_eq!(GooglebookAccent::Teal.next().next().next().next(), GooglebookAccent::Teal);
-
-        // RiverAccent round-trips and falls back to amber.
-        assert_eq!(RiverAccent::parse("teal"), RiverAccent::Teal);
-        assert_eq!(RiverAccent::parse("violet"), RiverAccent::Violet);
-        assert_eq!(RiverAccent::parse("rose"), RiverAccent::Rose);
-        assert_eq!(RiverAccent::parse("unknown"), RiverAccent::Amber);
-        assert_eq!(RiverAccent::Amber.next().next().next().next(), RiverAccent::Amber);
 
         // A pre-1.15 config file still loads, as Metro.
         let old: Config = toml::from_str("[display]\ndashboard_ui = \"classic\"\n").unwrap();
@@ -1601,6 +1528,22 @@ mod tests {
         let saved = toml::to_string(&old).unwrap();
         assert!(!saved.contains("circular_accent"));
         assert_eq!(toml::from_str::<Config>(&saved).unwrap().display.dashboard_ui, DashboardUi::Orbit);
+    }
+
+    #[test]
+    fn retired_river_config_preserves_other_display_settings() {
+        let display: DisplayConfig = toml::from_str(
+            r#"
+            dashboard_ui = "river"
+            river_accent = "violet"
+            tv_output = "HDMI-A-1"
+            "#,
+        )
+        .unwrap();
+        assert_eq!(DashboardUi::parse("river"), DashboardUi::Metro);
+        assert_eq!(display.dashboard_ui, DashboardUi::Metro);
+        assert_eq!(display.tv_output, "HDMI-A-1");
+        assert!(!toml::to_string(&display).unwrap().contains("river"));
     }
 
     #[test]
