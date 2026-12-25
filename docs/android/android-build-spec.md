@@ -8,7 +8,7 @@ Written 2026-12-24 for a coding agent. Branch `feature/android`, folder `android
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | A PNG of each of the 48 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
+| [`screens/`](screens/) | A PNG of each of the 51 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
 | [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on each screen, in the units above. **Use it for exact numbers**; this spec gives the rules behind them |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
 | [`../android-progress.md`](../android-progress.md) | Tools, versions and phone pairing |
@@ -532,7 +532,7 @@ Use the largest layout that fits, and stretch the tiles to the space. Full width
 - **Looks:** Metro colors. Tiles are square inside, but Android rounds the outside. Text uses Android's own font, since widgets can't load the app's.
 - **Refresh:** right away when a video pauses or stops, and when the app loads new data. Otherwise every 30 minutes, or every 15 while a followed or shown game is live. Don't run it when no widget is placed.
 - **Games** always say when the score was loaded: "as of 2:58". None live: grey, with the next game. None today: library takes the space.
-- **Leaf** follows 9.1. Not charging: "not charging", no number.
+- **Leaf** follows 9.1. Not charging: the weather is there instead.
 - Nothing to continue: the newest just added movie, with play. Signed out: one tile, "Open tvdash to sign in".
 - Keep the last good data, so it's never blank after a restart.
 - After an exit (9.5) the widget stays and keeps refreshing.
@@ -546,7 +546,16 @@ Use the largest layout that fits, and stretch the tiles to the space. Full width
 - Time left: `26 min left`, `1 h 12 m left`. End time: `ends 9:08`. TV and lens use AM and PM only where it could be unclear.
 - Leaf: `85% by 12:10 AM`. The target is `target_pct` and the time is the session's `stop_at`; don't fix it at 85.
 - **The Leaf's charge is worked out, not read from the car:** start charge + minutes since plugging in ÷ `minutes_per_pct`, up to the target. My-Dashboard only has it while a charging session exists. Copy the rules and states (charging, done, idle, offline) from `crates/app/src/leaf.rs`; best is to move that logic to `core` so both apps share it. Refresh every 60 seconds.
-- Not charging, on tiles and Home: `leaf · not charging`, with no number.
+- **Target reached, still plugged in:** `85% · done`, until the session ends.
+- **Not charging: the weather takes the Leaf's place** on the phone's Start tile and in the widget, in `#3D5161`. The tile still opens Information. The Leaf comes back by itself when a session starts.
+
+| Where | Shows when not charging | Picture |
+|---|---|---|
+| Start tile | What's coming, not the temperature, which is already under the date: "drizzle, at 11 pm · low 33°". Nothing coming: tomorrow, "friday, 39° · rain" | [22](screens/phone-22-start-not-charging.png) |
+| Widget, wide | "41° cloudy" | [23](screens/phone-23-widget-wide-not-charging.png) |
+| Widget, tall | Temperature, icon, sky now and what's coming | [24](screens/phone-24-widget-tall-not-charging.png) |
+| Phone Information page | "leaf · not charging", no number | |
+| TV Home | The Leaf's line is left out | |
 - Episodes: `S3 E10` when short, `Season 3 · Episode 10` when there's room.
 
 ### 9.2 Apps
@@ -698,6 +707,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the light on the TV, the tiles on the phone), the power icon on every phone page, and the widget in its wide and tall sizes.
+**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the light on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, and weather in the Leaf's place when it isn't charging.
 
 **Assumed, and easy to change:** exit without asking, how often the widget refreshes, the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, the lens icon, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
