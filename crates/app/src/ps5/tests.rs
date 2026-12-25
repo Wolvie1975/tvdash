@@ -622,6 +622,22 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
         keys(&[Left]);
     }
     assert!(press_all(l) >= 36 + 4 + 14);
+    // "Show in Library" opens the show, and Play goes to Home.
+    crate::tv_nav::go_home(l);
+    crate::tv_nav::go_search(l);
+    found();
+    ps.invoke_activate("lib:tv:5".into());
+    assert_eq!((w.get_detail_open(), at().as_str()), (true, "action:0"));
+    sent();
+    ok();
+    assert!(sent().iter().any(|c| matches!(c, Command::OpenShow(k) if k == "s1")));
+    assert_eq!((w.get_detail_open(), screen().as_str()), (false, "show"));
+    keys(&[Escape]);
+    assert_eq!(screen(), "search");
+    ps.invoke_activate("lib:tv:5".into());
+    w.invoke_action(WatchAction { kind: "play".into(), ..Default::default() });
+    assert!(sent().iter().any(|c| matches!(c, Command::Play(m) if m.id == "s1")));
+    assert_eq!((w.get_detail_open(), screen().as_str()), (false, "home"));
     // A person's titles start on the first one.
     open_movie(3);
     keys(&[Down, Down, Down]);

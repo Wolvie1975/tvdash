@@ -1312,25 +1312,19 @@ fn wire_watch(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
                     send(Command::Play(item));
                     l.global::<Watch>().set_detail_open(false);
                     if l.global::<crate::TvUi>().get_layout_tv() {
-                        l.global::<crate::TvUi>().set_screen("home".into());
-                        crate::tv_nav::sync(&l);
+                        crate::tv_nav::go_home(&l);
                     }
                     l.global::<Nav>().set_page("home".into());
                 }
             }
             "library" => {
                 if l.global::<crate::TvUi>().get_layout_tv() {
+                    l.global::<Watch>().set_detail_open(false);
                     if let Some(item) = hit.library.filter(|i| i.kind == tvdash_core::models::MediaKind::Series) {
-                        l.global::<ShowPageState>().set_loading(true);
-                        send(Command::OpenShow(item.id));
-                        l.global::<crate::TvUi>().set_screen("library".into());
-                        l.global::<Watch>().set_detail_open(false);
-                        crate::tv_nav::sync(&l);
+                        l.global::<Library>().invoke_open_show(item.id.into());
                         return;
                     }
-                    l.global::<crate::TvUi>().set_screen("library".into());
-                    l.global::<Watch>().set_detail_open(false);
-                    crate::tv_nav::sync(&l);
+                    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
                 }
                 let lib = l.global::<Library>();
                 lib.set_query(hit.title.as_str().into());
