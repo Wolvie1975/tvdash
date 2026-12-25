@@ -46,6 +46,8 @@ mod tint;
 mod tv_nav;
 mod up_next;
 mod video;
+#[cfg(test)]
+mod walk;
 mod watch;
 mod watch_ui;
 mod whats_on;
