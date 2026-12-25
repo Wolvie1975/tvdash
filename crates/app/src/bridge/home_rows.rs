@@ -1,8 +1,8 @@
-//! Pure view-model helpers for the refreshed Orbit Home screen (§3.2–§3.3).
+//! Texts and rows for Home: what was played recently, and tonight.
 
 use tvdash_core::models::{MediaItem, MediaKind};
 
-/// One row in Orbit Home's "Tonight" column (§3.3).
+/// One row of "Tonight".
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TonightEntry {
     pub label: String,
@@ -12,7 +12,7 @@ pub struct TonightEntry {
     pub key: String,
 }
 
-/// Format the short meta line below a Recently played disc (§3.2).
+/// The short line below something played recently.
 /// Examples: `"1 h 12 m left"`, `"S4 · E2 · 18 m left"`, `"Watched"`.
 pub fn recently_played_meta(item: &MediaItem) -> String {
     let ep_prefix = if item.kind == MediaKind::Episode {
@@ -41,7 +41,7 @@ pub fn recently_played_meta(item: &MediaItem) -> String {
     }
 }
 
-/// Build up to 3 Tonight rows in spec order (§3.3).
+/// Up to 3 rows for tonight: a new episode, the weather, new movies.
 /// No sports and no temperatures.
 pub fn build_tonight_rows(
     recently_added: &[MediaItem],

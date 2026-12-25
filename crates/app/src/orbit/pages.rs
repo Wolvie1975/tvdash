@@ -4,8 +4,9 @@
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use tvdash_core::models::{MediaKind, SourceKind};
 
-use super::library_rail::bubble_rects;
-use super::{Runtime, View, letters::LETTERS, orbit_ring, wheel};
+use super::{Runtime, View, orbit_ring, wheel};
+use crate::bridge::browse::LETTERS;
+use crate::bridge::library_rail::SHELF_LIMIT;
 use crate::focus::Rect;
 use crate::nav::Target;
 use crate::ring_geom::clock_polar;
@@ -573,4 +574,45 @@ fn unknown(view: View, id: &str) {
         panic!("no action for {id} on {view:?}");
     }
     tracing::warn!(%id, ?view, "nothing to do for this button");
+}
+
+/// The titles of the open shelf, along the bottom of the Library.
+fn bubble_rects(n: usize) -> Vec<(f32, f32, f32, f32)> {
+    if n == 0 {
+        return Vec::new();
+    }
+    let n = n.min(SHELF_LIMIT);
+    let total_w = 150.0 * n as f32 + 22.0 * (n - 1) as f32;
+    let x0 = (1920.0 - total_w) / 2.0;
+    (0..n)
+        .map(|i| (x0 + 172.0 * i as f32 + 16.0, 820.0, 118.0, 118.0))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bubble_rects_centering_and_empty() {
+        assert!(bubble_rects(0).is_empty());
+
+        let full = bubble_rects(12);
+        assert_eq!(full.len(), 10);
+        assert_eq!(full[0].0, 127.0);
+        assert_eq!(full[9].0, 1675.0);
+
+        let r6 = bubble_rects(6);
+        assert_eq!(r6.len(), 6);
+        assert_eq!(r6[0], (471.0, 820.0, 118.0, 118.0));
+        assert_eq!(r6[5], (1331.0, 820.0, 118.0, 118.0));
+
+        let r1 = bubble_rects(1);
+        assert_eq!(r1, vec![(901.0, 820.0, 118.0, 118.0)]);
+
+        let r4 = bubble_rects(4);
+        assert_eq!(r4.len(), 4);
+        assert_eq!(r4[0], (643.0, 820.0, 118.0, 118.0));
+        assert_eq!(r4[3], (1159.0, 820.0, 118.0, 118.0));
+    }
 }

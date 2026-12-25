@@ -228,7 +228,7 @@ pub(super) fn buttons(laptop: &LaptopWindow, page: Cine, sel: usize) -> Vec<Targ
                 }
                 let counts = br.get_letter_counts();
                 let mut x = 96.0;
-                for i in 0..crate::orbit::letters::LETTERS.len() {
+                for i in 0..crate::bridge::browse::LETTERS.len() {
                     let w = if i == 0 { 44.0 } else { 28.0 };
                     // A letter without titles is grey.
                     if i == 0 || i as i32 == br.get_letter() || counts.row_data(i) != Some(0) {

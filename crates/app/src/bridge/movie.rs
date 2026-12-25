@@ -10,12 +10,12 @@ use tvdash_core::{
     models::{MediaItem, RgbaImage, SourceKind},
 };
 
+use super::rings::{gap_for_count, ring_paths};
 use super::{LaptopWindow, STATE, UiState, to_image};
 use crate::{
     ExtraData, MoviePageState, PersonData, TvUi,
     tint,
     movie::{play_label, runtime_short},
-    orbit::rings::{gap_for_count, ring_paths},
 };
 
 const DISC_TINTS: &[u32] = &[

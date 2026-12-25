@@ -330,7 +330,7 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
         if let Some(l) = weak.upgrade()
             && idx >= 0
         {
-            bridge::library::select_orbit_rail_shelf(&l, idx as usize);
+            bridge::library::select_rail_shelf(&l, idx as usize);
         }
     });
 

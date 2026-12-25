@@ -21,7 +21,7 @@ use crate::{
     WatchingNowRowData, format, tint,
 };
 use crate::dashboards::{self, LibraryInfo};
-use crate::orbit::library_rail;
+use super::library_rail;
 
 fn filter_items(items: Vec<MediaItem>, filter: &str) -> Vec<MediaItem> {
     match filter {
@@ -294,7 +294,7 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
     STATE.with_borrow_mut(|s| {
         let (letter, sort_str, genre) = if uses_browse {
             let idx = if movies { s.browse_letter_movies } else { s.browse_letter_tv };
-            let ch = crate::orbit::letters::LETTERS.get(idx).copied().unwrap_or("All");
+            let ch = super::browse::LETTERS.get(idx).copied().unwrap_or("All");
             let letter = if ch == "All" { String::new() } else { ch.to_owned() };
             let sort = if movies {
                 s.browse_sort_movies.clone()
@@ -1144,25 +1144,25 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
         };
         let rp = fin
             .map(|f| {
-                crate::orbit::rings::ring_paths(
+                super::rings::ring_paths(
                     f.total_episodes as usize,
                     f.watched_episodes as usize,
                     52.0,
-                    crate::orbit::rings::gap_for_count(f.total_episodes as usize),
+                    super::rings::gap_for_count(f.total_episodes as usize),
                 )
             })
             .unwrap_or_else(|| {
                 let prog = item.progress().unwrap_or(0.0);
                 if prog > 0.0 {
                     let pct = (prog * 100.0).round().clamp(1.0, 100.0) as usize;
-                    crate::orbit::rings::ring_paths(100, pct, 52.0, 0.0)
+                    super::rings::ring_paths(100, pct, 52.0, 0.0)
                 } else {
                     Default::default()
                 }
             });
         (label, rp)
     } else if is_tv {
-        let label = if s.orbit_rail_tv == 1 {
+        let label = if s.rail_tv == 1 {
             "Play S1 · E1".to_string()
         } else if item.resume_ms.unwrap_or(0) > 0 {
             "Resume".to_string()
@@ -1179,7 +1179,7 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
         let prog = item.progress().unwrap_or(0.0);
         let rp = if prog > 0.0 {
             let pct = (prog * 100.0).round().clamp(1.0, 100.0) as usize;
-            crate::orbit::rings::ring_paths(100, pct, 52.0, 0.0)
+            super::rings::ring_paths(100, pct, 52.0, 0.0)
         } else {
             Default::default()
         };
@@ -1209,7 +1209,7 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
             } else {
                 format!("Up next: {}", parts.join(" · "))
             }
-        } else if s.orbit_rail_tv == 1 {
+        } else if s.rail_tv == 1 {
             "Never started".into()
         } else if let Some(y) = item.extra.year {
             format!("Released {y}")
@@ -1336,11 +1336,11 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
                     } else {
                         0.0
                     };
-                    let rp = crate::orbit::rings::ring_paths(
+                    let rp = super::rings::ring_paths(
                         f.total_episodes as usize,
                         f.watched_episodes as usize,
                         52.0,
-                        crate::orbit::rings::gap_for_count(f.total_episodes as usize),
+                        super::rings::gap_for_count(f.total_episodes as usize),
                     );
                     Shelf1TileData {
                         rating_key: f.item.id.as_str().into(),
@@ -1369,7 +1369,7 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
                     let prog = item.progress().unwrap_or(0.0);
                     let rp = if prog > 0.0 {
                         let pct = (prog * 100.0).round().clamp(1.0, 100.0) as usize;
-                        crate::orbit::rings::ring_paths(100, pct, 52.0, 0.0)
+                        super::rings::ring_paths(100, pct, 52.0, 0.0)
                     } else {
                         Default::default()
                     };
@@ -1417,7 +1417,7 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
                 let prog = item.progress().unwrap_or(0.0);
                 let rp = if prog > 0.0 {
                     let pct = (prog * 100.0).round().clamp(1.0, 100.0) as usize;
-                    crate::orbit::rings::ring_paths(100, pct, 52.0, 0.0)
+                    super::rings::ring_paths(100, pct, 52.0, 0.0)
                 } else {
                     Default::default()
                 };
@@ -1485,12 +1485,12 @@ pub(super) fn rebuild_landing(s: &mut UiState, laptop: &LaptopWindow) {
     }
 
     if info(laptop).rail {
-        rebuild_orbit_rail(s, laptop, is_tv);
+        rebuild_rail(s, laptop, is_tv);
     }
 }
 
-fn build_orbit_grid(s: &UiState, is_tv: bool, shelf_idx: usize) -> Vec<RailGridItem> {
-    let items = &s.orbit_rail_items[shelf_idx.min(2)];
+fn build_rail_grid(s: &UiState, is_tv: bool, shelf_idx: usize) -> Vec<RailGridItem> {
+    let items = &s.rail_items[shelf_idx.min(2)];
     items
         .iter()
         .enumerate()
@@ -1500,7 +1500,7 @@ fn build_orbit_grid(s: &UiState, is_tv: bool, shelf_idx: usize) -> Vec<RailGridI
             let (meta, ring_lit, ring_unlit, badge) = if is_tv {
                 match shelf_idx {
                     0 => {
-                        if let Some(entry) = s.orbit_tv_cw.get(i) {
+                        if let Some(entry) = s.rail_continue.get(i) {
                             (entry.meta.clone(), entry.ring_lit.clone(), entry.ring_unlit.clone(), 0)
                         } else {
                             (String::new(), String::new(), String::new(), 0)
@@ -1521,7 +1521,7 @@ fn build_orbit_grid(s: &UiState, is_tv: bool, shelf_idx: usize) -> Vec<RailGridI
                 let prog = item.progress().unwrap_or(0.0);
                 let (lit, unlit) = if (shelf_idx == 0 || shelf_idx == 2) && prog > 0.0 {
                     let pct = (prog * 100.0).round().clamp(1.0, 100.0) as usize;
-                    let rp = crate::orbit::rings::ring_paths(100, pct, 52.0, 0.0);
+                    let rp = super::rings::ring_paths(100, pct, 52.0, 0.0);
                     (rp.lit, rp.unlit)
                 } else {
                     (String::new(), String::new())
@@ -1542,21 +1542,21 @@ fn build_orbit_grid(s: &UiState, is_tv: bool, shelf_idx: usize) -> Vec<RailGridI
         .collect()
 }
 
-fn rebuild_orbit_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
+fn rebuild_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
     let ll = laptop.global::<LibraryLanding>();
     let info = info(laptop);
     let limit = info.shelf;
     if is_tv {
-        s.orbit_tv_cw = library_rail::tv_continue(&s.lib_continue, &s.lib_finish_season, 52.0, limit);
-        let s0: Vec<MediaItem> = s.orbit_tv_cw.iter().take(limit).map(|e| e.item.clone()).collect();
+        s.rail_continue = library_rail::tv_continue(&s.lib_continue, &s.lib_finish_season, 52.0, limit);
+        let s0: Vec<MediaItem> = s.rail_continue.iter().take(limit).map(|e| e.item.clone()).collect();
         let s1: Vec<MediaItem> = s.lib_start_watching.iter().take(limit).cloned().collect();
         let s2: Vec<MediaItem> = s.lib_recently_released.iter().take(limit).cloned().collect();
-        s.orbit_rail_items = [s0, s1, s2];
+        s.rail_items = [s0, s1, s2];
         if info.episode_counts {
             super::float_library::ask_shows(s);
         }
     } else {
-        s.orbit_tv_cw.clear();
+        s.rail_continue.clear();
         let s0: Vec<MediaItem> = s.lib_continue.iter().take(limit).cloned().collect();
         let s1: Vec<MediaItem> = if !s.lib_added_week.is_empty() {
             s.lib_added_week.iter().take(limit).cloned().collect()
@@ -1564,14 +1564,14 @@ fn rebuild_orbit_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
             s.lib_recent.iter().take(limit).cloned().collect()
         };
         let s2: Vec<MediaItem> = s.lib_recently_released.iter().take(limit).cloned().collect();
-        s.orbit_rail_items = [s0, s1, s2];
+        s.rail_items = [s0, s1, s2];
     }
 
     let rail = library_rail::rail_for(
         is_tv,
-        s.orbit_rail_items[0].len(),
-        s.orbit_rail_items[1].len(),
-        s.orbit_rail_items[2].len(),
+        s.rail_items[0].len(),
+        s.rail_items[1].len(),
+        s.rail_items[2].len(),
     );
     let rail_rows: Vec<RailShelfData> = rail
         .iter()
@@ -1583,31 +1583,31 @@ fn rebuild_orbit_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
         .collect();
     ll.set_rail(ModelRc::new(VecModel::from(rail_rows)));
 
-    let remembered = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies };
+    let remembered = if is_tv { s.rail_tv } else { s.rail_movies };
     let shelf_idx = if rail.get(remembered).is_some_and(|r| r.enabled) {
         remembered
     } else {
         library_rail::default_rail_idx(&rail)
     };
     if is_tv {
-        s.orbit_rail_tv = shelf_idx;
+        s.rail_tv = shelf_idx;
     } else {
-        s.orbit_rail_movies = shelf_idx;
+        s.rail_movies = shelf_idx;
     }
     ll.set_rail_idx(shelf_idx as i32);
 
     let shelf = &rail[shelf_idx];
     ll.set_grid_header(format!("{} · {}", shelf.title.to_ascii_uppercase(), shelf.note).into());
-    let grid = build_orbit_grid(s, is_tv, shelf_idx);
+    let grid = build_rail_grid(s, is_tv, shelf_idx);
     ll.set_grid(ModelRc::new(VecModel::from(grid)));
 
     let cell_idx = if is_tv {
-        s.orbit_cell_tv[shelf_idx]
+        s.cell_tv[shelf_idx]
     } else {
-        s.orbit_cell_movies[shelf_idx]
+        s.cell_movies[shelf_idx]
     }
-    .min(s.orbit_rail_items[shelf_idx].len().saturating_sub(1));
-    if let Some(item) = s.orbit_rail_items[shelf_idx].get(cell_idx).cloned() {
+    .min(s.rail_items[shelf_idx].len().saturating_sub(1));
+    if let Some(item) = s.rail_items[shelf_idx].get(cell_idx).cloned() {
         apply_focus_item(s, laptop, &item, shelf_idx == 0, is_tv);
     } else {
         ll.set_focus_chips(ModelRc::default());
@@ -1615,37 +1615,37 @@ fn rebuild_orbit_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
     }
 }
 
-pub fn select_orbit_rail_shelf(laptop: &LaptopWindow, shelf_idx: usize) {
+pub fn select_rail_shelf(laptop: &LaptopWindow, shelf_idx: usize) {
     STATE.with_borrow_mut(|s| {
         let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
         let shelf_idx = shelf_idx.min(2);
         let ll = laptop.global::<LibraryLanding>();
         let rail = library_rail::rail_for(
             is_tv,
-            s.orbit_rail_items[0].len(),
-            s.orbit_rail_items[1].len(),
-            s.orbit_rail_items[2].len(),
+            s.rail_items[0].len(),
+            s.rail_items[1].len(),
+            s.rail_items[2].len(),
         );
         if !rail.get(shelf_idx).is_some_and(|r| r.enabled) {
             return;
         }
         if is_tv {
-            s.orbit_rail_tv = shelf_idx;
+            s.rail_tv = shelf_idx;
         } else {
-            s.orbit_rail_movies = shelf_idx;
+            s.rail_movies = shelf_idx;
         }
         ll.set_rail_idx(shelf_idx as i32);
         let shelf = &rail[shelf_idx];
         ll.set_grid_header(format!("{} · {}", shelf.title.to_ascii_uppercase(), shelf.note).into());
-        let grid = build_orbit_grid(s, is_tv, shelf_idx);
+        let grid = build_rail_grid(s, is_tv, shelf_idx);
         ll.set_grid(ModelRc::new(VecModel::from(grid)));
         let cell_idx = if is_tv {
-            s.orbit_cell_tv[shelf_idx]
+            s.cell_tv[shelf_idx]
         } else {
-            s.orbit_cell_movies[shelf_idx]
+            s.cell_movies[shelf_idx]
         }
-        .min(s.orbit_rail_items[shelf_idx].len().saturating_sub(1));
-        if let Some(item) = s.orbit_rail_items[shelf_idx].get(cell_idx).cloned() {
+        .min(s.rail_items[shelf_idx].len().saturating_sub(1));
+        if let Some(item) = s.rail_items[shelf_idx].get(cell_idx).cloned() {
             apply_focus_item(s, laptop, &item, shelf_idx == 0, is_tv);
         }
     });
@@ -1654,8 +1654,8 @@ pub fn select_orbit_rail_shelf(laptop: &LaptopWindow, shelf_idx: usize) {
 pub fn activate_orbit_grid(laptop: &LaptopWindow, cell_idx: usize) {
     let item = STATE.with_borrow(|s| {
         let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
-        s.orbit_rail_items[shelf_idx].get(cell_idx).cloned()
+        let shelf_idx = if is_tv { s.rail_tv } else { s.rail_movies }.min(2);
+        s.rail_items[shelf_idx].get(cell_idx).cloned()
     });
     if let Some(it) = item {
         let lib = laptop.global::<Library>();
@@ -1727,13 +1727,13 @@ pub fn on_library_focus_changed(
     if info(laptop).rail {
         STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-            let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
+            let shelf_idx = if is_tv { s.rail_tv } else { s.rail_movies }.min(2);
             let cell = (tile_idx - 4) as usize;
-            if let Some(it) = s.orbit_rail_items[shelf_idx].get(cell).cloned() {
+            if let Some(it) = s.rail_items[shelf_idx].get(cell).cloned() {
                 if is_tv {
-                    s.orbit_cell_tv[shelf_idx] = cell;
+                    s.cell_tv[shelf_idx] = cell;
                 } else {
-                    s.orbit_cell_movies[shelf_idx] = cell;
+                    s.cell_movies[shelf_idx] = cell;
                 }
                 apply_focus_text_and_poster(s, laptop, &it, shelf_idx == 0, is_tv);
             }
@@ -1746,16 +1746,16 @@ pub fn on_library_focus_changed(
         let to_prefetch: Vec<MediaItem> = STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
             if info(&laptop).rail {
-                let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
-                let items = &s.orbit_rail_items[shelf_idx];
+                let shelf_idx = if is_tv { s.rail_tv } else { s.rail_movies }.min(2);
+                let items = &s.rail_items[shelf_idx];
                 let cell = (tile_idx - 4) as usize;
                 let Some(it) = items.get(cell).cloned() else {
                     return Vec::new();
                 };
                 if is_tv {
-                    s.orbit_cell_tv[shelf_idx] = cell;
+                    s.cell_tv[shelf_idx] = cell;
                 } else {
-                    s.orbit_cell_movies[shelf_idx] = cell;
+                    s.cell_movies[shelf_idx] = cell;
                 }
                 let mut neighbors = Vec::new();
                 if cell > 0 {
@@ -1869,7 +1869,7 @@ pub(super) fn on_backdrop(
         } else if let Some(it) = s.lib_shelf3_items.iter().find(|i| (i.source, i.id.clone()) == key).cloned() {
             apply_focus_item(s, laptop, &it, false, is_tv);
         } else if let Some((si, it)) = s
-            .orbit_rail_items
+            .rail_items
             .iter()
             .enumerate()
             .find_map(|(si, items)| items.iter().find(|i| (i.source, i.id.clone()) == key).map(|i| (si, i.clone())))

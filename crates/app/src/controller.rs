@@ -1856,7 +1856,7 @@ impl Controller {
 
             if let Some(sec) = section {
                 // The weekly TV picks and "added this week" are short for every UI.
-                let short = crate::orbit::library_rail::SHELF_LIMIT as u32;
+                let short = crate::bridge::library_rail::SHELF_LIMIT as u32;
                 shelves.total_count = sec.item_count;
                 // Start of current week (Monday 00:00 local).
                 let today = chrono::Local::now().date_naive();

@@ -2,17 +2,11 @@
 //! remote. `pages.rs` has what each page can focus and what OK does; `wheel.rs` draws a Show's seasons
 //! and episodes, and `orbit_ring.rs` the games on Sports.
 //!
-//! The pills at the top are `tv_nav`'s menu, and every page has them. The rest of this folder is
-//! drawing help, and some of it is used by the other dashboards too.
+//! The pills at the top are `tv_nav`'s menu, and every page has them.
 
-pub mod counts;
-pub mod home;
 pub mod intro_frame;
-pub mod letters;
-pub mod library_rail;
 pub mod orbit_ring;
 mod pages;
-pub mod rings;
 #[cfg(test)]
 mod tests;
 pub mod wheel;

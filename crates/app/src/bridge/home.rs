@@ -421,9 +421,9 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     let hero_ring = |progress: f32| {
         if progress > 0.0 {
             let pct = (progress * 100.0).round().clamp(1.0, 100.0) as usize;
-            crate::orbit::rings::ring_paths(100, pct, 52.0, 0.0)
+            super::rings::ring_paths(100, pct, 52.0, 0.0)
         } else {
-            crate::orbit::rings::RingPaths::default()
+            super::rings::RingPaths::default()
         }
     };
 
@@ -595,7 +595,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
                 crate::UpNextCard {
                     key: item.id.as_str().into(),
                     title: item.title.as_str().into(),
-                    meta: crate::orbit::home::recently_played_meta(item).into(),
+                    meta: super::home_rows::recently_played_meta(item).into(),
                     has_thumb: thumb.is_some(),
                     thumb: thumb.unwrap_or_default(),
                     progress: prog,
@@ -626,7 +626,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
         })
         .collect();
     let recent_all = in_order(&s.recently_added);
-    let tonight = crate::orbit::home::build_tonight_rows(
+    let tonight = super::home_rows::build_tonight_rows(
         &recent_all,
         now_epoch,
         has_alert,
