@@ -204,6 +204,7 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
     ll.invoke_rail_selected(0);
     keys(&[Up, Left, Left]);
     assert_eq!(at(), "tab:tv");
+    look("library-tab");
     keys(&[Right]);
     ok();
     assert_eq!((lib.get_browse_all(), at().as_str()), (true, "tab:browse"));

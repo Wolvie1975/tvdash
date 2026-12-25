@@ -213,6 +213,9 @@ export component MetroSubPivot inherits Rectangle {
             MetroFocusRing {
                 active: MetroState.focus-id != "" && MetroState.focus-id == root.targets[idx];
                 outset: 4px * TvUi.u;
+                outset-x: 10px * TvUi.u;
+                // Below the tails of the section names (the "y" in "library"), and around the underline.
+                y: 6px * TvUi.u;
                 target-w: lbl.preferred-width;
                 target-h: 64px * TvUi.u;
             }
