@@ -17,7 +17,7 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
 | 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`, **Orbit** on `feature/orbit-shared-focus`. Tests pass. Float, Cinematic and Orbit not checked on screen yet | Steps 1 and 2 |
-| 7 | One registry, shared text, split big files | Not written | Step 6 |
+| 7 | One registry, shared text, split big files | **Planned**, not started | Step 6, checked on the TV and merged |
 
 **Next:** step 7. Steps 1, 2, 4, 5 and 6 are built. Top menus, step 3 and Float dock are merged into `development`.
 
@@ -429,4 +429,168 @@ Branch `feature/orbit-shared-focus`. Tests pass; not yet checked on screen.
 
 ## Step 7: Registry, shared text and big files
 
-To be written after step 6.
+Counted on 2026-12-25 at `1559899`. Four parts, each on its own branch and usable without the next one.
+
+| Part | What | Branch | Size |
+|---|---|---|---|
+| 7a | One registry of dashboards | `feature/dashboard-registry` | Medium |
+| 7b | Shared text | `feature/shared-words` | Small |
+| 7c | Split the big files | `feature/split-files` | Large, but only moves |
+| 7d | One copy of the focus code the pages share | `feature/page-focus` | Medium, optional |
+
+### Before starting
+
+- [ ] Check steps 1 to 6 on the TV
+- [ ] Merge the stacked branches into `development`. 7c moves most of the app's code, so a fix made on an older branch afterwards would be hard to merge
+- [ ] Turn the random walk used in step 6 into a permanent test, ignored by default, for all five dashboards. It has only been a temporary test so far, and 7a and 7d rely on it
+
+`feature/android` changes only `crates/app/Cargo.toml` under `crates/`, so it isn't in the way.
+
+### 7a: One registry
+
+**Now:** a dashboard's name is checked all over the shared code. Adding or removing one means finding every place.
+
+| Where | What depends on the dashboard |
+|---|---|
+| `core/src/config.rs` | `ALL`, `as_str`, `name`, `sub`, `description`, `parse`, `next`, and the old names twice (`serde` alias and `parse`) |
+| `dashboards.rs`, `bridge/display.rs`, `intro.rs` | Which one is on screen, which are built in, which intro plays |
+| `callbacks.rs` | Five `wire` calls. Float and Cinematic have no Search to open from an empty Home, and Float has none for a person's titles. PS5 opens a selected title differently |
+| `shell_tv.rs` | The order of the menu (Cinematic) |
+| `settings/mod.rs`, `settings/sections.rs` | The space Settings may use, theme names, extra rows, Float's quit question |
+| `bridge/library.rs` | Titles per shelf, who uses the shelf rail, who uses `Browse` (11 checks) |
+| `bridge/home.rs`, `bridge/movie.rs`, `controller.rs` | Page button while something plays, a Movie's first tab, days of sports to load |
+| `ui/laptop.slint`, `ui/setup/look.slint`, `ui/shared/dashboard_picker.slint` | Background, font, shell, and two separate sets of preview drawings |
+
+**Shape:** plain data for what differs, and the existing `Dashboard` trait for what it does.
+
+```rust
+// crates/app/src/dashboards.rs
+pub struct Info {
+    pub ui: DashboardUi,
+    pub built_in: bool,               // cfg!(feature = "ui-…")
+    pub tabs: &'static [Tab],
+    pub settings_area: Rect,
+    pub shelf: Shelf,                 // titles shown, titles to load, uses the rail
+    pub movie_tab: &'static str,
+    pub has_search: bool,
+    pub sports_days: SportsDays,
+}
+
+pub trait Dashboard {
+    fn info(&self) -> &'static Info;
+    fn wire(&self, laptop: &LaptopWindow);
+    fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row>;
+    // … what it has now
+}
+
+pub static ALL: [&(dyn Dashboard + Sync); 5] = [/* … */];
+pub fn of(ui: DashboardUi) -> &'static dyn Dashboard;
+```
+
+- `Info` has to be data, not methods that read the window: `bridge` asks for it while its own state is borrowed, and `controller.rs` has no window at all
+- Name, description and old names stay in `core`, in one table that `parse`, `next` and `serde` all use
+- Fields are named after what they mean (`has_search`), never after a dashboard
+
+**Tasks, one commit each**
+
+1. `core`: one table for the names. Old names in one place
+2. `dashboards.rs`: `Info`, `ALL` and `of`. Move `enabled_uis`, `Tab::order`, the Settings area and the `wire` calls onto it
+3. Shelf sizes, `Browse`, first Movie tab, Search and sports days: replace each check in `bridge/`, `callbacks.rs` and `controller.rs`
+4. Settings: theme names and extra rows go to their dashboard
+5. Move what others use out of `orbit/`: `rings`, `letters`, `library_rail`, `counts`, and from `home` the recently played and tonight rows. Rename the bridge's `orbit_rail_*`, `orbit_cell_*` and `orbit_browse_*` to match
+6. Slint: one `DashPreview` for the picker and first start
+
+**Not possible in Slint:** choosing a shell from a list. `laptop.slint` keeps one line per dashboard for the shell, one for the background and one for the font. `build.rs`, the stub and the Cargo feature stay too.
+
+**Found on the way, own commits**
+
+- First start has no preview drawing for Cinematic, so its card is a black box. Task 6 fixes it
+- An unknown `dashboard_ui` in the config file stops the whole file from loading, while `parse` falls back to Metro. Let both fall back
+
+**Done when**
+
+- [ ] No dashboard name is checked outside its own folder, `dashboards.rs`, `core/src/config.rs` and `intro.rs`. A test searches the source for it
+- [ ] A new dashboard needs: its folder and stub, one entry in `core`, one in `dashboards.rs`, its Cargo feature and `build.rs` line, its lines in `laptop.slint`, an intro and a preview. This list goes in `docs/`
+- [ ] The walks give the same result as before
+
+### 7b: Shared text
+
+**Now:** about 60 texts are written out in two or more dashboards, and some mean the same but differ:
+
+| Meaning | Texts now | Suggestion |
+|---|---|---|
+| Play from the beginning | From start, From the start | From start |
+| Seen | Watched, ✓ watched, ✓ Watched | ✓ Watched |
+| No forecast, scores or schedule | "… unavailable" in PS5, Orbit and Cinematic only | … unavailable |
+| No games | No games, No games on this day, no games today | No games, plus the day where there's room |
+| Being loaded | Loading, Loading…, Loading scores…, loading scoreboard… | Loading … with what it is |
+
+**Shape:** a Slint global `Words` in `ui/shared/words.slint` with `out` properties, such as `Words.from-start`. Rust reads the same ones with `laptop.global::<Words>()`, so each text exists once. Metro and headings change the case themselves with `.to-lowercase()` and `.to-uppercase()`.
+
+**Goes in:** a text used by two or more dashboards for the same thing: buttons, tabs, groups in Search, and what a page says when it's empty, loading or failed.
+**Stays out:** a text only one dashboard has, hints about its own layout ("↑ ↓ letters"), and anything built with a number or time. Those belong in `format.rs`, where Orbit's own "left" texts can go too.
+
+**Tasks**
+
+1. Add `Words` and move the texts that are already the same. Test pictures must not change
+2. Change the ones that differ, in a second commit, once the table above is agreed
+
+**Done when**
+
+- [ ] No text from `Words` is written out in a dashboard. A test searches for them
+- [ ] The first commit changes no picture
+
+### 7c: Split the big files
+
+Only moves: no renames, no rewrites, one file per commit, so `git log --follow` and `git blame -C` still work. Aim for under about 800 lines. The tests go in their own file next to the code.
+
+| Order | File | Lines | Into |
+|---|---|---|---|
+| 1 | `tv_nav.rs` | 1665 | `tv_nav/`: page stack and menu, keys, pickers, tests (about 600 lines) |
+| 2 | `bridge/library.rs` | 1978 | shelves and rail, show page, collection, focus panel |
+| 3 | `bridge/mod.rs` | 1550 | `apply` stays. Sports and the scoreboard go to `bridge/sports.rs` |
+| 4 | `callbacks.rs` | 1661 | `callbacks/`: library, player, watch, accounts and setup, sleep |
+| 5 | `controller.rs` | 5360 | `controller/`: library, playback, sites, accounts, sports, sleep, server, tests (about 1300 lines) |
+| 6 | `ui/state.slint` | 1722 | `ui/state/`: one file per subject. `state.slint` exports them again, so the 124 files that import it don't change |
+| 7 | `saver/mod.rs` | 2124 | one file per kind of screensaver, next to the ones that have one |
+| 8 | `float/sports.rs`, `float/mod.rs` | 1539, 1224 | lanes and scoreboard; focus and drawing |
+
+- `controller.rs` is one `impl` of about 3,500 lines. Rust allows several, so each new file gets `impl Controller { … }`. `on_command` is 634 lines with a case per command: it keeps the cases, and the longer ones become a method in the file for their subject
+- Left alone: `media/plex.rs`, `core/config.rs`, `ticker.rs` and `setup/mod.rs`. Each is about one thing
+- This doesn't make builds smaller. Memory goes to the generated Slint code, and a crate is compiled as one
+
+**Done when**
+
+- [ ] The files above are split, and every commit builds and passes the tests
+- [ ] The number of tests is the same before and after each commit
+
+### 7d: One copy of the page focus code (optional)
+
+Not in the original step 7. Step 6 left four dashboards (Metro, PS5, Orbit, Cinematic) with nearly the same code around `FocusSet`: `used`, `point_at`, `activate`, `current`, `wire`, `press_all`, and most of `sync` and `publish`. Fourteen function names are in all four, and a fix to one has to be made four times.
+
+**Shape:** `nav::PageFocus<V>`, where `V` is the dashboard's list of pages. It holds the focus, `fresh`, `selected`, `from_movie` and `results`, and does the keeping and restoring. A dashboard supplies `targets`, `start`, `step`, `activate` and `publish`. Float keeps its own, because its dock and guide work differently.
+
+**Risk:** the four differ in small ways (PS5's open lists, Orbit's rings), so options could pile up. Do Metro and Cinematic first, and stop there if PS5 or Orbit needs a special case in the shared part.
+
+**Done when**
+
+- [ ] The four walks give the same result as before, and the code is shorter in total
+
+### Order
+
+7a first, because it changes what's in the files that 7c splits. Then 7b, 7d and 7c. If 7d is dropped, nothing else changes.
+
+### Checks for every part
+
+- The full test suite with all five dashboards, and a check with only one switched on
+- The random walks compared with the ones from before the part
+- Test pictures compared with the ones from before, except where a change is meant
+- On the TV: every page of every dashboard once, after 7a and after 7d. After 7c, play something, open a streaming site, and sign in
+
+### To decide
+
+| Question | Suggestion |
+|---|---|
+| Is 7d part of this? | Yes. Start with Metro and Cinematic, and stop there if the others don't fit |
+| The wording in 7b's table | As suggested there |
+| Merge the stack before starting? | Yes |
