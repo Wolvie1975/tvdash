@@ -198,7 +198,7 @@ impl Sets {
             return match dir {
                 Dir::Left if i > 0 => Go::To(i - 1),
                 Dir::Right if i + 1 < icons => Go::To(i + 1),
-                Dir::Down if owners.is_empty() => Go::Dock,
+                Dir::Down if owners.is_empty() => Go::Below,
                 Dir::Down => Go::To(icons),
                 _ => Go::End,
             };
@@ -227,7 +227,7 @@ impl Sets {
             Dir::Right if i + 1 < last && line(i + 1) == here => Go::To(i + 1),
             Dir::Left | Dir::Right => Go::End,
             Dir::Up => enter((icons..i).map(line).filter(|l| *l < here).max()).map_or(Go::To(self.icon()), Go::To),
-            Dir::Down => enter((i..last).map(line).filter(|l| *l > here).min()).map_or(Go::Dock, Go::To),
+            Dir::Down => enter((i..last).map(line).filter(|l| *l > here).min()).map_or(Go::Below, Go::To),
         }
     }
 
@@ -715,13 +715,13 @@ pub(super) fn key(laptop: &LaptopWindow, idx: usize, text: &str) -> Option<bool>
         enter(laptop, section);
         return Some(true);
     }
-    let go = if idx == SECTIONS.len() - 1 && dir == Dir::Down { Go::Dock } else { S.with_borrow(|s| s.go(idx, dir)) };
+    let go = if idx == SECTIONS.len() - 1 && dir == Dir::Down { Go::Below } else { S.with_borrow(|s| s.go(idx, dir)) };
     match go {
         Go::To(i) => {
             S.with_borrow_mut(|s| s.show(i));
             super::focus_index(laptop, i);
         }
-        Go::Dock => super::to_dock(laptop),
+        Go::Below => super::to_dock(laptop),
         Go::End => {}
     }
     Some(true)
@@ -921,7 +921,7 @@ mod tests {
     fn the_first_option_goes_up_to_the_icon_and_the_last_down_to_the_dock() {
         let s = sets((0..5).map(|i| half(&format!("o{i}"))).collect());
         assert_eq!((s.go(8, Dir::Up), s.go(9, Dir::Up)), (Go::To(2), Go::To(2)));
-        assert_eq!((s.go(8, Dir::Down), s.go(11, Dir::Down), s.go(12, Dir::Down)), (Go::To(10), Go::To(12), Go::Dock));
+        assert_eq!((s.go(8, Dir::Down), s.go(11, Dir::Down), s.go(12, Dir::Down)), (Go::To(10), Go::To(12), Go::Below));
         assert_eq!((s.go(8, Dir::Right), s.go(9, Dir::Right), s.go(10, Dir::Left)), (Go::To(9), Go::End, Go::End));
     }
 

@@ -147,7 +147,7 @@ impl Colls {
                 Dir::Left => back,
                 Dir::Right if i + 1 < list => Go::To(i + 1),
                 Dir::Down if end > list => Go::To(list + self.row.min(self.movies.len() - 1)),
-                Dir::Down => Go::Dock,
+                Dir::Down => Go::Below,
                 Dir::Right | Dir::Up => Go::End,
             };
         }
@@ -155,7 +155,7 @@ impl Colls {
             Dir::Up if i > list => Go::To(i - 1),
             Dir::Up => Go::To(btn),
             Dir::Down if i + 1 < end => Go::To(i + 1),
-            Dir::Down => Go::Dock,
+            Dir::Down => Go::Below,
             Dir::Left => back,
             Dir::Right => Go::End,
         }
@@ -375,7 +375,7 @@ pub(super) fn key(laptop: &LaptopWindow, idx: usize, text: &str) -> Option<bool>
             super::focus_index(laptop, i);
             publish_scroll(laptop);
         }
-        Go::Dock => super::to_dock(laptop),
+        Go::Below => super::to_dock(laptop),
         Go::End => {}
     }
     Some(true)

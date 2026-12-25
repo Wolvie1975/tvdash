@@ -244,7 +244,7 @@ pub(super) fn key(laptop: &LaptopWindow, idx: usize, text: &str) -> Option<bool>
     let (posters, hero) = BR.with_borrow(|b| (b.titles.len(), b.hero()));
     match (bar_nav(bar, posters, hero, idx, dir, go), go) {
         (Some(i), _) | (None, Go::To(i)) => super::focus_index(laptop, i),
-        (None, Go::Dock) => super::to_dock(laptop),
+        (None, Go::Below) => super::to_dock(laptop),
         (None, Go::End) => {}
     }
     Some(true)

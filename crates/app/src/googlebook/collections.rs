@@ -11,6 +11,7 @@ use std::time::Duration;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::Target;
+use crate::nav::scroll::keep_visible;
 use crate::focus::Rect;
 use crate::{CollectionPageState, GbColItem, GbColls, GbDecade, GnomeNav, LaptopWindow, Library};
 
@@ -102,12 +103,6 @@ pub fn year_window(n_decades: usize, n_years: usize, cur: usize) -> (f32, usize,
     let fit = (((YEAR_END - x + (YEAR_DX - YEAR_W)) / YEAR_DX).floor().max(0.0) as usize).min(n_years);
     let from = if fit == 0 { 0 } else { cur.saturating_sub(fit - 1).min(n_years - fit) };
     (x, from, fit)
-}
-
-/// Keep `sel` in a window of `rows` starting at `first`.
-pub fn keep_visible(first: usize, sel: usize, n: usize, rows: usize) -> usize {
-    let first = if sel < first { sel } else if sel >= first + rows { sel + 1 - rows } else { first };
-    first.min(n.saturating_sub(rows))
 }
 
 /// `25 movies · 1962–2021 · 3 watched`.

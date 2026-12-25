@@ -9,6 +9,7 @@ use std::cell::RefCell;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::Target;
+use crate::nav::scroll::keep_visible;
 use crate::focus::Rect;
 use crate::{EpisodeRowData, GbEpRow, GbShow, LaptopWindow, ShowPageState};
 
@@ -64,12 +65,6 @@ pub fn play_label(up_next_label: &str, can_resume: bool) -> String {
 /// First visible row so `sel` shows, with one row of context above it when possible.
 pub fn scroll_to(sel: usize, n: usize, rows: usize) -> usize {
     sel.saturating_sub(1).min(n.saturating_sub(rows))
-}
-
-/// Keep `sel` in a window of `rows` starting at `first`.
-pub fn keep_visible(first: usize, sel: usize, n: usize, rows: usize) -> usize {
-    let first = if sel < first { sel } else if sel >= first + rows { sel + 1 - rows } else { first };
-    first.min(n.saturating_sub(rows))
 }
 
 /// The Episode panel line: `S3 · 43 min · 26 min left` (the row meta already carries the

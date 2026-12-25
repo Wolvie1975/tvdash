@@ -12,7 +12,7 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 
 | Step | What | State | Depends on |
 |---|---|---|---|
-| 1 | Shared focus code (`nav/`) | **Ready to build** | Nothing |
+| 1 | Shared focus code (`nav/`) | **Built**, tests pass. Not checked on screen yet | Nothing |
 | 2 | Shared Settings with big buttons | **Ready to build** | Step 1. Easier after 4, since there are fewer pages to replace |
 | 3 | Remove River | **Done** (v1.24.0) | – |
 | 4 | Remove GNOME | **Ready to build** | Nothing. Top menus is merged |
@@ -113,14 +113,14 @@ impl FocusSet {
 }
 ```
 
-This is a sketch and has not been compiled.
+This was the sketch. The built version is `crates/app/src/nav/mod.rs`. `nav/scroll.rs` also replaces three copies of the same helper in Googlebook's `show.rs`, `collections.rs` and `sports.rs`.
 
 ### Tasks
 
 1. Add `nav/mod.rs` and `nav/scroll.rs`, with tests.
 2. Add `mod nav;` to `main.rs`.
 3. Switch Googlebook to `FocusSet`. Its pages keep their own id names.
-4. Leave Float alone here. It has its own `Target` in `float/mod.rs`, and `float/nav.rs` moves focus by rows (`Group`, `Grid`) instead of `focus::next`. It switches over in step 6.
+4. Float uses `nav::Target`, and its row movement is now `nav/rows.rs` (`Go::Dock` became `Go::Below`). `tv_nav` still keeps its focused index; that moves in step 6, because Float also goes to a nearby item when the focused one disappears.
 
 ### Tests
 
@@ -133,9 +133,9 @@ This is a sketch and has not been compiled.
 
 ### Done when
 
-- [ ] All existing Googlebook tests pass
+- [x] All existing Googlebook tests pass
 - [ ] Googlebook works the same by keyboard and mouse on every page
-- [ ] `nav/` doesn't mention any dashboard
+- [x] `nav/` doesn't mention any dashboard
 
 ---
 

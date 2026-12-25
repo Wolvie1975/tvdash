@@ -1,0 +1,145 @@
+//! Focus shared by the dashboards. A page lists what can have focus (an id Slint knows and its
+//! place on the 1920 × 1080 design), and this keeps track of it. How a page looks stays with its
+//! dashboard. See `docs/unified-base/build-spec.md`.
+
+pub mod rows;
+pub mod scroll;
+
+use crate::focus::{self, Dir, Rect};
+
+/// Something that can have focus: its id and its place in 1920 × 1080 design px.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Target {
+    pub id: String,
+    pub rect: Rect,
+}
+
+/// What can have focus on the current page, and which one has it.
+#[derive(Default)]
+pub struct FocusSet {
+    screen: String,
+    targets: Vec<Target>,
+    focus: usize,
+    /// The page's start target at the last rebuild (a loading page may start somewhere else).
+    start: String,
+}
+
+impl FocusSet {
+    /// Replace the targets. Focus stays on the same id, unless the screen changed, the id is gone,
+    /// or focus was still on the old start target and the start moved (a page finished loading).
+    pub fn rebuild(&mut self, screen: &str, targets: Vec<Target>, start: String) {
+        let keep = self
+            .focused_on(screen)
+            .filter(|id| !(*id == self.start && start != self.start))
+            .filter(|id| targets.iter().any(|t| t.id == *id))
+            .unwrap_or(&start);
+        let focus = targets.iter().position(|t| t.id == keep).unwrap_or(0);
+        self.focus = focus;
+        self.screen = screen.to_owned();
+        self.start = start;
+        self.targets = targets;
+    }
+
+    /// The screen of the last rebuild.
+    pub fn screen(&self) -> &str {
+        &self.screen
+    }
+
+    pub fn focused_id(&self) -> Option<&str> {
+        self.targets.get(self.focus).map(|t| t.id.as_str())
+    }
+
+    /// The focused id, if the last rebuild was for `screen`.
+    pub fn focused_on(&self, screen: &str) -> Option<&str> {
+        if self.screen == screen { self.focused_id() } else { None }
+    }
+
+    /// Focus the target with `id`. `None` = the page has no such target, `Some(true)` = focus moved.
+    pub fn focus_id(&mut self, id: &str) -> Option<bool> {
+        let idx = self.targets.iter().position(|t| t.id == id)?;
+        let moved = idx != self.focus;
+        self.focus = idx;
+        Some(moved)
+    }
+
+    /// The id an arrow key goes to. Doesn't move focus.
+    pub fn step(&self, dir: Dir) -> Option<&str> {
+        focus::next(&self.rects(), self.focus, dir).map(|i| self.targets[i].id.as_str())
+    }
+
+    pub fn rects(&self) -> Vec<Rect> {
+        self.targets.iter().map(|t| t.rect).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// One column, top to bottom.
+    fn column(ids: &[&str]) -> Vec<Target> {
+        ids.iter()
+            .enumerate()
+            .map(|(i, id)| Target { id: id.to_string(), rect: Rect { x: 0.0, y: i as f32 * 100.0, w: 200.0, h: 80.0 } })
+            .collect()
+    }
+
+    fn on(ids: &[&str], start: &str, focused: &str) -> FocusSet {
+        let mut f = FocusSet::default();
+        f.rebuild("page", column(ids), start.into());
+        assert!(f.focus_id(focused).is_some());
+        f
+    }
+
+    #[test]
+    fn focus_keeps_its_id_when_rows_are_added_above() {
+        let mut f = on(&["a", "b"], "a", "b");
+        f.rebuild("page", column(&["a", "new", "b"]), "a".into());
+        assert_eq!(f.focused_id(), Some("b"));
+    }
+
+    #[test]
+    fn a_missing_id_falls_back_to_the_start() {
+        let mut f = on(&["rail", "a", "b"], "a", "b");
+        f.rebuild("page", column(&["rail", "a"]), "a".into());
+        assert_eq!(f.focused_id(), Some("a"));
+        // Without the start either: the first target.
+        f.rebuild("page", column(&["rail"]), "gone".into());
+        assert_eq!(f.focused_id(), Some("rail"));
+    }
+
+    #[test]
+    fn a_new_screen_starts_on_its_start() {
+        let mut f = on(&["rail", "a", "b"], "a", "rail");
+        assert_eq!((f.focused_on("page"), f.focused_on("other")), (Some("rail"), None));
+        f.rebuild("other", column(&["rail", "x"]), "x".into());
+        assert_eq!((f.screen(), f.focused_id()), ("other", Some("x")));
+    }
+
+    #[test]
+    fn focus_follows_a_start_that_moves_while_loading() {
+        let mut f = on(&["back"], "back", "back");
+        f.rebuild("page", column(&["back", "play"]), "play".into());
+        assert_eq!(f.focused_id(), Some("play"));
+        // Not when focus was somewhere else.
+        let mut f = on(&["rail", "back"], "back", "rail");
+        f.rebuild("page", column(&["rail", "back", "play"]), "play".into());
+        assert_eq!(f.focused_id(), Some("rail"));
+    }
+
+    #[test]
+    fn arrows_find_the_next_target_or_nothing() {
+        let mut f = on(&["a", "b"], "a", "a");
+        assert_eq!((f.step(Dir::Down), f.step(Dir::Up), f.step(Dir::Left)), (Some("b"), None, None));
+        assert_eq!(f.focused_id(), Some("a"));
+        assert_eq!((f.focus_id("b"), f.focus_id("b"), f.focus_id("nope")), (Some(true), Some(false), None));
+        assert_eq!(f.focused_id(), Some("b"));
+    }
+
+    #[test]
+    fn an_empty_page_has_no_focus() {
+        let mut f = FocusSet::default();
+        f.rebuild("page", Vec::new(), "a".into());
+        assert_eq!((f.focused_id(), f.step(Dir::Down)), (None, None));
+    }
+}

@@ -184,7 +184,7 @@ impl Coll {
                 Dir::Left => Go::To(sel),
                 Dir::Right if i == btn => Go::To(i + 1),
                 Dir::Right | Dir::Up => Go::End,
-                Dir::Down => Go::Dock,
+                Dir::Down => Go::Below,
             };
         }
         let groups = [
@@ -388,7 +388,7 @@ pub(super) fn key(laptop: &LaptopWindow, idx: usize, text: &str) -> Option<bool>
                 activate(laptop, &id);
             }
         }
-        Go::Dock => super::to_dock(laptop),
+        Go::Below => super::to_dock(laptop),
         Go::End => {}
     }
     Some(true)

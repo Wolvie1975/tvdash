@@ -27,19 +27,13 @@ use chrono::Utc;
 use slint::{Color, ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
 
 use crate::focus::{Dir, Rect};
+use crate::nav::Target;
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{
     AppsPage, Dash, Display, FloatDockItem, FloatShelfTile, FloatState, HomeState, InfoState, LaptopWindow,
     Library, Scoreboard, SleepState, Sports, SportsSettings, TvUi,
 };
 use dock::Section;
-
-/// Something to focus on a page: an id Slint knows and its place in 1920 × 1080 design px.
-#[derive(Debug, Clone, PartialEq)]
-struct Target {
-    id: String,
-    rect: Rect,
-}
 
 /// Rest on an icon before its shelf's data is asked for, so running along the dock costs nothing.
 const LOAD_AFTER: Duration = Duration::from_millis(120);

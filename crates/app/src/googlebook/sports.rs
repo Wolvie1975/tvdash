@@ -8,6 +8,7 @@
 use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
 
 use super::Target;
+use crate::nav::scroll::keep_visible;
 use crate::focus::Rect;
 use crate::{GbChipItem, GbGame, GbSports, LaptopWindow, ScoreCard, ScoreEmphasis, ScoreTone, Scoreboard, Sports, TvUi};
 
@@ -150,12 +151,6 @@ fn game_from_card(c: &ScoreCard, next: bool) -> GbGame {
 
 fn model_vec<T: Clone + 'static>(m: &ModelRc<T>) -> Vec<T> {
     (0..m.row_count()).filter_map(|i| m.row_data(i)).collect()
-}
-
-/// Keep `sel` in a window of `rows` starting at `first`.
-fn keep_visible(first: usize, sel: usize, n: usize, rows: usize) -> usize {
-    let first = if sel < first { sel } else if sel >= first + rows { sel + 1 - rows } else { first };
-    first.min(n.saturating_sub(rows))
 }
 
 /// Load the shown tab once (every reply carries its chips, so no chips = never loaded).

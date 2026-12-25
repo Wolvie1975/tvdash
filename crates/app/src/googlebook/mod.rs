@@ -25,7 +25,8 @@ use chrono::{Timelike, Utc};
 use chrono_tz::America::Chicago;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
-use crate::focus::{self, Dir, Rect};
+use crate::focus::{Dir, Rect};
+use crate::nav::{FocusSet, Target};
 use crate::shell_tv::Page;
 use crate::tv_nav::{decode_dir, is_back, is_ok};
 use crate::{
@@ -51,12 +52,6 @@ const RAIL: &[(&str, &str, &str, i32)] = &[
 const RAIL_ITEM_Y: f32 = 56.0;
 const RAIL_PITCH: f32 = 110.0;
 
-#[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Target {
-    pub(crate) id: String,
-    pub(crate) rect: Rect,
-}
-
 /// A trailer asked for from Home: play it once the opened detail page has loaded.
 struct PendingTrailer {
     page: PageKind,
@@ -68,13 +63,9 @@ const TRAILER_WAIT: Duration = Duration::from_secs(15);
 
 #[derive(Default)]
 struct GbRuntime {
-    screen: String,
-    targets: Vec<Target>,
-    focus: usize,
+    focus: FocusSet,
     hero: HeroKind,
     pending_trailer: Option<PendingTrailer>,
-    /// The page's start target at the last build (a loading page starts on `back`).
-    start: String,
 }
 
 thread_local! {
@@ -165,6 +156,11 @@ fn rail_targets(sports_visible: bool) -> Vec<Target> {
     t
 }
 
+/// The id focused at the last build, if that was for `screen` ("" = none).
+fn focused_on(screen: &str) -> String {
+    RT.with_borrow(|rt| rt.focus.focused_on(screen).unwrap_or_default().to_owned())
+}
+
 /// Focus targets for the current page, rail first (§4.5 order), and the page's first focus.
 fn build_targets(laptop: &LaptopWindow, screen: &str, sports_visible: bool) -> (Vec<Target>, String) {
     let mut t = rail_targets(sports_visible);
@@ -173,10 +169,7 @@ fn build_targets(laptop: &LaptopWindow, screen: &str, sports_visible: bool) -> (
     }
     let mut first = format!("rail:{}", rail_for_screen(screen));
     if screen == "settings" {
-        let focused = RT.with_borrow(|rt| {
-            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
-        });
-        let (page, start) = settings::sync(laptop, focused.as_deref().unwrap_or(""));
+        let (page, start) = settings::sync(laptop, &focused_on(screen));
         // The Quit dialog is modal: only its two buttons.
         if laptop.global::<TvUi>().get_confirm_quit() {
             return (page, start);
@@ -191,41 +184,29 @@ fn build_targets(laptop: &LaptopWindow, screen: &str, sports_visible: bool) -> (
         }
         t.extend(page);
     } else if screen == "apps" {
-        let focused = RT.with_borrow(|rt| {
-            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
-        });
-        t.extend(apps::sync(laptop, focused.as_deref().unwrap_or("")));
+        t.extend(apps::sync(laptop, &focused_on(screen)));
         if let Some(id) = apps::first_target(laptop) {
             first = id;
         }
     } else if screen == "library" && laptop.global::<crate::Library>().get_browse_all() {
-        let focused = RT.with_borrow(|rt| {
-            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
-        });
-        let (page, start) = browse::sync(laptop, focused.as_deref().unwrap_or(""));
+        let (page, start) = browse::sync(laptop, &focused_on(screen));
         first = start;
         t.extend(page);
     } else if screen == "library" {
-        let entering = RT.with_borrow(|rt| rt.screen != "library");
+        let entering = RT.with_borrow(|rt| rt.focus.screen() != "library");
         let (page, start) = library::sync(laptop, entering);
         if let Some(id) = start {
             first = id;
         }
         t.extend(page);
     } else if screen == "collections" || screen == "collection" {
-        let focused = RT.with_borrow(|rt| {
-            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
-        });
-        let focused = focused.as_deref().unwrap_or("");
+        let focused = &focused_on(screen);
         let (page, start) =
             if screen == "collections" { collections::sync_grid(laptop, focused) } else { collections::sync_page(laptop, focused) };
         first = start;
         t.extend(page);
     } else if screen == "sports" {
-        let focused = RT.with_borrow(|rt| {
-            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
-        });
-        let (page, start) = sports::sync(laptop, focused.as_deref().unwrap_or(""));
+        let (page, start) = sports::sync(laptop, &focused_on(screen));
         first = start;
         t.extend(page);
     } else if screen == "movie" {
@@ -233,10 +214,7 @@ fn build_targets(laptop: &LaptopWindow, screen: &str, sports_visible: bool) -> (
         first = start;
         t.extend(page);
     } else if screen == "show" {
-        let focused = RT.with_borrow(|rt| {
-            if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None }
-        });
-        let (page, start) = show::sync(laptop, focused.as_deref().unwrap_or(""));
+        let (page, start) = show::sync(laptop, &focused_on(screen));
         first = start;
         t.extend(page);
     } else if screen == "info" {
@@ -327,12 +305,7 @@ fn publish_shapes(laptop: &LaptopWindow) {
 /// Move focus to the target with `id`, if the page has one.
 fn focus_id(laptop: &LaptopWindow, id: &str) {
     // Some(changed): the id is a target; changed = it was not already focused.
-    let found = RT.with_borrow_mut(|rt| {
-        let idx = rt.targets.iter().position(|t| t.id == id)?;
-        let changed = rt.focus != idx;
-        rt.focus = idx;
-        Some(changed)
-    });
+    let found = RT.with_borrow_mut(|rt| rt.focus.focus_id(id));
     if found == Some(true) || (found.is_some() && laptop.global::<GbState>().get_focus_id() != id) {
         laptop.global::<GbState>().set_focus_id(id.into());
         // Apps: the detail follows the focused row and the list scrolls to keep it in view.
@@ -461,10 +434,7 @@ pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
     }
 
     if let Some(dir) = decode_dir(text) {
-        let next = RT.with_borrow(|rt| {
-            let rects: Vec<Rect> = rt.targets.iter().map(|t| t.rect).collect();
-            focus::next(&rects, rt.focus, dir).map(|i| rt.targets[i].id.clone())
-        });
+        let next = RT.with_borrow(|rt| rt.focus.step(dir).map(str::to_owned));
         match next {
             Some(id) => focus_id(laptop, &id),
             // ◀ from the leftmost body item goes to the rail (§4.5).
@@ -478,7 +448,7 @@ pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
     }
 
     if is_ok(text) {
-        let id = RT.with_borrow(|rt| rt.targets.get(rt.focus).map(|t| t.id.clone()));
+        let id = RT.with_borrow(|rt| rt.focus.focused_id().map(str::to_owned));
         if let Some(id) = id {
             activate(laptop, &id);
         }
@@ -490,7 +460,7 @@ pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
 
 /// Rects of every visible focus target, for `tv_nav::tile_rects`.
 pub fn tile_rects(_laptop: &LaptopWindow, _page: &Page) -> Vec<Rect> {
-    RT.with_borrow(|rt| rt.targets.iter().map(|t| t.rect).collect())
+    RT.with_borrow(|rt| rt.focus.rects())
 }
 
 /// Rebuild `GbState` from the active screen and the shared app globals (from `tv_nav::sync`).
@@ -536,7 +506,7 @@ pub fn sync(laptop: &LaptopWindow) {
 
     // Focus targets: keep the focused id across rebuilds; a new screen starts on its page's
     // first target (Home: the hero's Resume), or its rail item until that page is built.
-    if screen != "apps" && RT.with_borrow(|rt| rt.screen == "apps") {
+    if screen != "apps" && RT.with_borrow(|rt| rt.focus.screen() == "apps") {
         apps::reset(laptop);
     }
     if screen != "settings" {
@@ -544,16 +514,8 @@ pub fn sync(laptop: &LaptopWindow) {
     }
     let (targets, first) = build_targets(laptop, &screen, sports_visible);
     let focus = RT.with_borrow_mut(|rt| {
-        let keep = if rt.screen == screen { rt.targets.get(rt.focus).map(|t| t.id.clone()) } else { None };
-        // Still on the old start target while the start moved (a page finished loading): follow it.
-        let keep = keep.filter(|id| !(*id == rt.start && first != rt.start));
-        let keep = keep.filter(|id| targets.iter().any(|t| &t.id == id));
-        rt.start = first.clone();
-        let start = keep.unwrap_or(first);
-        rt.focus = targets.iter().position(|t| t.id == start).unwrap_or(0);
-        rt.screen = screen.clone();
-        rt.targets = targets;
-        rt.targets.get(rt.focus).map(|t| t.id.clone()).unwrap_or_default()
+        rt.focus.rebuild(&screen, targets, first);
+        rt.focus.focused_id().unwrap_or_default().to_owned()
     });
     gs.set_focus_id(focus.into());
 
@@ -563,6 +525,7 @@ pub fn sync(laptop: &LaptopWindow) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::focus;
 
     #[test]
     fn greeting_by_hour() {

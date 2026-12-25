@@ -616,7 +616,7 @@ impl State {
         let down = || match self.sel_block() {
             Some(b) => Go::To(first + b),
             None if self.has_empty_button() => Go::To(end),
-            None => Go::Dock,
+            None => Go::Below,
         };
         if i < first {
             return match dir {
@@ -638,7 +638,7 @@ impl State {
         if i >= end {
             return match dir {
                 Dir::Up => Go::To(chip),
-                Dir::Down => Go::Dock,
+                Dir::Down => Go::Below,
                 _ => Go::End,
             };
         }
@@ -669,7 +669,7 @@ impl State {
                 });
                 match near {
                     Some((k, _)) => Go::To(first + k),
-                    None if dir == Dir::Down => Go::Dock,
+                    None if dir == Dir::Down => Go::Below,
                     None if !self.links.is_empty() => Go::To(links),
                     None => Go::To(chip),
                 }
@@ -1061,7 +1061,7 @@ pub(super) fn key(laptop: &LaptopWindow, idx: usize, text: &str) -> Option<bool>
             });
             super::focus_index(laptop, i);
         }
-        Go::Dock => super::to_dock(laptop),
+        Go::Below => super::to_dock(laptop),
         Go::End => {}
     }
     Some(true)

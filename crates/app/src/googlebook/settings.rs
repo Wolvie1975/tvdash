@@ -9,6 +9,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::Target;
 use crate::focus::Rect;
+use crate::nav::scroll::Window;
 use crate::settings_rows::{self as shared, Row, plural, ui_name};
 use crate::{
     Accounts, ClockFace, Dash, Display, GbSetCard, GbSetRow, GbSettings, LaptopWindow, Server, SportsSettings,
@@ -38,7 +39,7 @@ const ROW_X: f32 = 232.0;
 const ROW_W: f32 = 1592.0;
 const LIST_TOP: f32 = 236.0;
 const LIST_BOTTOM: f32 = 1040.0;
-const GAP: f32 = 12.0;
+const LIST: Window = Window { top: LIST_TOP, bottom: LIST_BOTTOM, gap: 12.0 };
 /// Row buttons: 200 × 56, right-aligned in the row, 16 apart.
 const BTN_W: f32 = 200.0;
 const BTN_H: f32 = 56.0;
@@ -107,40 +108,6 @@ fn next_accent(a: &str) -> &'static str {
         "lavender" => "sand",
         _ => "teal",
     }
-}
-
-/// Y of every row with `first` at the top of the list; rows above it sit above the window
-/// (so ▲ still reaches them and scrolls back).
-fn layout(heights: &[f32], first: usize) -> Vec<f32> {
-    let mut ys = vec![0.0; heights.len()];
-    let mut y = LIST_TOP;
-    for i in first..heights.len() {
-        ys[i] = y;
-        y += heights[i] + GAP;
-    }
-    let mut y = LIST_TOP;
-    for i in (0..first.min(heights.len())).rev() {
-        y -= heights[i] + GAP;
-        ys[i] = y;
-    }
-    ys
-}
-
-/// The first row in view that keeps row `idx` fully on screen (plus a heading right above it;
-/// back to the top when only headings sit above).
-fn keep_visible(heights: &[f32], focusable: &[bool], first: usize, idx: usize) -> usize {
-    let fits = |f: usize| LIST_TOP + heights[f..=idx].iter().map(|h| h + GAP).sum::<f32>() - GAP <= LIST_BOTTOM;
-    let mut f = first.min(idx);
-    while f < idx && !fits(f) {
-        f += 1;
-    }
-    if f == idx && idx > 0 && !focusable[idx - 1] && fits(idx - 1) {
-        f = idx - 1;
-    }
-    if focusable[..f].iter().all(|x| !x) && fits(0) {
-        f = 0;
-    }
-    f
 }
 
 fn section_rows(laptop: &LaptopWindow, section: &str) -> Vec<Row> {
@@ -333,7 +300,7 @@ pub(crate) fn sync(laptop: &LaptopWindow, focused: &str) -> (Vec<Target>, String
     let first = ST.with_borrow_mut(|s| {
         let first = s.first.min(rows.len().saturating_sub(1));
         if let Some(&(_, idx)) = target_rows.iter().find(|(id, _)| id == focused) {
-            s.first = keep_visible(&heights, &focusable, first, idx);
+            s.first = LIST.keep_visible(&heights, &focusable, first, idx);
         } else {
             s.first = first;
         }
@@ -342,7 +309,7 @@ pub(crate) fn sync(laptop: &LaptopWindow, focused: &str) -> (Vec<Target>, String
         s.target_rows = target_rows.clone();
         s.first
     });
-    let ys = layout(&heights, first);
+    let ys = LIST.layout(&heights, first);
     // Section headings have no target, and notes are taller than normal rows.
     let above = target_rows.iter().rev().find(|(_, i)| *i < first);
     let below = target_rows.iter().find(|(_, i)| ys[*i] + heights[*i] > LIST_BOTTOM);
@@ -383,7 +350,7 @@ pub(crate) fn on_focus(id: &str) -> bool {
             return false;
         }
         let Some(&(_, idx)) = s.target_rows.iter().find(|(t, _)| t == id) else { return false };
-        keep_visible(&s.heights, &s.focusable, s.first, idx) != s.first
+        LIST.keep_visible(&s.heights, &s.focusable, s.first, idx) != s.first
     })
 }
 
@@ -472,28 +439,6 @@ mod tests {
         assert_eq!(next_accent("teal"), "coral");
         assert_eq!(next_accent("sand"), "teal");
         assert_eq!(sleep_label("2m"), "2 min");
-    }
-
-    #[test]
-    fn rows_scroll_to_keep_focus_in_view() {
-        // A heading then 20 rows of 88.
-        let mut h = vec![48.0];
-        h.extend(vec![88.0; 20]);
-        let mut f = vec![false];
-        f.extend(vec![true; 20]);
-        // Row 1 (under the heading) keeps the heading in view.
-        assert_eq!(keep_visible(&h, &f, 0, 1), 0);
-        // Row 8 fits from the top (236 + 48 + 8·100 − 12 = 1072 > 1040 → scroll by one).
-        assert_eq!(keep_visible(&h, &f, 0, 7), 0);
-        let first = keep_visible(&h, &f, 0, 8);
-        assert!(first >= 1);
-        let ys = layout(&h, first);
-        assert!(ys[8] + 88.0 <= LIST_BOTTOM);
-        assert!(ys[first] == LIST_TOP);
-        // Back up to row 1: the heading comes back too.
-        assert_eq!(keep_visible(&h, &f, first, 1), 0);
-        // Rows above the window sit above it.
-        assert!(layout(&h, 3)[2] < LIST_TOP);
     }
 
     #[test]

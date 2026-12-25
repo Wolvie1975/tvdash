@@ -26,6 +26,7 @@ mod intro;
 mod layout;
 mod intro_math;
 mod movie;
+mod nav;
 mod orbit;
 mod portal;
 mod ps5;
