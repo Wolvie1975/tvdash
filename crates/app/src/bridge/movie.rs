@@ -10,12 +10,12 @@ use tvdash_core::{
     models::{MediaItem, RgbaImage, SourceKind},
 };
 
+use super::rings::{gap_for_count, ring_paths};
 use super::{LaptopWindow, STATE, UiState, to_image};
 use crate::{
     ExtraData, MoviePageState, PersonData, TvUi,
     tint,
     movie::{play_label, runtime_short},
-    orbit::rings::{gap_for_count, ring_paths},
 };
 
 const DISC_TINTS: &[u32] = &[
@@ -90,9 +90,7 @@ pub fn reset_loading(laptop: &LaptopWindow, rating_key: &str) {
     mp.set_collection_watched(0);
     mp.set_collection_next("".into());
     mp.set_collection_poster(Image::default());
-    // Metro opens on its Overview tab; the other UIs have no overview tab and open on Cast.
-    let metro = laptop.global::<crate::Display>().get_dashboard_ui() == "metro";
-    mp.set_tab(if metro { "overview" } else { "cast" }.into());
+    mp.set_tab(crate::dashboards::current(laptop).info().movie_tab.into());
     mp.set_cast_count("0".into());
     mp.set_loading(true);
 }

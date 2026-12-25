@@ -1,4 +1,4 @@
-//! SVG arc path generator for Orbit segmented and continuous rings (§1.5).
+//! Rings that show progress, whole or one piece per episode, as SVG paths.
 
 /// Lit and unlit SVG path strings for a ring of `n` segments with `lit` lit.
 /// Above `SEG_MAX` (24), falls back to one continuous arc for the watched share.

@@ -19,10 +19,13 @@ pub mod float_detail;
 pub mod float_library;
 pub mod float_sports;
 mod home;
+mod home_rows;
 pub mod info;
 pub mod library;
+pub(crate) mod library_rail;
 pub use library::{clear_browse_visit, ensure_collections_loaded, ensure_library_loaded, on_season_selected, request_browse};
 pub mod movie;
+mod rings;
 mod status;
 pub mod ticker;
 pub mod weather_alerts;
@@ -48,6 +51,7 @@ use tvdash_core::{
 
 use tvdash_events::format::college_abbreviation;
 
+use crate::dashboards;
 use crate::image_cache::{BACKDROP_CAP, FixedImageCache, POSTER_CAP, SPORTS_LOGO_CAP};
 
 
@@ -156,19 +160,18 @@ pub struct UiState {
     browse_current_items: Vec<MediaItem>,
     browse_current_total: u32,
     lib_browse: Vec<MediaItem>,
-    orbit_browse_items: Vec<MediaItem>,
+    browse_items: Vec<MediaItem>,
     browse_sort_tv: String,
     browse_sort_movies: String,
     browse_letter_tv: usize,
     browse_letter_movies: usize,
     browse_genre: String,
-    orbit_counts: crate::orbit::counts::OrbitCountCache,
-    orbit_rail_movies: usize,
-    orbit_rail_tv: usize,
-    orbit_cell_movies: [usize; 3],
-    orbit_cell_tv: [usize; 3],
-    orbit_rail_items: [Vec<MediaItem>; 3],
-    orbit_tv_cw: Vec<crate::orbit::library_rail::TvContinueEntry>,
+    rail_movies: usize,
+    rail_tv: usize,
+    cell_movies: [usize; 3],
+    cell_tv: [usize; 3],
+    rail_items: [Vec<MediaItem>; 3],
+    rail_continue: Vec<library_rail::TvContinueEntry>,
     lib_finish_season: Vec<tvdash_core::models::FinishSeasonItem>,
     lib_shelf1_items: Vec<MediaItem>,
     lib_shelf2_items: Vec<MediaItem>,
@@ -196,7 +199,7 @@ pub struct UiState {
     lib_added_week_cards: Rc<VecModel<PosterCardData>>,
     lib_watch_again_cards: Rc<VecModel<PosterCardData>>,
     lib_browse_cards: Rc<VecModel<PosterCardData>>,
-    orbit_browse_cards: Rc<VecModel<BrowseItem>>,
+    browse_cards: Rc<VecModel<BrowseItem>>,
     account_rows: Rc<VecModel<AccountRow>>,
     site_rows: Rc<VecModel<SiteRow>>,
     quick_switch_custom: Vec<String>,
@@ -407,7 +410,7 @@ pub fn init(laptop: &LaptopWindow, c: UiConfig) {
         lib.set_added_week(ModelRc::from(s.lib_added_week_cards.clone()));
         lib.set_watch_again(ModelRc::from(s.lib_watch_again_cards.clone()));
         lib.set_browse_items(ModelRc::from(s.lib_browse_cards.clone()));
-        laptop.global::<Browse>().set_items(ModelRc::from(s.orbit_browse_cards.clone()));
+        laptop.global::<Browse>().set_items(ModelRc::from(s.browse_cards.clone()));
         let acc = laptop.global::<Accounts>();
         acc.set_accounts(ModelRc::from(s.account_rows.clone()));
         acc.set_sites(ModelRc::from(s.site_rows.clone()));
@@ -528,7 +531,7 @@ pub fn on_minute(laptop: &LaptopWindow, tv: &TvWindow) {
     if need_idle_refresh {
         trigger_idle_suggestions();
     }
-    crate::float::on_minute(laptop);
+    dashboards::current(laptop).on_minute(laptop);
     let min = chrono::Local::now().format("%M").to_string().parse::<i32>().unwrap_or(0);
     // Gentle deterministic drift (±8 px x, ±6 px y) to prevent burn-in on the screensaver.
     let dx = ((min * 7) % 17) - 8;
@@ -1258,7 +1261,7 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
     games.sort_by_key(|(day_idx, mins, _)| (*day_idx, *mins));
     let games: Vec<crate::SportsGameRow> = games.into_iter().map(|(_, _, g)| g).collect();
     sp.set_games(ModelRc::new(VecModel::from(games)));
-    crate::orbit::orbit_ring::refresh(laptop);
+    dashboards::current(laptop).sports_changed(laptop);
 }
 
 /// Parse display times like `"3:05 P.M. CT"`, `"12:00 A.M. CT"` into minutes since midnight
@@ -1493,7 +1496,7 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
     sb.set_final_cards(ModelRc::new(VecModel::from(finals)));
     sb.set_groups(ModelRc::new(VecModel::from(slint_groups)));
     sb.set_live_lines(ModelRc::new(VecModel::from(live_lines)));
-    crate::orbit::orbit_ring::refresh(laptop);
+    dashboards::current(laptop).sports_changed(laptop);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────

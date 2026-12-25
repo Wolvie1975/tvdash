@@ -9,16 +9,19 @@ use tvdash_core::models::{MediaItem, MediaKind};
 use super::{
     STATE, UiState,
     library::{browse_sort_key, format_count, matches_letter},
+    rings::{gap_for_count, ring_paths},
 };
 use crate::{
     Browse, BrowseItem, LaptopWindow, Library,
-    orbit::{
-        letters::LETTERS,
-        rings::{gap_for_count, ring_paths},
-    },
 };
 
 const RING_RADIUS: f32 = 95.0; // 190px diameter in 1080p design units
+
+/// The letters to browse by.
+pub const LETTERS: [&str; 28] = [
+    "All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L",
+    "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+];
 
 pub fn sort_label(sort: &str) -> &'static str {
     match sort {
@@ -100,16 +103,8 @@ fn build_item(s: &UiState, item: &MediaItem) -> BrowseItem {
             is_movie: true,
         }
     } else {
-        let (total, watched_ep) = s
-            .orbit_counts
-            .get(&item.id)
-            .map(|c| (c.total, c.watched))
-            .unwrap_or_else(|| {
-                (
-                    item.extra.leaf_count.unwrap_or(0) as usize,
-                    item.extra.viewed_leaf_count.unwrap_or(0) as usize,
-                )
-            });
+        let total = item.extra.leaf_count.unwrap_or(0) as usize;
+        let watched_ep = item.extra.viewed_leaf_count.unwrap_or(0) as usize;
         let watched = total > 0 && watched_ep >= total;
         let rp = ring_paths(total, watched_ep, RING_RADIUS, gap_for_count(total));
 
@@ -209,7 +204,7 @@ pub(super) fn on_browse_items(
     super::library::rebuild_browse(s, laptop);
 }
 
-/// Rebuild `Browse` global + `s.orbit_browse_cards`.
+/// Rebuild `Browse` global + `s.browse_cards`.
 pub(super) fn rebuild(s: &mut UiState, laptop: &LaptopWindow) {
     let lib = laptop.global::<Library>();
     let movies = lib.get_media_tab() == "movies";
@@ -269,8 +264,8 @@ pub(super) fn rebuild(s: &mut UiState, laptop: &LaptopWindow) {
     };
 
     let cards: Vec<BrowseItem> = items.iter().map(|i| build_item(s, i)).collect();
-    s.orbit_browse_items = items;
-    s.orbit_browse_cards.set_vec(cards);
+    s.browse_items = items;
+    s.browse_cards.set_vec(cards);
 
     let b = laptop.global::<Browse>();
     b.set_library(library_str.into());
@@ -361,7 +356,7 @@ pub fn pick_genre(laptop: &LaptopWindow) {
 /// Missing poster fetch targets for the current `Browse.items`.
 pub fn missing_posters() -> Vec<MediaItem> {
     STATE.with_borrow(|s| {
-        s.orbit_browse_items
+        s.browse_items
             .iter()
             .filter(|i| !s.posters.contains(&(i.source, i.id.clone())))
             .cloned()
@@ -369,20 +364,20 @@ pub fn missing_posters() -> Vec<MediaItem> {
     })
 }
 
-/// Refresh poster image on matching rows in `s.orbit_browse_cards` when an image downloads.
+/// Refresh poster image on matching rows in `s.browse_cards` when an image downloads.
 pub(super) fn on_image(
     s: &UiState,
     source: tvdash_core::models::SourceKind,
     id: &str,
     img: &slint::Image,
 ) {
-    for (i, item) in s.orbit_browse_items.iter().enumerate() {
+    for (i, item) in s.browse_items.iter().enumerate() {
         if item.source == source && item.id == id
-            && let Some(mut row) = s.orbit_browse_cards.row_data(i)
+            && let Some(mut row) = s.browse_cards.row_data(i)
         {
             row.has_poster = true;
             row.poster = img.clone();
-            s.orbit_browse_cards.set_row_data(i, row);
+            s.browse_cards.set_row_data(i, row);
         }
     }
 }
@@ -390,7 +385,7 @@ pub(super) fn on_image(
 /// Use cached art immediately. Return the selected result only when it needs a fetch.
 pub fn preview(laptop: &LaptopWindow, idx: usize) -> Option<MediaItem> {
     STATE.with_borrow_mut(|s| {
-        let item = s.orbit_browse_items.get(idx)?;
+        let item = s.browse_items.get(idx)?;
         let art = s.backdrops.get(&(item.source, item.id.clone()));
         let browse = laptop.global::<Browse>();
         browse.set_preview_key(item.id.as_str().into());
@@ -400,10 +395,10 @@ pub fn preview(laptop: &LaptopWindow, idx: usize) -> Option<MediaItem> {
     })
 }
 
-/// Find whether `key` is a movie or show in `s.orbit_browse_items`.
+/// Find whether `key` is a movie or show in `s.browse_items`.
 pub fn item_is_movie(key: &str) -> Option<bool> {
     STATE.with_borrow(|s| {
-        s.orbit_browse_items
+        s.browse_items
             .iter()
             .find(|i| i.id == key)
             .map(|i| i.kind == MediaKind::Movie)

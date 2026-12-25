@@ -1,4 +1,4 @@
-//! Pure data helpers for the Orbit Library landing shelf rail (Concept 2C).
+//! The Library's shelves next to a list of them (`LibraryInfo::rail`): what's on them and its texts.
 
 use std::collections::HashSet;
 
@@ -26,6 +26,7 @@ pub struct TvContinueEntry {
     pub season_title: Option<String>,
 }
 
+/// Titles on most shelves, and the least to load for one.
 pub const SHELF_LIMIT: usize = 10;
 
 /// Build the three rail shelves for Movies or TV Series. The counts are of shelves already cut to
@@ -173,7 +174,7 @@ pub fn movie_meta(item: &MediaItem) -> String {
     item.duration_ms.map(format::length).unwrap_or_default()
 }
 
-/// Info chips for the Orbit Library spotlight (max 5, missing parts skipped).
+/// Info chips for the title in focus (max 5, missing parts skipped).
 pub fn spotlight_chips(item: &MediaItem, is_tv: bool) -> Vec<String> {
     let mut chips = Vec::new();
     if let Some(year) = item.extra.year {
@@ -219,19 +220,6 @@ pub fn spotlight_foot(item: &MediaItem, fin: Option<&FinishSeasonItem>, is_tv: b
         return format!("{eps} {}", if eps == 1 { "episode" } else { "episodes" });
     }
     String::new()
-}
-
-/// Centred bottom bubble rects (1920x1080 base) for the landing shelf.
-pub fn bubble_rects(n: usize) -> Vec<(f32, f32, f32, f32)> {
-    if n == 0 {
-        return Vec::new();
-    }
-    let n = n.min(SHELF_LIMIT);
-    let total_w = 150.0 * n as f32 + 22.0 * (n - 1) as f32;
-    let x0 = (1920.0 - total_w) / 2.0;
-    (0..n)
-        .map(|i| (x0 + 172.0 * i as f32 + 16.0, 820.0, 118.0, 118.0))
-        .collect()
 }
 
 #[cfg(test)]
@@ -410,28 +398,5 @@ mod tests {
 
         let m = make_movie("3", "Dune", Some(1000), Some(5000));
         assert_eq!(spotlight_foot(&m, Some(&fin), false), "");
-    }
-
-    #[test]
-    fn bubble_rects_centering_and_empty() {
-        assert!(bubble_rects(0).is_empty());
-
-        let full = bubble_rects(12);
-        assert_eq!(full.len(), 10);
-        assert_eq!(full[0].0, 127.0);
-        assert_eq!(full[9].0, 1675.0);
-
-        let r6 = bubble_rects(6);
-        assert_eq!(r6.len(), 6);
-        assert_eq!(r6[0], (471.0, 820.0, 118.0, 118.0));
-        assert_eq!(r6[5], (1331.0, 820.0, 118.0, 118.0));
-
-        let r1 = bubble_rects(1);
-        assert_eq!(r1, vec![(901.0, 820.0, 118.0, 118.0)]);
-
-        let r4 = bubble_rects(4);
-        assert_eq!(r4.len(), 4);
-        assert_eq!(r4[0], (643.0, 820.0, 118.0, 118.0));
-        assert_eq!(r4[3], (1159.0, 820.0, 118.0, 118.0));
     }
 }

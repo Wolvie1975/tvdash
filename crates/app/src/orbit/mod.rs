@@ -2,17 +2,11 @@
 //! remote. `pages.rs` has what each page can focus and what OK does; `wheel.rs` draws a Show's seasons
 //! and episodes, and `orbit_ring.rs` the games on Sports.
 //!
-//! The pills at the top are `tv_nav`'s menu, and every page has them. The rest of this folder is
-//! drawing help, and some of it is used by the other dashboards too.
+//! The pills at the top are `tv_nav`'s menu, and every page has them.
 
-pub mod counts;
-pub mod home;
 pub mod intro_frame;
-pub mod letters;
-pub mod library_rail;
 pub mod orbit_ring;
 mod pages;
-pub mod rings;
 #[cfg(test)]
 mod tests;
 pub mod wheel;
@@ -22,13 +16,14 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use slint::ComponentHandle;
+use tvdash_core::config::DashboardUi;
 
-use crate::dashboards::Dashboard;
-use crate::focus::Dir;
+use crate::dashboards::{Dashboard, Info, LibraryInfo};
+use crate::focus::{Dir, Rect};
 use crate::nav::FocusSet;
-use crate::shell_tv::Page;
+use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
-use crate::{Display, LaptopWindow, Library, OrbitState, Sports, TvUi, Watch};
+use crate::{Display, LaptopWindow, Library, OrbitState, Sports, TvUi, UiTheme, Watch};
 
 /// ▲ ▼ along the seasons show a season's episodes after this long on it.
 const SEASON_WAIT: Duration = Duration::from_millis(250);
@@ -73,12 +68,54 @@ thread_local! {
     static SEASON_TIMER: slint::Timer = slint::Timer::default();
 }
 
-/// What `tv_nav` leaves to Orbit.
+static INFO: Info = Info {
+    ui: DashboardUi::Orbit,
+    built_in: cfg!(feature = "ui-orbit"),
+    tabs: &Tab::ORDER,
+    // Below the round clock.
+    settings_area: Rect { x: 110.0, y: 200.0, w: 1700.0, h: 820.0 },
+    search: true,
+    page_while_playing: true,
+    movie_tab: "cast",
+    about_show: true,
+    all_sports_days: false,
+    library: LibraryInfo {
+        // Two rows of five.
+        shelf: 10,
+        rail: true,
+        all_episodes: true,
+        episode_counts: false,
+        browse: true,
+    },
+};
+
 pub struct Orbit;
 
 impl Dashboard for Orbit {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    fn wire(&self, laptop: &LaptopWindow) {
+        wire(laptop);
+    }
+
+    fn sports_changed(&self, laptop: &LaptopWindow) {
+        orbit_ring::refresh(laptop);
+    }
+
     fn owns(&self, page: &Page) -> bool {
         !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker | Page::Settings)
+    }
+
+    fn theme_name(&self, theme: UiTheme) -> &'static str {
+        match theme {
+            UiTheme::Dark => "Espresso",
+            UiTheme::Aubergine => "Aubergine",
+            UiTheme::Ku => "Kansas Dark",
+            UiTheme::Stone => "Stone",
+            UiTheme::Mist => "Mist",
+        }
     }
 
     fn sync(&self, laptop: &LaptopWindow) {
@@ -150,7 +187,7 @@ impl Dashboard for Orbit {
 }
 
 /// Wire Orbit's globals (called once from `callbacks::wire`).
-pub fn wire(laptop: &LaptopWindow) {
+fn wire(laptop: &LaptopWindow) {
     let st = laptop.global::<OrbitState>();
     let w = laptop.as_weak();
     st.on_hover(move |id| {

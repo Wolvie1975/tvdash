@@ -1035,11 +1035,11 @@ fn settings_by_remote_in_every_dashboard() {
     let site = |i: i32, name: &str| crate::SiteRow { index: i, name: name.into(), ..Default::default() };
 
     for (ui, menu, extra) in [
-        ("metro", Key::UpArrow, "x:metro"),
+        ("metro", Key::UpArrow, "x:accent"),
         ("ps5", Key::UpArrow, "x:theme"),
         ("orbit", Key::UpArrow, "x:theme"),
         ("float", Key::DownArrow, "x:theme"),
-        ("cinematic", Key::UpArrow, "x:cinematic"),
+        ("cinematic", Key::UpArrow, "x:accent"),
     ] {
         l.global::<Display>().set_dashboard_ui(ui.into());
         crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
@@ -1304,6 +1304,26 @@ fn settings_snapshots() {
         st.invoke_activate("card:quit".into());
         save("quit");
     }
+}
+
+/// The dashboards' previews as PNGs, in the picker and in the last step of setup:
+/// SNAP_DIR=/some/dir tvdash-test-binary --ignored preview_snapshots
+#[test]
+#[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
+fn preview_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, _t) = offscreen();
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    l.global::<crate::Intro>().set_stage(crate::IntroStage::Done);
+    crate::tv_nav::open_dashboard_picker(&l);
+    l.show().unwrap();
+    save(&l, &dir.join("previews-picker.png"));
+
+    let fr = l.global::<crate::FirstRun>();
+    fr.set_dashboards(l.global::<Display>().get_dashboard_choices());
+    fr.set_page("look".into());
+    fr.set_active(true);
+    save(&l, &dir.join("previews-setup.png"));
 }
 
 #[test]

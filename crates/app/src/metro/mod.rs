@@ -12,13 +12,15 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use slint::ComponentHandle;
+use tvdash_core::config::DashboardUi;
 
-use crate::dashboards::Dashboard;
-use crate::focus::Dir;
+use crate::dashboards::{Dashboard, Info, LibraryInfo};
+use crate::focus::{Dir, Rect};
 use crate::nav::FocusSet;
-use crate::shell_tv::Page;
+use crate::settings::rows::{self, Row};
+use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
-use crate::{LaptopWindow, Library, MetroState, TvUi, Watch};
+use crate::{Display, LaptopWindow, Library, MetroState, TvUi, Watch};
 
 /// Metro's pages. Settings and the pickers are shared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -58,12 +60,52 @@ thread_local! {
     static RT: RefCell<Runtime> = RefCell::default();
 }
 
-/// What `tv_nav` leaves to Metro.
+const ACCENTS: [&str; 4] = ["blue", "lime", "orange", "pink"];
+
+static INFO: Info = Info {
+    ui: DashboardUi::Metro,
+    built_in: cfg!(feature = "ui-metro"),
+    tabs: &Tab::ORDER,
+    settings_area: Rect { x: 80.0, y: 224.0, w: 1760.0, h: 800.0 },
+    search: true,
+    page_while_playing: false,
+    movie_tab: "overview",
+    about_show: false,
+    all_sports_days: false,
+    library: LibraryInfo {
+        shelf: 6,
+        rail: true,
+        all_episodes: false,
+        episode_counts: false,
+        browse: true,
+    },
+};
+
 pub struct Metro;
 
 impl Dashboard for Metro {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    fn wire(&self, laptop: &LaptopWindow) {
+        wire(laptop);
+    }
+
     fn owns(&self, page: &Page) -> bool {
         !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker | Page::Settings)
+    }
+
+    fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row> {
+        let accent = laptop.global::<Display>().get_metro_accent();
+        vec![Row::nav("x:accent", "Accent", "Blue · Lime · Orange · Pink", rows::title_case(&accent))]
+    }
+
+    fn settings_ok(&self, laptop: &LaptopWindow, id: &str) {
+        let disp = laptop.global::<Display>();
+        if id == "x:accent" {
+            disp.invoke_set_metro_accent(rows::next_of(&ACCENTS, &disp.get_metro_accent()).into());
+        }
     }
 
     fn sync(&self, laptop: &LaptopWindow) {
@@ -144,7 +186,7 @@ impl Dashboard for Metro {
 }
 
 /// Wire `MetroState` (called once from `callbacks::wire`).
-pub fn wire(laptop: &LaptopWindow) {
+fn wire(laptop: &LaptopWindow) {
     let ms = laptop.global::<MetroState>();
     let w = laptop.as_weak();
     ms.on_hover(move |id| {

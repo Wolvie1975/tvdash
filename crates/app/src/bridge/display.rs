@@ -3,35 +3,14 @@
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::config::DashboardUi;
 
-use crate::{DashboardChoice, Display, LaptopWindow};
-
-/// Dashboard UIs compiled into this build (Cargo features `ui-*`), in picker order.
-pub fn enabled_uis() -> Vec<DashboardUi> {
-    DashboardUi::ALL
-        .iter()
-        .copied()
-        .filter(|ui| match ui {
-            DashboardUi::Metro => cfg!(feature = "ui-metro"),
-            DashboardUi::Ps5 => cfg!(feature = "ui-ps5"),
-            DashboardUi::Orbit => cfg!(feature = "ui-orbit"),
-            DashboardUi::Float => cfg!(feature = "ui-float"),
-            DashboardUi::Cinematic => cfg!(feature = "ui-cinematic"),
-        })
-        .collect()
-}
-
-/// `ui` if it's compiled in, otherwise the first UI that is.
-pub fn usable_ui(ui: DashboardUi) -> DashboardUi {
-    let enabled = enabled_uis();
-    if enabled.contains(&ui) { ui } else { enabled.first().copied().unwrap_or(DashboardUi::Metro) }
-}
+use crate::{DashboardChoice, Display, LaptopWindow, dashboards};
 
 pub fn dashboard_ui_label(ui: DashboardUi) -> String {
     format!("{} · {}", ui.name(), ui.sub())
 }
 
 pub fn dashboard_choices(current: DashboardUi) -> Vec<DashboardChoice> {
-    enabled_uis()
+    dashboards::built_in()
         .into_iter()
         .map(|ui| DashboardChoice {
             id: ui.as_str().into(),

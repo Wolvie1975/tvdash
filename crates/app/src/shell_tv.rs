@@ -27,13 +27,9 @@ impl Tab {
         }
     }
 
-    pub fn order(ui: &str) -> &'static [Tab] {
-        use Tab::*;
-        match ui {
-            "cinematic" => &[Home, Library, Collections, Sports, Apps, Information, Settings],
-            _ => &[Home, Apps, Information, Library, Collections, Sports, Settings],
-        }
-    }
+    /// The usual order. A dashboard with another one has it in its `Info`.
+    pub const ORDER: [Tab; 7] =
+        [Self::Home, Self::Apps, Self::Information, Self::Library, Self::Collections, Self::Sports, Self::Settings];
 
     pub fn page(self) -> Page {
         match self {
@@ -108,18 +104,18 @@ impl ShellState {
         !(self.sports_hidden && tab == Tab::Sports)
     }
 
-    pub fn next_tab(&self, ui: &str) -> Tab {
-        Tab::order(ui).iter().copied().skip_while(|t| *t != self.tab).skip(1)
+    pub fn next_tab(&self, order: &[Tab]) -> Tab {
+        order.iter().copied().skip_while(|t| *t != self.tab).skip(1)
             .find(|&t| self.tab_shown(t)).unwrap_or(self.tab)
     }
 
-    pub fn prev_tab(&self, ui: &str) -> Tab {
-        Tab::order(ui).iter().rev().copied().skip_while(|t| *t != self.tab).skip(1)
+    pub fn prev_tab(&self, order: &[Tab]) -> Tab {
+        order.iter().rev().copied().skip_while(|t| *t != self.tab).skip(1)
             .find(|&t| self.tab_shown(t)).unwrap_or(self.tab)
     }
 
     pub fn menu_tabs(&self) -> impl Iterator<Item = Tab> + '_ {
-        Tab::order("ps5").iter().copied().filter(|&tab| self.tab_shown(tab))
+        Tab::ORDER.into_iter().filter(|&tab| self.tab_shown(tab))
     }
 
     pub fn open_sheet(&mut self) {
@@ -238,11 +234,11 @@ mod tests {
         let mut s = ShellState::default();
         s.tab = Tab::Collections;
         s.sports_hidden = false;
-        assert_eq!(s.next_tab("metro"), Tab::Sports);
+        assert_eq!(s.next_tab(&Tab::ORDER), Tab::Sports);
         s.sports_hidden = true;
-        assert_eq!(s.next_tab("metro"), Tab::Settings);
+        assert_eq!(s.next_tab(&Tab::ORDER), Tab::Settings);
         s.tab = Tab::Settings;
-        assert_eq!(s.prev_tab("metro"), Tab::Collections);
+        assert_eq!(s.prev_tab(&Tab::ORDER), Tab::Collections);
         assert!(!s.tab_shown(Tab::Sports));
         assert!(s.tab_shown(Tab::Settings));
     }
@@ -256,8 +252,8 @@ mod tests {
     #[test]
     fn remote_walks_the_drawn_order_and_stops_at_each_end() {
         use Tab::*;
-        for dashboard in tvdash_core::config::DashboardUi::ALL {
-            let ui = dashboard.as_str();
+        for dashboard in crate::dashboards::ALL {
+            let (ui, order) = (dashboard.info().ui.as_str(), dashboard.info().tabs);
             for sports_hidden in [true, false] {
                 let mut expected = match ui {
                     "cinematic" => vec![Home, Library, Collections, Sports, Apps, Information, Settings],
@@ -265,14 +261,14 @@ mod tests {
                 };
                 expected.retain(|&tab| !sports_hidden || tab != Sports);
                 let mut s = ShellState { sports_hidden, ..Default::default() };
-                assert_eq!(s.prev_tab(ui), Home);
+                assert_eq!(s.prev_tab(order), Home);
                 for &tab in expected.iter().skip(1) {
-                    s.switch_tab(s.next_tab(ui));
+                    s.switch_tab(s.next_tab(order));
                     assert_eq!(s.tab, tab);
                 }
-                assert_eq!(s.next_tab(ui), Settings);
+                assert_eq!(s.next_tab(order), Settings);
                 for &tab in expected.iter().rev().skip(1) {
-                    s.switch_tab(s.prev_tab(ui));
+                    s.switch_tab(s.prev_tab(order));
                     assert_eq!(s.tab, tab);
                 }
             }

@@ -49,16 +49,16 @@ pub fn shelves(laptop: &LaptopWindow) -> Option<Shelves> {
         let s = cell.try_borrow().ok()?;
         let tv = is_tv(laptop);
         let counts: [usize; 3] =
-            std::array::from_fn(|i| s.orbit_rail_items[i].iter().filter(|it| fits(it, tv)).count());
-        let shelf = if tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
+            std::array::from_fn(|i| s.rail_items[i].iter().filter(|it| fits(it, tv)).count());
+        let shelf = if tv { s.rail_tv } else { s.rail_movies }.min(2);
         // The remembered shelf is empty: the first one that isn't.
         let shelf = if counts[shelf] > 0 { shelf } else { counts.iter().position(|n| *n > 0).unwrap_or(shelf) };
         Some(Shelves {
             tv,
             shelf,
             counts,
-            cell: if tv { s.orbit_cell_tv[shelf] } else { s.orbit_cell_movies[shelf] },
-            titles: s.orbit_rail_items[shelf].iter().filter(|it| fits(it, tv)).map(|it| title(&s, it)).collect(),
+            cell: if tv { s.cell_tv[shelf] } else { s.cell_movies[shelf] },
+            titles: s.rail_items[shelf].iter().filter(|it| fits(it, tv)).map(|it| title(&s, it)).collect(),
         })
     })
 }
@@ -67,7 +67,7 @@ pub fn remember_cell(laptop: &LaptopWindow, shelf: usize, cell: usize) {
     let tv = is_tv(laptop);
     STATE.with(|c| {
         if let Ok(mut s) = c.try_borrow_mut() {
-            let cells = if tv { &mut s.orbit_cell_tv } else { &mut s.orbit_cell_movies };
+            let cells = if tv { &mut s.cell_tv } else { &mut s.cell_movies };
             cells[shelf.min(2)] = cell;
         }
     });
@@ -78,7 +78,7 @@ pub fn browse(laptop: &LaptopWindow) -> Option<Vec<Title>> {
     let tv = is_tv(laptop);
     STATE.with(|cell| {
         let s = cell.try_borrow().ok()?;
-        Some(s.orbit_browse_items.iter().filter(|it| fits(it, tv)).map(|it| title(&s, it)).collect())
+        Some(s.browse_items.iter().filter(|it| fits(it, tv)).map(|it| title(&s, it)).collect())
     })
 }
 
@@ -90,8 +90,8 @@ pub fn reset_browse() {
         s.browse_letter_counts.clear();
         s.browse_current_items.clear();
         s.browse_current_total = 0;
-        s.orbit_browse_items.clear();
-        s.orbit_browse_cards.set_vec(Vec::new());
+        s.browse_items.clear();
+        s.browse_cards.set_vec(Vec::new());
     });
 }
 
@@ -129,7 +129,7 @@ pub fn art(item: &MediaItem, near: &[MediaItem], ask: bool) -> Option<Option<Ima
 
 /// Ask for the shows of the episodes in Continue watching, when one of them is new.
 pub(super) fn ask_shows(s: &mut UiState) {
-    let pairs: Vec<(String, String)> = s.orbit_rail_items[0]
+    let pairs: Vec<(String, String)> = s.rail_items[0]
         .iter()
         .filter(|i| i.source == SourceKind::Plex)
         .filter_map(|i| Some((i.extra.show_key.clone()?, i.id.clone())))

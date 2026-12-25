@@ -12,7 +12,7 @@ mod detail;
 mod dock;
 mod guide;
 mod home;
-pub mod info;
+mod info;
 pub mod intro_frame;
 mod library;
 mod nav;
@@ -24,15 +24,18 @@ use std::time::{Duration, Instant};
 
 use chrono::Utc;
 use slint::{Color, ComponentHandle, Model, ModelRc, Timer, TimerMode, VecModel};
+use tvdash_core::config::DashboardUi;
 
-use crate::dashboards::Dashboard;
+use crate::bridge::info::Facts;
+use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{Dir, Rect};
 use crate::nav::{FocusSet, Target};
-use crate::shell_tv::Page;
+use crate::settings::rows::Row;
+use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{
     AppsPage, Dash, Display, FloatDockItem, FloatShelfTile, FloatState, HomeState, InfoState, LaptopWindow,
-    Library, Scoreboard, SleepState, Sports, SportsSettings, TvUi,
+    Library, Scoreboard, SleepState, Sports, SportsSettings, TvUi, UiTheme,
 };
 use dock::Section;
 
@@ -97,10 +100,74 @@ enum Action {
     Quit,
 }
 
-/// What `tv_nav` leaves to Float.
+static INFO: Info = Info {
+    ui: DashboardUi::Float,
+    built_in: cfg!(feature = "ui-float"),
+    tabs: &Tab::ORDER,
+    // Above the dock.
+    settings_area: Rect { x: 110.0, y: 120.0, w: 1700.0, h: 710.0 },
+    search: false,
+    page_while_playing: true,
+    movie_tab: "cast",
+    about_show: false,
+    all_sports_days: true,
+    library: LibraryInfo {
+        // See all is the whole shelf.
+        shelf: 60,
+        rail: true,
+        all_episodes: false,
+        episode_counts: true,
+        browse: true,
+    },
+};
+
 pub struct Float;
 
 impl Dashboard for Float {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    fn wire(&self, laptop: &LaptopWindow) {
+        wire(laptop);
+    }
+
+    fn information(&self, laptop: &LaptopWindow, facts: &Facts) {
+        info::fill(laptop, facts);
+    }
+
+    fn on_minute(&self, laptop: &LaptopWindow) {
+        if id_page(laptop).is_some() {
+            if id_page(laptop) == Some(IdPage::Sports) {
+                sports::refresh(laptop);
+            }
+            sync_page(laptop);
+        }
+    }
+
+    fn theme_name(&self, theme: UiTheme) -> &'static str {
+        match theme {
+            UiTheme::Dark => "Galaxy blue",
+            UiTheme::Aubergine => "Aubergine",
+            UiTheme::Ku => "Coral",
+            UiTheme::Stone => "Sand",
+            UiTheme::Mist => "Mist",
+        }
+    }
+
+    fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row> {
+        vec![Row::theme(laptop, "Accent", "Buttons, progress and focus")]
+    }
+
+    fn ask_quit(&self, laptop: &LaptopWindow) -> bool {
+        ask_quit(laptop);
+        true
+    }
+
+    fn dialog_open(&self, laptop: &LaptopWindow) -> bool {
+        laptop.global::<FloatState>().get_quit_open()
+    }
+
     fn sync(&self, laptop: &LaptopWindow) {
         sync(laptop);
     }
@@ -143,7 +210,7 @@ fn here(laptop: &LaptopWindow) -> (Section, bool) {
 }
 
 /// Wire `FloatState` callbacks (called once from `callbacks::wire`).
-pub fn wire(laptop: &LaptopWindow) {
+fn wire(laptop: &LaptopWindow) {
     let fs = laptop.global::<FloatState>();
     let w = laptop.as_weak();
     fs.on_activate(move |id| {
@@ -380,16 +447,6 @@ pub(crate) fn press_all(laptop: &LaptopWindow) -> usize {
         activate_id(laptop, page, id);
     }
     ids.len()
-}
-
-/// Every minute: the end time, date, weather line and "20 min ago" move on without an event.
-pub fn on_minute(laptop: &LaptopWindow) {
-    if active(laptop) && id_page(laptop).is_some() {
-        if id_page(laptop) == Some(IdPage::Sports) {
-            sports::refresh(laptop);
-        }
-        sync_page(laptop);
-    }
 }
 
 fn sync_page(laptop: &LaptopWindow) {
@@ -909,7 +966,7 @@ fn run(laptop: &LaptopWindow, action: Action) {
 }
 
 /// Quit asks first, on Cancel.
-pub fn ask_quit(laptop: &LaptopWindow) {
+fn ask_quit(laptop: &LaptopWindow) {
     let fs = laptop.global::<FloatState>();
     fs.set_quit_focus(0);
     fs.set_quit_open(true);

@@ -1666,8 +1666,7 @@ impl Controller {
         let cfg = self.config.events.clone();
         let events = self.events.clone();
         let logos_req = self.sports_logos_requested.clone();
-        // Float shows 8 days at once, the other dashboards pages of 4 days.
-        let float = self.config.display.dashboard_ui == tvdash_core::config::DashboardUi::Float;
+        let all_days = crate::dashboards::of(self.config.display.dashboard_ui).info().all_sports_days;
         tokio::spawn(async move {
             let pw = tokio::task::spawn_blocking(|| secrets::get(SecretKey::EventsSqlPassword))
                 .await
@@ -1675,7 +1674,7 @@ impl Controller {
                 .and_then(|r| r.ok())
                 .flatten()
                 .unwrap_or_default();
-            let res = if float {
+            let res = if all_days {
                 tvdash_events::fetch_days(&cfg, &pw, &schedule, 7, 4).await
             } else {
                 tvdash_events::fetch_page(&cfg, &pw, &schedule, page, tvdash_events::UPCOMING_DAYS).await
@@ -1857,7 +1856,7 @@ impl Controller {
 
             if let Some(sec) = section {
                 // The weekly TV picks and "added this week" are short for every UI.
-                let short = crate::orbit::library_rail::SHELF_LIMIT as u32;
+                let short = crate::bridge::library_rail::SHELF_LIMIT as u32;
                 shelves.total_count = sec.item_count;
                 // Start of current week (Monday 00:00 local).
                 let today = chrono::Local::now().date_naive();

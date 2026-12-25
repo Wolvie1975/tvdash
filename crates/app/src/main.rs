@@ -46,6 +46,8 @@ mod tint;
 mod tv_nav;
 mod up_next;
 mod video;
+#[cfg(test)]
+mod walk;
 mod watch;
 mod watch_ui;
 mod whats_on;
@@ -393,7 +395,7 @@ fn main() -> anyhow::Result<()> {
     let tv = TvWindow::new()?;
     let laptop = LaptopWindow::new()?;
 
-    let dashboard_ui = bridge::display::usable_ui(config.display.dashboard_ui);
+    let dashboard_ui = dashboards::usable(config.display.dashboard_ui);
 
     bridge::init(
         &laptop,

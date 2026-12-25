@@ -2,7 +2,7 @@
 use chrono::{DateTime, Datelike, NaiveDate, Timelike, Utc};
 use chrono_tz::America::Chicago;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
-use crate::{Display, LaptopWindow, OrbitLink, OrbitMatch, OrbitSportsState, ScoreCard,
+use crate::{LaptopWindow, OrbitLink, OrbitMatch, OrbitSportsState, ScoreCard,
     ScoreTone, Scoreboard, Sports, SportsRowData, TvUi, focus::Dir,
     ring_geom::{clock_polar, orbit_angles, ring_fraction_path}};
 
@@ -66,7 +66,7 @@ pub fn wire(l: &LaptopWindow) {
 }
 
 pub fn refresh(l: &LaptopWindow) {
-    if l.global::<Display>().get_dashboard_ui() == "orbit" && l.global::<TvUi>().get_screen() == "sports" {
+    if l.global::<TvUi>().get_screen() == "sports" {
         render(l,0);
     }
 }

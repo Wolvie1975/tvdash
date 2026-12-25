@@ -5,6 +5,7 @@ use tokio::sync::mpsc::UnboundedSender;
 use tracing::{error, warn};
 use tvdash_core::{Command, models::SourceKind};
 
+use crate::dashboards;
 use crate::{
     Accounts, Artwork, Browse, CollectionPageState, Dash, Display, LaptopWindow, Library, MoviePageState, Nav,
     Scoreboard, Server,
@@ -45,11 +46,9 @@ pub fn request_quit(cmd_tx: &UnboundedSender<Command>) {
 pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     bridge::weather_alerts::set_cmd_tx(cmd_tx.clone());
     crate::saver::set_cmd_tx(cmd_tx.clone());
-    crate::float::wire(laptop);
-    crate::cinematic::wire(laptop);
-    crate::ps5::wire(laptop);
-    crate::metro::wire(laptop);
-    crate::orbit::wire(laptop);
+    for dashboard in dashboards::ALL {
+        dashboard.wire(laptop);
+    }
     crate::settings::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
@@ -92,12 +91,11 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
         bridge::HeroAction::Play(item) => s(Command::Play(item)),
         bridge::HeroAction::OpenSearch => {
             if let Some(l) = weak.upgrade() {
-                // Float and Cinematic have no Search: an empty Home offers the whole library instead.
-                if matches!(l.global::<Display>().get_dashboard_ui().as_str(), "float" | "cinematic") {
+                if dashboards::current(&l).info().search {
+                    crate::tv_nav::go_search(&l);
+                } else {
                     crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
                     l.global::<Library>().invoke_set_browse_all(true);
-                } else {
-                    crate::tv_nav::go_search(&l);
                 }
             }
         }
@@ -332,7 +330,7 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
         if let Some(l) = weak.upgrade()
             && idx >= 0
         {
-            bridge::library::select_orbit_rail_shelf(&l, idx as usize);
+            bridge::library::select_rail_shelf(&l, idx as usize);
         }
     });
 
@@ -477,7 +475,7 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     let (weak, s) = (laptop.as_weak(), send.clone());
     let set_ui = move |ui: &str, l: &LaptopWindow, s: &dyn Fn(Command)| {
         let mode = tvdash_core::config::DashboardUi::parse(ui);
-        if !bridge::display::enabled_uis().contains(&mode) {
+        if !dashboards::of(mode).info().built_in {
             return;
         }
         let d = l.global::<crate::Display>();
@@ -964,8 +962,8 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
             return;
         }
         if let Some(l) = weak.upgrade() {
-            // Float has no Search page to show the results on.
-            if l.global::<Display>().get_dashboard_ui() == "float" {
+            // Nowhere to show the results.
+            if !dashboards::current(&l).info().search {
                 return;
             }
             let w = l.global::<Watch>();
@@ -1009,19 +1007,17 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     lib.on_select(move |section, i| {
         if let Some(l) = weak.upgrade() {
             bridge::select(&l, &section, i as usize);
-            if l.global::<Display>().get_dashboard_ui() == "ps5" {
-                let lib = l.global::<Library>();
-                let show_key = lib.get_detail().show_key;
-                if !show_key.is_empty() {
-                    lib.invoke_close_detail();
-                    lib.invoke_open_show(show_key);
-                } else if let Some(item) = bridge::selected()
-                    && item.kind == tvdash_core::models::MediaKind::Movie
-                    && item.source == tvdash_core::models::SourceKind::Plex
-                {
-                    lib.invoke_close_detail();
-                    lib.invoke_open_movie(item.id.into());
-                }
+            let lib = l.global::<Library>();
+            let show_key = lib.get_detail().show_key;
+            if !show_key.is_empty() {
+                lib.invoke_close_detail();
+                lib.invoke_open_show(show_key);
+            } else if let Some(item) = bridge::selected()
+                && item.kind == tvdash_core::models::MediaKind::Movie
+                && item.source == tvdash_core::models::SourceKind::Plex
+            {
+                lib.invoke_close_detail();
+                lib.invoke_open_movie(item.id.into());
             }
         }
     });
