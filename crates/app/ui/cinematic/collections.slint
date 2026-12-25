@@ -5,6 +5,7 @@ import { CinematicTheme } from "theme.slint";
 import { CineEyebrow, CineMeta } from "components.slint";
 import { Library, TvUi } from "../state.slint";
 import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicCollections inherits Rectangle {
     width: 100%;
@@ -70,7 +71,7 @@ export component CinematicCollections inherits Rectangle {
         y: 320px * TvUi.u;
         width: 960px * TvUi.u;
 
-        CineEyebrow { x: 0; y: 0; width: parent.width; text: "COLLECTIONS"; }
+        CineEyebrow { x: 0; y: 0; width: parent.width; text: Words.collections.to-uppercase(); }
         Text {
             x: 0;
             y: 44px * TvUi.u;
@@ -91,7 +92,7 @@ export component CinematicCollections inherits Rectangle {
     if count > 0: Text {
         x: 96px * TvUi.u;
         y: 416px * TvUi.u;
-        text: "ALL COLLECTIONS · " + count;
+        text: Words.all-collections.to-uppercase() + " · " + count;
         font-family: CinematicTheme.sans;
         font-size: 15px * TvUi.u;
         font-weight: 600;

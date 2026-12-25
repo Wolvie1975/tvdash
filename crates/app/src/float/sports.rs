@@ -28,6 +28,7 @@ use crate::{
     FloatSportBlock, FloatSportHead, FloatSportPill, FloatSportRow, FloatSportTick, FloatState, LaptopWindow,
     Scoreboard, Sports, TvUi, format,
 };
+use crate::words;
 
 const AXIS_X: f32 = 296.0;
 const LANE_Y: f32 = 333.0;
@@ -179,7 +180,7 @@ fn day_name(d: NaiveDate) -> String {
 
 fn start_text(ts: Option<i64>, clock: ClockFormat) -> String {
     let at = ts.and_then(|t| DateTime::from_timestamp(t, 0)).map(|t| t.with_timezone(&Chicago).naive_local());
-    at.map_or("Time TBD".into(), |t| format::hm(t, clock))
+    at.map_or(words::TIME_TBD.into(), |t| format::hm(t, clock))
 }
 
 fn is_tbd(g: &ScoreboardGame) -> bool {
@@ -225,7 +226,7 @@ fn count(n: usize) -> String {
 }
 
 fn links(g: &SportsGame) -> Vec<(&'static str, String)> {
-    let all = [("Stream", &g.stream_url), ("Live stats", &g.stats_url), ("Audio", &g.audio_url), ("Details", &g.details_url)];
+    let all = [(words::STREAM, &g.stream_url), (words::LIVE_STATS, &g.stats_url), (words::AUDIO, &g.audio_url), (words::DETAILS, &g.details_url)];
     all.into_iter().filter_map(|(l, u)| Some((l, u.clone().filter(|u| !u.is_empty())?))).collect()
 }
 
@@ -352,8 +353,8 @@ impl State {
         let seg = |id: &str, label: &str, selected, x, w| Pill { id: id.into(), label: label.into(), selected, dim: false, x, w };
         let board_on = self.tab == Tab::Board;
         self.header = vec![
-            seg("seg:sb", "Scoreboard", board_on, 115.0, 155.0),
-            seg("seg:comp", "Competitions", !board_on, 274.0, 175.0),
+            seg("seg:sb", words::SCOREBOARD, board_on, 115.0, 155.0),
+            seg("seg:comp", words::COMPETITIONS, !board_on, 274.0, 175.0),
         ];
         let mut x = 478.0;
         let mut add = |header: &mut Vec<Pill>, id: &str, label: String, dim: bool, w: f32| {
@@ -364,9 +365,9 @@ impl State {
             let label = match board {
                 Some(p) if !p.is_today => {
                     let day = NaiveDate::parse_from_str(&p.day, "%Y-%m-%d").ok();
-                    day.map_or("Today".into(), |d| d.format("%a, %b %-d").to_string())
+                    day.map_or(words::TODAY.into(), |d| d.format("%a, %b %-d").to_string())
                 }
-                _ => "Today".into(),
+                _ => words::TODAY.into(),
             };
             add(&mut self.header, "day:prev", "‹".into(), board.is_none_or(|p| p.prev_day.is_empty()), CHIP_H);
             add(&mut self.header, "day:today", label, false, 140.0);
@@ -522,7 +523,7 @@ impl State {
         if !self.blocks.is_empty() {
             self.ticks = (0..DAYS)
                 .map(|d| Tick {
-                    label: if d == 0 { "Today".into() } else { day_name(today + TimeDelta::days(d)) },
+                    label: if d == 0 { words::TODAY.into() } else { day_name(today + TimeDelta::days(d)) },
                     x: AXIS_X + d as f32 * DAY_W,
                     bold: d == 0,
                 })
@@ -736,7 +737,7 @@ impl State {
     }
 
     fn fixture_time(&self, g: &SportsGame) -> String {
-        if g.is_tbd { g.time_text.replace("Time TBD", "TBD") } else { start_text(g.starts_at_utc, self.clock()) }
+        if g.is_tbd { g.time_text.replace(words::TIME_TBD, "TBD") } else { start_text(g.starts_at_utc, self.clock()) }
     }
 
     fn block(&self, b: &Block, now: DateTime<Tz>) -> FloatSportBlock {
@@ -791,7 +792,7 @@ impl State {
                 away_bold: s.away_bold,
                 home_bold: s.home_bold,
                 live: s.live,
-                title: if is_upcoming(g) && is_tbd(g) { "Time TBD".into() } else { s.status },
+                title: if is_upcoming(g) && is_tbd(g) { words::TIME_TBD.into() } else { s.status },
                 line: join(&[&g.league_label, &g.broadcasts]).into(),
                 ..Default::default()
             }
@@ -928,9 +929,9 @@ pub(super) fn sync(laptop: &LaptopWindow) {
             s.empty = match (&d.board, sb.get_error()) {
                 _ if !s.blocks.is_empty() => String::new(),
                 (Some(p), _) if !p.empty_message.is_empty() => p.empty_message.clone(),
-                (Some(_), _) => "No games on this day.".into(),
+                (Some(_), _) => format!("{}.", words::NO_GAMES_DAY),
                 (None, e) if !e.is_empty() => e.into(),
-                (None, _) => "Loading scores…".into(),
+                (None, _) => words::LOADING_SCORES.into(),
             };
         } else {
             s.fixtures = d.events.as_ref().map(fixtures).unwrap_or_default();
@@ -943,7 +944,7 @@ pub(super) fn sync(laptop: &LaptopWindow) {
                 _ if !s.blocks.is_empty() => String::new(),
                 (Some(_), _) => format!("No games in the next {DAYS} days."),
                 (None, e) if !e.is_empty() => e.into(),
-                (None, _) => "Loading the schedule…".into(),
+                (None, _) => words::LOADING_SCHEDULE.into(),
             };
         }
         s.settle();

@@ -3,6 +3,7 @@ import { MetroState } from "state.slint";
 import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSubPivot } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 // Metro Browse all (boards MetroBrowse & MetroBrowseTV, §8.4):
 // Accent A-Z jump grid on left (4 across, 64x64) + two-column title list on right.
@@ -21,7 +22,7 @@ export component MetroBrowse inherits Rectangle {
     MetroSubPivot {
         x: 80px * TvUi.u;
         y: 212px * TvUi.u;
-        items: ["movies", "tv series", "browse all"];
+        items: [Words.movies.to-lowercase(), Words.tv-series.to-lowercase(), Words.browse-all.to-lowercase()];
         current-index: 2;
         targets: ["tab:movies", "tab:tv", "tab:browse"];
     }
@@ -46,7 +47,7 @@ export component MetroBrowse inherits Rectangle {
         VerticalLayout {
             alignment: center;
             MetroLink {
-                label: "movies";
+                label: Words.movies.to-lowercase();
                 font-size: 26px * TvUi.u;
                 ink: root.is-movies ? MetroTheme.accent : MetroTheme.sub;
                 // What Browse lists; stays on Browse, unlike the names on the left.
@@ -57,7 +58,7 @@ export component MetroBrowse inherits Rectangle {
         VerticalLayout {
             alignment: center;
             MetroLink {
-                label: "tv series";
+                label: Words.tv-series.to-lowercase();
                 font-size: 26px * TvUi.u;
                 ink: !root.is-movies ? MetroTheme.accent : MetroTheme.sub;
                 target: "kind:tv";

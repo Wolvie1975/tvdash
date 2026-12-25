@@ -5,6 +5,7 @@ import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
 import { PsSegmented } from "controls.slint";
 import { PsSeasonPicker } from "season_picker.slint";
+import { Words } from "../shared/words.slint";
 
 // PS5 Show page (§3): Hub state (!scrolled) and Episodes state (scrolled).
 export component PsShow inherits Rectangle {
@@ -44,7 +45,7 @@ export component PsShow inherits Rectangle {
                 spacing: 0;
 
                 Text {
-                    text: ShowPageState.up-next != "" ? ("UP NEXT · " + ShowPageState.up-next) : "TV SERIES";
+                    text: ShowPageState.up-next != "" ? (Words.up-next.to-uppercase() + " · " + ShowPageState.up-next) : Words.tv-series.to-uppercase();
                     font-family: PsTheme.font;
                     font-size: 20px * TvUi.u;
                     font-weight: 600;
@@ -111,7 +112,7 @@ export component PsShow inherits Rectangle {
                     alignment: start;
                     spacing: 16px * TvUi.u;
                     PsPillButton {
-                        label: ShowPageState.up-next == "" ? "▶  Play" : ((ShowPageState.can-resume ? "▶  Resume " : "▶  Play ") + ShowPageState.up-next-label);
+                        label: ShowPageState.up-next == "" ? "▶  " + Words.play : ((ShowPageState.can-resume ? "▶  " + Words.resume + " " : "▶  " + Words.play + " ") + ShowPageState.up-next-label);
                         primary: true;
                         target: "play";
                     }
@@ -120,7 +121,7 @@ export component PsShow inherits Rectangle {
                         target: "first";
                     }
                     if ShowPageState.has-trailer: PsPillButton {
-                        label: "▶  Trailer";
+                        label: "▶  " + Words.trailer;
                         target: "trailer";
                     }
                 }
@@ -138,7 +139,7 @@ export component PsShow inherits Rectangle {
 
             PsSegmented {
                 options: root.has-extras
-                    ? ["Seasons · " + root.season-count, "Extras · " + ShowPageState.extras-count]
+                    ? ["Seasons · " + root.season-count, Words.extras + " · " + ShowPageState.extras-count]
                     : ["Seasons · " + root.season-count];
                 current: 0;
                 targets: ["tab:seasons", "tab:extras"];
@@ -208,7 +209,7 @@ export component PsShow inherits Rectangle {
                         border-radius: 13px * TvUi.u;
                         background: PsTheme.accent;
                         Text {
-                            text: "UP NEXT";
+                            text: Words.up-next.to-uppercase();
                             font-family: PsTheme.font;
                             font-size: 12px * TvUi.u;
                             font-weight: 800;
@@ -303,7 +304,7 @@ export component PsShow inherits Rectangle {
         if root.season-count > 0: PsPillButton {
             x: 96px * TvUi.u;
             y: 1010px * TvUi.u;
-            label: "↓  " + (ShowPageState.season.name != "" ? (ShowPageState.season.name + " episodes") : "Episodes");
+            label: "↓  " + (ShowPageState.season.name != "" ? (ShowPageState.season.name + " episodes") : Words.episodes);
             compact: true;
             target: "episodes";
         }
@@ -343,7 +344,7 @@ export component PsShow inherits Rectangle {
                 Text {
                     text: ShowPageState.title
                         + (root.active-ep.num != "" ? (" · " + root.active-ep.num) : "")
-                        + (root.active-ep.rating-key != "" && root.active-ep.rating-key == ShowPageState.up-next-key ? " · UP NEXT" : "");
+                        + (root.active-ep.rating-key != "" && root.active-ep.rating-key == ShowPageState.up-next-key ? " · " + Words.up-next.to-uppercase() : "");
                     font-family: PsTheme.font;
                     font-size: 20px * TvUi.u;
                     font-weight: 600;
@@ -384,12 +385,12 @@ export component PsShow inherits Rectangle {
                     alignment: start;
                     spacing: 16px * TvUi.u;
                     PsPillButton {
-                        label: root.active-ep.can-resume ? "▶  Resume" : "▶  Play";
+                        label: root.active-ep.can-resume ? "▶  " + Words.resume : "▶  " + Words.play;
                         primary: true;
                         target: "play";
                     }
                     PsPillButton {
-                        label: "From start";
+                        label: Words.from-start;
                         target: "restart";
                     }
                 }
@@ -525,7 +526,7 @@ export component PsShow inherits Rectangle {
                         border-radius: 13px * TvUi.u;
                         background: PsTheme.accent;
                         Text {
-                            text: "UP NEXT";
+                            text: Words.up-next.to-uppercase();
                             font-family: PsTheme.font;
                             font-size: 12px * TvUi.u;
                             font-weight: 800;

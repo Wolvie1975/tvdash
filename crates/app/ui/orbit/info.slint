@@ -2,6 +2,7 @@ import { InfoState, TvUi } from "../state.slint";
 import { Icon } from "../icons.slint";
 import { ArcSegment } from "../shared/arc_ring.slint";
 import { OrbitTheme } from "theme.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Information page (§B5.1 · Twin dials):
 // Left: weather dial with hourly precipitation, daily forecasts and advisory.
@@ -62,7 +63,7 @@ export component OrbitInfo inherits Rectangle {
             spacing: 8px * TvUi.u;
 
             Text {
-                text: InfoState.place != "" ? InfoState.place.to-uppercase() : "WEATHER";
+                text: InfoState.place != "" ? InfoState.place.to-uppercase() : Words.weather.to-uppercase();
                 font-family: OrbitTheme.font;
                 font-size: 16px * TvUi.u;
                 font-weight: 600;
@@ -98,7 +99,7 @@ export component OrbitInfo inherits Rectangle {
             }
 
             Text {
-                text: InfoState.has-weather ? InfoState.condition : "Weather unavailable";
+                text: InfoState.has-weather ? InfoState.condition : Words.weather-unavailable;
                 font-family: OrbitTheme.font;
                 font-size: 28px * TvUi.u;
                 font-weight: 600;
@@ -384,8 +385,8 @@ export component OrbitInfo inherits Rectangle {
                         }
                     }
                     Text {
-                        text: InfoState.leaf-state == "charging" ? "LEAF · CHARGING"
-                            : InfoState.leaf-state == "done" ? "LEAF · DONE"
+                        text: InfoState.leaf-state == "charging" ? Words.leaf-charging.to-uppercase()
+                            : InfoState.leaf-state == "done" ? Words.leaf-done.to-uppercase()
                             : "LEAF";
                         font-family: OrbitTheme.font;
                         font-size: 16px * TvUi.u;

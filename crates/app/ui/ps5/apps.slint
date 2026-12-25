@@ -3,6 +3,7 @@ import { Ps5State } from "state.slint";
 import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsCard } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 // PS5 Apps tab (§3.6):
 // Label APPS · N; 5-column (when Last Played is shown) or 6-column grid of 248x140 r20 brand tiles + Last Played card.
@@ -13,7 +14,7 @@ export component PsApps inherits Rectangle {
     Text {
         x: 96px * TvUi.u;
         y: 136px * TvUi.u;
-        text: "APPS · " + AppsPage.apps.length;
+        text: Words.apps.to-uppercase() + " · " + AppsPage.apps.length;
         font-family: PsTheme.font;
         font-size: 22px * TvUi.u;
         font-weight: 600;
@@ -107,7 +108,7 @@ export component PsApps inherits Rectangle {
             alignment: start;
 
             Text {
-                text: "LAST PLAYED";
+                text: Words.last-played.to-uppercase();
                 font-family: PsTheme.font;
                 font-size: 14px * TvUi.u;
                 font-weight: 700;

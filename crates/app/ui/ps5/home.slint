@@ -9,6 +9,7 @@ import { PsPillButton } from "buttons.slint";
 import { PsCard } from "controls.slint";
 import { Ps5State } from "state.slint";
 import { PsHit } from "focus.slint";
+import { Words } from "../shared/words.slint";
 
 // PS5 Home page (§3).
 // 1. Row of 9 tiles at x96, y140 (What's On + 7 apps-bar + All apps)
@@ -159,7 +160,7 @@ export component PsHome inherits Rectangle {
             alignment: start;
             spacing: 12px * TvUi.u;
             Text {
-                text: "WHAT'S ON · " + HomeState.whats-on.source;
+                text: Words.whats-on.to-uppercase() + " · " + HomeState.whats-on.source;
                 font-family: PsTheme.font;
                 font-size: 22px * TvUi.u;
                 font-weight: 600;
@@ -209,12 +210,12 @@ export component PsHome inherits Rectangle {
                 alignment: start;
                 spacing: 16px * TvUi.u;
                 PsPillButton {
-                    label: TvUi.video-on ? "Full screen" : "▶  Resume";
+                    label: TvUi.video-on ? "Full screen" : "▶  " + Words.resume;
                     primary: true;
                     target: "play";
                 }
                 PsPillButton {
-                    label: "From start";
+                    label: Words.from-start;
                     target: "restart";
                 }
             }
@@ -225,7 +226,7 @@ export component PsHome inherits Rectangle {
             alignment: start;
             spacing: 14px * TvUi.u;
             Text {
-                text: "WHAT'S ON · " + HomeState.whats-on.source;
+                text: Words.whats-on.to-uppercase() + " · " + HomeState.whats-on.source;
                 font-family: PsTheme.font;
                 font-size: 22px * TvUi.u;
                 font-weight: 600;
@@ -260,7 +261,7 @@ export component PsHome inherits Rectangle {
             alignment: start;
             spacing: 14px * TvUi.u;
             Text {
-                text: "WHAT'S ON";
+                text: Words.whats-on.to-uppercase();
                 font-family: PsTheme.font;
                 font-size: 22px * TvUi.u;
                 font-weight: 600;
@@ -283,7 +284,7 @@ export component PsHome inherits Rectangle {
             HorizontalLayout {
                 alignment: start;
                 PsPillButton {
-                    label: "Search";
+                    label: Words.search;
                     primary: true;
                     target: "play";
                 }
@@ -330,7 +331,7 @@ export component PsHome inherits Rectangle {
             alignment: start;
             spacing: 14px * TvUi.u;
             Text {
-                text: "APPS";
+                text: Words.apps.to-uppercase();
                 font-family: PsTheme.font;
                 font-size: 22px * TvUi.u;
                 font-weight: 600;
@@ -338,7 +339,7 @@ export component PsHome inherits Rectangle {
                 letter-spacing: 1.4px;
             }
             Text {
-                text: "All apps";
+                text: Words.all-apps;
                 font-family: PsTheme.font;
                 font-size: 76px * TvUi.u;
                 font-weight: 600;
@@ -353,7 +354,7 @@ export component PsHome inherits Rectangle {
             HorizontalLayout {
                 alignment: start;
                 PsPillButton {
-                    label: "Open";
+                    label: Words.open;
                     primary: true;
                     target: "play";
                 }
@@ -489,14 +490,14 @@ export component PsHome inherits Rectangle {
                 spacing: 4px * TvUi.u;
 
                 Text {
-                    text: "INFORMATION";
+                    text: Words.information.to-uppercase();
                     font-family: PsTheme.font;
                     font-size: 16px * TvUi.u;
                     font-weight: 600;
                     color: PsTheme.muted;
                 }
                 Text {
-                    text: InfoState.card-line != "" ? InfoState.card-line : "Weather unavailable";
+                    text: InfoState.card-line != "" ? InfoState.card-line : Words.weather-unavailable;
                     font-family: PsTheme.font;
                     font-size: 22px * TvUi.u;
                     font-weight: 600;
@@ -520,7 +521,7 @@ export component PsHome inherits Rectangle {
     Text {
         x: 96px * TvUi.u;
         y: (750 + (root.intro ? Ps5Intro.cards-dy : 0.0)) * 1px * TvUi.u;
-        text: "UP NEXT";
+        text: Words.up-next.to-uppercase();
         font-family: PsTheme.font;
         font-size: 22px * TvUi.u;
         font-weight: 600;
@@ -561,7 +562,7 @@ export component PsHome inherits Rectangle {
                 border-radius: 13px * TvUi.u;
                 background: PsTheme.accent;
                 Text {
-                    text: "UP NEXT";
+                    text: Words.up-next.to-uppercase();
                     font-family: PsTheme.font;
                     font-size: 12px * TvUi.u;
                     font-weight: 800;
@@ -637,7 +638,7 @@ export component PsHome inherits Rectangle {
                     border-width: 1px;
                     border-color: PsTheme.card-border;
                     ja-txt := Text {
-                        text: "JUST ADDED · " + HomeState.just-added.kind;
+                        text: Words.just-added.to-uppercase() + " · " + HomeState.just-added.kind;
                         font-family: PsTheme.font;
                         font-size: 12px * TvUi.u;
                         font-weight: 800;

@@ -14,6 +14,7 @@ pub(super) use crate::model::update;
 use crate::bridge::float_library::{self as data, Title};
 use crate::focus::Rect;
 use crate::{FloatButtonItem, FloatPosterItem, FloatState, LaptopWindow, Library, format};
+use crate::words;
 
 /// Rest on a title before its art appears.
 const ART_AFTER: Duration = Duration::from_millis(300);
@@ -95,14 +96,14 @@ pub(super) fn note(i: &MediaItem, now: NaiveDateTime, clock: ClockFormat) -> Str
 /// Ids and labels. Only Plex titles have a page.
 fn buttons(t: &Title) -> Vec<(&'static str, String)> {
     let i = &t.item;
-    let verb = if started(i) { "Resume" } else { "Play" };
+    let verb = if started(i) { words::RESUME } else { words::PLAY };
     let ep = i.episode_label.as_deref().map(|e| e.replace(" · ", " ")).filter(|e| !e.is_empty());
     let mut out = vec![("btn:play", ep.map_or(verb.to_string(), |e| format!("{verb} {e}")))];
     if started(i) {
-        out.push(("btn:start", "From start".into()));
+        out.push(("btn:start", words::FROM_START.into()));
     }
     if i.source == SourceKind::Plex {
-        out.push(("btn:page", if i.kind == MediaKind::Movie { "Movie page" } else { "Show page" }.into()));
+        out.push(("btn:page", if i.kind == MediaKind::Movie { words::MOVIE_PAGE } else { words::SHOW_PAGE }.into()));
     }
     out
 }

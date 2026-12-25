@@ -7,6 +7,7 @@ import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow, CineFocus, CineMeta } from "components.slint";
 import { Scoreboard, ScoreCard, Sports, TvUi } from "../state.slint";
 import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicSports inherits Rectangle {
     width: 100%;
@@ -45,7 +46,7 @@ export component CinematicSports inherits Rectangle {
             height: 36px * TvUi.u;
             if CinematicState.focus-id == "tab:scoreboard": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             sb-lbl := Text {
-                text: "Scoreboard";
+                text: Words.scoreboard;
                 font-family: CinematicTheme.sans;
                 font-size: 19px * TvUi.u;
                 font-weight: !root.is-comp ? 600 : 400;
@@ -70,7 +71,7 @@ export component CinematicSports inherits Rectangle {
             height: 36px * TvUi.u;
             if CinematicState.focus-id == "tab:competitions": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             cp-lbl := Text {
-                text: "Competitions";
+                text: Words.competitions;
                 font-family: CinematicTheme.sans;
                 font-size: 19px * TvUi.u;
                 font-weight: root.is-comp ? 600 : 400;
@@ -216,7 +217,7 @@ export component CinematicSports inherits Rectangle {
             x: 0;
             y: 0;
             width: parent.width;
-            text: "LIVE NOW · " + root.live-n + " GAMES";
+            text: Words.live-now.to-uppercase() + " · " + root.live-n + " GAMES";
         }
         VerticalLayout {
             x: 0;
@@ -317,10 +318,10 @@ export component CinematicSports inherits Rectangle {
         y: 340px * TvUi.u;
         width: 960px * TvUi.u;
 
-        CineEyebrow { x: 0; y: 0; text: "SCOREBOARD"; }
+        CineEyebrow { x: 0; y: 0; text: Words.scoreboard.to-uppercase(); }
         Text {
             y: 44px * TvUi.u;
-            text: Scoreboard.loading ? "Loading scores…"
+            text: Scoreboard.loading ? Words.loading-scores
                 : Scoreboard.error != "" ? "Scores unavailable" : "No live or upcoming games";
             width: parent.width;
             wrap: word-wrap;
@@ -357,8 +358,8 @@ export component CinematicSports inherits Rectangle {
                 text: comp-count > 0
                     ? (Sports.games[comp-sel].league != ""
                         ? Sports.games[comp-sel].league + "  ·  " + Sports.games[comp-sel].time
-                        : "COMPETITIONS")
-                    : "COMPETITIONS";
+                        : Words.competitions.to-uppercase())
+                    : Words.competitions.to-uppercase();
             }
             Text {
                 x: 0;
@@ -366,7 +367,7 @@ export component CinematicSports inherits Rectangle {
                 width: parent.width;
                 height: 200px * TvUi.u;
                 text: comp-count > 0 ? Sports.games[comp-sel].matchup
-                    : Sports.loading ? "Loading schedule…"
+                    : Sports.loading ? Words.loading-schedule
                     : Sports.error != "" ? "Schedule unavailable" : "No competitions scheduled";
                 font-family: CinematicTheme.serif;
                 font-size: comp-count > 0

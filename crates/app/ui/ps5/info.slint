@@ -2,6 +2,7 @@ import { InfoState, TvUi } from "../state.slint";
 import { Icon } from "../icons.slint";
 import { ArcSegment } from "../shared/arc_ring.slint";
 import { PsTheme } from "theme.slint";
+import { Words } from "../shared/words.slint";
 
 // PS5 Information page (§B5.3 · Twin dials):
 // Weather card (left) + Leaf card (right) + 5 day cards + Advisory pill + Charge rate card.
@@ -49,7 +50,7 @@ export component PsInfo inherits Rectangle {
             alignment: start;
 
             Text {
-                text: InfoState.place != "" ? ("WEATHER · " + InfoState.place.to-uppercase()) : "WEATHER";
+                text: InfoState.place != "" ? (Words.weather.to-uppercase() + " · " + InfoState.place.to-uppercase()) : Words.weather.to-uppercase();
                 font-family: PsTheme.font;
                 font-size: 22px * TvUi.u;
                 font-weight: 600;
@@ -102,7 +103,7 @@ export component PsInfo inherits Rectangle {
                     spacing: 10px * TvUi.u;
 
                     Text {
-                        text: InfoState.has-weather ? InfoState.condition : "Weather unavailable";
+                        text: InfoState.has-weather ? InfoState.condition : Words.weather-unavailable;
                         font-family: PsTheme.font;
                         font-size: 52px * TvUi.u;
                         font-weight: 600;
@@ -117,7 +118,7 @@ export component PsInfo inherits Rectangle {
                         overflow: elide;
                     }
                     if InfoState.has-weather: Text {
-                        text: InfoState.humidity + (InfoState.today-range != "" ? (InfoState.humidity != "" ? " · " : "") + "Today " + InfoState.today-range : "");
+                        text: InfoState.humidity + (InfoState.today-range != "" ? (InfoState.humidity != "" ? " · " : "") + Words.today + " " + InfoState.today-range : "");
                         font-family: PsTheme.font;
                         font-size: 24px * TvUi.u;
                         color: PsTheme.sub;
@@ -213,8 +214,8 @@ export component PsInfo inherits Rectangle {
                     line: 2px * TvUi.u;
                 }
                 Text {
-                    text: InfoState.leaf-state == "charging" ? "LEAF · CHARGING"
-                        : InfoState.leaf-state == "done" ? "LEAF · DONE"
+                    text: InfoState.leaf-state == "charging" ? Words.leaf-charging.to-uppercase()
+                        : InfoState.leaf-state == "done" ? Words.leaf-done.to-uppercase()
                         : "LEAF";
                     font-family: PsTheme.font;
                     font-size: 22px * TvUi.u;
@@ -327,7 +328,7 @@ export component PsInfo inherits Rectangle {
             }
 
             if root.is-active: Text {
-                text: "TONIGHT";
+                text: Words.tonight.to-uppercase();
                 font-family: PsTheme.font;
                 font-size: 18px * TvUi.u;
                 font-weight: 600;

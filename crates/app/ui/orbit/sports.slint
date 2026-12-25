@@ -4,6 +4,7 @@ import { OrbitState } from "state.slint";
 import { OrbitFocus, OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { OrbitBubble, OrbitPill } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 component Caption inherits Text {
     font-family: OrbitTheme.font;
@@ -165,7 +166,7 @@ export component OrbitSports inherits Rectangle {
     Timer { interval: 60s; running: !root.scores; triggered => { Board.tick(); } }
     HorizontalLayout {
         x: 110px * TvUi.u; y: 130px * TvUi.u; spacing: 12px * TvUi.u;
-        for tab in [{ id: "scoreboard", label: "Scoreboard" }, { id: "competitions", label: "Competitions" }]: OrbitPill {
+        for tab in [{ id: "scoreboard", label: Words.scoreboard }, { id: "competitions", label: Words.competitions }]: OrbitPill {
             label: tab.label;
             selected: (tab.id == "scoreboard") == root.scores;
             target: "tab:" + tab.id;
@@ -174,7 +175,7 @@ export component OrbitSports inherits Rectangle {
             { id: "day:prev", label: "‹" },
             { id: "day:date", label: Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label },
             { id: "day:next", label: "›" },
-            { id: "day:today", label: "Today" },
+            { id: "day:today", label: Words.today },
             { id: "refresh", label: "↻" },
         ]: OrbitPill {
             visible: root.scores;
@@ -218,7 +219,9 @@ export component OrbitSports inherits Rectangle {
         x: root.wheel-x - self.width / 2; y: 345px * TvUi.u; width: 430px * TvUi.u; height: self.width;
         border-radius: self.width / 2; border-width: 16px * TvUi.u; border-color: OrbitTheme.track;
         Caption { x: 50px * TvUi.u; width: 330px * TvUi.u; height: parent.height; wrap: word-wrap;
-            text: root.busy ? "Loading" : root.scores && Scoreboard.empty-message != "" ? Scoreboard.empty-message : "No games"; }
+            text: root.busy ? (root.scores ? Words.loading-scores : Words.loading-schedule)
+                : !root.scores ? "No games"
+                : Scoreboard.empty-message != "" ? Scoreboard.empty-message : Words.no-games-day; }
     }
     for item in Board.rings: GameRing { game: item; centre-x: root.wheel-x; }
     // Keep links below the main game and clear of the bottom satellite.

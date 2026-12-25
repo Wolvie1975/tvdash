@@ -7,6 +7,7 @@ use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
 use super::Target;
 use crate::focus::{Dir, Rect};
 use crate::{AppsPage, Dash, FloatAppItem, FloatState, HomeState, LaptopWindow};
+use crate::words;
 
 const CARDS: usize = 4;
 const COLS: usize = 8;
@@ -174,7 +175,8 @@ pub(super) fn sync(laptop: &LaptopWindow) {
 
     fs.set_apps_grid_y(l.grid_y());
     fs.set_apps_rest(l.rest > 0);
-    fs.set_apps_grid_label(if cards > 0 { "Everything else · A–Z" } else { "All apps · A–Z" }.into());
+    let which = if cards > 0 { "Everything else" } else { words::ALL_APPS };
+    fs.set_apps_grid_label(format!("{which} · A–Z").into());
     let browser = laptop.global::<Dash>().get_browser_name();
     let browser = if browser.is_empty() { "the browser" } else { browser.as_str() };
     fs.set_apps_how(format!("Full screen in {browser} · F12 or the pill comes back").into());

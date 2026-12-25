@@ -3,6 +3,7 @@ import { Theme, UiTheme } from "../theme.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
 import { Ps5State } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 // A section's stable tab ID is distinct from its position in the sheet.
 component MenuCard inherits Rectangle {
@@ -136,9 +137,9 @@ export component PsMenuSheet inherits Rectangle {
     property <float> reveal: open ? 1 : 0;
     animate reveal { duration: root.open ? 220ms : 160ms; easing: ease-out; }
     property <[int]> tabs: SportsSettings.tab-visible ? [0, 1, 7, 2, 3, 4, 5] : [0, 1, 7, 2, 3, 5];
-    property <[string]> labels: ["Home", "Apps", "Library", "Collections", "Sports", "Settings", "Search", "Information"];
+    property <[string]> labels: [Words.home, Words.apps, Words.library, Words.collections, Words.sports, Words.settings, Words.search, Words.information];
     property <[string]> hints: [
-        HomeState.whats-on.has-item ? HomeState.whats-on.title : "What's on",
+        HomeState.whats-on.has-item ? HomeState.whats-on.title : Words.whats-on,
         AppsPage.has-last-app ? "Last: " + AppsPage.last-app-name : "All your apps",
         "Movies and TV", "A to Z",
         Scoreboard.live-lines.length > 0 ? Scoreboard.live-lines.length + " live" : "Scores, events",
@@ -181,7 +182,7 @@ export component PsMenuSheet inherits Rectangle {
             height: 56px * root.u;
             alignment: start;
             spacing: 16px * root.u;
-            for name[i] in ["Screensaver", "Sleep timer · " + (SleepState.active ? SleepState.label : "Off"), "Theme · " + root.theme-name]: QuickAction {
+            for name[i] in [Words.screensaver, Words.sleep-timer + " · " + (SleepState.active ? SleepState.label : "Off"), "Theme · " + root.theme-name]: QuickAction {
                 action: i;
                 label: name;
                 focused: TvUi.menu-focus == root.tabs.length + i;
@@ -199,7 +200,7 @@ export component PsMenuSheet inherits Rectangle {
         back := PsPillButton {
             visible: root.detail;
             x: 0; y: (parent.height - self.height) / 2;
-            label: TvUi.screen == "collection" ? "‹ Collections" : TvUi.screen == "show" ? (ShowPageState.scrolled ? "‹ Seasons" : "‹ Library") : "‹ Back";
+            label: TvUi.screen == "collection" ? "‹ " + Words.collections : TvUi.screen == "show" ? (ShowPageState.scrolled ? "‹ Seasons" : "‹ " + Words.library) : "‹ " + Words.back;
             compact: true;
             clicked => { if root.open { TvUi.set-menu-open(false); } else { Ps5State.activate("back"); } }
         }
@@ -213,7 +214,7 @@ export component PsMenuSheet inherits Rectangle {
             animate background { duration: 120ms; }
             pill-label := Text {
                 x: 26px * root.u;
-                text: root.section < 0 ? "Search" : root.labels[root.section];
+                text: root.section < 0 ? Words.search : root.labels[root.section];
                 font-family: PsTheme.font;
                 font-size: 30px * root.u;
                 font-weight: 600;

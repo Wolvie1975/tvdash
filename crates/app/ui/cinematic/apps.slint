@@ -7,6 +7,7 @@ import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow, CineMeta } from "components.slint";
 import { AppsPage, TvUi } from "../state.slint";
 import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicApps inherits Rectangle {
     width: 100%;
@@ -133,7 +134,7 @@ export component CinematicApps inherits Rectangle {
             if root.count > 0: CineButton {
                 primary: true;
                 focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
-                text: "Open";
+                text: Words.open;
                 clicked => { CinematicState.activate("play"); }
             }
 
@@ -150,7 +151,7 @@ export component CinematicApps inherits Rectangle {
     if count > 0: Text {
         x: 1180px * TvUi.u;
         y: 206px * TvUi.u;
-        text: "ALL APPS · " + count;
+        text: Words.all-apps.to-uppercase() + " · " + count;
         font-family: CinematicTheme.sans;
         font-size: 15px * TvUi.u;
         font-weight: 600;

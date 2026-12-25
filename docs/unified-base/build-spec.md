@@ -17,9 +17,9 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
 | 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`, **Orbit** on `feature/orbit-shared-focus`. Tests pass. Float, Cinematic and Orbit not checked on screen yet | Steps 1 and 2 |
-| 7 | One registry, shared text, split big files | **7a built** on `feature/dashboard-registry`, tests pass. Not checked on screen yet. The other parts are planned | Step 6, checked on the TV |
+| 7 | One registry, shared text, split big files | **7a** and **7b** merged into `development`. Tests pass, neither is checked on screen yet. The other parts are planned | Step 6, checked on the TV |
 
-**Next:** step 7b. Steps 1, 2, 4, 5 and 6 are merged into `development`, and 7a is built. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
+**Next:** 7d or 7c. Steps 1, 2, 4, 5, 6, 7a and 7b are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
 
 ## Ground rules
 
@@ -360,7 +360,7 @@ Branch `feature/float-shared-focus`. Tests pass; not yet checked on screen.
 Branch `feature/cinematic-shared-focus`. Tests pass; not yet checked on screen.
 
 - `src/cinematic/mod.rs` keeps the focus and decides where the arrows go. `pages.rs` lists what each page has and what OK does. The mouse uses the same actions, so a click and OK can't differ any more
-- Before this, most buttons couldn't be reached by remote, and some that could did something else than they showed: OK on a Library poster changed the tab, and OK on a Show's first episodes could change the season. Now every button works by remote: tabs, letters, seasons, filters, "‹ Library", Trailer, From the start, Play next, the order, Add site
+- Before this, most buttons couldn't be reached by remote, and some that could did something else than they showed: OK on a Library poster changed the tab, and OK on a Show's first episodes could change the season. Now every button works by remote: tabs, letters, seasons, filters, "‹ Library", Trailer, From start, Play next, the order, Add site
 - A page's list (posters, episodes, apps, games) keeps its selected item while a button has focus, and the title card stays about it. Going back into the list returns to it
 - ▲ ▼ into a row of tabs, letters, seasons or filters go to the chosen one. Seasons and filters scroll when there are more than fit
 - A Show opens on the next episode to watch, as `docs/cinematic/` says. Play in the Library plays; it used to open the title's page
@@ -526,14 +526,16 @@ pub fn of(ui: DashboardUi) -> &'static dyn Dashboard;
 
 ### 7b: Shared text
 
-**Now:** about 60 texts are written out in two or more dashboards, and some mean the same but differ:
+**Built.** The first commit moved 73 texts to `Words`, in `ui/shared/words.slint`, and nothing changed on screen. The second made the texts in the table below the same, and added "No games on this day". `build.rs` makes Rust constants of the same file (`words::FROM_START`), instead of reading them from the window as planned below: many labels in Float are made where there is no window. The test that searches for them is in `src/words.rs`.
 
-| Meaning | Texts now | Suggestion |
+**Before:** about 60 texts were written out in two or more dashboards, and some meant the same but differed:
+
+| Meaning | Texts before | Now |
 |---|---|---|
 | Play from the beginning | From start, From the start | From start |
-| Seen | Watched, ✓ watched, ✓ Watched | ✓ Watched |
+| Seen | Watched, ✓ watched, ✓ Watched | ✓ Watched. Float's tags and Orbit's legend keep a plain "Watched" |
 | No forecast, scores or schedule | "… unavailable" in PS5, Orbit and Cinematic only | … unavailable |
-| No games | No games, No games on this day, no games today | No games, plus the day where there's room |
+| No games | No games, No games on this day, no games today | No games on this day for scores, No games in Orbit's schedule |
 | Being loaded | Loading, Loading…, Loading scores…, loading scoreboard… | Loading … with what it is |
 
 **Shape:** a Slint global `Words` in `ui/shared/words.slint` with `out` properties, such as `Words.from-start`. Rust reads the same ones with `laptop.global::<Words>()`, so each text exists once. Metro and headings change the case themselves with `.to-lowercase()` and `.to-uppercase()`.
@@ -548,8 +550,9 @@ pub fn of(ui: DashboardUi) -> &'static dyn Dashboard;
 
 **Done when**
 
-- [ ] No text from `Words` is written out in a dashboard. A test searches for them
-- [ ] The first commit changes no picture
+- [x] No text from `Words` is written out in a dashboard. A test searches for them
+- [x] The first commit changes no picture
+- [x] The second changes only the texts in the table
 
 ### 7c: Split the big files
 

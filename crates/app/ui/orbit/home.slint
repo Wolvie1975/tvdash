@@ -5,6 +5,7 @@ import { IntroRise } from "../shared/intro.slint";
 import { OrbitState } from "state.slint";
 import { OrbitFocus, OrbitHit } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Home (§3): Circular-inspired full-backdrop hero with round bottom row.
 // No dial, no Up next curve, no Just Added capsule, no Information card.
@@ -13,10 +14,10 @@ export component OrbitHome inherits Rectangle {
     height: 100%;
 
     property <bool> has-hero: HomeState.whats-on.has-item;
-    property <string> hero-title: has-hero ? HomeState.whats-on.title : "Nothing queued";
+    property <string> hero-title: has-hero ? HomeState.whats-on.title : Words.nothing-queued;
     property <bool> has-prog: has-hero && !HomeState.whats-on.is-app && HomeState.whats-on.progress > 0.0;
-    property <string> second-label: HomeState.hero-page == "show" ? "Episodes"
-        : HomeState.hero-page == "movie" ? "Details"
+    property <string> second-label: HomeState.hero-page == "show" ? Words.episodes
+        : HomeState.hero-page == "movie" ? Words.details
         : "";
     property <bool> has-second: has-hero && !HomeState.whats-on.is-app && second-label != "";
     property <int> rp-count: Math.min(HomeState.recently-played.length, 4);
@@ -47,8 +48,8 @@ export component OrbitHome inherits Rectangle {
             // Kicker
             Text {
                 text: !has-hero ? "READY"
-                    : HomeState.whats-on.is-app || Dash.tv.mode == "playing" ? ("WHAT'S ON · " + HomeState.whats-on.source)
-                    : "UP NEXT";
+                    : HomeState.whats-on.is-app || Dash.tv.mode == "playing" ? (Words.whats-on.to-uppercase() + " · " + HomeState.whats-on.source)
+                    : Words.up-next.to-uppercase();
                 font-family: OrbitTheme.font;
                 font-size: 20px * TvUi.u;
                 font-weight: 600;
@@ -131,10 +132,10 @@ export component OrbitHome inherits Rectangle {
                             vertical-alignment: center;
                         }
                         Text {
-                            text: !has-hero ? "Browse Library"
-                                : HomeState.whats-on.is-app ? "Open"
-                                : has-prog ? "Resume"
-                                : "Play";
+                            text: !has-hero ? Words.browse-library
+                                : HomeState.whats-on.is-app ? Words.open
+                                : has-prog ? Words.resume
+                                : Words.play;
                             font-family: OrbitTheme.font;
                             font-size: 21px * TvUi.u;
                             font-weight: 600;
@@ -296,7 +297,7 @@ export component OrbitHome inherits Rectangle {
         if tonight-count > 0: Text {
             x: root.tonight-x;
             y: 715px * TvUi.u;
-            text: "TONIGHT";
+            text: Words.tonight.to-uppercase();
             font-family: OrbitTheme.font;
             font-size: 18px * TvUi.u;
             font-weight: 600;
@@ -348,7 +349,7 @@ export component OrbitHome inherits Rectangle {
         if app-count > 0: Text {
             x: root.apps-x;
             y: 715px * TvUi.u;
-            text: "APPS";
+            text: Words.apps.to-uppercase();
             font-family: OrbitTheme.font;
             font-size: 18px * TvUi.u;
             font-weight: 600;

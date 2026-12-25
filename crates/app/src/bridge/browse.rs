@@ -14,6 +14,7 @@ use super::{
 use crate::{
     Browse, BrowseItem, LaptopWindow, Library,
 };
+use crate::words;
 
 const RING_RADIUS: f32 = 95.0; // 190px diameter in 1080p design units
 
@@ -83,7 +84,7 @@ fn build_item(s: &UiState, item: &MediaItem) -> BrowseItem {
             }
         }
         let status = if watched {
-            "Watched".into()
+            words::WATCHED.into()
         } else if prog > 0.01 {
             format!("{}%", (prog * 100.0).round() as u32)
         } else {
@@ -128,7 +129,7 @@ fn build_item(s: &UiState, item: &MediaItem) -> BrowseItem {
             }
         }
         let status = if watched {
-            "Watched".into()
+            words::WATCHED.into()
         } else if total > 0 {
             format!("{watched_ep}/{total}")
         } else {

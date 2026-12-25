@@ -2,13 +2,14 @@ import { Library, TvUi } from "../state.slint";
 import { Ps5State } from "state.slint";
 import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
+import { Words } from "../shared/words.slint";
 
 // PS5 Collections landing (§7.1).
 export component PsCollections inherits Rectangle {
     Text {
         x: 96px * TvUi.u;
         y: 136px * TvUi.u;
-        text: "ALL COLLECTIONS · " + Library.collections.length + " collections · something left to watch first";
+        text: Words.all-collections.to-uppercase() + " · " + Library.collections.length + " collections · something left to watch first";
         font-family: PsTheme.font;
         font-size: 22px * TvUi.u;
         font-weight: 600;

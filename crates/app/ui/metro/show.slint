@@ -3,6 +3,7 @@ import { MetroState } from "state.slint";
 import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroFocusRing, MetroProgress } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 // Metro Show page (board MetroShow, §8.6):
 // Seasons as item pivot items; left column has title, meta, up next, buttons; right column has episode rows.
@@ -152,7 +153,7 @@ export component MetroShow inherits Rectangle {
                 }
 
                 if root.sel-ep.meta != "" || root.sel-ep.watched: Text {
-                    text: root.sel-ep.watched ? (root.sel-ep.meta != "" ? root.sel-ep.meta + " · watched" : "watched") : root.sel-ep.meta;
+                    text: root.sel-ep.watched ? (root.sel-ep.meta != "" ? root.sel-ep.meta + " · " + Words.watched.to-lowercase() : Words.watched.to-lowercase()) : root.sel-ep.meta;
                     font-size: 20px * TvUi.u;
                     font-weight: 400;
                     color: MetroTheme.sub;
@@ -184,7 +185,7 @@ export component MetroShow inherits Rectangle {
                 spacing: 6px * TvUi.u;
 
                 Text {
-                    text: "up next";
+                    text: Words.up-next.to-lowercase();
                     font-size: 20px * TvUi.u;
                     font-weight: 400;
                     color: MetroTheme.accent;
@@ -212,13 +213,13 @@ export component MetroShow inherits Rectangle {
         spacing: 16px * TvUi.u;
 
         MetroButton {
-            label: ShowPageState.can-resume ? "resume" : "play";
+            label: ShowPageState.can-resume ? Words.resume.to-lowercase() : Words.play.to-lowercase();
             primary: true;
             target: "play";
         }
 
         MetroButton {
-            label: "from start";
+            label: Words.from-start.to-lowercase();
             target: "restart";
         }
     }
@@ -269,7 +270,7 @@ export component MetroShow inherits Rectangle {
                 y: 16px * TvUi.u;
                 width: 240px * TvUi.u;
                 horizontal-alignment: right;
-                text: ep.watched ? "✓ watched" : ep.meta;
+                text: ep.watched ? "✓ " + Words.watched.to-lowercase() : ep.meta;
                 font-size: 18px * TvUi.u;
                 font-weight: 400;
                 color: !ep.watched && ep.progress > 0.01 ? MetroTheme.accent : MetroTheme.muted;

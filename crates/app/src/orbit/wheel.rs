@@ -6,6 +6,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use crate::focus::Dir;
 use crate::ring_geom::{clock_arc_path, clock_polar, wedge_hit, wedge_path};
 use crate::{LaptopWindow, OrbitWedge, OrbitWheel, SeasonTabData, ShowPageState};
+use crate::words;
 
 pub const WHEEL_BOX: f32 = 872.0;
 pub const WHEEL_CX: f32 = WHEEL_BOX * 0.5; // 436.0
@@ -189,7 +190,7 @@ pub(super) fn draw(laptop: &LaptopWindow, focus: &str, selected: Option<&str>) {
 
     let next = sp.get_up_next_key();
     if let Some((i, ep)) = shown.and_then(|i| Some((i, episodes.get(i)?))) {
-        ow.set_hub_kicker(if !next.is_empty() && ep.rating_key == next { "UP NEXT" } else { "SELECTED" }.into());
+        ow.set_hub_kicker(if !next.is_empty() && ep.rating_key == next { words::UP_NEXT.to_uppercase() } else { "SELECTED".into() }.into());
         let season = seasons.iter().find(|s| s.rating_key == chosen_season).map(|s| s.index);
         let title = match season {
             // Extras have no numbers.
@@ -203,7 +204,7 @@ pub(super) fn draw(laptop: &LaptopWindow, focus: &str, selected: Option<&str>) {
         ow.set_hub_target(slint::format!("ep:{}", ep.rating_key));
         sp.set_focused_episode(ep.clone());
     } else {
-        ow.set_hub_kicker("UP NEXT".into());
+        ow.set_hub_kicker(words::UP_NEXT.to_uppercase().into());
         ow.set_hub_title(sp.get_up_next_label());
         ow.set_hub_sub(sp.get_up_next_left());
         ow.set_hub_target("play".into());

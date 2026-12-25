@@ -4,6 +4,7 @@ import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow, CineFocus, CineMeta } from "components.slint";
 import { Browse, Library, LibraryLanding, TvUi } from "../state.slint";
 import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicLibrary inherits Rectangle {
     width: 100%;
@@ -24,7 +25,7 @@ export component CinematicLibrary inherits Rectangle {
             width: mv-t.preferred-width; height: 34px * TvUi.u;
             if CinematicState.focus-id == "tab:movies": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             mv-t := Text {
-                text: "Movies"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
+                text: Words.movies; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
                 font-weight: !root.is-browse && !root.is-tv ? 600 : 400;
                 color: !root.is-browse && !root.is-tv ? CinematicTheme.ink : CinematicTheme.muted;
             }
@@ -35,7 +36,7 @@ export component CinematicLibrary inherits Rectangle {
             width: tv-t.preferred-width; height: 34px * TvUi.u;
             if CinematicState.focus-id == "tab:tv": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             tv-t := Text {
-                text: "TV Series"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
+                text: Words.tv-series; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
                 font-weight: !root.is-browse && root.is-tv ? 600 : 400;
                 color: !root.is-browse && root.is-tv ? CinematicTheme.ink : CinematicTheme.muted;
             }
@@ -46,7 +47,7 @@ export component CinematicLibrary inherits Rectangle {
             width: br-t.preferred-width; height: 34px * TvUi.u;
             if CinematicState.focus-id == "tab:browse": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             br-t := Text {
-                text: "Browse all"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
+                text: Words.browse-all; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u;
                 font-weight: root.is-browse ? 600 : 400;
                 color: root.is-browse ? CinematicTheme.ink : CinematicTheme.muted;
             }
@@ -64,7 +65,7 @@ export component CinematicLibrary inherits Rectangle {
 
         CineEyebrow {
             x: 0; y: 0; width: parent.width;
-            text: LibraryLanding.focus.kicker != "" ? LibraryLanding.focus.kicker : (root.is-tv ? "TV SERIES" : "MOVIES");
+            text: LibraryLanding.focus.kicker != "" ? LibraryLanding.focus.kicker : (root.is-tv ? Words.tv-series.to-uppercase() : Words.movies.to-uppercase());
         }
         Text {
             x: 0;
@@ -96,13 +97,13 @@ export component CinematicLibrary inherits Rectangle {
             if LibraryLanding.shelf1.length > 0 || LibraryLanding.focus.rating-key != "": CineButton {
                 primary: true;
                 focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
-                text: root.is-tv || LibraryLanding.focus.play-label == "Resume" ? "Resume" : "Play";
+                text: root.is-tv || LibraryLanding.focus.play-label == Words.resume ? Words.resume : Words.play;
                 clicked => { CinematicState.activate("play"); }
             }
             if LibraryLanding.shelf1.length > 0 || LibraryLanding.focus.rating-key != "": CineButton {
                 primary: false;
                 focused: CinematicState.focus-id == "page"; hovered => { CinematicState.hover("page"); }
-                text: root.is-tv ? "Episodes" : "Details";
+                text: root.is-tv ? Words.episodes : Words.details;
                 clicked => { CinematicState.activate("page"); }
             }
         }
@@ -118,7 +119,7 @@ export component CinematicLibrary inherits Rectangle {
         Text {
             x: 0;
             y: 0;
-            text: (LibraryLanding.shelf1-title != "" ? LibraryLanding.shelf1-title : "CONTINUE WATCHING")
+            text: (LibraryLanding.shelf1-title != "" ? LibraryLanding.shelf1-title : Words.continue-watching.to-uppercase())
                 + (LibraryLanding.shelf1-count != "" ? " · " + LibraryLanding.shelf1-count : "");
             font-family: CinematicTheme.sans;
             font-size: 15px * TvUi.u;
@@ -308,7 +309,7 @@ export component CinematicLibrary inherits Rectangle {
                 y: 304px * TvUi.u;
                 primary: true;
                 focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
-                text: Browse.items[sel].is-movie ? "Details" : "Episodes";
+                text: Browse.items[sel].is-movie ? Words.details : Words.episodes;
                 clicked => { CinematicState.activate("play"); }
             }
         }

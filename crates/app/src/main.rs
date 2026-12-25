@@ -51,6 +51,7 @@ mod walk;
 mod watch;
 mod watch_ui;
 mod whats_on;
+mod words;
 
 use std::{sync::Arc, time::Duration};
 

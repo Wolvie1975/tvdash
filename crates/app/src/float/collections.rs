@@ -16,6 +16,7 @@ use crate::bridge::float_library::Title;
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{decode_dir, is_back};
 use crate::{CollectionCardData, FloatButtonItem, FloatPosterItem, FloatRowItem, FloatState, LaptopWindow, Library, TvUi};
+use crate::words;
 
 const COLS: usize = 5;
 const ROWS: usize = 2;
@@ -108,7 +109,7 @@ impl Colls {
             return b;
         }
         if !self.movies.is_empty() {
-            b.push(("cs:play", if up_next(&self.movies).is_some() { "Play next" } else { "Play again" }));
+            b.push(("cs:play", if up_next(&self.movies).is_some() { words::PLAY_NEXT } else { "Play again" }));
         }
         b.push(("cs:open", "Open collection"));
         b
@@ -256,7 +257,7 @@ fn fill(laptop: &LaptopWindow) {
             })
             .collect();
         titles::update(fs.get_col_posters(), posters, |m| fs.set_col_posters(m));
-        fs.set_col_heading("Collections".into());
+        fs.set_col_heading(words::COLLECTIONS.into());
         fs.set_col_note(if c.cards.is_empty() { String::new() } else { format!("{} · A–Z", c.cards.len()) }.into());
         fs.set_col_empty(if c.cards.is_empty() { "Loading collections…" } else { "" }.into());
 
@@ -273,7 +274,7 @@ fn fill(laptop: &LaptopWindow) {
         let next = up_next(&c.movies);
         let rows = c.movies.iter().enumerate().map(|(i, t)| {
             let year = titles::year(t);
-            let tag = (next == Some(i)).then(|| "Up next".to_string());
+            let tag = (next == Some(i)).then(|| words::UP_NEXT.to_string());
             FloatRowItem {
                 id: titles::key(t).into(),
                 title: t.item.title.as_str().into(),

@@ -12,6 +12,7 @@ use crate::{
     AppsPage, CollectionPageState, Dash, EpisodeRowData, HomeState, LaptopWindow, Library, LibraryLanding,
     MoviePageState, Scoreboard, SeasonTabData, ShowPageState, Sports, TvUi, Watch, WatchCard, bridge,
 };
+use crate::words;
 
 /// Home shows this many of the apps, and this many cards below them.
 const APPS: usize = 7;
@@ -141,10 +142,10 @@ fn is_result(id: &str) -> bool {
 /// The links of an event, with their labels.
 fn links(r: &crate::SportsRowData) -> Vec<(&'static str, &'static str, SharedString)> {
     [
-        ("stream", "Stream", &r.stream_url),
-        ("stats", "Live stats", &r.stats_url),
-        ("audio", "Audio", &r.audio_url),
-        ("details", "Details", &r.details_url),
+        ("stream", words::STREAM, &r.stream_url),
+        ("stats", words::LIVE_STATS, &r.stats_url),
+        ("audio", words::AUDIO, &r.audio_url),
+        ("details", words::DETAILS, &r.details_url),
     ]
     .into_iter()
     .filter(|(_, _, url)| !url.is_empty())

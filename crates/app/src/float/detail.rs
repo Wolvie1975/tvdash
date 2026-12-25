@@ -23,6 +23,7 @@ use crate::{
     FloatButtonItem, FloatCoverItem, FloatRowItem, FloatSeasonItem, FloatState, LaptopWindow, MoviePageState,
     ShowPageState, format,
 };
+use crate::words;
 
 /// Rest on a season before its episodes load.
 const SEASON_AFTER: Duration = Duration::from_millis(250);
@@ -50,9 +51,9 @@ impl Tab {
 
     fn label(self, show: bool) -> &'static str {
         match self {
-            Tab::Episodes => "Episodes",
-            Tab::Cast => "Cast & crew",
-            Tab::Extras if show => "Extras",
+            Tab::Episodes => words::EPISODES,
+            Tab::Cast => words::CAST_CREW,
+            Tab::Extras if show => words::EXTRAS,
             Tab::Extras => "Trailers & extras",
         }
     }
@@ -463,7 +464,7 @@ fn season_note(s: &SeasonInfo) -> String {
     match (s.viewed_leaf_count, s.leaf_count) {
         (_, 0) => String::new(),
         (0, n) => count(n, "episode"),
-        (seen, n) if seen >= n => "Watched".into(),
+        (seen, n) if seen >= n => words::WATCHED.into(),
         (seen, n) => format!("{seen} of {n}"),
     }
 }
@@ -482,7 +483,7 @@ fn episode_note(e: &EpisodeInfo) -> String {
     if off > 0 && dur > off {
         format!("{} left", format::length(dur - off))
     } else if e.view_count > 0 {
-        "Watched".into()
+        words::WATCHED.into()
     } else if dur > 0 {
         format::length(dur)
     } else {
@@ -536,17 +537,18 @@ fn collection_label(title: &str) -> String {
 }
 
 /// Where Back goes.
-pub(super) fn back_label(below: &str) -> &'static str {
-    match below {
-        "home" => "‹ Home",
-        "collection" | "collections" => "‹ Collections",
-        "apps" => "‹ Apps",
-        "info" => "‹ Information",
-        "sports" => "‹ Sports",
-        "settings" => "‹ Settings",
-        "movie" => "‹ Movie",
-        _ => "‹ Library",
-    }
+pub(super) fn back_label(below: &str) -> String {
+    let page = match below {
+        "home" => words::HOME,
+        "collection" | "collections" => words::COLLECTIONS,
+        "apps" => words::APPS,
+        "info" => words::INFORMATION,
+        "sports" => words::SPORTS,
+        "settings" => words::SETTINGS,
+        "movie" => "Movie",
+        _ => words::LIBRARY,
+    };
+    format!("‹ {page}")
 }
 
 // ---- Filling the page ----
@@ -586,12 +588,12 @@ fn movie_page(m: data::Movie, picked: Option<Tab>) -> Page {
     let started = d.view_offset_ms > 0;
     let trailer = d.primary_extra_key.is_some()
         || m.extras.iter().any(|(e, _)| e.kind == tvdash_core::events::ExtraKind::Trailer);
-    let mut buttons = vec![("btn:play", if started { "Resume" } else { "Play" }.to_string())];
+    let mut buttons = vec![("btn:play", if started { words::RESUME } else { words::PLAY }.to_string())];
     if started {
-        buttons.push(("btn:start", "From start".into()));
+        buttons.push(("btn:start", words::FROM_START.into()));
     }
     if trailer {
-        buttons.push(("btn:trailer", "Trailer".into()));
+        buttons.push(("btn:trailer", words::TRAILER.into()));
     }
     let tabs: Vec<Tab> = [(Tab::Cast, m.people.is_empty()), (Tab::Extras, m.extras.is_empty())]
         .into_iter()
@@ -624,10 +626,10 @@ fn show_page(s: data::Show, picked: Option<Tab>) -> Page {
     let next = d.up_next_episode.as_ref();
     let label = next.map(|e| format!("S{} E{}", e.season_index, e.index));
     let started = next.is_some_and(|e| e.view_offset_ms.unwrap_or(0) > 0);
-    let verb = if started { "Resume" } else { "Play" };
+    let verb = if started { words::RESUME } else { words::PLAY };
     let mut buttons = vec![("btn:play", label.as_ref().map_or(verb.to_string(), |l| format!("{verb} {l}")))];
     if started {
-        buttons.push(("btn:start", "From start".into()));
+        buttons.push(("btn:start", words::FROM_START.into()));
     }
     let tabs: Vec<Tab> =
         [(Tab::Episodes, d.seasons.is_empty()), (Tab::Cast, s.people.is_empty()), (Tab::Extras, s.extras.is_empty())]

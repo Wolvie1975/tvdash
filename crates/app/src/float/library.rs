@@ -17,14 +17,15 @@ use crate::bridge::float_library::{self as data, Title};
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{self, decode_dir, is_back};
 use crate::{FloatChipItem, FloatState, LaptopWindow, Library, LibraryLanding};
+use crate::words;
 
 /// Posters in the single row, next to See all.
 const ROW: usize = 9;
 const COLS: usize = 10;
 const PITCH_X: f32 = 172.0;
-const TABS: [(&str, &str); 3] = [("tab:movies", "Movies"), ("tab:tv", "TV Series"), ("tab:browse", "Browse all")];
-const MOVIE_SHELVES: [&str; 3] = ["Continue watching", "Recently added", "Recently released"];
-const TV_SHELVES: [&str; 3] = ["Continue watching", "Start watching", "Recently released"];
+const TABS: [(&str, &str); 3] = [("tab:movies", words::MOVIES), ("tab:tv", words::TV_SERIES), ("tab:browse", words::BROWSE_ALL)];
+const MOVIE_SHELVES: [&str; 3] = [words::CONTINUE_WATCHING, "Recently added", "Recently released"];
+const TV_SHELVES: [&str; 3] = [words::CONTINUE_WATCHING, "Start watching", "Recently released"];
 /// Rest of the pointer on a shelf before it opens, so the way up to the buttons doesn't change it.
 const CHIP_OPENS: Duration = Duration::from_millis(350);
 
@@ -99,7 +100,7 @@ fn layout(v: &View) -> (Vec<Target>, Vec<Group>) {
 
     let mut tabs: Vec<_> = TABS.iter().map(|(id, label)| (id.to_string(), nav::pill_w(label, 19.0, 26.0))).collect();
     if v.watching > 0 {
-        tabs.push(("watch".into(), nav::pill_w("Watching now · 2", 17.0, 27.0)));
+        tabs.push(("watch".into(), nav::pill_w(&format!("{} · 2", words::WATCHING_NOW), 17.0, 27.0)));
     }
     let tab0 = t.len();
     t.extend(nav::pills(tabs, 110.0, 50.0, 52.0, 10.0));

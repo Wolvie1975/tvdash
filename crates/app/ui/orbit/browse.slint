@@ -3,6 +3,7 @@ import { OrbitState } from "state.slint";
 import { OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { OrbitRing } from "ring.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit · Library › Browse all (§addendum):
 // Left: 124px glass letter column (x 112, y 200, 9 visible slots, focused letter 100px centered).
@@ -19,7 +20,7 @@ export component OrbitBrowse inherits Rectangle {
     property <string> active-letter-label: Browse.letter >= 0 && Browse.letter < letters.length
         ? letters[Browse.letter]
         : "All";
-    property <string> noun-upper: Browse.library == "movies" ? "MOVIES" : "SHOWS";
+    property <string> noun-upper: Browse.library == "movies" ? Words.movies.to-uppercase() : "SHOWS";
     property <int> row-count: Math.ceil(Browse.items.length / 6);
 
     // ── Letter Column (x 112, y 200, w 124) ──────────────────────────────────

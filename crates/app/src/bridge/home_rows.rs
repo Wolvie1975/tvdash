@@ -1,6 +1,7 @@
 //! Texts and rows for Home: what was played recently, and tonight.
 
 use tvdash_core::models::{MediaItem, MediaKind};
+use crate::words;
 
 /// One row of "Tonight".
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -37,7 +38,7 @@ pub fn recently_played_meta(item: &MediaItem) -> String {
         (Some(ep), false) => format!("{ep} · {left}"),
         (Some(ep), true) => format!("{ep} · Watched"),
         (None, false) => left,
-        (None, true) => "Watched".into(),
+        (None, true) => words::WATCHED.into(),
     }
 }
 

@@ -6,6 +6,7 @@ import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow, CineFocus, CineMeta, CineProgress } from "components.slint";
 import { MoviePageState, TvUi } from "../state.slint";
 import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicMovie inherits Rectangle {
     width: 100%;
@@ -77,19 +78,19 @@ export component CinematicMovie inherits Rectangle {
             CineButton {
                 primary: true;
                 focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
-                text: MoviePageState.play-label != "" ? MoviePageState.play-label : "Play";
+                text: MoviePageState.play-label != "" ? MoviePageState.play-label : Words.play;
                 clicked => { CinematicState.activate("play"); }
             }
             if MoviePageState.show-from-start: CineButton {
                 primary: false;
                 focused: CinematicState.focus-id == "restart"; hovered => { CinematicState.hover("restart"); }
-                text: "From the start";
+                text: Words.from-start;
                 clicked => { CinematicState.activate("restart"); }
             }
             if MoviePageState.has-trailer: CineButton {
                 primary: false;
                 focused: CinematicState.focus-id == "trailer"; hovered => { CinematicState.hover("trailer"); }
-                text: "Trailer";
+                text: Words.trailer;
                 clicked => { CinematicState.activate("trailer"); }
             }
         }
@@ -117,7 +118,7 @@ export component CinematicMovie inherits Rectangle {
             if MoviePageState.crew.length > 0: VerticalLayout {
                 spacing: 6px * TvUi.u;
                 Text {
-                    text: "CREW";
+                    text: Words.crew.to-uppercase();
                     font-family: CinematicTheme.sans;
                     font-size: 13px * TvUi.u;
                     font-weight: 600;
@@ -138,7 +139,7 @@ export component CinematicMovie inherits Rectangle {
             if MoviePageState.cast.length > 0: VerticalLayout {
                 spacing: 6px * TvUi.u;
                 Text {
-                    text: "STARRING";
+                    text: Words.starring.to-uppercase();
                     font-family: CinematicTheme.sans;
                     font-size: 13px * TvUi.u;
                     font-weight: 600;

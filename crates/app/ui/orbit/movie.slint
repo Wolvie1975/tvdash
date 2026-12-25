@@ -5,6 +5,7 @@ import { OrbitTheme } from "theme.slint";
 import { FitTitle } from "../shared/fit_title.slint";
 import { OrbitPill, OrbitPlay, OrbitRow } from "controls.slint";
 import { OrbitRing } from "ring.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Movie page (§4):
 // Left hero (x 110, y 210, w 780): kicker, title, 3-line summary, tech chips, Play row, Collection capsule.
@@ -134,7 +135,7 @@ export component OrbitMovie inherits Rectangle {
                 alignment: center;
                 spacing: 3px * TvUi.u;
                 Text {
-                    text: MoviePageState.play-label != "" ? MoviePageState.play-label : "Play";
+                    text: MoviePageState.play-label != "" ? MoviePageState.play-label : Words.play;
                     font-family: OrbitTheme.font;
                     font-size: 23px * TvUi.u;
                     font-weight: 600;
@@ -151,7 +152,7 @@ export component OrbitMovie inherits Rectangle {
             if MoviePageState.show-from-start: VerticalLayout {
                 alignment: center;
                 OrbitPill {
-                    label: "From start";
+                    label: Words.from-start;
                     pill-height: 44px * TvUi.u;
                     target: "restart";
                 }
@@ -160,7 +161,7 @@ export component OrbitMovie inherits Rectangle {
             if MoviePageState.has-trailer: VerticalLayout {
                 alignment: center;
                 OrbitPill {
-                    label: "▶ Trailer";
+                    label: "▶ " + Words.trailer;
                     pill-height: 44px * TvUi.u;
                     target: "trailer";
                 }
@@ -169,7 +170,7 @@ export component OrbitMovie inherits Rectangle {
             VerticalLayout {
                 alignment: center;
                 OrbitPill {
-                    label: MoviePageState.watched ? "✓ Watched" : "Mark watched";
+                    label: MoviePageState.watched ? "✓ " + Words.watched : Words.mark-watched;
                     pill-height: 44px * TvUi.u;
                     target: "watched";
                 }
@@ -280,7 +281,7 @@ export component OrbitMovie inherits Rectangle {
             alignment: start;
 
             OrbitPill {
-                label: "Cast & crew";
+                label: Words.cast-crew;
                 badge: MoviePageState.cast-count;
                 pill-height: 48px * TvUi.u;
                 primary: !root.show-extras;
@@ -288,7 +289,7 @@ export component OrbitMovie inherits Rectangle {
             }
 
             if root.has-extras: OrbitPill {
-                label: "Extras";
+                label: Words.extras;
                 badge: "" + MoviePageState.extras.length;
                 pill-height: 48px * TvUi.u;
                 primary: root.show-extras;
@@ -339,7 +340,7 @@ export component OrbitMovie inherits Rectangle {
                     spacing: 14px * TvUi.u;
 
                     if MoviePageState.crew.length > 0: Text {
-                        text: "CREW";
+                        text: Words.crew.to-uppercase();
                         font-family: OrbitTheme.font;
                         font-size: 15px * TvUi.u;
                         font-weight: 600;
