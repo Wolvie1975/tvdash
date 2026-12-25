@@ -671,6 +671,13 @@ fn float_library_by_remote() {
     assert_eq!(fs.get_lib_line(), "5 of 20 episodes watched");
     assert_eq!(fs.get_lib_buttons().row_data(0).unwrap().label, "Resume S2 E5");
 
+    // Every button does something: on the landing, in See all and in Browse all.
+    assert!(crate::float::press_all(&l) >= 6);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Home);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
+    fs.invoke_activate("tab:browse".into());
+    assert!(crate::float::press_all(&l) >= 4);
+
     // Leave nothing behind for the next test on this thread.
     apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![]));
     lib.invoke_set_media_tab("movies".into());
@@ -723,7 +730,7 @@ fn float_movie_and_show_by_remote() {
         thumb: None,
         primary_extra_key: None,
     };
-    apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(detail)));
+    apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(detail.clone())));
     assert_eq!((at().as_str(), rows(), fs.get_det_tabs().row_count()), ("btn:play", 10, 1));
     assert_eq!(fs.get_det_line(), "2013 · PG-13 · 2 h 26 min · Action, Sci-Fi · 4K · 5.1");
     assert!(!fs.get_det_has_collection());
@@ -779,6 +786,12 @@ fn float_movie_and_show_by_remote() {
     assert_eq!((screen().as_str(), at().as_str()), ("movie", "collection"));
     key(Key::Escape);
     assert_eq!(screen(), "library");
+
+    // Every button on a Movie page does something.
+    lib.invoke_open_movie("m1".into());
+    apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(detail)));
+    assert!(crate::float::press_all(&l) >= 12);
+    crate::tv_nav::switch_tab(&l, crate::shell_tv::Tab::Library);
 
     // Show: the next episode is highlighted with the one before it on top.
     let season = |i: u32| SeasonInfo {
@@ -861,6 +874,7 @@ fn float_movie_and_show_by_remote() {
     assert_eq!(at(), "tab:episodes");
     key(Key::RightArrow);
     assert_eq!((at().as_str(), rows(), fs.get_det_seasons().row_count()), ("tab:cast", 3, 0));
+    assert!(crate::float::press_all(&l) >= 6);
 
     // It failed to load.
     lib.invoke_open_show("s2".into());
@@ -990,6 +1004,12 @@ fn float_collections_by_remote() {
     assert_eq!((screen().as_str(), fs.get_col_heading().as_str()), ("collection", "The Beta"));
     key(Key::Escape);
     assert_eq!((screen().as_str(), at().as_str()), ("collections", "col:b"));
+
+    // Every button does something, there and on a collection's page.
+    assert!(crate::float::press_all(&l) >= 3);
+    answer("b", "The Beta", 14, 3);
+    l.global::<Library>().invoke_open_collection("b".into());
+    assert!(crate::float::press_all(&l) >= 17);
 
     // Leave nothing behind for the next test on this thread.
     l.global::<Library>().set_collections(Default::default());

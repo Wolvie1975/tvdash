@@ -12,6 +12,7 @@ use crate::{
     Artwork, CollectionPageState, Dash, Display, LaptopWindow, Library, LibraryLanding, MoviePageState, Nav,
     Scoreboard, ShowPageState, SiteEditor, SleepState, Sports, SportsSettings, TvUi,
     UiTheme, Watch,
+    dashboards,
     focus::{self, Dir, Rect},
     shell_tv::{Page, ShellState, Tab},
 };
@@ -274,15 +275,15 @@ pub fn push_show(laptop: &LaptopWindow) {
         if !matches!(s.shell.current(), Page::Show(_)) {
             s.shell.push(Page::Show(String::new()));
         }
-        if orbit || laptop.global::<Display>().get_dashboard_ui() == "float" { s.shell.focused_tile = 0; }
+        if orbit || dashboards::owns(laptop, s.shell.current()) { s.shell.focused_tile = 0; }
     });
     sync(laptop);
 }
 
-/// Float: a collection's page has its key, so Back from another one finds it again.
-fn push_float_collection(laptop: &LaptopWindow, movie: Option<String>) {
-    crate::float::collection_opened(movie);
-    let page = Page::Collection(crate::bridge::float_collections::wanted());
+/// The dashboard shows collections its own way. False: it doesn't.
+fn open_own_collection(laptop: &LaptopWindow, movie: Option<String>) -> bool {
+    let Some(dashboard) = dashboards::current(laptop) else { return false };
+    let page = dashboard.open_collection(laptop, movie);
     STATE.with_borrow_mut(|s| {
         if s.shell.current() != &page {
             s.shell.push(page);
@@ -290,9 +291,10 @@ fn push_float_collection(laptop: &LaptopWindow, movie: Option<String>) {
         s.shell.focused_tile = 0;
     });
     sync(laptop);
+    true
 }
 
-/// Float: the key of the collection on screen.
+/// The key of the collection on screen.
 pub(crate) fn collection_key() -> String {
     STATE.with_borrow(|s| match s.shell.current() {
         Page::Collection(key) => key.clone(),
@@ -301,8 +303,8 @@ pub(crate) fn collection_key() -> String {
 }
 
 pub fn push_collection(laptop: &LaptopWindow) {
-    if laptop.global::<Display>().get_dashboard_ui() == "float" {
-        return push_float_collection(laptop, None);
+    if open_own_collection(laptop, None) {
+        return;
     }
     STATE.with_borrow_mut(|s| {
         if !matches!(s.shell.current(), Page::Collection(_)) {
@@ -504,8 +506,8 @@ pub fn push_search_results(laptop: &LaptopWindow) {
 }
 
 pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
-    if laptop.global::<Display>().get_dashboard_ui() == "float" {
-        return push_float_collection(laptop, Some(movie_key));
+    if open_own_collection(laptop, Some(movie_key.clone())) {
+        return;
     }
     STATE.with_borrow_mut(|s| {
         s.pending_collection_focus = Some(movie_key);
@@ -517,7 +519,7 @@ pub fn open_collection_from_movie(laptop: &LaptopWindow, movie_key: String) {
 }
 
 /// Where the movies start among the Collection page's tiles. Metro has three buttons before them;
-/// PS5 has only its two buttons, so no movie can have focus. Float keeps its own focus.
+/// PS5 has only its two buttons, so no movie can have focus.
 fn first_collection_movie(ui: &str) -> Option<usize> {
     match ui {
         "orbit" | "cinematic" => Some(0),
@@ -739,8 +741,7 @@ pub fn sync(laptop: &LaptopWindow) {
                 Page::Collection(_) => {
                     s.col_scroll = 0.0;
                 }
-                // Float loads its own (src/float/sports.rs).
-                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "float" | "cinematic") => {
+                Page::Sports if !matches!(laptop.global::<Display>().get_dashboard_ui().as_str(), "orbit" | "cinematic") => {
                     let sp = laptop.global::<Sports>();
                     if sp.get_rows().row_count() == 0 && !sp.get_loading() && sp.get_error().is_empty() {
                         sp.invoke_load(sp.get_schedule(), 0);
@@ -788,8 +789,7 @@ pub fn sync(laptop: &LaptopWindow) {
     if tv.get_screen() == "library" {
         crate::bridge::ensure_library_loaded(laptop);
         let lib = laptop.global::<Library>();
-        // Float follows its own targets (src/float/library.rs).
-        if !lib.get_browse_all() && laptop.global::<Display>().get_dashboard_ui() != "float" {
+        if !lib.get_browse_all() && !dashboards::owns(laptop, &Page::Library) {
             let tile = tv.get_focused_tile();
             if tile >= 4 {
                 laptop.global::<LibraryLanding>().invoke_focus_changed(tile);
@@ -800,10 +800,12 @@ pub fn sync(laptop: &LaptopWindow) {
         crate::bridge::ensure_collections_loaded(laptop);
     }
     crate::settings::sync(laptop);
-    crate::float::sync(laptop);
+    if let Some(dashboard) = dashboards::current(laptop) {
+        dashboard.sync(laptop);
+    }
 }
 
-/// ▲ from the top of the page (▼ from the bottom in Float): the dashboard's own menu.
+/// ▲ from the top of the page (▼ from the bottom, if the menu is there): the dashboard's own menu.
 pub(crate) fn focus_menu(laptop: &LaptopWindow) {
     if laptop.global::<Display>().get_dashboard_ui() == "ps5" {
         set_ps5_menu_open(laptop, true);
@@ -813,28 +815,28 @@ pub(crate) fn focus_menu(laptop: &LaptopWindow) {
     sync(laptop);
 }
 
-/// The dashboard's menu (true; Float: the dock) or the page (false) has focus.
+/// The dashboard's menu (true) or the page (false) has focus.
 pub(crate) fn dock_focused() -> bool {
     STATE.with_borrow(|s| s.shell.bar_focused)
 }
 
-/// Float: the focused target's index on the page.
+/// The focused target's number on the page.
 pub(crate) fn focused_tile() -> usize {
     STATE.with_borrow(|s| s.shell.focused_tile)
 }
 
-/// Float: the page Back goes to.
+/// The page Back goes to.
 pub(crate) fn page_below() -> &'static str {
     STATE.with_borrow(|s| s.shell.stack.iter().rev().nth(1).map_or("", page_name))
 }
 
-/// Float: the page's targets changed, so the focused one has another index.
+/// A page that keeps its own focus says which number has it.
 pub(crate) fn set_focused_tile(laptop: &LaptopWindow, idx: usize) {
     STATE.with_borrow_mut(|s| s.shell.focused_tile = idx);
     laptop.global::<TvUi>().set_focused_tile(idx as i32);
 }
 
-/// Float: the pointer is on the dock, so the page's focus ring goes.
+/// The menu has focus, so the page's focus ring goes.
 pub(crate) fn focus_dock(laptop: &LaptopWindow) {
     STATE.with_borrow_mut(|s| {
         s.shell.bar_focused = true;
@@ -843,16 +845,10 @@ pub(crate) fn focus_dock(laptop: &LaptopWindow) {
     laptop.global::<TvUi>().set_bar_focused(true);
 }
 
-/// Float: from the dock back to the page, on the tile that had focus.
+/// From the menu back to the page, on the tile that had focus.
 pub(crate) fn leave_dock(laptop: &LaptopWindow) {
     STATE.with_borrow_mut(|s| s.shell.bar_focused = false);
     sync(laptop);
-}
-
-/// Whether the page on screen has anything to focus.
-pub(crate) fn page_has_targets(laptop: &LaptopWindow) -> bool {
-    let page = STATE.with_borrow(|s| s.shell.current().clone());
-    !tile_rects(laptop, &page).is_empty()
 }
 
 /// Load the shown view once. Every reply carries its filter choices, so no choices = never
@@ -984,27 +980,6 @@ fn orbit_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
                 let gy = (i / 6) as f32;
                 Rect { x: 110.0 + gx * 108.0, y: 306.0 + gy * 106.0, w: 86.0, h: 86.0 }
             })
-            .collect(),
-        Page::DashboardPicker => dashboard_picker_rects(laptop),
-        Page::QuickSwitchPicker => quick_switch_rects(laptop),
-        Page::ClockFacePicker => clock_face_rects(),
-        Page::Settings => crate::settings::rects(),
-    }
-}
-
-fn float_tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
-    match page {
-        Page::Home => crate::float::home_rects(laptop),
-        Page::Information => crate::float::info_rects(laptop),
-        Page::Apps => crate::float::apps_rects(laptop),
-        Page::Library => crate::float::library_rects(laptop),
-        Page::Collections => crate::float::collection_rects(laptop, false),
-        Page::Collection(_) => crate::float::collection_rects(laptop, true),
-        Page::Show(_) => crate::float::detail_rects(laptop, true),
-        Page::Movie => crate::float::detail_rects(laptop, false),
-        Page::Sports => crate::float::sports_rects(laptop),
-        Page::Search => (0..36)
-            .map(|i| Rect { x: 110.0 + (i % 6) as f32 * 108.0, y: 306.0 + (i / 6) as f32 * 106.0, w: 86.0, h: 86.0 })
             .collect(),
         Page::DashboardPicker => dashboard_picker_rects(laptop),
         Page::QuickSwitchPicker => quick_switch_rects(laptop),
@@ -1257,6 +1232,10 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
         }
         return rects;
     }
+    // Its own focus, so no numbers here.
+    if dashboards::owns(laptop, page) {
+        return Vec::new();
+    }
     let ui = laptop.global::<Display>().get_dashboard_ui();
     if ui == "ps5" {
         return ps5_tile_rects(laptop, page);
@@ -1264,16 +1243,10 @@ fn tile_rects(laptop: &LaptopWindow, page: &Page) -> Vec<Rect> {
     if ui == "orbit" {
         return orbit_tile_rects(laptop, page);
     }
-    if ui == "float" {
-        return float_tile_rects(laptop, page);
-    }
     if ui == "cinematic" {
         return cinematic_tile_rects(laptop, page);
     }
-    if ui == "metro" {
-        return metro_tile_rects(laptop, page);
-    }
-    debug_assert!(false, "unknown dashboard_ui: {ui}");
+    // Metro, and the shared pages of a dashboard with its own.
     metro_tile_rects(laptop, page)
 }
 
@@ -1660,11 +1633,11 @@ pub(crate) fn hover_tile(laptop: &LaptopWindow, idx: usize) {
     tv.set_bar_focused(false);
     tv.set_focused_tile(idx as i32);
     crate::orbit::wheel::sync(laptop);
-    crate::float::page_hovered(laptop);
-    if tv.get_screen() == "library" {
-        if laptop.global::<Display>().get_dashboard_ui() == "float" {
-            // page_hovered did it.
-        } else if !laptop.global::<Library>().get_browse_all() && idx >= 4 {
+    if let Some(dashboard) = dashboards::current(laptop) {
+        dashboard.hovered(laptop);
+    }
+    if tv.get_screen() == "library" && !dashboards::owns(laptop, &Page::Library) {
+        if !laptop.global::<Library>().get_browse_all() && idx >= 4 {
             laptop.global::<LibraryLanding>().invoke_focus_changed(idx as i32);
         }
     }
@@ -1729,7 +1702,7 @@ fn scroll_show_to_focus(laptop: &LaptopWindow) {
 }
 
 fn scroll_panorama(laptop: &LaptopWindow, delta: f32) {
-    if crate::float::wheel(laptop, delta) {
+    if dashboards::current(laptop).is_some_and(|d| d.wheel(laptop, delta)) {
         STATE.with_borrow_mut(|s| s.last_key = Instant::now());
         return;
     }
@@ -2231,10 +2204,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
                 }
                 return;
             }
-            if ui == "float" {
-                crate::float::activate_page(laptop, idx);
-                return;
-            }
             if ui == "ps5" && idx == 2
             {
                 STATE.with_borrow_mut(|s| {
@@ -2294,17 +2263,11 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
         }
         Page::Information => {
             let ui = laptop.global::<Display>().get_dashboard_ui();
-            if ui == "float" {
-                crate::float::activate_page(laptop, idx);
-            } else if ui == "metro" {
+            if ui == "metro" {
                 laptop.global::<crate::InfoState>().invoke_check_leaf();
             }
         }
         Page::Apps => {
-            if laptop.global::<Display>().get_dashboard_ui() == "float" {
-                crate::float::activate_page(laptop, idx);
-                return;
-            }
             let apps_page = laptop.global::<crate::AppsPage>();
             let apps = apps_page.get_apps();
             if apps_page.get_has_last_app() && idx == apps.row_count() {
@@ -2312,11 +2275,6 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             } else if let Some(app) = apps.row_data(idx) {
                 laptop.global::<crate::HomeState>().invoke_launch_app(app.id);
             }
-        }
-        Page::Library | Page::Collections | Page::Collection(_) | Page::Movie | Page::Show(_) | Page::Sports
-            if laptop.global::<Display>().get_dashboard_ui() == "float" =>
-        {
-            crate::float::activate_page(laptop, idx);
         }
         Page::Collections => {
             let lib = laptop.global::<Library>();
@@ -3102,7 +3060,7 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = crate::settings::handle_key(laptop, text) {
         return handled;
     }
-    if let Some(handled) = crate::float::handle_key(laptop, text) {
+    if let Some(handled) = dashboards::current(laptop).and_then(|d| d.key(laptop, text)) {
         return handled;
     }
     let ui = laptop.global::<Display>().get_dashboard_ui();
@@ -3123,7 +3081,6 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
         return go_back(laptop);
     }
 
-    let is_float = ui == "float";
     if bar_focused {
         match decode_dir(text) {
             Some(Dir::Left) => {
@@ -3211,7 +3168,7 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
                 return true;
             }
         }
-        if (!is_float && dir == Dir::Up) || (is_float && dir == Dir::Down) {
+        if dir == (if dashboards::menu_below(laptop) { Dir::Down } else { Dir::Up }) {
             if ui == "ps5" {
                 if !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker) {
                     set_ps5_menu_open(laptop, true);
@@ -3812,6 +3769,16 @@ mod tests {
         assert_eq!(fs.get_page_focus(), "app:youtube");
         press(Key::Escape);
         assert_eq!(l.global::<TvUi>().get_screen(), "home");
+
+        // Every button does something: here, on Home and on Information.
+        switch_tab(&l, Tab::Apps);
+        assert_eq!(crate::float::press_all(&l), 5);
+        go_home(&l);
+        assert_eq!(crate::float::press_all(&l), 2);
+        l.global::<crate::InfoState>().set_has_alert(true);
+        l.global::<crate::InfoState>().set_leaf_state("charging".into());
+        switch_tab(&l, Tab::Information);
+        assert_eq!(crate::float::press_all(&l), 2);
         STATE.with_borrow_mut(|s| s.shell = ShellState::default());
     }
 

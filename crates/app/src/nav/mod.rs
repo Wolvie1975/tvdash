@@ -41,6 +41,24 @@ impl FocusSet {
         self.targets = targets;
     }
 
+    /// Replace the targets, with focus on number `idx`. For a page that decides itself where focus goes.
+    pub fn place(&mut self, targets: Vec<Target>, idx: usize) {
+        (self.targets, self.focus) = (targets, idx);
+    }
+
+    /// The same targets, in the same order.
+    pub fn same_ids(&self, targets: &[Target]) -> bool {
+        self.targets.iter().map(|t| &t.id).eq(targets.iter().map(|t| &t.id))
+    }
+
+    /// Where the focused target is in `targets`, or `gone` when it isn't there any more.
+    pub fn follow(&self, targets: &[Target], gone: usize) -> usize {
+        match self.focused_id() {
+            Some(id) => targets.iter().position(|t| t.id == id).unwrap_or(gone),
+            None => self.focus.min(targets.len().saturating_sub(1)),
+        }
+    }
+
     /// The screen of the last rebuild.
     pub fn screen(&self) -> &str {
         &self.screen
@@ -144,6 +162,25 @@ mod tests {
         assert_eq!(f.focused_id(), Some("a"));
         assert_eq!((f.focus_id("b"), f.focus_id("b"), f.focus_id("nope")), (Some(true), Some(false), None));
         assert_eq!(f.focused_id(), Some("b"));
+    }
+
+    #[test]
+    fn focus_can_be_followed_to_another_list() {
+        let playing = ["hero:play", "hero:restart", "card", "up:0"];
+        let stopped = ["hero:play", "card", "up:0"];
+        let follow = |old: &[&str], new: &[&str], idx| {
+            let mut f = FocusSet::default();
+            f.place(column(old), idx);
+            f.follow(&column(new), 0)
+        };
+        assert_eq!((follow(&playing, &stopped, 3), follow(&stopped, &playing, 1)), (2, 2));
+        // Its button is gone: back to the default.
+        assert_eq!(follow(&playing, &stopped, 1), 0);
+        // Nothing was there before: the same number, inside the list.
+        assert_eq!(follow(&[], &stopped, 9), 2);
+        let mut f = FocusSet::default();
+        f.place(column(&playing), 0);
+        assert!(f.same_ids(&column(&playing)) && !f.same_ids(&column(&stopped)));
     }
 
     #[test]

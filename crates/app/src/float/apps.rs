@@ -208,6 +208,8 @@ pub(super) fn sideways(laptop: &LaptopWindow, i: usize, dir: Dir) -> Option<usiz
 pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
     if let Some(app) = id.strip_prefix("app:") {
         laptop.global::<HomeState>().invoke_launch_app(app.into());
+    } else {
+        super::no_action(id);
     }
 }
 

@@ -14,7 +14,7 @@ use crate::bridge::float_collections as data;
 use crate::bridge::float_detail::Loaded;
 use crate::bridge::float_library::Title;
 use crate::focus::{Dir, Rect};
-use crate::tv_nav::{self, decode_dir, is_back};
+use crate::tv_nav::{decode_dir, is_back};
 use crate::{CollectionCardData, FloatButtonItem, FloatPosterItem, FloatRowItem, FloatState, LaptopWindow, Library, TvUi};
 
 const COLS: usize = 5;
@@ -308,7 +308,7 @@ fn publish_scroll(laptop: &LaptopWindow) {
 
 /// Mouse wheel: the panel's list when the pointer is on it, otherwise the posters.
 pub(super) fn wheel(laptop: &LaptopWindow, up: bool) {
-    let idx = tv_nav::focused_tile();
+    let idx = super::focused();
     C.with_borrow_mut(|c| {
         let step = if idx < c.cards.len() { &mut c.step } else { &mut c.list_step };
         *step = if up { step.saturating_sub(1) } else { *step + 1 };
@@ -403,6 +403,8 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
                 if let Some(t) = t {
                     titles::open(laptop, &t);
                 }
+            } else {
+                super::no_action(id);
             }
         }
     }

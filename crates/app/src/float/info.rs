@@ -241,7 +241,7 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
     match id {
         "info:advisory" => crate::bridge::weather_alerts::open_active(laptop),
         "info:leaf" => laptop.global::<InfoState>().invoke_check_leaf(),
-        _ => {}
+        _ => super::no_action(id),
     }
 }
 

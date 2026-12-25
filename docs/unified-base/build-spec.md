@@ -16,7 +16,7 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 3 | Remove River | **Done** (v1.24.0) | – |
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
-| 6 | Move the five dashboards onto the shared base | Order set, details per dashboard to come | Steps 1 and 2 |
+| 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, tests pass. Not checked on screen yet. Next: Cinematic | Steps 1 and 2 |
 | 7 | One registry, shared text, split big files | Not written | Step 6 |
 
 **Suggested order:** 6, 7. Steps 1, 2, 4 and 5 are built. Top menus, step 3 and Float dock are merged into `development`.
@@ -119,7 +119,7 @@ This was the sketch. The built version is `crates/app/src/nav/mod.rs`. `nav/scro
 1. Add `nav/mod.rs` and `nav/scroll.rs`, with tests.
 2. Add `mod nav;` to `main.rs`.
 3. Switch Googlebook to `FocusSet`. Its pages keep their own id names.
-4. Float uses `nav::Target`, and its row movement is now `nav/rows.rs` (`Go::Dock` became `Go::Below`). `tv_nav` still keeps its focused index; that moves in step 6, because Float also goes to a nearby item when the focused one disappears.
+4. Float uses `nav::Target`, and its row movement is now `nav/rows.rs` (`Go::Dock` became `Go::Below`). Its focus moved in step 6; `tv_nav` only gets a copy of the number.
 
 ### Tests
 
@@ -341,6 +341,24 @@ One branch per dashboard. For each: list its buttons as named targets, move what
 | 5 | Orbit | Rings need special arrow moves |
 
 Details get written when each one starts.
+
+### Float: what was built
+
+Branch `feature/float-shared-focus`. Tests pass; not yet checked on screen.
+
+- `src/dashboards.rs`: the `Dashboard` trait, with what a dashboard handles itself (its pages, keys, wheel, opening a collection). `tv_nav` asks for the current one instead of calling Float by name. The other four can move to it one at a time
+- Float keeps its focus in `nav::FocusSet`, by name. `tv_nav` still keeps the stack of pages, and gets a copy of the focused number so Back can find it again
+- Float's position tables and special cases are gone from `tv_nav.rs`
+- `float/nav.rs` stays Float's: it is the poster grid's sizes and pills. The row movement was already shared, in `nav/rows.rs`
+- A button without an action fails the tests. `float::press_all` presses OK on everything on a page, for every Float page with buttons
+- Fixed on the way: the Library could open from the dock with nothing focused, and the arrows then did nothing
+- Checked by sending the same 18,000 random steps to the old and new code. The only 15 that differed were that bug
+- Left for step 7: `settings/mod.rs` still checks for Float by name, for its quit dialog and its screen area
+
+### Known gaps for the next ones
+
+- Cinematic: "Play next" and the order buttons on a collection can't be reached by remote
+- PS5: a collection's page only focuses its two buttons, not its movies
 
 ### Done when
 

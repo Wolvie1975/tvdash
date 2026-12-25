@@ -188,7 +188,7 @@ pub(super) fn press(laptop: &LaptopWindow, t: &Title, button: &str) {
         "btn:play" => play(laptop, t, true),
         "btn:start" => play(laptop, t, false),
         "btn:page" => open(laptop, t),
-        _ => {}
+        _ => super::no_action(button),
     }
 }
 

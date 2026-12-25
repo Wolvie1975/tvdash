@@ -1136,7 +1136,9 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
 
 /// OK on a block.
 fn block(laptop: &LaptopWindow, id: &str, filter: impl Fn(&str)) {
-    let Some(kind) = S.with_borrow(|s| s.blocks.iter().find(|b| b.id == id).map(|b| b.kind.clone())) else { return };
+    let Some(kind) = S.with_borrow(|s| s.blocks.iter().find(|b| b.id == id).map(|b| b.kind.clone())) else {
+        return super::no_action(id);
+    };
     match kind {
         Kind::Game(i) => {
             let link = S.with_borrow(|s| {
@@ -1526,5 +1528,12 @@ mod tests {
         assert_eq!(focus(), "ev:3");
         key(Key::Escape);
         assert_eq!((focus(), fs.get_sp_list()), (two, false));
+
+        // Every button does something, on both tabs and in More.
+        assert!(super::super::press_all(&l) >= 5);
+        fs.invoke_activate("seg:sb".into());
+        assert!(super::super::press_all(&l) >= 8);
+        fs.invoke_activate("more".into());
+        assert!(super::super::press_all(&l) >= 2);
     }
 }

@@ -186,13 +186,14 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
             }
         }
         "card" => laptop.global::<TvUi>().invoke_tab_clicked(super::Section::Info.tab()),
-        _ => {
-            if let Some(i) = id.strip_prefix("up:").and_then(|n| n.parse().ok())
-                && let Some(card) = hs.get_up_next().row_data(i)
-            {
-                hs.invoke_activate_up_next(card.key);
+        _ => match id.strip_prefix("up:").and_then(|n| n.parse().ok()) {
+            Some(i) => {
+                if let Some(card) = hs.get_up_next().row_data(i) {
+                    hs.invoke_activate_up_next(card.key);
+                }
             }
-        }
+            None => super::no_action(id),
+        },
     }
 }
 

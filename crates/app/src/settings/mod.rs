@@ -327,7 +327,7 @@ pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         });
         if let Some(id) = next {
             focus(laptop, &id);
-        } else if !quit && dir == (if ui == "float" { Dir::Down } else { Dir::Up }) {
+        } else if !quit && dir == (if crate::dashboards::menu_below(laptop) { Dir::Down } else { Dir::Up }) {
             tv_nav::focus_menu(laptop);
         }
         return Some(true);

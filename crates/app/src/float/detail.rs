@@ -271,7 +271,7 @@ fn publish_scroll(laptop: &LaptopWindow) {
 
 /// Mouse wheel: the seasons when the pointer is on them, otherwise the rows.
 pub(super) fn wheel(laptop: &LaptopWindow, up: bool) {
-    let idx = tv_nav::focused_tile();
+    let idx = super::focused();
     D.with_borrow_mut(|d| {
         let p = d.v.parts();
         let step = if (p.seasons..p.rows).contains(&idx) { &mut d.season_step } else { &mut d.row_step };
@@ -413,7 +413,7 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
                     sp.invoke_play_episode(row.into(), started);
                 }
             },
-            _ => {}
+            _ => super::no_action(id),
         },
     }
 }

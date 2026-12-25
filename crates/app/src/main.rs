@@ -11,6 +11,7 @@ mod callbacks;
 mod clock;
 mod clock_face;
 mod controller;
+mod dashboards;
 mod displays;
 mod float;
 mod focus;
