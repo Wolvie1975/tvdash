@@ -17,9 +17,9 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
 | 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`, **Orbit** on `feature/orbit-shared-focus`. Tests pass. Float, Cinematic and Orbit not checked on screen yet | Steps 1 and 2 |
-| 7 | One registry, shared text, split big files | **Planned**, not started | Step 6, checked on the TV and merged |
+| 7 | One registry, shared text, split big files | **Planned**, not started | Step 6, checked on the TV |
 
-**Next:** step 7. Steps 1, 2, 4, 5 and 6 are built. Top menus, step 3 and Float dock are merged into `development`.
+**Next:** step 7. Steps 1, 2, 4, 5 and 6 are built. All of them are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md) before step 7.
 
 ## Ground rules
 
@@ -440,8 +440,8 @@ Counted on 2026-12-25 at `1559899`. Four parts, each on its own branch and usabl
 
 ### Before starting
 
-- [ ] Check steps 1 to 6 on the TV
-- [ ] Merge the stacked branches into `development`. 7c moves most of the app's code, so a fix made on an older branch afterwards would be hard to merge
+- [ ] Check steps 1 to 6 on the TV, with [`tv-checklist.md`](tv-checklist.md)
+- [x] Merge the stacked branches into `development`. 7c moves most of the app's code, so a fix made on an older branch afterwards would be hard to merge
 - [ ] Turn the random walk used in step 6 into a permanent test, ignored by default, for all five dashboards. It has only been a temporary test so far, and 7a and 7d rely on it
 
 `feature/android` changes only `crates/app/Cargo.toml` under `crates/`, so it isn't in the way.
@@ -593,4 +593,3 @@ Not in the original step 7. Step 6 left four dashboards (Metro, PS5, Orbit, Cine
 |---|---|
 | Is 7d part of this? | Yes. Start with Metro and Cinematic, and stop there if the others don't fit |
 | The wording in 7b's table | As suggested there |
-| Merge the stack before starting? | Yes |
