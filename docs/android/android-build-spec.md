@@ -8,7 +8,7 @@ Written 2026-12-24 for a coding agent. Branch `feature/android`, folder `android
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | A PNG of each of the 51 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
+| [`screens/`](screens/) | A PNG of each of the 54 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
 | [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on each screen, in the units above. **Use it for exact numbers**; this spec gives the rules behind them |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
 | [`../android-progress.md`](../android-progress.md) | Tools, versions and phone pairing |
@@ -93,6 +93,7 @@ Pass the app's private folder in for files. Keep tokens and the database passwor
 - `ACCESS_LOCAL_NETWORK`: ask on first run, before the first server call. If refused, say what won't work and offer to open Android's settings.
 - `<queries>` lines for every streaming app, or Android hides them.
 - **Notification access** for texts and calls (9.4): optional, and off until Jason turns it on. Android only lets the app open the right settings page. If the switch there is greyed out, he first allows restricted settings on tvdash's App info page.
+- **Leaf alarm** (9.6): `USE_EXACT_ALARM`, notifications, and full-screen alerts (`USE_FULL_SCREEN_INTENT`). Ask the first time the bell is turned on, not before.
 - `rustls-platform-verifier` needs its small Kotlin part set up before the first HTTPS request.
 
 ---
@@ -260,7 +261,7 @@ Leave a gap of about 0.8° on each side of a ray. Resting rays are 13 to 18% opa
 - Lit ray: weather now. Left: next 5 days. Right: tonight, every 2 hours. Weather advisories sit in a yellow label on top.
 - The Leaf's arc is a half circle for 0 to 100%. Under it, the charge and the target time. Not charging: empty grey arc and "Leaf not charging", because there is no charge to show (9.1). **No miles.**
 - Rays are colored by weather: rain blue, sun yellow, cloud grey.
-- Only the advisory and the Leaf take focus. The advisory opens its full text; Enter on the Leaf loads it again.
+- Only the advisory and the Leaf take focus. The advisory opens its full text; Enter on the Leaf turns its alarm on or off (9.6), shown as a bell beside the charge.
 
 ### 5.4 Library and Browse all
 
@@ -453,7 +454,7 @@ Sideways, full screen, Outfit. The lens sits at the middle of the top edge, righ
 
 **Apps:** the last used app large on top, the rest three across by last use. Logos only.
 
-**Information:** advisory when there is one, weather now, Leaf with **check now** (loads it again), tonight, 5 days, next hours.
+**Information:** advisory when there is one, weather now, Leaf with **check now** (loads it again) and a **bell** for the alarm (9.6), tonight, 5 days, next hours.
 
 ### 8.3 Library
 
@@ -621,9 +622,29 @@ The phone's power icon and the TV's Settings › About › **Exit tvdash** do th
 - Don't ask "are you sure?". The place is saved.
 - Don't kill the process. Android keeps the notification listener (9.4) running if access is on, but it shows nothing until tvdash is opened again.
 - **While connected, the lens has no exit.** Use the TV's.
+- Alarms that were set still ring (9.6).
 - After an exit, plugging into the TV doesn't open tvdash by itself. Opening it again is a fresh start, with the opening.
 
-### 9.6 When something is missing
+### 9.6 Leaf alarm
+
+| Turned on | Ringing |
+|---|---|
+| <img src="screens/phone-25-leaf-alarm-on.png" width="240"> | <img src="screens/phone-26-leaf-alarm-ringing.png" width="240"> |
+
+When the Leaf reaches its target there is **always a quiet notification**, "Leaf reached 85%". An **alarm rings only if the bell is on for that charge**.
+
+- The bell is on the Leaf tile in Information, only while charging. Outline = off, filled = on, with "alarm 12:10 am" in place of the target time.
+- **It turns itself off** when the alarm is stopped or the session ends. The next charge starts with it off.
+- Schedule both with `AlarmManager`: `setAlarmClock` for the alarm, so it works in deep sleep and Android shows it as the next alarm. Schedule again after a restart.
+- **The time is an estimate** from the charging speed, `stop_at`. While the bell is on, check the session every 15 minutes and move the alarm if it changed.
+- **When it's due, check the session once more**, 5 seconds at most. Ended: don't ring. Later than thought: move it. No answer: ring anyway.
+- It rings on the phone's alarm volume with the phone's alarm sound, over the lock screen, with **stop** and **snooze** (10 minutes). After 10 minutes unanswered it stops and leaves the notification.
+- "Ring early" in Settings › Accounts › Nissan Leaf: off (default), 5, 10 or 15 minutes.
+- It works after an exit (9.5). That's the point of it.
+
+**While connected**, the phone rings and the TV shows the light in `#7EE0B0` for as long as it rings: "Leaf reached 85% · press S to stop". Clicking it stops it too. The video keeps playing. Without the alarm, the light shows for 5 seconds with no sound. The rules for showing over other apps are in 9.4. [Picture](screens/tv-24-leaf-alarm.png)
+
+### 9.7 When something is missing
 
 | Problem | Do |
 |---|---|
@@ -675,7 +696,7 @@ Stop after each one. Jason tests a **release** build.
 | 6 | Beam drawing, Home, player | An evening of TV works with keyboard and mouse |
 | 7 | Beam Library, Browse all, Movie, Show, Collections | Every title can be reached with the keyboard alone, and with the mouse alone |
 | 8 | Lens | It runs all evening without attention |
-| 9 | Information on both, Leaf, weather | The Leaf shows while charging, on every TV page |
+| 9 | Information on both, Leaf, weather | The Leaf shows while charging, on every TV page. The alarm rings with the phone locked and tvdash closed |
 | 10 | Apps and Sports on both, watch buttons | Each of the five services opens on the TV |
 | 11 | Texts and calls on both | A text shows on the TV and the lens, and the count drops when it's read in Messages |
 | 12 | Settings on both | A change on one screen shows on the other |
@@ -707,6 +728,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the light on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, and weather in the Leaf's place when it isn't charging.
+**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the light on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
 
-**Assumed, and easy to change:** exit without asking, how often the widget refreshes, the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, the lens icon, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
+**Assumed, and easy to change:** exit without asking, how often the widget refreshes, the Leaf alarm being off until turned on for a charge, its snooze and early choices, the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, the lens icon, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
