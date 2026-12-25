@@ -432,9 +432,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
             let art = art_of(&st.item);
             let prog = format::fraction(st);
             let rp = hero_ring(prog);
-            // Orbit and Float offer the Movie / Show page while it plays.
-            s.hero_item = matches!(laptop.global::<crate::Display>().get_dashboard_ui().as_str(), "orbit" | "float")
-                .then(|| st.item.clone());
+            s.hero_item = crate::dashboards::current(laptop).info().page_while_playing.then(|| st.item.clone());
             (
                 crate::WhatsOn {
                     has_item: true,

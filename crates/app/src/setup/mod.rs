@@ -133,7 +133,7 @@ pub fn start(laptop: &LaptopWindow) {
             }
         });
     }
-    let current_ui = crate::bridge::display::usable_ui(
+    let current_ui = crate::dashboards::usable(
         DashboardUi::parse(&laptop.global::<Display>().get_dashboard_ui()),
     );
     RUN.with_borrow_mut(|r| {
@@ -1014,7 +1014,7 @@ fn set_qr(laptop: &LaptopWindow) {
 
 fn finish(laptop: &LaptopWindow) {
     let (dash, face) = RUN.with_borrow(|r| (r.dash.clone(), r.face.clone()));
-    let ui = crate::bridge::display::usable_ui(DashboardUi::parse(&dash));
+    let ui = crate::dashboards::usable(DashboardUi::parse(&dash));
     if laptop.global::<Display>().get_dashboard_ui().as_str() != ui.as_str() {
         crate::bridge::display::refresh_dashboard_choices(laptop, ui);
         send(Command::SetDashboardUi(ui));

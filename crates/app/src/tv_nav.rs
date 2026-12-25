@@ -290,7 +290,7 @@ pub fn push_search_results(laptop: &LaptopWindow) {
 
 pub fn open_dashboard_picker(laptop: &LaptopWindow) {
     let cur = tvdash_core::config::DashboardUi::parse(&laptop.global::<Display>().get_dashboard_ui());
-    let cur_idx = crate::bridge::display::enabled_uis()
+    let cur_idx = dashboards::built_in()
         .iter()
         .position(|&u| u == cur)
         .unwrap_or(0);
@@ -987,7 +987,7 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if let Some(handled) = dashboards::current(laptop).key(laptop, text) {
         return handled;
     }
-    let ui = laptop.global::<Display>().get_dashboard_ui();
+    let tabs = dashboards::current(laptop).info().tabs;
     let bar_focused = STATE.with_borrow(|s| s.shell.bar_focused);
     if is_back(text) {
         return go_back(laptop);
@@ -996,12 +996,12 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
     if bar_focused {
         match decode_dir(text) {
             Some(Dir::Left) => {
-                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.prev_tab(ui.as_str())));
+                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.prev_tab(tabs)));
                 sync(laptop);
                 return true;
             }
             Some(Dir::Right) => {
-                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.next_tab(ui.as_str())));
+                STATE.with_borrow_mut(|s| s.shell.switch_tab(s.shell.next_tab(tabs)));
                 sync(laptop);
                 return true;
             }

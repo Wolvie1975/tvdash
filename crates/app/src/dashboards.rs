@@ -1,15 +1,65 @@
-//! What a dashboard handles itself, so `tv_nav` doesn't have to know it by name.
+//! The dashboards: what each one is, does and needs, so the shared code doesn't have to know them
+//! by name. `docs/new-dashboard.md` lists what to add for another one.
 //!
 //! A dashboard's pages list named targets and keep their own focus (`nav::FocusSet`); `tv_nav` keeps
 //! the stack of pages, and only gets a copy of the focused target's number to find it again on Back.
-//! See `docs/unified-base/build-spec.md`, step 6.
 
 use slint::ComponentHandle;
+use tvdash_core::config::DashboardUi;
 
-use crate::shell_tv::Page;
+use crate::focus::Rect;
+use crate::shell_tv::{Page, Tab};
 use crate::{Display, LaptopWindow};
 
-pub trait Dashboard {
+/// Every dashboard. The picker's order is that of `DashboardUi::all`.
+pub const ALL: [&dyn Dashboard; 5] = [
+    &crate::metro::Metro,
+    &crate::ps5::Ps5,
+    &crate::orbit::Orbit,
+    &crate::float::Float,
+    &crate::cinematic::Cinematic,
+];
+
+/// What the shared code does differently for a dashboard.
+pub struct Info {
+    pub ui: DashboardUi,
+    /// Compiled into this build (Cargo features `ui-*`).
+    pub built_in: bool,
+    /// The sections in the order its menu draws them.
+    pub tabs: &'static [Tab],
+    /// The part of the 1920 × 1080 design that Settings may use, clear of the menu.
+    pub settings_area: Rect,
+    /// It has a Search page. Without one an empty Home offers the Library.
+    pub search: bool,
+    /// Home links to the page of what's playing.
+    pub page_while_playing: bool,
+    /// The tab a Movie page opens on.
+    pub movie_tab: &'static str,
+    /// A Show page has the year and what the show is about.
+    pub about_show: bool,
+    /// Sports shows all days at once, not a page of days.
+    pub all_sports_days: bool,
+    pub library: LibraryInfo,
+}
+
+/// How a dashboard's Library is filled.
+pub struct LibraryInfo {
+    /// Titles on a shelf.
+    pub shelf: usize,
+    /// One shelf at a time, next to a list of the shelves (`LibraryLanding.rail`).
+    pub rail: bool,
+    /// Every episode to continue is kept until the rail has one per show, so its shelf fills up.
+    pub all_episodes: bool,
+    /// Shows to continue say how many episodes are left, which has to be asked for.
+    pub episode_counts: bool,
+    /// Letters, sorting and genres are those of the `Browse` global.
+    pub browse: bool,
+}
+
+pub trait Dashboard: Sync {
+    fn info(&self) -> &'static Info;
+    /// Connect its callbacks, once at startup.
+    fn wire(&self, laptop: &LaptopWindow);
     /// Its own page: `tv_nav` leaves its focus, keys and scrolling alone. The pickers and Settings
     /// are shared, and a dashboard with a Search page of its own says so here.
     fn owns(&self, page: &Page) -> bool {
@@ -41,17 +91,31 @@ pub trait Dashboard {
     fn menu_below(&self) -> bool {
         false
     }
+    /// Once a minute, while it's on screen.
+    fn on_minute(&self, _laptop: &LaptopWindow) {}
+    /// Scores or the schedule changed, while it's on screen. The bridge's state is borrowed.
+    fn sports_changed(&self, _laptop: &LaptopWindow) {}
+}
+
+/// `ui`'s dashboard.
+pub fn of(ui: DashboardUi) -> &'static dyn Dashboard {
+    ALL.into_iter().find(|d| d.info().ui == ui).expect("every dashboard is in ALL")
 }
 
 /// The dashboard on screen.
 pub fn current(laptop: &LaptopWindow) -> &'static dyn Dashboard {
-    match laptop.global::<Display>().get_dashboard_ui().as_str() {
-        "float" => &crate::float::Float,
-        "cinematic" => &crate::cinematic::Cinematic,
-        "ps5" => &crate::ps5::Ps5,
-        "orbit" => &crate::orbit::Orbit,
-        _ => &crate::metro::Metro,
-    }
+    let id = laptop.global::<Display>().get_dashboard_ui();
+    ALL.into_iter().find(|d| id == d.info().ui.as_str()).unwrap_or_else(|| of(DashboardUi::default()))
+}
+
+/// The dashboards in this build, in picker order.
+pub fn built_in() -> Vec<DashboardUi> {
+    DashboardUi::all().filter(|&ui| of(ui).info().built_in).collect()
+}
+
+/// `ui` if it's in this build, otherwise the first one that is.
+pub fn usable(ui: DashboardUi) -> DashboardUi {
+    if of(ui).info().built_in { ui } else { built_in().first().copied().unwrap_or_default() }
 }
 
 /// `page` belongs to the dashboard on screen, not to `tv_nav`.

@@ -159,6 +159,8 @@ pub struct DisplayConfig {
     pub backdrop_motion: BackdropMotion,
 }
 
+/// The dashboards. Their names and texts are in [`DASHBOARDS`]; what the app needs to know about
+/// each is in its `dashboards.rs`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase", from = "String")]
 pub enum DashboardUi {
@@ -170,6 +172,61 @@ pub enum DashboardUi {
     Cinematic,
 }
 
+/// How a dashboard is named in the config, the picker and Settings.
+struct DashboardName {
+    ui: DashboardUi,
+    id: &'static str,
+    /// Ids it had before, and retired dashboards it replaces.
+    old_ids: &'static [&'static str],
+    name: &'static str,
+    sub: &'static str,
+    description: &'static str,
+}
+
+/// One entry per dashboard, in picker order.
+const DASHBOARDS: [DashboardName; 5] = [
+    DashboardName {
+        ui: DashboardUi::Metro,
+        id: "metro",
+        old_ids: &["classic", "paper", "blades", "river", "gnome", "googlebook"],
+        name: "Metro",
+        sub: "Pivots · live tiles",
+        description: "Big thin headings, square live tiles and one accent colour.",
+    },
+    DashboardName {
+        ui: DashboardUi::Ps5,
+        id: "ps5",
+        old_ids: &[],
+        name: "PS5",
+        sub: "Header tabs · app row",
+        description: "Full-screen art, a row of apps and cards along the bottom.",
+    },
+    DashboardName {
+        ui: DashboardUi::Orbit,
+        id: "orbit",
+        old_ids: &["circular"],
+        name: "Orbit",
+        sub: "Pill nav · dials · rings",
+        description: "Round everything: dials, rings and a floating pill nav.",
+    },
+    DashboardName {
+        ui: DashboardUi::Float,
+        id: "float",
+        old_ids: &[],
+        name: "Float",
+        sub: "Dock · shelves · big artwork",
+        description: "Graphite panels and an icon dock that opens upward into what's inside each section.",
+    },
+    DashboardName {
+        ui: DashboardUi::Cinematic,
+        id: "cinematic",
+        old_ids: &[],
+        name: "Cinematic",
+        sub: "Backdrops · Title cards",
+        description: "Full-screen backdrops with big film-title type laid over them; no panels or tiles.",
+    },
+];
+
 /// An unknown name is Metro, so a typo doesn't lose the rest of the config.
 impl From<String> for DashboardUi {
     fn from(id: String) -> Self {
@@ -178,90 +235,39 @@ impl From<String> for DashboardUi {
 }
 
 impl DashboardUi {
-    /// Every UI this build can show, in picker order.
-    pub const ALL: &'static [DashboardUi] = &[
-        DashboardUi::Metro,
-        DashboardUi::Ps5,
-        DashboardUi::Orbit,
-        DashboardUi::Float,
-        DashboardUi::Cinematic,
-    ];
+    /// Every dashboard, in picker order.
+    pub fn all() -> impl Iterator<Item = Self> {
+        DASHBOARDS.iter().map(|d| d.ui)
+    }
+
+    fn names(self) -> &'static DashboardName {
+        DASHBOARDS.iter().find(|d| d.ui == self).expect("every dashboard is in DASHBOARDS")
+    }
 
     pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Metro => "metro",
-            Self::Ps5 => "ps5",
-            Self::Orbit => "orbit",
-            Self::Float => "float",
-            Self::Cinematic => "cinematic",
-        }
+        self.names().id
     }
 
     pub fn name(self) -> &'static str {
-        match self {
-            Self::Metro => "Metro",
-            Self::Ps5 => "PS5",
-            Self::Orbit => "Orbit",
-            Self::Float => "Float",
-            Self::Cinematic => "Cinematic",
-        }
+        self.names().name
     }
 
     pub fn sub(self) -> &'static str {
-        match self {
-            Self::Metro => "Pivots · live tiles",
-            Self::Ps5 => "Header tabs · app row",
-            Self::Orbit => "Pill nav · dials · rings",
-            Self::Float => "Dock · shelves · big artwork",
-            Self::Cinematic => "Backdrops · Title cards",
-        }
+        self.names().sub
     }
 
     pub fn description(self) -> &'static str {
-        match self {
-            Self::Metro => "Big thin headings, square live tiles and one accent colour.",
-            Self::Ps5 => "Full-screen art, a row of apps and cards along the bottom.",
-            Self::Orbit => "Round everything: dials, rings and a floating pill nav.",
-            Self::Float => "Graphite panels and an icon dock that opens upward into what's inside each section.",
-            Self::Cinematic => "Full-screen backdrops with big film-title type laid over them; no panels or tiles.",
-        }
+        self.names().description
     }
 
-    pub fn parse(s: &str) -> Self {
-        match s {
-            "metro" | "classic" | "paper" | "blades" | "river" | "gnome" | "googlebook" => Self::Metro,
-            "ps5" => Self::Ps5,
-            "orbit" | "circular" => Self::Orbit,
-            "float" => Self::Float,
-            "cinematic" => Self::Cinematic,
-            other => {
-                if !other.is_empty() {
-                    tracing::warn!(dashboard_ui = %other, "unknown dashboard_ui; falling back to metro");
-                }
-                Self::Metro
-            }
+    pub fn parse(id: &str) -> Self {
+        if let Some(d) = DASHBOARDS.iter().find(|d| d.id == id || d.old_ids.contains(&id)) {
+            return d.ui;
         }
-    }
-
-    /// Settings cycle order.
-    pub fn next(self) -> Self {
-        match self {
-            Self::Metro => Self::Ps5,
-            Self::Ps5 => Self::Orbit,
-            Self::Orbit => Self::Float,
-            Self::Float => Self::Cinematic,
-            Self::Cinematic => Self::Metro,
+        if !id.is_empty() {
+            tracing::warn!(dashboard_ui = %id, "unknown dashboard_ui; falling back to metro");
         }
-    }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Metro => "Metro · pivots · live tiles",
-            Self::Ps5 => "PS5 · header tabs · app row",
-            Self::Orbit => "Orbit · pill nav · dials · rings",
-            Self::Float => "Float · dock · shelves · big artwork",
-            Self::Cinematic => "Cinematic · backdrops · title cards",
-        }
+        Self::Metro
     }
 }
 
@@ -1407,35 +1413,37 @@ mod tests {
     }
 
     #[test]
-    fn dashboard_ui_orbit_round_trips_and_cycles() {
-        assert_eq!(DashboardUi::parse("orbit"), DashboardUi::Orbit);
-        assert_eq!(DashboardUi::Orbit.as_str(), "orbit");
-        assert_eq!(DashboardUi::Metro.next(), DashboardUi::Ps5);
-        assert_eq!(DashboardUi::Ps5.next(), DashboardUi::Orbit);
-        assert_eq!(DashboardUi::Orbit.next(), DashboardUi::Float);
-        assert_eq!(DashboardUi::Float.next(), DashboardUi::Cinematic);
-        assert_eq!(DashboardUi::Cinematic.next(), DashboardUi::Metro);
-        assert_eq!(DashboardUi::parse("float"), DashboardUi::Float);
-        assert_eq!(DashboardUi::parse("paper"), DashboardUi::Metro);
-        assert_eq!(DashboardUi::parse("blades"), DashboardUi::Metro);
-        assert_eq!(DashboardUi::parse("gnome"), DashboardUi::Metro);
-        assert_eq!(DashboardUi::parse("cinematic"), DashboardUi::Cinematic);
-        assert_eq!(DashboardUi::Cinematic.as_str(), "cinematic");
-        assert_eq!(DashboardUi::parse("googlebook"), DashboardUi::Metro);
-        assert_eq!(DashboardUi::parse("classic"), DashboardUi::Metro);
+    fn dashboards_have_their_own_ids_and_save() {
+        let mut ids: Vec<&str> = DASHBOARDS.iter().flat_map(|d| d.old_ids.iter().copied().chain([d.id])).collect();
+        let n = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), n, "an id is used twice");
 
-        for &ui in DashboardUi::ALL {
+        for ui in DashboardUi::all() {
             let mut c = Config::default();
             c.display.dashboard_ui = ui;
             let text = toml::to_string_pretty(&c).unwrap();
+            assert!(text.contains(&format!("dashboard_ui = \"{}\"", ui.as_str())));
             let back: Config = toml::from_str(&text).unwrap();
             assert_eq!(back.display.dashboard_ui, ui);
         }
+    }
 
-        // A config file with a dashboard that is gone still loads, as Metro.
-        for ui in ["classic", "gnome", "googlebook"] {
-            let old: Config = toml::from_str(&format!("[display]\ndashboard_ui = \"{ui}\"\n")).unwrap();
-            assert_eq!(old.display.dashboard_ui, DashboardUi::Metro, "{ui}");
+    #[test]
+    fn old_dashboard_ids_still_load() {
+        for (id, ui) in [
+            ("classic", DashboardUi::Metro),
+            ("paper", DashboardUi::Metro),
+            ("blades", DashboardUi::Metro),
+            ("river", DashboardUi::Metro),
+            ("gnome", DashboardUi::Metro),
+            ("googlebook", DashboardUi::Metro),
+            ("circular", DashboardUi::Orbit),
+        ] {
+            assert_eq!(DashboardUi::parse(id), ui, "{id}");
+            let old: Config = toml::from_str(&format!("[display]\ndashboard_ui = \"{id}\"\n")).unwrap();
+            assert_eq!(old.display.dashboard_ui, ui, "{id}");
         }
     }
 
@@ -1474,28 +1482,6 @@ mod tests {
         assert_eq!(display.dashboard_ui, DashboardUi::Metro);
         assert_eq!(display.tv_output, "HDMI-A-1");
         assert!(!toml::to_string(&display).unwrap().contains("river"));
-    }
-
-    #[test]
-    fn dashboard_ui_all_has_no_duplicates_and_round_trips() {
-        assert!(DashboardUi::ALL.contains(&DashboardUi::Metro));
-        for (i, &a) in DashboardUi::ALL.iter().enumerate() {
-            assert_eq!(DashboardUi::parse(a.as_str()), a);
-            for &b in &DashboardUi::ALL[i + 1..] {
-                assert_ne!(a, b);
-            }
-        }
-        assert_eq!(DashboardUi::parse("unknown-ui"), DashboardUi::Metro);
-
-        // next() visits every variant once, then comes back to Metro.
-        let mut seen = vec![DashboardUi::Metro];
-        let mut ui = DashboardUi::Metro.next();
-        while ui != DashboardUi::Metro {
-            assert!(!seen.contains(&ui));
-            seen.push(ui);
-            ui = ui.next();
-        }
-        assert_eq!(seen.len(), DashboardUi::ALL.len());
     }
 
     #[test]

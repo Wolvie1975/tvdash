@@ -13,11 +13,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use slint::{ComponentHandle, Model};
+use tvdash_core::config::DashboardUi;
 
-use crate::dashboards::Dashboard;
+use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{self, Dir, Rect};
 use crate::nav::{FocusSet, Target};
-use crate::shell_tv::Page;
+use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_ok};
 use crate::{Browse, CinematicState, LaptopWindow, Library, LibraryLanding, ShowPageState, TvUi};
 
@@ -62,10 +63,36 @@ thread_local! {
     static RT: RefCell<Runtime> = RefCell::default();
 }
 
-/// What `tv_nav` leaves to Cinematic.
+static INFO: Info = Info {
+    ui: DashboardUi::Cinematic,
+    built_in: cfg!(feature = "ui-cinematic"),
+    tabs: &[Tab::Home, Tab::Library, Tab::Collections, Tab::Sports, Tab::Apps, Tab::Information, Tab::Settings],
+    settings_area: Rect { x: 96.0, y: 180.0, w: 1728.0, h: 810.0 },
+    search: false,
+    page_while_playing: false,
+    movie_tab: "cast",
+    about_show: false,
+    all_sports_days: false,
+    library: LibraryInfo {
+        shelf: 6,
+        rail: false,
+        all_episodes: false,
+        episode_counts: false,
+        browse: true,
+    },
+};
+
 pub struct Cinematic;
 
 impl Dashboard for Cinematic {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    fn wire(&self, laptop: &LaptopWindow) {
+        wire(laptop);
+    }
+
     fn sync(&self, laptop: &LaptopWindow) {
         sync(laptop);
     }
@@ -121,7 +148,7 @@ impl Dashboard for Cinematic {
 }
 
 /// Wire `CinematicState` callbacks (called once from `callbacks::wire`).
-pub fn wire(laptop: &LaptopWindow) {
+fn wire(laptop: &LaptopWindow) {
     let cs = laptop.global::<CinematicState>();
     let w = laptop.as_weak();
     cs.on_hover(move |id| {

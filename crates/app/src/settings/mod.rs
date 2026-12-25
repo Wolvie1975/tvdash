@@ -13,6 +13,7 @@ use std::cell::RefCell;
 
 use slint::{ComponentHandle, Model};
 
+use crate::dashboards;
 use crate::focus::{Dir, Rect};
 use crate::model::update;
 use crate::nav::{FocusSet, Target};
@@ -48,19 +49,6 @@ struct State {
 
 thread_local! {
     static S: RefCell<State> = RefCell::new(State::default());
-}
-
-/// The part of the 1920 × 1080 design the page may use, clear of the dashboard's own menu.
-fn area(ui: &str) -> Rect {
-    match ui {
-        "ps5" => Rect { x: 96.0, y: 150.0, w: 1728.0, h: 860.0 },
-        // Below the round clock.
-        "orbit" => Rect { x: 110.0, y: 200.0, w: 1700.0, h: 820.0 },
-        // Above the dock.
-        "float" => Rect { x: 110.0, y: 120.0, w: 1700.0, h: 710.0 },
-        "cinematic" => Rect { x: 96.0, y: 180.0, w: 1728.0, h: 810.0 },
-        _ => Rect { x: 80.0, y: 224.0, w: 1760.0, h: 800.0 },
-    }
 }
 
 fn card_rect(area: Rect, i: usize) -> Rect {
@@ -115,7 +103,7 @@ pub fn sync(laptop: &LaptopWindow) {
         }
         return;
     }
-    let area = area(&laptop.global::<Display>().get_dashboard_ui());
+    let area = dashboards::current(laptop).info().settings_area;
     let quit = laptop.global::<TvUi>().get_confirm_quit();
     let (section, placing, stop) = S.with_borrow(|s| (s.section.clone(), s.placing, s.stop.clone()));
     if section.is_empty() {
@@ -502,18 +490,17 @@ fn act(laptop: &LaptopWindow, id: &str) -> Vec<String> {
 mod tests {
     use super::*;
 
-    const UIS: [&str; 5] = ["metro", "ps5", "orbit", "float", "cinematic"];
-
     #[test]
     fn cards_fit_in_every_dashboard() {
-        for ui in UIS {
-            let a = area(ui);
+        for info in dashboards::ALL.map(|d| d.info()) {
+            let (ui, a) = (info.ui.as_str(), info.settings_area);
             let last = card_rect(a, 7);
             assert_eq!(card_rect(a, 0).x, a.x);
             assert!((last.x + last.w - (a.x + a.w)).abs() < 0.01, "{ui}");
             assert!(last.y + last.h <= a.y + a.h && a.x + a.w <= 1920.0 && a.y + a.h <= 1080.0, "{ui}");
         }
         // Float's dock starts at y 862, its focus ring needs some of the room above it.
-        assert!(area("float").y + area("float").h <= 842.0);
+        let a = dashboards::of(tvdash_core::config::DashboardUi::Float).info().settings_area;
+        assert!(a.y + a.h <= 842.0);
     }
 }

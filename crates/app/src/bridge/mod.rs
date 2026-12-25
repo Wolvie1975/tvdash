@@ -48,6 +48,7 @@ use tvdash_core::{
 
 use tvdash_events::format::college_abbreviation;
 
+use crate::dashboards;
 use crate::image_cache::{BACKDROP_CAP, FixedImageCache, POSTER_CAP, SPORTS_LOGO_CAP};
 
 
@@ -528,7 +529,7 @@ pub fn on_minute(laptop: &LaptopWindow, tv: &TvWindow) {
     if need_idle_refresh {
         trigger_idle_suggestions();
     }
-    crate::float::on_minute(laptop);
+    dashboards::current(laptop).on_minute(laptop);
     let min = chrono::Local::now().format("%M").to_string().parse::<i32>().unwrap_or(0);
     // Gentle deterministic drift (±8 px x, ±6 px y) to prevent burn-in on the screensaver.
     let dx = ((min * 7) % 17) - 8;
@@ -1258,7 +1259,7 @@ fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
     games.sort_by_key(|(day_idx, mins, _)| (*day_idx, *mins));
     let games: Vec<crate::SportsGameRow> = games.into_iter().map(|(_, _, g)| g).collect();
     sp.set_games(ModelRc::new(VecModel::from(games)));
-    crate::orbit::orbit_ring::refresh(laptop);
+    dashboards::current(laptop).sports_changed(laptop);
 }
 
 /// Parse display times like `"3:05 P.M. CT"`, `"12:00 A.M. CT"` into minutes since midnight
@@ -1493,7 +1494,7 @@ fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
     sb.set_final_cards(ModelRc::new(VecModel::from(finals)));
     sb.set_groups(ModelRc::new(VecModel::from(slint_groups)));
     sb.set_live_lines(ModelRc::new(VecModel::from(live_lines)));
-    crate::orbit::orbit_ring::refresh(laptop);
+    dashboards::current(laptop).sports_changed(laptop);
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────

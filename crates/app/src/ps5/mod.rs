@@ -15,11 +15,12 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use slint::{ComponentHandle, Model};
+use tvdash_core::config::DashboardUi;
 
-use crate::dashboards::Dashboard;
-use crate::focus::Dir;
+use crate::dashboards::{Dashboard, Info, LibraryInfo};
+use crate::focus::{Dir, Rect};
 use crate::nav::{FocusSet, Target};
-use crate::shell_tv::Page;
+use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{LaptopWindow, Library, LibraryLanding, Ps5State, ShowPageState, TvUi, Watch};
 
@@ -75,10 +76,36 @@ thread_local! {
     static RT: RefCell<Runtime> = RefCell::default();
 }
 
-/// What `tv_nav` leaves to PS5.
+static INFO: Info = Info {
+    ui: DashboardUi::Ps5,
+    built_in: cfg!(feature = "ui-ps5"),
+    tabs: &Tab::ORDER,
+    settings_area: Rect { x: 96.0, y: 150.0, w: 1728.0, h: 860.0 },
+    search: true,
+    page_while_playing: false,
+    movie_tab: "cast",
+    about_show: false,
+    all_sports_days: false,
+    library: LibraryInfo {
+        shelf: 6,
+        rail: false,
+        all_episodes: false,
+        episode_counts: false,
+        browse: false,
+    },
+};
+
 pub struct Ps5;
 
 impl Dashboard for Ps5 {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    fn wire(&self, laptop: &LaptopWindow) {
+        wire(laptop);
+    }
+
     fn owns(&self, page: &Page) -> bool {
         !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker | Page::Settings)
     }
@@ -159,7 +186,7 @@ impl Dashboard for Ps5 {
 }
 
 /// Wire `Ps5State` and the menu (called once from `callbacks::wire`).
-pub fn wire(laptop: &LaptopWindow) {
+fn wire(laptop: &LaptopWindow) {
     menu::wire(laptop);
     let ps = laptop.global::<Ps5State>();
     let w = laptop.as_weak();

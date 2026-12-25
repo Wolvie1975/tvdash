@@ -22,11 +22,12 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use slint::ComponentHandle;
+use tvdash_core::config::DashboardUi;
 
-use crate::dashboards::Dashboard;
-use crate::focus::Dir;
+use crate::dashboards::{Dashboard, Info, LibraryInfo};
+use crate::focus::{Dir, Rect};
 use crate::nav::FocusSet;
-use crate::shell_tv::Page;
+use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{Display, LaptopWindow, Library, OrbitState, Sports, TvUi, Watch};
 
@@ -73,10 +74,42 @@ thread_local! {
     static SEASON_TIMER: slint::Timer = slint::Timer::default();
 }
 
-/// What `tv_nav` leaves to Orbit.
+static INFO: Info = Info {
+    ui: DashboardUi::Orbit,
+    built_in: cfg!(feature = "ui-orbit"),
+    tabs: &Tab::ORDER,
+    // Below the round clock.
+    settings_area: Rect { x: 110.0, y: 200.0, w: 1700.0, h: 820.0 },
+    search: true,
+    page_while_playing: true,
+    movie_tab: "cast",
+    about_show: true,
+    all_sports_days: false,
+    library: LibraryInfo {
+        // Two rows of five.
+        shelf: 10,
+        rail: true,
+        all_episodes: true,
+        episode_counts: false,
+        browse: true,
+    },
+};
+
 pub struct Orbit;
 
 impl Dashboard for Orbit {
+    fn info(&self) -> &'static Info {
+        &INFO
+    }
+
+    fn wire(&self, laptop: &LaptopWindow) {
+        wire(laptop);
+    }
+
+    fn sports_changed(&self, laptop: &LaptopWindow) {
+        orbit_ring::refresh(laptop);
+    }
+
     fn owns(&self, page: &Page) -> bool {
         !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker | Page::Settings)
     }
@@ -150,7 +183,7 @@ impl Dashboard for Orbit {
 }
 
 /// Wire Orbit's globals (called once from `callbacks::wire`).
-pub fn wire(laptop: &LaptopWindow) {
+fn wire(laptop: &LaptopWindow) {
     let st = laptop.global::<OrbitState>();
     let w = laptop.as_weak();
     st.on_hover(move |id| {
