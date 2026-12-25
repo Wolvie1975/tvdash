@@ -8,7 +8,7 @@ Written 2026-12-24 for a coding agent. Branch `feature/android`, folder `android
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | A PNG of each of the 46 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
+| [`screens/`](screens/) | A PNG of each of the 48 chosen screens. TV: 1920 × 1080. Phone and lens: drawn at 390 × 844 or 844 × 390 dp, saved at 2× |
 | [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on each screen, in the units above. **Use it for exact numbers**; this spec gives the rules behind them |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
 | [`../android-progress.md`](../android-progress.md) | Tools, versions and phone pairing |
@@ -45,7 +45,7 @@ Don't start this spec until `docs/android-test-results.md` exists. It decides ho
 | `compileSdk`, `minSdk`, `targetSdk` | 37 |
 | ABI | `arm64-v8a` only |
 | Tools | As in `docs/android-progress.md`. Set `ndkVersion` |
-| Libraries | Compose (BOM), `activity-compose`, `lifecycle-runtime-compose`, `core-splashscreen`, Media3 `exoplayer`, `session`, `ui-compose`. Ask before adding others |
+| Libraries | Compose (BOM), `activity-compose`, `lifecycle-runtime-compose`, `core-splashscreen`, Media3 `exoplayer`, `session`, `ui-compose`, `glance-appwidget` and `work-runtime-ktx` (widget only). Ask before adding others |
 | Fonts | **Outfit** (TV and lens) and **Open Sans** (phone), bundled in `res/font`. Both use the SIL Open Font License; include the license files |
 
 ### 1.1 Layout
@@ -58,6 +58,7 @@ android/app/src/main/kotlin/io/github/wolvie1975/tvdash/
   tv/         TvActivity, beam/ (shared drawing), one file per screen
   lens/       the phone while it is under the TV
   phone/      PhoneActivity, metro/ (shared tiles), one file per screen
+  widget/     the Home Screen widget
 crates/mobile/  Rust library for Android, exposed through UniFFI
 ```
 
@@ -505,6 +506,37 @@ Sideways, full screen, Outfit. The lens sits at the middle of the top edge, righ
 
 The same eight settings, options and stored values as the TV (5.10). Phone only: **Look** also has the accent color, and **Sports** has "Show games tile". Sub-pages without a picture follow the Sports page: title, one line of help, rows.
 
+### 8.9 Home Screen widget
+
+| Wide | Tall |
+|---|---|
+| <img src="screens/phone-20-widget-wide.png" width="240"> | <img src="screens/phone-21-widget-tall.png" width="240"> |
+
+**One widget, "tvdash", that changes layout as it's resized.** Build it with Glance and `SizeMode.Responsive`. No single-tile widgets.
+
+| Layout | Size when drawn | Shows |
+|---|---|---|
+| **Wide** (default when added) | 350 × 190 dp, about 2 rows | Poster, title, time left and play. Under it: Leaf, games, library |
+| **Tall** | 350 × 430 dp, about 4 to 5 rows | The big resume tile, Leaf, games, three last used apps, all apps |
+
+Use the largest layout that fits, and stretch the tiles to the space. Full width only. The wallpaper and icons in the pictures are only there for scale.
+
+| Tap | Opens |
+|---|---|
+| Resume, or anywhere on the poster | The video, playing from the saved place |
+| Leaf | Information |
+| Games | Scoreboard |
+| Library, all apps | That page |
+| An app's logo | That app |
+
+- **Looks:** Metro colors. Tiles are square inside, but Android rounds the outside. Text uses Android's own font, since widgets can't load the app's.
+- **Refresh:** right away when a video pauses or stops, and when the app loads new data. Otherwise every 30 minutes, or every 15 while a followed or shown game is live. Don't run it when no widget is placed.
+- **Games** always say when the score was loaded: "as of 2:58". None live: grey, with the next game. None today: library takes the space.
+- **Leaf** follows 9.1. Not charging: "not charging", no number.
+- Nothing to continue: the newest just added movie, with play. Signed out: one tile, "Open tvdash to sign in".
+- Keep the last good data, so it's never blank after a restart.
+- After an exit (9.5) the widget stays and keeps refreshing.
+
 ---
 
 ## 9. Shared rules
@@ -638,7 +670,8 @@ Stop after each one. Jason tests a **release** build.
 | 10 | Apps and Sports on both, watch buttons | Each of the five services opens on the TV |
 | 11 | Texts and calls on both | A text shows on the TV and the lens, and the count drops when it's read in Messages |
 | 12 | Settings on both | A change on one screen shows on the other |
-| 13 | Openings, icon, first run, missing states, signed build | A clean install needs no help from a computer |
+| 13 | Widget | Resizing switches between wide and tall, and resume starts the right video |
+| 14 | Openings, icon, first run, missing states, signed build | A clean install needs no help from a computer |
 
 ### Commands for Jason
 
@@ -665,6 +698,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the light on the TV, the tiles on the phone), and the power icon on every phone page.
+**Chosen by Jason:** every screen in the pictures, both openings, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the light on the TV, the tiles on the phone), the power icon on every phone page, and the widget in its wide and tall sizes.
 
-**Assumed, and easy to change:** exit without asking, the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, the lens icon, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
+**Assumed, and easy to change:** exit without asking, how often the widget refreshes, the keys in section 5, the refresh and hide times, the grey games tile, the Leaf arc on every TV page, tap to pause on the lens, the lens icon, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
