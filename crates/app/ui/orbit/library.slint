@@ -6,6 +6,7 @@ import { FitTitle } from "../shared/fit_title.slint";
 import { OrbitActionButton, OrbitPill, OrbitShelfChip } from "controls.slint";
 import { OrbitRing } from "ring.slint";
 import { OrbitBrowse } from "browse.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Library page (Spotlight):
 // Sub-tabs (Movies · TV Series · Browse all + Watching now),
@@ -16,7 +17,7 @@ export component OrbitLibrary inherits Rectangle {
     property <bool> is-browse: Library.browse-all;
 
     property <bool> has-items: LibraryLanding.grid.length > 0;
-    property <bool> has-from-start: is-movies && LibraryLanding.focus.play-label == "Resume";
+    property <bool> has-from-start: is-movies && LibraryLanding.focus.play-label == Words.resume;
     property <length> bubble-x0: (root.width - (150px + 172px * max(0, LibraryLanding.grid.length - 1)) * TvUi.u) / 2;
 
     // ── Sub-tabs (y 130) ─────────────────────────────────────────────────────
@@ -27,23 +28,23 @@ export component OrbitLibrary inherits Rectangle {
         spacing: 12px * TvUi.u;
 
         if is-browse: OrbitPill {
-            label: Browse.library == "movies" ? "‹ Movies" : "‹ TV Series";
+            label: Browse.library == "movies" ? "‹ " + Words.movies : "‹ " + Words.tv-series;
             target: "library";
         }
         OrbitPill {
-            label: "Movies";
+            label: Words.movies;
             primary: is-browse && Browse.library == "movies";
             selected: !is-browse && is-movies;
             target: "tab:movies";
         }
         OrbitPill {
-            label: "TV Series";
+            label: Words.tv-series;
             primary: is-browse && Browse.library != "movies";
             selected: !is-browse && !is-movies;
             target: "tab:tv";
         }
         OrbitPill {
-            label: "Browse all";
+            label: Words.browse-all;
             selected: is-browse;
             target: "tab:browse";
         }
@@ -120,7 +121,7 @@ export component OrbitLibrary inherits Rectangle {
                     width: parent.width - 48px * TvUi.u;
                     height: parent.height;
                     x: 24px * TvUi.u;
-                    text: LibraryLanding.focus.title != "" ? LibraryLanding.focus.title : "Library";
+                    text: LibraryLanding.focus.title != "" ? LibraryLanding.focus.title : Words.library;
                     font-family: OrbitTheme.font;
                     font-size: 32px * TvUi.u;
                     font-weight: 700;
@@ -157,7 +158,7 @@ export component OrbitLibrary inherits Rectangle {
             x: 660px * TvUi.u;
             y: 300px * TvUi.u;
             width: 1000px * TvUi.u;
-            text: LibraryLanding.focus.kicker != "" ? LibraryLanding.focus.kicker : (is-movies ? "MOVIES" : "TV SERIES");
+            text: LibraryLanding.focus.kicker != "" ? LibraryLanding.focus.kicker : (is-movies ? Words.movies.to-uppercase() : Words.tv-series.to-uppercase());
             font-family: OrbitTheme.font;
             font-size: 16px * TvUi.u;
             font-weight: 600;
@@ -179,7 +180,7 @@ export component OrbitLibrary inherits Rectangle {
                 y: 0;
                 width: parent.width;
                 height: parent.height;
-                text: LibraryLanding.focus.title != "" ? LibraryLanding.focus.title : "Library";
+                text: LibraryLanding.focus.title != "" ? LibraryLanding.focus.title : Words.library;
                 font-family: OrbitTheme.font;
                 max-size: 64px * TvUi.u;
                 font-weight: 700;
@@ -252,7 +253,7 @@ export component OrbitLibrary inherits Rectangle {
             y: 640px * TvUi.u;
             width: is-movies ? 280px * TvUi.u : 320px * TvUi.u;
             primary: true;
-            label: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "Play";
+            label: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : Words.play;
             target: "play";
         }
 
@@ -261,7 +262,7 @@ export component OrbitLibrary inherits Rectangle {
             y: 640px * TvUi.u;
             width: 200px * TvUi.u;
             primary: false;
-            label: "From start";
+            label: Words.from-start;
             target: "restart";
         }
 
@@ -270,7 +271,7 @@ export component OrbitLibrary inherits Rectangle {
             y: 640px * TvUi.u;
             width: 210px * TvUi.u;
             primary: false;
-            label: is-movies ? "Movie page" : "Show page";
+            label: is-movies ? Words.movie-page : Words.show-page;
             target: "page";
         }
 

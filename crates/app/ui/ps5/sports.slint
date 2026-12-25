@@ -7,6 +7,7 @@ import { PsPillButton } from "buttons.slint";
 import { PsCard, PsSegmented } from "controls.slint";
 import { PsBoxScore } from "box_score.slint";
 import { PsCompetitions } from "competitions.slint";
+import { Words } from "../shared/words.slint";
 
 // PS5 Sports tab (§6):
 // Fixed bg + KU blue (#0051BA40) top-left & red (#E8000D2E) top-right glows.
@@ -33,7 +34,7 @@ export component PsSports inherits Rectangle {
     PsSegmented {
         x: 96px * TvUi.u;
         y: 130px * TvUi.u;
-        options: ["Competitions", "Scoreboard"];
+        options: [Words.competitions, Words.scoreboard];
         current: TvUi.sports-tab == "scoreboard" ? 1 : 0;
         targets: ["tab:competitions", "tab:scoreboard"];
     }
@@ -99,7 +100,7 @@ export component PsSports inherits Rectangle {
             }
 
             if !Scoreboard.is-today: PsPillButton {
-                label: "Today";
+                label: Words.today;
                 compact: true;
                 target: "today";
             }
@@ -111,7 +112,7 @@ export component PsSports inherits Rectangle {
             }
 
             PsPillButton {
-                label: "↻ Refresh";
+                label: "↻ " + Words.refresh;
                 compact: true;
                 target: "refresh";
             }

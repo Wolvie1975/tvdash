@@ -17,9 +17,9 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
 | 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`, **Orbit** on `feature/orbit-shared-focus`. Tests pass. Float, Cinematic and Orbit not checked on screen yet | Steps 1 and 2 |
-| 7 | One registry, shared text, split big files | **7a built** on `feature/dashboard-registry`, tests pass. Not checked on screen yet. The other parts are planned | Step 6, checked on the TV |
+| 7 | One registry, shared text, split big files | **7a** merged into `development`. **7b** half built on `feature/shared-words`: the texts that were the same are shared. Tests pass, neither is checked on screen yet. The other parts are planned | Step 6, checked on the TV |
 
-**Next:** step 7b. Steps 1, 2, 4, 5 and 6 are merged into `development`, and 7a is built. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
+**Next:** the second half of 7b, once its table is agreed. Steps 1, 2, 4, 5, 6 and 7a are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
 
 ## Ground rules
 
@@ -526,6 +526,8 @@ pub fn of(ui: DashboardUi) -> &'static dyn Dashboard;
 
 ### 7b: Shared text
 
+**Built so far (task 1):** 73 texts are in `Words`, in `ui/shared/words.slint`, and nothing changed on screen. `build.rs` makes Rust constants of the same file (`words::FROM_START`), instead of reading them from the window as planned below: many labels in Float are made where there is no window. The test that searches for them is in `src/words.rs`.
+
 **Now:** about 60 texts are written out in two or more dashboards, and some mean the same but differ:
 
 | Meaning | Texts now | Suggestion |
@@ -548,8 +550,8 @@ pub fn of(ui: DashboardUi) -> &'static dyn Dashboard;
 
 **Done when**
 
-- [ ] No text from `Words` is written out in a dashboard. A test searches for them
-- [ ] The first commit changes no picture
+- [x] No text from `Words` is written out in a dashboard. A test searches for them
+- [x] The first commit changes no picture
 
 ### 7c: Split the big files
 

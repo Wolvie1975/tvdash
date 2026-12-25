@@ -4,6 +4,7 @@ import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
 import { PsToggle } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 // PS5 Search page (§8).
 export component PsSearch inherits Rectangle {
@@ -102,19 +103,19 @@ export component PsSearch inherits Rectangle {
             spacing: 10px * TvUi.u;
             PsPillButton {
                 horizontal-stretch: 2;
-                label: "Space";
+                label: Words.space;
                 compact: true;
                 target: "space";
             }
             PsPillButton {
                 horizontal-stretch: 1;
-                label: "Delete";
+                label: Words.delete;
                 compact: true;
                 target: "delete";
             }
             PsPillButton {
                 horizontal-stretch: 1;
-                label: "Clear";
+                label: Words.clear;
                 compact: true;
                 target: "clear";
             }
@@ -129,7 +130,7 @@ export component PsSearch inherits Rectangle {
             spacing: 14px * TvUi.u;
             Text {
                 horizontal-stretch: 1;
-                text: "Only what I can watch now";
+                text: Words.only-now;
                 font-family: PsTheme.font;
                 font-size: 20px * TvUi.u;
                 font-weight: 600;
@@ -160,7 +161,7 @@ export component PsSearch inherits Rectangle {
             spacing: 28px * TvUi.u;
 
             if Watch.searching: Text {
-                text: "SEARCHING…";
+                text: Words.searching.to-uppercase();
                 font-family: PsTheme.font;
                 font-size: 22px * TvUi.u;
                 font-weight: 600;
@@ -179,7 +180,7 @@ export component PsSearch inherits Rectangle {
             if Watch.library.length > 0: VerticalLayout {
                 spacing: 14px * TvUi.u;
                 Text {
-                    text: "IN YOUR LIBRARY";
+                    text: Words.in-your-library.to-uppercase();
                     font-family: PsTheme.font;
                     font-size: 20px * TvUi.u;
                     font-weight: 600;
@@ -230,7 +231,7 @@ export component PsSearch inherits Rectangle {
             if Watch.included.length > 0: VerticalLayout {
                 spacing: 14px * TvUi.u;
                 Text {
-                    text: "INCLUDED WITH YOUR APPS";
+                    text: Words.included.to-uppercase();
                     font-family: PsTheme.font;
                     font-size: 20px * TvUi.u;
                     font-weight: 600;
@@ -281,7 +282,7 @@ export component PsSearch inherits Rectangle {
             if !Watch.only-now && Watch.extra.length > 0: VerticalLayout {
                 spacing: 14px * TvUi.u;
                 Text {
-                    text: "COSTS EXTRA";
+                    text: Words.costs-extra.to-uppercase();
                     font-family: PsTheme.font;
                     font-size: 20px * TvUi.u;
                     font-weight: 600;
@@ -391,7 +392,7 @@ export component PsSearch inherits Rectangle {
                     target: "action:" + i;
                 }
                 PsPillButton {
-                    label: "Close";
+                    label: Words.close;
                     compact: true;
                     target: "close";
                 }

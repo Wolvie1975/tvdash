@@ -4,6 +4,7 @@ import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
 import { PsSegmented } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 component PsChip inherits Rectangle {
     in property <string> label: "";
@@ -150,16 +151,16 @@ export component PsMovie inherits Rectangle {
                 alignment: start;
                 spacing: 16px * TvUi.u;
                 PsPillButton {
-                    label: "▶  " + (MoviePageState.play-label != "" ? MoviePageState.play-label : "Play");
+                    label: "▶  " + (MoviePageState.play-label != "" ? MoviePageState.play-label : Words.play);
                     primary: true;
                     target: "play";
                 }
                 if MoviePageState.show-from-start: PsPillButton {
-                    label: "From start";
+                    label: Words.from-start;
                     target: "restart";
                 }
                 if MoviePageState.has-trailer: PsPillButton {
-                    label: "▶  Trailer";
+                    label: "▶  " + Words.trailer;
                     target: "trailer";
                 }
                 if MoviePageState.play-meta != "": Text {
@@ -253,8 +254,8 @@ export component PsMovie inherits Rectangle {
 
             PsSegmented {
                 options: root.has-extras
-                    ? ["Cast & crew · " + MoviePageState.cast-count, "Extras · " + MoviePageState.extras.length]
-                    : ["Cast & crew · " + MoviePageState.cast-count];
+                    ? [Words.cast-crew + " · " + MoviePageState.cast-count, Words.extras + " · " + MoviePageState.extras.length]
+                    : [Words.cast-crew + " · " + MoviePageState.cast-count];
                 current: root.is-extras ? 1 : 0;
                 targets: ["tab:cast", "tab:extras"];
             }

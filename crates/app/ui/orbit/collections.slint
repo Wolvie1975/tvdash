@@ -2,6 +2,7 @@ import { Library, TvUi } from "../state.slint";
 import { OrbitState } from "state.slint";
 import { OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Collections landing (§8.1):
 // Gold section tint (#F2C66B); Hero (x 110, y 160, w 900);
@@ -28,7 +29,7 @@ export component OrbitCollections inherits Rectangle {
         Text {
             text: count > 0
                 ? ((Library.collections[safe-idx].smart ? "COLLECTION · SMART · " : "COLLECTION · ") + Library.collections[safe-idx].detail)
-                : "COLLECTIONS";
+                : Words.collections.to-uppercase();
             font-family: OrbitTheme.font;
             font-size: 16px * TvUi.u;
             font-weight: 600;
@@ -49,7 +50,7 @@ export component OrbitCollections inherits Rectangle {
     Text {
         x: 110px * TvUi.u;
         y: 410px * TvUi.u;
-        text: "ALL COLLECTIONS · " + count;
+        text: Words.all-collections.to-uppercase() + " · " + count;
         font-family: OrbitTheme.font;
         font-size: 15px * TvUi.u;
         font-weight: 600;

@@ -3,6 +3,7 @@ import { MetroState } from "state.slint";
 import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroLink, MetroPoster, MetroSubPivot } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 // Metro Library (boards MetroLibrary & MetroLibraryTV, §8.3):
 // Sub-pivot: movies · tv series · browse all (Movies default).
@@ -15,13 +16,13 @@ export component MetroLibrary inherits Rectangle {
     property <bool> is-movies: Library.media-tab != "tv";
     property <bool> is-start-watching: !is-movies && LibraryLanding.rail-idx == 1;
     property <int> grid-count: LibraryLanding.grid.length;
-    property <bool> has-from-start: LibraryLanding.focus.play-label == "Resume";
+    property <bool> has-from-start: LibraryLanding.focus.play-label == Words.resume;
 
     // Sub-pivot: movies · tv series · browse all (x 80, y 212)
     MetroSubPivot {
         x: 80px * TvUi.u;
         y: 212px * TvUi.u;
-        items: ["movies", "tv series", "browse all"];
+        items: [Words.movies.to-lowercase(), Words.tv-series.to-lowercase(), Words.browse-all.to-lowercase()];
         current-index: root.is-movies ? 0 : 1;
         targets: ["tab:movies", "tab:tv", "tab:browse"];
     }
@@ -230,13 +231,13 @@ export component MetroLibrary inherits Rectangle {
             spacing: 16px * TvUi.u;
 
             MetroButton {
-                label: (LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "play").to-lowercase();
+                label: (LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : Words.play).to-lowercase();
                 primary: true;
                 target: "play";
             }
 
             if root.has-from-start: MetroButton {
-                label: "from start";
+                label: Words.from-start.to-lowercase();
                 target: "restart";
             }
 

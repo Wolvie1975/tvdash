@@ -10,6 +10,7 @@ use tvdash_core::{
 };
 
 use crate::format;
+use crate::words;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayLabel {
@@ -49,7 +50,7 @@ pub fn play_label(d: &MovieDetail, now: DateTime<Local>, h24: bool) -> PlayLabel
             0.0
         };
         return PlayLabel {
-            label: "Resume".into(),
+            label: words::RESUME.into(),
             meta: format!("{left_label} left · ends at {ends_str}"),
             progress,
             show_from_start: true,
@@ -59,7 +60,7 @@ pub fn play_label(d: &MovieDetail, now: DateTime<Local>, h24: bool) -> PlayLabel
     if d.view_count > 0 {
         let meta = match d.last_viewed_at.and_then(|ts| Local.timestamp_opt(ts, 0).single()) {
             Some(dt) => format!("Watched · {}", dt.format("%b %Y")),
-            None => "Watched".into(),
+            None => words::WATCHED.into(),
         };
         return PlayLabel {
             label: "Play again".into(),
@@ -77,7 +78,7 @@ pub fn play_label(d: &MovieDetail, now: DateTime<Local>, h24: bool) -> PlayLabel
         String::new()
     };
     PlayLabel {
-        label: "Play".into(),
+        label: words::PLAY.into(),
         meta,
         progress: 0.0,
         show_from_start: false,

@@ -20,6 +20,8 @@ The shared code never asks which dashboard is on screen by name. What differs is
 6. **`crates/app/ui/laptop.slint`:** the imports, its background and font, and the line that shows the shell. Slint can't pick a component from a list, so this one is by name. Also add its id to the line for Metro, which lists the others.
 7. **Preview:** its shapes and background in `crates/app/ui/shared/dash_preview.slint`. The picker and the last step of setup both use it.
 
+   **Texts** that other dashboards have too, such as "From start", come from `Words` in `crates/app/ui/shared/words.slint`. In Rust they are constants: `words::FROM_START`. A test in `src/words.rs` finds the ones written out again.
+
 ## Build
 
 8. **Cargo feature:** `ui-aurora` in `crates/app/Cargo.toml`, also in `default`, and its line in `crates/app/build.rs`.

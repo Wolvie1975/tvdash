@@ -5,6 +5,7 @@ import { FloatButton } from "button.slint";
 import { FloatPillTarget } from "pill_target.slint";
 import { FloatPress, FloatRing } from "detail.slint";
 import { FloatWall, FloatWallPanel } from "wall.slint";
+import { Words } from "../shared/words.slint";
 
 // Float's page of one collection (docs/float-dock/float-dock-build-spec.md §7.2). The shell draws the
 // backdrop. Positions match the focus targets in src/float/collection.rs.
@@ -235,7 +236,7 @@ export component FloatCollection inherits Rectangle {
         }
         if FloatState.col-star != "": Fact {
             y: 692 * u;
-            label: "Starring";
+            label: Words.starring;
             value: FloatState.col-star;
         }
         Fact {

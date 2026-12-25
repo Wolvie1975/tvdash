@@ -15,6 +15,7 @@ use crate::{
     AppsPage, Browse, CollectionPageState, Dash, HomeState, InfoState, LaptopWindow, Library, LibraryLanding,
     MoviePageState, OrbitSportsState, Scoreboard, ShowPageState, SleepState, Sports, TvUi, Watch, WatchCard, tv_nav,
 };
+use crate::words;
 
 /// Home shows this many of what was played, and as many apps.
 const RECENT: usize = 4;
@@ -239,7 +240,7 @@ fn scoreboard(laptop: &LaptopWindow) -> bool {
 
 /// A movie that was partly watched can start over.
 fn resumes(laptop: &LaptopWindow) -> bool {
-    laptop.global::<Library>().get_media_tab() != "tv" && laptop.global::<LibraryLanding>().get_focus().play_label == "Resume"
+    laptop.global::<Library>().get_media_tab() != "tv" && laptop.global::<LibraryLanding>().get_focus().play_label == words::RESUME
 }
 
 fn movie_tab(laptop: &LaptopWindow) -> &'static str {

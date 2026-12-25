@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Dash, SleepState, TickerState, TrackOption, TvUi } from "../state.slint";
 import { IconTile } from "icon_tile.slint";
+import { Words } from "words.slint";
 
 export component TvPlayerHud inherits Rectangle {
     width: 100%;
@@ -122,7 +123,7 @@ export component TvPlayerHud inherits Rectangle {
             base-height: 108px * TvUi.u;
             fill: Theme.surface-raised;
             icon: Dash.tv.mode == "paused" ? "play" : "pause";
-            label: Dash.tv.mode == "paused" ? "Play" : "Pause";
+            label: Dash.tv.mode == "paused" ? Words.play : "Pause";
             focused: TvUi.focused-tile == 0;
             activated => { Dash.transport("play-pause"); }
             hovered => { TvUi.focused-tile = 0; }
@@ -213,7 +214,7 @@ export component TvPlayerHud inherits Rectangle {
             base-height: 108px * TvUi.u;
             fill: Theme.surface-raised;
             icon: "back";
-            label: "From start";
+            label: Words.from-start;
             focused: TvUi.focused-tile == 7;
             activated => { Dash.transport("restart"); }
             hovered => { TvUi.focused-tile = 7; }

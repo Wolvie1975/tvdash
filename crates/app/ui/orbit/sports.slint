@@ -4,6 +4,7 @@ import { OrbitState } from "state.slint";
 import { OrbitFocus, OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { OrbitBubble, OrbitPill } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 component Caption inherits Text {
     font-family: OrbitTheme.font;
@@ -165,7 +166,7 @@ export component OrbitSports inherits Rectangle {
     Timer { interval: 60s; running: !root.scores; triggered => { Board.tick(); } }
     HorizontalLayout {
         x: 110px * TvUi.u; y: 130px * TvUi.u; spacing: 12px * TvUi.u;
-        for tab in [{ id: "scoreboard", label: "Scoreboard" }, { id: "competitions", label: "Competitions" }]: OrbitPill {
+        for tab in [{ id: "scoreboard", label: Words.scoreboard }, { id: "competitions", label: Words.competitions }]: OrbitPill {
             label: tab.label;
             selected: (tab.id == "scoreboard") == root.scores;
             target: "tab:" + tab.id;
@@ -174,7 +175,7 @@ export component OrbitSports inherits Rectangle {
             { id: "day:prev", label: "‹" },
             { id: "day:date", label: Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label },
             { id: "day:next", label: "›" },
-            { id: "day:today", label: "Today" },
+            { id: "day:today", label: Words.today },
             { id: "refresh", label: "↻" },
         ]: OrbitPill {
             visible: root.scores;

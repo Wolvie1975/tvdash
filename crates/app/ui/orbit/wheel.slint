@@ -1,5 +1,6 @@
 import { ShowPageState, TvUi } from "../state.slint";
 import { OrbitTheme } from "theme.slint";
+import { Words } from "../shared/words.slint";
 
 // One wedge on the Orbit Show page wheel (§4.2).
 export struct OrbitWedge {
@@ -19,7 +20,7 @@ export struct OrbitWedge {
 export global OrbitWheel {
     in property <[OrbitWedge]> season-wedges;
     in property <[OrbitWedge]> ep-wedges;
-    in property <string> hub-kicker: "UP NEXT";
+    in property <string> hub-kicker: Words.up-next.to-uppercase();
     in property <string> hub-title: "";
     in property <string> hub-sub: "";
     in property <string> hub-target: "";     // what a click on the middle does

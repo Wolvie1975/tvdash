@@ -5,6 +5,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use crate::{LaptopWindow, OrbitLink, OrbitMatch, OrbitSportsState, ScoreCard,
     ScoreTone, Scoreboard, Sports, SportsRowData, TvUi, focus::Dir,
     ring_geom::{clock_polar, orbit_angles, ring_fraction_path}};
+use crate::words;
 
 fn links(items: &[(&str, SharedString)]) -> ModelRc<OrbitLink> {
     ModelRc::new(VecModel::from(items.iter().filter(|(_, url)| !url.trim().is_empty())
@@ -37,8 +38,8 @@ fn schedule(r: SportsRowData, now: DateTime<chrono_tz::Tz>) -> (bool,OrbitMatch)
         .or_else(|| NaiveDate::parse_from_str(&r.day_heading,"%A, %B %e, %Y").ok());
     let this_week = date.is_some_and(|d| d.iso_week() == now.iso_week());
     let day = match date {
-        Some(d) if d == now.date_naive() && start.is_some_and(|t| t.hour() >= 17) => "Tonight".into(),
-        Some(d) if d == now.date_naive() => "Today".into(),
+        Some(d) if d == now.date_naive() && start.is_some_and(|t| t.hour() >= 17) => words::TONIGHT.into(),
+        Some(d) if d == now.date_naive() => words::TODAY.into(),
         Some(d) => d.format("%a · %b %-d").to_string(),
         None => r.day_heading.to_string(),
     };
@@ -50,7 +51,7 @@ fn schedule(r: SportsRowData, now: DateTime<chrono_tz::Tz>) -> (bool,OrbitMatch)
         status: day.into(), detail: detail.into(), progress,
         away: r.away_initials, home: r.home_initials, away_logo: r.away_logo, home_logo: r.home_logo,
         has_away: r.away_has_logo, has_home: r.home_has_logo,
-        links: links(&[("Stream",r.stream_url),("Live stats",r.stats_url),("Audio",r.audio_url),("Details",r.details_url)]),
+        links: links(&[(words::STREAM,r.stream_url),(words::LIVE_STATS,r.stats_url),(words::AUDIO,r.audio_url),(words::DETAILS,r.details_url)]),
         ..Default::default()
     })
 }

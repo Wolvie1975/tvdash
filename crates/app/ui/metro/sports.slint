@@ -3,6 +3,7 @@ import { MetroState } from "state.slint";
 import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroFocusRing, MetroLink, MetroSubPivot } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 // Metro Sports (board MetroSports, §8.9):
 // Sub-pivot: scoreboard · competitions.
@@ -23,7 +24,7 @@ export component MetroSports inherits Rectangle {
     MetroSubPivot {
         x: 80px * TvUi.u;
         y: 212px * TvUi.u;
-        items: ["scoreboard", "competitions"];
+        items: [Words.scoreboard.to-lowercase(), Words.competitions.to-lowercase()];
         current-index: root.is-scoreboard ? 0 : 1;
         targets: ["tab:scoreboard", "tab:competitions"];
     }
@@ -60,7 +61,7 @@ export component MetroSports inherits Rectangle {
         }
 
         MetroLink {
-            label: "refresh";
+            label: Words.refresh.to-lowercase();
             font-size: 22px * TvUi.u;
             ink: MetroTheme.sub;
             target: "refresh";
@@ -246,7 +247,7 @@ export component MetroSports inherits Rectangle {
         if Sports.loading: Text {
             x: 8px * TvUi.u;
             y: 0;
-            text: "loading schedule…";
+            text: Words.loading-schedule.to-lowercase();
             font-size: 30px * TvUi.u;
             font-weight: 300;
             color: MetroTheme.sub;
@@ -338,10 +339,10 @@ export component MetroSports inherits Rectangle {
                     height: 34px * TvUi.u;
                     alignment: end;
                     spacing: 14px * TvUi.u;
-                    if row.stream-url != "": MetroLink { label: "stream"; font-size: 19px * TvUi.u; target: "link:" + idx + ":stream"; }
+                    if row.stream-url != "": MetroLink { label: Words.stream.to-lowercase(); font-size: 19px * TvUi.u; target: "link:" + idx + ":stream"; }
                     if row.stats-url != "": MetroLink { label: "stats"; font-size: 19px * TvUi.u; target: "link:" + idx + ":stats"; }
-                    if row.audio-url != "": MetroLink { label: "audio"; font-size: 19px * TvUi.u; target: "link:" + idx + ":audio"; }
-                    if row.details-url != "": MetroLink { label: "details"; font-size: 19px * TvUi.u; target: "link:" + idx + ":details"; }
+                    if row.audio-url != "": MetroLink { label: Words.audio.to-lowercase(); font-size: 19px * TvUi.u; target: "link:" + idx + ":audio"; }
+                    if row.details-url != "": MetroLink { label: Words.details.to-lowercase(); font-size: 19px * TvUi.u; target: "link:" + idx + ":details"; }
                 }
             }
         }

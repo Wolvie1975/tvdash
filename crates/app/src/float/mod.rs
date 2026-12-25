@@ -37,6 +37,7 @@ use crate::{
     AppsPage, Dash, Display, FloatDockItem, FloatShelfTile, FloatState, HomeState, InfoState, LaptopWindow,
     Library, Scoreboard, SleepState, Sports, SportsSettings, TvUi, UiTheme,
 };
+use crate::words;
 use dock::Section;
 
 /// Rest on an icon before its shelf's data is asked for, so running along the dock costs nothing.
@@ -1064,7 +1065,7 @@ fn library_tiles(laptop: &LaptopWindow, icons: usize) -> Option<Vec<(FloatShelfT
         let t = FloatShelfTile {
             has_art: ja.has_art,
             art: ja.art,
-            tag: "Just added".into(),
+            tag: words::JUST_ADDED.into(),
             divider: true,
             ..tile("poster", slots[5], &ja.title, &ja.subtitle)
         };
@@ -1175,9 +1176,9 @@ fn sports_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, Act
     let live = sb.get_live_cards().row_count();
     let days = format!("Next {} days", sports::DAYS);
     let cards = [
-        (count(live, scores), "Live now", "Scoreboard", "scoreboard", scores && live > 0),
-        (count(sb.get_upcoming_cards().row_count(), scores), "Later today", "Scoreboard", "scoreboard", false),
-        (count(sp.get_total_count().max(0) as usize, games), &days, "Competitions", "competitions", false),
+        (count(live, scores), words::LIVE_NOW, words::SCOREBOARD, "scoreboard", scores && live > 0),
+        (count(sb.get_upcoming_cards().row_count(), scores), "Later today", words::SCOREBOARD, "scoreboard", false),
+        (count(sp.get_total_count().max(0) as usize, games), &days, words::COMPETITIONS, "competitions", false),
     ];
     cards
         .into_iter()
@@ -1196,8 +1197,8 @@ fn settings_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, A
     let sleep = laptop.global::<SleepState>().get_label();
     let ui = laptop.global::<Display>().get_dashboard_ui_label();
     let cards = [
-        ("screensaver", "Screensaver", "Start now", 0xA85A1C, Action::Screensaver),
-        ("moon", "Sleep timer", sleep.as_str(), 0x6A4CC4, Action::SleepTimer),
+        ("screensaver", words::SCREENSAVER, "Start now", 0xA85A1C, Action::Screensaver),
+        ("moon", words::SLEEP_TIMER, sleep.as_str(), 0x6A4CC4, Action::SleepTimer),
         ("tv", "Dashboard UI", ui.as_str(), 0x3E6BD0, Action::DashboardUi),
         ("power", "Quit tvdash", "Asks first", 0xA63A3A, Action::Quit),
     ];

@@ -17,6 +17,7 @@ use crate::{
     tint,
     movie::{play_label, runtime_short},
 };
+use crate::words;
 
 const DISC_TINTS: &[u32] = &[
     0x3B5B7C, 0x6B4C7A, 0x3D6E5C, 0x7A5638, 0x4A5B82, 0x784458, 0x3E6A75, 0x6A613B,
@@ -77,7 +78,7 @@ pub fn reset_loading(laptop: &LaptopWindow, rating_key: &str) {
     mp.set_has_poster(false);
     mp.set_backdrop(Image::default());
     mp.set_has_backdrop(false);
-    mp.set_play_label("Play".into());
+    mp.set_play_label(words::PLAY.into());
     mp.set_play_meta("".into());
     mp.set_progress(0.0);
     mp.set_show_from_start(false);

@@ -2,6 +2,7 @@ import { CollectionPageState, Dash, SportsSettings, TvUi } from "../state.slint"
 import { CinematicState } from "state.slint";
 import { CinematicTheme } from "theme.slint";
 import { CineFocus } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 component Section inherits Rectangle {
     in property <string> label;
@@ -52,13 +53,13 @@ export component CinematicMenu inherits Rectangle {
         height: parent.height;
         spacing: 48px * TvUi.u;
         alignment: start;
-        Section { label: "HOME"; tab: 0; current: TvUi.screen == "home"; }
-        Section { label: "LIBRARY"; tab: 2; current: TvUi.screen == "library"; }
-        Section { label: "COLLECTIONS"; tab: 3; current: TvUi.screen == "collections"; }
-        if SportsSettings.tab-visible: Section { label: "SPORTS"; tab: 4; current: TvUi.screen == "sports"; }
-        Section { label: "APPS"; tab: 1; current: TvUi.screen == "apps"; }
-        Section { label: "INFORMATION"; tab: 7; current: TvUi.screen == "info"; }
-        Section { label: "SETTINGS"; tab: 5; current: TvUi.screen == "settings"; }
+        Section { label: Words.home.to-uppercase(); tab: 0; current: TvUi.screen == "home"; }
+        Section { label: Words.library.to-uppercase(); tab: 2; current: TvUi.screen == "library"; }
+        Section { label: Words.collections.to-uppercase(); tab: 3; current: TvUi.screen == "collections"; }
+        if SportsSettings.tab-visible: Section { label: Words.sports.to-uppercase(); tab: 4; current: TvUi.screen == "sports"; }
+        Section { label: Words.apps.to-uppercase(); tab: 1; current: TvUi.screen == "apps"; }
+        Section { label: Words.information.to-uppercase(); tab: 7; current: TvUi.screen == "info"; }
+        Section { label: Words.settings.to-uppercase(); tab: 5; current: TvUi.screen == "settings"; }
     }
     if root.detail: HorizontalLayout {
         x: 96px * TvUi.u;
@@ -67,7 +68,7 @@ export component CinematicMenu inherits Rectangle {
         spacing: 24px * TvUi.u;
         alignment: start;
         Text {
-            text: TvUi.screen == "collection" ? "‹ Collections" : "‹ Library";
+            text: TvUi.screen == "collection" ? "‹ " + Words.collections : "‹ " + Words.library;
             font-family: CinematicTheme.sans;
             font-size: 22px * TvUi.u;
             font-weight: 600;
@@ -86,7 +87,7 @@ export component CinematicMenu inherits Rectangle {
             }
         }
         Text {
-            text: TvUi.screen == "collection" ? CollectionPageState.title : TvUi.screen == "movie" ? "Movies" : "TV Series";
+            text: TvUi.screen == "collection" ? CollectionPageState.title : TvUi.screen == "movie" ? Words.movies : Words.tv-series;
             font-family: CinematicTheme.sans;
             font-size: 20px * TvUi.u;
             color: CinematicTheme.muted;

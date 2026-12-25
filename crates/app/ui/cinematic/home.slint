@@ -6,6 +6,7 @@ import { Backdrop } from "backdrop.slint";
 import { CineButton, CineEyebrow, CineFocus, CineMeta } from "components.slint";
 import { Dash, HomeState, InfoState, TvUi } from "../state.slint";
 import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicHome inherits Rectangle {
     in property <length> progress-width;
@@ -16,9 +17,9 @@ export component CinematicHome inherits Rectangle {
     property <bool> has-up-next: HomeState.up-next.length > 0;
     property <bool> has-just-added: HomeState.just-added.visible;
     property <string> eyebrow: has-whats-on
-        ? (HomeState.whats-on.status != "" ? HomeState.whats-on.status : "UP NEXT")
+        ? (HomeState.whats-on.status != "" ? HomeState.whats-on.status : Words.up-next.to-uppercase())
         : has-up-next
-            ? "UP NEXT" + (HomeState.up-next[0].meta != "" ? " · " + HomeState.up-next[0].meta : "")
+            ? Words.up-next.to-uppercase() + (HomeState.up-next[0].meta != "" ? " · " + HomeState.up-next[0].meta : "")
             : has-just-added
                 ? "NOTHING UP NEXT · JUST ADDED"
                 : "YOUR LIBRARY";
@@ -88,16 +89,16 @@ export component CinematicHome inherits Rectangle {
             CineButton {
                 primary: true;
                 focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
-                text: root.has-whats-on || root.has-up-next ? "Resume" : "Play";
+                text: root.has-whats-on || root.has-up-next ? Words.resume : Words.play;
                 clicked => { CinematicState.activate("play"); }
             }
 
             CineButton {
                 primary: false;
                 focused: CinematicState.focus-id == "page"; hovered => { CinematicState.hover("page"); }
-                text: root.has-whats-on ? "Details"
-                    : root.has-up-next && !HomeState.up-next[0].up-next ? "Episodes"
-                    : "Details";
+                text: root.has-whats-on ? Words.details
+                    : root.has-up-next && !HomeState.up-next[0].up-next ? Words.episodes
+                    : Words.details;
                 clicked => { CinematicState.activate("page"); }
             }
         }

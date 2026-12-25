@@ -3,6 +3,7 @@ import { OrbitState } from "state.slint";
 import { OrbitFocus, OrbitHit } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { OrbitPill } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Apps clock face (§4):
 // Centre (960, 590), r 380, outer guide ring 760, inner disc 500 glass.
@@ -38,7 +39,7 @@ export component OrbitApps inherits Rectangle {
         spacing: 12px * TvUi.u;
 
         Text {
-            text: "Apps";
+            text: Words.apps;
             font-family: OrbitTheme.font;
             font-size: 56px * TvUi.u;
             font-weight: 700;
@@ -62,7 +63,7 @@ export component OrbitApps inherits Rectangle {
         spacing: 12px * TvUi.u;
 
         Text {
-            text: "LAST PLAYED";
+            text: Words.last-played.to-uppercase();
             font-family: OrbitTheme.font;
             font-size: 14px * TvUi.u;
             font-weight: 700;
@@ -166,7 +167,7 @@ export component OrbitApps inherits Rectangle {
             spacing: 10px * TvUi.u;
 
             Text {
-                text: "APPS · " + AppsPage.apps.length;
+                text: Words.apps.to-uppercase() + " · " + AppsPage.apps.length;
                 font-family: OrbitTheme.font;
                 font-size: 16px * TvUi.u;
                 font-weight: 600;

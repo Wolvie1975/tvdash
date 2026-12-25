@@ -2,6 +2,7 @@
 //! Pure: 1920 × 1080 design px in, rects out. `ui/float/dock.slint` draws from the same numbers.
 
 use crate::focus::Rect;
+use crate::words;
 
 const SCREEN_W: f32 = 1920.0;
 const BOTTOM: f32 = 1040.0;
@@ -48,13 +49,13 @@ impl Section {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Home => "Home",
-            Self::Apps => "Apps",
-            Self::Info => "Information",
-            Self::Library => "Library",
-            Self::Collections => "Collections",
-            Self::Sports => "Sports",
-            Self::Settings => "Settings",
+            Self::Home => words::HOME,
+            Self::Apps => words::APPS,
+            Self::Info => words::INFORMATION,
+            Self::Library => words::LIBRARY,
+            Self::Collections => words::COLLECTIONS,
+            Self::Sports => words::SPORTS,
+            Self::Settings => words::SETTINGS,
         }
     }
 

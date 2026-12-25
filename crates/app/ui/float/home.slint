@@ -3,6 +3,7 @@ import { FitTitle } from "../shared/fit_title.slint";
 import { FloatTheme } from "theme.slint";
 import { FloatIntro, FloatState } from "state.slint";
 import { FloatButton } from "button.slint";
+import { Words } from "../shared/words.slint";
 
 // Float Home (docs/float-dock/float-dock-build-spec.md §4): hero left, Up next row, one time card.
 // Positions match the focus targets in src/float/home.rs.
@@ -26,8 +27,8 @@ export component FloatHome inherits Rectangle {
             x: 110 * u;
             y: title.y - 21 * u;
             width: 980 * u;
-            text: !has-item ? "WHAT'S ON"
-                : "WHAT'S ON · " + (HomeState.whats-on.source != "" ? HomeState.whats-on.source.to-uppercase() : "PLAYING");
+            text: !has-item ? Words.whats-on.to-uppercase()
+                : Words.whats-on.to-uppercase() + " · " + (HomeState.whats-on.source != "" ? HomeState.whats-on.source.to-uppercase() : "PLAYING");
             font-family: FloatTheme.font;
             font-size: 18 * u;
             font-weight: 700;
@@ -39,7 +40,7 @@ export component FloatHome inherits Rectangle {
             x: 110 * u;
             y: 257 * u - self.height;
             width: 980 * u;
-            text: has-item ? HomeState.whats-on.title : "Nothing queued";
+            text: has-item ? HomeState.whats-on.title : Words.nothing-queued;
             max-size: 92 * u;
             min-scale: 0.7;
             font-weight: 700;
@@ -145,7 +146,7 @@ export component FloatHome inherits Rectangle {
             if HomeState.up-next.length > 0: Text {
                 x: 110 * u;
                 y: 570 * u;
-                text: "UP NEXT";
+                text: Words.up-next.to-uppercase();
                 font-family: FloatTheme.font;
                 font-size: 16 * u;
                 font-weight: 700;

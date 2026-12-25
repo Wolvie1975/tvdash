@@ -1,0 +1,95 @@
+// Texts that two or more dashboards use for the same thing, each written once. build.rs makes Rust
+// constants of them (`words::FROM_START`), so keep one per line.
+//
+// A dashboard changes the case itself with .to-uppercase() and .to-lowercase(), and adds its own signs:
+// "‹ " + Words.library. A text that only one dashboard has stays there, and so does anything built with
+// a number or a time.
+
+export global Words {
+    // Sections
+    out property <string> home: "Home";
+    out property <string> apps: "Apps";
+    out property <string> information: "Information";
+    out property <string> library: "Library";
+    out property <string> collections: "Collections";
+    out property <string> sports: "Sports";
+    out property <string> settings: "Settings";
+    out property <string> search: "Search";
+    out property <string> back: "Back";
+
+    // Tabs
+    out property <string> movies: "Movies";
+    out property <string> tv-series: "TV Series";
+    out property <string> browse-all: "Browse all";
+    out property <string> cast-crew: "Cast & crew";
+    out property <string> extras: "Extras";
+    out property <string> episodes: "Episodes";
+    out property <string> scoreboard: "Scoreboard";
+    out property <string> competitions: "Competitions";
+
+    // Buttons for a title
+    out property <string> play: "Play";
+    out property <string> play-next: "Play next";
+    out property <string> resume: "Resume";
+    out property <string> from-start: "From start";
+    out property <string> trailer: "Trailer";
+    out property <string> mark-watched: "Mark watched";
+    out property <string> movie-page: "Movie page";
+    out property <string> show-page: "Show page";
+    out property <string> details: "Details";
+    out property <string> open: "Open";
+
+    // Other buttons
+    out property <string> browse-library: "Browse Library";
+    out property <string> hide-watched: "Hide watched";
+    out property <string> show-watched: "Show watched";
+    out property <string> collection-order: "Collection order";
+    out property <string> release-date: "Release date";
+    out property <string> order-title: "Order: A–Z";
+    out property <string> screensaver: "Screensaver";
+    out property <string> sleep-timer: "Sleep timer";
+    out property <string> today: "Today";
+    out property <string> refresh: "Refresh";
+    out property <string> stream: "Stream";
+    out property <string> live-stats: "Live stats";
+    out property <string> audio: "Audio";
+    out property <string> space: "Space";
+    out property <string> delete: "Delete";
+    out property <string> clear: "Clear";
+    out property <string> close: "Close";
+
+    // Search
+    out property <string> only-now: "Only what I can watch now";
+    out property <string> in-your-library: "In your library";
+    out property <string> included: "Included with your apps";
+    out property <string> costs-extra: "Costs extra";
+    out property <string> checking-streams: "Checking where it streams";
+    out property <string> not-streaming: "Not streaming";
+    out property <string> searching: "Searching…";
+
+    // Headings
+    out property <string> whats-on: "What's on";
+    out property <string> up-next: "Up next";
+    out property <string> just-added: "Just added";
+    out property <string> last-played: "Last played";
+    out property <string> continue-watching: "Continue watching";
+    out property <string> watching-now: "Watching now";
+    out property <string> all-apps: "All apps";
+    out property <string> all-collections: "All collections";
+    out property <string> collection-plex: "Collection · Plex";
+    out property <string> crew: "Crew";
+    out property <string> starring: "Starring";
+    out property <string> weather: "Weather";
+    out property <string> tonight: "Tonight";
+    out property <string> live-now: "Live now";
+    out property <string> leaf-charging: "Leaf · Charging";
+    out property <string> leaf-done: "Leaf · Done";
+
+    // How it is
+    out property <string> watched: "Watched";
+    out property <string> nothing-queued: "Nothing queued";
+    out property <string> loading-scores: "Loading scores…";
+    out property <string> loading-schedule: "Loading schedule…";
+    out property <string> weather-unavailable: "Weather unavailable";
+    out property <string> time-tbd: "Time TBD";
+}

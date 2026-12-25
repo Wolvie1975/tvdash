@@ -11,6 +11,7 @@ use crate::{
     AppsPage, Browse, CollectionPageState, HomeState, InfoState, LaptopWindow, Library, LibraryLanding, MoviePageState,
     Scoreboard, ShowPageState, SleepState, Sports, SportsRowData, SportsSettings, TvUi, Watch, WatchCard, tv_nav,
 };
+use crate::words;
 
 /// Home shows this many of the cards and apps.
 const UP_NEXT: usize = 4;
@@ -63,10 +64,10 @@ fn results(laptop: &LaptopWindow) -> [(&'static str, ModelRc<WatchCard>); 5] {
 /// The links of an event, with their labels.
 fn links(r: &SportsRowData) -> Vec<(&'static str, &'static str, SharedString)> {
     [
-        ("stream", "Stream", &r.stream_url),
-        ("stats", "Live stats", &r.stats_url),
-        ("audio", "Audio", &r.audio_url),
-        ("details", "Details", &r.details_url),
+        ("stream", words::STREAM, &r.stream_url),
+        ("stats", words::LIVE_STATS, &r.stats_url),
+        ("audio", words::AUDIO, &r.audio_url),
+        ("details", words::DETAILS, &r.details_url),
     ]
     .into_iter()
     .filter(|(_, _, url)| !url.is_empty())
@@ -130,7 +131,7 @@ pub(super) fn targets(laptop: &LaptopWindow, view: View) -> Vec<Target> {
             for (i, _) in ll.get_rail().iter().enumerate().filter(|(_, r)| r.enabled) {
                 out.push(target(format!("shelf:{i}"), 1000.0 + i as f32 * 280.0, 222.0, 240.0, 42.0));
             }
-            let restart = ll.get_focus().play_label == "Resume";
+            let restart = ll.get_focus().play_label == words::RESUME;
             row(&mut out, 1320.0, 954.0, 160.0, 64.0, having([("play", any), ("restart", any && restart), ("page", any)]));
         }
         View::Browse => {

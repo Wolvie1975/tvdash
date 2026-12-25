@@ -4,6 +4,7 @@ import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsFilterList } from "filter_list.slint";
 import { PsPillButton } from "buttons.slint";
+import { Words } from "../shared/words.slint";
 
 component PsLink inherits Rectangle {
     in property <string> label;
@@ -167,7 +168,7 @@ export component PsCompetitions inherits Rectangle {
                             overflow: elide;
                         }
                         Text {
-                            text: (row.is-neutral ? "Neutral" : "Home") + (row.city != "" ? (" · " + row.city) : "") + (row.venue != "" ? (" · " + row.venue) : "");
+                            text: (row.is-neutral ? "Neutral" : Words.home) + (row.city != "" ? (" · " + row.city) : "") + (row.venue != "" ? (" · " + row.venue) : "");
                             font-family: PsTheme.font;
                             font-size: 17px * TvUi.u;
                             color: PsTheme.muted;
@@ -179,7 +180,7 @@ export component PsCompetitions inherits Rectangle {
                     Text {
                         x: 860px * TvUi.u;
                         width: 150px * TvUi.u;
-                        text: row.is-tbd ? "Time TBD" : row.time-text;
+                        text: row.is-tbd ? Words.time-tbd : row.time-text;
                         font-family: PsTheme.font;
                         font-size: 24px * TvUi.u;
                         font-weight: 500;
@@ -204,10 +205,10 @@ export component PsCompetitions inherits Rectangle {
                         x: 1220px * TvUi.u;
                         y: 26px * TvUi.u;
                         spacing: 8px * TvUi.u;
-                        if row.stream-url != "": PsLink { width: 100px * TvUi.u; label: "Stream"; target: "link:" + i + ":stream"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
-                        if row.stats-url != "": PsLink { width: 110px * TvUi.u; label: "Live stats"; target: "link:" + i + ":stats"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
-                        if row.audio-url != "": PsLink { width: 90px * TvUi.u; label: "Audio"; target: "link:" + i + ":audio"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
-                        if row.details-url != "": PsLink { width: 96px * TvUi.u; label: "Details"; target: "link:" + i + ":details"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
+                        if row.stream-url != "": PsLink { width: 100px * TvUi.u; label: Words.stream; target: "link:" + i + ":stream"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
+                        if row.stats-url != "": PsLink { width: 110px * TvUi.u; label: Words.live-stats; target: "link:" + i + ":stats"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
+                        if row.audio-url != "": PsLink { width: 90px * TvUi.u; label: Words.audio; target: "link:" + i + ":audio"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
+                        if row.details-url != "": PsLink { width: 96px * TvUi.u; label: Words.details; target: "link:" + i + ":details"; shown(y, h, glide) => { scroll.show(y, h, glide); } }
                     }
                 }
             }

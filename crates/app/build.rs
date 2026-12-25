@@ -25,6 +25,8 @@ fn main() {
         "tvdash needs at least one dashboard UI feature (ui-metro, ui-ps5, ui-orbit, ui-float, ui-cinematic)"
     );
 
+    words(&ui.join("shared/words.slint"));
+
     let config = slint_build::CompilerConfiguration::new().with_library_paths(library_paths);
     slint_build::compile_with_config("ui/app.slint", config).expect("failed to compile Slint UI");
 
@@ -37,4 +39,21 @@ fn main() {
         res.set_icon(icon).set("FileDescription", "tvdash").set("ProductName", "tvdash");
         res.compile().expect("failed to embed the Windows icon");
     }
+}
+
+/// The shared texts as Rust constants, so each one is written once.
+fn words(slint: &std::path::Path) {
+    println!("cargo:rerun-if-changed={}", slint.display());
+    let source = std::fs::read_to_string(slint).expect("words.slint");
+    let (mut out, mut names) = (String::new(), Vec::new());
+    for line in source.lines().filter_map(|l| l.trim().strip_prefix("out property <string> ")) {
+        let (name, text) = line.split_once(": ").expect("name: \"text\";");
+        let name = name.replace('-', "_").to_uppercase();
+        out += &format!("#[allow(dead_code)]\npub const {name}: &str = {}\n", text);
+        names.push(name);
+    }
+    assert!(!names.is_empty(), "no texts in words.slint");
+    out += &format!("#[cfg(test)]\npub const ALL: &[&str] = &[{}];\n", names.join(", "));
+    let dir = PathBuf::from(std::env::var_os("OUT_DIR").expect("OUT_DIR"));
+    std::fs::write(dir.join("words.rs"), out).expect("failed to write words.rs");
 }

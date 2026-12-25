@@ -3,6 +3,7 @@ import { MetroState } from "state.slint";
 import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroFocusRing, MetroSectionLabel } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 // Metro Apps (board MetroApps, §8.1):
 // Left: all apps A-Z in two columns (fill down, then across), plain 96x96 brand squares (no letters/logos).
@@ -20,7 +21,7 @@ export component MetroApps inherits Rectangle {
     MetroSectionLabel {
         x: 80px * TvUi.u;
         y: 228px * TvUi.u;
-        text: "all apps · a–z";
+        text: Words.all-apps.to-lowercase() + " · a–z";
     }
 
     scroll := MetroScroll {
@@ -71,7 +72,7 @@ export component MetroApps inherits Rectangle {
                 }
 
                 if AppsPage.has-last-app && app.id == AppsPage.last-app-id && AppsPage.last-app-ago != "": Text {
-                    text: "last played · " + AppsPage.last-app-ago;
+                    text: Words.last-played.to-lowercase() + " · " + AppsPage.last-app-ago;
                     font-size: 18px * TvUi.u;
                     font-weight: 400;
                     color: MetroTheme.muted;
@@ -94,7 +95,7 @@ export component MetroApps inherits Rectangle {
     MetroSectionLabel {
         x: 1280px * TvUi.u;
         y: 228px * TvUi.u;
-        text: root.sel >= 0 ? AppsPage.apps[root.sel].name.to-lowercase() : "last played";
+        text: root.sel >= 0 ? AppsPage.apps[root.sel].name.to-lowercase() : Words.last-played.to-lowercase();
     }
 
     if root.sel >= 0 || AppsPage.has-last-app: Rectangle {

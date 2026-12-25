@@ -10,6 +10,7 @@ use super::Target;
 use crate::focus::{Dir, Rect};
 use crate::format;
 use crate::{Dash, FloatButtonItem, FloatState, HomeState, InfoState, LaptopWindow, Library, TvUi};
+use crate::words;
 
 const BUTTON_Y: f32 = 370.0;
 const BUTTON_H: f32 = 66.0;
@@ -32,18 +33,18 @@ struct Hero<'a> {
 
 fn buttons(h: Hero) -> Vec<(&'static str, &'static str)> {
     if !h.has_item {
-        return vec![("hero:play", "Browse Library")];
+        return vec![("hero:play", words::BROWSE_LIBRARY)];
     }
     if h.is_app {
-        return vec![("hero:play", "Open")];
+        return vec![("hero:play", words::OPEN)];
     }
-    let mut b = vec![("hero:play", if h.started { "Resume" } else { "Play" })];
+    let mut b = vec![("hero:play", if h.started { words::RESUME } else { words::PLAY })];
     if h.in_player && h.started {
-        b.push(("hero:restart", "From start"));
+        b.push(("hero:restart", words::FROM_START));
     }
     match h.page {
-        "movie" => b.push(("hero:page", "Movie page")),
-        "show" => b.push(("hero:page", "Show page")),
+        "movie" => b.push(("hero:page", words::MOVIE_PAGE)),
+        "show" => b.push(("hero:page", words::SHOW_PAGE)),
         _ => {}
     }
     b

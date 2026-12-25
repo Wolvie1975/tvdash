@@ -3,6 +3,7 @@ import { MetroState } from "state.slint";
 import { MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroRow } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 // Metro Collection page (board MetroCollection, §8.8):
 // Left: poster + count block, meta, up next, play next / order / hide watched buttons.
@@ -90,7 +91,7 @@ export component MetroCollection inherits Rectangle {
             padding-top: 12px * TvUi.u;
 
             Text {
-                text: "up next";
+                text: Words.up-next.to-lowercase();
                 font-size: 20px * TvUi.u;
                 font-weight: 400;
                 color: MetroTheme.accent;
@@ -111,7 +112,7 @@ export component MetroCollection inherits Rectangle {
         x: 80px * TvUi.u;
         y: 600px * TvUi.u;
         width: 240px * TvUi.u;
-        label: "play next";
+        label: Words.play-next.to-lowercase();
         primary: true;
         target: "play";
     }
@@ -121,7 +122,7 @@ export component MetroCollection inherits Rectangle {
         y: 680px * TvUi.u;
         width: 240px * TvUi.u;
         label: CollectionPageState.order == "release" ? "order: year"
-            : CollectionPageState.order == "alpha" ? "order: a–z"
+            : CollectionPageState.order == "alpha" ? Words.order-title.to-lowercase()
             : "order: default";
         target: "order";
     }
@@ -130,7 +131,7 @@ export component MetroCollection inherits Rectangle {
         x: 336px * TvUi.u;
         y: 680px * TvUi.u;
         width: 240px * TvUi.u;
-        label: CollectionPageState.hide-watched ? "show watched" : "hide watched";
+        label: CollectionPageState.hide-watched ? Words.show-watched.to-lowercase() : Words.hide-watched.to-lowercase();
         target: "hide";
     }
 
@@ -149,7 +150,7 @@ export component MetroCollection inherits Rectangle {
             changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
             init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
             // "✓ watched · 1979 · <status>" without empty parts, dangling dots, or a second "watched".
-            property <string> w: item.watched ? "✓ watched" : "";
+            property <string> w: item.watched ? "✓ " + Words.watched.to-lowercase() : "";
             property <string> st: item.watched && item.status.to-lowercase() == "watched" ? "" : item.status;
             x: (8 + mod(idx, 2) * 575) * 1px * TvUi.u;
             y: (6 + Math.floor(idx / 2) * 106) * 1px * TvUi.u;

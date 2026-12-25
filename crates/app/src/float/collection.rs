@@ -17,6 +17,7 @@ use crate::bridge::float_library::Title;
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{self, decode_dir, is_back};
 use crate::{FloatButtonItem, FloatDecadeItem, FloatPosterItem, FloatState, LaptopWindow, Library, format};
+use crate::words;
 
 const COLS: usize = 6;
 const ROWS: usize = 2;
@@ -46,7 +47,7 @@ impl Order {
     fn label(self) -> &'static str {
         match self {
             Order::Release => "Order: Release date",
-            Order::Title => "Order: A–Z",
+            Order::Title => words::ORDER_TITLE,
             Order::Plex => "Order: Collection",
         }
     }
@@ -197,11 +198,11 @@ impl Coll {
 }
 
 fn hide_label(hide: bool) -> &'static str {
-    if hide { "Show watched" } else { "Hide watched" }
+    if hide { words::SHOW_WATCHED } else { words::HIDE_WATCHED }
 }
 
 fn buttons(t: &Title) -> [(&'static str, &'static str); 2] {
-    [("btn:play", if titles::started(&t.item) { "Resume" } else { "Play" }), ("btn:page", "Movie page")]
+    [("btn:play", if titles::started(&t.item) { words::RESUME } else { words::PLAY }), ("btn:page", words::MOVIE_PAGE)]
 }
 
 pub(super) fn page_targets() -> Vec<Target> {
@@ -280,9 +281,9 @@ pub(super) fn sync(laptop: &LaptopWindow) {
 fn tag(t: &Title, next: bool) -> String {
     let left = t.item.duration_ms.zip(t.item.resume_ms.filter(|p| *p > 0)).map(|(d, p)| d.saturating_sub(p));
     match left {
-        _ if next => "Up next".into(),
+        _ if next => words::UP_NEXT.into(),
         Some(left) => format!("{} left", format::length(left)),
-        None if titles::watched(t) => "Watched".into(),
+        None if titles::watched(t) => words::WATCHED.into(),
         None => String::new(),
     }
 }

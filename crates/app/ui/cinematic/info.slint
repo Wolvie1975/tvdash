@@ -7,6 +7,7 @@ import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow } from "components.slint";
 import { InfoState, TvUi } from "../state.slint";
 import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicInfo inherits Rectangle {
     width: 100%;
@@ -66,7 +67,7 @@ export component CinematicInfo inherits Rectangle {
         CineEyebrow {
             x: 0;
             y: 0;
-            text: (InfoState.place != "" ? InfoState.place : "WEATHER") + " · RIGHT NOW";
+            text: (InfoState.place != "" ? InfoState.place : Words.weather.to-uppercase()) + " · RIGHT NOW";
         }
 
         Text {
@@ -120,11 +121,11 @@ export component CinematicInfo inherits Rectangle {
         width: 820px * TvUi.u;
         height: 280px * TvUi.u;
 
-        CineEyebrow { x: 0; y: 0; text: "INFORMATION"; }
+        CineEyebrow { x: 0; y: 0; text: Words.information.to-uppercase(); }
         Text {
             x: 0;
             y: 44px * TvUi.u;
-            text: "Weather unavailable";
+            text: Words.weather-unavailable;
             font-family: CinematicTheme.serif;
             font-size: 96px * TvUi.u;
             font-weight: 600;

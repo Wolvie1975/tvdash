@@ -3,6 +3,7 @@ import { MetroState } from "state.slint";
 import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroFocusRing, MetroLink, MetroRow, MetroSectionLabel } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 // Metro Search (§8.10):
 // 3 px white-bordered query box, 6x6 on-screen keyboard + space/del/clear, and grouped results.
@@ -23,7 +24,7 @@ export component MetroSearch inherits Rectangle {
     Text {
         x: 80px * TvUi.u;
         y: 78px * TvUi.u;
-        text: "search";
+        text: Words.search.to-lowercase();
         font-size: 104px * TvUi.u;
         font-weight: 300;
         color: MetroTheme.text;
@@ -86,7 +87,7 @@ export component MetroSearch inherits Rectangle {
         x: 80px * TvUi.u;
         y: 784px * TvUi.u;
         width: 140px * TvUi.u;
-        label: "space";
+        label: Words.space.to-lowercase();
         target: "space";
     }
 
@@ -102,7 +103,7 @@ export component MetroSearch inherits Rectangle {
         x: 384px * TvUi.u;
         y: 784px * TvUi.u;
         width: 140px * TvUi.u;
-        label: "clear";
+        label: Words.clear.to-lowercase();
         target: "clear";
     }
 
@@ -111,7 +112,7 @@ export component MetroSearch inherits Rectangle {
         x: 720px * TvUi.u;
         y: 224px * TvUi.u;
         width: 1120px * TvUi.u;
-        text: Watch.searching ? "searching…" : (Watch.message != "" ? Watch.message.to-lowercase() : "search movies and tv series");
+        text: Watch.searching ? Words.searching.to-lowercase() : (Watch.message != "" ? Watch.message.to-lowercase() : "search movies and tv series");
         font-size: 30px * TvUi.u;
         font-weight: 300;
         color: MetroTheme.sub;
@@ -135,11 +136,11 @@ export component MetroSearch inherits Rectangle {
             spacing: 12px * TvUi.u;
 
             for grp in [
-                { kind: "lib", title: "in your library", items: Watch.library },
-                { kind: "inc", title: "included with your apps", items: Watch.included },
-                { kind: "extra", title: "costs extra", items: Watch.extra },
-                { kind: "check", title: "checking where it streams", items: Watch.checking },
-                { kind: "none", title: "not streaming", items: Watch.none },
+                { kind: "lib", title: Words.in-your-library.to-lowercase(), items: Watch.library },
+                { kind: "inc", title: Words.included.to-lowercase(), items: Watch.included },
+                { kind: "extra", title: Words.costs-extra.to-lowercase(), items: Watch.extra },
+                { kind: "check", title: Words.checking-streams.to-lowercase(), items: Watch.checking },
+                { kind: "none", title: Words.not-streaming.to-lowercase(), items: Watch.none },
             ]: VerticalLayout {
                 spacing: 12px * TvUi.u;
 
@@ -217,7 +218,7 @@ export component MetroSearch inherits Rectangle {
                 target: "action:" + i;
             }
             MetroLink {
-                label: "close";
+                label: Words.close.to-lowercase();
                 font-size: 30px * TvUi.u;
                 target: "close";
             }

@@ -115,14 +115,14 @@ fn refresh_weather(s: &UiState, laptop: &LaptopWindow) {
         info.set_has_weather(false);
         info.set_temp("—".into());
         info.set_glyph("cloud".into());
-        info.set_condition("Weather unavailable".into());
+        info.set_condition(crate::words::WEATHER_UNAVAILABLE.into());
         info.set_feels("".into());
         info.set_wind("".into());
         info.set_humidity("".into());
         info.set_today_range("".into());
         info.set_hours(ModelRc::default());
         info.set_days(ModelRc::default());
-        info.set_card_line(if has_alert { "Advisory" } else { "Weather unavailable" }.into());
+        info.set_card_line(if has_alert { "Advisory" } else { crate::words::WEATHER_UNAVAILABLE }.into());
         return;
     };
 

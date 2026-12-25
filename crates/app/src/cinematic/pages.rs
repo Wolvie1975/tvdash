@@ -12,6 +12,7 @@ use crate::{
     AppsPage, Browse, CinematicState, CollectionPageState, Dash, HomeState, InfoState, LaptopWindow, Library,
     LibraryLanding, MoviePageState, Scoreboard, ShowPageState, SiteEditor, Sports, TvUi, bridge,
 };
+use crate::words;
 
 /// The landing shows this many posters.
 const SHELF: usize = 10;
@@ -189,8 +190,8 @@ pub(super) fn buttons(laptop: &LaptopWindow, page: Cine, sel: usize) -> Vec<Targ
     match page {
         Cine::Home => {
             let mut row = Row::buttons(650.0);
-            row.add("play", "Resume");
-            row.add("page", "Episodes");
+            row.add("play", words::RESUME);
+            row.add("page", words::EPISODES);
             out.append(&mut row.out);
             let (dash, info) = (laptop.global::<Dash>(), laptop.global::<InfoState>());
             let mut row = Row::texts(972.0, 44.0, 50.0, 20.0);
@@ -210,7 +211,7 @@ pub(super) fn buttons(laptop: &LaptopWindow, page: Cine, sel: usize) -> Vec<Targ
         Cine::Apps => {
             let mut row = Row::buttons(550.0);
             if laptop.global::<AppsPage>().get_apps().row_count() > 0 {
-                row.add("play", "Open");
+                row.add("play", words::OPEN);
             }
             row.add("add", "+ Add site");
             out.append(&mut row.out);
@@ -238,12 +239,12 @@ pub(super) fn buttons(laptop: &LaptopWindow, page: Cine, sel: usize) -> Vec<Targ
                 }
             } else if !landing_key(laptop, sel).is_empty() {
                 let mut row = Row::buttons(491.0);
-                row.add("play", "Resume");
-                row.add("page", "Episodes");
+                row.add("play", words::RESUME);
+                row.add("page", words::EPISODES);
                 out.append(&mut row.out);
             }
             let mut row = Row::texts(160.0, 34.0, 34.0, 18.0);
-            for (id, text) in [("tab:movies", "Movies"), ("tab:tv", "TV Series"), ("tab:browse", "Browse all")] {
+            for (id, text) in [("tab:movies", words::MOVIES), ("tab:tv", words::TV_SERIES), ("tab:browse", words::BROWSE_ALL)] {
                 row.add(id, text);
             }
             out.append(&mut row.out);
@@ -256,7 +257,7 @@ pub(super) fn buttons(laptop: &LaptopWindow, page: Cine, sel: usize) -> Vec<Targ
                 row.add("restart", "From the start");
             }
             if mp.get_has_trailer() {
-                row.add("trailer", "Trailer");
+                row.add("trailer", words::TRAILER);
             }
             // Play is where the page starts.
             row.out.append(&mut out);
@@ -268,9 +269,9 @@ pub(super) fn buttons(laptop: &LaptopWindow, page: Cine, sel: usize) -> Vec<Targ
         Cine::Show => {
             let sp = laptop.global::<ShowPageState>();
             let mut row = Row::buttons(453.0);
-            row.add("play", &format!("Resume {}", sp.get_up_next_label()));
+            row.add("play", &format!("{} {}", words::RESUME, sp.get_up_next_label()));
             if sp.get_has_trailer() {
-                row.add("trailer", "Trailer");
+                row.add("trailer", words::TRAILER);
             }
             row.out.append(&mut out);
             out = row.out;
@@ -302,8 +303,8 @@ pub(super) fn buttons(laptop: &LaptopWindow, page: Cine, sel: usize) -> Vec<Targ
                 out.push(target("play", 96.0, y, 220.0, 64.0));
             }
             let mut row = Row::texts(162.0, 36.0, 36.0, 19.0);
-            row.add("tab:scoreboard", "Scoreboard");
-            row.add("tab:competitions", "Competitions");
+            row.add("tab:scoreboard", words::SCOREBOARD);
+            row.add("tab:competitions", words::COMPETITIONS);
             out.append(&mut row.out);
             let mut row = Row::texts(970.0, 44.0, 30.0, 18.0);
             if comp {

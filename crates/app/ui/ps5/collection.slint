@@ -4,6 +4,7 @@ import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
 import { PsSegmented, PsToggle } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 // PS5 Collection page (§7.2). No Shuffle.
 export component PsCollection inherits Rectangle {
@@ -17,7 +18,7 @@ export component PsCollection inherits Rectangle {
         spacing: 14px * TvUi.u;
 
         Text {
-            text: "COLLECTION · PLEX";
+            text: Words.collection-plex.to-uppercase();
             font-family: PsTheme.font;
             font-size: 22px * TvUi.u;
             font-weight: 600;
@@ -63,7 +64,7 @@ export component PsCollection inherits Rectangle {
                 target: "play";
             }
             if CollectionPageState.items.length > 0: PsPillButton {
-                label: "From start";
+                label: Words.from-start;
                 target: "restart";
             }
         }
@@ -79,7 +80,7 @@ export component PsCollection inherits Rectangle {
         PsSegmented {
             x: 0;
             y: 0;
-            options: ["Collection order", "Release date", "A–Z"];
+            options: [Words.collection-order, Words.release-date, "A–Z"];
             current: CollectionPageState.order == "release" ? 1 : CollectionPageState.order == "alpha" ? 2 : 0;
             targets: ["order:collection", "order:release", "order:alpha"];
         }
@@ -92,7 +93,7 @@ export component PsCollection inherits Rectangle {
             alignment: center;
             spacing: 12px * TvUi.u;
             Text {
-                text: "Hide watched";
+                text: Words.hide-watched;
                 font-family: PsTheme.font;
                 font-size: 20px * TvUi.u;
                 font-weight: 600;

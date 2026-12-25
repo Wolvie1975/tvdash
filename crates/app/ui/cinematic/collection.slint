@@ -5,6 +5,7 @@ import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow, CineProgress } from "components.slint";
 import { CollectionPageState, TvUi } from "../state.slint";
 import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicCollection inherits Rectangle {
     width: 100%;
@@ -83,7 +84,7 @@ export component CinematicCollection inherits Rectangle {
             CineButton {
                 primary: false;
                 text: CollectionPageState.order == "release" ? "Release order"
-                    : CollectionPageState.order == "alpha" ? "A–Z order" : "Collection order";
+                    : CollectionPageState.order == "alpha" ? "A–Z order" : Words.collection-order;
                 focused: CinematicState.focus-id == "order"; hovered => { CinematicState.hover("order"); }
                 clicked => { CinematicState.activate("order"); }
             }

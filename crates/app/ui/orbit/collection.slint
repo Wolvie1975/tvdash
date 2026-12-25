@@ -3,6 +3,7 @@ import { OrbitTheme } from "theme.slint";
 import { OrbitState } from "state.slint";
 import { OrbitScroll } from "focus.slint";
 import { OrbitPill, OrbitRow } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Collection page (§8.2):
 // Header: ‹ Collections · ORDER (Collection order · Release date · A–Z) · Hide watched
@@ -37,8 +38,8 @@ export component OrbitCollection inherits Rectangle {
             vertical-alignment: center;
         }
         for ord in [
-            { id: "collection", label: "Collection order" },
-            { id: "release", label: "Release date" },
+            { id: "collection", label: Words.collection-order },
+            { id: "release", label: Words.release-date },
             { id: "alpha", label: "A–Z" },
         ]: OrbitPill {
             label: ord.label;
@@ -47,7 +48,7 @@ export component OrbitCollection inherits Rectangle {
             target: "order:" + ord.id;
         }
         OrbitPill {
-            label: "Hide watched";
+            label: Words.hide-watched;
             selected: CollectionPageState.hide-watched;
             accent-color: OrbitTheme.collections-accent;
             target: "hide";
@@ -80,7 +81,7 @@ export component OrbitCollection inherits Rectangle {
         }
 
         Text {
-            text: "COLLECTION · PLEX";
+            text: Words.collection-plex.to-uppercase();
             font-family: OrbitTheme.font;
             font-size: 16px * TvUi.u;
             font-weight: 600;

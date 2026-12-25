@@ -4,6 +4,7 @@ import { OrbitFocus, OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { Icon } from "../icons.slint";
 import { OrbitPill, OrbitRow, OrbitToggle } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Search (§9):
 // Green section tint (#7EE0B0); 6x6 round keys (86px, gap 22) + Space/Delete/Clear;
@@ -103,7 +104,7 @@ export component OrbitSearch inherits Rectangle {
         y: 964px * TvUi.u;
         spacing: 14px * TvUi.u;
 
-        for b in [{ id: "space", label: "Space" }, { id: "delete", label: "Delete" }, { id: "clear", label: "Clear" }]: OrbitPill {
+        for b in [{ id: "space", label: Words.space }, { id: "delete", label: Words.delete }, { id: "clear", label: Words.clear }]: OrbitPill {
             label: b.label;
             pill-height: 54px * TvUi.u;
             target: b.id;
@@ -119,7 +120,7 @@ export component OrbitSearch inherits Rectangle {
         alignment: space-between;
 
         Text {
-            text: "Only what I can watch now";
+            text: Words.only-now;
             font-family: OrbitTheme.font;
             font-size: 20px * TvUi.u;
             font-weight: 600;
@@ -160,10 +161,10 @@ export component OrbitSearch inherits Rectangle {
 
             for grp in [
                 { kind: "lib", title: "IN YOUR LIBRARY · Plays on Plex", tint: #E5A00D, items: Watch.library },
-                { kind: "inc", title: "INCLUDED WITH YOUR APPS", tint: #30D158, items: Watch.included },
-                { kind: "extra", title: "COSTS EXTRA", tint: OrbitTheme.accent, items: Watch.only-now ? [] : Watch.extra },
-                { kind: "check", title: "CHECKING WHERE IT STREAMS", tint: OrbitTheme.sub, items: Watch.checking },
-                { kind: "none", title: "NOT STREAMING", tint: OrbitTheme.muted, items: Watch.only-now ? [] : Watch.none },
+                { kind: "inc", title: Words.included.to-uppercase(), tint: #30D158, items: Watch.included },
+                { kind: "extra", title: Words.costs-extra.to-uppercase(), tint: OrbitTheme.accent, items: Watch.only-now ? [] : Watch.extra },
+                { kind: "check", title: Words.checking-streams.to-uppercase(), tint: OrbitTheme.sub, items: Watch.checking },
+                { kind: "none", title: Words.not-streaming.to-uppercase(), tint: OrbitTheme.muted, items: Watch.only-now ? [] : Watch.none },
             ]: VerticalLayout {
                 spacing: 12px * TvUi.u;
 
@@ -281,7 +282,7 @@ export component OrbitSearch inherits Rectangle {
                         target: "action:" + i;
                     }
                     OrbitPill {
-                        label: "Close";
+                        label: Words.close;
                         target: "close";
                     }
                 }

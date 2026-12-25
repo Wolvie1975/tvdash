@@ -24,6 +24,7 @@ import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
 import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
 import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Dashboard shell (§1.3).
 // Owns full-screen backdrop + scrims, centred pill nav, top-right clock badge,
@@ -154,20 +155,20 @@ export component OrbitShell inherits Rectangle {
 
                 // `idx` is the tab's fixed index (Sports = 4) even when Sports is hidden.
                 for tab in SportsSettings.tab-visible ? [
-                    { idx: 0, label: "Home" },
-                    { idx: 1, label: "Apps" },
-                    { idx: 7, label: "Information" },
-                    { idx: 2, label: "Library" },
-                    { idx: 3, label: "Collections" },
-                    { idx: 4, label: "Sports" },
-                    { idx: 5, label: "Settings" },
+                    { idx: 0, label: Words.home },
+                    { idx: 1, label: Words.apps },
+                    { idx: 7, label: Words.information },
+                    { idx: 2, label: Words.library },
+                    { idx: 3, label: Words.collections },
+                    { idx: 4, label: Words.sports },
+                    { idx: 5, label: Words.settings },
                 ] : [
-                    { idx: 0, label: "Home" },
-                    { idx: 1, label: "Apps" },
-                    { idx: 7, label: "Information" },
-                    { idx: 2, label: "Library" },
-                    { idx: 3, label: "Collections" },
-                    { idx: 5, label: "Settings" },
+                    { idx: 0, label: Words.home },
+                    { idx: 1, label: Words.apps },
+                    { idx: 7, label: Words.information },
+                    { idx: 2, label: Words.library },
+                    { idx: 3, label: Words.collections },
+                    { idx: 5, label: Words.settings },
                 ]: Rectangle {
                     property <bool> is-act: eff-tab == tab.idx;
                     property <bool> is-foc: TvUi.bar-focused && self.is-act;
@@ -221,7 +222,7 @@ export component OrbitShell inherits Rectangle {
     if is-subpage: OrbitPill {
         x: 110px * TvUi.u;
         y: 130px * TvUi.u;
-        label: TvUi.screen == "collection" ? "‹ Collections" : "‹ Back";
+        label: TvUi.screen == "collection" ? "‹ " + Words.collections : "‹ " + Words.back;
         target: "back";
     }
 
@@ -237,8 +238,8 @@ export component OrbitShell inherits Rectangle {
             spacing: 12px * TvUi.u;
 
             for qc in [
-                { icon: "sparkle", label: "Screensaver", id: "saver" },
-                { icon: "moon", label: "Sleep timer", id: "sleep" },
+                { icon: "sparkle", label: Words.screensaver, id: "saver" },
+                { icon: "moon", label: Words.sleep-timer, id: "sleep" },
             ]: qc-node := Rectangle {
                 property <bool> is-foc: OrbitState.focus-id == qc.id;
                 width: 58px * TvUi.u;

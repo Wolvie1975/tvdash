@@ -4,6 +4,7 @@ import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsPillButton } from "buttons.slint";
 import { PsSegmented } from "controls.slint";
+import { Words } from "../shared/words.slint";
 
 // PS5 Library tab (§4).
 export component PsLibrary inherits Rectangle {
@@ -13,7 +14,7 @@ export component PsLibrary inherits Rectangle {
     PsSegmented {
         x: 96px * TvUi.u;
         y: 124px * TvUi.u;
-        options: ["Movies", "TV Series", "Browse all"];
+        options: [Words.movies, Words.tv-series, Words.browse-all];
         current: root.seg-idx;
         targets: ["tab:movies", "tab:tv", "tab:browse"];
     }
@@ -29,7 +30,7 @@ export component PsLibrary inherits Rectangle {
         border-color: PsTheme.card-border;
         if Ps5State.focus-id == "kind": PsRing { w: parent.width; h: parent.height; radius: 22px * TvUi.u; }
         br-txt := Text {
-            text: (Library.media-tab == "tv" ? "TV Series" : "Movies") + " · " + Library.browse-items.length + "  ⇄";
+            text: (Library.media-tab == "tv" ? Words.tv-series : Words.movies) + " · " + Library.browse-items.length + "  ⇄";
             font-family: PsTheme.font;
             font-size: 18px * TvUi.u;
             font-weight: 600;
@@ -59,7 +60,7 @@ export component PsLibrary inherits Rectangle {
                 background: PsTheme.green;
             }
             Text {
-                text: "Watching now · " + LibraryLanding.watching-now-count;
+                text: Words.watching-now + " · " + LibraryLanding.watching-now-count;
                 font-family: PsTheme.font;
                 font-size: 18px * TvUi.u;
                 font-weight: 600;
@@ -235,12 +236,12 @@ export component PsLibrary inherits Rectangle {
                     alignment: start;
                     spacing: 16px * TvUi.u;
                     PsPillButton {
-                        label: "▶  Play";
+                        label: "▶  " + Words.play;
                         primary: true;
                         target: "play";
                     }
                     PsPillButton {
-                        label: Library.media-tab == "tv" ? "Show page" : "From start";
+                        label: Library.media-tab == "tv" ? Words.show-page : Words.from-start;
                         target: "page";
                     }
                 }

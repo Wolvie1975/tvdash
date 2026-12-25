@@ -3,6 +3,7 @@ import { MetroState } from "state.slint";
 import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroButton, MetroFocusRing, MetroProgress, MetroRow, MetroSectionLabel, MetroSubPivot } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 // Metro Movie page (board MetroMovie, §8.5):
 // Backdrop + 60% black overlay, item pivot (overview · cast & crew · extras), actions + collection tile.
@@ -39,8 +40,8 @@ export component MetroMovie inherits Rectangle {
         x: 80px * TvUi.u;
         y: 94px * TvUi.u;
         items: MoviePageState.extras.length > 0
-            ? ["overview", "cast & crew", "extras · " + MoviePageState.extras.length]
-            : ["overview", "cast & crew"];
+            ? ["overview", Words.cast-crew.to-lowercase(), Words.extras.to-lowercase() + " · " + MoviePageState.extras.length]
+            : ["overview", Words.cast-crew.to-lowercase()];
         current-index: root.active-tab;
         targets: ["tab:overview", "tab:cast", "tab:extras"];
         inactive-color: MoviePageState.has-backdrop ? #FFFFFF99 : MetroTheme.dim;
@@ -119,7 +120,7 @@ export component MetroMovie inherits Rectangle {
         MetroSectionLabel {
             x: 1070px * TvUi.u;
             y: 220px * TvUi.u;
-            text: "starring";
+            text: Words.starring.to-lowercase();
         }
 
         for person[idx] in MoviePageState.cast: MetroRow {
@@ -144,23 +145,23 @@ export component MetroMovie inherits Rectangle {
             spacing: 16px * TvUi.u;
 
             MetroButton {
-                label: (MoviePageState.play-label != "" ? MoviePageState.play-label : "play").to-lowercase();
+                label: (MoviePageState.play-label != "" ? MoviePageState.play-label : Words.play).to-lowercase();
                 primary: true;
                 target: "play";
             }
 
             if MoviePageState.show-from-start: MetroButton {
-                label: "from start";
+                label: Words.from-start.to-lowercase();
                 target: "restart";
             }
 
             if MoviePageState.has-trailer: MetroButton {
-                label: "trailer";
+                label: Words.trailer.to-lowercase();
                 target: "trailer";
             }
 
             MetroButton {
-                label: MoviePageState.watched ? "watched ✓" : "mark watched";
+                label: MoviePageState.watched ? Words.watched.to-lowercase() + " ✓" : Words.mark-watched.to-lowercase();
                 target: "watched";
             }
         }

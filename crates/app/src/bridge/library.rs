@@ -21,6 +21,7 @@ use crate::{
     WatchingNowRowData, format, tint,
 };
 use crate::dashboards::{self, LibraryInfo};
+use crate::words;
 use super::library_rail;
 
 fn filter_items(items: Vec<MediaItem>, filter: &str) -> Vec<MediaItem> {
@@ -974,7 +975,7 @@ pub(super) fn rebuild_collection_items(s: &UiState, laptop: &LaptopWindow) {
             let status = if can_resume {
                 format::time_left(i).unwrap_or_else(|| "In progress".into())
             } else if watched {
-                "Watched".into()
+                words::WATCHED.into()
             } else {
                 "".into()
             };
@@ -1136,9 +1137,9 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
             .find(|f| f.item.id == item.id || (f.item.source == item.source && f.item.title == item.title));
         let ep = item.episode_label.as_deref().unwrap_or("").trim();
         let label = if item.resume_ms.unwrap_or(0) > 0 {
-            if ep.is_empty() { "Resume".into() } else { format!("Resume {ep}") }
+            if ep.is_empty() { words::RESUME.into() } else { format!("{} {ep}", words::RESUME) }
         } else if ep.is_empty() {
-            "Play".into()
+            words::PLAY.into()
         } else {
             format!("Play {ep}")
         };
@@ -1165,16 +1166,16 @@ fn focus_info_for(s: &UiState, item: &MediaItem, is_shelf1: bool, is_tv: bool) -
         let label = if s.rail_tv == 1 {
             "Play S1 · E1".to_string()
         } else if item.resume_ms.unwrap_or(0) > 0 {
-            "Resume".to_string()
+            words::RESUME.to_string()
         } else {
-            "Play".to_string()
+            words::PLAY.to_string()
         };
         (label, Default::default())
     } else {
         let label = if item.resume_ms.unwrap_or(0) > 0 {
-            "Resume".to_string()
+            words::RESUME.to_string()
         } else {
-            "Play".to_string()
+            words::PLAY.to_string()
         };
         let prog = item.progress().unwrap_or(0.0);
         let rp = if prog > 0.0 {

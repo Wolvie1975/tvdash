@@ -6,6 +6,7 @@ import { FloatState } from "state.slint";
 import { FloatButton } from "button.slint";
 import { FloatPillTarget } from "pill_target.slint";
 import { FloatPosterGrid, FloatPosterTarget } from "poster_target.slint";
+import { Words } from "../shared/words.slint";
 
 // Float Library (docs/float-dock/float-dock-build-spec.md §5.1–5.2): the focused title over its
 // backdrop with one shelf below, and See all, the same page as a grid. The shell draws the backdrop.
@@ -325,21 +326,21 @@ export component FloatLibrary inherits Rectangle {
 
         FloatPillTarget {
             target: "tab:movies";
-            label: "Movies";
+            label: Words.movies;
             selected: !FloatState.lib-tv;
         }
         FloatPillTarget {
             target: "tab:tv";
-            label: "TV Series";
+            label: Words.tv-series;
             selected: FloatState.lib-tv;
         }
         FloatPillTarget {
             target: "tab:browse";
-            label: "Browse all";
+            label: Words.browse-all;
         }
         if LibraryLanding.watching-now-count > 0: FloatPillTarget {
             target: "watch";
-            label: "Watching now · " + LibraryLanding.watching-now-count;
+            label: Words.watching-now + " · " + LibraryLanding.watching-now-count;
             good: true;
             font: 17;
             pad: 18;
@@ -401,7 +402,7 @@ export component FloatLibrary inherits Rectangle {
         Text {
             x: 560 * u;
             y: 122 * u;
-            text: "Watching now";
+            text: Words.watching-now;
             font-family: FloatTheme.font;
             font-size: 32 * u;
             font-weight: 700;
