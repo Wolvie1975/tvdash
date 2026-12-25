@@ -29,11 +29,12 @@ use tvdash_core::config::DashboardUi;
 use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{Dir, Rect};
 use crate::nav::{FocusSet, Target};
+use crate::settings::rows::Row;
 use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{
     AppsPage, Dash, Display, FloatDockItem, FloatShelfTile, FloatState, HomeState, InfoState, LaptopWindow,
-    Library, Scoreboard, SleepState, Sports, SportsSettings, TvUi,
+    Library, Scoreboard, SleepState, Sports, SportsSettings, TvUi, UiTheme,
 };
 use dock::Section;
 
@@ -137,6 +138,29 @@ impl Dashboard for Float {
             }
             sync_page(laptop);
         }
+    }
+
+    fn theme_name(&self, theme: UiTheme) -> &'static str {
+        match theme {
+            UiTheme::Dark => "Galaxy blue",
+            UiTheme::Aubergine => "Aubergine",
+            UiTheme::Ku => "Coral",
+            UiTheme::Stone => "Sand",
+            UiTheme::Mist => "Mist",
+        }
+    }
+
+    fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row> {
+        vec![Row::theme(laptop, "Accent", "Buttons, progress and focus")]
+    }
+
+    fn ask_quit(&self, laptop: &LaptopWindow) -> bool {
+        ask_quit(laptop);
+        true
+    }
+
+    fn dialog_open(&self, laptop: &LaptopWindow) -> bool {
+        laptop.global::<FloatState>().get_quit_open()
     }
 
     fn sync(&self, laptop: &LaptopWindow) {
@@ -937,7 +961,7 @@ fn run(laptop: &LaptopWindow, action: Action) {
 }
 
 /// Quit asks first, on Cancel.
-pub fn ask_quit(laptop: &LaptopWindow) {
+fn ask_quit(laptop: &LaptopWindow) {
     let fs = laptop.global::<FloatState>();
     fs.set_quit_focus(0);
     fs.set_quit_open(true);

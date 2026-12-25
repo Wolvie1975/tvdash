@@ -8,8 +8,9 @@ use slint::ComponentHandle;
 use tvdash_core::config::DashboardUi;
 
 use crate::focus::Rect;
+use crate::settings::rows::Row;
 use crate::shell_tv::{Page, Tab};
-use crate::{Display, LaptopWindow};
+use crate::{Display, LaptopWindow, UiTheme};
 
 /// Every dashboard. The picker's order is that of `DashboardUi::all`.
 pub const ALL: [&dyn Dashboard; 5] = [
@@ -89,6 +90,30 @@ pub trait Dashboard: Sync {
     }
     /// Its menu is below the page: ▼ goes there instead of ▲.
     fn menu_below(&self) -> bool {
+        false
+    }
+    /// What it calls the app's theme.
+    fn theme_name(&self, theme: UiTheme) -> &'static str {
+        match theme {
+            UiTheme::Dark => "Kansas Dark",
+            UiTheme::Aubergine => "Aubergine",
+            UiTheme::Ku => "KU Crimson",
+            UiTheme::Stone => "Stone",
+            UiTheme::Mist => "Mist",
+        }
+    }
+    /// Its look, in Settings › Display.
+    fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row> {
+        vec![Row::theme(laptop, "Theme", "Also the accent in PS5 and Float")]
+    }
+    /// OK on one of `settings_rows`, except for the theme.
+    fn settings_ok(&self, _laptop: &LaptopWindow, _id: &str) {}
+    /// Ask about Quit in a dialog of its own. False: Settings asks.
+    fn ask_quit(&self, _laptop: &LaptopWindow) -> bool {
+        false
+    }
+    /// A dialog of its own is open and has the keys, also over Settings.
+    fn dialog_open(&self, _laptop: &LaptopWindow) -> bool {
         false
     }
     /// Once a minute, while it's on screen.

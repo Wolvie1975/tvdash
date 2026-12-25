@@ -29,7 +29,7 @@ use crate::focus::{Dir, Rect};
 use crate::nav::FocusSet;
 use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
-use crate::{Display, LaptopWindow, Library, OrbitState, Sports, TvUi, Watch};
+use crate::{Display, LaptopWindow, Library, OrbitState, Sports, TvUi, UiTheme, Watch};
 
 /// ▲ ▼ along the seasons show a season's episodes after this long on it.
 const SEASON_WAIT: Duration = Duration::from_millis(250);
@@ -112,6 +112,16 @@ impl Dashboard for Orbit {
 
     fn owns(&self, page: &Page) -> bool {
         !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker | Page::Settings)
+    }
+
+    fn theme_name(&self, theme: UiTheme) -> &'static str {
+        match theme {
+            UiTheme::Dark => "Espresso",
+            UiTheme::Aubergine => "Aubergine",
+            UiTheme::Ku => "Kansas Dark",
+            UiTheme::Stone => "Stone",
+            UiTheme::Mist => "Mist",
+        }
     }
 
     fn sync(&self, laptop: &LaptopWindow) {

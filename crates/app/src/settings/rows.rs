@@ -3,7 +3,7 @@
 use slint::{ComponentHandle, Model};
 
 use crate::{
-    AccountRow, Accounts, ClockFace, Diagnostics, Display, LaptopWindow, Server, SiteEditor, SleepState, SportsSettings, TvUi,
+    AccountRow, Accounts, ClockFace, Diagnostics, Display, LaptopWindow, Server, SiteEditor, SleepState, SportsSettings, Theme, TvUi,
 };
 
 /// One row of a section.
@@ -36,17 +36,23 @@ impl Row {
     pub fn head(label: impl Into<String>) -> Self {
         Row::new("head", "", label)
     }
+    /// The app's theme, by the dashboard's name for it. Settings handles OK.
+    pub fn theme(laptop: &LaptopWindow, label: &str, sub: &str) -> Self {
+        let mode = laptop.global::<Theme>().get_mode();
+        Row::nav("x:theme", label, sub, crate::dashboards::current(laptop).theme_name(mode))
+    }
 }
 
-/// "metro" → "Metro" (Settings › Display › Dashboard UI).
-pub fn ui_name(id: &str) -> String {
-    match id {
-        "ps5" => "PS5".into(),
-        other => {
-            let mut c = other.chars();
-            c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
-        }
-    }
+/// The one after `now`, round and round.
+pub fn next_of(list: &[&'static str], now: &str) -> &'static str {
+    let i = list.iter().position(|x| *x == now).map_or(0, |i| i + 1);
+    list[i % list.len()]
+}
+
+/// A name for an id: "blue" → "Blue".
+pub fn title_case(id: &str) -> String {
+    let mut c = id.chars();
+    c.next().map(|f| f.to_uppercase().chain(c).collect()).unwrap_or_default()
 }
 
 pub fn sleep_label(v: &str) -> &'static str {

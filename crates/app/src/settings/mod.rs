@@ -19,7 +19,7 @@ use crate::model::update;
 use crate::nav::{FocusSet, Target};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{
-    Accounts, ClockFace, Dash, Display, FloatState, LaptopWindow, Server, SettingsButton, SettingsCard, SettingsRow,
+    Accounts, ClockFace, Dash, Display, LaptopWindow, Server, SettingsButton, SettingsCard, SettingsRow,
     SettingsState, SiteEditor, TickerSettings, TvUi,
 };
 use list::{Go, List};
@@ -290,9 +290,7 @@ fn wheel(laptop: &LaptopWindow, delta: f32) {
 
 /// Remote keys while the page has focus. `None`: `tv_nav` handles it (Back from the cards).
 pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
-    let ui = laptop.global::<Display>().get_dashboard_ui();
-    // Float asks about Quit in its own dialog, also from its dock.
-    if !showing(laptop) || tv_nav::dock_focused() || (ui == "float" && laptop.global::<FloatState>().get_quit_open()) {
+    if !showing(laptop) || tv_nav::dock_focused() || dashboards::current(laptop).dialog_open(laptop) {
         return None;
     }
     if is_back(text) {
@@ -406,8 +404,11 @@ fn act(laptop: &LaptopWindow, id: &str) -> Vec<String> {
     match (what, arg) {
         ("back", _) | ("quit", "cancel") => return back(laptop).into_iter().collect(),
         ("quit", _) => laptop.global::<Dash>().invoke_quit(),
-        ("card", "quit") if disp.get_dashboard_ui() == "float" => crate::float::ask_quit(laptop),
-        ("card", "quit") => tv.set_confirm_quit(true),
+        ("card", "quit") => {
+            if !dashboards::current(laptop).ask_quit(laptop) {
+                tv.set_confirm_quit(true);
+            }
+        }
         ("card", section) => open(laptop, section),
         // Back to typing.
         ("field", _) => tv.set_text_focus_request(tv.get_text_focus_request() + 1),

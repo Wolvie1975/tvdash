@@ -1,9 +1,10 @@
-//! The sections, their options, and what each dashboard adds to them.
+//! The sections and their options. A dashboard adds its own to Display (`Dashboard::settings_rows`).
 
 use slint::{ComponentHandle, Model};
 
 use super::list::{Item, ROW_H};
-use super::rows::{self, Row, plural, ui_name};
+use super::rows::{self, Row, plural};
+use crate::dashboards;
 use crate::{
     Accounts, ClockFace, Dash, Display, FirstRun, Intro, LaptopWindow, Server, SportsSettings, Theme, TickerSettings, UiTheme,
 };
@@ -90,67 +91,20 @@ fn field(label: String, error: &str, placeholder: String, act: &str) -> Item {
     .into()
 }
 
-// ---- What each dashboard adds ----
-
-/// Names of the app theme, which is an accent in the dashboards that use it.
-fn theme_name(ui: &str, mode: UiTheme) -> &'static str {
-    match (ui, mode) {
-        ("float", UiTheme::Dark) => "Galaxy blue",
-        ("float", UiTheme::Ku) => "Coral",
-        ("float", UiTheme::Stone) => "Sand",
-        ("orbit", UiTheme::Dark) => "Espresso",
-        ("orbit", UiTheme::Ku) => "Kansas Dark",
-        (_, UiTheme::Dark) => "Kansas Dark",
-        (_, UiTheme::Aubergine) => "Aubergine",
-        (_, UiTheme::Ku) => "KU Crimson",
-        (_, UiTheme::Stone) => "Stone",
-        (_, UiTheme::Mist) => "Mist",
-    }
-}
-
-fn next_of(list: &[&'static str], now: &str) -> &'static str {
-    let i = list.iter().position(|x| *x == now).map_or(0, |i| i + 1);
-    list[i % list.len()]
-}
-
-const METRO_ACCENTS: [&str; 4] = ["blue", "lime", "orange", "pink"];
-const CINEMATIC_ACCENTS: [&str; 4] = ["amber", "teal", "red", "violet"];
-const MOTIONS: [&str; 3] = ["off", "gentle", "lively"];
-
-fn extras(laptop: &LaptopWindow, ui: &str) -> Vec<Item> {
-    let disp = laptop.global::<Display>();
-    let theme = |label: &str, sub: &str| Row::nav("x:theme", label, sub, theme_name(ui, laptop.global::<Theme>().get_mode()));
-    let rows = match ui {
-        "metro" => vec![Row::nav("x:metro", "Accent", "Blue · Lime · Orange · Pink", ui_name(&disp.get_metro_accent()))],
-        "cinematic" => vec![
-            Row::nav("x:cinematic", "Accent", "Amber · Teal · Red · Violet", ui_name(&disp.get_cinematic_accent())),
-            Row::nav("x:motion", "Backdrop motion", "Slow drift behind the title cards", ui_name(&disp.get_backdrop_motion())),
-        ],
-        "float" => vec![theme("Accent", "Buttons, progress and focus")],
-        _ => vec![theme("Theme", "Also the accent in PS5 and Float")],
-    };
-    rows.into_iter().map(Item::from).collect()
-}
-
-/// OK on one of the dashboard's own rows.
+/// OK on one of the rows the dashboard adds.
 pub fn activate_extra(laptop: &LaptopWindow, id: &str) {
-    let disp = laptop.global::<Display>();
-    match id {
-        "x:metro" => disp.invoke_set_metro_accent(next_of(&METRO_ACCENTS, &disp.get_metro_accent()).into()),
-        "x:cinematic" => disp.invoke_set_cinematic_accent(next_of(&CINEMATIC_ACCENTS, &disp.get_cinematic_accent()).into()),
-        "x:motion" => disp.invoke_set_backdrop_motion(next_of(&MOTIONS, &disp.get_backdrop_motion()).into()),
-        "x:theme" => {
-            let next = match laptop.global::<Theme>().get_mode() {
-                UiTheme::Dark => UiTheme::Aubergine,
-                UiTheme::Aubergine => UiTheme::Ku,
-                UiTheme::Ku => UiTheme::Stone,
-                UiTheme::Stone => UiTheme::Mist,
-                UiTheme::Mist => UiTheme::Dark,
-            };
-            laptop.global::<Dash>().invoke_set_theme(next);
-        }
-        _ => {}
+    if id != "x:theme" {
+        dashboards::current(laptop).settings_ok(laptop, id);
+        return;
     }
+    let next = match laptop.global::<Theme>().get_mode() {
+        UiTheme::Dark => UiTheme::Aubergine,
+        UiTheme::Aubergine => UiTheme::Ku,
+        UiTheme::Ku => UiTheme::Stone,
+        UiTheme::Stone => UiTheme::Mist,
+        UiTheme::Mist => UiTheme::Dark,
+    };
+    laptop.global::<Dash>().invoke_set_theme(next);
 }
 
 // ---- Sections ----
@@ -158,9 +112,8 @@ pub fn activate_extra(laptop: &LaptopWindow, id: &str) {
 fn display(laptop: &LaptopWindow) -> Vec<Item> {
     let disp = laptop.global::<Display>();
     let face = laptop.global::<ClockFace>();
-    let ui = disp.get_dashboard_ui();
     let mut v: Vec<Item> = vec![Row::nav("d:ui", "Dashboard UI", "Opens Choose a dashboard", disp.get_dashboard_ui_label()).into()];
-    v.extend(extras(laptop, &ui));
+    v.extend(dashboards::current(laptop).settings_rows(laptop).into_iter().map(Item::from));
     let saver = if face.get_night() { "Starts when tvdash is idle · dimmed for the night now" } else { "Starts when tvdash is idle" };
     v.push(Row::nav("d:saver", "Screensaver", saver, face.get_face_label()).into());
     v.push(Row::nav("x:saver-now", "Preview screensaver", "Any key ends it", "Play").into());
@@ -354,13 +307,13 @@ mod tests {
 
     #[test]
     fn choices_go_round() {
-        for list in [&METRO_ACCENTS[..], &CINEMATIC_ACCENTS, &MOTIONS] {
+        for list in [&["blue", "lime", "orange", "pink"][..], &["off", "gentle", "lively"]] {
             let mut now = list[0];
             for want in list.iter().cycle().skip(1).take(list.len()) {
-                now = next_of(list, now);
+                now = rows::next_of(list, now);
                 assert_eq!(now, *want);
             }
-            assert_eq!(next_of(list, "unknown"), list[0]);
+            assert_eq!(rows::next_of(list, "unknown"), list[0]);
         }
     }
 

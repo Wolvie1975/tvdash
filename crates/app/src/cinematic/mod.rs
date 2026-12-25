@@ -18,9 +18,10 @@ use tvdash_core::config::DashboardUi;
 use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{self, Dir, Rect};
 use crate::nav::{FocusSet, Target};
+use crate::settings::rows::{self, Row};
 use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_ok};
-use crate::{Browse, CinematicState, LaptopWindow, Library, LibraryLanding, ShowPageState, TvUi};
+use crate::{Browse, CinematicState, Display, LaptopWindow, Library, LibraryLanding, ShowPageState, TvUi};
 
 /// Cinematic's pages. The rest (Settings, the pickers) are shared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -63,6 +64,9 @@ thread_local! {
     static RT: RefCell<Runtime> = RefCell::default();
 }
 
+const ACCENTS: [&str; 4] = ["amber", "teal", "red", "violet"];
+const MOTIONS: [&str; 3] = ["off", "gentle", "lively"];
+
 static INFO: Info = Info {
     ui: DashboardUi::Cinematic,
     built_in: cfg!(feature = "ui-cinematic"),
@@ -91,6 +95,23 @@ impl Dashboard for Cinematic {
 
     fn wire(&self, laptop: &LaptopWindow) {
         wire(laptop);
+    }
+
+    fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row> {
+        let disp = laptop.global::<Display>();
+        vec![
+            Row::nav("x:accent", "Accent", "Amber · Teal · Red · Violet", rows::title_case(&disp.get_cinematic_accent())),
+            Row::nav("x:motion", "Backdrop motion", "Slow drift behind the title cards", rows::title_case(&disp.get_backdrop_motion())),
+        ]
+    }
+
+    fn settings_ok(&self, laptop: &LaptopWindow, id: &str) {
+        let disp = laptop.global::<Display>();
+        match id {
+            "x:accent" => disp.invoke_set_cinematic_accent(rows::next_of(&ACCENTS, &disp.get_cinematic_accent()).into()),
+            "x:motion" => disp.invoke_set_backdrop_motion(rows::next_of(&MOTIONS, &disp.get_backdrop_motion()).into()),
+            _ => {}
+        }
     }
 
     fn sync(&self, laptop: &LaptopWindow) {

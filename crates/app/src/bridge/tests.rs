@@ -1035,11 +1035,11 @@ fn settings_by_remote_in_every_dashboard() {
     let site = |i: i32, name: &str| crate::SiteRow { index: i, name: name.into(), ..Default::default() };
 
     for (ui, menu, extra) in [
-        ("metro", Key::UpArrow, "x:metro"),
+        ("metro", Key::UpArrow, "x:accent"),
         ("ps5", Key::UpArrow, "x:theme"),
         ("orbit", Key::UpArrow, "x:theme"),
         ("float", Key::DownArrow, "x:theme"),
-        ("cinematic", Key::UpArrow, "x:cinematic"),
+        ("cinematic", Key::UpArrow, "x:accent"),
     ] {
         l.global::<Display>().set_dashboard_ui(ui.into());
         crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
