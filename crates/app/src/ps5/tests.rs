@@ -5,7 +5,7 @@ use std::time::Duration;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel, platform::Key};
 use tvdash_core::events::{AppEvent, CollectionLink, Command, ExtraItem, ExtraKind, MovieDetail, Person};
 use tvdash_core::models::{
-    CollectionDetail, CollectionInfo, EpisodeInfo, LibraryShelves, MediaKind, SeasonInfo, ShowDetail, SourceKind,
+    CollectionDetail, CollectionInfo, EpisodeInfo, LibraryShelves, MediaKind, RgbaImage, SeasonInfo, ShowDetail, SourceKind,
     WatchHit, WatchTier,
 };
 
@@ -25,6 +25,7 @@ fn by_remote() {
 }
 
 /// SNAP_DIR=/some/dir tvdash-test-binary --ignored ps5_snapshots
+/// SNAP_ONLY=show draws only the pictures whose name starts with that.
 #[test]
 #[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
 fn ps5_snapshots() {
@@ -32,7 +33,11 @@ fn ps5_snapshots() {
     let (l, t) = fixtures::offscreen();
     l.global::<Intro>().set_stage(IntroStage::Done);
     l.show().unwrap();
+    let only = std::env::var("SNAP_ONLY").unwrap_or_default();
     walk(&l, &t, &|name| {
+        if !name.starts_with(&only) {
+            return;
+        }
         // Let what glides arrive.
         std::thread::sleep(Duration::from_millis(280));
         slint::platform::update_timers_and_animations();
@@ -355,10 +360,11 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
         summary: None, year: None,
     };
     let open_show = |n: u32| {
+        let next = EpisodeInfo { title: "Long Live the Queen of the Hill".into(), view_offset_ms: Some(500_000), ..ep(2, 9) };
         crate::tv_nav::go_home(l);
         lib.invoke_open_show("s1".into());
         send(AppEvent::ShowDetail(Ok(ShowDetail {
-            item: series(1), seasons: (1..=n).map(season).collect(), up_next_season_key: Some("k2".into()), up_next_episode: Some(ep(2, 9)),
+            item: series(1), seasons: (1..=n).map(season).collect(), up_next_season_key: Some("k2".into()), up_next_episode: Some(next),
         })));
     };
     let episodes = |s: u32| {
@@ -368,7 +374,15 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
     open_show(4);
     episodes(2);
     assert_eq!((screen().as_str(), at().as_str()), ("show", "play"));
+    // Every season has its own poster.
+    for i in 1..=4u8 {
+        let pixels = [40 * i, 60, 200 - 40 * i, 255].repeat(4);
+        send(AppEvent::Poster { source: SourceKind::Plex, item_id: format!("k{i}"), image: RgbaImage { width: 2, height: 2, pixels } });
+    }
+    assert!(sp.get_seasons().iter().all(|s| s.has_poster));
+    sp.set_has_trailer(true);
     look("show");
+    sp.set_has_trailer(false);
     sent();
     ok();
     assert!(sent().iter().any(|c| matches!(c, Command::PlayRatingKey { rating_key, resume: true } if rating_key == "k2e9")));

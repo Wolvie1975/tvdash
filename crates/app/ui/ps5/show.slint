@@ -50,6 +50,7 @@ export component PsShow inherits Rectangle {
                     font-weight: 600;
                     color: PsTheme.accent;
                     letter-spacing: 1.4px;
+                    overflow: elide;
                 }
                 Rectangle { height: 6px * TvUi.u; }
                 Text {
@@ -98,7 +99,7 @@ export component PsShow inherits Rectangle {
                         }
                     }
                     Text {
-                        text: ShowPageState.up-next + (ShowPageState.trailer-meta != "" ? (" · " + ShowPageState.trailer-meta) : "");
+                        text: ShowPageState.up-next-left;
                         font-family: PsTheme.font;
                         font-size: 20px * TvUi.u;
                         color: PsTheme.sub;
@@ -110,7 +111,7 @@ export component PsShow inherits Rectangle {
                     alignment: start;
                     spacing: 16px * TvUi.u;
                     PsPillButton {
-                        label: ShowPageState.up-next == "" ? "▶  Play" : ShowPageState.can-resume ? ("▶  Resume " + ShowPageState.up-next) : ("▶  Play " + ShowPageState.up-next);
+                        label: ShowPageState.up-next == "" ? "▶  Play" : ((ShowPageState.can-resume ? "▶  Resume " : "▶  Play ") + ShowPageState.up-next-label);
                         primary: true;
                         target: "play";
                     }
@@ -183,13 +184,13 @@ export component PsShow inherits Rectangle {
                     border-color: PsTheme.card-border;
                     clip: true;
 
-                    if s.rating-key == ShowPageState.selected-season && ShowPageState.season.has-poster: Image {
-                        source: ShowPageState.season.poster;
+                    if s.has-poster: Image {
+                        source: s.poster;
                         width: parent.width;
                         height: parent.height;
                         image-fit: cover;
                     }
-                    if !(s.rating-key == ShowPageState.selected-season && ShowPageState.season.has-poster): Text {
+                    if !s.has-poster: Text {
                         text: s.title;
                         font-family: PsTheme.font;
                         font-size: 28px * TvUi.u;
