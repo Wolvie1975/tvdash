@@ -1,25 +1,26 @@
 # tvdash v1: unified base build spec
 
-Started 2026-12-24 against `development` at `3038139` (v1.23.0). **This grows as decisions are made** in [`decisions.md`](decisions.md).
+Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the same day for `d7a3ec4` (v1.25.0), which has top menus and Float dock merged. **This grows as decisions are made** in [`decisions.md`](decisions.md).
 
 **Goal:** Googlebook's way of working becomes the base for every dashboard. Googlebook's look goes away.
 
 **Dashboards that stay:** Metro (default), PS5, Orbit, Float, Cinematic.
-**Being removed:** River, GNOME, Googlebook. Each one's saved setting opens Metro.
+**Already removed:** River.
+**Being removed:** GNOME, Googlebook. Each one's saved setting opens Metro.
 
 ## Status
 
 | Step | What | State | Depends on |
 |---|---|---|---|
-| 1 | Shared focus code (`nav/`) | **Ready to build** | Nothing. No overlap with the open branches |
-| 2 | Shared Settings with big buttons | **Ready to build** | Step 1. Easier after 3 and 4, since there are fewer pages to replace |
-| 3 | Remove River | **Ready to build** | Top menus merged |
-| 4 | Remove GNOME | **Ready to build** | Top menus merged |
+| 1 | Shared focus code (`nav/`) | **Ready to build** | Nothing |
+| 2 | Shared Settings with big buttons | **Ready to build** | Step 1. Easier after 4, since there are fewer pages to replace |
+| 3 | Remove River | **Done** (v1.24.0) | – |
+| 4 | Remove GNOME | **Ready to build** | Nothing. Top menus is merged |
 | 5 | Remove Googlebook | Drafted | Steps 1 and 2, and one other dashboard using both |
 | 6 | Move the five dashboards onto the shared base | Order set, details per dashboard to come | Steps 1 and 2 |
 | 7 | One registry, shared text, split big files | Not written | Step 6 |
 
-**Suggested order:** 1, merge top menus, 3, 4, 2, 5, 6, 7. Float dock can carry on throughout; bring `development` into it after each step.
+**Suggested order:** 1, 4, 2, 5, 6, 7. Top menus, step 3 and Float dock are merged into `development`.
 
 ## Ground rules
 
@@ -119,7 +120,7 @@ This is a sketch and has not been compiled.
 1. Add `nav/mod.rs` and `nav/scroll.rs`, with tests.
 2. Add `mod nav;` to `main.rs`.
 3. Switch Googlebook to `FocusSet`. Its pages keep their own id names.
-4. Leave Float alone here. `feature/float-dock` has its own `Target`; it switches over after that branch merges.
+4. Leave Float alone here. It has its own `Target` in `float/mod.rs`, and `float/nav.rs` moves focus by rows (`Group`, `Grid`) instead of `focus::next`. It switches over in step 6.
 
 ### Tests
 
@@ -165,7 +166,8 @@ Picture: `docs/googlebook/concepts/GbookSet3.png`. Follow its layout, but with p
 
 | From | To |
 |---|---|
-| `googlebook/settings.rs`: `SECTIONS`, `Row`, `section_rows`, `card_summary`, `activate` | `crates/app/src/settings/` |
+| `settings_rows.rs`: `Row`, the common rows and `activate`. Googlebook and Float already share it | `crates/app/src/settings/` |
+| `googlebook/settings.rs`: `SECTIONS`, `section_rows`, `card_summary` and the rest of `activate` | `crates/app/src/settings/` |
 | `ui/googlebook/settings.slint` | `ui/shared/settings.slint` |
 | `GbSettings`, `GbSetCard`, `GbSetRow` | `SettingsPage`, `SettingsCard`, `SettingsRow` |
 
@@ -180,7 +182,7 @@ Everything else is shared, so a new setting is added once.
 
 ### Before building
 
-Compare the shared list with every dashboard that stays, so nothing is lost. The Float dock spec (`docs/float-dock/float-dock-build-spec.md` on `feature/float-dock`), §11.2, has a fuller list to check against, including hiding and reordering sites, and stopping streams. Check these first, since they are not in Googlebook's rows: **PS5's theme and accent**, **Cinematic's backdrop motion**, and **"Run setup again"** in PS5.
+Compare the shared list with every dashboard that stays, so nothing is lost. The Float dock spec ([`float-dock-build-spec.md`](../float-dock/float-dock-build-spec.md)), §11.2, and the page built from it (`float/settings.rs`) have a fuller list to check against, including hiding and reordering sites, and stopping streams. Check these first, since they are not in Googlebook's rows: **PS5's theme and accent**, **Cinematic's backdrop motion**, and **"Run setup again"** in PS5.
 
 ### Order
 
@@ -188,14 +190,14 @@ Compare the shared list with every dashboard that stays, so nothing is lost. The
 2. Cinematic next. It has no clock format, temperature unit or weather location today.
 3. Then PS5, which has no weather location.
 4. Metro and Orbit.
-5. Float, when Float dock is ready for it. This replaces §11 and commit 11 in the Float dock spec.
+5. Float. Its icon-row Settings (§11 of the Float dock spec) is built and shipped in v1.25.0, so this replaces a finished page: `float/settings.rs` and `ui/float/settings.slint`.
 
 Delete each old settings page as it is replaced.
 
 ### Float dock
 
 - The page must fit above the dock, between y 50 and y 842. The two rows of buttons are 636 high, so they fit. Lists inside a section need a shorter window than Googlebook's.
-- Keep Float's accent color as one of its own extra rows.
+- Keep Float's accent color as one of its own extra rows. It sets the app theme, which the other dashboards use too.
 - The dock's Settings shelf (Screensaver, Sleep timer, Dashboard UI, Quit tvdash) stays.
 
 ### Done when
@@ -207,61 +209,36 @@ Delete each old settings page as it is replaced.
 
 ---
 
-## Step 3: Remove River
+## Step 3: Remove River (done)
 
-**Branch:** `feature/remove-river`, after `feature/top-menus` is merged.
+Done in `14e66b6`, as part of top menus (PR #34, v1.24.0). There was no separate `feature/remove-river` branch.
 
-### Delete
+- The River code, UI, stub, `ui-river` feature, Space Grotesk font and `river_weather()` are gone
+- `dashboard_ui = "river"` loads as Metro, and an old config that still has `river_accent` loads without an error. A test in `core/src/config.rs` covers both
+- Searching `crates/` for "river" finds only the Metro alias and that test
+- `docs/river/` stays as history
 
-- `crates/app/src/river/` and `crates/app/ui/river/`, including the new `menu.slint`
-- `crates/app/ui/stubs/river.slint`
-- `assets/fonts/` Space Grotesk font and its license. Only River uses it
+**Not checked yet:**
 
-### Edit
-
-| File | Change |
-|---|---|
-| `crates/app/Cargo.toml`, `build.rs` | Remove `ui-river` |
-| `ui/app.slint`, `ui/laptop.slint` | Remove imports, exports, background, font and page |
-| `ui/shared/dashboard_picker.slint` | Remove the preview |
-| `core/src/config.rs` | Remove `River`, `RiverAccent` and `river_accent`. Add `river` to the names that load as Metro, in **both** the serde aliases and `parse()`. Fix the `next()` order |
-| `tv_nav.rs`, `intro.rs`, `main.rs`, `callbacks.rs` | Remove River branches, including the menu added by top menus |
-| `bridge/mod.rs` | Remove `river_weather()`. Nothing else uses it |
-| `bridge/library.rs`, `bridge/display.rs` | Remove from the lists |
-| `bridge/tests.rs` | Remove the two River tests. Keep the browse rules they check covered through another dashboard |
-| `CHANGELOG.md`, `docs/status.md`, `GEMINI.md` | Update |
-
-Keep `docs/river/` as history.
-
-### Tests
-
-- `dashboard_ui = "river"` loads as Metro
-- An old config that still has `river_accent` loads without an error
-
-### Done when
-
-- [ ] Searching the code for "river" finds only the Metro alias and its test (and words that contain it, such as "driver")
-- [ ] The picker shows the remaining dashboards, with no gap
+- [ ] The picker shows the remaining dashboards on screen, with no gap
 
 ---
 
 ## Step 4: Remove GNOME
 
-**Branch:** `feature/remove-gnome`, after `feature/top-menus` is merged.
+**Branch:** `feature/remove-gnome`
 
 > **Careful:** "gnome" in the code also means the **GNOME desktop** that tvdash runs on. Do not delete by searching for the word. Leave these alone: `displays.rs` (Mutter display settings), `setup/f12.rs` (the F12 shortcut), `portal.rs`, `hotkey.rs`, `secrets.rs`, `player/browser.rs` and `packaging/install.sh`.
 
 ### First: rename the shared parts
 
-Orbit, Googlebook, Cinematic and Float dock use these, so they move before anything is deleted. Make this its own commit.
+Orbit, Googlebook, Cinematic and Float use these, so they move before anything is deleted. Make this its own commit.
 
 | Now | Becomes | Used by |
 |---|---|---|
-| `GnomeNav.hero-page` | `HomeState.hero-page` | Orbit, Googlebook, Cinematic (in `tv_nav.rs`), Float dock |
-| `GnomeNav.preview-collection` | `Library.preview-collection` | Googlebook, and Float dock's Collections page once it's built |
+| `GnomeNav.hero-page` | `HomeState.hero-page` | Orbit, Googlebook, Cinematic (in `tv_nav.rs`), Float (`float/home.rs`) |
+| `GnomeNav.preview-collection` | `Library.preview-collection` | Googlebook, Float (`float/collection.rs`, `float/collections.rs`) |
 | `gnome_collection_order` in `callbacks.rs` | `collection_order` | Googlebook |
-
-On Float dock, `float/home.rs` reads `GnomeNav`. Update it when `development` is brought into that branch.
 
 ### Save for later
 
@@ -309,13 +286,13 @@ Details panel that follows focus, season grid and live score widgets. None is pa
 |---|---|---|
 | Focus code | `nav/` (step 1) | Everyone |
 | Settings | `settings/` (step 2) | Everyone |
-| `apps::last_used` ("2 h ago") | Shared text helpers | **Float dock already calls it**, so removing it early breaks Float |
+| `apps::last_used` ("2 h ago") | Shared text helpers | **Float calls it** (`float/apps.rs`, `float/mod.rs`), so removing it early breaks Float |
 | Decade grouping | Shared, merged with GNOME's version | Collections pages |
 
 ### Then remove
 
 - `src/googlebook/`, `ui/googlebook/`, the stub, `ui-googlebook`, `GooglebookAccent` and `googlebook_accent`
-- The same registration points as River
+- The same registration points as River. `14e66b6` shows them all
 - `googlebook` loads as Metro, in both the serde aliases and `parse()`
 
 **Keep:** the Inter fonts, which other dashboards use, and `docs/googlebook/`. The v2 Android plan borrows Googlebook's look, so it needs those pictures.
@@ -328,7 +305,7 @@ One branch per dashboard. For each: list its buttons as named targets, move what
 
 | Order | Dashboard | Why here |
 |---|---|---|
-| 1 | Float | Float dock already works this way. Swap its own `Target` for the shared one |
+| 1 | Float | It already lists named targets. Swap its own `Target` for the shared one, and decide whether `float/nav.rs` stays Float's or moves to `nav/` |
 | 2 | Cinematic | Least navigation code of the five |
 | 3 | PS5 | Straightforward grid pages |
 | 4 | Metro | The default, so move it once the pattern is proven |
