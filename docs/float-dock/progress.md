@@ -6,7 +6,7 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 
 ## Start here
 
-1. **v1.25.0**: `development` (v1.24.0: PS5 and Cinematic menus, River removed, shared Slint library) is merged into this branch and the version is bumped. Run the tests with the default features and click through the other dashboards, especially Googlebook's Settings.
+1. **v1.25.0**: `development` (v1.24.0: PS5 and Cinematic menus, River removed, shared Slint library) is merged into this branch, the version is bumped and all tests pass with the default features. Still to do: click through the other dashboards, especially Googlebook's Settings and Cinematic's Sports filters (bottom left).
 2. **Release build and RPM**: `docs/fedora.md`.
 3. **Merge into `development`** and push.
 

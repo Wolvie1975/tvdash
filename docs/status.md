@@ -6,7 +6,7 @@ Last updated 2026-12-24 (`v1.25.0` on `feature/float-dock`).
 
 **Float dock redesign (`v1.25.0`, `feature/float-dock`):** every Float page, its Settings and its startup are rebuilt around an icon dock. Done, open checks and commands: [`docs/float-dock/progress.md`](float-dock/progress.md).
 
-It includes `development` at `v1.24.0`. Waiting on you: tests and a live check with default features, the release build and RPM, then the merge into `development`.
+It includes `development` at `v1.24.0`. All tests pass with default features. Waiting on you: a live check of the other dashboards, the release build and RPM, then the merge into `development`.
 
 The 1.24.0 release includes the PS5 section menu, full-width Cinematic bars and active league filters on the shared Scoreboard.
 The default build includes seven dashboards. Existing River selections load Metro.

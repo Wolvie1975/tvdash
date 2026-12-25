@@ -487,6 +487,7 @@ export component CinematicSports inherits Rectangle {
         content-width: max(self.width, filters.preferred-width);
         content-height: self.height;
         filters := HorizontalLayout {
+            x: 0; // Slint centers it otherwise.
             width: self.preferred-width;
             height: parent.height;
             spacing: 30px * TvUi.u;
