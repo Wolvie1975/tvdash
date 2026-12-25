@@ -555,7 +555,6 @@ pub(super) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result
     sp.set_scrolled(false);
     let sel_season = detail.up_next_season_key.clone().unwrap_or_default();
     sp.set_selected_season(sel_season.as_str().into());
-    crate::orbit::wheel::sync(laptop);
     s.show_detail = Some(detail);
     update_season_column(s, laptop, &sel_season, &[]);
     sp.set_open(true);
@@ -760,7 +759,6 @@ pub(super) fn on_show_extras(
         });
         sp.set_seasons(ModelRc::new(VecModel::from(tabs)));
     }
-    crate::orbit::wheel::rebase(laptop);
 }
 
 pub fn first_trailer_key() -> Option<String> {
@@ -800,7 +798,6 @@ fn show_extras_tab(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     sp.set_episodes(ModelRc::new(VecModel::from(rows)));
-    crate::orbit::wheel::loaded(laptop);
 
     let show_poster = s
         .show_detail
@@ -910,7 +907,6 @@ pub(super) fn on_season_episodes(
         .collect();
     sp.set_focused_episode(rows.first().cloned().unwrap_or_default());
     sp.set_episodes(ModelRc::new(VecModel::from(rows)));
-    crate::orbit::wheel::loaded(laptop);
 }
 
 pub(super) fn on_collection_detail(s: &mut UiState, laptop: &LaptopWindow, res: Result<CollectionDetail, String>) {
@@ -1685,19 +1681,6 @@ pub fn activate_orbit_grid(laptop: &LaptopWindow, cell_idx: usize) {
     }
 }
 
-pub fn orbit_remembered_cell(laptop: &LaptopWindow) -> usize {
-    STATE.with_borrow(|s| {
-        let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-        let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
-        let cell = if is_tv {
-            s.orbit_cell_tv[shelf_idx]
-        } else {
-            s.orbit_cell_movies[shelf_idx]
-        };
-        cell.min(s.orbit_rail_items[shelf_idx].len().saturating_sub(1))
-    })
-}
-
 pub(super) fn on_poster(s: &UiState, laptop: &LaptopWindow, source: SourceKind, item_id: &str) {
     let key = (source, item_id.to_string());
     let Some(img) = s.posters.peek(&key).cloned() else { return };
@@ -1742,21 +1725,6 @@ pub(super) fn on_poster(s: &UiState, laptop: &LaptopWindow, source: SourceKind, 
     }
 }
 
-/// Orbit helper: compute the first bubble rect index (after sub-tabs, enabled chips, and buttons).
-fn orbit_bubble_base(ll: &LibraryLanding, is_tv: bool, grid_len: usize) -> usize {
-    let rail_n = ll.get_rail().iter().filter(|r| r.enabled).count();
-    let btn_n = if grid_len == 0 {
-        0
-    } else if is_tv {
-        2
-    } else if ll.get_focus().play_label == "Resume" {
-        3
-    } else {
-        2
-    };
-    4 + rail_n + btn_n
-}
-
 /// Debounce (300 ms) Library focus → FocusBackdrop + FocusInfo update and neighbor prefetch.
 /// In Orbit Spotlight, the spotlight text and poster update immediately; the backdrop uses the 300 ms settle.
 pub fn on_library_focus_changed(
@@ -1772,22 +1740,10 @@ pub fn on_library_focus_changed(
     }
     let ui = laptop.global::<crate::Display>().get_dashboard_ui();
     if matches!(ui.as_str(), "orbit" | "metro") {
-        let is_metro = ui == "metro";
         STATE.with_borrow_mut(|s| {
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
-            let ll = laptop.global::<LibraryLanding>();
             let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
-            let grid_len = s.orbit_rail_items[shelf_idx].len();
-            let grid_base = if is_metro {
-                4
-            } else {
-                orbit_bubble_base(&ll, is_tv, grid_len)
-            };
-            let t = tile_idx as usize;
-            if t < grid_base {
-                return;
-            }
-            let cell = t - grid_base;
+            let cell = (tile_idx - 4) as usize;
             if let Some(it) = s.orbit_rail_items[shelf_idx].get(cell).cloned() {
                 if is_tv {
                     s.orbit_cell_tv[shelf_idx] = cell;
@@ -1806,19 +1762,9 @@ pub fn on_library_focus_changed(
             let is_tv = laptop.global::<Library>().get_media_tab() == "tv";
             let ui = laptop.global::<crate::Display>().get_dashboard_ui();
             if matches!(ui.as_str(), "orbit" | "metro") {
-                let ll = laptop.global::<LibraryLanding>();
                 let shelf_idx = if is_tv { s.orbit_rail_tv } else { s.orbit_rail_movies }.min(2);
                 let items = &s.orbit_rail_items[shelf_idx];
-                let grid_base = if ui == "metro" {
-                    4
-                } else {
-                    orbit_bubble_base(&ll, is_tv, items.len())
-                };
-                let t = tile_idx as usize;
-                if t < grid_base {
-                    return Vec::new();
-                }
-                let cell = t - grid_base;
+                let cell = (tile_idx - 4) as usize;
                 let Some(it) = items.get(cell).cloned() else {
                     return Vec::new();
                 };

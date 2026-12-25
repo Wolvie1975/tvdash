@@ -1,5 +1,7 @@
 import { CollectionPageState, TvUi } from "../state.slint";
 import { OrbitTheme } from "theme.slint";
+import { OrbitState } from "state.slint";
+import { OrbitScroll } from "focus.slint";
 import { OrbitPill, OrbitRow } from "controls.slint";
 
 // Orbit Collection page (§8.2):
@@ -8,19 +10,7 @@ import { OrbitPill, OrbitRow } from "controls.slint";
 // Right (x 790): vertical timeline + movie rows (focused h 138 with OK · Play/Resume)
 export component OrbitCollection inherits Rectangle {
     property <int> count: CollectionPageState.items.length;
-    property <int> sel: Math.clamp(TvUi.focused-tile, 0, Math.max(0, count - 1));
     property <bool> show-timeline: CollectionPageState.order == "release";
-
-    // Keep the focused row between the top of the list and the fade over its last 90 px.
-    function show-sel() {
-        if list.content-y + root.sel * 92px * TvUi.u < 0px {
-            list.content-y = -root.sel * 92px * TvUi.u;
-        } else if list.content-y + (root.sel + 1) * 92px * TvUi.u + 100px * TvUi.u > list.height {
-            list.content-y = list.height - 100px * TvUi.u - (root.sel + 1) * 92px * TvUi.u;
-        }
-    }
-    changed sel => { self.show-sel(); }
-    init => { self.show-sel(); }
 
     // Gold-tinted glow
     Rectangle {
@@ -54,7 +44,13 @@ export component OrbitCollection inherits Rectangle {
             label: ord.label;
             selected: CollectionPageState.order == ord.id;
             accent-color: OrbitTheme.collections-accent;
-            activated => { CollectionPageState.set-order(ord.id); }
+            target: "order:" + ord.id;
+        }
+        OrbitPill {
+            label: "Hide watched";
+            selected: CollectionPageState.hide-watched;
+            accent-color: OrbitTheme.collections-accent;
+            target: "hide";
         }
     }
 
@@ -128,7 +124,10 @@ export component OrbitCollection inherits Rectangle {
         background: OrbitTheme.track;
     }
 
-    list := Flickable {
+    scroll := OrbitScroll {
+        property <string> shows: CollectionPageState.order;
+        changed shows => { self.to-top(); }
+        below: 100px * TvUi.u;
         x: 740px * TvUi.u;
         y: 200px * TvUi.u;
         width: 1092px * TvUi.u;
@@ -136,7 +135,9 @@ export component OrbitCollection inherits Rectangle {
         content-height: count * 92px * TvUi.u + 170px * TvUi.u;
 
         for item[i] in CollectionPageState.items: col-row := Rectangle {
-            property <bool> is-foc: (!TvUi.bar-focused && root.sel == i) || item-ta.has-hover;
+            property <bool> is-foc: OrbitState.focus-id == "item:" + item.rating-key;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
             x: 0;
             y: 10px * TvUi.u + i * 92px * TvUi.u;
             width: parent.width - 12px * TvUi.u;
@@ -169,9 +170,7 @@ export component OrbitCollection inherits Rectangle {
                 y: 4px * TvUi.u;
                 width: show-timeline ? (parent.width - 110px * TvUi.u) : (parent.width - 20px * TvUi.u);
                 row-height: 72px * TvUi.u;
-                focused: is-foc;
-                activated => { CollectionPageState.play-item(item.rating-key, item.can-resume); }
-                hovered => { TvUi.tile-hovered(i); }
+                target: "item:" + item.rating-key;
 
                 HorizontalLayout {
                     x: 20px * TvUi.u;
@@ -222,16 +221,6 @@ export component OrbitCollection inherits Rectangle {
                         vertical-alignment: center;
                         horizontal-alignment: right;
                         width: 240px * TvUi.u;
-                    }
-                }
-            }
-
-            item-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { CollectionPageState.play-item(item.rating-key, item.can-resume); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move {
-                        TvUi.tile-hovered(i);
                     }
                 }
             }

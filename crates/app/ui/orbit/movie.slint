@@ -1,40 +1,18 @@
 import { MoviePageState, TvUi } from "../state.slint";
+import { OrbitState } from "state.slint";
+import { OrbitFocus, OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { FitTitle } from "../shared/fit_title.slint";
 import { OrbitPill, OrbitPlay, OrbitRow } from "controls.slint";
 import { OrbitRing } from "ring.slint";
 
-// Native wheel and drag scrolling. Remote focus only pans when a row
-// leaves the visible area, so it doesn't continuously override the wheel.
-component MovieScroll inherits Flickable {
-    content-width: self.width;
-    interactive: true;
-
-    public function reveal(top: length, bottom: length) {
-        if top < -self.content-y {
-            self.content-y = min(0px, -top);
-        } else if bottom > self.height - self.content-y {
-            self.content-y = max(self.height - self.content-height, self.height - bottom);
-        }
-    }
-}
-
 // Orbit Movie page (§4):
 // Left hero (x 110, y 210, w 780): kicker, title, 3-line summary, tech chips, Play row, Collection capsule.
 // Right panel (x 1000, y 220, w 810): Cast & crew / Extras tabs + vertical-only scrolling grid/list.
 export component OrbitMovie inherits Rectangle {
-    in-out property <bool> more-open: false;
-
-    property <int> idx-from-start: 1;
-    property <int> idx-trailer: 1 + (MoviePageState.show-from-start ? 1 : 0);
-    property <int> idx-more: idx-trailer + (MoviePageState.has-trailer ? 1 : 0);
-    property <int> idx-col: idx-more + 1;
-    property <int> idx-tab-cast: idx-col + (MoviePageState.in-collection ? 1 : 0);
-    property <int> idx-tab-extras: idx-tab-cast + 1;
     property <bool> has-extras: MoviePageState.extras.length > 0;
-    property <int> content-base: idx-tab-cast + 1 + (has-extras ? 1 : 0);
-    property <int> crew-n: MoviePageState.crew.length;
-    property <int> cast-base: content-base + crew-n;
+    property <bool> show-extras: MoviePageState.tab == "extras" && root.has-extras;
+
     // 1. Full-screen backdrop + scrims
     if MoviePageState.has-backdrop: Image {
         source: MoviePageState.backdrop;
@@ -148,9 +126,7 @@ export component OrbitMovie inherits Rectangle {
             OrbitPlay {
                 lit-path: MoviePageState.play-ring-lit;
                 unlit-path: MoviePageState.play-ring-unlit;
-                focused: TvUi.focused-tile == 0;
-                activated => { MoviePageState.play(); }
-                hovered => { TvUi.focused-tile = 0; }
+                target: "play";
             }
 
             VerticalLayout {
@@ -177,9 +153,7 @@ export component OrbitMovie inherits Rectangle {
                 OrbitPill {
                     label: "From start";
                     pill-height: 44px * TvUi.u;
-                    focused: TvUi.focused-tile == root.idx-from-start;
-                    activated => { MoviePageState.play-from-start(); }
-                    hovered => { TvUi.focused-tile = root.idx-from-start; }
+                    target: "restart";
                 }
             }
 
@@ -188,20 +162,16 @@ export component OrbitMovie inherits Rectangle {
                 OrbitPill {
                     label: "▶ Trailer";
                     pill-height: 44px * TvUi.u;
-                    focused: TvUi.focused-tile == root.idx-trailer;
-                    activated => { MoviePageState.play-trailer(); }
-                    hovered => { TvUi.focused-tile = root.idx-trailer; }
+                    target: "trailer";
                 }
             }
 
             VerticalLayout {
                 alignment: center;
                 OrbitPill {
-                    label: "···";
+                    label: MoviePageState.watched ? "✓ Watched" : "Mark watched";
                     pill-height: 44px * TvUi.u;
-                    focused: TvUi.focused-tile == root.idx-more;
-                    activated => { root.more-open = !root.more-open; }
-                    hovered => { TvUi.focused-tile = root.idx-more; }
+                    target: "watched";
                 }
             }
         }
@@ -213,16 +183,7 @@ export component OrbitMovie inherits Rectangle {
             border-radius: 48px * TvUi.u;
             background: OrbitTheme.row;
 
-            if TvUi.focused-tile == root.idx-col || col-ta.has-hover: Rectangle {
-                x: -9px * TvUi.u;
-                y: -9px * TvUi.u;
-                width: parent.width + 18px * TvUi.u;
-                height: parent.height + 18px * TvUi.u;
-                border-radius: 57px * TvUi.u;
-                border-width: 4px * TvUi.u;
-                border-color: OrbitTheme.text;
-                background: transparent;
-            }
+            OrbitFocus { on: OrbitState.focus-id == "collection"; target-w: parent.width; target-h: parent.height; }
 
             HorizontalLayout {
                 padding-left: 14px * TvUi.u;
@@ -298,52 +259,7 @@ export component OrbitMovie inherits Rectangle {
                 }
             }
 
-            col-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { MoviePageState.open-collection(); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move && TvUi.focused-tile != root.idx-col {
-                        TvUi.focused-tile = root.idx-col;
-                    }
-                }
-            }
-        }
-    }
-
-    // Small ··· menu (Mark as watched / Mark as unwatched)
-    if root.more-open: Rectangle {
-        x: 420px * TvUi.u;
-        y: 626px * TvUi.u;
-        width: 340px * TvUi.u;
-        height: 84px * TvUi.u;
-        border-radius: 20px * TvUi.u;
-        background: OrbitTheme.bg;
-        border-width: 1px * TvUi.u;
-        border-color: OrbitTheme.track;
-
-        OrbitRow {
-            x: 8px * TvUi.u;
-            y: 8px * TvUi.u;
-            width: parent.width - 16px * TvUi.u;
-            row-height: 68px * TvUi.u;
-            focused: true;
-            activated => {
-                MoviePageState.toggle-watched();
-                root.more-open = false;
-            }
-            HorizontalLayout {
-                padding-left: 20px * TvUi.u;
-                padding-right: 20px * TvUi.u;
-                alignment: center;
-                Text {
-                    text: MoviePageState.watched ? "Mark as unwatched" : "Mark as watched";
-                    font-family: OrbitTheme.font;
-                    font-size: 20px * TvUi.u;
-                    font-weight: 600;
-                    color: OrbitTheme.text;
-                    vertical-alignment: center;
-                }
-            }
+            OrbitHit { target: "collection"; }
         }
     }
 
@@ -367,26 +283,22 @@ export component OrbitMovie inherits Rectangle {
                 label: "Cast & crew";
                 badge: MoviePageState.cast-count;
                 pill-height: 48px * TvUi.u;
-                primary: MoviePageState.tab == "cast";
-                focused: TvUi.focused-tile == root.idx-tab-cast;
-                activated => { MoviePageState.set-tab("cast"); }
-                hovered => { TvUi.tile-hovered(root.idx-tab-cast); }
+                primary: !root.show-extras;
+                target: "tab:cast";
             }
 
             if root.has-extras: OrbitPill {
                 label: "Extras";
                 badge: "" + MoviePageState.extras.length;
                 pill-height: 48px * TvUi.u;
-                primary: MoviePageState.tab == "extras";
-                focused: TvUi.focused-tile == root.idx-tab-extras;
-                activated => { MoviePageState.set-tab("extras"); }
-                hovered => { TvUi.tile-hovered(root.idx-tab-extras); }
+                primary: root.show-extras;
+                target: "tab:extras";
             }
 
             Rectangle { horizontal-stretch: 1; }
 
             Text {
-                text: MoviePageState.tab == "extras"
+                text: root.show-extras
                     ? "↑ ↓ or scroll · OK plays an extra"
                     : "↑ ↓ or scroll · OK searches for a person";
                 font-family: OrbitTheme.font;
@@ -397,7 +309,7 @@ export component OrbitMovie inherits Rectangle {
         }
 
         // Cast & crew tab content
-        if MoviePageState.tab == "cast": Rectangle {
+        if !root.show-extras: Rectangle {
             x: 0;
             y: 72px * TvUi.u;
             width: parent.width;
@@ -413,7 +325,9 @@ export component OrbitMovie inherits Rectangle {
                 color: OrbitTheme.sub;
             }
 
-            cast-scroll := MovieScroll {
+            cast-scroll := OrbitScroll {
+                // The faces' ring reaches 9 px out, and the fade covers the last 90.
+                below: 90px * TvUi.u;
                 width: parent.width;
                 height: parent.height;
                 content-height: max(self.height, people.preferred-height);
@@ -439,25 +353,15 @@ export component OrbitMovie inherits Rectangle {
                         alignment: start;
 
                         for p[i] in MoviePageState.crew: Rectangle {
-                            property <bool> selected: TvUi.focused-tile == root.content-base + i;
-                            changed selected => {
-                                if self.selected { cast-scroll.content-y = 0px; }
-                            }
+                            property <bool> selected: OrbitState.focus-id == "crew:" + i;
+                            // With the heading above it.
+                            changed selected => { if self.selected { cast-scroll.show(self.absolute-position.y - 40px * TvUi.u, self.height, true); } }
                             width: 258px * TvUi.u;
                             height: 72px * TvUi.u;
                             border-radius: 36px * TvUi.u;
                             background: OrbitTheme.row;
 
-                            if selected || crew-ta.has-hover: Rectangle {
-                                x: -9px * TvUi.u;
-                                y: -9px * TvUi.u;
-                                width: parent.width + 18px * TvUi.u;
-                                height: parent.height + 18px * TvUi.u;
-                                border-radius: 45px * TvUi.u;
-                                border-width: 4px * TvUi.u;
-                                border-color: OrbitTheme.text;
-                                background: transparent;
-                            }
+                            OrbitFocus { on: parent.selected; target-w: parent.width; target-h: parent.height; }
 
                             HorizontalLayout {
                                 padding-left: 6px * TvUi.u;
@@ -513,15 +417,7 @@ export component OrbitMovie inherits Rectangle {
                                 }
                             }
 
-                            crew-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { MoviePageState.search-person(p.name); }
-                                pointer-event(ev) => {
-                                    if ev.kind == PointerEventKind.move && TvUi.focused-tile != root.content-base + i {
-                                        TvUi.tile-hovered(root.content-base + i);
-                                    }
-                                }
-                            }
+                            OrbitHit { target: "crew:" + i; }
                         }
                     }
 
@@ -542,14 +438,10 @@ export component OrbitMovie inherits Rectangle {
                         for p[i] in MoviePageState.cast: Rectangle {
                             property <int> grid-col: Math.mod(i, 4);
                             property <int> grid-row: Math.floor(i / 4);
-                            property <int> tile-i: root.cast-base + i;
-                            property <bool> selected: TvUi.focused-tile == self.tile-i;
-                            changed selected => {
-                                if self.selected {
-                                    cast-scroll.reveal(parent.y + self.y - 10px * TvUi.u,
-                                        parent.y + self.y + self.height + 90px * TvUi.u);
-                                }
-                            }
+                            property <bool> selected: OrbitState.focus-id == "cast:" + i;
+                            property <length> heading: self.grid-row == 0 ? 40px * TvUi.u : 0px;
+                            changed selected => { if self.selected { cast-scroll.show(self.absolute-position.y - self.heading, self.height + self.heading, true); } }
+                            init => { if self.selected { cast-scroll.show(self.absolute-position.y - self.heading, self.height + self.heading, false); } }
                             x: grid-col * 207px * TvUi.u;
                             y: grid-row * 238px * TvUi.u;
                             width: 187px * TvUi.u;
@@ -581,7 +473,7 @@ export component OrbitMovie inherits Rectangle {
                                 }
                             }
 
-                            if selected || cast-ta.has-hover: Rectangle {
+                            if selected: Rectangle {
                                 x: 14px * TvUi.u;
                                 y: -9px * TvUi.u;
                                 width: 158px * TvUi.u;
@@ -616,15 +508,7 @@ export component OrbitMovie inherits Rectangle {
                                 overflow: elide;
                             }
 
-                            cast-ta := TouchArea {
-                                mouse-cursor: pointer;
-                                clicked => { MoviePageState.search-person(p.name); }
-                                pointer-event(ev) => {
-                                    if ev.kind == PointerEventKind.move && TvUi.focused-tile != tile-i {
-                                        TvUi.tile-hovered(tile-i);
-                                    }
-                                }
-                            }
+                            OrbitHit { target: "cast:" + i; }
                         }
                     }
                 }
@@ -641,16 +525,18 @@ export component OrbitMovie inherits Rectangle {
         }
 
         // Extras tab content
-        if MoviePageState.tab == "extras": extra-scroll := MovieScroll {
-            x: 0;
+        if root.show-extras: extra-scroll := OrbitScroll {
+            below: 30px * TvUi.u;
+            // Room for the focus ring at the sides.
+            x: -14px * TvUi.u;
             y: 72px * TvUi.u;
-            width: parent.width;
+            width: parent.width + 28px * TvUi.u;
             height: parent.height - 72px * TvUi.u;
             content-height: max(self.height, extra-list.preferred-height + 10px * TvUi.u);
 
             extra-list := VerticalLayout {
-                x: 0px; y: 0px;
-                width: extra-scroll.width;
+                x: 14px * TvUi.u; y: 0px;
+                width: extra-scroll.width - 28px * TvUi.u;
                 height: self.preferred-height;
                 spacing: 12px * TvUi.u;
                 alignment: start;
@@ -665,17 +551,13 @@ export component OrbitMovie inherits Rectangle {
                 }
 
                 for ex[i] in MoviePageState.extras: OrbitRow {
-                    property <bool> is-foc: TvUi.focused-tile == root.content-base + i;
+                    property <bool> is-foc: OrbitState.focus-id == "extra:" + ex.key;
+                    property <length> heading: i == 0 ? 40px * TvUi.u : 0px;
                     width: parent.width;
                     row-height: is-foc ? 112px * TvUi.u : 88px * TvUi.u;
-                    focused: is-foc;
-                    changed is-foc => {
-                        if self.is-foc {
-                            extra-scroll.reveal(self.y - 10px * TvUi.u, self.y + self.height + 10px * TvUi.u);
-                        }
-                    }
-                    activated => { MoviePageState.play-extra(ex.key); }
-                    hovered => { TvUi.tile-hovered(root.content-base + i); }
+                    target: "extra:" + ex.key;
+                    changed is-foc => { if self.is-foc { extra-scroll.show(self.absolute-position.y - self.heading, self.height + self.heading, true); } }
+                    init => { if self.is-foc { extra-scroll.show(self.absolute-position.y - self.heading, self.height + self.heading, false); } }
 
                     HorizontalLayout {
                         padding-left: 12px * TvUi.u;
@@ -740,7 +622,6 @@ export component OrbitMovie inherits Rectangle {
                                 label: "OK · Play";
                                 pill-height: 40px * TvUi.u;
                                 primary: true;
-                                activated => { MoviePageState.play-extra(ex.key); }
                             }
                         }
                     }

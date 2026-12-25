@@ -173,15 +173,6 @@ pub fn movie_meta(item: &MediaItem) -> String {
     item.duration_ms.map(format::length).unwrap_or_default()
 }
 
-/// Spotlight action buttons in left-to-right display order.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SpotlightButton {
-    Primary,
-    FromStart,
-    MoviePage,
-    ShowPage,
-}
-
 /// Info chips for the Orbit Library spotlight (max 5, missing parts skipped).
 pub fn spotlight_chips(item: &MediaItem, is_tv: bool) -> Vec<String> {
     let mut chips = Vec::new();
@@ -228,21 +219,6 @@ pub fn spotlight_foot(item: &MediaItem, fin: Option<&FinishSeasonItem>, is_tv: b
         return format!("{eps} {}", if eps == 1 { "episode" } else { "episodes" });
     }
     String::new()
-}
-
-/// Visible spotlight buttons in order, hiding FromStart for unwatched movies.
-pub fn spotlight_buttons(item: &MediaItem, is_tv: bool) -> Vec<SpotlightButton> {
-    if is_tv {
-        vec![SpotlightButton::Primary, SpotlightButton::ShowPage]
-    } else if item.resume_ms.unwrap_or(0) > 0 {
-        vec![
-            SpotlightButton::Primary,
-            SpotlightButton::FromStart,
-            SpotlightButton::MoviePage,
-        ]
-    } else {
-        vec![SpotlightButton::Primary, SpotlightButton::MoviePage]
-    }
 }
 
 /// Centred bottom bubble rects (1920x1080 base) for the landing shelf.
@@ -434,31 +410,6 @@ mod tests {
 
         let m = make_movie("3", "Dune", Some(1000), Some(5000));
         assert_eq!(spotlight_foot(&m, Some(&fin), false), "");
-    }
-
-    #[test]
-    fn spotlight_buttons_respect_resume_and_kind() {
-        let part_movie = make_movie("1", "Dune", Some(1_000), Some(5_000));
-        assert_eq!(
-            spotlight_buttons(&part_movie, false),
-            vec![
-                SpotlightButton::Primary,
-                SpotlightButton::FromStart,
-                SpotlightButton::MoviePage
-            ]
-        );
-
-        let unwatched_movie = make_movie("2", "Arrival", None, Some(5_000));
-        assert_eq!(
-            spotlight_buttons(&unwatched_movie, false),
-            vec![SpotlightButton::Primary, SpotlightButton::MoviePage]
-        );
-
-        let show = make_ep("3", "Andor", "S1 · E4", Some(500), Some(3_000));
-        assert_eq!(
-            spotlight_buttons(&show, true),
-            vec![SpotlightButton::Primary, SpotlightButton::ShowPage]
-        );
     }
 
     #[test]

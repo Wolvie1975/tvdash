@@ -1,5 +1,7 @@
 import { Scoreboard, Sports, TvUi } from "../state.slint";
 import { OrbitMatch, OrbitSportsState as Board } from "sports_state.slint";
+import { OrbitState } from "state.slint";
+import { OrbitFocus, OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { OrbitBubble, OrbitPill } from "controls.slint";
 
@@ -33,7 +35,7 @@ component GameRing inherits Rectangle {
     in property <length> centre-x;
     property <bool> big: game.offset == 0;
     property <length> unit: self.width / 430;
-    property <bool> focused: big ? !TvUi.bar-focused && TvUi.focused-tile == 0 : tap.has-hover;
+    property <bool> focused: big && OrbitState.focus-id == "game";
     visible: game.diameter > 0;
     x: root.centre-x + (game.cx - 770 - game.diameter / 2) * 1px * TvUi.u;
     y: (game.cy - game.diameter / 2) * 1px * TvUi.u;
@@ -44,11 +46,7 @@ component GameRing inherits Rectangle {
     background: OrbitTheme.bg;
     border-width: 16 * unit;
     border-color: OrbitTheme.track;
-    if focused: Rectangle {
-        x: -9px * TvUi.u; y: self.x;
-        width: parent.width - 2 * self.x; height: self.width;
-        border-radius: self.width / 2; border-width: 4px * TvUi.u; border-color: OrbitTheme.text;
-    }
+    OrbitFocus { on: root.focused; target-w: root.width; target-h: root.height; }
     if game.progress > 0: Path {
         width: parent.width; height: parent.height;
         viewbox-width: 430; viewbox-height: 430;
@@ -102,12 +100,11 @@ component GameRing inherits Rectangle {
     if root.big: Caption {
         x: 85 * root.unit; y: 340 * root.unit; width: 260 * root.unit; text: game.detail;
     }
-    tap := TouchArea {
+    TouchArea {
         mouse-cursor: pointer;
-        pointer-event(ev) => { if ev.kind == PointerEventKind.move && root.big { TvUi.tile-hovered(0); } }
+        pointer-event(ev) => { if ev.kind == PointerEventKind.move && root.big { OrbitState.hover("game"); } }
         clicked => {
-            TvUi.tile-hovered(0);
-            if root.big { TvUi.tile-activated(0); } else { Board.turn(root.game.offset); }
+            if root.big { OrbitState.activate("game"); } else { OrbitState.hover("game"); Board.turn(root.game.offset); }
         }
         scroll-event(ev) => { Board.turn(ev.delta-y < 0px ? 1 : -1); return accept; }
     }
@@ -115,7 +112,7 @@ component GameRing inherits Rectangle {
 
 component MatchList inherits Rectangle {
     in property <[OrbitMatch]> games;
-    in property <int> base;
+    in property <string> kind;      // "first" | "second"
     in property <string> title;
     in property <int> capacity: 4;
     height: (36px + root.capacity * 78px) * TvUi.u;
@@ -124,19 +121,17 @@ component MatchList inherits Rectangle {
         horizontal-alignment: left;
         text: root.title; letter-spacing: 2px * TvUi.u;
     }
-    Flickable {
+    scroll := OrbitScroll {
+        above: 5px * TvUi.u;
+        below: 5px * TvUi.u;
         y: 36px * TvUi.u; width: parent.width; height: root.capacity * 78px * TvUi.u;
-        content-height: root.games.length * 78px * TvUi.u;
-        property <int> active-row: TvUi.focused-tile - root.base;
-        changed active-row => {
-            if active-row >= 0 && active-row < root.games.length {
-                self.content-y = -max(0, active-row + 1 - root.capacity) * 78px * TvUi.u;
-            }
-        }
+        content-height: max(self.height, root.games.length * 78px * TvUi.u);
         for game[i] in root.games: row := Rectangle {
             x: 5px * TvUi.u; y: (5px + 78px * i) * TvUi.u;
             width: root.width - 10px * TvUi.u; height: 68px * TvUi.u;
-            property <bool> focused: !TvUi.bar-focused && TvUi.focused-tile == root.base + i;
+            property <bool> focused: OrbitState.focus-id == root.kind + ":" + game.key;
+            changed focused => { if self.focused { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.focused { scroll.show(self.absolute-position.y, self.height, false); } }
             background: focused ? OrbitTheme.row-focus : OrbitTheme.row;
             border-radius: 34px * TvUi.u;
             border-width: focused ? 4px * TvUi.u : 0px; border-color: OrbitTheme.text;
@@ -151,11 +146,7 @@ component MatchList inherits Rectangle {
             Caption { x: row.width - 162px * TvUi.u; width: 136px * TvUi.u; height: parent.height;
                 horizontal-alignment: right;
                 text: game.headline; color: OrbitTheme.text; font-size: 23px * TvUi.u; }
-            TouchArea {
-                mouse-cursor: pointer;
-                pointer-event(ev) => { if ev.kind == PointerEventKind.move { TvUi.tile-hovered(root.base + i); } }
-                clicked => { TvUi.tile-activated(root.base + i); }
-            }
+            OrbitHit { target: root.kind + ":" + game.key; }
         }
     }
 }
@@ -168,33 +159,35 @@ export component OrbitSports inherits Rectangle {
     property <length> list-x: root.width - 110px * TvUi.u - root.list-width;
     property <bool> scores: TvUi.sports-tab == "scoreboard";
     property <int> choices: scores ? Scoreboard.choices.length : Sports.choices.length;
-    property <int> actions: 8 + choices;
-    property <int> rows: actions + Board.actions.length;
     property <string> error-text: scores ? Scoreboard.error : Sports.error;
     property <bool> busy: scores ? Scoreboard.loading : Sports.loading;
     init => { Board.refresh(); }
-    Timer { interval: 60s; running: !root.scores; triggered => { Board.refresh(); } }
+    Timer { interval: 60s; running: !root.scores; triggered => { Board.tick(); } }
     HorizontalLayout {
         x: 110px * TvUi.u; y: 130px * TvUi.u; spacing: 12px * TvUi.u;
-        for text-label[i] in ["Scoreboard","Competitions","‹",Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label,"›","Today","↻"]: OrbitPill {
-            visible: i < 2 || root.scores;
-            label: text-label;
-            selected: i == (root.scores ? 0 : 1);
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 1 + i;
-            hovered => { TvUi.tile-hovered(1 + i); }
-            activated => { TvUi.tile-activated(1 + i); }
+        for tab in [{ id: "scoreboard", label: "Scoreboard" }, { id: "competitions", label: "Competitions" }]: OrbitPill {
+            label: tab.label;
+            selected: (tab.id == "scoreboard") == root.scores;
+            target: "tab:" + tab.id;
+        }
+        for day in [
+            { id: "day:prev", label: "‹" },
+            { id: "day:date", label: Scoreboard.date-label != "" ? Scoreboard.date-label : Scoreboard.day-label },
+            { id: "day:next", label: "›" },
+            { id: "day:today", label: "Today" },
+            { id: "refresh", label: "↻" },
+        ]: OrbitPill {
+            visible: root.scores;
+            label: day.label;
+            target: root.scores ? day.id : "";
         }
     }
     Caption { x: 110px * TvUi.u; y: 214px * TvUi.u; text: root.scores ? "LEAGUE" : "SCHEDULE"; }
-    Flickable {
+    leagues := OrbitScroll {
+        above: 10px * TvUi.u;
+        below: 10px * TvUi.u;
         x: 100px * TvUi.u; y: 244px * TvUi.u; width: 385px * TvUi.u; height: 744px * TvUi.u;
-        content-height: root.choices * 124px * TvUi.u;
-        property <int> active-row: TvUi.focused-tile - 8;
-        changed active-row => {
-            if active-row >= 0 && active-row < root.choices {
-                self.content-y = -max(0, active-row - 5) * 124px * TvUi.u;
-            }
-        }
+        content-height: max(self.height, root.choices * 124px * TvUi.u);
         for i in root.choices: OrbitBubble {
             x: 10px * TvUi.u; y: (10px + i * 124px) * TvUi.u;
             width: 365px * TvUi.u; circle-size: 78px * TvUi.u;
@@ -204,9 +197,10 @@ export component OrbitSports inherits Rectangle {
             logo-tall: root.scores ? Scoreboard.choices[i].logo-tall : Sports.choices[i].logo-tall;
             has-logo: root.scores ? Scoreboard.choices[i].has-logo : Sports.choices[i].has-logo;
             selected: root.scores ? Scoreboard.show == Scoreboard.choices[i].value : Sports.schedule == Sports.choices[i].value;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 8 + i;
-            hovered => { TvUi.tile-hovered(8 + i); }
-            activated => { TvUi.tile-activated(8 + i); }
+            target: "league:" + (root.scores ? Scoreboard.choices[i].value : Sports.choices[i].value);
+            property <bool> is-foc: OrbitState.focus-id == self.target;
+            changed is-foc => { if self.is-foc { leagues.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { leagues.show(self.absolute-position.y, self.height, false); } }
         }
     }
     Caption {
@@ -232,9 +226,7 @@ export component OrbitSports inherits Rectangle {
         x: root.wheel-x - 215px * TvUi.u + mod(i, 2) * 170px * TvUi.u;
         y: (818px + floor(i / 2) * 66px) * TvUi.u;
         label: link.label; primary: i == 0;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == root.actions + i;
-        hovered => { TvUi.tile-hovered(root.actions + i); }
-        activated => { TvUi.tile-activated(root.actions + i); }
+        target: "link:" + i;
     }
     Caption {
         x: root.wheel-x - 215px * TvUi.u; y: 998px * TvUi.u;
@@ -242,40 +234,29 @@ export component OrbitSports inherits Rectangle {
         text: (root.scores ? Scoreboard.fresh : Sports.last-updated) + (root.error-text != "" ? "  " + root.error-text : "");
         color: (root.scores && Scoreboard.stale) || root.error-text != "" ? #FFC266 : OrbitTheme.sub;
     }
-    // Remote paging is handled at the list boundaries. These buttons give
-    // pointer users the same access without changing the current game on hover.
+    // ▲ ▼ past the ends of the lists do the same.
     if !root.scores && Sports.total-pages > 1: HorizontalLayout {
         x: root.list-x; y: 976px * TvUi.u; spacing: 12px * TvUi.u;
         if Sports.page > 0: OrbitPill {
             label: "‹ Previous";
-            activated => {
-                if !Sports.loading {
-                    TvUi.tile-hovered(0);
-                    Sports.load(Sports.schedule, Sports.page - 1);
-                }
-            }
+            target: "page:prev";
         }
         Caption { text: (Sports.page + 1) + " / " + Sports.total-pages; }
         if Sports.page + 1 < Sports.total-pages: OrbitPill {
             label: "Next ›";
-            activated => {
-                if !Sports.loading {
-                    TvUi.tile-hovered(0);
-                    Sports.load(Sports.schedule, Sports.page + 1);
-                }
-            }
+            target: "page:next";
         }
     }
     if Board.first.length > 0: MatchList {
         x: root.list-x; y: 214px * TvUi.u; width: root.list-width;
         capacity: Board.second.length > 0 ? 4 : 8;
         games: Board.first;
-        title: root.scores ? "UPCOMING" : "THIS WEEK"; base: root.rows;
+        title: root.scores ? "UPCOMING" : "THIS WEEK"; kind: "first";
     }
     if Board.second.length > 0: MatchList {
         x: root.list-x; y: (Board.first.length > 0 ? 604px : 214px) * TvUi.u;
         width: root.list-width; capacity: Board.first.length > 0 ? 4 : 8;
         games: Board.second;
-        title: root.scores ? "FINAL" : "LATER"; base: root.rows + Board.first.length;
+        title: root.scores ? "FINAL" : "LATER"; kind: "second";
     }
 }

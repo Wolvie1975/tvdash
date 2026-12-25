@@ -1,0 +1,37 @@
+import { OrbitState } from "state.slint";
+import { TvUi } from "../state.slint";
+import { FocusScroll } from "../shared/focus_scroll.slint";
+import { OrbitTheme } from "theme.slint";
+
+// The mouse on something with an id: pointing at it gives it focus, a click is OK.
+export component OrbitHit inherits TouchArea {
+    in property <string> target;
+    enabled: root.target != "";
+    mouse-cursor: root.target != "" ? MouseCursor.pointer : MouseCursor.default;
+    pointer-event(ev) => {
+        if ev.kind == PointerEventKind.move && root.target != "" { OrbitState.hover(root.target); }
+    }
+    clicked => { OrbitState.activate(root.target); }
+}
+
+// The ring around what has focus. Only one thing has it at a time.
+export component OrbitFocus inherits Rectangle {
+    in property <bool> on;
+    in property <length> outset: 9px * TvUi.u;
+    in property <length> target-w;
+    in property <length> target-h;
+    visible: root.on;
+    x: -root.outset;
+    y: -root.outset;
+    width: root.target-w + 2 * root.outset;
+    height: root.target-h + 2 * root.outset;
+    border-radius: min(self.width, self.height) / 2;
+    border-width: 4px * TvUi.u;
+    border-color: OrbitTheme.text;
+}
+
+// A list that scrolls: by the wheel, and to what has focus.
+export component OrbitScroll inherits FocusScroll {
+    above: 14px * TvUi.u;
+    below: 14px * TvUi.u;
+}

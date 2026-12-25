@@ -1,5 +1,7 @@
-import { CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, SportsSettings, TickerState, TvUi } from "../state.slint";
+import { HomeState, Library, LibraryLanding, SportsSettings, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroRise, IntroStage } from "../shared/intro.slint";
+import { OrbitState } from "state.slint";
+import { OrbitHit } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { Icon } from "../icons.slint";
 import { OrbitPill } from "controls.slint";
@@ -39,14 +41,8 @@ export component OrbitShell inherits Rectangle {
     changed focus-ticket => { keys.focus(); }
 
     property <bool> is-subpage: TvUi.screen == "show" || TvUi.screen == "movie" || TvUi.screen == "collection" || TvUi.screen == "search";
-    property <int> eff-tab: TvUi.screen == "apps" ? 1
-        : TvUi.screen == "info" ? 7
-        : (TvUi.screen == "library" || TvUi.screen == "show" || TvUi.screen == "movie") ? 2
-        : (TvUi.screen == "collections" || TvUi.screen == "collection") ? 3
-        : TvUi.screen == "sports" ? 4
-        : (TvUi.screen == "settings" || TvUi.screen == "dashboard_picker") ? 5
-        : TvUi.screen == "search" ? -1
-        : 0;
+    // The section you're in. ◀ ▶ go on from there, also on a title's page.
+    property <int> eff-tab: TvUi.active-tab;
     property <bool> is-home: TvUi.screen == "home";
 
     // 1. Full-screen backdrop (Home and Library landing only)
@@ -174,7 +170,7 @@ export component OrbitShell inherits Rectangle {
                     { idx: 5, label: "Settings" },
                 ]: Rectangle {
                     property <bool> is-act: eff-tab == tab.idx;
-                    property <bool> is-foc: (TvUi.bar-focused && TvUi.focused-tile == tab.idx) || tab-ta.has-hover;
+                    property <bool> is-foc: TvUi.bar-focused && self.is-act;
                     width: tab-lbl.preferred-width + 52px * TvUi.u;
                     height: 52px * TvUi.u;
 
@@ -192,7 +188,7 @@ export component OrbitShell inherits Rectangle {
                         width: parent.width;
                         height: parent.height;
                         border-radius: self.height / 2;
-                        background: is-act ? OrbitTheme.text : is-foc ? OrbitTheme.row-focus : transparent;
+                        background: is-act ? OrbitTheme.text : tab-ta.has-hover ? OrbitTheme.row-focus : transparent;
 
                         tab-lbl := Text {
                             text: tab.label;
@@ -208,12 +204,6 @@ export component OrbitShell inherits Rectangle {
                     tab-ta := TouchArea {
                         mouse-cursor: pointer;
                         clicked => { TvUi.tab-clicked(tab.idx); }
-                        pointer-event(ev) => {
-                            if ev.kind == PointerEventKind.move {
-                                TvUi.bar-focused = true;
-                                TvUi.focused-tile = tab.idx;
-                            }
-                        }
                     }
                 }
             }
@@ -222,13 +212,9 @@ export component OrbitShell inherits Rectangle {
 
     // 4. Top-right circular clock badge with optional Leaf charging ring (§2.3)
     OrbitClockBadge {
-        property <int> leaf-tile: HomeState.whats-on.is-app ? 0 : HomeState.hero-page != "" ? 2 : 1;
-        label-focused: !TvUi.bar-focused && TvUi.focused-tile == self.leaf-tile;
-        label-hovered => { TvUi.tile-hovered(self.leaf-tile); }
         big: root.is-home;
         leaf-allowed: TvUi.screen != "info";
         opacity: Intro.stage == IntroStage.done ? 1 : 0;
-        open-info => { TvUi.tab-clicked(7); }
     }
 
     // 5. Sub-page Back pill (x 110, y 130, h46)
@@ -236,7 +222,7 @@ export component OrbitShell inherits Rectangle {
         x: 110px * TvUi.u;
         y: 130px * TvUi.u;
         label: TvUi.screen == "collection" ? "‹ Collections" : "‹ Back";
-        activated => { TvUi.back-clicked(); }
+        target: "back";
     }
 
     // 6. Quick circles at top left on Home and bottom left on Library
@@ -250,11 +236,11 @@ export component OrbitShell inherits Rectangle {
             y: root.is-home ? 45px * TvUi.u : (parent.height - 34px * TvUi.u - 58px * TvUi.u);
             spacing: 12px * TvUi.u;
 
-            for qc[qi] in [
-                { icon: "sparkle", label: "Screensaver" },
-                { icon: "moon", label: "Sleep timer" },
+            for qc in [
+                { icon: "sparkle", label: "Screensaver", id: "saver" },
+                { icon: "moon", label: "Sleep timer", id: "sleep" },
             ]: qc-node := Rectangle {
-                property <bool> is-foc: qc-ta.has-hover;
+                property <bool> is-foc: OrbitState.focus-id == qc.id;
                 width: 58px * TvUi.u;
                 height: 58px * TvUi.u;
 
@@ -284,12 +270,12 @@ export component OrbitShell inherits Rectangle {
                     }
                 }
 
-                // Hover label above the circle (they're icons only).
+                // What it is (they're icons only): below the circle at the top, above it at the bottom.
                 if qc-node.is-foc: Rectangle {
                     width: qc-tip.preferred-width + 28px * TvUi.u;
                     height: 36px * TvUi.u;
                     x: (parent.width - self.width) / 2;
-                    y: -14px * TvUi.u - self.height;
+                    y: root.is-home ? parent.height + 14px * TvUi.u : -14px * TvUi.u - self.height;
                     border-radius: self.height / 2;
                     background: OrbitTheme.glass;
                     border-width: 1px;
@@ -308,13 +294,7 @@ export component OrbitShell inherits Rectangle {
                     }
                 }
 
-                qc-ta := TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => {
-                        if qi == 0 { Dash.open-screensaver(); }
-                        else { SleepState.open-picker(); }
-                    }
-                }
+                OrbitHit { target: qc.id; }
             }
         }
     }

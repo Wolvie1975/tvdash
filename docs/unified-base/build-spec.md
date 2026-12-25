@@ -16,10 +16,10 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 3 | Remove River | **Done** (v1.24.0) | – |
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
-| 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`. Tests pass, not checked on screen yet. Next: Orbit | Steps 1 and 2 |
+| 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`, **Orbit** on `feature/orbit-shared-focus`. Tests pass. Float, Cinematic and Orbit not checked on screen yet | Steps 1 and 2 |
 | 7 | One registry, shared text, split big files | Not written | Step 6 |
 
-**Suggested order:** 6, 7. Steps 1, 2, 4 and 5 are built. Top menus, step 3 and Float dock are merged into `development`.
+**Next:** step 7. Steps 1, 2, 4, 5 and 6 are built. Top menus, step 3 and Float dock are merged into `development`.
 
 ## Ground rules
 
@@ -404,11 +404,26 @@ Branch `feature/metro-shared-focus`. Tests pass; not yet checked on screen.
 - `metro_snapshots` (ignored by default) draws every page as a picture
 - Not built: Competitions has no schedule filter or page buttons, so only its first page can be reached. A show's trailer isn't on its page. Library shelves show 6 titles, although the page has room for two rows ([`metro-build-spec.md`](../metro/metro-build-spec.md) §8.3 asks for rows that scroll)
 
+### Orbit: what was built
+
+Branch `feature/orbit-shared-focus`. Tests pass; not yet checked on screen.
+
+- `src/orbit/mod.rs` keeps the focus and decides where the arrows go. `pages.rs` lists what each page has and what OK does. `wheel.rs` only draws a Show's rings, and `orbit_ring.rs` the games on Sports
+- `tv_nav.rs` keeps the page stack, the menu, the pickers and Settings. `dashboards::current` always gives a dashboard now, so there is no old path left for one that hasn't moved
+- `ui/orbit/state.slint` and `focus.slint` hold what every Orbit page shares, like Metro's
+- The menu's white pill is the section you came from, and the ring around it is focus. ▲ from the top of a page goes to the menu, also on Movie, Show, Collection and Search, where "‹ Back" comes first
+- Also reachable by remote now: a Movie's cast, crew and extras, the links below the game in the middle of Sports, the second list and the page buttons of Competitions, and the buttons of an open search result
+- Movie's "···" menu is now a "Mark watched" pill. Collection has a "Hide watched" pill. A Show opens on the next episode to watch
+- The Library's selected title has a fainter ring while something else has focus. ▼ from the shelf reaches the screensaver and sleep buttons, and "Watching now" is only text
+- Search shows all five groups of results
+- Checked with `orbit::tests::by_remote`, which also presses every button, and with 18,000 random steps in which focus was only gone where there is nothing to press: Information, and Collections without any. ▲ still goes to the menu there
+- `orbit_snapshots` (ignored by default) draws every page as a picture
+
 ### Done when
 
-- [ ] `tv_nav.rs` has no dashboard names in it
-- [ ] No numbered button cases are left
-- [ ] A test checks that every button on every page of all five does something
+- [x] `tv_nav.rs` has no dashboard names in it (its tests still name some)
+- [x] No numbered button cases are left for the dashboards. The pickers still go by number
+- [x] A test checks that every button on every page of all five does something: each dashboard's walk calls `press_all` on its pages
 
 ---
 

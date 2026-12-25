@@ -2,7 +2,7 @@
 //!
 //! A dashboard's pages list named targets and keep their own focus (`nav::FocusSet`); `tv_nav` keeps
 //! the stack of pages, and only gets a copy of the focused target's number to find it again on Back.
-//! Dashboards move here one at a time: `docs/unified-base/build-spec.md`, step 6.
+//! See `docs/unified-base/build-spec.md`, step 6.
 
 use slint::ComponentHandle;
 
@@ -43,22 +43,22 @@ pub trait Dashboard {
     }
 }
 
-/// The dashboard on screen. `None`: `tv_nav` still does everything for it.
-pub fn current(laptop: &LaptopWindow) -> Option<&'static dyn Dashboard> {
+/// The dashboard on screen.
+pub fn current(laptop: &LaptopWindow) -> &'static dyn Dashboard {
     match laptop.global::<Display>().get_dashboard_ui().as_str() {
-        "float" => Some(&crate::float::Float),
-        "cinematic" => Some(&crate::cinematic::Cinematic),
-        "ps5" => Some(&crate::ps5::Ps5),
-        "metro" => Some(&crate::metro::Metro),
-        _ => None,
+        "float" => &crate::float::Float,
+        "cinematic" => &crate::cinematic::Cinematic,
+        "ps5" => &crate::ps5::Ps5,
+        "orbit" => &crate::orbit::Orbit,
+        _ => &crate::metro::Metro,
     }
 }
 
 /// `page` belongs to the dashboard on screen, not to `tv_nav`.
 pub fn owns(laptop: &LaptopWindow, page: &Page) -> bool {
-    current(laptop).is_some_and(|d| d.owns(page))
+    current(laptop).owns(page)
 }
 
 pub fn menu_below(laptop: &LaptopWindow) -> bool {
-    current(laptop).is_some_and(|d| d.menu_below())
+    current(laptop).menu_below()
 }

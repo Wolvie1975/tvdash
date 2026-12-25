@@ -1,5 +1,7 @@
 import { Dash, InfoState, TvUi } from "../state.slint";
 import { ArcSegment } from "../shared/arc_ring.slint";
+import { OrbitState } from "state.slint";
+import { OrbitHit } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 
 // Orbit clock badge with optional Leaf charging ring (§2.3).
@@ -9,9 +11,6 @@ import { OrbitTheme } from "theme.slint";
 export component OrbitClockBadge inherits Rectangle {
     in property <bool> big: false;
     in property <bool> leaf-allowed: true;
-    in property <bool> label-focused: false;
-    callback open-info();
-    callback label-hovered();
 
     property <color> leaf-green: #7EE0B0;
     property <bool> is-charging: leaf-allowed && InfoState.leaf-state == "charging";
@@ -112,7 +111,7 @@ export component OrbitClockBadge inherits Rectangle {
 
     // Home label pill (1535, 282, 310 × 54)
     if big && show-leaf: Rectangle {
-        property <bool> lbl-active: root.label-focused || lbl-ta.has-hover;
+        property <bool> lbl-active: OrbitState.focus-id == "leaf";
         x: root.cx - self.width / 2;
         y: 282px * TvUi.u;
         width: 310px * TvUi.u;
@@ -172,14 +171,6 @@ export component OrbitClockBadge inherits Rectangle {
             }
         }
 
-        lbl-ta := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { root.open-info(); }
-            pointer-event(ev) => {
-                if ev.kind == PointerEventKind.move {
-                    root.label-hovered();
-                }
-            }
-        }
+        OrbitHit { target: "leaf"; }
     }
 }

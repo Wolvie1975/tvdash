@@ -1,4 +1,6 @@
 import { Browse, Library, LibraryLanding, TvUi } from "../state.slint";
+import { OrbitState } from "state.slint";
+import { OrbitHit } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { FitTitle } from "../shared/fit_title.slint";
 import { OrbitActionButton, OrbitPill, OrbitShelfChip } from "controls.slint";
@@ -13,22 +15,8 @@ export component OrbitLibrary inherits Rectangle {
     property <bool> is-movies: Library.media-tab == "movies";
     property <bool> is-browse: Library.browse-all;
 
-    // Count enabled shelf chips before a given shelf index (matches compacted tv_nav rects).
-    function chip-rect-idx(i: int) -> int {
-        return 4
-            + (i > 0 && LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
-            + (i > 1 && LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0);
-    }
-
-    property <int> enabled-rail-count:
-        (LibraryLanding.rail.length > 0 && LibraryLanding.rail[0].enabled ? 1 : 0)
-        + (LibraryLanding.rail.length > 1 && LibraryLanding.rail[1].enabled ? 1 : 0)
-        + (LibraryLanding.rail.length > 2 && LibraryLanding.rail[2].enabled ? 1 : 0);
     property <bool> has-items: LibraryLanding.grid.length > 0;
     property <bool> has-from-start: is-movies && LibraryLanding.focus.play-label == "Resume";
-    property <int> btn-base-idx: 4 + enabled-rail-count;
-    property <int> btn-count: !has-items ? 0 : (is-movies ? (has-from-start ? 3 : 2) : 2);
-    property <int> bubble-base-idx: btn-base-idx + btn-count;
     property <length> bubble-x0: (root.width - (150px + 172px * max(0, LibraryLanding.grid.length - 1)) * TvUi.u) / 2;
 
     // ── Sub-tabs (y 130) ─────────────────────────────────────────────────────
@@ -40,47 +28,31 @@ export component OrbitLibrary inherits Rectangle {
 
         if is-browse: OrbitPill {
             label: Browse.library == "movies" ? "‹ Movies" : "‹ TV Series";
-            activated => {
-                Library.set-browse-all(false);
-            }
+            target: "library";
         }
         OrbitPill {
             label: "Movies";
             primary: is-browse && Browse.library == "movies";
             selected: !is-browse && is-movies;
-            activated => {
-                if is-browse {
-                    Browse.set-library("movies");
-                } else {
-                    Library.set-media-tab("movies");
-                }
-            }
+            target: "tab:movies";
         }
         OrbitPill {
             label: "TV Series";
             primary: is-browse && Browse.library != "movies";
             selected: !is-browse && !is-movies;
-            activated => {
-                if is-browse {
-                    Browse.set-library("tv");
-                } else {
-                    Library.set-media-tab("tv");
-                }
-            }
+            target: "tab:tv";
         }
         OrbitPill {
             label: "Browse all";
             selected: is-browse;
-            activated => {
-                Library.set-browse-all(!Library.browse-all);
-            }
+            target: "tab:browse";
         }
-        if !is-browse && LibraryLanding.watching-now-count > 0: OrbitPill {
-            label: "Watching now";
-            badge: LibraryLanding.watching-now-count;
-            accent-color: #30D158;
-            selected: LibraryLanding.watching-now-open;
-            activated => { LibraryLanding.open-watching-now(); }
+        if !is-browse && LibraryLanding.watching-now-count > 0: Text {
+            text: "●  " + LibraryLanding.watching-now-count + " watching now";
+            font-family: OrbitTheme.font;
+            font-size: 18px * TvUi.u;
+            color: #30D158;
+            vertical-alignment: center;
         }
         if is-browse: Rectangle {
             width: 1px;
@@ -90,7 +62,7 @@ export component OrbitLibrary inherits Rectangle {
         }
         if is-browse: OrbitPill {
             label: "Sort · " + Browse.sort-label;
-            activated => { Browse.cycle-sort(); }
+            target: "sort";
         }
     }
 
@@ -106,18 +78,7 @@ export component OrbitLibrary inherits Rectangle {
             title: shelf.title;
             enabled: shelf.enabled;
             selected: LibraryLanding.rail-idx == i;
-            focused: !TvUi.bar-focused && shelf.enabled && TvUi.focused-tile == root.chip-rect-idx(i);
-            hovered => {
-                if shelf.enabled {
-                    LibraryLanding.rail-selected(i);
-                    TvUi.tile-hovered(root.chip-rect-idx(i));
-                }
-            }
-            activated => {
-                if shelf.enabled {
-                    LibraryLanding.rail-selected(i);
-                }
-            }
+            target: "shelf:" + i;
         }
 
         // 2. Spotlight poster (x 140, y 300, 440 px circle)
@@ -292,13 +253,7 @@ export component OrbitLibrary inherits Rectangle {
             width: is-movies ? 280px * TvUi.u : 320px * TvUi.u;
             primary: true;
             label: LibraryLanding.focus.play-label != "" ? LibraryLanding.focus.play-label : "Play";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == root.btn-base-idx;
-            hovered => { TvUi.tile-hovered(root.btn-base-idx); }
-            activated => {
-                if LibraryLanding.focus.rating-key != "" {
-                    Library.play-key(LibraryLanding.focus.rating-key, is-movies);
-                }
-            }
+            target: "play";
         }
 
         if root.has-items && root.has-from-start: OrbitActionButton {
@@ -307,13 +262,7 @@ export component OrbitLibrary inherits Rectangle {
             width: 200px * TvUi.u;
             primary: false;
             label: "From start";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == root.btn-base-idx + 1;
-            hovered => { TvUi.tile-hovered(root.btn-base-idx + 1); }
-            activated => {
-                if LibraryLanding.focus.rating-key != "" {
-                    Library.play-key(LibraryLanding.focus.rating-key, false);
-                }
-            }
+            target: "restart";
         }
 
         if root.has-items: OrbitActionButton {
@@ -322,17 +271,7 @@ export component OrbitLibrary inherits Rectangle {
             width: 210px * TvUi.u;
             primary: false;
             label: is-movies ? "Movie page" : "Show page";
-            focused: !TvUi.bar-focused && TvUi.focused-tile == root.btn-base-idx + (is-movies ? (root.has-from-start ? 2 : 1) : 1);
-            hovered => { TvUi.tile-hovered(root.btn-base-idx + (is-movies ? (root.has-from-start ? 2 : 1) : 1)); }
-            activated => {
-                if LibraryLanding.focus.rating-key != "" {
-                    if is-movies {
-                        Library.open-movie(LibraryLanding.focus.rating-key);
-                    } else {
-                        Library.open-show(LibraryLanding.focus.rating-key);
-                    }
-                }
-            }
+            target: "page";
         }
 
         // Footer line (TV only, y 720)
@@ -360,7 +299,7 @@ export component OrbitLibrary inherits Rectangle {
         }
 
         for item[i] in LibraryLanding.grid: Rectangle {
-            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == root.bubble-base-idx + i) || cell-ta.has-hover;
+            property <bool> is-foc: OrbitState.focus-id == "item:" + item.rating-key;
             property <bool> is-current: is-foc || (item.rating-key != "" && item.rating-key == LibraryLanding.focus.rating-key);
             property <length> ring-size: is-current ? 118px * TvUi.u : 100px * TvUi.u;
 
@@ -382,7 +321,7 @@ export component OrbitLibrary inherits Rectangle {
                 background: OrbitTheme.bg;
             }
 
-            // 3 px text ring when focus is elsewhere, showing which item the spotlight displays
+            // Fainter 3 px ring when focus is elsewhere, showing which item the spotlight displays
             if !is-foc && is-current: Rectangle {
                 x: (parent.width - 124px * TvUi.u) / 2;
                 y: -3px * TvUi.u;
@@ -390,7 +329,7 @@ export component OrbitLibrary inherits Rectangle {
                 height: 124px * TvUi.u;
                 border-radius: self.width / 2;
                 border-width: 3px * TvUi.u;
-                border-color: OrbitTheme.text;
+                border-color: OrbitTheme.text.with-alpha(0.4);
                 background: transparent;
             }
 
@@ -459,15 +398,7 @@ export component OrbitLibrary inherits Rectangle {
                 overflow: elide;
             }
 
-            cell-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { LibraryLanding.grid-activated(i); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move && TvUi.focused-tile != root.bubble-base-idx + i {
-                        TvUi.tile-hovered(root.bubble-base-idx + i);
-                    }
-                }
-            }
+            OrbitHit { target: "item:" + item.rating-key; }
         }
 
         // Bottom hint

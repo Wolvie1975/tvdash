@@ -49,6 +49,7 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     crate::cinematic::wire(laptop);
     crate::ps5::wire(laptop);
     crate::metro::wire(laptop);
+    crate::orbit::wire(laptop);
     crate::settings::wire(laptop);
     let send = move |cmd: Command| {
         if cmd_tx.send(cmd).is_err() {
@@ -345,28 +346,8 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     });
 
     let (weak, s) = (laptop.as_weak(), send.clone());
-    ll.on_open_watching_now(move || {
-        if let Some(l) = weak.upgrade() {
-            l.global::<crate::LibraryLanding>().set_watching_now_open(true);
-            l.global::<crate::TvUi>().set_focused_tile(0);
-        }
-        s(Command::RefreshSessions);
-    });
-
-    let weak = laptop.as_weak();
-    ll.on_close_watching_now(move || {
-        if let Some(l) = weak.upgrade() {
-            l.global::<crate::LibraryLanding>().set_watching_now_open(false);
-            l.global::<crate::TvUi>().set_focused_tile(3);
-        }
-    });
-
-    let (weak, s) = (laptop.as_weak(), send.clone());
     ll.on_select_watching_now(move |idx| {
         if let Some(item) = bridge::watching_now_item(idx as usize) {
-            if let Some(l) = weak.upgrade() {
-                l.global::<crate::LibraryLanding>().set_watching_now_open(false);
-            }
             if item.kind == tvdash_core::models::MediaKind::Movie {
                 if let Some(l) = weak.upgrade() {
                     l.global::<Library>().invoke_open_movie(item.id.into());
@@ -701,7 +682,6 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
 
     let (weak, s) = (laptop.as_weak(), send.clone());
     lib.on_open_show(move |key| {
-        crate::orbit::wheel::reset();
         if let Some(l) = weak.upgrade() {
             let sp = l.global::<ShowPageState>();
             sp.set_loading(true);
@@ -844,8 +824,6 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     });
 
     let sp = laptop.global::<ShowPageState>();
-    crate::orbit::wheel::wire(laptop);
-    crate::orbit::orbit_ring::wire(laptop);
     let (weak, s) = (laptop.as_weak(), send.clone());
     sp.on_select_season(move |key| {
         if let Some(l) = weak.upgrade() {
@@ -1000,8 +978,8 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     let weak = laptop.as_weak();
     mp.on_set_tab(move |tab| {
         if let Some(l) = weak.upgrade() {
-            l.global::<MoviePageState>().set_tab(tab.clone());
-            crate::tv_nav::focus_movie_tab(&l, tab.as_str());
+            l.global::<MoviePageState>().set_tab(tab);
+            crate::tv_nav::sync(&l);
         }
     });
     let s = send.clone();

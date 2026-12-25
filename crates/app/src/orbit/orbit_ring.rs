@@ -3,7 +3,7 @@ use chrono::{DateTime, Datelike, NaiveDate, Timelike, Utc};
 use chrono_tz::America::Chicago;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use crate::{Display, LaptopWindow, OrbitLink, OrbitMatch, OrbitSportsState, ScoreCard,
-    ScoreTone, Scoreboard, Sports, SportsRowData, TvUi, focus::{Dir, Rect},
+    ScoreTone, Scoreboard, Sports, SportsRowData, TvUi, focus::Dir,
     ring_geom::{clock_polar, orbit_angles, ring_fraction_path}};
 
 fn links(items: &[(&str, SharedString)]) -> ModelRc<OrbitLink> {
@@ -60,7 +60,9 @@ pub fn wire(l: &LaptopWindow) {
     let w = l.as_weak();
     state.on_refresh(move || if let Some(l) = w.upgrade() { refresh(&l); });
     let w = l.as_weak();
-    state.on_turn(move |step| if let Some(l) = w.upgrade() { render(&l,step); });
+    state.on_turn(move |step| if let Some(l) = w.upgrade() { turn(&l,step); });
+    let w = l.as_weak();
+    state.on_tick(move || if let Some(l) = w.upgrade() { turn(&l,0); });
 }
 
 pub fn refresh(l: &LaptopWindow) {
@@ -163,140 +165,37 @@ fn render(l: &LaptopWindow, step: i32) {
     } else { state.set_rings(ModelRc::new(VecModel::from(slots))); }
 }
 
-// Tile 0 is always the centre. 1..=7 are the tabs and date controls.
-struct Layout { scores: bool, actions: usize, rows: usize, end: usize, split: usize }
-fn layout(l: &LaptopWindow) -> Layout {
-    let scores = l.global::<TvUi>().get_sports_tab() == "scoreboard";
-    let state = l.global::<OrbitSportsState>();
-    let actions = 8 + if scores { l.global::<Scoreboard>().get_choices().row_count() }
-        else { l.global::<Sports>().get_choices().row_count() };
-    let rows = actions + state.get_actions().row_count();
-    let split = rows + state.get_first().row_count();
-    Layout { scores, actions, rows, split, end: split + state.get_second().row_count() }
+/// The game in the middle.
+pub(super) fn centre(l: &LaptopWindow) -> Option<OrbitMatch> {
+    l.global::<OrbitSportsState>().get_rings().iter().find(|g| g.diameter > 400.0)
 }
 
-pub fn rects(l: &LaptopWindow) -> Vec<Rect> {
-    let z = layout(l);
-    (0..z.end).map(|i| {
-        let (x,y,w,h) = if i == 0 { (555.,345.,430.,430.) }
-            else if i < 8 { (110.+150.*(i-1) as f32,130.,140.,46.) }
-            else if i < z.actions { (110.,254.+124.*(i-8) as f32,360.,78.) }
-            else if i < z.rows {
-                let slot = i - z.actions;
-                (555.0 + 170.0 * (slot % 2) as f32, 818.0 + 66.0 * (slot / 2) as f32, 160.0, 46.0)
-            }
-            else if i < z.split { (1330.,254.+78.*(i-z.rows) as f32,480.,68.) }
-            else {
-                let top = if z.split == z.rows { 255.0 } else { 645.0 };
-                (1330.0, top + 78.0 * (i - z.split) as f32, 480.0, 68.0)
-            };
-        Rect{x,y,w,h}
-    }).collect()
+/// Bring the game this many places on to the middle.
+pub(super) fn turn(l: &LaptopWindow, step: i32) {
+    render(l, step);
+    // It has its own links.
+    crate::tv_nav::sync(l);
 }
 
-pub fn nav(l: &LaptopWindow, i: usize, dir: Dir) -> Option<usize> {
-    use Dir::*;
-    let z = layout(l);
-    let tab = if z.scores {1} else {2};
-    let filter = if z.actions > 8 {8} else {tab};
-    let list = if z.rows < z.end { z.rows } else {i};
-    Some(if i == 0 {
-        match dir {
-            Up | Down => { render(l, if dir == Up {-1} else {1}); 0 }
-            Left => filter,
-            Right if !z.scores && z.rows > z.actions => z.actions,
-            Right => list,
-        }
-    } else if i < 8 {
-        match dir {
-            Up => return None,
-            Down => if filter == tab {0} else {filter},
-            Left => i.saturating_sub(1).max(1),
-            Right => (i+1).min(if z.scores {7} else {2}),
-        }
-    } else if i < z.actions {
-        match dir {
-            Up if i == 8 => tab, Up => i-1, Down => (i+1).min(z.actions-1),
-            Right => 0, Left => i,
-        }
-    } else if i < z.rows {
-        let slot = i - z.actions;
-        match dir {
-            Left if slot % 2 == 1 => i - 1,
-            Left => 0,
-            Right if slot % 2 == 0 && i + 1 < z.rows => i + 1,
-            Right => list,
-            Up if slot >= 2 => i - 2,
-            Up => 0,
-            Down if i + 2 < z.rows => i + 2,
-            Down => i,
-        }
-    } else {
-        let sp = l.global::<Sports>();
-        match dir {
-            Left => 0,
-            Up if i > z.rows => i-1,
-            Down if i+1 < z.end => i+1,
-            Down if !z.scores && sp.get_page()+1 < sp.get_total_pages() && !sp.get_loading() => {
-                sp.invoke_load(sp.get_schedule(),sp.get_page()+1); z.rows
-            }
-            Up if !z.scores && sp.get_page()>0 && !sp.get_loading() => {
-                sp.invoke_load(sp.get_schedule(),sp.get_page()-1); z.rows
-            }
-            _ => i,
-        }
-    })
-}
-
-pub fn back(l: &LaptopWindow, i: usize) -> Option<usize> {
-    let z = layout(l);
-    if i >= z.actions { return Some(0); }
-    if z.actions > 8 {
-        if i == 0 { return Some(8); }
-        if i >= 8 {
-            let sb = l.global::<Scoreboard>();
-            let sp = l.global::<Sports>();
-            let changed = if z.scores { sb.get_choices().row_data(0).is_some_and(|c| c.value != sb.get_show()) }
-                else { sp.get_choices().row_data(0).is_some_and(|c| c.value != sp.get_schedule()) };
-            if changed { activate(l,8); return Some(8); }
-        }
-    }
-    None
-}
-
-pub fn activate(l: &LaptopWindow, i: usize) {
-    let z = layout(l);
-    let sb = l.global::<Scoreboard>();
+/// The page of Competitions before (▲) or after (▼) this one.
+pub(super) fn other_page(l: &LaptopWindow, dir: Dir) -> Option<i32> {
     let sp = l.global::<Sports>();
-    let state = l.global::<OrbitSportsState>();
-    match i {
-        1 | 2 => {
-            l.global::<TvUi>().set_sports_tab(if i == 1 {"scoreboard"} else {"competitions"}.into());
-            if i == 1 { sb.invoke_load(sb.get_day(),sb.get_show(),sb.get_final_only()); }
-            else if sp.get_choices().row_count()==0 { sp.invoke_load(sp.get_schedule(),0); }
-            render(l,0);
-        }
-        3 => sb.invoke_prev_day_clicked(),
-        4 | 6 => sb.invoke_today_clicked(),
-        5 => sb.invoke_next_day_clicked(),
-        7 => sb.invoke_refresh(),
-        _ if (8..z.actions).contains(&i) => {
-            if z.scores {
-                if let Some(c) = sb.get_choices().row_data(i-8) { sb.invoke_set_filter(c.value); }
-            } else if let Some(c) = sp.get_choices().row_data(i-8) { sp.invoke_load(c.value,0); }
-        }
-        _ => {
-            let game = if i >= z.split { state.get_second().row_data(i-z.split) }
-                else if i >= z.rows { state.get_first().row_data(i-z.rows) }
-                else { state.get_rings().iter().find(|g| g.diameter > 400.) };
-            let Some(g) = game else {return};
-            let action = if (z.actions..z.rows).contains(&i) {i-z.actions} else {0};
-            if let Some(link) = g.links.row_data(action) {
-                let title = format!("{} vs {}",g.away,g.home).into();
-                if z.scores { sb.invoke_open_url(title,link.url); } else { sp.invoke_open_url(title,link.url); }
-            }
-        }
+    if l.global::<TvUi>().get_sports_tab() == "scoreboard" || sp.get_loading() {
+        return None;
     }
+    match dir {
+        Dir::Up => Some(sp.get_page() - 1).filter(|p| *p >= 0),
+        Dir::Down => Some(sp.get_page() + 1).filter(|p| *p < sp.get_total_pages()),
+        _ => None,
+    }
+}
+
+/// Past the end of the lists: load the next page of games. False: there isn't one.
+pub(super) fn turn_page(l: &LaptopWindow, dir: Dir) -> bool {
+    let Some(page) = other_page(l, dir) else { return false };
+    let sp = l.global::<Sports>();
+    sp.invoke_load(sp.get_schedule(), page);
+    true
 }
 
 #[cfg(test)]

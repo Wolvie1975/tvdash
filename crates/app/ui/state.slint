@@ -428,7 +428,6 @@ export global LibraryLanding {
     in property <bool> backdrop-show-b: false;
     in property <bool> has-backdrop: false;
     in property <int> watching-now-count: 0;
-    in-out property <bool> watching-now-open: false;
     in property <[WatchingNowRowData]> watching-now-rows;
     in property <string> shelf1-title;
     in property <string> shelf1-count;
@@ -449,8 +448,6 @@ export global LibraryLanding {
     callback focus-changed(int);
     callback rail-selected(int);
     callback grid-activated(int);
-    callback open-watching-now();
-    callback close-watching-now();
     callback select-watching-now(int);
 }
 

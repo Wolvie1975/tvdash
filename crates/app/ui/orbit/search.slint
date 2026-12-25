@@ -1,4 +1,6 @@
 import { TvUi, Watch } from "../state.slint";
+import { OrbitState } from "state.slint";
+import { OrbitFocus, OrbitHit, OrbitScroll } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { Icon } from "../icons.slint";
 import { OrbitPill, OrbitRow, OrbitToggle } from "controls.slint";
@@ -7,10 +9,6 @@ import { OrbitPill, OrbitRow, OrbitToggle } from "controls.slint";
 // Green section tint (#7EE0B0); 6x6 round keys (86px, gap 22) + Space/Delete/Clear;
 // Right side: "Only what I can watch now" OrbitToggle + grouped vertical results.
 export component OrbitSearch inherits Rectangle {
-    in-out property <int> focused-key: 0; // 0..35 = grid, 36=Space, 37=Delete, 38=Clear
-    in property <bool> focus-in-results: false;
-    in-out property <int> focused-result: 0;
-
     // Green glow
     Rectangle {
         width: parent.width;
@@ -68,22 +66,14 @@ export component OrbitSearch inherits Rectangle {
     ]: key-node := Rectangle {
         property <int> gx: Math.mod(ki, 6);
         property <int> gy: Math.floor(ki / 6);
-        property <bool> is-foc: (!focus-in-results && focused-key == ki) || k-ta.has-hover;
+        property <bool> is-foc: OrbitState.focus-id == "key:" + ch;
 
         x: (110px + self.gx * 108px) * TvUi.u;
         y: (306px + self.gy * 106px) * TvUi.u;
         width: 86px * TvUi.u;
         height: 86px * TvUi.u;
 
-        if key-node.is-foc: Rectangle {
-            x: -7px * TvUi.u;
-            y: -7px * TvUi.u;
-            width: parent.width + 14px * TvUi.u;
-            height: parent.height + 14px * TvUi.u;
-            border-radius: self.width / 2;
-            border-width: 4px * TvUi.u;
-            border-color: OrbitTheme.text;
-        }
+        OrbitFocus { on: parent.is-foc; outset: 7px * TvUi.u; target-w: parent.width; target-h: parent.height; }
 
         Rectangle {
             width: parent.width;
@@ -104,18 +94,7 @@ export component OrbitSearch inherits Rectangle {
             }
         }
 
-        k-ta := TouchArea {
-            mouse-cursor: pointer;
-            clicked => {
-                Watch.query = Watch.query + ch;
-                Watch.edited(Watch.query);
-            }
-            pointer-event(ev) => {
-                if ev.kind == PointerEventKind.move {
-                    root.focused-key = ki;
-                }
-            }
-        }
+        OrbitHit { target: "key:" + ch; }
     }
 
     // Space · Delete · Clear (y 964)
@@ -124,33 +103,10 @@ export component OrbitSearch inherits Rectangle {
         y: 964px * TvUi.u;
         spacing: 14px * TvUi.u;
 
-        OrbitPill {
-            label: "Space";
+        for b in [{ id: "space", label: "Space" }, { id: "delete", label: "Delete" }, { id: "clear", label: "Clear" }]: OrbitPill {
+            label: b.label;
             pill-height: 54px * TvUi.u;
-            focused: !focus-in-results && focused-key == 36;
-            activated => {
-                Watch.query = Watch.query + " ";
-                Watch.edited(Watch.query);
-            }
-        }
-        OrbitPill {
-            label: "Delete";
-            pill-height: 54px * TvUi.u;
-            focused: !focus-in-results && focused-key == 37;
-            activated => {
-                if Watch.query != "" {
-                    Watch.search(Watch.query);
-                }
-            }
-        }
-        OrbitPill {
-            label: "Clear";
-            pill-height: 54px * TvUi.u;
-            focused: !focus-in-results && focused-key == 38;
-            activated => {
-                Watch.query = "";
-                Watch.edited("");
-            }
+            target: b.id;
         }
     }
 
@@ -172,12 +128,7 @@ export component OrbitSearch inherits Rectangle {
         OrbitToggle {
             checked: Watch.only-now;
             accent-color: OrbitTheme.search-accent;
-            toggled => {
-                Watch.only-now = !Watch.only-now;
-                if Watch.query != "" {
-                    Watch.search(Watch.query);
-                }
-            }
+            target: "only";
         }
     }
 
@@ -190,102 +141,82 @@ export component OrbitSearch inherits Rectangle {
         color: OrbitTheme.sub;
     }
 
-    Flickable {
+    scroll := OrbitScroll {
+        property <string> shows: Watch.query;
+        changed shows => { self.to-top(); }
         x: 850px * TvUi.u;
-        y: 280px * TvUi.u;
+        y: (Watch.message != "" ? 320px : 280px) * TvUi.u;
         width: 970px * TvUi.u;
-        height: parent.height - 310px * TvUi.u;
-        content-height: (Watch.library.length + Watch.included.length + Watch.extra.length + Watch.none.length) * 100px * TvUi.u + 160px * TvUi.u;
+        height: parent.height - self.y - 30px * TvUi.u;
+        content-height: max(self.height, groups.preferred-height + 24px * TvUi.u);
 
-        VerticalLayout {
+        groups := VerticalLayout {
             x: 10px * TvUi.u;
+            y: 12px * TvUi.u;
             width: 950px * TvUi.u;
+            height: self.preferred-height;
             spacing: 12px * TvUi.u;
 
-            if Watch.library.length > 0: Text {
-                text: "IN YOUR LIBRARY · Plays on Plex";
-                font-family: OrbitTheme.font;
-                font-size: 14px * TvUi.u;
-                font-weight: 600;
-                letter-spacing: 2px * TvUi.u;
-                color: #E5A00D;
-            }
-            for card in Watch.library: OrbitRow {
-                width: 950px * TvUi.u;
-                row-height: 88px * TvUi.u;
-                activated => { Watch.select(card.key); }
+            for grp in [
+                { kind: "lib", title: "IN YOUR LIBRARY · Plays on Plex", tint: #E5A00D, items: Watch.library },
+                { kind: "inc", title: "INCLUDED WITH YOUR APPS", tint: #30D158, items: Watch.included },
+                { kind: "extra", title: "COSTS EXTRA", tint: OrbitTheme.accent, items: Watch.only-now ? [] : Watch.extra },
+                { kind: "check", title: "CHECKING WHERE IT STREAMS", tint: OrbitTheme.sub, items: Watch.checking },
+                { kind: "none", title: "NOT STREAMING", tint: OrbitTheme.muted, items: Watch.only-now ? [] : Watch.none },
+            ]: VerticalLayout {
+                spacing: 12px * TvUi.u;
 
-                Rectangle {
-                    x: 8px * TvUi.u;
-                    y: 8px * TvUi.u;
-                    width: 72px * TvUi.u;
-                    height: 72px * TvUi.u;
-                    border-radius: self.width / 2;
-                    clip: true;
-                    background: OrbitTheme.glass;
-                    if card.has-poster: Image { source: card.poster; width: parent.width; height: parent.height; image-fit: cover; }
-                }
-                VerticalLayout {
-                    x: 96px * TvUi.u;
-                    width: 640px * TvUi.u;
-                    height: parent.height;
-                    alignment: center;
-                    Text { text: card.title; font-family: OrbitTheme.font; font-size: 20px * TvUi.u; font-weight: 600; color: OrbitTheme.text; overflow: elide; }
-                    Text { text: card.meta; font-family: OrbitTheme.font; font-size: 15px * TvUi.u; color: OrbitTheme.sub; overflow: elide; }
-                }
-                Text {
-                    x: 740px * TvUi.u;
-                    width: 190px * TvUi.u;
-                    text: card.line;
+                if grp.items.length > 0: Text {
+                    height: 26px * TvUi.u;
+                    text: grp.title;
                     font-family: OrbitTheme.font;
                     font-size: 14px * TvUi.u;
                     font-weight: 600;
-                    color: #E5A00D;
-                    horizontal-alignment: right;
+                    letter-spacing: 2px * TvUi.u;
+                    color: grp.tint;
                     vertical-alignment: center;
                 }
-            }
+                for card[i] in grp.items: OrbitRow {
+                    property <bool> is-foc: OrbitState.focus-id == self.target;
+                    // The first one shows its group's name too.
+                    property <length> heading: i == 0 ? 38px * TvUi.u : 0px;
+                    changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y - self.heading, self.height + self.heading, true); } }
+                    init => { if self.is-foc { scroll.show(self.absolute-position.y - self.heading, self.height + self.heading, false); } }
+                    width: 950px * TvUi.u;
+                    row-height: 88px * TvUi.u;
+                    target: grp.kind + ":" + card.key;
 
-            if Watch.included.length > 0: Text {
-                text: "INCLUDED WITH YOUR APPS";
-                font-family: OrbitTheme.font;
-                font-size: 14px * TvUi.u;
-                font-weight: 600;
-                letter-spacing: 2px * TvUi.u;
-                color: #30D158;
-            }
-            for card in Watch.included: OrbitRow {
-                width: 950px * TvUi.u;
-                row-height: 88px * TvUi.u;
-                activated => { Watch.select(card.key); }
-                Rectangle {
-                    x: 8px * TvUi.u;
-                    y: 8px * TvUi.u;
-                    width: 72px * TvUi.u;
-                    height: 72px * TvUi.u;
-                    border-radius: self.width / 2;
-                    clip: true;
-                    background: OrbitTheme.glass;
-                    if card.has-poster: Image { source: card.poster; width: parent.width; height: parent.height; image-fit: cover; }
-                }
-                VerticalLayout {
-                    x: 96px * TvUi.u;
-                    width: 640px * TvUi.u;
-                    height: parent.height;
-                    alignment: center;
-                    Text { text: card.title; font-family: OrbitTheme.font; font-size: 20px * TvUi.u; font-weight: 600; color: OrbitTheme.text; overflow: elide; }
-                    Text { text: card.meta; font-family: OrbitTheme.font; font-size: 15px * TvUi.u; color: OrbitTheme.sub; overflow: elide; }
-                }
-                Text {
-                    x: 740px * TvUi.u;
-                    width: 190px * TvUi.u;
-                    text: card.line;
-                    font-family: OrbitTheme.font;
-                    font-size: 14px * TvUi.u;
-                    font-weight: 600;
-                    color: #30D158;
-                    horizontal-alignment: right;
-                    vertical-alignment: center;
+                    Rectangle {
+                        x: 8px * TvUi.u;
+                        y: 8px * TvUi.u;
+                        width: 72px * TvUi.u;
+                        height: 72px * TvUi.u;
+                        border-radius: self.width / 2;
+                        clip: true;
+                        background: OrbitTheme.glass;
+                        if card.has-poster: Image { source: card.poster; width: parent.width; height: parent.height; image-fit: cover; }
+                    }
+                    VerticalLayout {
+                        x: 96px * TvUi.u;
+                        width: 560px * TvUi.u;
+                        height: parent.height;
+                        alignment: center;
+                        Text { text: card.title; font-family: OrbitTheme.font; font-size: 20px * TvUi.u; font-weight: 600; color: OrbitTheme.text; overflow: elide; }
+                        Text { text: card.meta; font-family: OrbitTheme.font; font-size: 15px * TvUi.u; color: OrbitTheme.sub; overflow: elide; }
+                    }
+                    Text {
+                        x: 670px * TvUi.u;
+                        width: 250px * TvUi.u;
+                        height: parent.height;
+                        text: card.line;
+                        font-family: OrbitTheme.font;
+                        font-size: 14px * TvUi.u;
+                        font-weight: 600;
+                        color: grp.tint;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
                 }
             }
         }
@@ -296,6 +227,7 @@ export component OrbitSearch inherits Rectangle {
         width: parent.width;
         height: parent.height;
         background: #2B313DE0;
+        TouchArea { }
 
         Rectangle {
             x: (parent.width - 960px * TvUi.u) / 2;
@@ -339,14 +271,15 @@ export component OrbitSearch inherits Rectangle {
                 HorizontalLayout {
                     spacing: 12px * TvUi.u;
                     padding-top: 16px * TvUi.u;
-                    for act in Watch.detail-actions: OrbitPill {
+                    alignment: start;
+                    for act[i] in Watch.detail-actions: OrbitPill {
                         label: act.label;
                         primary: act.primary;
-                        activated => { Watch.action(act); }
+                        target: "action:" + i;
                     }
                     OrbitPill {
                         label: "Close";
-                        activated => { Watch.close-detail(); }
+                        target: "close";
                     }
                 }
             }

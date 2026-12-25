@@ -1,4 +1,6 @@
-import { AppsPage, HomeState, TvUi } from "../state.slint";
+import { AppsPage, TvUi } from "../state.slint";
+import { OrbitState } from "state.slint";
+import { OrbitFocus, OrbitHit } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { OrbitPill } from "controls.slint";
 
@@ -6,10 +8,8 @@ import { OrbitPill } from "controls.slint";
 // Centre (960, 590), r 380, outer guide ring 760, inner disc 500 glass.
 // Apps clockwise from 12 o'clock; 124px (96px if N > 16); focused 176px + focus ring.
 export component OrbitApps inherits Rectangle {
-    in-out property <int> focused-idx: 0;
-
     property <int> count: Math.max(1, AppsPage.apps.length);
-    property <int> safe-idx: Math.clamp(focused-idx, 0, count - 1);
+    property <int> safe-idx: Math.clamp(OrbitState.sel, 0, count - 1);
     property <bool> has-apps: AppsPage.apps.length > 0;
     property <length> node-base: AppsPage.apps.length > 16 ? 96px * TvUi.u : 124px * TvUi.u;
     property <angle> hand-angle: (safe-idx * 360deg / count) - 90deg;
@@ -71,7 +71,7 @@ export component OrbitApps inherits Rectangle {
         }
 
         Rectangle {
-            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == AppsPage.apps.length) || last-ta.has-hover;
+            property <bool> is-foc: OrbitState.focus-id == "last";
             width: 300px * TvUi.u;
             height: 220px * TvUi.u;
             border-radius: 28px * TvUi.u;
@@ -130,15 +130,7 @@ export component OrbitApps inherits Rectangle {
                 }
             }
 
-            last-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { HomeState.launch-app(AppsPage.last-app-id); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move && TvUi.focused-tile != AppsPage.apps.length {
-                        TvUi.focused-tile = AppsPage.apps.length;
-                    }
-                }
-            }
+            OrbitHit { target: "last"; }
         }
     }
 
@@ -205,10 +197,11 @@ export component OrbitApps inherits Rectangle {
             if has-apps: HorizontalLayout {
                 alignment: center;
                 padding-top: 8px * TvUi.u;
-                OrbitPill {
-                    label: "OK · Open";
-                    primary: true;
-                    activated => { HomeState.launch-app(AppsPage.apps[safe-idx].id); }
+                Rectangle {
+                    width: open.width;
+                    height: open.height;
+                    open := OrbitPill { label: "OK · Open"; primary: true; }
+                    OrbitHit { target: "app:" + AppsPage.apps[safe-idx].id; }
                 }
             }
         }
@@ -229,8 +222,10 @@ export component OrbitApps inherits Rectangle {
 
     // App circles around the clock face
     for app[i] in AppsPage.apps: app-node := Rectangle {
-        property <bool> is-foc: (root.safe-idx == i) || app-ta.has-hover;
-        property <length> sz: self.is-foc ? 154px * TvUi.u : root.node-base;
+        property <bool> is-foc: OrbitState.focus-id == "app:" + app.id;
+        // The hand points at it, also while something else has focus.
+        property <bool> is-sel: root.safe-idx == i;
+        property <length> sz: self.is-sel ? 154px * TvUi.u : root.node-base;
         property <angle> ang: (i * 360deg / count) - 90deg;
         property <length> cx: root.clock-cx + 380px * TvUi.u * Math.cos(self.ang);
         property <length> cy: root.clock-cy + 380px * TvUi.u * Math.sin(self.ang);
@@ -241,15 +236,7 @@ export component OrbitApps inherits Rectangle {
         height: self.sz;
         animate width, height { duration: 150ms; easing: ease-out; }
 
-        if app-node.is-foc: Rectangle {
-            x: -9px * TvUi.u;
-            y: -9px * TvUi.u;
-            width: parent.width + 18px * TvUi.u;
-            height: parent.height + 18px * TvUi.u;
-            border-radius: self.width / 2;
-            border-width: 4px * TvUi.u;
-            border-color: OrbitTheme.text;
-        }
+        OrbitFocus { on: parent.is-foc; target-w: parent.width; target-h: parent.height; }
 
         Rectangle {
             width: parent.width;
@@ -267,7 +254,7 @@ export component OrbitApps inherits Rectangle {
             if !app.has-logo: Text {
                 text: app.name;
                 font-family: OrbitTheme.font;
-                font-size: (app-node.is-foc ? 22px : 16px) * TvUi.u;
+                font-size: (app-node.is-sel ? 22px : 16px) * TvUi.u;
                 font-weight: 800;
                 color: app.text-color;
                 horizontal-alignment: center;
@@ -276,14 +263,6 @@ export component OrbitApps inherits Rectangle {
             }
         }
 
-        app-ta := TouchArea {
-            mouse-cursor: pointer;
-            clicked => { HomeState.launch-app(app.id); }
-            pointer-event(ev) => {
-                if ev.kind == PointerEventKind.move {
-                    root.focused-idx = i;
-                }
-            }
-        }
+        OrbitHit { target: "app:" + app.id; }
     }
 }

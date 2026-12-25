@@ -532,7 +532,7 @@ fn the_hero_has_its_page() {
             while rx.try_recv().is_ok() {}
             match ui {
                 "cinematic" => l.global::<crate::CinematicState>().invoke_activate("page".into()),
-                _ => l.global::<crate::TvUi>().invoke_tile_activated(1),
+                _ => l.global::<crate::OrbitState>().invoke_activate("page".into()),
             }
             let sent: Vec<Command> = std::iter::from_fn(|| rx.try_recv().ok()).collect();
             assert!(sent.iter().any(|c| match c {
