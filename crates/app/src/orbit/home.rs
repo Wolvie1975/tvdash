@@ -1,6 +1,6 @@
 //! Pure view-model helpers for the refreshed Orbit Home screen (§3.2–§3.3).
 
-use crate::{GnomeNav, HomeState, InfoState, LaptopWindow, Library, TvUi, focus::{Dir, Rect}};
+use crate::{HomeState, InfoState, LaptopWindow, Library, TvUi, focus::{Dir, Rect}};
 use slint::{ComponentHandle, Model};
 use tvdash_core::models::{MediaItem, MediaKind};
 
@@ -143,7 +143,7 @@ struct Layout {
 fn layout(l: &LaptopWindow) -> Layout {
     let home = l.global::<HomeState>();
     let wo = home.get_whats_on();
-    let hero = if wo.is_app { 0 } else { 1 + usize::from(!l.global::<GnomeNav>().get_hero_page().is_empty()) };
+    let hero = if wo.is_app { 0 } else { 1 + usize::from(!l.global::<HomeState>().get_hero_page().is_empty()) };
     let recent = hero + usize::from(matches!(l.global::<InfoState>().get_leaf_state().as_str(), "charging" | "done"));
     let tonight = recent + home.get_recently_played().row_count().min(4);
     let apps = tonight + home.get_tonight_rows().row_count().min(3);

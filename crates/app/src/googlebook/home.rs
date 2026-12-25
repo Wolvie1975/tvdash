@@ -6,7 +6,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use super::Target;
 use super::shapes::{self, ShapeKind};
 use crate::focus::Rect;
-use crate::{GbAppItem, GbHome, GbTempPoint, GnomeNav, HomeState, InfoState, LaptopWindow, Library, TvUi};
+use crate::{GbAppItem, GbHome, GbTempPoint, HomeState, InfoState, LaptopWindow, Library, TvUi};
 use tvdash_core::models::MediaKind;
 
 // Board geometry (design px).
@@ -187,7 +187,7 @@ pub fn sync(laptop: &LaptopWindow) -> (Vec<Target>, HeroKind) {
 
     // ── Hero ─────────────────────────────────────────────────────────
     let hero_item = crate::bridge::hero_item();
-    let page = match laptop.global::<GnomeNav>().get_hero_page().as_str() {
+    let page = match laptop.global::<HomeState>().get_hero_page().as_str() {
         "show" => PageKind::Show,
         "movie" => PageKind::Movie,
         _ => PageKind::None,

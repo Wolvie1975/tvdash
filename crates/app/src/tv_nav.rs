@@ -1480,7 +1480,7 @@ fn gnome_home_layout(laptop: &LaptopWindow) -> GnomeHomeLayout {
         if !wo.is_app && wo.progress > 0.0 {
             hero.push(GnomeHero::FromStart);
         }
-        if !wo.is_app && !laptop.global::<crate::GnomeNav>().get_hero_page().is_empty() {
+        if !wo.is_app && !laptop.global::<crate::HomeState>().get_hero_page().is_empty() {
             hero.push(GnomeHero::Page);
         }
     }
@@ -1525,7 +1525,7 @@ fn gnome_activate_home(laptop: &LaptopWindow, idx: usize) {
             GnomeHero::Page => {
                 if let Some(item) = crate::bridge::hero_item() {
                     let lib = laptop.global::<Library>();
-                    if laptop.global::<crate::GnomeNav>().get_hero_page() == "movie" {
+                    if laptop.global::<crate::HomeState>().get_hero_page() == "movie" {
                         lib.invoke_open_movie(item.id.into());
                     } else {
                         lib.invoke_open_show(item.id.into());
@@ -1917,7 +1917,7 @@ fn gnome_colls_follow_focus(laptop: &LaptopWindow, focused: usize) {
         let Some(l) = weak.upgrade() else { return };
         let still = STATE.with_borrow(|s| s.gnome_coll_previewed == key && matches!(s.shell.current(), Page::Collections));
         if still {
-            l.global::<crate::GnomeNav>().invoke_preview_collection(key.into());
+            l.global::<crate::Library>().invoke_preview_collection(key.into());
         }
     });
 }
@@ -4424,7 +4424,7 @@ fn activate_tile(laptop: &LaptopWindow, idx: usize) {
             1 => {
                 if let Some(item) = crate::bridge::hero_item() {
                     let lib = laptop.global::<Library>();
-                    if laptop.global::<crate::GnomeNav>().get_hero_page() == "movie" {
+                    if laptop.global::<crate::HomeState>().get_hero_page() == "movie" {
                         lib.invoke_open_movie(item.id.into());
                     } else {
                         lib.invoke_open_show(item.id.into());

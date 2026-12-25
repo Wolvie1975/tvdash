@@ -305,6 +305,8 @@ export global Library {
     callback open-show(string);
     callback open-movie(string);
     callback open-collection(string);
+    // Load the focused collection into CollectionPageState for a details panel (no page change).
+    callback preview-collection(string);
     callback play-key(string, bool);
     callback search(string);
     callback clear-search();
@@ -966,6 +968,8 @@ export struct TonightRow {
 
 export global HomeState {
     in property <WhatsOn> whats-on;
+    // The What's On item has a detail page: "show" (an episode or series), "movie", or "".
+    in property <string> hero-page;
     in property <[UpNextCard]> up-next;
     in property <[UpNextCard]> recently-played;
     in property <string> recently-played-label: "RECENTLY PLAYED";
@@ -1655,8 +1659,6 @@ export global GnomeNav {
     in property <[AppTile]> dash-apps;
     // "Sun Dec 13" for the top bar.
     in property <string> date-line;
-    // Home's What's On item has a detail page: "show" (an episode or series), "movie", or "".
-    in property <string> hero-page;
     // Apps › Last used + Recent: the dash's apps, each with "2 h ago" ("" for a random fill).
     in property <[GnomeApp]> recent-apps;
     // First visible row of the page's scrolling lists. Rust keeps focus in view.
@@ -1678,8 +1680,6 @@ export global GnomeNav {
     callback power-clicked();
     // Mouse wheel over a page list (0 or 1): +1 = one row down, -1 = up.
     callback list-scroll(int, int);
-    // Collections: load the focused collection into CollectionPageState for Details (no page change).
-    callback preview-collection(string);
     // Collections: the collection Details shows (index into Library.collections).
     in property <int> coll-sel: 0;
     // Collection page side sheet rows (decade headings + poster rows).

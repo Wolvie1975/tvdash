@@ -15,7 +15,7 @@ use crate::bridge::float_detail::Loaded;
 use crate::bridge::float_library::Title;
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{self, decode_dir, is_back};
-use crate::{CollectionCardData, FloatButtonItem, FloatPosterItem, FloatRowItem, FloatState, GnomeNav, LaptopWindow, Library, TvUi};
+use crate::{CollectionCardData, FloatButtonItem, FloatPosterItem, FloatRowItem, FloatState, LaptopWindow, Library, TvUi};
 
 const COLS: usize = 5;
 const ROWS: usize = 2;
@@ -217,7 +217,7 @@ fn load(laptop: &LaptopWindow) {
         c.asked.clone_from(&c.sel);
         c.sel.clone()
     });
-    laptop.global::<GnomeNav>().invoke_preview_collection(key.into());
+    laptop.global::<Library>().invoke_preview_collection(key.into());
 }
 
 /// Show the selected collection in the panel as soon as it's there.

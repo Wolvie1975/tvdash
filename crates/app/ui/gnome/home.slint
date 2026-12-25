@@ -12,7 +12,7 @@ export component GnomeHome inherits Rectangle {
     property <bool> has-item: HomeState.whats-on.has-item;
     property <bool> is-app: HomeState.whats-on.is-app;
     property <bool> show-from-start: has-item && !is-app && HomeState.whats-on.progress > 0;
-    property <bool> show-page: has-item && !is-app && GnomeNav.hero-page != "";
+    property <bool> show-page: has-item && !is-app && HomeState.hero-page != "";
     property <int> hero-n: (has-item ? 1 : 0) + (show-from-start ? 1 : 0) + (show-page ? 1 : 0);
     property <int> up-n: min(HomeState.up-next.length, 4);
     property <int> info-idx: hero-n + up-n;
@@ -128,7 +128,7 @@ export component GnomeHome inherits Rectangle {
             if root.show-page: GnomeButton {
                 tile: root.show-from-start ? 2 : 1;
                 on-art: true;
-                text: GnomeNav.hero-page == "movie" ? "Movie page" : "Show page";
+                text: HomeState.hero-page == "movie" ? "Movie page" : "Show page";
             }
         }
 

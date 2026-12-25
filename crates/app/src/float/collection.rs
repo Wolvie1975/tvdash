@@ -16,7 +16,7 @@ use crate::bridge::float_detail::Loaded;
 use crate::bridge::float_library::Title;
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{self, decode_dir, is_back};
-use crate::{FloatButtonItem, FloatDecadeItem, FloatPosterItem, FloatState, GnomeNav, LaptopWindow, format};
+use crate::{FloatButtonItem, FloatDecadeItem, FloatPosterItem, FloatState, LaptopWindow, Library, format};
 
 const COLS: usize = 6;
 const ROWS: usize = 2;
@@ -93,7 +93,7 @@ pub(super) fn opened(movie: Option<String>) {
 pub(super) fn entered(laptop: &LaptopWindow) {
     let key = tv_nav::collection_key();
     if P.with_borrow(|p| p.key == key && !p.settle) {
-        laptop.global::<GnomeNav>().invoke_preview_collection(key.into());
+        laptop.global::<Library>().invoke_preview_collection(key.into());
     }
 }
 

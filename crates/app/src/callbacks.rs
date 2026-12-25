@@ -25,9 +25,8 @@ fn parse_source(s: &str) -> Option<SourceKind> {
 /// (Brave gets up to 5 s after SIGTERM) before ending the event loop anyway.
 const QUIT_FALLBACK: std::time::Duration = std::time::Duration::from_secs(8);
 
-/// Quit even if the controller never answers [`Command::Quit`] (e.g. it panicked).
-/// GNOME shows a collection in release order with nothing hidden (§6.7–6.8).
-fn gnome_collection_order(l: &LaptopWindow) {
+/// Some dashboards always show a collection in release order with nothing hidden.
+fn collection_order(l: &LaptopWindow) {
     // GNOME and Googlebook show collections in release order, watched included.
     if matches!(l.global::<Display>().get_dashboard_ui().as_str(), "gnome" | "googlebook") {
         let cp = l.global::<CollectionPageState>();
@@ -36,6 +35,7 @@ fn gnome_collection_order(l: &LaptopWindow) {
     }
 }
 
+/// Quit even if the controller never answers [`Command::Quit`] (e.g. it panicked).
 pub fn quit_fallback() {
     slint::Timer::single_shot(QUIT_FALLBACK, || {
         tracing::warn!("controller didn't finish quitting in time; exiting anyway");
@@ -744,19 +744,19 @@ fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static)
     lib.on_open_collection(move |key| {
         bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
-            gnome_collection_order(&l);
+            collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
             crate::tv_nav::push_collection(&l);
         }
         s(Command::OpenCollection(key.to_string()));
     });
 
-    // GNOME Collections › Details: load the focused collection without opening its page.
+    // A details panel: load the focused collection without opening its page.
     let (weak, s) = (laptop.as_weak(), send.clone());
-    laptop.global::<crate::GnomeNav>().on_preview_collection(move |key| {
+    lib.on_preview_collection(move |key| {
         bridge::float_collections::asked(&key);
         if let Some(l) = weak.upgrade() {
-            gnome_collection_order(&l);
+            collection_order(&l);
             l.global::<CollectionPageState>().set_loading(true);
         }
         s(Command::OpenCollection(key.to_string()));

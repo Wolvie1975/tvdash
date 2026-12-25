@@ -1,4 +1,4 @@
-import { GnomeNav, CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, SportsSettings, TickerState, TvUi } from "../state.slint";
+import { CollectionPageState, Dash, HomeState, Library, LibraryLanding, ShowPageState, SleepState, SportsSettings, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroRise, IntroStage } from "../shared/intro.slint";
 import { OrbitTheme } from "theme.slint";
 import { Icon } from "../icons.slint";
@@ -222,7 +222,7 @@ export component OrbitShell inherits Rectangle {
 
     // 4. Top-right circular clock badge with optional Leaf charging ring (§2.3)
     OrbitClockBadge {
-        property <int> leaf-tile: HomeState.whats-on.is-app ? 0 : GnomeNav.hero-page != "" ? 2 : 1;
+        property <int> leaf-tile: HomeState.whats-on.is-app ? 0 : HomeState.hero-page != "" ? 2 : 1;
         label-focused: !TvUi.bar-focused && TvUi.focused-tile == self.leaf-tile;
         label-hovered => { TvUi.tile-hovered(self.leaf-tile); }
         big: root.is-home;

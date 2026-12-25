@@ -592,13 +592,13 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
 
     let hs = laptop.global::<crate::HomeState>();
     hs.set_whats_on(whats_on);
-    // GNOME's "Show page" / "Movie page" button: Show and Movie pages are Plex-only.
+    // The "Show page" / "Movie page" button: Show and Movie pages are Plex-only.
     let hero_page = match s.hero_item.as_ref().filter(|it| it.source == SourceKind::Plex).map(|it| it.kind) {
         Some(MediaKind::Episode | MediaKind::Series) => "show",
         Some(MediaKind::Movie) => "movie",
         _ => "",
     };
-    laptop.global::<crate::GnomeNav>().set_hero_page(hero_page.into());
+    hs.set_hero_page(hero_page.into());
     hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards.clone())));
 
     // Orbit Home §3.2: Recently played (4 items, excluding hero). Falls back to up-next if empty.

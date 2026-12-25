@@ -13,7 +13,7 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use super::Target;
 use crate::nav::scroll::keep_visible;
 use crate::focus::Rect;
-use crate::{CollectionPageState, GbColItem, GbColls, GbDecade, GnomeNav, LaptopWindow, Library};
+use crate::{CollectionPageState, GbColItem, GbColls, GbDecade, LaptopWindow, Library};
 
 // ── Collections grid ─────────────────────────────────────────────────
 const GRID_X: f32 = 232.0;
@@ -141,7 +141,7 @@ fn preview(laptop: &LaptopWindow, key: String) {
         let Some(l) = weak.upgrade() else { return };
         let still = PREVIEWED.with_borrow(|p| *p == key) && l.global::<crate::TvUi>().get_screen() == "collections";
         if still {
-            l.global::<GnomeNav>().invoke_preview_collection(key.into());
+            l.global::<Library>().invoke_preview_collection(key.into());
         }
     });
 }

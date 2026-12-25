@@ -1,4 +1,4 @@
-import { Dash, GnomeNav, HomeState, InfoState, TvUi } from "../state.slint";
+import { Dash, HomeState, InfoState, TvUi } from "../state.slint";
 import { FitTitle } from "../shared/fit_title.slint";
 import { ArcSegment } from "../shared/arc_ring.slint";
 import { IntroRise } from "../shared/intro.slint";
@@ -13,8 +13,8 @@ export component OrbitHome inherits Rectangle {
     property <bool> has-hero: HomeState.whats-on.has-item;
     property <string> hero-title: has-hero ? HomeState.whats-on.title : "Nothing queued";
     property <bool> has-prog: has-hero && !HomeState.whats-on.is-app && HomeState.whats-on.progress > 0.0;
-    property <string> second-label: GnomeNav.hero-page == "show" ? "Episodes"
-        : GnomeNav.hero-page == "movie" ? "Details"
+    property <string> second-label: HomeState.hero-page == "show" ? "Episodes"
+        : HomeState.hero-page == "movie" ? "Details"
         : "";
     property <bool> has-second: has-hero && !HomeState.whats-on.is-app && second-label != "";
     property <int> hero-count: HomeState.whats-on.is-app ? 0 : has-second ? 2 : 1;
