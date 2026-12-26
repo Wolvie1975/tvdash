@@ -173,9 +173,9 @@ Widevine (Chrome, Edge, Vivaldi) work too; Fedora's `chromium` doesn't.
 | `crates/discover` | `tvdash-discover` | TMDB client, SQLite cache, Where to watch ranking |
 | `crates/app` | `tvdash` | Slint UI (`ui/*.slint`: home, library, settings, setup, TV), controller, `main()` |
 
-The controller (`crates/app/src/controller.rs`) owns everything with side effects: media
+The controller (`crates/app/src/controller/`) owns everything with side effects: media
 sources, sign-in flows, mpv and the browser. UI callbacks send it `Command`s
-(`callbacks.rs`); it answers with `AppEvent`s, which `bridge/` applies on the UI thread.
+(`callbacks/`); it answers with `AppEvent`s, which `bridge/` applies on the UI thread.
 
 To render the windows to PNG without a display (useful in the devcontainer):
 

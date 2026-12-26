@@ -1,0 +1,200 @@
+// The movie, show and collection pages.
+
+import { Tint } from "dash.slint";
+
+export struct SeasonTabData {
+    rating-key: string,
+    index: int,
+    title: string,
+    progress: string,
+    fraction: float,
+    // The season's own poster, "2022 · 9 eps", and fully watched.
+    poster: image,
+    has-poster: bool,
+    caption: string,
+    watched: bool,
+}
+
+export struct SeasonColumnData {
+    rating-key: string,
+    name: string,
+    meta: string,
+    summary: string,
+    progress: float,
+    progress-label: string,
+    poster: image,
+    has-poster: bool,
+    poster-is-fallback: bool,
+    fallback-label: string,
+}
+
+export struct EpisodeRowData {
+    rating-key: string,
+    num: string,
+    title: string,
+    meta: string,
+    summary: string,
+    progress: float,
+    watched: bool,
+    can-resume: bool,
+    has-thumb: bool,
+    thumb: image,
+    // "22 min left" while part-watched, else "".
+    left: string,
+}
+
+export struct CollectionItemData {
+    rating-key: string,
+    num: string,
+    title: string,
+    year: string,
+    status: string,
+    watched: bool,
+    can-resume: bool,
+    has-poster: bool,
+    poster: image,
+}
+
+export global ShowPageState {
+    in-out property <bool> open: false;
+    in property <bool> loading: false;
+    in property <string> rating-key;
+    in property <string> title;
+    in property <string> meta;
+    in property <string> summary;
+    in property <string> up-next;
+    in property <string> up-next-key;
+    in property <bool> can-resume;
+    in property <float> up-next-progress: 0.0;
+    // "S2 · E5" and "22 min left" of the up-next episode ("" when none / not started).
+    in property <string> up-next-label;
+    in property <string> up-next-left;
+    in property <bool> has-trailer: false;
+    in property <string> trailer-meta;
+    in property <int> extras-count: 0;
+    in property <image> backdrop;
+    in property <bool> has-backdrop: false;
+    in property <[SeasonTabData]> seasons;
+    in-out property <string> selected-season;
+    in property <SeasonColumnData> season;
+    in property <string> season-summary-line;
+    in property <string> next-season-key;
+    in property <string> next-season-label;
+    in property <[EpisodeRowData]> episodes;
+    in-out property <bool> scrolled: false;
+    in-out property <EpisodeRowData> focused-episode;
+    in property <Tint> tint: {
+        card: #121F30, poster: #1C2E45, accent: #8FC1FF, sec: #AFC3DA,
+        track: #1E3048, btn: #172840, edge: #24395A, on-accent: #0B0D10,
+    };
+
+    callback select-season(string);
+    callback play-episode(string, bool);
+    callback play-from-start();
+    // Play the show's first episode (S1 · E1) from the start.
+    callback play-first();
+    callback play-trailer();
+    callback close();
+}
+
+export global CollectionPageState {
+    in-out property <bool> open: false;
+    in property <bool> loading: false;
+    in property <string> rating-key;
+    in property <string> title;
+    in property <string> meta;
+    in property <string> progress-text;
+    in property <image> poster;
+    in property <bool> has-poster: false;
+    in property <string> summary;
+    in property <string> up-next-key;
+    in property <string> up-next-label: "Play next on TV";
+    // "1979–2024", and how many are watched.
+    in property <string> years;
+    in property <int> watched-count;
+    in-out property <string> order: "collection"; // "collection" | "release" | "alpha"
+    in-out property <bool> hide-watched: false;
+    in property <[CollectionItemData]> items;
+    in property <Tint> tint: {
+        card: #121F30, poster: #1C2E45, accent: #8FC1FF, sec: #AFC3DA,
+        track: #1E3048, btn: #172840, edge: #24395A, on-accent: #0B0D10,
+    };
+
+    callback set-order(string);
+    callback set-hide-watched(bool);
+    callback play-item(string, bool);
+    callback close();
+}
+
+export struct PersonData {
+    name: string,
+    role: string,
+    initials: string,
+    photo: image,
+    has-photo: bool,
+    tint: color,
+}
+
+export struct ExtraData {
+    key: string,
+    title: string,
+    kind: string,
+    duration: string,
+    thumb: image,
+    is-trailer: bool,
+}
+
+export global MoviePageState {
+    in property <string> rating-key;
+    in property <string> title;
+    in property <string> kicker;
+    in property <string> meta-line;
+    // "2024 · 2 h 46 m · PG-13 · Sci-fi, Adventure" and "58 min left" ("" unless part-watched).
+    in property <string> short-meta;
+    in property <string> left;
+    in property <[string]> chips;
+    in property <[string]> tech-chips;
+    in property <string> summary;
+    in property <image> poster;
+    in property <bool> has-poster;
+    in property <image> backdrop;
+    in property <bool> has-backdrop;
+    in property <color> tint;
+    // Text/icon colour on a `tint` fill (dark on dark themes, light on light themes).
+    in property <color> on-tint: #0B0D10;
+
+    in property <string> play-label;
+    in property <string> play-meta;
+    in property <float> progress;
+    in property <string> play-ring-lit;
+    in property <string> play-ring-unlit;
+    in property <bool> show-from-start;
+    in property <bool> has-trailer;
+    in property <bool> watched;
+
+    in property <bool> in-collection;
+    in property <string> collection-title;
+    in property <string> collection-position;
+    in property <int> collection-total;
+    in property <int> collection-watched;
+    in property <string> collection-next;
+    in property <image> collection-poster;
+    in property <string> col-ring-lit;
+    in property <string> col-ring-unlit;
+
+    in property <[PersonData]> crew;
+    in property <[PersonData]> cast;
+    in property <[ExtraData]> extras;
+    in-out property <string> tab: "cast";
+    in property <string> cast-count;
+    in property <bool> loading: true;
+
+    callback play();
+    callback play-from-start();
+    callback play-trailer();
+    callback play-extra(string);
+    callback open-collection();
+    callback search-person(string);
+    callback set-tab(string);
+    callback toggle-watched();
+}
