@@ -1,0 +1,170 @@
+// Home, Apps and the TV layout. Rust owns navigation (tv_nav); these say what's showing and what has focus.
+
+import { Brand } from "../shared/brand.slint";
+
+export struct TvServiceTile {
+    index: int,
+    brand: Brand,
+    is-recent: bool,
+    ago-text: string,
+}
+
+// ── Home + Apps redesign state (§10) ─────────────────────────────────────────
+export struct WhatsOn {
+    has-item: bool,
+    source: string,           // "PLEX", "NETFLIX"
+    title: string,
+    subtitle: string,
+    plot: string,
+    art: image,
+    has-art: bool,
+    progress: float,          // 0..1, <0 = hide
+    ring-lit: string,
+    ring-unlit: string,
+    status: string,
+    is-app: bool,
+    app-color: color,
+    app-logo: image,
+    app-has-logo: bool,
+}
+
+export struct UpNextCard {
+    key: string,
+    title: string,
+    meta: string,
+    thumb: image,
+    has-thumb: bool,
+    progress: float,          // 0..1, <=0 = hide
+    up-next: bool,
+}
+
+export struct AppTile {
+    id: string,
+    name: string,
+    logo: image,
+    has-logo: bool,
+    logo-wide: bool,
+    color: color,
+    text-color: color,
+}
+
+export struct JustAddedCard {
+    visible: bool,
+    kind: string,       // "EPISODE" | "MOVIE" | "SERIES"
+    source: string,     // "PLEX" | "JELLYFIN"
+    title: string,
+    subtitle: string,
+    meta: string,
+    has-art: bool,
+    art: image,
+}
+
+export struct TonightRow {
+    label: string,
+    text: string,
+    kind: string,       // "show" | "weather" | "movie"
+    key: string,
+}
+
+export global HomeState {
+    in property <WhatsOn> whats-on;
+    // The What's On item has a detail page: "show" (an episode or series), "movie", or "".
+    in property <string> hero-page;
+    in property <[UpNextCard]> up-next;
+    in property <[UpNextCard]> recently-played;
+    in property <string> recently-played-label: "RECENTLY PLAYED";
+    in property <[TonightRow]> tonight-rows;
+    in property <JustAddedCard> just-added: { visible: false };
+    in property <[AppTile]> apps-bar;
+    callback activate-hero();
+    callback activate-up-next(string);        // key
+    callback activate-just-added();
+    callback launch-app(string);              // id
+    callback open-apps-page();
+}
+
+export global AppsPage {
+    in property <[AppTile]> apps;
+    in property <bool> has-last-app: false;
+    in property <string> last-app-id;
+    in property <string> last-app-name;
+    in property <string> last-app-ago;
+    in property <image> last-app-logo;
+    in property <bool> last-app-has-logo;
+    in property <color> last-app-bg;
+}
+
+export global TvUi {
+    // "home" | "apps" | "search" | "library" | "collections" | "sports" | "settings" | "show" | "collection"
+    in-out property <string> screen: "home";
+    in-out property <float> u: 1.0; // UI scale factor from 1920x1080 design units to window size
+    in-out property <int> active-tab: 0; // 0 Home, 1 Apps, 2 Library, 3 Collections, 4 Sports, 5 Settings
+    in-out property <bool> bar-focused: false;
+    in property <int> menu-focus;
+    callback set-menu-open(bool);
+    callback menu-activate(int);
+    in-out property <int> focused-tile: 1;
+    in property <string> hint-text: "OK Select · Back Home";
+    in property <[TvServiceTile]> services;
+    in property <[TvServiceTile]> home-services;
+    in property <string> last-played-kind; // "" | "media" | "site"
+    in property <string> last-played-title;
+    in property <string> last-played-subtitle;
+    in property <image> last-played-poster;
+    in property <bool> last-played-has-poster;
+    in property <float> last-played-progress;
+    in property <Brand> last-played-brand;
+    in-out property <string> sports-tab: "competitions"; // "competitions" | "scoreboard"
+    in property <bool> rail-open;
+    // What has focus: "rail" | "hero" | "prompts" | "continue" | "services" | "lib-continue"
+    // | "lib-recent" | "grid" | "set-layout" | "set-theme" | "set-units" | "set-clock"
+    // | "set-accounts" | "set-quit" | "" (nothing focusable)
+    in property <string> focus;
+    // Position inside the focused row (rail: 0 Home … 4 Settings, 5 theme).
+    in property <int> col;
+    // Full-bleed art + clock after a few idle minutes; any key returns.
+    in property <bool> ambient;
+    in-out property <bool> hud-open: false;
+    in-out property <bool> confirm-quit: false;
+    // Settings › Layout shows the saved choice.
+    in property <bool> layout-tv: true;
+    // Bumped (by Rust, or by a page text box giving the keyboard back) to refocus the key handler.
+    in-out property <int> focus-ticket;
+    // Bumped by Rust to ask the current page to put keyboard focus in its text box.
+    in-out property <int> text-focus-request;
+    // In-window video: the current frame, whether a video plays in the window,
+    // and whether it fills the screen (Back shows Home over it, still playing).
+    in property <image> video;
+    in property <bool> video-on;
+    in property <bool> video-full;
+    // Home Continue Watching confirmation dialog (-1 = closed).
+    in-out property <int> confirm-cw-index: -1;
+    // A key press (Slint key text); returns true when handled.
+    callback key(string) -> bool;
+    // Mouse/touch click on a focusable item (row, col).
+    callback click(string, int);
+    // Mouse/touch on v2 tile index or tab index.
+    callback tile-activated(int);
+    callback tile-hovered(int);
+    callback tab-clicked(int);
+    callback back-clicked();
+    callback scroll-panorama(length);
+    callback clear-recent();
+    callback play-last-played();
+    // Show the playback overlay (title, progress, end time) on the video.
+    callback overlay();
+}
+
+export global AmbientState {
+    in property <string> up-next-label;
+    in property <string> up-next-title;
+    in property <string> up-next-line;
+    in property <float> up-next-progress: 0.0;
+    in property <bool> up-next-has-bar: false;
+    in property <image> up-next-poster;
+    in property <bool> up-next-has-poster: false;
+    in property <color> up-next-accent: #8FC1FF;
+    in property <int> up-next-duration-s: 0;
+    in property <int> up-next-offset-s: 0;
+    in property <bool> up-next-is-movie: false;
+}

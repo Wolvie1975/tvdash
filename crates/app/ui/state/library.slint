@@ -1,0 +1,232 @@
+// The Library: search, Browse and the shelves.
+
+import { PosterCardData } from "../components.slint";
+
+export struct DetailData {
+    title: string,
+    subtitle: string,
+    badge: string,
+    meta: string,       // "Episode · 45 min · 30 min left"
+    poster: image,
+    has-poster: bool,
+    progress: float,
+    can-resume: bool,
+    show-key: string,
+}
+
+export struct PopularCardData {
+    rank: int,
+    rating-key: string,
+    title: string,
+    plays: string,
+}
+
+export struct FinishSeasonRow {
+    rating-key: string,
+    title: string,
+    season: string,
+    watched: int,
+    total: int,
+}
+
+export struct GenreTileData {
+    key: string,
+    title: string,
+    count: int,
+}
+
+export struct CollectionCardData {
+    rating-key: string,
+    title: string,
+    detail: string,
+    child-count: int,
+    progress: float,
+    smart: bool,
+    poster: image,
+    has-poster: bool,
+}
+
+export global Library {
+    // "all" | "plex"
+    in-out property <string> filter: "all";
+    in-out property <string> media-tab: "movies"; // "tv" | "movies"
+    in-out property <string> sort: "recent";  // "recent" | "title_asc" | "title_desc"
+    in-out property <int> popular-days: 30;   // 7 | 30
+    in-out property <bool> browse-all: false;
+    in-out property <string> browse-letter: ""; // "" (all) | "#" | "A".."Z"
+    in-out property <string> query;
+    in property <bool> searching;
+    // Non-empty while showing search results ("Results for “x”").
+    in property <string> results-title;
+    in property <[PosterCardData]> continue-watching;
+    in property <[PosterCardData]> recently-added;
+    in property <[PosterCardData]> results;
+    in property <[FinishSeasonRow]> finish-season;
+    in property <[PosterCardData]> added-week;
+    in property <[PosterCardData]> watch-again;
+    in property <[PosterCardData]> browse-items;
+    in property <[PopularCardData]> popular;
+    in property <[GenreTileData]> genres;
+    in property <[CollectionCardData]> collections;
+    in property <bool> detail-open;
+    in-out property <bool> metadata-refreshing;
+    in property <DetailData> detail;
+    // Highlighted card (set by the page on click).
+    in-out property <string> selected-section;
+    in-out property <int> selected-index: -1;
+
+    callback set-filter(string);
+    callback set-media-tab(string);
+    callback set-sort(string);
+    callback set-popular-days(int);
+    callback set-browse-all(bool);
+    callback set-browse-letter(string);
+    callback open-show(string);
+    callback open-movie(string);
+    callback open-collection(string);
+    // Load the focused collection into CollectionPageState for a details panel (no page change).
+    callback preview-collection(string);
+    callback play-key(string, bool);
+    callback search(string);
+    callback clear-search();
+    // section: "continue" | "recent" | "results"
+    callback select(string, int);
+    callback play-detail(bool); // true = from the start
+    callback close-detail();
+}
+
+export struct BrowseItem {
+    key: string,
+    title: string,
+    meta: string,
+    status: string,
+    poster: image,
+    has-poster: bool,
+    ring-lit: string,
+    ring-unlit: string,
+    watched: bool,
+    is-movie: bool,
+}
+
+export global Browse {
+    // Cinematic keeps just the selected backdrop outside the shared image cache.
+    in property <string> preview-key;
+    in property <image> preview-art;
+    callback preview(int);
+    in property <string> library: "movies";
+    in property <int> letter: 0;
+    in property <[int]> letter-counts;
+    in property <[BrowseItem]> items;
+    in property <string> sort-label: "A–Z";
+    in property <string> genre-label: "All genres";
+    in property <string> note;
+    callback set-library(string);
+    callback set-letter(int);
+    callback cycle-sort();
+    callback pick-genre();
+    callback activate(string);
+}
+
+export struct FocusInfoData {
+    rating-key: string,
+    kicker: string,
+    title: string,
+    meta: string,
+    summary: string,
+    play-label: string,
+    sub-line: string,
+    poster: image,
+    has-poster: bool,
+    ring-lit: string,
+    ring-unlit: string,
+    tint-poster: color,
+    tint-card: color,
+}
+
+export struct RailShelfData {
+    title: string,
+    count: int,
+    enabled: bool,
+}
+
+export struct RailGridItem {
+    rating-key: string,
+    title: string,
+    meta: string,
+    poster: image,
+    has-poster: bool,
+    ring-lit: string,
+    ring-unlit: string,
+    badge: int,
+}
+
+export struct Shelf1TileData {
+    rating-key: string,
+    title: string,
+    right-label: string,
+    art: image,
+    has-art: bool,
+    progress: float,
+    segments: int,
+    watched-segments: int,
+    ring-lit: string,
+    ring-unlit: string,
+    // The portrait poster (art is the backdrop when there is one).
+    poster: image,
+    has-poster: bool,
+}
+
+export struct RankedTileData {
+    rating-key: string,
+    rank: int,
+    title: string,
+    poster: image,
+    has-poster: bool,
+    // "2024", or "2022 · 2 seasons" for a show.
+    caption: string,
+}
+
+export struct WatchingNowRowData {
+    rating-key: string,
+    is-tv: bool,
+    title: string,
+    subtitle: string,
+    player-line: string,
+    stream-badge: string,
+    is-this-tv: bool,
+    state-text: string,
+    time-left: string,
+    progress: float,
+    poster: image,
+    has-poster: bool,
+}
+
+export global LibraryLanding {
+    in-out property <FocusInfoData> focus;
+    in property <image> backdrop-a;
+    in property <image> backdrop-b;
+    in property <bool> backdrop-show-b: false;
+    in property <bool> has-backdrop: false;
+    in property <int> watching-now-count: 0;
+    in property <[WatchingNowRowData]> watching-now-rows;
+    in property <string> shelf1-title;
+    in property <string> shelf1-count;
+    in property <[Shelf1TileData]> shelf1;
+    in property <string> shelf2-title;
+    in property <string> shelf2-count;
+    in property <[RankedTileData]> shelf2;
+    in property <string> shelf3-title;
+    in property <string> shelf3-count;
+    in property <[RankedTileData]> shelf3;
+    in property <[RailShelfData]> rail;
+    in-out property <int> rail-idx: 0;
+    in property <[RailGridItem]> grid;
+    in property <string> grid-header;
+    in property <[string]> focus-chips;
+    in property <string> focus-foot;
+
+    callback focus-changed(int);
+    callback rail-selected(int);
+    callback grid-activated(int);
+    callback select-watching-now(int);
+}

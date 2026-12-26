@@ -1,0 +1,45 @@
+// Where to watch.
+
+// A Where to watch result.
+export struct WatchCard {
+    key: string,        // "movie:603" | "tv:1399"
+    title: string,
+    meta: string,       // "1999 · Movie"
+    line: string,       // "On Netflix" | "In Plex" | "Rent · Apple TV" | "Not streaming in the US" | "Checking…"
+    tier: string,       // "library" | "included" | "extra" | "none" | "checking"
+    poster: image,
+    has-poster: bool,
+}
+
+export struct WatchAction {
+    label: string,
+    kind: string,       // "play" | "library" | "open" | "tmdb"
+    site: int,          // config index for "open"
+    primary: bool,
+}
+
+export global Watch {
+    in-out property <string> query;
+    // Hide "Costs extra" and "Not streaming".
+    in-out property <bool> only-now: false;
+    in property <bool> searching;
+    in property <string> message;   // prompt, error or "no results"
+    in property <[WatchCard]> library;
+    in property <[WatchCard]> included;
+    in property <[WatchCard]> extra;
+    in property <[WatchCard]> none;
+    in property <[WatchCard]> checking;
+    in property <bool> detail-open;
+    in-out property <string> selected;
+    in property <WatchCard> detail;
+    in property <string> detail-overview;
+    in property <[string]> detail-yours;
+    in property <[string]> detail-elsewhere;
+    in property <[WatchAction]> detail-actions;
+
+    callback edited(string);        // debounced search while typing
+    callback search(string);
+    callback select(string);
+    callback action(WatchAction);
+    callback close-detail();
+}

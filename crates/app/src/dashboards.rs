@@ -193,7 +193,7 @@ mod tests {
         // can't pick from a list.
         const MAY: [&str; 6] = [
             "src/dashboards.rs", "src/intro.rs", "src/walk.rs", "ui/laptop.slint", "ui/shared/dash_preview.slint",
-            "ui/state.slint",
+            "ui/state/settings.slint",
         ];
         // The ticker has a style with the same name as a dashboard.
         const TICKER: [&str; 2] = ["src/home_cmd.rs", "src/bridge/ticker.rs"];
