@@ -63,6 +63,16 @@ echo '/swapfile none swap defaults,pri=10 0 0' | sudo tee -a /etc/fstab
 
 ## 3. Keep Cargo parallelism & UI features lean
 
+- Compile one crate at a time. As of v1.23.0 (8 UIs, 82 MB of generated Rust) each `rustc` on the app crate needs up to about 13 GB of RAM + swap (12 GB without debug info, so turning that off barely helps), and `cargo test` compiles that code several times (app, app tests, examples). On 2026-12-23 three at once had reached ~26 GB when the kernel ran out and VS Code went down on an 11 GB machine with 24 GB of swap. `.cargo/config.toml` in the repo root sets this:
+  ```toml
+  [build]
+  jobs = 1
+  ```
+  Don't pass `-j 2` or higher for the app crate; it overrides the limit. It's fine for the small crates.
+- `--test-threads=1` on the app crate is also for memory, not because tests share state:
+  ```bash
+  cargo test -j 2 -p tvdash-core
+  cargo test -p tvdash -- --test-threads=1
 - Run every build in its own memory-capped scope, one at a time, with `-j 1`. If it runs out of memory, only the build should be killed, not the IDE it was started from:
   ```bash
   systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
@@ -74,6 +84,7 @@ echo '/swapfile none swap defaults,pri=10 0 0' | sudo tee -a /etc/fstab
   `--test-threads=1` on the app crate is also for memory, not because tests share state. Leave out both feature flags to test all the UIs.
 - Most of my iteration is UI work, so build only the UI being worked on. Swap `ui-float` for any of `ui-metro`, `ui-ps5`, `ui-orbit`, `ui-cinematic`:
   ```bash
+  cargo run -p tvdash --no-default-features --features ui-float -- --windowed --layout tv
   systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
     cargo run -j 1 -p tvdash --no-default-features --features ui-float -- --windowed --layout tv
   ```
