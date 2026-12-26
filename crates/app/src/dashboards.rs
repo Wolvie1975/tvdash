@@ -191,9 +191,9 @@ mod tests {
     fn shared_code_knows_no_dashboard_by_name() {
         // The list itself, the startup animation of each, and the shells and previews, which Slint
         // can't pick from a list.
-        const MAY: [&str; 7] = [
-            "src/dashboards.rs", "src/intro.rs", "src/walk.rs", "src/bridge/tests.rs", "ui/laptop.slint",
-            "ui/shared/dash_preview.slint", "ui/state.slint",
+        const MAY: [&str; 6] = [
+            "src/dashboards.rs", "src/intro.rs", "src/walk.rs", "ui/laptop.slint", "ui/shared/dash_preview.slint",
+            "ui/state.slint",
         ];
         // The ticker has a style with the same name as a dashboard.
         const TICKER: [&str; 2] = ["src/home_cmd.rs", "src/bridge/ticker.rs"];
@@ -209,7 +209,7 @@ mod tests {
         for path in all {
             let name = path.strip_prefix(root).unwrap().to_str().unwrap().replace('\\', "/");
             let own = ids.iter().any(|id| name.starts_with(&format!("src/{id}/")) || name.starts_with(&format!("ui/{id}/")));
-            if own || MAY.contains(&name.as_str()) {
+            if own || MAY.contains(&name.as_str()) || name.ends_with("/tests.rs") {
                 continue;
             }
             let text = std::fs::read_to_string(&path).unwrap();

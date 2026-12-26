@@ -4,7 +4,7 @@ include!(concat!(env!("OUT_DIR"), "/words.rs"));
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
 
     use tvdash_core::config::DashboardUi;
 
@@ -25,14 +25,22 @@ mod tests {
         text != word.to_lowercase() || line[..at].ends_with("text: ") || line[..at].ends_with("label: ")
     }
 
+    fn files(dir: &Path, out: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap() {
+            let path = entry.unwrap().path();
+            if path.is_dir() { files(&path, out) } else { out.push(path) }
+        }
+    }
+
     #[test]
     fn dashboards_do_not_write_out_shared_texts() {
         let root = Path::new(env!("CARGO_MANIFEST_DIR"));
         let (mut found, mut seen) = (Vec::new(), 0);
         for ui in DashboardUi::all() {
             for dir in [root.join("ui").join(ui.as_str()), root.join("src").join(ui.as_str())] {
-                for entry in std::fs::read_dir(dir).unwrap() {
-                    let path = entry.unwrap().path();
+                let mut all = Vec::new();
+                files(&dir, &mut all);
+                for path in all {
                     if path.ends_with("tests.rs") {
                         continue;
                     }
