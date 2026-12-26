@@ -7,6 +7,8 @@ import { PsPillButton } from "buttons.slint";
 import { PsCard, PsSegmented } from "controls.slint";
 import { PsBoxScore } from "box_score.slint";
 import { PsCompetitions } from "competitions.slint";
+import { PsNoGames } from "no_games.slint";
+import { SportsStatus } from "../shared/sports_status.slint";
 import { Words } from "../shared/words.slint";
 
 // PS5 Sports tab (§6):
@@ -120,12 +122,21 @@ export component PsSports inherits Rectangle {
             Rectangle { horizontal-stretch: 1; }
 
             Text {
-                text: Scoreboard.fresh;
+                property <bool> note: SportsStatus.scores != "" && Scoreboard.groups.length > 0;
+                text: self.note ? SportsStatus.scores : Scoreboard.fresh;
                 font-family: PsTheme.font;
                 font-size: 18px * TvUi.u;
-                color: Scoreboard.stale ? #E5A84B : PsTheme.muted;
+                color: Scoreboard.stale || (self.note && SportsStatus.scores-error != "") ? #E5A84B : PsTheme.muted;
                 vertical-alignment: center;
             }
+        }
+
+        if Scoreboard.groups.length == 0: PsNoGames {
+            x: 96px * TvUi.u;
+            y: 100px * TvUi.u;
+            width: 1728px * TvUi.u;
+            title: SportsStatus.no-scores;
+            error: SportsStatus.scores-error;
         }
 
         // Groups + 3-column grid

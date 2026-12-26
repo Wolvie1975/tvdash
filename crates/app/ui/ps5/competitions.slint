@@ -4,6 +4,8 @@ import { PsHit, PsRing, PsScroll } from "focus.slint";
 import { PsTheme } from "theme.slint";
 import { PsFilterList } from "filter_list.slint";
 import { PsPillButton } from "buttons.slint";
+import { PsNoGames } from "no_games.slint";
+import { SportsStatus } from "../shared/sports_status.slint";
 import { Words } from "../shared/words.slint";
 
 component PsLink inherits Rectangle {
@@ -36,10 +38,12 @@ export component PsCompetitions inherits Rectangle {
             target: "filter";
         }
         Text {
-            text: Sports.last-updated != "" ? ("Schedule last updated " + Sports.last-updated + " · " + Sports.total-count + " events") : (Sports.total-count + " events");
+            // Without games the list says it.
+            text: SportsStatus.schedule != "" ? (Sports.rows.length > 0 ? SportsStatus.schedule : "")
+                : Sports.last-updated != "" ? ("Schedule last updated " + Sports.last-updated + " · " + Sports.total-count + " events") : (Sports.total-count + " events");
             font-family: PsTheme.font;
             font-size: 18px * TvUi.u;
-            color: PsTheme.muted;
+            color: SportsStatus.schedule-error != "" ? #E5A84B : PsTheme.muted;
             vertical-alignment: center;
             horizontal-stretch: 1;
         }
@@ -73,6 +77,14 @@ export component PsCompetitions inherits Rectangle {
             if Ps5State.focus-id == "page:next": PsRing { w: parent.width; h: parent.height; radius: 24px * TvUi.u; }
             PsHit { target: "page:next"; }
         }
+    }
+
+    if Sports.rows.length == 0: PsNoGames {
+        x: 96px * TvUi.u;
+        y: 100px * TvUi.u;
+        width: 1728px * TvUi.u;
+        title: SportsStatus.no-schedule;
+        error: SportsStatus.schedule-error;
     }
 
     // List

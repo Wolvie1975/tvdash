@@ -1,0 +1,21 @@
+// What Sports says about loading, for every dashboard that shows it as text.
+
+import { Scoreboard, Sports } from "../state.slint";
+import { Words } from "words.slint";
+
+export global SportsStatus {
+    // Loading or failed, else empty. Next to the games when there are some, as those stay then.
+    out property <string> scores: Scoreboard.loading ? Words.loading-scores
+        : Scoreboard.error != "" ? Words.scores-unavailable : "";
+    out property <string> schedule: Sports.loading ? Words.loading-schedule
+        : Sports.error != "" ? Words.schedule-unavailable : "";
+
+    // In place of the games when there are none.
+    out property <string> no-scores: root.scores != "" ? root.scores
+        : Scoreboard.empty-message != "" ? Scoreboard.empty-message : Words.no-games-day;
+    out property <string> no-schedule: root.schedule != "" ? root.schedule : Words.no-competitions;
+
+    // Why it failed.
+    out property <string> scores-error: Scoreboard.loading ? "" : Scoreboard.error;
+    out property <string> schedule-error: Sports.loading ? "" : Sports.error;
+}

@@ -528,6 +528,24 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
     assert!(press_all(l) >= 12 + 2 + 2 + 2);
     keys(&[Escape]);
 
+    // Loading and failed: next to the games that are there, or in their place.
+    crate::tv_nav::go_home(l);
+    crate::tv_nav::switch_tab(l, Tab::Sports);
+    ps.invoke_activate("tab:scoreboard".into());
+    sports.set_loading(false);
+    assert_eq!((screen().as_str(), tv.get_sports_tab().as_str()), ("sports", "scoreboard"));
+    sb.invoke_refresh();
+    look("scoreboard-loading");
+    send(AppEvent::Scoreboard(Err("query failed".into())));
+    look("scoreboard-failed");
+    sb.set_groups(model(vec![]));
+    crate::tv_nav::sync(l);
+    look("scoreboard-failed-none");
+    sb.invoke_refresh();
+    look("scoreboard-loading-none");
+    sb.set_loading(false);
+    look("scoreboard-none");
+
     // Competitions: the links of every event.
     let row = |kind: &str, stream: &str, stats: &str| SportsRowData {
         kind: kind.into(), header_text: "Saturday".into(), away_name: "Away".into(), home_name: "Home".into(), time_text: "11 AM".into(),
@@ -575,6 +593,21 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
     look("events-filter");
     assert_eq!(press_all(l), 1);
     sports.set_loading(false);
+    crate::tv_nav::go_home(l);
+    crate::tv_nav::switch_tab(l, Tab::Sports);
+    ps.invoke_activate("tab:competitions".into());
+    assert_eq!((tv.get_sports_tab().as_str(), ps.get_open_list().as_str()), ("competitions", ""));
+    sports.invoke_load("".into(), 0);
+    look("events-loading");
+    send(AppEvent::SportsEvents(Err("query failed".into())));
+    look("events-failed");
+    sports.set_rows(model(vec![]));
+    crate::tv_nav::sync(l);
+    look("events-failed-none");
+    sports.invoke_load("".into(), 0);
+    look("events-loading-none");
+    sports.set_loading(false);
+    look("events-none");
 
     // Search: the keys, then the results.
     crate::tv_nav::go_home(l);

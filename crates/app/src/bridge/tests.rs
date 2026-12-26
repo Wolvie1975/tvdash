@@ -1383,3 +1383,35 @@ fn float_startup_can_be_skipped() {
     wait(3710);
     at_rest();
 }
+
+/// What Sports says while loading, after a failure, and when a day or schedule is empty.
+#[test]
+fn sports_status_follows_loading_and_errors() {
+    let (l, t) = windows();
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::callbacks::wire(&l, tx);
+    let (sb, sp, st) = (l.global::<Scoreboard>(), l.global::<Sports>(), l.global::<crate::SportsStatus>());
+    let scores = || [st.get_scores(), st.get_no_scores(), st.get_scores_error()].map(String::from);
+    let schedule = || [st.get_schedule(), st.get_no_schedule(), st.get_schedule_error()].map(String::from);
+    let page = |empty: &str| tvdash_core::models::ScoreboardPage { empty_message: empty.into(), ..Default::default() };
+
+    assert_eq!(scores(), ["", "No games on this day", ""]);
+    assert_eq!(schedule(), ["", "No competitions scheduled", ""]);
+
+    sb.invoke_load("".into(), "".into(), false);
+    assert_eq!(scores(), ["Loading scores…", "Loading scores…", ""]);
+    apply_for_test(&l, &t, AppEvent::Scoreboard(Ok(page("Nothing stored."))));
+    assert_eq!(scores(), ["", "Nothing stored.", ""]);
+    apply_for_test(&l, &t, AppEvent::Scoreboard(Err("query failed".into())));
+    assert_eq!(scores(), ["Scores unavailable", "Scores unavailable", "Scores are temporarily unavailable. Please retry."]);
+    // Trying again takes the error away.
+    sb.invoke_refresh();
+    assert_eq!(scores(), ["Loading scores…", "Loading scores…", ""]);
+
+    sp.invoke_load("".into(), 0);
+    assert_eq!(schedule(), ["Loading schedule…", "Loading schedule…", ""]);
+    apply_for_test(&l, &t, AppEvent::SportsEvents(Err("query failed".into())));
+    assert_eq!(schedule(), ["Schedule unavailable", "Schedule unavailable", "query failed"]);
+    apply_for_test(&l, &t, AppEvent::SportsEvents(Ok(Default::default())));
+    assert_eq!(schedule(), ["", "No competitions scheduled", ""]);
+}
