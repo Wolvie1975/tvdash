@@ -1,0 +1,27 @@
+import { TvUi } from "../state.slint";
+import { PsTheme } from "theme.slint";
+
+// Sports, in place of the games: loading, failed or none.
+export component PsNoGames inherits VerticalLayout {
+    in property <string> title;
+    in property <string> error;
+    alignment: start;
+    spacing: 10px * TvUi.u;
+
+    Text {
+        text: root.title;
+        font-family: PsTheme.font;
+        font-size: 30px * TvUi.u;
+        font-weight: 600;
+        color: PsTheme.text;
+        wrap: word-wrap;
+    }
+
+    if root.error != "": Text {
+        text: root.error;
+        font-family: PsTheme.font;
+        font-size: 22px * TvUi.u;
+        color: PsTheme.muted;
+        wrap: word-wrap;
+    }
+}

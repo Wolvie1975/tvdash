@@ -322,7 +322,7 @@ export component CinematicSports inherits Rectangle {
         Text {
             y: 44px * TvUi.u;
             text: Scoreboard.loading ? Words.loading-scores
-                : Scoreboard.error != "" ? "Scores unavailable" : "No live or upcoming games";
+                : Scoreboard.error != "" ? Words.scores-unavailable : "No live or upcoming games";
             width: parent.width;
             wrap: word-wrap;
             font-family: CinematicTheme.serif;
@@ -368,7 +368,7 @@ export component CinematicSports inherits Rectangle {
                 height: 200px * TvUi.u;
                 text: comp-count > 0 ? Sports.games[comp-sel].matchup
                     : Sports.loading ? Words.loading-schedule
-                    : Sports.error != "" ? "Schedule unavailable" : "No competitions scheduled";
+                    : Sports.error != "" ? Words.schedule-unavailable : Words.no-competitions;
                 font-family: CinematicTheme.serif;
                 font-size: comp-count > 0
                     ? (Sports.games[comp-sel].matchup.character-count > 30 ? 58px * TvUi.u

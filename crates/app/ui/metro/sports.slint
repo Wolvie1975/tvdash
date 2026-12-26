@@ -3,7 +3,41 @@ import { MetroState } from "state.slint";
 import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroFocusRing, MetroLink, MetroSubPivot } from "components.slint";
+import { SportsStatus } from "../shared/sports_status.slint";
 import { Words } from "../shared/words.slint";
+
+// In place of the games: loading, failed or none.
+component MetroNoGames inherits VerticalLayout {
+    in property <string> title;
+    in property <string> error;
+    alignment: start;
+    spacing: 8px * TvUi.u;
+
+    Text {
+        text: root.title.to-lowercase();
+        font-size: 30px * TvUi.u;
+        font-weight: 300;
+        color: MetroTheme.sub;
+        wrap: word-wrap;
+    }
+
+    if root.error != "": Text {
+        text: root.error.to-lowercase();
+        font-size: 22px * TvUi.u;
+        font-weight: 400;
+        color: MetroTheme.muted;
+        wrap: word-wrap;
+    }
+}
+
+// Next to the games that are still shown: loading or failed.
+component MetroSportsNote inherits Text {
+    in property <bool> failed;
+    vertical-alignment: center;
+    font-size: 22px * TvUi.u;
+    font-weight: 400;
+    color: root.failed ? MetroTheme.warn : MetroTheme.sub;
+}
 
 // Metro Sports (board MetroSports, §8.9):
 // Sub-pivot: scoreboard · competitions.
@@ -37,6 +71,11 @@ export component MetroSports inherits Rectangle {
         height: 44px * TvUi.u;
         alignment: end;
         spacing: 22px * TvUi.u;
+
+        if SportsStatus.scores != "" && Scoreboard.groups.length > 0: MetroSportsNote {
+            text: SportsStatus.scores.to-lowercase();
+            failed: SportsStatus.scores-error != "";
+        }
 
         MetroLink {
             label: "‹";
@@ -98,22 +137,12 @@ export component MetroSports inherits Rectangle {
         height: 660px * TvUi.u;
         content-height: max(self.height, columns.preferred-height + 8px * TvUi.u);
 
-        if Scoreboard.loading: Text {
+        if Scoreboard.groups.length == 0: MetroNoGames {
             x: 8px * TvUi.u;
             y: 0;
-            text: Words.loading-scores.to-lowercase();
-            font-size: 30px * TvUi.u;
-            font-weight: 300;
-            color: MetroTheme.sub;
-        }
-
-        if !Scoreboard.loading && Scoreboard.groups.length == 0: Text {
-            x: 8px * TvUi.u;
-            y: 0;
-            text: Scoreboard.empty-message != "" ? Scoreboard.empty-message.to-lowercase() : Words.no-games-day.to-lowercase();
-            font-size: 30px * TvUi.u;
-            font-weight: 300;
-            color: MetroTheme.sub;
+            width: 1760px * TvUi.u;
+            title: SportsStatus.no-scores;
+            error: SportsStatus.scores-error;
         }
 
         columns := HorizontalLayout {
@@ -235,6 +264,16 @@ export component MetroSports inherits Rectangle {
     }
 
     // ── Competitions view (x 80, y 298, w 1760, h 720) ──────────────────────
+    if !root.is-scoreboard && SportsStatus.schedule != "" && Sports.rows.length > 0: MetroSportsNote {
+        x: 1000px * TvUi.u;
+        y: 226px * TvUi.u;
+        width: 840px * TvUi.u;
+        height: 44px * TvUi.u;
+        horizontal-alignment: right;
+        text: SportsStatus.schedule.to-lowercase();
+        failed: SportsStatus.schedule-error != "";
+    }
+
     if !root.is-scoreboard: event-scroll := MetroScroll {
         property <string> shows: Sports.schedule + Sports.page;
         changed shows => { self.to-top(); }
@@ -244,13 +283,12 @@ export component MetroSports inherits Rectangle {
         height: 720px * TvUi.u;
         content-height: max(self.height, event-rows.preferred-height + 16px * TvUi.u);
 
-        if Sports.loading: Text {
+        if Sports.rows.length == 0: MetroNoGames {
             x: 8px * TvUi.u;
-            y: 0;
-            text: Words.loading-schedule.to-lowercase();
-            font-size: 30px * TvUi.u;
-            font-weight: 300;
-            color: MetroTheme.sub;
+            y: 8px * TvUi.u;
+            width: 1760px * TvUi.u;
+            title: SportsStatus.no-schedule;
+            error: SportsStatus.schedule-error;
         }
 
         event-rows := VerticalLayout {

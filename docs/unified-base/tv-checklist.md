@@ -24,6 +24,7 @@ Leave out `--windowed` for the TV itself. If something is wrong, note the dashbo
 - [ ] Step 7a: every dashboard has a drawing in Settings › Display, and also on the last page of "Run setup again" (Cinematic's was black)
 - [ ] Step 7a: after switching from another dashboard to Float, "See all" in its Library is still a long list
 - [ ] Step 7b: the changed texts fit: "From start" on a Cinematic movie, "✓ watched" on a Metro movie, "✓ Watched" in a Cinematic show's episodes, and "Loading scores…" in Orbit's Sports
+- [ ] Metro and PS5 Sports say it when scores or the schedule are loading, failed or empty. To see a failure, disconnect the TV computer from the network and press Refresh. OK on the tab tries again
 - [ ] F12 still brings tvdash up, and the TV output can still be chosen
 
 ## 2. In every dashboard
