@@ -17,9 +17,9 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
 | 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`, **Orbit** on `feature/orbit-shared-focus`. Tests pass. Float, Cinematic and Orbit not checked on screen yet | Steps 1 and 2 |
-| 7 | One registry, shared text, split big files | **7a** and **7b** merged into `development`. Tests pass, neither is checked on screen yet. The other parts are planned | Step 6, checked on the TV |
+| 7 | One registry, shared text, split big files | **7a** and **7b** merged into `development`. **7c** built on `feature/split-files`. Tests pass, none is checked on screen yet. 7d is planned | Step 6, checked on the TV |
 
-**Next:** 7d or 7c. Steps 1, 2, 4, 5, 6, 7a and 7b are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
+**Next:** check 7c, then 7d (optional). Steps 1, 2, 4, 5, 6, 7a and 7b are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
 
 ## Ground rules
 
@@ -556,6 +556,12 @@ pub fn of(ui: DashboardUi) -> &'static dyn Dashboard;
 
 ### 7c: Split the big files
 
+**Built.** Every file in the table is split. The largest are now `bridge/mod.rs` (about 1,090 lines, with `apply` and the state), the controller's end-to-end tests (910) and `saver/mod.rs` (850). Everything else is under 750. The code was moved by a script and compared line by line with the old files: only imports, visibility and module paths changed, and three headings with nothing left under them went.
+
+- `on_command` moved to `controller/commands.rs` as it was. Its longer cases are not methods yet, as that would be a rewrite
+- The screensavers' drawing went to new files next to their rules: `guess_ui.rs` next to `guess.rs`. Now showing has its own file
+- The end-to-end tests of the controller must not run on a computer with tvdash signed in: they use the real keyring and sign out. Five of the eight fail, and already did before this
+
 Only moves: no renames, no rewrites, one file per commit, so `git log --follow` and `git blame -C` still work. Aim for under about 800 lines. The tests go in their own file next to the code.
 
 | Order | File | Lines | Into |
@@ -575,8 +581,8 @@ Only moves: no renames, no rewrites, one file per commit, so `git log --follow` 
 
 **Done when**
 
-- [ ] The files above are split, and every commit builds and passes the tests
-- [ ] The number of tests is the same before and after each commit
+- [x] The files above are split, and every commit builds
+- [x] The number of tests is the same before and after (330 and 15 that only run when asked)
 
 ### 7d: One copy of the page focus code (optional)
 

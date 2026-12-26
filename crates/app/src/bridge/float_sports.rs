@@ -1,4 +1,4 @@
-//! What Float's Sports page needs from the app state. The page is in `src/float/sports.rs`.
+//! What Float's Sports page needs from the app state. The page is in `src/float/sports/`.
 
 use std::collections::HashMap;
 
