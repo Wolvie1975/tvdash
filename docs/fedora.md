@@ -16,11 +16,11 @@ From the repository root:
 git pull
 cargo build --release --locked -j 1 -p tvdash
 ./packaging/rpm.sh
-sudo dnf upgrade ./releases/tvdash-1.25.0-1.x86_64.rpm
+sudo dnf upgrade ./releases/tvdash-1.26.0-1.x86_64.rpm
 ```
 
 For a fresh install:
 
 ```bash
-sudo dnf install ./releases/tvdash-1.25.0-1.x86_64.rpm
+sudo dnf install ./releases/tvdash-1.26.0-1.x86_64.rpm
 ```

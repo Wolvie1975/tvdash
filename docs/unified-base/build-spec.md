@@ -19,7 +19,9 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`, **Orbit** on `feature/orbit-shared-focus`. Tests pass. Float, Cinematic and Orbit not checked on screen yet | Steps 1 and 2 |
 | 7 | One registry, shared text, split big files | **7a** to **7d** merged into `development`. Tests pass, none is checked on screen yet | Step 6, checked on the TV |
 
-**Next:** the TV check, which is all that's left of this plan. Steps 1, 2 and 4 to 7 are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
+**Released in v1.26.0** on 2026-12-25: installed on the Fedora build host and confirmed working.
+
+**Next:** the page-by-page TV check, which is all that's left of this plan. Steps 1, 2 and 4 to 7 are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
 
 ## Ground rules
 

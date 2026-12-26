@@ -1,5 +1,24 @@
 # tvdash Changelog
 
+## v1.26.0 — 2026-12-25
+
+- **Five dashboards on one shared base:** Metro (default), PS5, Orbit, Float and Cinematic. They share their focus rules, Settings and common texts, so a feature or fix is made once.
+- **Removed: GNOME and Googlebook.** A saved setting for either one opens Metro. The GNOME desktop integration (F12, TV output, keyring) is unchanged.
+- **One Settings page** in every dashboard: eight big buttons, each opening a list of options. It works fully by remote.
+- **More within reach of the remote:** a movie's tabs, cast and extras, a show's seasons, every game, league and event link in Sports, open search results, and all the movies of a collection. OK does the same as a click.
+- **Metro and PS5** Sports say when scores or the schedule are loading, failed or empty. OK on the tab tries again.
+- **Same wording everywhere:** "From start", "✓ Watched", "Loading scores…", "Loading schedule…", "No games on this day" and "Weather unavailable".
+- **Dashboard previews** are the same in the picker and in first-run setup. Cinematic's was black in first-run setup.
+- **Collections:** a collection opened from a movie starts on that movie in Metro, Orbit and Cinematic. In Orbit and Cinematic, OK opens the highlighted movie instead of the one before it. Orbit can reach the movies after the 12th.
+- **Search:** Show in Library opens the show and Play goes to Home. Before, Search stayed open.
+- **Float:** the Library no longer opens from the dock with nothing focused.
+- **PS5:** the Show page's text stays inside its card, and every season shows its poster.
+- **Metro:** the highlight around a Library tab no longer touches the section names.
+- **Cinematic:** "INFORMATION" is no longer drawn through the title when there is no weather, and a collection's order button shows the right order.
+- **Orbit:** Search's "Only what I can watch now" and the buttons of an open result are in their places.
+- **Settings file:** an unknown `dashboard_ui` opens Metro instead of failing the whole file.
+- **Builds:** about 29% less interface code to compile than in v1.25.0. The largest source files are split by subject.
+
 ## v1.25.0 — 2026-12-24
 
 - **Float: icon dock.** The text pills at the bottom are now a centred dock of icons that grow under focus. It opens upward into a shelf with what's inside the section: recent apps, the next hours, continue watching and just added, collections, game counts, and Screensaver / Sleep timer / Dashboard UI / Quit. ◀ ▶ on the dock no longer switches pages; OK does.
