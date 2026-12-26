@@ -4,10 +4,11 @@
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use tvdash_core::models::{MediaKind, SourceKind};
 
-use super::{Runtime, View, orbit_ring, wheel};
+use super::{View, orbit_ring, wheel};
 use crate::bridge::browse::LETTERS;
 use crate::bridge::library_rail::SHELF_LIMIT;
 use crate::focus::Rect;
+use crate::nav::page::PageFocus;
 use crate::nav::Target;
 use crate::ring_geom::clock_polar;
 use crate::shell_tv::Tab;
@@ -249,7 +250,7 @@ fn movie_tab(laptop: &LaptopWindow) -> &'static str {
 }
 
 /// Where a page that was just opened starts. "": on the first target.
-pub(super) fn start(laptop: &LaptopWindow, view: View, rt: &Runtime, list: &[Target]) -> String {
+pub(super) fn start(laptop: &LaptopWindow, view: View, rt: &PageFocus<View>, list: &[Target]) -> String {
     match view {
         View::Library => item(laptop, view, None).unwrap_or_default(),
         // On the next one to watch, once the episodes are there.

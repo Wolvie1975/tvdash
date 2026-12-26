@@ -1,4 +1,4 @@
-# TV checklist: steps 1 to 7c
+# TV checklist: steps 1 to 7d
 
 For checking the unified base on the TV. Tests already press every button on made-up data. This is for what they can't see: real posters and feeds, how it looks from the couch, the real remote, and playback.
 
@@ -26,6 +26,7 @@ Leave out `--windowed` for the TV itself. If something is wrong, note the dashbo
 - [ ] Step 7b: the changed texts fit: "From start" on a Cinematic movie, "✓ watched" on a Metro movie, "✓ Watched" in a Cinematic show's episodes, and "Loading scores…" in Orbit's Sports
 - [ ] Metro and PS5 Sports say it when scores or the schedule are loading, failed or empty. To see a failure, disconnect the TV computer from the network and press Refresh. OK on the tab tries again
 - [ ] Step 7c, only moved code: play something, open a streaming site, sign out and in again, and let each screensaver run once
+- [ ] Step 7d, in Metro, PS5 and Orbit: open every page once. Focus starts in a sensible place, and Back returns to where you were
 - [ ] F12 still brings tvdash up, and the TV output can still be chosen
 
 ## 2. In every dashboard

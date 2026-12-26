@@ -9,14 +9,13 @@ mod pages;
 mod tests;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use slint::ComponentHandle;
 use tvdash_core::config::DashboardUi;
 
 use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{Dir, Rect};
-use crate::nav::FocusSet;
+use crate::nav::page::{Landing, PageFocus};
 use crate::settings::rows::{self, Row};
 use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
@@ -41,20 +40,7 @@ enum View {
     Result,
 }
 
-#[derive(Default)]
-struct Runtime {
-    /// The page of the last sync. "" while it's a shared one.
-    screen: String,
-    focus: FocusSet,
-    /// The page was just opened: focus belongs on its start, also when that loads later.
-    fresh: bool,
-    /// The list item that last had focus.
-    selected: HashMap<View, String>,
-    /// A collection opened from this movie starts on it.
-    from_movie: Option<String>,
-    /// Search was opened for its results.
-    results: bool,
-}
+type Runtime = PageFocus<View>;
 
 thread_local! {
     static RT: RefCell<Runtime> = RefCell::default();
@@ -140,7 +126,7 @@ impl Dashboard for Metro {
         if dir.is_none() && !is_ok(text) {
             return None;
         }
-        used();
+        RT.with_borrow_mut(Runtime::used);
         let Some(dir) = dir else {
             if let Some(id) = focused() {
                 activate(laptop, view, &id);
@@ -170,18 +156,12 @@ impl Dashboard for Metro {
     }
 
     fn open_collection(&self, _laptop: &LaptopWindow, movie: Option<String>) -> Page {
-        RT.with_borrow_mut(|rt| {
-            rt.screen.clear();
-            rt.from_movie = movie;
-        });
+        RT.with_borrow_mut(|rt| rt.open_collection(movie));
         Page::Collection(crate::bridge::float_collections::wanted())
     }
 
     fn search_opens_on_results(&self) {
-        RT.with_borrow_mut(|rt| {
-            rt.screen.clear();
-            rt.results = true;
-        });
+        RT.with_borrow_mut(Runtime::open_results);
     }
 }
 
@@ -237,16 +217,10 @@ fn focused() -> Option<String> {
     RT.with_borrow(|rt| rt.focus.focused_id().map(str::to_owned))
 }
 
-/// The page was used: focus stays where it's put from here on.
-fn used() {
-    RT.with_borrow_mut(|rt| (rt.fresh, rt.from_movie, rt.results) = (false, None, false));
-}
-
 /// The pointer is on `id`.
 fn point_at(laptop: &LaptopWindow, id: &str) {
-    let Some(idx) = RT.with_borrow(|rt| rt.focus.position(id)) else { return };
-    if tv_nav::dock_focused() || tv_nav::focused_tile() != idx {
-        used();
+    if let Some(idx) = RT.with_borrow(|rt| rt.pointed(id)) {
+        RT.with_borrow_mut(Runtime::used);
         tv_nav::hover_tile(laptop, idx);
     }
 }
@@ -280,8 +254,7 @@ fn back(laptop: &LaptopWindow, view: View) -> bool {
 #[cfg(test)]
 pub(crate) fn press_all(laptop: &LaptopWindow) -> usize {
     let view = current(laptop).expect("one of Metro's pages");
-    let ids: Vec<String> =
-        RT.with_borrow(|rt| (0..rt.focus.rects().len()).filter_map(|i| rt.focus.id_at(i).map(str::to_owned)).collect());
+    let ids: Vec<String> = RT.with_borrow(|rt| rt.focus.ids().map(str::to_owned).collect());
     for id in ids.iter().filter(|id| *id != "back") {
         pages::activate(laptop, view, id);
     }
@@ -292,7 +265,7 @@ pub(crate) fn press_all(laptop: &LaptopWindow) -> usize {
 
 fn sync(laptop: &LaptopWindow) {
     let Some(view) = current(laptop) else {
-        RT.with_borrow_mut(|rt| rt.screen.clear());
+        RT.with_borrow_mut(Runtime::leave);
         laptop.global::<MetroState>().set_focus_id("".into());
         return;
     };
@@ -307,25 +280,12 @@ fn sync(laptop: &LaptopWindow) {
     let screen = laptop.global::<TvUi>().get_screen();
     let from = tv_nav::focused_tile();
     let to = RT.with_borrow_mut(|rt| {
-        let entered = rt.screen != screen.as_str();
-        if entered {
-            rt.screen = screen.to_string();
-            rt.fresh = from == 0;
-            if rt.fresh {
-                rt.selected.remove(&view);
-            }
-        }
+        let entered = rt.enter(&screen, view, from);
         let list = pages::targets(laptop, view);
-        let place = |id: &str| list.iter().position(|t| t.id == id);
-        let start = place(&pages::start(laptop, view, rt, &list)).unwrap_or(0);
-        let selected = pages::item(laptop, view, rt.selected.get(&view)).and_then(|id| place(&id));
-        let gone = (rt.focus.focused_id().and_then(pages::instead)).and_then(place).or(selected).unwrap_or(start);
-        let to = rt.focus.settle(&list, from, entered, rt.fresh.then_some(start), gone);
-        if let Some(t) = list.get(to).filter(|t| pages::in_list(view, &t.id)) {
-            rt.selected.insert(view, t.id.clone());
-        }
-        rt.focus.place(list, to);
-        to
+        let start = pages::start(laptop, view, rt, &list);
+        let item = pages::item(laptop, view, rt.selected.get(&view));
+        let gone = [rt.focus.focused_id().and_then(pages::instead), item.as_deref()];
+        rt.land(view, list, Landing { from, entered, start: &start, want: None, gone }, |id| pages::in_list(view, id))
     });
     if to != from {
         tv_nav::set_focused_tile(laptop, to);
@@ -339,14 +299,12 @@ fn publish(laptop: &LaptopWindow, view: View) {
     if in_list {
         pages::show_item(laptop, view, &id);
     }
-    // The selected item's number in the list.
     let sel = RT.with_borrow(|rt| {
-        let selected = pages::item(laptop, view, rt.selected.get(&view))?;
-        let ids = (0..).map_while(|i| rt.focus.id_at(i));
-        ids.filter(|id| pages::in_list(view, id)).position(|id| id == selected)
+        let selected = pages::item(laptop, view, rt.selected.get(&view));
+        rt.number(selected.as_deref(), |id| pages::in_list(view, id))
     });
     let ms = laptop.global::<MetroState>();
-    ms.set_sel(sel.unwrap_or(0) as i32);
+    ms.set_sel(sel);
     ms.set_in_list(in_list);
     ms.set_focus_id(id.into());
 }
@@ -361,10 +319,7 @@ fn step(laptop: &LaptopWindow, view: View, rt: &Runtime, dir: Dir) -> Option<usi
     // Among the list's items, or among the buttons.
     let same = f.by_rows(dir, |to| pages::in_list(view, to) == listed);
     // Into the list: on its selected item.
-    let list = || {
-        let first = || (0..f.rects().len()).find(|i| f.id_at(*i).is_some_and(|id| pages::in_list(view, id)));
-        pages::item(laptop, view, rt.selected.get(&view)).and_then(|id| find(&id)).or_else(first)
-    };
+    let list = || rt.into_list(pages::item(laptop, view, rt.selected.get(&view)).as_deref(), |id| pages::in_list(view, id));
     // The chosen one in a row of choices.
     let chosen = |row: &str| pages::chosen(laptop, row).and_then(|id| find(&id));
     let (up, down, left, right) = (dir == Dir::Up, dir == Dir::Down, dir == Dir::Left, dir == Dir::Right);

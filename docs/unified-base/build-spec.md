@@ -17,9 +17,9 @@ Started 2026-12-24 against `development` at `3038139` (v1.23.0). Updated the sam
 | 4 | Remove GNOME | **Built** on `feature/remove-gnome`, tests pass. Not checked on screen yet | – |
 | 5 | Remove Googlebook | **Built** on `feature/remove-googlebook`, tests pass. Not checked on screen yet | Steps 1 and 2 |
 | 6 | Move the five dashboards onto the shared base | **Float built** on `feature/float-shared-focus`, **Cinematic** on `feature/cinematic-shared-focus`, **PS5** on `feature/ps5-shared-focus`, **Metro** on `feature/metro-shared-focus`, **Orbit** on `feature/orbit-shared-focus`. Tests pass. Float, Cinematic and Orbit not checked on screen yet | Steps 1 and 2 |
-| 7 | One registry, shared text, split big files | **7a** and **7b** merged into `development`. **7c** built on `feature/split-files`. Tests pass, none is checked on screen yet. 7d is planned | Step 6, checked on the TV |
+| 7 | One registry, shared text, split big files | **7a** to **7d** merged into `development`. Tests pass, none is checked on screen yet | Step 6, checked on the TV |
 
-**Next:** check 7c, then 7d (optional). Steps 1, 2, 4, 5, 6, 7a and 7b are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
+**Next:** the TV check, which is all that's left of this plan. Steps 1, 2 and 4 to 7 are merged into `development`. Check them on the TV with [`tv-checklist.md`](tv-checklist.md).
 
 ## Ground rules
 
@@ -588,13 +588,17 @@ Only moves: no renames, no rewrites, one file per commit, so `git log --follow` 
 
 Not in the original step 7. Step 6 left four dashboards (Metro, PS5, Orbit, Cinematic) with nearly the same code around `FocusSet`: `used`, `point_at`, `activate`, `current`, `wire`, `press_all`, and most of `sync` and `publish`. Fourteen function names are in all four, and a fix to one has to be made four times.
 
-**Shape:** `nav::PageFocus<V>`, where `V` is the dashboard's list of pages. It holds the focus, `fresh`, `selected`, `from_movie` and `results`, and does the keeping and restoring. A dashboard supplies `targets`, `start`, `step`, `activate` and `publish`. Float keeps its own, because its dock and guide work differently.
+**Built**, for Metro, PS5 and Orbit instead of Metro and Cinematic. `nav::page::PageFocus<V>`, where `V` is the dashboard's list of pages, holds the focus, `fresh`, `selected`, `from_movie` and `results`. It does the keeping and restoring (`enter`, `land`, `used`), and finds the way into a list (`into_list`, `number`). A dashboard supplies its targets, where a page starts, what to fall back on, the arrows and what OK does.
 
-**Risk:** the four differ in small ways (PS5's open lists, Orbit's rings), so options could pile up. Do Metro and Cinematic first, and stop there if PS5 or Orbit needs a special case in the shared part.
+- PS5's open lists and Orbit's rings needed no special case. Both hand over one id that focus should go to first (`want`), and keep the rest of their state next to `PageFocus`
+- **Cinematic keeps its own.** Its list and buttons are separate, a selection lasts for one letter or season, and it's only remembered once the page was used. Sharing that would need options in the shared part
+- Float keeps its own too, because its dock and guide work differently
+- `wire`, `current` and `activate` stay in each dashboard: they name its own Slint global and pages
 
 **Done when**
 
-- [ ] The four walks give the same result as before, and the code is shorter in total
+- [x] The walks give the same result as before
+- [ ] The code is shorter in total. **Not reached:** the dashboards lost 83 lines of code, and the shared part has about as many. What it brings is one place to fix, with its own tests
 
 ### Order
 

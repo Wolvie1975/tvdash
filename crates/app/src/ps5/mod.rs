@@ -12,14 +12,14 @@ pub mod seasons;
 mod tests;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 
 use slint::{ComponentHandle, Model};
 use tvdash_core::config::DashboardUi;
 
 use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{Dir, Rect};
-use crate::nav::{FocusSet, Target};
+use crate::nav::Target;
+use crate::nav::page::{Landing, PageFocus};
 use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{LaptopWindow, Library, LibraryLanding, Ps5State, ShowPageState, TvUi, Watch};
@@ -56,20 +56,10 @@ enum Over {
 
 #[derive(Default)]
 struct Runtime {
-    /// The `tv_nav` page on screen.
-    screen: String,
-    focus: FocusSet,
-    /// The page was just opened: focus belongs on its start, also when that loads later.
-    fresh: bool,
+    page: PageFocus<View>,
     /// Focus goes here as soon as it's there.
     want: Option<String>,
-    /// The list item that last had focus.
-    selected: HashMap<View, String>,
     over: Option<Over>,
-    /// A collection opened from this movie starts on it.
-    from_movie: Option<String>,
-    /// Search was opened for its results.
-    results: bool,
 }
 
 thread_local! {
@@ -137,7 +127,7 @@ impl Dashboard for Ps5 {
             return None;
         }
         used();
-        let focused = RT.with_borrow(|rt| rt.focus.focused_id().map(str::to_owned));
+        let focused = RT.with_borrow(|rt| rt.page.focus.focused_id().map(str::to_owned));
         let Some(dir) = dir else {
             if let Some(id) = focused {
                 activate(laptop, view, &id);
@@ -148,7 +138,7 @@ impl Dashboard for Ps5 {
             Some(i) => {
                 focus(laptop, i);
                 // ◀ ▶ along the tabs and seasons show what's in them right away.
-                let id = RT.with_borrow(|rt| rt.focus.focused_id().unwrap_or_default().to_owned());
+                let id = RT.with_borrow(|rt| rt.page.focus.focused_id().unwrap_or_default().to_owned());
                 let now = match view {
                     View::Movie => id.starts_with("tab:"),
                     View::Episodes => id.starts_with("season:"),
@@ -165,18 +155,12 @@ impl Dashboard for Ps5 {
     }
 
     fn open_collection(&self, _laptop: &LaptopWindow, movie: Option<String>) -> Page {
-        RT.with_borrow_mut(|rt| {
-            rt.screen.clear();
-            rt.from_movie = movie;
-        });
+        RT.with_borrow_mut(|rt| rt.page.open_collection(movie));
         Page::Collection(crate::bridge::float_collections::wanted())
     }
 
     fn search_opens_on_results(&self) {
-        RT.with_borrow_mut(|rt| {
-            rt.screen.clear();
-            rt.results = true;
-        });
+        RT.with_borrow_mut(|rt| rt.page.open_results());
     }
 
     fn open_menu(&self, laptop: &LaptopWindow) -> bool {
@@ -242,7 +226,10 @@ fn over(laptop: &LaptopWindow) -> Option<Over> {
 
 /// The page was used: focus stays where it's put from here on.
 fn used() {
-    RT.with_borrow_mut(|rt| (rt.fresh, rt.want, rt.from_movie, rt.results) = (false, None, None, false));
+    RT.with_borrow_mut(|rt| {
+        rt.page.used();
+        rt.want = None;
+    });
 }
 
 fn focus(laptop: &LaptopWindow, idx: usize) {
@@ -252,8 +239,7 @@ fn focus(laptop: &LaptopWindow, idx: usize) {
 
 /// The pointer is on `id`.
 fn point_at(laptop: &LaptopWindow, id: &str) {
-    let Some(idx) = RT.with_borrow(|rt| rt.focus.position(id)) else { return };
-    if tv_nav::dock_focused() || tv_nav::focused_tile() != idx {
+    if let Some(idx) = RT.with_borrow(|rt| rt.page.pointed(id)) {
         used();
         tv_nav::hover_tile(laptop, idx);
     }
@@ -278,7 +264,7 @@ fn back(laptop: &LaptopWindow, view: View) -> bool {
             laptop.global::<ShowPageState>().set_scrolled(false);
             RT.with_borrow_mut(|rt| rt.want = Some(from));
         }
-        View::Home if RT.with_borrow(|rt| rt.focus.index() > 0) => {
+        View::Home if RT.with_borrow(|rt| rt.page.focus.index() > 0) => {
             RT.with_borrow_mut(|rt| rt.want = Some("tile:now".into()));
         }
         _ => return false,
@@ -289,7 +275,7 @@ fn back(laptop: &LaptopWindow, view: View) -> bool {
 
 /// The page shows something else now: focus goes to its start.
 fn start_over() {
-    RT.with_borrow_mut(|rt| (rt.fresh, rt.want, rt.over) = (true, None, None));
+    RT.with_borrow_mut(|rt| (rt.page.fresh, rt.want, rt.over) = (true, None, None));
 }
 
 fn open_list(list: Over) {
@@ -298,7 +284,7 @@ fn open_list(list: Over) {
 
 /// The list item that last had focus.
 fn selected(view: View) -> String {
-    RT.with_borrow(|rt| rt.selected.get(&view).cloned().unwrap_or_default())
+    RT.with_borrow(|rt| rt.page.selected.get(&view).cloned().unwrap_or_default())
 }
 
 /// Close what's open over the page: focus goes back to what opened it.
@@ -318,8 +304,7 @@ fn close(laptop: &LaptopWindow, open: Over) {
 #[cfg(test)]
 pub(crate) fn press_all(laptop: &LaptopWindow) -> usize {
     let view = current(laptop).expect("one of PS5's pages");
-    let ids: Vec<String> =
-        RT.with_borrow(|rt| (0..rt.focus.rects().len()).filter_map(|i| rt.focus.id_at(i).map(str::to_owned)).collect());
+    let ids: Vec<String> = RT.with_borrow(|rt| rt.page.focus.ids().map(str::to_owned).collect());
     for id in &ids {
         pages::activate(laptop, view, id);
     }
@@ -332,59 +317,47 @@ fn sync(laptop: &LaptopWindow) {
     let screen = laptop.global::<TvUi>().get_screen();
     let from = tv_nav::focused_tile();
     // A show opens on its seasons.
-    if screen == "show" && from == 0 && RT.with_borrow(|rt| rt.screen != "show") {
+    if screen == "show" && from == 0 && RT.with_borrow(|rt| !rt.page.is_on("show")) {
         laptop.global::<ShowPageState>().set_scrolled(false);
     }
     let Some(view) = current(laptop) else {
-        RT.with_borrow_mut(|rt| rt.screen.clear());
+        RT.with_borrow_mut(|rt| rt.page.leave());
         return;
     };
     if matches!(view, View::Scoreboard | View::Events) {
         tv_nav::sports_ensure_loaded(laptop);
     }
     let entered = RT.with_borrow_mut(|rt| {
-        let entered = rt.screen != screen.as_str();
+        let entered = rt.page.enter(&screen, view, from);
         if entered {
-            rt.screen = screen.to_string();
-            (rt.fresh, rt.want, rt.over) = (from == 0, None, None);
-            if rt.fresh {
-                rt.selected.remove(&view);
-            }
+            (rt.want, rt.over) = (None, None);
         }
         entered
     });
     let open = over(laptop);
     // Episodes that load start on the next one to watch: the title card is about it.
     if view == View::Episodes {
-        pages::pick_episode(laptop, RT.with_borrow(|rt| rt.fresh));
+        pages::pick_episode(laptop, RT.with_borrow(|rt| rt.page.fresh));
     }
-    let targets = |rt: &Runtime| pages::targets(laptop, view, open, rt.selected.get(&view).map(String::as_str));
+    let targets = |rt: &Runtime| pages::targets(laptop, view, open, rt.page.selected.get(&view).map(String::as_str));
     let to = RT.with_borrow_mut(|rt| {
         let list = targets(rt);
-        let place = |list: &[Target], id: &str| list.iter().position(|t| t.id == id);
-        let start = place(&list, &pages::start(laptop, view, open, rt, &list)).unwrap_or(0);
-        let wanted = rt.want.as_deref().and_then(|id| place(&list, id));
-        if wanted.is_some() {
-            rt.want = None;
-            rt.fresh = false;
+        let start = pages::start(laptop, view, open, &rt.page, &list);
+        let was = rt.page.selected.get(&view).cloned();
+        let gone = [rt.page.focus.focused_id().and_then(pages::instead), was.as_deref()];
+        let landing = Landing { from, entered, start: &start, want: rt.want.as_deref(), gone };
+        let to = rt.page.land(view, list, landing, |id| pages::selects(view, id));
+        if rt.want.is_some() && rt.want.as_deref() == rt.page.focus.focused_id() {
+            (rt.want, rt.page.fresh) = (None, false);
         }
-        let gone = (rt.focus.focused_id().and_then(pages::instead)).and_then(|id| place(&list, id));
-        let selected = || rt.selected.get(&view).and_then(|id| place(&list, id));
-        let gone = gone.or_else(selected).unwrap_or(start);
-        let mut to = match wanted {
-            Some(i) => i,
-            None => rt.focus.settle(&list, from, entered, rt.fresh.then_some(start), gone),
-        };
-        let mut list = list;
-        if let Some(id) = list.get(to).map(|t| t.id.clone()).filter(|id| pages::selects(view, id)) {
-            let old = rt.selected.insert(view, id.clone());
-            if old.as_ref() != Some(&id) {
-                // The buttons are about the selected item.
-                list = targets(rt);
-                to = place(&list, &id).unwrap_or(to);
-            }
+        let now = rt.page.selected.get(&view).cloned();
+        if now == was {
+            return to;
         }
-        rt.focus.place(list, to);
+        // The buttons are about the selected item.
+        let list = targets(rt);
+        let to = list.iter().position(|t: &Target| Some(&t.id) == now.as_ref()).unwrap_or(to);
+        rt.page.focus.place(list, to);
         to
     });
     if to != from {
@@ -396,7 +369,7 @@ fn sync(laptop: &LaptopWindow) {
 fn publish(laptop: &LaptopWindow, view: View, open: Option<Over>) {
     let on = !tv_nav::dock_focused();
     let (id, selected) = RT.with_borrow(|rt| {
-        (rt.focus.focused_id().filter(|_| on).unwrap_or_default().to_owned(), rt.selected.get(&view).cloned().unwrap_or_default())
+        (rt.page.focus.focused_id().filter(|_| on).unwrap_or_default().to_owned(), rt.page.selected.get(&view).cloned().unwrap_or_default())
     });
     let ps = laptop.global::<Ps5State>();
     ps.set_open_list(match open {
@@ -434,13 +407,13 @@ fn publish(laptop: &LaptopWindow, view: View, open: Option<Over>) {
 
 /// Where an arrow goes. `None`: nowhere on the page.
 fn step(laptop: &LaptopWindow, view: View, rt: &Runtime, dir: Dir) -> Option<usize> {
-    let f = &rt.focus;
+    let f = &rt.page.focus;
     let id = f.focused_id()?;
     let kind = |id: &str| id.split(':').next().unwrap_or_default().to_owned();
     let from = kind(id);
     let any = |_: &str| true;
     let find = |id: &str| f.position(id);
-    let selected = || rt.selected.get(&view).and_then(|id| find(id));
+    let selected = || rt.page.selected.get(&view).and_then(|id| find(id));
     let near = f.by_rows(dir, any);
     // ▲ ▼ into a row of choices go to the one that's chosen.
     let chosen = |to: Option<usize>| {

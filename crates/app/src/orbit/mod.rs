@@ -12,7 +12,6 @@ mod tests;
 pub mod wheel;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::time::Duration;
 
 use slint::ComponentHandle;
@@ -20,7 +19,7 @@ use tvdash_core::config::DashboardUi;
 
 use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{Dir, Rect};
-use crate::nav::FocusSet;
+use crate::nav::page::{Landing, PageFocus};
 use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{Display, LaptopWindow, Library, OrbitState, Sports, TvUi, UiTheme, Watch};
@@ -48,17 +47,7 @@ enum View {
 
 #[derive(Default)]
 struct Runtime {
-    /// The page of the last sync. "" while it's a shared one.
-    screen: String,
-    focus: FocusSet,
-    /// The page was just opened: focus belongs on its start, also when that loads later.
-    fresh: bool,
-    /// The list item that last had focus.
-    selected: HashMap<View, String>,
-    /// A collection opened from this movie starts on it.
-    from_movie: Option<String>,
-    /// Search was opened for its results.
-    results: bool,
+    page: PageFocus<View>,
     /// A season was opened: focus goes to its episodes, once they're there.
     enter_season: bool,
 }
@@ -171,18 +160,12 @@ impl Dashboard for Orbit {
     }
 
     fn open_collection(&self, _laptop: &LaptopWindow, movie: Option<String>) -> Page {
-        RT.with_borrow_mut(|rt| {
-            rt.screen.clear();
-            rt.from_movie = movie;
-        });
+        RT.with_borrow_mut(|rt| rt.page.open_collection(movie));
         Page::Collection(crate::bridge::float_collections::wanted())
     }
 
     fn search_opens_on_results(&self) {
-        RT.with_borrow_mut(|rt| {
-            rt.screen.clear();
-            rt.results = true;
-        });
+        RT.with_borrow_mut(|rt| rt.page.open_results());
     }
 }
 
@@ -227,12 +210,15 @@ fn current(laptop: &LaptopWindow) -> Option<View> {
 }
 
 fn focused() -> Option<String> {
-    RT.with_borrow(|rt| rt.focus.focused_id().map(str::to_owned))
+    RT.with_borrow(|rt| rt.page.focus.focused_id().map(str::to_owned))
 }
 
 /// The page was used: focus stays where it's put from here on.
 fn used() {
-    RT.with_borrow_mut(|rt| (rt.fresh, rt.from_movie, rt.results, rt.enter_season) = (false, None, false, false));
+    RT.with_borrow_mut(|rt| {
+        rt.page.used();
+        rt.enter_season = false;
+    });
 }
 
 /// The pointer is on `id`.
@@ -240,8 +226,7 @@ fn point_at(laptop: &LaptopWindow, id: &str) {
     if current(laptop).is_none() {
         return;
     }
-    let Some(idx) = RT.with_borrow(|rt| rt.focus.position(id)) else { return };
-    if tv_nav::dock_focused() || tv_nav::focused_tile() != idx {
+    if let Some(idx) = RT.with_borrow(|rt| rt.page.pointed(id)) {
         used();
         tv_nav::hover_tile(laptop, idx);
     }
@@ -273,7 +258,7 @@ fn back(laptop: &LaptopWindow, view: View) -> bool {
     let id = focused().unwrap_or_default();
     let kind = id.split(':').next().unwrap_or_default();
     let go = |to: Option<String>| {
-        let idx = RT.with_borrow(|rt| to.and_then(|id| rt.focus.position(&id)));
+        let idx = RT.with_borrow(|rt| to.and_then(|id| rt.page.focus.position(&id)));
         if let Some(i) = idx {
             used();
             tv_nav::hover_tile(laptop, i);
@@ -288,7 +273,7 @@ fn back(laptop: &LaptopWindow, view: View) -> bool {
         }
         // To the first button.
         View::Home => {
-            let first = RT.with_borrow(|rt| rt.focus.id_at(0).map(str::to_owned));
+            let first = RT.with_borrow(|rt| rt.page.focus.id_at(0).map(str::to_owned));
             return first.as_deref() != Some(id.as_str()) && go(first);
         }
         // Up through the page: the shelf's name, then the tabs.
@@ -325,8 +310,7 @@ fn back(laptop: &LaptopWindow, view: View) -> bool {
 #[cfg(test)]
 pub(crate) fn press_all(laptop: &LaptopWindow) -> usize {
     let view = current(laptop).expect("one of Orbit's pages");
-    let ids: Vec<String> =
-        RT.with_borrow(|rt| (0..rt.focus.rects().len()).filter_map(|i| rt.focus.id_at(i).map(str::to_owned)).collect());
+    let ids: Vec<String> = RT.with_borrow(|rt| rt.page.focus.ids().map(str::to_owned).collect());
     for id in ids.iter().filter(|id| *id != "back") {
         pages::activate(laptop, view, id);
     }
@@ -337,52 +321,40 @@ pub(crate) fn press_all(laptop: &LaptopWindow) -> usize {
 
 fn sync(laptop: &LaptopWindow) {
     let Some(view) = current(laptop) else {
-        RT.with_borrow_mut(|rt| rt.screen.clear());
+        RT.with_borrow_mut(|rt| rt.page.leave());
         laptop.global::<OrbitState>().set_focus_id("".into());
         return;
     };
     let screen = laptop.global::<TvUi>().get_screen();
     if view == View::Sports {
         tv_nav::sports_ensure_loaded(laptop);
-        if RT.with_borrow(|rt| rt.screen != screen.as_str()) {
+        if RT.with_borrow(|rt| !rt.page.is_on(&screen)) {
             orbit_ring::refresh(laptop);
         }
     }
     let from = tv_nav::focused_tile();
     let to = RT.with_borrow_mut(|rt| {
-        let entered = rt.screen != screen.as_str();
+        let entered = rt.page.enter(&screen, view, from);
         if entered {
-            rt.screen = screen.to_string();
-            rt.fresh = from == 0;
             rt.enter_season = false;
-            if rt.fresh {
-                rt.selected.remove(&view);
-            }
         }
+        let in_list = |id: &str| pages::in_list(view, id);
         let list = pages::targets(laptop, view);
-        let place = |id: &str| list.iter().position(|t| t.id == id);
-        let start = place(&pages::start(laptop, view, rt, &list)).unwrap_or(0);
-        let selected = pages::item(laptop, view, rt.selected.get(&view)).and_then(|id| place(&id));
-        let first = || list.iter().position(|t| pages::in_list(view, &t.id));
-        let gone = match rt.focus.focused_id() {
+        let start = pages::start(laptop, view, &rt.page, &list);
+        let item = pages::item(laptop, view, rt.page.selected.get(&view));
+        let first = list.iter().find(|t| in_list(&t.id)).map(|t| t.id.clone());
+        let instead = match rt.page.focus.focused_id() {
             // Another day or page of games.
-            Some(id) if view == View::Sports && pages::in_list(view, id) => first(),
-            Some(id) => pages::instead(id).and_then(place),
+            Some(id) if view == View::Sports && in_list(id) => first.as_deref(),
+            Some(id) => pages::instead(id),
             None => None,
         };
-        let gone = gone.or(selected).unwrap_or(start);
-        let mut to = rt.focus.settle(&list, from, entered, rt.fresh.then_some(start), gone);
-        if rt.enter_season
-            && view == View::Show
-            && let Some(ep) = pages::first_unwatched(laptop).and_then(|id| place(&id))
-        {
+        let want = if rt.enter_season && view == View::Show { pages::first_unwatched(laptop) } else { None };
+        let gone = [instead, item.as_deref()];
+        let to = rt.page.land(view, list, Landing { from, entered, start: &start, want: want.as_deref(), gone }, in_list);
+        if want.is_some() && want.as_deref() == rt.page.focus.focused_id() {
             rt.enter_season = false;
-            to = ep;
         }
-        if let Some(t) = list.get(to).filter(|t| pages::in_list(view, &t.id)) {
-            rt.selected.insert(view, t.id.clone());
-        }
-        rt.focus.place(list, to);
         to
     });
     if to != from {
@@ -396,14 +368,10 @@ fn publish(laptop: &LaptopWindow, view: View) {
     if view == View::Library && pages::in_list(view, &id) {
         pages::show_item(laptop, &id);
     }
-    let selected = RT.with_borrow(|rt| pages::item(laptop, view, rt.selected.get(&view)));
-    // The selected item's number in the list.
-    let sel = RT.with_borrow(|rt| {
-        let ids = (0..).map_while(|i| rt.focus.id_at(i));
-        ids.filter(|id| pages::in_list(view, id)).position(|id| Some(id) == selected.as_deref())
-    });
+    let selected = RT.with_borrow(|rt| pages::item(laptop, view, rt.page.selected.get(&view)));
+    let sel = RT.with_borrow(|rt| rt.page.number(selected.as_deref(), |id| pages::in_list(view, id)));
     let st = laptop.global::<OrbitState>();
-    st.set_sel(sel.unwrap_or(0) as i32);
+    st.set_sel(sel);
     st.set_focus_id(id.as_str().into());
     if view == View::Show {
         wheel::draw(laptop, &id, selected.as_deref());
@@ -465,7 +433,7 @@ fn turn_wheel(laptop: &LaptopWindow, dir: Dir) {
     if on_ring && !tv_nav::dock_focused() {
         used();
         arrow(laptop, View::Show, dir);
-    } else if let Some(ep) = RT.with_borrow(|rt| pages::item(laptop, View::Show, rt.selected.get(&View::Show))) {
+    } else if let Some(ep) = RT.with_borrow(|rt| pages::item(laptop, View::Show, rt.page.selected.get(&View::Show))) {
         point_at(laptop, &ep);
     }
 }
@@ -489,7 +457,7 @@ fn season_soon(laptop: &LaptopWindow, id: String) {
 
 /// Where an arrow goes. `None`: nowhere on the page.
 fn step(laptop: &LaptopWindow, view: View, rt: &Runtime, dir: Dir) -> Option<usize> {
-    let f = &rt.focus;
+    let f = &rt.page.focus;
     let id = f.focused_id()?;
     let kind_of = |id: &str| id.split(':').next().unwrap_or_default().to_owned();
     let from = kind_of(id);
@@ -508,7 +476,7 @@ fn step(laptop: &LaptopWindow, view: View, rt: &Runtime, dir: Dir) -> Option<usi
     };
     // Into the list: on its selected item.
     let list = || {
-        pages::item(laptop, view, rt.selected.get(&view)).and_then(|id| find(&id)).or_else(|| (0..count).find(|i| is_item(*i)))
+        rt.page.into_list(pages::item(laptop, view, rt.page.selected.get(&view)).as_deref(), |id| pages::in_list(view, id))
     };
     // The chosen one in a row of choices.
     let chosen = |row: &str| pages::chosen(laptop, view, row).and_then(|id| find(&id)).or_else(|| first(row));

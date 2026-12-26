@@ -4,8 +4,9 @@
 use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use tvdash_core::Command;
 
-use super::{Over, Runtime, View};
+use super::{Over, View};
 use crate::focus::Rect;
+use crate::nav::page::PageFocus;
 use crate::nav::{FocusSet, Target};
 use crate::shell_tv::Tab;
 use crate::{
@@ -381,7 +382,7 @@ fn in_list(laptop: &LaptopWindow, view: View, open: Over) -> Vec<Target> {
 
 /// Where a page or list that was just opened starts, and where focus goes when its target is gone.
 /// "": on the first target.
-pub(super) fn start(laptop: &LaptopWindow, view: View, open: Option<Over>, rt: &Runtime, list: &[Target]) -> String {
+pub(super) fn start(laptop: &LaptopWindow, view: View, open: Option<Over>, rt: &PageFocus<View>, list: &[Target]) -> String {
     match (view, open) {
         (View::Events, Some(_)) => format!("choice:{}", laptop.global::<Sports>().get_schedule()),
         (_, Some(Over::Filter)) => format!("choice:{}", laptop.global::<Scoreboard>().get_show()),
