@@ -9,7 +9,7 @@ The shared code never asks which dashboard is on screen by name. What differs is
 1. **Name:** in `crates/core/src/config.rs`, a value in `DashboardUi` and an entry in `DASHBOARDS`: its id, name and the picker's texts. The order of `DASHBOARDS` is the picker's order. The id is saved in the config, so if it ever changes, the old one goes in `old_ids`.
 2. **Code:** a folder `crates/app/src/aurora/` with a `pub struct Aurora` that implements `Dashboard`, `mod aurora;` in `main.rs`, and `&crate::aurora::Aurora` in `ALL` in `dashboards.rs`.
    - `Info` has the order of its menu, the room Settings may use, whether it has a Search page, and how its Library is filled. Every field is explained in `dashboards.rs`.
-   - Pages list their targets and keep focus with `nav::FocusSet`. `src/metro/` is a good one to start from.
+   - Pages list their targets, and `nav::page::PageFocus` keeps focus on them: it remembers where focus was, and finds it a place when a page changes. `src/metro/` is a good one to start from.
    - In Settings › Display it gets the app theme as a row. For its own accents, or its own names for the themes, use `settings_rows`, `settings_ok` and `theme_name`.
 3. **Startup animation:** in `crates/app/src/intro.rs`, the skin with its timing. The drawing is in its shell.
 

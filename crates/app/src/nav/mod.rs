@@ -3,6 +3,7 @@
 //! dashboard. See `docs/unified-base/build-spec.md`.
 
 pub mod decades;
+pub mod page;
 pub mod rows;
 pub mod scroll;
 
@@ -90,6 +91,11 @@ impl FocusSet {
 
     pub fn id_at(&self, idx: usize) -> Option<&str> {
         self.targets.get(idx).map(|t| t.id.as_str())
+    }
+
+    /// The ids, in the page's order.
+    pub fn ids(&self) -> impl Iterator<Item = &str> {
+        self.targets.iter().map(|t| t.id.as_str())
     }
 
     /// The focused target's place in the list.

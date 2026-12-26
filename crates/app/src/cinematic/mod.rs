@@ -268,7 +268,7 @@ fn activate(laptop: &LaptopWindow, page: Cine, id: &str) {
 #[cfg(test)]
 pub(crate) fn press_all(laptop: &LaptopWindow) -> usize {
     let page = current(laptop).expect("one of Cinematic's pages");
-    let ids: Vec<String> = RT.with_borrow(|rt| (0..rt.focus.rects().len()).filter_map(|i| rt.focus.id_at(i).map(str::to_owned)).collect());
+    let ids: Vec<String> = RT.with_borrow(|rt| rt.focus.ids().map(str::to_owned).collect());
     for id in &ids {
         // What was pressed before can have changed the page.
         if current(laptop) == Some(page) && index_of(id).is_none() {
