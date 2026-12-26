@@ -1,3 +1,8 @@
+# The app crate needs up to ~13 GB (RAM + swap) per rustc, and `cargo test` compiles it several
+# times. In parallel that exhausts RAM and swap and takes the IDE down with it.
+# Override for one command with `cargo build -j N`.
+[build]
+jobs = 1
 [build]
 # Avoid overlapping the generated UI's code generation with a second rustc.
 jobs = 1

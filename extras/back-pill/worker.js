@@ -3,7 +3,7 @@ const BASE = 'http://127.0.0.1:47800';
 // crates/player/src/browser.rs checks). Chromium keeps running an old copy of this worker after an
 // update (tvdash now loads each version from its own folder to avoid that); pill.js asks for this
 // to notice, since the manifest itself is always read fresh.
-const VERSION = '1.4';
+const VERSION = '1.5';
 chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   if (msg?.t === 'ver?') {
     reply(VERSION);
