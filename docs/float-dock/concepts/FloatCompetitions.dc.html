@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Float Sports · Competitions</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9cc4ff}a:hover{color:#fff}
+button{font-family:inherit;cursor:pointer}
+@media (prefers-reduced-motion: reduce){button{transition:none !important}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #1b1f26; color: #f2f4f7; font-family: 'Manrope', system-ui, sans-serif">
+  <svg aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; inset: 0">
+    <defs><linearGradient id="nt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1526"></stop><stop offset=".5" stop-color="#28486b"></stop></linearGradient><linearGradient id="turf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c8a56"></stop><stop offset="1" stop-color="#0f3220"></stop></linearGradient><radialGradient id="fl"><stop offset="0" stop-color="#fff4cf" stop-opacity=".6"></stop><stop offset="1" stop-color="#fff4cf" stop-opacity="0"></stop></radialGradient></defs>
+    <rect width="1920" height="1080" fill="url(#nt)"></rect>
+    <circle cx="820" cy="170" r="330" fill="url(#fl)"></circle><circle cx="1330" cy="120" r="400" fill="url(#fl)"></circle><circle cx="1790" cy="180" r="330" fill="url(#fl)"></circle>
+    <path d="M0 420q960-150 1920 0v240H0z" fill="#182a3d"></path><path d="M0 470q960-140 1920 0M0 520q960-130 1920 0M0 570q960-120 1920 0" stroke="#5b7da0" stroke-opacity=".5" stroke-width="7" stroke-dasharray="7 13" fill="none"></path>
+    
+    <path d="M0 620q960-90 1920 0v460H0z" fill="url(#turf)"></path>
+    <path d="M960 575L960 1080M700 583L380 1080M440 594L-260 1080M1220 583L1540 1080M1480 594L2180 1080" stroke="#e8f5ea" stroke-opacity=".55" stroke-width="6"></path>
+  </svg>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(0deg, #0e151e 0%, #0e151ed9 50%, #0e151e8c 100%)"></div>
+  <div style="position: absolute; left: 110px; right: 110px; top: 50px; display: flex; align-items: center; justify-content: space-between"><div style="display: flex; gap: 4px; padding: 4px; border-radius: 30px; background: #2e323ae6; border: 1px solid #ffffff24"><button style="height: 46px; padding: 0 24px; border: none; border-radius: 23px; background: none; color: #f2f4f7; font-size: 19px; font-weight: 700">Scoreboard</button><button style="height: 46px; padding: 0 24px; border: none; border-radius: 23px; background: #f2f4f7; color: #1b1e24; font-size: 19px; font-weight: 700">Competitions</button></div><div style="display: flex; gap: 10px"><sc-for list="{{pg.lgs}}" as="t" hint-placeholder-count="6"><button onClick="{{t.pick}}" onFocus="{{t.pick}}" style="height: 46px; padding: 0 20px; border-radius: 23px; border: none; background: {{t.bg}}; color: {{t.fg}}; font-size: 17px; font-weight: 700; white-space: nowrap">{{t.name}}</button></sc-for></div></div>
+  <div style="position: absolute; left: 110px; right: 110px; top: 122px; height: 128px; display: flex; align-items: center; gap: 28px">
+    <span aria-hidden="true" style="flex: none; height: 56px; padding: 0 26px; border-radius: 28px; background: {{pg.g.c}}; display: flex; align-items: center; font-size: 21px; font-weight: 800">{{pg.g.type}}</span>
+    <div style="flex: 1; min-width: 0"><div style="font-size: 46px; font-weight: 700; letter-spacing: -1.5px; white-space: nowrap">{{pg.g.name}}</div><div style="font-size: 20px; color: #e3e7ec; margin-top: 4px">{{pg.g.sub}}</div></div>
+    <div style="text-align: right"><div style="font-size: 28px; font-weight: 700">{{pg.g.when}}</div><div style="font-size: 20px; color: #e3e7ec; margin-top: 4px">{{pg.g.tv}}</div></div>
+  </div>
+  <section aria-label="Competitions by type and day" style="position: absolute; left: 110px; top: 270px; width: 1700px; height: 566px; box-sizing: border-box; border-radius: 48px; background: #2a2e36f2; border: 1px solid #ffffff1f; box-shadow: 0 30px 80px #00000088; overflow: hidden">
+    <span style="position: absolute; left: 190px; top: 20px; font-size: 18px; font-weight: 700; color: #f2f4f7">Today</span><span aria-hidden="true" style="position: absolute; left: 182px; top: 22px; bottom: 20px; width: 1px; background: #ffffff1a"></span><span style="position: absolute; left: 378px; top: 20px; font-size: 18px; font-weight: 600; color: #d7dce3">Thu 24</span><span aria-hidden="true" style="position: absolute; left: 370px; top: 22px; bottom: 20px; width: 1px; background: #ffffff1a"></span><span style="position: absolute; left: 566px; top: 20px; font-size: 18px; font-weight: 600; color: #d7dce3">Fri 25</span><span aria-hidden="true" style="position: absolute; left: 558px; top: 22px; bottom: 20px; width: 1px; background: #ffffff1a"></span><span style="position: absolute; left: 754px; top: 20px; font-size: 18px; font-weight: 600; color: #d7dce3">Sat 26</span><span aria-hidden="true" style="position: absolute; left: 746px; top: 22px; bottom: 20px; width: 1px; background: #ffffff1a"></span><span style="position: absolute; left: 942px; top: 20px; font-size: 18px; font-weight: 600; color: #d7dce3">Sun 27</span><span aria-hidden="true" style="position: absolute; left: 934px; top: 22px; bottom: 20px; width: 1px; background: #ffffff1a"></span><span style="position: absolute; left: 1130px; top: 20px; font-size: 18px; font-weight: 600; color: #d7dce3">Mon 28</span><span aria-hidden="true" style="position: absolute; left: 1122px; top: 22px; bottom: 20px; width: 1px; background: #ffffff1a"></span><span style="position: absolute; left: 1318px; top: 20px; font-size: 18px; font-weight: 600; color: #d7dce3">Tue 29</span><span aria-hidden="true" style="position: absolute; left: 1310px; top: 22px; bottom: 20px; width: 1px; background: #ffffff1a"></span><span style="position: absolute; left: 1506px; top: 20px; font-size: 18px; font-weight: 600; color: #d7dce3">Wed 30</span><span aria-hidden="true" style="position: absolute; left: 1498px; top: 22px; bottom: 20px; width: 1px; background: #ffffff1a"></span>
+    <div aria-hidden="true" style="position: absolute; left: 316px; top: 48px; bottom: 18px; width: 3px; border-radius: 2px; background: #ff6b6b"></div><div aria-hidden="true" style="position: absolute; left: 310px; top: 42px; width: 15px; height: 15px; border-radius: 50%; background: #ff6b6b"></div>
+    <sc-for list="{{pg.rows}}" as="r" hint-placeholder-count="5"><div style="position: absolute; left: 0; top: {{r.y}}px; width: 1698px; height: 90px"><div style="position: absolute; left: 32px; height: 90px; display: flex; align-items: center; font-size: 21px; font-weight: 700">{{r.name}}</div><sc-for list="{{r.games}}" as="p" hint-placeholder-count="2"><button onMouseEnter="{{p.pick}}" onFocus="{{p.pick}}" onClick="{{p.pick}}" style="position: absolute; left: {{p.x}}px; top: 0; width: {{p.w}}px; height: 90px; box-sizing: border-box; padding: 0 20px; border: 2px solid {{p.line}}; border-radius: 30px; background: {{p.c}}; color: #fff; text-align: left; overflow: hidden"><span style="display: block; font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span><span style="display: block; font-size: 17px; font-weight: 500; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.short}}</span></button></sc-for></div></sc-for>
+  </section>
+
+  <nav aria-label="Dock" onMouseLeave="{{leave}}" style="position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: 1240px; box-sizing: border-box; padding: 0 34px 26px; border-radius: 52px; background: #2a2e36f2; border: 1px solid #ffffff2b; box-shadow: 0 30px 80px #000000a0">
+    <sc-if value="{{open}}" hint-placeholder-val="{{true}}">
+      <div style="padding: 28px 0 20px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between">
+          <span style="font-size: 30px; font-weight: 700">{{cur.name}}</span>
+          <span style="font-size: 18px; font-weight: 500; color: #c3c9d2">{{cur.hint}}</span>
+        </div>
+        <div style="display: flex; gap: 20px; margin-top: 20px">
+          <sc-for list="{{cur.tiles}}" as="t" hint-placeholder-count="6">
+            <sc-if value="{{t.isNew}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="flex: none; width: 1px; height: 210px; margin: 0 6px; background: #ffffff33"></span></sc-if>
+            <button style="flex: 1 1 0; min-width: 0; padding: 0; border: none; background: none; color: #f2f4f7; text-align: left">
+              <span style="display: flex; align-items: center; justify-content: center; height: {{t.h}}px; border-radius: 26px; background: {{t.bg}}; color: {{t.fg}}; font-size: 38px; font-weight: 800; position: relative">{{t.big}}<sc-if value="{{t.isNew}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 12px; top: 12px; padding: 5px 13px; border-radius: 16px; background: #6aa8ff; color: #10141a; font-size: 16px; font-weight: 700">Just added</span></sc-if><sc-if value="{{t.pct}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 6px; border-radius: 3px; background: #ffffff59"><span style="display: block; width: {{t.pct}}; height: 6px; border-radius: 3px; background: #ffffff"></span></span></sc-if></span>
+              <span style="display: block; font-size: 18px; font-weight: 700; margin-top: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</span>
+              <span style="display: block; font-size: 16px; font-weight: 500; color: #c3c9d2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.sub}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div aria-hidden="true" style="height: 1px; background: #ffffff1f"></div>
+    </sc-if>
+    <div style="height: 150px; display: flex; align-items: center; justify-content: space-between">
+      <sc-for list="{{items}}" as="i" hint-placeholder-count="7">
+        <button aria-label="{{i.name}}" onMouseEnter="{{i.pick}}" onFocus="{{i.pick}}" onClick="{{i.pick}}" style="flex: none; width: 138px; height: 140px; padding: 0; border: none; background: none; color: {{i.ink}}; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; font-size: 18px; font-weight: 700">
+          <span style="width: {{i.size}}px; height: {{i.size}}px; border-radius: {{i.rad}}; background: {{i.bg}}; color: {{i.fg}}; box-shadow: {{i.ring}}; display: flex; align-items: center; justify-content: center; transition: width .22s ease-out, height .22s ease-out"><svg aria-hidden="true" width="50%" height="50%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{i.d}}"></path></svg></span>
+          <span style="position: relative">{{i.name}}<sc-if value="{{i.on}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 50%; bottom: -12px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #f2f4f7"></span></sc-if></span>
+        </button>
+      </sc-for>
+    </div>
+  </nav>
+  <div aria-label="Time and temperature" style="position: absolute; right: 110px; top: 7px; height: 36px; box-sizing: border-box; padding: 0 17px; border-radius: 18px; background: #14181fb8; border: 1px solid #ffffff2b; display: flex; align-items: center; font-size: 22px; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none">5:05 PM<span style="font-weight: 600; color: #e3e7ec; margin-left: 13px">41°</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: -1, m: 2, l: 'All' }; }
+  renderVals() {
+    const f = this.state.f;
+    const g = (a, b) => 'linear-gradient(150deg,' + a + ',' + b + ')';
+    const P = (name, sub, pct, a, b) => ({ name, sub, pct, bg: g(a, b), fg: '#fff', h: 210, big: '' });
+    const B = (name, sub, big, bg, fg) => ({ name, sub, big, bg, fg: fg || '#f2f4f7', h: 130, pct: '' });
+    const n = '#474d59';
+    const raw = [
+      { name: 'Home', d: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+      { name: 'Apps', hint: '▲ to pick · OK for all 12', d: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', tiles: [
+        B('YouTube TV', '20 min ago', 'TV', '#0f0f10'), B('Apple TV', 'Yesterday', 'A', '#e9eaec', '#1d1d1f'), B('Disney+', 'Monday', 'D+', '#12408f'), B('Hulu', 'Sunday', 'h', '#14532f', '#4bf0a0'), B('Netflix', 'Last week', 'N', '#141414', '#ff5a62')] },
+      { name: 'Information', hint: 'OK for the full forecast', d: 'M7 18h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 11a3.6 3.6 0 0 0 1 7z', tiles: [
+        B('6 PM', 'Cloudy', '38°', n), B('9 PM', 'Cloudy', '34°', n), B('Midnight', 'Light rain', '33°', '#2f5580'), B('Tomorrow', 'Low 29°', '44°', n), B('Leaf', 'Full by 6:10 AM', '82%', '#7ee0b0', '#10231a')] },
+      { name: 'Library', hint: '▲ to pick · OK for all', d: 'M4 5h16v14H4zM8 5v14M16 5v14M4 12h4M16 12h4', tiles: [
+        P('Catching Fire', '43 m left', '70%', '#e2583a', '#4a1008'), P('Musk', '1 h 38 m left', '45%', '#4f8fe0', '#10233f'), P('The Hunger Games', '2 h 21 m left', '4%', '#c98a3a', '#3f220a'), P('The Odyssey', '1 h 15 m left', '48%', '#3f9c93', '#0c2b2b'), P('Severance', 'S2 E5 next', '50%', '#8fa6b8', '#1d2a36'), Object.assign(P('[Movie title]', 'Movie · added today', '', '#a88a6a', '#2e2118'), { isNew: true })] },
+      { name: 'Collections', hint: 'Something left to watch', d: 'M8 8h12v12H8zM4 16V4h12', tiles: [
+        P('The Hunger Games', '2 of 5 watched', '40%', '#c98a3a', '#3f220a'), P('James Bond', '3 of 25 watched', '12%', '#8a8f98', '#1a1c20'), P('Alien', '4 of 7 watched', '57%', '#4a8a5c', '#0d2415'), P('Mission: Impossible', '6 of 8 watched', '75%', '#d0503f', '#3a0d0a'), P('Star Trek', '1 of 13 watched', '8%', '#4c68c0', '#101a3d')] },
+      { name: 'Sports', hint: 'OK for the Scoreboard', d: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v5M8 20h8', tiles: [
+        B('Live now', 'Scoreboard', '3', '#a63a3a'), B('Later today', 'Scoreboard', '8', n), B('Final', 'Scoreboard', '2', n), B('Next events', 'Competitions', '5', n)] },
+      { name: 'Settings', hint: 'OK for everything', d: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M9 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4', tiles: [
+        B('Dashboard UI', 'Float', 'UI', '#3e6bd0'), B('Search', 'Movies, shows, apps', 'Aa', '#277a50'), B('Sleep timer', 'Off', 'Zz', '#6a4cc4'), B('Screensaver', 'Start now', '▶', '#a85a1c'), B('Quit tvdash', 'Asks first', '✕', '#a63a3a')] }
+    ];
+    const items = raw.map((x, k) => {
+      const d = f < 0 ? 9 : Math.abs(k - f), size = d === 0 ? 96 : d === 1 ? 80 : 70;
+      return { name: x.name, d: x.d, on: k === 5, size, rad: Math.round(size * 0.28) + 'px', bg: d === 0 ? '#f2f4f7' : '#474d59', fg: d === 0 ? '#1b1e24' : '#f2f4f7', ink: d === 0 ? '#ffffff' : '#c3c9d2',
+        ring: d === 0 ? '0 0 0 4px #2a2e36, 0 0 0 8px #6aa8ff' : 'none', pick: () => this.setState({ f: k }) };
+    });
+
+    const TY = { Combat: '#8a3340', Darts: '#7a5a14', Golf: '#23694a', Motorsport: '#8a4a1c', Tennis: '#2f5a94' };
+    const R = [['Combat', 'Boxing Day fight night', 'Main card', 'Sat 1:00 PM', 'DAZN', 3, 1], ['Combat', 'New Year’s fight card', 'Prelims and main card', 'Wed 5:00 PM', 'ESPN+', 7, 1], ['Darts', 'World Championship', 'Round 3', 'On now', 'Peacock', 0, 1], ['Darts', 'World Championship', 'Round 4 to quarter-finals', 'Sun 6:30 AM', 'Peacock', 4, 4], ['Golf', 'Holiday Team Classic', 'Rounds 1 to 3', 'Sat 11:00 AM', 'Golf Channel', 3, 3], ['Motorsport', 'Desert Rally', 'Stages 1 to 4', 'Sun 8:00 AM', 'Peacock', 4, 4], ['Tennis', 'Gulf Exhibition', 'Semi-finals', 'On now', 'Tennis Channel', 0, 2], ['Tennis', 'Team Cup', 'Group stage', 'Mon 7:00 PM', 'Tennis Channel', 5, 3]];
+    const s = this.state.m, lg = this.state.l, types = Object.keys(TY);
+    const G = R.map((r, k) => ({ type: r[0], c: TY[r[0]], name: r[1], sub: r[2], short: r[2] + ' · ' + r[4], when: r[3], tv: r[4], x: 185 + r[5] * 188, w: Math.min(r[6], 8 - r[5]) * 188 - 6, line: k === s && f < 0 ? '#f2f4f7' : '#ffffff00', pick: () => this.setState({ m: k, f: -1 }) }));
+    const pg = { g: G[s], lgs: ['All'].concat(types).map((n) => ({ name: n, bg: n === lg ? '#6aa8ff' : '#454b56', fg: n === lg ? '#10141a' : '#f2f4f7', pick: () => this.setState({ l: n, m: n === 'All' ? 2 : G.findIndex((g) => g.type === n), f: -1 }) })),
+      rows: types.filter((n) => lg === 'All' || n === lg).map((n, k) => ({ name: n, y: 62 + k * 98, games: G.filter((g) => g.type === n) })) };
+    const c = raw[f] || {};
+    return { pg, items, open: !!c.tiles && f !== 5, closed: !c.tiles, leave: () => this.setState({ f: -1 }),
+      resumeRing: f === -1 ? '0 0 0 5px #24303a, 0 0 0 9px #f2f4f7' : 'none',
+      cur: { name: c.name || '', hint: c.hint || '', tiles: c.tiles || [] },
+      next: [
+        { name: 'Catching Fire', left: '43 m left', pct: '70%', art: 'linear-gradient(150deg,#e2583a,#4a1008)' },
+        { name: 'Musk', left: '1 h 38 m left', pct: '45%', art: 'linear-gradient(150deg,#4f8fe0,#10233f)' },
+        { name: 'The Hunger Games', left: '2 h 21 m left', pct: '4%', art: 'linear-gradient(150deg,#c98a3a,#3f220a)' },
+        { name: 'The Odyssey', left: '1 h 15 m left', pct: '48%', art: 'linear-gradient(150deg,#3f9c93,#0c2b2b)' }
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1802,6 +1802,8 @@ impl Metadata {
             leaf_count: self.leaf_count,
             viewed_leaf_count: self.viewed_leaf_count,
             child_count: self.child_count,
+            show_key: if kind == MediaKind::Episode { self.grandparent_rating_key } else { None },
+            view_count: self.view_count,
         };
         Some(MediaItem {
             source: SourceKind::Plex,

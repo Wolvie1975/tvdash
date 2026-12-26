@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Float Collections B · Posters + movie list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#9cc4ff}a:hover{color:#fff}
+button{font-family:inherit;cursor:pointer}
+@media (prefers-reduced-motion: reduce){button{transition:none !important}}
+</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #1b1f26; color: #f2f4f7; font-family: 'Manrope', system-ui, sans-serif">
+  <sc-if value="{{pg.desert}}" hint-placeholder-val="{{true}}">
+  <svg aria-hidden="true" width="1920" height="1080" viewBox="0 0 1920 1080" style="position: absolute; inset: 0">
+    <defs><linearGradient id="hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f5a66"></stop><stop offset=".42" stop-color="#e0a052"></stop><stop offset=".62" stop-color="#f6cf84"></stop></linearGradient><linearGradient id="sand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d07a34"></stop><stop offset="1" stop-color="#4a1f0c"></stop></linearGradient><linearGradient id="storm" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a3f1a" stop-opacity="0"></stop><stop offset="1" stop-color="#7a3414"></stop></linearGradient></defs>
+    <rect width="1920" height="1080" fill="url(#hot)"></rect><circle cx="1010" cy="330" r="86" fill="#fff0c4"></circle>
+    <path d="M1240 560c-20-120 60-150 80-240 30-110 130-90 180-170 70-90 200-40 260-110 60-50 110-30 160-40v560z" fill="url(#storm)"></path>
+    <path d="M560 540l90-60 60 14 70-84h90l40 70 90 20 60 40zM1200 540l60-50h70l30 50z" fill="#9a4f24"></path>
+    <path d="M0 540h1920v540H0z" fill="url(#sand)"></path>
+    <path d="M1056 540h28l420 540H640z" fill="#5a2a14"></path><path d="M1068 548h4l3 34h-10zM1064 606h12l5 62h-22zM1056 700h28l9 120h-46z" fill="#e9b264"></path>
+    <path d="M1120 600q60-60 150-40 120-50 240 10 90-20 130 40l-60 30h-430z" fill="#e8a45c" fill-opacity=".75"></path>
+    <path d="M1096 622l14-22h30l12 18 22 4v14h-80z" fill="#1c0f0a"></path><circle cx="1110" cy="637" r="8" fill="#1c0f0a"></circle><circle cx="1158" cy="637" r="8" fill="#1c0f0a"></circle>
+  </svg>
+  </sc-if>
+  <sc-if value="{{pg.plain}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="position: absolute; inset: 0; background: {{pg.glow}}"></div></sc-if>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(90deg, #1a1512e6 0%, #1a1512c4 60%, #1a151299 100%), linear-gradient(0deg, #1a1512 0%, #1a151200 50%)"></div>
+  <div style="position: absolute; left: 110px; top: 50px; height: 52px; display: flex; align-items: center; gap: 16px"><span style="font-size: 28px; font-weight: 700">Collections</span><span style="font-size: 18px; font-weight: 500; color: #e3e7ec">24 · A–Z</span></div>
+  <div style="position: absolute; left: 110px; top: 138px; display: grid; grid-template-columns: repeat(5, 200px); column-gap: 22px; row-gap: 36px"><sc-for list="{{pg.c10}}" as="p" hint-placeholder-count="10"><button aria-label="{{p.name}}" onMouseEnter="{{p.pick}}" onFocus="{{p.pick}}" onClick="{{p.pick}}" style="position: relative; flex: none; width: 200px; height: 300px; padding: 0; border: none; border-radius: 24px; background: {{p.bg}}; box-shadow: {{p.ring}}; color: #fff; text-align: left"><span style="position: absolute; left: 14px; right: 8px; bottom: 32px; font-size: 20px; font-weight: 800; line-height: 1.12">{{p.name}}<span style="display: block; font-size: 16px; font-weight: 600; margin-top: 4px">{{p.n}} movies</span></span><span style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 6px; border-radius: 3px; background: #ffffff59"><span style="display: block; width: {{p.pct}}; height: 6px; border-radius: 3px; background: #fff"></span></span></button></sc-for></div>
+  <section aria-label="Collection details" style="position: absolute; right: 110px; top: 50px; width: 560px; height: 786px; box-sizing: border-box; padding: 28px; border-radius: 48px; background: #2a2e36f2; border: 1px solid #ffffff1f; box-shadow: 0 30px 80px #00000088; overflow: hidden"><h1 style="margin: 0; font-size: 38px; font-weight: 700; letter-spacing: -1px; line-height: 1.1">{{pg.c.name}}</h1><div style="font-size: 18px; color: #d7dce3; margin-top: 8px">{{pg.c.n}} movies · {{pg.c.years}} · {{pg.c.w}} watched</div><div style="display: flex; gap: 10px; margin: 20px 0"><button style="height: 60px; padding: 0 30px 0 22px; border-radius: 30px; border: none; background: #6aa8ff; color: #10141a; font-size: 20px; font-weight: 700; display: flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="#10141a"></path></svg>Play next</button><button style="height: 60px; padding: 0 26px; border-radius: 30px; border: 1px solid #ffffff2e; background: #3a3f49; color: #f2f4f7; font-size: 18px; font-weight: 600">Open collection</button></div><div style="display: flex; flex-direction: column; gap: 10px"><sc-for list="{{pg.movies}}" as="p" hint-placeholder-count="6"><button style="display: flex; align-items: center; gap: 18px; width: 100%; height: 92px; padding: 0 18px 0 11px; border: 2px solid {{p.line}}; border-radius: 32px; background: {{p.fill}}; color: #f2f4f7; text-align: left"><span aria-hidden="true" style="flex: none; width: 48px; height: 70px; border-radius: 20px 14px 14px 20px; background: {{p.bg}}"></span><span style="flex: 1; min-width: 0"><span style="display: block; font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.name}}</span><span style="display: block; font-size: 17px; color: #d7dce3; margin-top: 3px">{{p.year}}</span></span><sc-if value="{{p.seen}}" hint-placeholder-val="{{false}}"><span aria-label="Watched" style="flex: none; width: 32px; height: 32px; border-radius: 50%; background: #6aa8ff; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10141a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></sc-if></button></sc-for></div><div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: linear-gradient(0deg, #2a2e36 15%, #2a2e3600)"></div></section>
+
+  <nav aria-label="Dock" onMouseLeave="{{leave}}" style="position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); width: 1240px; box-sizing: border-box; padding: 0 34px 26px; border-radius: 52px; background: #2a2e36f2; border: 1px solid #ffffff2b; box-shadow: 0 30px 80px #000000a0">
+    <sc-if value="{{open}}" hint-placeholder-val="{{true}}">
+      <div style="padding: 28px 0 20px">
+        <div style="display: flex; align-items: baseline; justify-content: space-between">
+          <span style="font-size: 30px; font-weight: 700">{{cur.name}}</span>
+          <span style="font-size: 18px; font-weight: 500; color: #c3c9d2">{{cur.hint}}</span>
+        </div>
+        <div style="display: flex; gap: 20px; margin-top: 20px">
+          <sc-for list="{{cur.tiles}}" as="t" hint-placeholder-count="6">
+            <sc-if value="{{t.isNew}}" hint-placeholder-val="{{false}}"><span aria-hidden="true" style="flex: none; width: 1px; height: 210px; margin: 0 6px; background: #ffffff33"></span></sc-if>
+            <button style="flex: 1 1 0; min-width: 0; padding: 0; border: none; background: none; color: #f2f4f7; text-align: left">
+              <span style="display: flex; align-items: center; justify-content: center; height: {{t.h}}px; border-radius: 26px; background: {{t.bg}}; color: {{t.fg}}; font-size: 38px; font-weight: 800; position: relative">{{t.big}}<sc-if value="{{t.isNew}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 12px; top: 12px; padding: 5px 13px; border-radius: 16px; background: #6aa8ff; color: #10141a; font-size: 16px; font-weight: 700">Just added</span></sc-if><sc-if value="{{t.pct}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 14px; right: 14px; bottom: 14px; height: 6px; border-radius: 3px; background: #ffffff59"><span style="display: block; width: {{t.pct}}; height: 6px; border-radius: 3px; background: #ffffff"></span></span></sc-if></span>
+              <span style="display: block; font-size: 18px; font-weight: 700; margin-top: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.name}}</span>
+              <span style="display: block; font-size: 16px; font-weight: 500; color: #c3c9d2; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{t.sub}}</span>
+            </button>
+          </sc-for>
+        </div>
+      </div>
+      <div aria-hidden="true" style="height: 1px; background: #ffffff1f"></div>
+    </sc-if>
+    <div style="height: 150px; display: flex; align-items: center; justify-content: space-between">
+      <sc-for list="{{items}}" as="i" hint-placeholder-count="7">
+        <button aria-label="{{i.name}}" onMouseEnter="{{i.pick}}" onFocus="{{i.pick}}" onClick="{{i.pick}}" style="flex: none; width: 138px; height: 140px; padding: 0; border: none; background: none; color: {{i.ink}}; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 10px; font-size: 18px; font-weight: 700">
+          <span style="width: {{i.size}}px; height: {{i.size}}px; border-radius: {{i.rad}}; background: {{i.bg}}; color: {{i.fg}}; box-shadow: {{i.ring}}; display: flex; align-items: center; justify-content: center; transition: width .22s ease-out, height .22s ease-out"><svg aria-hidden="true" width="50%" height="50%" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="{{i.d}}"></path></svg></span>
+          <span style="position: relative">{{i.name}}<sc-if value="{{i.on}}" hint-placeholder-val="{{false}}"><span style="position: absolute; left: 50%; bottom: -12px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #f2f4f7"></span></sc-if></span>
+        </button>
+      </sc-for>
+    </div>
+  </nav>
+  <div aria-label="Time and temperature" style="position: absolute; right: 110px; top: 7px; height: 36px; box-sizing: border-box; padding: 0 17px; border-radius: 18px; background: #14181fb8; border: 1px solid #ffffff2b; display: flex; align-items: center; font-size: 22px; font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none">5:05 PM<span style="font-weight: 600; color: #e3e7ec; margin-left: 13px">41°</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { f: -1, c: 8 }; }
+  renderVals() {
+    const f = this.state.f;
+    const g = (a, b) => 'linear-gradient(150deg,' + a + ',' + b + ')';
+    const P = (name, sub, pct, a, b) => ({ name, sub, pct, bg: g(a, b), fg: '#fff', h: 210, big: '' });
+    const B = (name, sub, big, bg, fg) => ({ name, sub, big, bg, fg: fg || '#f2f4f7', h: 130, pct: '' });
+    const n = '#474d59';
+    const raw = [
+      { name: 'Home', d: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z' },
+      { name: 'Apps', hint: '▲ to pick · OK for all 12', d: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', tiles: [
+        B('YouTube TV', '20 min ago', 'TV', '#0f0f10'), B('Apple TV', 'Yesterday', 'A', '#e9eaec', '#1d1d1f'), B('Disney+', 'Monday', 'D+', '#12408f'), B('Hulu', 'Sunday', 'h', '#14532f', '#4bf0a0'), B('Netflix', 'Last week', 'N', '#141414', '#ff5a62')] },
+      { name: 'Information', hint: 'OK for the full forecast', d: 'M7 18h10a4 4 0 0 0 .4-8A6 6 0 0 0 6 11a3.6 3.6 0 0 0 1 7z', tiles: [
+        B('6 PM', 'Cloudy', '38°', n), B('9 PM', 'Cloudy', '34°', n), B('Midnight', 'Light rain', '33°', '#2f5580'), B('Tomorrow', 'Low 29°', '44°', n), B('Leaf', 'Full by 6:10 AM', '82%', '#7ee0b0', '#10231a')] },
+      { name: 'Library', hint: '▲ to pick · OK for all', d: 'M4 5h16v14H4zM8 5v14M16 5v14M4 12h4M16 12h4', tiles: [
+        P('Catching Fire', '43 m left', '70%', '#e2583a', '#4a1008'), P('Musk', '1 h 38 m left', '45%', '#4f8fe0', '#10233f'), P('The Hunger Games', '2 h 21 m left', '4%', '#c98a3a', '#3f220a'), P('The Odyssey', '1 h 15 m left', '48%', '#3f9c93', '#0c2b2b'), P('Severance', 'S2 E5 next', '50%', '#8fa6b8', '#1d2a36'), Object.assign(P('[Movie title]', 'Movie · added today', '', '#a88a6a', '#2e2118'), { isNew: true })] },
+      { name: 'Collections', hint: 'Something left to watch', d: 'M8 8h12v12H8zM4 16V4h12', tiles: [
+        P('The Hunger Games', '2 of 5 watched', '40%', '#c98a3a', '#3f220a'), P('James Bond', '3 of 25 watched', '12%', '#8a8f98', '#1a1c20'), P('Alien', '4 of 7 watched', '57%', '#4a8a5c', '#0d2415'), P('Mission: Impossible', '6 of 8 watched', '75%', '#d0503f', '#3a0d0a'), P('Star Trek', '1 of 13 watched', '8%', '#4c68c0', '#101a3d')] },
+      { name: 'Sports', hint: 'OK for the Scoreboard', d: 'M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v5M8 20h8', tiles: [
+        B('Live now', 'Scoreboard', '3', '#a63a3a'), B('Later today', 'Scoreboard', '8', n), B('Final', 'Scoreboard', '2', n), B('Next events', 'Competitions', '5', n)] },
+      { name: 'Settings', hint: 'OK for everything', d: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4a2 2 0 1 0 0-4M9 15a2 2 0 1 0 0 4a2 2 0 1 0 0-4', tiles: [
+        B('Dashboard UI', 'Float', 'UI', '#3e6bd0'), B('Search', 'Movies, shows, apps', 'Aa', '#277a50'), B('Sleep timer', 'Off', 'Zz', '#6a4cc4'), B('Screensaver', 'Start now', '▶', '#a85a1c'), B('Quit tvdash', 'Asks first', '✕', '#a63a3a')] }
+    ];
+    const items = raw.map((x, k) => {
+      const d = f < 0 ? 9 : Math.abs(k - f), size = d === 0 ? 96 : d === 1 ? 80 : 70;
+      return { name: x.name, d: x.d, on: k === 4, size, rad: Math.round(size * 0.28) + 'px', bg: d === 0 ? '#f2f4f7' : '#474d59', fg: d === 0 ? '#1b1e24' : '#f2f4f7', ink: d === 0 ? '#ffffff' : '#c3c9d2',
+        ring: d === 0 ? '0 0 0 4px #2a2e36, 0 0 0 8px #6aa8ff' : 'none', pick: () => this.setState({ f: k }) };
+    });
+
+    const G = [['#5f8f5a','#0d2415'],['#4f8fe0','#10233f'],['#c0563f','#360f08'],['#8a78d0','#1c1440'],['#c98a3a','#3f220a'],['#a89a6a','#2c2612'],['#8a8f98','#1a1c20'],['#7f9150','#1c230c'],['#e08a3c','#4a1c08'],['#3f8f5f','#0a2015'],['#d0503f','#3a0d0a'],['#5f7fa8','#101b2b'],['#4c68c0','#101a3d'],['#8f5a7a','#26111f'],['#4aa0b8','#0a2a38']];
+    const gr = (k) => 'linear-gradient(155deg,' + G[k % 15][0] + ',' + G[k % 15][1] + ')';
+    const L = [['Alien', 7, 4, '1979–2024', [['Alien', 1979], ['Aliens', 1986], ['Alien 3', 1992], ['Alien Resurrection', 1997], ['Prometheus', 2012], ['Alien: Covenant', 2017], ['Alien: Romulus', 2024]]],
+      ['Back to the Future', 3, 3, '1985–1990', [['Back to the Future', 1985], ['Back to the Future Part II', 1989], ['Back to the Future Part III', 1990]]],
+      ['Die Hard', 5, 3, '1988–2013', [['Die Hard', 1988], ['Die Hard 2', 1990], ['Die Hard with a Vengeance', 1995], ['Live Free or Die Hard', 2007], ['A Good Day to Die Hard', 2013]]],
+      ['Harry Potter', 8, 2, '2001–2011', [['Sorcerer’s Stone', 2001], ['Chamber of Secrets', 2002], ['Prisoner of Azkaban', 2004], ['Goblet of Fire', 2005], ['Order of the Phoenix', 2007], ['Half-Blood Prince', 2009]]],
+      ['The Hunger Games', 5, 1, '2012–2023', [['The Hunger Games', 2012], ['Catching Fire', 2013], ['Mockingjay Part 1', 2014], ['Mockingjay Part 2', 2015], ['Songbirds & Snakes', 2023]]],
+      ['Indiana Jones', 5, 4, '1981–2023', [['Raiders of the Lost Ark', 1981], ['Temple of Doom', 1984], ['The Last Crusade', 1989], ['Kingdom of the Crystal Skull', 2008], ['Dial of Destiny', 2023]]],
+      ['James Bond', 25, 3, '1962–2021', [['Dr. No', 1962], ['From Russia with Love', 1963], ['Goldfinger', 1964], ['Thunderball', 1965], ['You Only Live Twice', 1967], ['On Her Majesty’s Secret Service', 1969]]],
+      ['The Lord of the Rings', 3, 1, '2001–2003', [['The Fellowship of the Ring', 2001], ['The Two Towers', 2002], ['The Return of the King', 2003]]],
+      ['Mad Max', 5, 2, '1979–2024', [['Mad Max', 1979], ['Mad Max 2', 1981], ['Mad Max Beyond Thunderdome', 1985], ['Mad Max: Fury Road', 2015], ['Furiosa', 2024]]],
+      ['The Matrix', 4, 1, '1999–2021', [['The Matrix', 1999], ['The Matrix Reloaded', 2003], ['The Matrix Revolutions', 2003], ['The Matrix Resurrections', 2021]]],
+      ['Mission: Impossible', 8, 6, '1996–2025', [['[Next movie]', 2023]]], ['Rocky', 6, 2, '1976–2006', [['Rocky', 1976], ['Rocky II', 1979], ['Rocky III', 1982]]],
+      ['Star Trek', 13, 1, '1979–2016', [['The Motion Picture', 1979], ['The Wrath of Khan', 1982]]], ['Terminator', 6, 2, '1984–2019', [['The Terminator', 1984], ['Judgment Day', 1991], ['Rise of the Machines', 2003]]], ['Toy Story', 4, 4, '1995–2019', [['Toy Story', 1995]]]];
+    const cs = this.state.c;
+    const all = L.map((x, k) => ({ name: x[0], n: x[1], w: x[2], pct: Math.round(100 * x[2] / x[1]) + '%', years: x[3], bg: gr(k), next: (x[4][x[2]] || x[4][0]).join(' · '),
+      ring: k === cs && f < 0 ? '0 0 0 5px #1b1f26, 0 0 0 9px #f2f4f7, 0 20px 50px #000000aa' : '0 -13px 0 -8px ' + G[k][0] + '99, 0 10px 26px #00000066', pick: () => this.setState({ c: k, f: -1 }) }));
+    const pg = { c: all[cs], all, c9: all.slice(0, 9), c10: all.slice(0, 10), desert: cs === 8, plain: cs !== 8, glow: 'radial-gradient(ellipse 75% 95% at 72% 18%, ' + G[cs][0] + ' 0%, ' + G[cs][1] + ' 55%, #1b1f26 100%)',
+      movies: L[cs][4].map((x, k) => { const nx = k === L[cs][2]; return { name: x[0], year: nx ? x[1] + ' · Up next' : x[1], seen: k < L[cs][2], bg: gr(k * 4 + cs), fill: nx ? '#2b4468' : '#ffffff12', line: nx ? '#6aa8ff' : '#ffffff00' }; }) };
+    const c = raw[f] || {};
+    return { pg, items, open: !!c.tiles && f !== 4, closed: !c.tiles, leave: () => this.setState({ f: -1 }),
+      resumeRing: f === -1 ? '0 0 0 5px #24303a, 0 0 0 9px #f2f4f7' : 'none',
+      cur: { name: c.name || '', hint: c.hint || '', tiles: c.tiles || [] },
+      next: [
+        { name: 'Catching Fire', left: '43 m left', pct: '70%', art: 'linear-gradient(150deg,#e2583a,#4a1008)' },
+        { name: 'Musk', left: '1 h 38 m left', pct: '45%', art: 'linear-gradient(150deg,#4f8fe0,#10233f)' },
+        { name: 'The Hunger Games', left: '2 h 21 m left', pct: '4%', art: 'linear-gradient(150deg,#c98a3a,#3f220a)' },
+        { name: 'The Odyssey', left: '1 h 15 m left', pct: '48%', art: 'linear-gradient(150deg,#3f9c93,#0c2b2b)' }
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

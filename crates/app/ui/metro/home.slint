@@ -1,6 +1,9 @@
 import { HomeState, InfoState, Scoreboard, SportsSettings, TvUi } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroHit } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroFocusRing, MetroLink, MetroProgress, MetroRow, MetroSectionLabel, MetroTile } from "components.slint";
+import { Words } from "../shared/words.slint";
 
 // Metro Home (board MetroCombo, §7):
 // Left: What's On live tile over Information & Just added tiles.
@@ -14,7 +17,7 @@ export component MetroHome inherits Rectangle {
     property <bool> sports-live: SportsSettings.tab-visible && Scoreboard.live-lines.length > 0;
     property <int> live-count: Scoreboard.live-lines.length;
     property <int> live-idx: 0;
-    property <bool> sports-focused: !TvUi.bar-focused && TvUi.focused-tile == 16;
+    property <bool> sports-focused: MetroState.focus-id == "sports";
 
     // Cycle live games every 4 s; pause while the tile has focus (§7.2).
     Timer {
@@ -26,7 +29,7 @@ export component MetroHome inherits Rectangle {
     }
 
     // ── Left column (x 80, w 820) ───────────────────────────────────────────
-    // 0: What's On live tile (820 x 548)
+    // What's On live tile (820 x 548)
     Rectangle {
         x: 80px * TvUi.u;
         y: 228px * TvUi.u;
@@ -70,7 +73,7 @@ export component MetroHome inherits Rectangle {
             Text {
                 x: 28px * TvUi.u;
                 y: 22px * TvUi.u;
-                text: "what's on";
+                text: Words.whats-on.to-lowercase();
                 font-size: 18px * TvUi.u;
                 font-weight: 400;
                 letter-spacing: 1px * TvUi.u;
@@ -123,20 +126,16 @@ export component MetroHome inherits Rectangle {
         }
 
         MetroFocusRing {
-            active: !TvUi.bar-focused && TvUi.focused-tile == 0;
+            active: MetroState.focus-id == "now";
             outset: 4px * TvUi.u;
             target-w: parent.width;
             target-h: parent.height;
         }
 
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { TvUi.tile-activated(0); }
-            changed has-hover => { if self.has-hover { TvUi.tile-hovered(0); } }
-        }
+        MetroHit { target: "now"; }
     }
 
-    // 1: Information tile (404 x 230)
+    // Information tile (404 x 230)
     Rectangle {
         x: 80px * TvUi.u;
         y: 788px * TvUi.u;
@@ -152,7 +151,7 @@ export component MetroHome inherits Rectangle {
             spacing: 4px * TvUi.u;
 
             Text {
-                text: InfoState.condition != "" ? InfoState.condition : (InfoState.card-line != "" ? InfoState.card-line : "Weather");
+                text: InfoState.condition != "" ? InfoState.condition : (InfoState.card-line != "" ? InfoState.card-line : Words.weather-unavailable);
                 font-size: 22px * TvUi.u;
                 font-weight: 400;
                 color: #FFFFFF;
@@ -171,7 +170,7 @@ export component MetroHome inherits Rectangle {
         Text {
             x: 18px * TvUi.u;
             y: parent.height - self.preferred-height - 16px * TvUi.u;
-            text: "information";
+            text: Words.information.to-lowercase();
             font-size: 16px * TvUi.u;
             font-weight: 400;
             color: #FFFFFF;
@@ -189,20 +188,16 @@ export component MetroHome inherits Rectangle {
         }
 
         MetroFocusRing {
-            active: !TvUi.bar-focused && TvUi.focused-tile == 1;
+            active: MetroState.focus-id == "info";
             outset: 4px * TvUi.u;
             target-w: parent.width;
             target-h: parent.height;
         }
 
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { TvUi.tile-activated(1); }
-            changed has-hover => { if self.has-hover { TvUi.tile-hovered(1); } }
-        }
+        MetroHit { target: "info"; }
     }
 
-    // 2: Just added tile (404 x 230)
+    // Just added tile (404 x 230)
     if HomeState.just-added.visible: Rectangle {
         x: 496px * TvUi.u;
         y: 788px * TvUi.u;
@@ -227,7 +222,7 @@ export component MetroHome inherits Rectangle {
         Text {
             x: 18px * TvUi.u;
             y: 16px * TvUi.u;
-            text: "just added";
+            text: Words.just-added.to-lowercase();
             font-size: 16px * TvUi.u;
             font-weight: 400;
             color: #FFFFFF;
@@ -246,24 +241,20 @@ export component MetroHome inherits Rectangle {
         }
 
         MetroFocusRing {
-            active: !TvUi.bar-focused && TvUi.focused-tile == 2;
+            active: MetroState.focus-id == "added";
             outset: 4px * TvUi.u;
             target-w: parent.width;
             target-h: parent.height;
         }
 
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { TvUi.tile-activated(2); }
-            changed has-hover => { if self.has-hover { TvUi.tile-hovered(2); } }
-        }
+        MetroHit { target: "added"; }
     }
 
     // ── Middle column: up next (x 956, w 500) ────────────────────────────────
     MetroSectionLabel {
         x: 956px * TvUi.u;
         y: 228px * TvUi.u;
-        text: "up next";
+        text: Words.up-next.to-lowercase();
     }
 
     for item[idx] in HomeState.up-next: MetroRow {
@@ -278,19 +269,17 @@ export component MetroHome inherits Rectangle {
         has-thumb: item.has-thumb;
         thumb-size: 112px * TvUi.u;
         title-size: 38px * TvUi.u;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == (3 + idx);
-        activated => { TvUi.tile-activated(3 + idx); }
-        hovered => { TvUi.tile-hovered(3 + idx); }
+        target: "up:" + item.key;
     }
 
     // ── Right column: apps + sports live tile + quick links (x 1512, w 328) ──
     MetroSectionLabel {
         x: 1512px * TvUi.u;
         y: 228px * TvUi.u;
-        text: "apps";
+        text: Words.apps.to-lowercase();
     }
 
-    // 7..14: 8 app tiles in 3x3 grid (104 x 104, gap 8)
+    // 8 app tiles in 3x3 grid (104 x 104, gap 8)
     for app[idx] in HomeState.apps-bar: MetroTile {
         x: (1512 + mod(idx, 3) * 112) * 1px * TvUi.u;
         y: (286 + Math.floor(idx / 3) * 112) * 1px * TvUi.u;
@@ -301,27 +290,23 @@ export component MetroHome inherits Rectangle {
         label: app.name;
         ink: app.text-color;
         label-size: 14px * TvUi.u;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == (7 + idx);
-        activated => { TvUi.tile-activated(7 + idx); }
-        hovered => { TvUi.tile-hovered(7 + idx); }
+        target: "app:" + app.id;
     }
 
-    // 15: all apps (slot 8 in the 3x3 grid)
+    // all apps (slot 8 in the 3x3 grid)
     MetroTile {
         x: (1512 + 2 * 112) * 1px * TvUi.u;
         y: (286 + 2 * 112) * 1px * TvUi.u;
         width: 104px * TvUi.u;
         height: 104px * TvUi.u;
         fill: #333333;
-        label: "all apps";
+        label: Words.all-apps.to-lowercase();
         ink: #FFFFFF;
         label-size: 14px * TvUi.u;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 15;
-        activated => { TvUi.tile-activated(15); }
-        hovered => { TvUi.tile-hovered(15); }
+        target: "all";
     }
 
-    // 16: Sports live tile (only when Sports is on & >= 1 game live)
+    // Sports live tile (only when Sports is on & >= 1 game live)
     if root.sports-live: Rectangle {
         x: 1512px * TvUi.u;
         y: 634px * TvUi.u;
@@ -387,43 +372,33 @@ export component MetroHome inherits Rectangle {
             target-h: parent.height;
         }
 
-        TouchArea {
-            mouse-cursor: pointer;
-            clicked => { TvUi.tile-activated(16); }
-            changed has-hover => { if self.has-hover { TvUi.tile-hovered(16); } }
-        }
+        MetroHit { target: "sports"; }
     }
 
-    // 17..19: search · screensaver · sleep timer links
+    // search · screensaver · sleep timer links
     property <length> links-y: root.sports-live ? 802px * TvUi.u : 634px * TvUi.u;
 
     MetroLink {
         x: 1506px * TvUi.u;
         y: root.links-y;
-        label: "search";
+        label: Words.search.to-lowercase();
         font-size: 34px * TvUi.u;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 17;
-        activated => { TvUi.tile-activated(17); }
-        hovered => { TvUi.tile-hovered(17); }
+        target: "search";
     }
 
     MetroLink {
         x: 1506px * TvUi.u;
         y: root.links-y + 52px * TvUi.u;
-        label: "screensaver";
+        label: Words.screensaver.to-lowercase();
         font-size: 34px * TvUi.u;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 18;
-        activated => { TvUi.tile-activated(18); }
-        hovered => { TvUi.tile-hovered(18); }
+        target: "saver";
     }
 
     MetroLink {
         x: 1506px * TvUi.u;
         y: root.links-y + 104px * TvUi.u;
-        label: "sleep timer";
+        label: Words.sleep-timer.to-lowercase();
         font-size: 34px * TvUi.u;
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 19;
-        activated => { TvUi.tile-activated(19); }
-        hovered => { TvUi.tile-hovered(19); }
+        target: "sleep";
     }
 }

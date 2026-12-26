@@ -2,9 +2,12 @@
 // Huge temperature on the left; Nissan Leaf with animated charging effect on the right
 // (or Tonight, hour by hour when Leaf is off/unavailable); days row along the bottom.
 
+import { CinematicMatte } from "menu.slint";
 import { CinematicTheme } from "theme.slint";
 import { CineButton, CineEyebrow } from "components.slint";
-import { InfoState, TvUi, WeatherCardState } from "../state.slint";
+import { InfoState, TvUi } from "../state.slint";
+import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicInfo inherits Rectangle {
     width: 100%;
@@ -51,6 +54,9 @@ export component CinematicInfo inherits Rectangle {
         background: @linear-gradient(180deg, transparent 0%, transparent 48%, #05080AE8 100%);
     }
 
+    in property <length> matte-height;
+    CinematicMatte { height: root.matte-height; }
+
     // Left: weather hero (or Weather unavailable empty state)
     if InfoState.has-weather: Rectangle {
         x: 96px * TvUi.u;
@@ -61,7 +67,7 @@ export component CinematicInfo inherits Rectangle {
         CineEyebrow {
             x: 0;
             y: 0;
-            text: (InfoState.place != "" ? InfoState.place : "WEATHER") + " · RIGHT NOW";
+            text: (InfoState.place != "" ? InfoState.place : Words.weather.to-uppercase()) + " · RIGHT NOW";
         }
 
         Text {
@@ -115,16 +121,18 @@ export component CinematicInfo inherits Rectangle {
         width: 820px * TvUi.u;
         height: 280px * TvUi.u;
 
-        CineEyebrow { text: "INFORMATION"; }
+        CineEyebrow { x: 0; y: 0; text: Words.information.to-uppercase(); }
         Text {
+            x: 0;
             y: 44px * TvUi.u;
-            text: "Weather unavailable";
+            text: Words.weather-unavailable;
             font-family: CinematicTheme.serif;
             font-size: 96px * TvUi.u;
             font-weight: 600;
             color: CinematicTheme.ink;
         }
         Text {
+            x: 0;
             y: 168px * TvUi.u;
             text: "Set a location in Settings › Display or check your connection.";
             font-family: CinematicTheme.serif;
@@ -133,10 +141,12 @@ export component CinematicInfo inherits Rectangle {
             color: CinematicTheme.soft;
         }
         CineButton {
+            x: 0;
             y: 230px * TvUi.u;
             primary: true;
+            focused: CinematicState.focus-id == "retry"; hovered => { CinematicState.hover("retry"); }
             text: "Retry";
-            clicked => { InfoState.check-leaf(); }
+            clicked => { CinematicState.activate("retry"); }
         }
     }
 
@@ -396,10 +406,6 @@ export component CinematicInfo inherits Rectangle {
                 font-size: 24px * TvUi.u;
                 font-weight: 300;
                 color: CinematicTheme.dim;
-            }
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { WeatherCardState.visible = !WeatherCardState.visible; }
             }
         }
     }

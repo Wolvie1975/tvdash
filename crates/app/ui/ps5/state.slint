@@ -1,0 +1,10 @@
+// PS5's focus. `src/ps5/mod.rs` keeps it, for the remote and the mouse alike.
+
+export global Ps5State {
+    in property <string> focus-id;      // what has focus, "" while the menu has it
+    in property <int> slot: 0;          // Home's title card is about this tile: 0 What's On, the apps, All apps
+    in property <bool> above: true;     // focus isn't in the page's list
+    in property <string> open-list;     // the list open over the page: "filter", "seasons" or ""
+    callback hover(string);
+    callback activate(string);          // "back" too
+}

@@ -173,9 +173,9 @@ Widevine (Chrome, Edge, Vivaldi) work too; Fedora's `chromium` doesn't.
 | `crates/discover` | `tvdash-discover` | TMDB client, SQLite cache, Where to watch ranking |
 | `crates/app` | `tvdash` | Slint UI (`ui/*.slint`: home, library, settings, setup, TV), controller, `main()` |
 
-The controller (`crates/app/src/controller.rs`) owns everything with side effects: media
+The controller (`crates/app/src/controller/`) owns everything with side effects: media
 sources, sign-in flows, mpv and the browser. UI callbacks send it `Command`s
-(`callbacks.rs`); it answers with `AppEvent`s, which `bridge/` applies on the UI thread.
+(`callbacks/`); it answers with `AppEvent`s, which `bridge/` applies on the UI thread.
 
 To render the windows to PNG without a display (useful in the devcontainer):
 
@@ -184,6 +184,33 @@ cargo run --example snapshot -- out.png home-playing   # also: home, home-code, 
                                                        # library, library-search, settings,
                                                        # setup-0 … setup-2, tv
 ```
+
+## Building with limited RAM
+
+Cargo defaults to one build job in this checkout. Omit `-j 2` to keep that
+limit. The app, tests and examples share one compiled Slint library for a
+given feature set and profile. Rust-only app changes can reuse that library.
+Keep the same features between runs to get the most out of the cache.
+
+For Cinematic and PS5 menu work, run these from the repository root.
+
+```bash
+cargo test-menus   # menu navigation and shell tests, one test thread
+cargo menus        # windowed TV layout with these two dashboards
+```
+
+For the smallest UI build, select a single dashboard. Use default features
+again for the final live check and release.
+
+```bash
+cargo run -p tvdash --no-default-features --features ui-cinematic -- --windowed --layout tv
+cargo run -p tvdash -- --windowed --layout tv
+```
+
+Dev and test builds skip debug information and incremental compilation for
+the `tvdash` package. This saves cache space but edits to Slint files can
+take longer to rebuild. For source locations in backtraces, run
+`cargo --config 'profile.dev.package.tvdash.debug="line-tables-only"' menus`.
 
 ## Tests
 

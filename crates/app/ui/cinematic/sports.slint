@@ -2,9 +2,12 @@
 // Views: Scoreboard · Competitions.
 // Busy rule: 0 live → next game, 1 live → that game + game so far, 2+ live → Live now list.
 
+import { CinematicMatte } from "menu.slint";
 import { CinematicTheme } from "theme.slint";
-import { CineButton, CineEyebrow, CineMeta } from "components.slint";
+import { CineButton, CineEyebrow, CineFocus, CineMeta } from "components.slint";
 import { Scoreboard, ScoreCard, Sports, TvUi } from "../state.slint";
+import { CinematicState } from "state.slint";
+import { Words } from "../shared/words.slint";
 
 export component CinematicSports inherits Rectangle {
     width: 100%;
@@ -14,7 +17,7 @@ export component CinematicSports inherits Rectangle {
     property <int> live-n: Scoreboard.live-cards.length;
     property <int> up-n: Scoreboard.upcoming-cards.length;
     property <bool> has-any: live-n > 0 || up-n > 0;
-    property <int> sel-live: 0;
+    property <int> sel-live: CinematicState.sel;
 
     // Warm dark stadium backdrop + soft top floodlight glows (§6.4, full-height to avoid seams)
     Rectangle {
@@ -28,18 +31,22 @@ export component CinematicSports inherits Rectangle {
         background: @linear-gradient(180deg, #FFF5E614 0%, #FFF5E606 18%, transparent 45%);
     }
 
+    in property <length> matte-height;
+    CinematicMatte { height: root.matte-height; }
+
     // Sub-tabs: Scoreboard · Competitions (§6.4)
     HorizontalLayout {
         x: 96px * TvUi.u;
-        y: 152px * TvUi.u;
+        y: 162px * TvUi.u;
         height: 40px * TvUi.u;
         spacing: 36px * TvUi.u;
 
         Rectangle {
             width: sb-lbl.preferred-width;
             height: 36px * TvUi.u;
+            if CinematicState.focus-id == "tab:scoreboard": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             sb-lbl := Text {
-                text: "Scoreboard";
+                text: Words.scoreboard;
                 font-family: CinematicTheme.sans;
                 font-size: 19px * TvUi.u;
                 font-weight: !root.is-comp ? 600 : 400;
@@ -54,15 +61,17 @@ export component CinematicSports inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.sports-tab = "scoreboard"; }
+                clicked => { CinematicState.activate("tab:scoreboard"); }
+                pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("tab:scoreboard"); } }
             }
         }
 
         Rectangle {
             width: cp-lbl.preferred-width;
             height: 36px * TvUi.u;
+            if CinematicState.focus-id == "tab:competitions": CineFocus { width: parent.width + 28px * TvUi.u; height: parent.height + 12px * TvUi.u; }
             cp-lbl := Text {
-                text: "Competitions";
+                text: Words.competitions;
                 font-family: CinematicTheme.sans;
                 font-size: 19px * TvUi.u;
                 font-weight: root.is-comp ? 600 : 400;
@@ -77,7 +86,8 @@ export component CinematicSports inherits Rectangle {
             }
             TouchArea {
                 mouse-cursor: pointer;
-                clicked => { TvUi.sports-tab = "competitions"; }
+                clicked => { CinematicState.activate("tab:competitions"); }
+                pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("tab:competitions"); } }
             }
         }
     }
@@ -186,24 +196,13 @@ export component CinematicSports inherits Rectangle {
             text: hero.meta;
         }
 
-        HorizontalLayout {
+        if hero.game-url != "": CineButton {
             x: 0;
             y: 382px * TvUi.u;
-            spacing: 20px * TvUi.u;
-            CineButton {
-                primary: true;
-                focused: !TvUi.bar-focused;
-                text: root.live-n > 0 ? "Watch" : "Remind me";
-                clicked => {
-                    if hero.game-url != "" {
-                        Scoreboard.open-url(hero.game-url, hero.league);
-                    }
-                }
-            }
-            CineButton {
-                primary: false;
-                text: root.live-n > 0 ? "Box score" : "Details";
-            }
+            primary: true;
+            focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
+            text: "Game details";
+            clicked => { CinematicState.activate("play"); }
         }
     }
 
@@ -218,7 +217,7 @@ export component CinematicSports inherits Rectangle {
             x: 0;
             y: 0;
             width: parent.width;
-            text: "LIVE NOW · " + root.live-n + " GAMES";
+            text: Words.live-now.to-uppercase() + " · " + root.live-n + " GAMES";
         }
         VerticalLayout {
             x: 0;
@@ -230,7 +229,7 @@ export component CinematicSports inherits Rectangle {
                 visible: i < 6;
                 height: 66px * TvUi.u;
                 width: parent.width;
-                background: i == root.sel-live ? CinematicTheme.ink.with-alpha(0.08) : transparent;
+                background: i == root.sel-live ? CinematicTheme.ink.with-alpha(CinematicState.list-focus ? 0.12 : 0.04) : transparent;
 
                 if i == root.sel-live: Rectangle {
                     x: 0; y: 12px * TvUi.u; width: 3px * TvUi.u; height: 42px * TvUi.u;
@@ -250,9 +249,9 @@ export component CinematicSports inherits Rectangle {
                 }
                 TouchArea {
                     mouse-cursor: pointer;
-                    clicked => { root.sel-live = i; }
+                    clicked => { CinematicState.activate-item(i); }
                     pointer-event(ev) => {
-                        if ev.kind == PointerEventKind.move { root.sel-live = i; }
+                        if ev.kind == PointerEventKind.move { CinematicState.hover-item(i); }
                     }
                 }
             }
@@ -319,25 +318,29 @@ export component CinematicSports inherits Rectangle {
         y: 340px * TvUi.u;
         width: 960px * TvUi.u;
 
-        CineEyebrow { x: 0; y: 0; text: "SCOREBOARD"; }
+        CineEyebrow { x: 0; y: 0; text: Words.scoreboard.to-uppercase(); }
         Text {
             y: 44px * TvUi.u;
-            text: "Nothing scheduled";
+            text: Scoreboard.loading ? Words.loading-scores
+                : Scoreboard.error != "" ? Words.scores-unavailable : "No live or upcoming games";
+            width: parent.width;
+            wrap: word-wrap;
             font-family: CinematicTheme.serif;
-            font-size: 120px * TvUi.u;
+            font-size: 68px * TvUi.u;
             font-weight: 600;
             color: CinematicTheme.ink;
         }
         CineMeta {
             y: 190px * TvUi.u;
-            text: Scoreboard.empty-message != "" ? Scoreboard.empty-message : "The schedule is quiet for the next week.";
+            width: parent.width;
+            text: Scoreboard.loading ? "" : Scoreboard.error != "" ? Scoreboard.error : Scoreboard.empty-message;
         }
     }
 
     // ─── COMPETITIONS VIEW (§6.4.1) ───
     if root.is-comp: Rectangle {
         property <int> comp-count: Sports.games.length;
-        property <int> comp-sel: Math.clamp(TvUi.focused-tile, 0, Math.max(0, comp-count - 1));
+        property <int> comp-sel: Math.clamp(CinematicState.sel, 0, Math.max(0, comp-count - 1));
         width: parent.width;
         height: parent.height;
 
@@ -355,15 +358,17 @@ export component CinematicSports inherits Rectangle {
                 text: comp-count > 0
                     ? (Sports.games[comp-sel].league != ""
                         ? Sports.games[comp-sel].league + "  ·  " + Sports.games[comp-sel].time
-                        : "COMPETITIONS")
-                    : "COMPETITIONS";
+                        : Words.competitions.to-uppercase())
+                    : Words.competitions.to-uppercase();
             }
             Text {
                 x: 0;
                 y: 42px * TvUi.u;
                 width: parent.width;
                 height: 200px * TvUi.u;
-                text: comp-count > 0 ? Sports.games[comp-sel].matchup : "No competitions scheduled";
+                text: comp-count > 0 ? Sports.games[comp-sel].matchup
+                    : Sports.loading ? Words.loading-schedule
+                    : Sports.error != "" ? Words.schedule-unavailable : Words.no-competitions;
                 font-family: CinematicTheme.serif;
                 font-size: comp-count > 0
                     ? (Sports.games[comp-sel].matchup.character-count > 30 ? 58px * TvUi.u
@@ -382,17 +387,15 @@ export component CinematicSports inherits Rectangle {
                 text: comp-count > 0
                     ? Sports.games[comp-sel].day + " · " + Sports.games[comp-sel].time
                         + (Sports.games[comp-sel].place != "" ? " · " + Sports.games[comp-sel].place : "")
-                    : "Golf, tennis, motorsport, MMA and boxing events appear here.";
+                    : Sports.loading ? "" : Sports.error != "" ? Sports.error : Sports.schedule-label;
             }
             if comp-count > 0 && Sports.games[comp-sel].url != "": CineButton {
                 x: 0;
                 y: 326px * TvUi.u;
                 primary: true;
-                focused: !TvUi.bar-focused;
-                text: "Watch";
-                clicked => {
-                    Scoreboard.open-url(Sports.games[comp-sel].url, Sports.games[comp-sel].league);
-                }
+                focused: CinematicState.focus-id == "play"; hovered => { CinematicState.hover("play"); }
+                text: "Event details";
+                clicked => { CinematicState.activate("play"); }
             }
         }
 
@@ -408,6 +411,18 @@ export component CinematicSports inherits Rectangle {
             color: CinematicTheme.accent;
         }
         if comp-count > 0: Flickable {
+            property <int> sel: comp-sel;
+            property <bool> on-list: CinematicState.list-focus;
+            init => { self.show-sel(); }
+            changed sel => { self.show-sel(); }
+            changed on-list => { self.show-sel(); }
+            function show-sel() {
+                if self.sel * 84px * TvUi.u < -self.content-y {
+                    self.content-y = -self.sel * 84px * TvUi.u;
+                } else if (self.sel + 1) * 84px * TvUi.u > -self.content-y + self.height {
+                    self.content-y = self.height - (self.sel + 1) * 84px * TvUi.u;
+                }
+            }
             x: 1180px * TvUi.u;
             y: 280px * TvUi.u;
             width: 644px * TvUi.u;
@@ -422,7 +437,7 @@ export component CinematicSports inherits Rectangle {
                     property <bool> is-foc: i == comp-sel;
                     height: 84px * TvUi.u;
                     width: parent.width;
-                    background: is-foc ? CinematicTheme.ink.with-alpha(0.08) : transparent;
+                    background: is-foc ? CinematicTheme.ink.with-alpha(CinematicState.list-focus ? 0.12 : 0.04) : transparent;
 
                     if is-foc: Rectangle {
                         x: 0; y: 14px * TvUi.u; width: 3px * TvUi.u; height: 56px * TvUi.u;
@@ -456,51 +471,57 @@ export component CinematicSports inherits Rectangle {
                     }
                     TouchArea {
                         mouse-cursor: pointer;
-                        clicked => {
-                            if g.url != "" { Scoreboard.open-url(g.url, g.league); }
-                        }
+                        clicked => { CinematicState.activate-item(i); }
                         pointer-event(ev) => {
-                            if ev.kind == PointerEventKind.move { TvUi.tile-hovered(i); }
+                            if ev.kind == PointerEventKind.move { CinematicState.hover-item(i); }
                         }
                     }
                 }
             }
         }
-
-        // Type colour legend / filter row (§6.4.1)
-        HorizontalLayout {
-            x: 96px * TvUi.u;
-            y: parent.height - 104px * TvUi.u;
-            height: 36px * TvUi.u;
-            spacing: 28px * TvUi.u;
-            alignment: start;
-
-            Text { text: "All"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; font-weight: 600; color: CinematicTheme.ink; vertical-alignment: center; }
-            Text { text: "● Golf"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-golf; vertical-alignment: center; }
-            Text { text: "● Tennis"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-tennis; vertical-alignment: center; }
-            Text { text: "● Motorsport"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-motorsport; vertical-alignment: center; }
-            Text { text: "● MMA"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-mma; vertical-alignment: center; }
-            Text { text: "● Boxing"; font-family: CinematicTheme.sans; font-size: 18px * TvUi.u; color: CinematicTheme.comp-boxing; vertical-alignment: center; }
-        }
     }
 
-    // Bottom league filter row (Scoreboard)
-    if !root.is-comp: HorizontalLayout {
-        x: 96px * TvUi.u;
-        y: parent.height - 104px * TvUi.u;
-        spacing: 30px * TvUi.u;
-        alignment: start;
-
-        for ch[i] in Scoreboard.choices: Text {
-            visible: i < 8;
-            text: ch.label;
-            font-family: CinematicTheme.sans;
-            font-size: 18px * TvUi.u;
-            font-weight: ch.value == Scoreboard.show ? 600 : 400;
-            color: ch.value == Scoreboard.show ? CinematicTheme.ink : CinematicTheme.muted;
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { Scoreboard.set-filter(ch.value); }
+    // Both feeds supply their own filter labels and IDs, including the all option.
+    property <int> filter-count: is-comp ? Sports.choices.length : Scoreboard.choices.length;
+    if root.filter-count > 0: filter-scroll := Flickable {
+        // Room for the focus left and right of the row.
+        function show(left: length, w: length) {
+            if left < -self.content-x {
+                self.content-x = -left;
+            } else if left + w + 28px * TvUi.u > -self.content-x + self.width {
+                self.content-x = self.width - left - w - 28px * TvUi.u;
+            }
+        }
+        x: 82px * TvUi.u;
+        y: parent.height - 110px * TvUi.u;
+        width: parent.width - 164px * TvUi.u;
+        height: 44px * TvUi.u;
+        content-width: max(self.width, filters.preferred-width + 28px * TvUi.u);
+        content-height: self.height;
+        filters := HorizontalLayout {
+            x: 14px * TvUi.u;
+            width: self.preferred-width;
+            height: parent.height;
+            spacing: 30px * TvUi.u;
+            alignment: start;
+            for i in root.filter-count: Text {
+                height: 44px * TvUi.u;
+                property <string> value: root.is-comp ? Sports.choices[i].value : Scoreboard.choices[i].value;
+                property <bool> selected: self.value == (root.is-comp ? Sports.schedule : Scoreboard.show);
+                text: root.is-comp ? Sports.choices[i].label : Scoreboard.choices[i].label;
+                font-family: CinematicTheme.sans;
+                font-size: 18px * TvUi.u;
+                vertical-alignment: center;
+                font-weight: self.selected ? 600 : 400;
+                color: self.selected || hit.has-hover ? CinematicTheme.accent : CinematicTheme.soft;
+                property <bool> foc: CinematicState.focus-id == "filter:" + self.value;
+                changed foc => { if self.foc { filter-scroll.show(self.x, self.width); } }
+                if foc: CineFocus { y: 2px * TvUi.u; width: parent.width + 28px * TvUi.u; height: parent.height - 4px * TvUi.u; }
+                hit := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { CinematicState.activate("filter:" + parent.value); }
+                    pointer-event(ev) => { if ev.kind == PointerEventKind.move { CinematicState.hover("filter:" + parent.value); } }
+                }
             }
         }
     }

@@ -1,207 +1,206 @@
-import { Library, TvUi } from "../state.slint";
+import { TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { FitTitle } from "../shared/fit_title.slint";
 import { FloatTheme } from "theme.slint";
-import { FloatPill } from "pill.slint";
+import { FloatRowItem, FloatState } from "state.slint";
+import { FloatButton } from "button.slint";
+import { FloatBar, FloatFade, FloatPress, FloatRing } from "detail.slint";
+import { FloatWall, FloatWallPanel } from "wall.slint";
 
-// Float Collections landing (§7.1 · Albums):
-// Hero strip for the focused collection + 5-across 300x300 rounded album tiles scrolling ↑ ↓.
+// Float Collections (docs/float-dock/float-dock-build-spec.md §7.1). The shell draws the backdrop.
+// Positions match the focus targets in src/float/collections.rs.
+
+component MovieRow inherits Rectangle {
+    in property <FloatRowItem> entry;
+    property <length> u: 1px * TvUi.u;
+    property <string> target: "movie:" + entry.id;
+
+    if FloatState.page-focus == target: FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: 32;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 32 * u;
+        background: entry.next ? FloatTheme.accent.with-alpha(0.3) : #FFFFFF12;
+        border-width: entry.next ? 2 * u : 0px;
+        border-color: FloatTheme.accent;
+    }
+    Rectangle {
+        x: 12 * u;
+        y: 11 * u;
+        width: 48 * u;
+        height: 70 * u;
+        border-radius: 16 * u;
+        background: FloatTheme.card;
+        clip: true;
+
+        if entry.has-art: Image {
+            width: 100%;
+            height: 100%;
+            source: entry.art;
+            image-fit: cover;
+        }
+    }
+    Text {
+        x: 78 * u;
+        y: (entry.progress > 0 ? 13 : 19) * u;
+        width: parent.width - self.x - (entry.watched ? 66 : 22) * u;
+        text: entry.title;
+        font-family: FloatTheme.font;
+        font-size: 19 * u;
+        font-weight: 700;
+        color: FloatTheme.text;
+        overflow: elide;
+    }
+    Text {
+        x: 78 * u;
+        y: (entry.progress > 0 ? 41 : 47) * u;
+        width: parent.width - self.x - (entry.watched ? 66 : 22) * u;
+        text: entry.note;
+        font-family: FloatTheme.font;
+        font-size: 17 * u;
+        color: #D7DCE3;
+        overflow: elide;
+    }
+    if entry.progress > 0: FloatBar {
+        x: 78 * u;
+        y: 72 * u;
+        width: parent.width - 104 * u;
+        height: 6 * u;
+        value: entry.progress;
+    }
+    if entry.watched: Rectangle {
+        x: parent.width - 50 * u;
+        width: 32 * u;
+        height: 32 * u;
+        border-radius: 16 * u;
+        background: FloatTheme.accent;
+
+        Icon {
+            name: "check";
+            tint: FloatTheme.on-accent;
+            size: 19 * u;
+        }
+    }
+    FloatPress { target: root.target; }
+}
+
 export component FloatCollections inherits Rectangle {
-    property <int> col-n: Library.collections.length;
-    property <int> sel: (!TvUi.bar-focused && TvUi.focused-tile >= 1 && TvUi.focused-tile <= col-n)
-        ? (TvUi.focused-tile - 1) : 0;
+    property <length> u: 1px * TvUi.u;
+    property <length> scroll: FloatState.col-row-scroll * u;
+    animate scroll { duration: 220ms; easing: ease-out; }
 
     width: 100%;
     height: 100%;
-    background: FloatTheme.bg;
 
-    // ── Hero strip (x 110, y 50, w 1700) ─────────────────────────────────────
-    if col-n > 0: Rectangle {
-        x: 110px * TvUi.u;
-        y: 50px * TvUi.u;
-        width: 1700px * TvUi.u;
-        height: 240px * TvUi.u;
-        background: transparent;
+    FloatWall {
+        x: 0;
+        y: 0;
+        stack: true;
+        top: 138;
+        poster-w: 200;
+        bottom: 774;
+    }
+    HorizontalLayout {
+        x: 110 * u;
+        y: 50 * u;
+        height: 52 * u;
+        spacing: 16 * u;
+        alignment: start;
 
-        VerticalLayout {
-            x: 0;
-            y: 0;
-            width: 1180px * TvUi.u;
-            height: parent.height;
-            spacing: 10px * TvUi.u;
-            alignment: center;
-
-            Text {
-                text: "COLLECTION" + (Library.collections[root.sel].detail != "" ? " · " + Library.collections[root.sel].detail.to-uppercase() : "");
-                font-family: FloatTheme.font;
-                font-size: 15px * TvUi.u;
-                font-weight: 700;
-                letter-spacing: 2px * TvUi.u;
-                color: FloatTheme.accent;
-                overflow: elide;
-            }
-
-            Text {
-                text: Library.collections[root.sel].title;
-                font-family: FloatTheme.font;
-                font-size: 70px * TvUi.u;
-                font-weight: 700;
-                letter-spacing: -2px * TvUi.u;
-                color: FloatTheme.text;
-                overflow: elide;
-            }
-
-            HorizontalLayout {
-                spacing: 16px * TvUi.u;
-                alignment: start;
-
-                Rectangle {
-                    y: (parent.height - 8px * TvUi.u) / 2;
-                    width: 620px * TvUi.u;
-                    height: 8px * TvUi.u;
-                    border-radius: 4px * TvUi.u;
-                    background: FloatTheme.track;
-
-                    Rectangle {
-
-                        x: 0;
-                        width: parent.width * Math.clamp(Library.collections[root.sel].progress, 0.0, 1.0);
-                        height: parent.height;
-                        border-radius: 4px * TvUi.u;
-                        background: FloatTheme.accent;
-                    }
-                }
-                Text {
-                    text: Math.round(Library.collections[root.sel].progress * 100) + "% watched";
-                    font-family: FloatTheme.font;
-                    font-size: 16px * TvUi.u;
-                    color: FloatTheme.sub;
-                }
-            }
+        Text {
+            text: FloatState.col-heading;
+            font-family: FloatTheme.font;
+            font-size: 28 * u;
+            font-weight: 700;
+            color: FloatTheme.text;
+            vertical-alignment: center;
         }
-
-        FloatPill {
-            x: parent.width - self.width;
-            y: (parent.height - self.height) / 2;
-            label: "Open " + Library.collections[root.sel].title;
-            primary: true;
-            plays: true;
-            pill-height: 58px * TvUi.u;
-            focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
-            hovered => { TvUi.tile-hovered(0); }
-            activated => { Library.open-collection(Library.collections[root.sel].rating-key); }
+        Text {
+            text: FloatState.col-note;
+            font-family: FloatTheme.font;
+            font-size: 18 * u;
+            font-weight: 500;
+            color: #E3E7EC;
+            vertical-alignment: center;
         }
     }
 
-    // ── 5-across Albums grid (x 110, y 320, 300x300, gap 50/40) ──────────────
-    Rectangle {
-        x: 100px * TvUi.u;
-        y: 310px * TvUi.u;
-        width: 1720px * TvUi.u;
-        height: 650px * TvUi.u;
-        clip: true;
+    if FloatState.col-panel: FloatWallPanel { }
+    if FloatState.col-panel: Rectangle {
+        x: 0;
+        y: 0;
+        width: 1920 * u;
+        height: 1080 * u;
 
-        for col[i] in Library.collections: Rectangle {
-            property <int> gx: Math.mod(i, 5);
-            property <int> gy: Math.floor(i / 5);
-            property <bool> is-foc: (!TvUi.bar-focused && TvUi.focused-tile == 1 + i) || album-ta.has-hover;
+        FitTitle {
+            x: 1278 * u;
+            y: 76 * u;
+            width: 504 * u;
+            text: FloatState.col-title;
+            max-size: 34 * u;
+            min-scale: 0.5;
+            font-weight: 700;
+            font-family: FloatTheme.font;
+            letter-spacing: -1 * u;
+            color: FloatTheme.text;
+        }
+        Text {
+            x: 1278 * u;
+            y: 130 * u;
+            width: 504 * u;
+            text: FloatState.col-line;
+            font-family: FloatTheme.font;
+            font-size: 18 * u;
+            color: #D7DCE3;
+            overflow: elide;
+        }
+        HorizontalLayout {
+            x: 1278 * u;
+            y: 176 * u;
+            height: 60 * u;
+            spacing: 10 * u;
+            alignment: start;
 
-            x: (10px + gx * 350px) * TvUi.u;
-            y: (12px + gy * 380px) * TvUi.u - TvUi.lib-scroll * TvUi.u;
-            width: 300px * TvUi.u;
-            height: 360px * TvUi.u;
-            background: transparent;
-
-            if is-foc: Rectangle {
-                x: -9px * TvUi.u;
-                y: -9px * TvUi.u;
-                width: 318px * TvUi.u;
-                height: 318px * TvUi.u;
-                border-radius: 53px * TvUi.u;
-                border-width: 4px * TvUi.u;
-                border-color: FloatTheme.text;
-                drop-shadow-blur: 50px * TvUi.u;
-                drop-shadow-offset-y: 20px * TvUi.u;
-                drop-shadow-color: #000000AA;
+            for b in FloatState.col-buttons: FloatButton {
+                target: b.id;
+                label: b.label;
+                primary: b.id == "cs:play";
+                plays: b.id == "cs:play";
+                size: 60;
             }
+        }
+        // The list stops at the panel's edge, with room for the focus ring.
+        Rectangle {
+            x: 1268 * u;
+            y: 245 * u;
+            width: 524 * u;
+            height: 590 * u;
+            clip: true;
 
-            Rectangle {
-                x: 0;
-                y: 0;
-                width: 300px * TvUi.u;
-                height: 300px * TvUi.u;
-                border-radius: 44px * TvUi.u;
-                background: FloatTheme.card;
-                border-width: 1px;
-                border-color: FloatTheme.card-border;
-                clip: true;
+            for r[i] in FloatState.col-rows: Rectangle {
+                property <float> top: 11 + i * 102;
+                property <bool> near: top - FloatState.col-row-scroll > -400 && top - FloatState.col-row-scroll < 1000;
 
-                if col.has-poster: Image {
+                x: 10 * u;
+                y: top * u - root.scroll;
+                width: 504 * u;
+                height: 92 * u;
+
+                if near: MovieRow {
                     width: parent.width;
                     height: parent.height;
-                    source: col.poster;
-                    image-fit: cover;
-                }
-                if !col.has-poster: Text {
-                    x: 20px * TvUi.u;
-                    width: parent.width - 40px * TvUi.u;
-                    height: parent.height;
-                    text: col.title;
-                    font-family: FloatTheme.font;
-                    font-size: 24px * TvUi.u;
-                    font-weight: 700;
-                    color: FloatTheme.sub;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    wrap: word-wrap;
+                    entry: r;
                 }
             }
-
-            HorizontalLayout {
-                x: 4px * TvUi.u;
-                y: 310px * TvUi.u;
-                width: 292px * TvUi.u;
-                spacing: 8px * TvUi.u;
-
-                Text {
-                    horizontal-stretch: 1;
-                    text: col.title;
-                    font-family: FloatTheme.font;
-                    font-size: 19px * TvUi.u;
-                    font-weight: 700;
-                    color: FloatTheme.text;
-                    overflow: elide;
-                }
-                Text {
-                    text: col.detail;
-                    font-family: FloatTheme.font;
-                    font-size: 15px * TvUi.u;
-                    color: FloatTheme.muted;
-                }
-            }
-
-            Rectangle {
-                x: 4px * TvUi.u;
-                y: 342px * TvUi.u;
-                width: 292px * TvUi.u;
-                height: 4px * TvUi.u;
-                border-radius: 2px * TvUi.u;
-                background: FloatTheme.track;
-
-                Rectangle {
-
-                    x: 0;
-                    width: parent.width * Math.clamp(col.progress, 0.0, 1.0);
-                    height: parent.height;
-                    border-radius: 2px * TvUi.u;
-                    background: FloatTheme.accent;
-                }
-            }
-
-            album-ta := TouchArea {
-                mouse-cursor: pointer;
-                clicked => { Library.open-collection(col.rating-key); }
-                pointer-event(ev) => {
-                    if ev.kind == PointerEventKind.move { TvUi.tile-hovered(1 + i); }
-                }
+            if FloatState.col-rows-more: FloatFade {
+                x: 0;
+                y: 513 * u;
+                width: 100%;
+                height: parent.height - self.y;
             }
         }
     }

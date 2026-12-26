@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PS5Menu-closed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#050608}
+a{color:#9DC2FF}a:hover{color:#C6DCFF}
+button{font-family:inherit;cursor:pointer}
+.tab{font-variant-numeric:tabular-nums}
+ .nv:hover{background:#E8EAED !important;color:#0B0D10 !important}</style>
+</helmet>
+<div style="position: relative; width: 1920px; height: 1080px; overflow: hidden; background: {{bg}}; font-family: Inter, system-ui, sans-serif; color: #E8EAED">
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(5,6,8,0.94) 0%, rgba(5,6,8,0.7) 38%, rgba(5,6,8,0) 70%)"></div>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5,6,8,0.96) 0%, rgba(5,6,8,0.4) 30%, rgba(5,6,8,0) 50%)"></div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 360px; background: linear-gradient(180deg, rgba(5,6,8,0.75) 0%, rgba(5,6,8,0) 100%)"></div>
+
+
+
+<nav aria-label="Home row" style="position: absolute; left: 96px; top: 140px; display: flex; align-items: flex-start; gap: 16px">
+<button aria-label="Plex — On the TV" style="position: relative; width: 216px; height: 216px; border: 0; border-radius: 22px; background: #1A1A1A; padding: 0; outline: 4px solid #E8EAED; outline-offset: 5px; box-shadow: 0 24px 60px rgba(0,0,0,0.65)"><span style="position: absolute; left: 0; right: 0; top: 78px; text-align: center; font-size: 52px; font-weight: 800; letter-spacing: -1px; color: #E5A00D">plex</span><span style="position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 0 0 22px 22px; background: rgba(255,255,255,0.18); overflow: hidden"><span style="display: block; width: 46%; height: 6px; background: #E5A00D"></span></span></button>
+<div style="width: 260px; padding-top: 70px; margin-left: 12px"><div style="font-size: 36px; font-weight: 600">Plex</div><div style="font-size: 24px; color: #A0A6AF; margin-top: 4px">On the TV</div></div>
+<button aria-label="Library" style="position: relative; width: 132px; height: 132px; margin-top: 42px; border: 0; border-radius: 18px; background: {{t.poster}}; color: #E8EAED; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+<sc-for list="{{apps}}" as="app" hint-placeholder-count="3"><button aria-label="{{app.n}}" style="position: relative; width: 132px; height: 132px; margin-top: 42px; border: 0; border-radius: 18px; background: {{app.bg}}; padding: 0; overflow: hidden"><span style="position: absolute; left: 0; right: 0; top: 50px; text-align: center; font-size: 22px; font-weight: 800; letter-spacing: -0.4px; color: {{app.fg}}">{{app.wm}}</span></button></sc-for>
+<button aria-label="All 10 apps" style="position: relative; width: 132px; height: 132px; margin-top: 42px; border: 0; border-radius: 18px; background: rgba(232,234,237,0.12); color: #E8EAED; padding: 0; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="1.4"/><circle cx="12" cy="6" r="1.4"/><circle cx="18" cy="6" r="1.4"/><circle cx="6" cy="12" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="18" cy="12" r="1.4"/><circle cx="6" cy="18" r="1.4"/><circle cx="12" cy="18" r="1.4"/><circle cx="18" cy="18" r="1.4"/></svg></button>
+</nav>
+
+<section aria-label="On the TV" style="position: absolute; left: 96px; top: 452px; width: 980px">
+<div style="font-size: 22px; font-weight: 600; letter-spacing: 1.4px; text-transform: uppercase; color: {{t.accent}}">On the TV · Plex</div>
+<h1 style="margin: 14px 0 0; font-size: 92px; font-weight: 600; line-height: 1; letter-spacing: -2px">The Long Drive Home</h1>
+<div style="margin-top: 18px; font-size: 28px; color: #C9CDD3">S2 · E7 — Crossroads <span style="color: #6E747D">·</span> 23 min left <span style="color: #6E747D">·</span> ends 8:28 PM</div>
+<div style="margin-top: 22px; width: 560px; height: 6px; border-radius: 3px; background: rgba(232,234,237,0.2)"><div style="width: 46%; height: 6px; border-radius: 3px; background: #E8EAED"></div></div>
+<div style="margin-top: 36px; display: flex; gap: 20px; align-items: center">
+<button style="height: 72px; padding: 0 52px; border: 0; border-radius: 36px; background: #E8EAED; color: #0B0D10; font-size: 30px; font-weight: 600; display: flex; align-items: center; gap: 14px"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>Full screen</button>
+<button style="height: 72px; padding: 0 40px; border: 0; border-radius: 36px; background: rgba(232,234,237,0.16); color: #E8EAED; font-size: 28px; font-weight: 500">Show page</button>
+<button aria-label="More options" style="width: 72px; height: 72px; border: 0; border-radius: 36px; background: rgba(232,234,237,0.16); color: #E8EAED; display: flex; align-items: center; justify-content: center; padding: 0"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+</div>
+</section>
+
+
+<a href="#" aria-label="Information: light snow, Winter Weather Advisory. Leaf 53 percent, stop at 12:10 AM" style="position: absolute; right: 96px; top: 590px; width: 460px; box-sizing: border-box; padding: 20px 24px; border-radius: 22px; background: #14171CDB; border: 1px solid #E8EAED1A; display: flex; align-items: center; gap: 20px; text-decoration: none; color: #E8EAED">
+<span style="width: 96px; height: 96px; flex: none; border-radius: 50%; background: #E8EAED14; border: 2px solid #E8EAED29; display: flex; flex-direction: column; align-items: center; justify-content: center"><svg aria-hidden="true" width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#E8EAED" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15h10a3.5 3.5 0 0 0 .3-7A5.5 5.5 0 0 0 6.8 9 3 3 0 0 0 7 15z M8 18.5v.01 M12 20v.01 M16 18.5v.01"></path></svg></span>
+<span style="width: 96px; height: 96px; flex: none; border-radius: 50%; padding: 7px; box-sizing: border-box; background: conic-gradient(#30D158 0 53%, #30D1584d 53% 85%, #E8EAED1f 85% 100%)"><span style="width: 100%; height: 100%; border-radius: 50%; background: #0F1216; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 600">53<span style="font-size: 15px">%</span></span></span>
+<span style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><span style="font-size: 16px; font-weight: 600; letter-spacing: 1.2px; color: #8A9099">INFORMATION</span><span style="font-size: 22px; font-weight: 600">Light snow · Advisory</span><span style="font-size: 18px; color: #30D158">Leaf stop 12:10 AM</span></span>
+</a>
+<section aria-label="Cards" style="position: absolute; left: 96px; right: 96px; top: 790px">
+<div style="font-size: 22px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: #A0A6AF">Up next and continue watching</div>
+<div style="margin-top: 16px; display: flex; gap: 20px">
+<div style="position: relative; width: 420px; height: 190px; border-radius: 16px; overflow: hidden; background: {{upArt}}"><div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5,6,8,0.9) 0%, rgba(5,6,8,0) 70%)"></div><div style="position: absolute; left: 22px; top: 18px; font-size: 18px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: {{t.accent}}">Up next</div><div style="position: absolute; left: 22px; bottom: 18px"><div style="font-size: 26px; font-weight: 500">S2 · E8 — Last Exit</div><div style="font-size: 20px; color: #A0A6AF">The Long Drive Home · 51 min</div></div></div>
+<sc-for list="{{cw}}" as="p" hint-placeholder-count="3"><div style="position: relative; width: 340px; height: 190px; border-radius: 16px; overflow: hidden; background: {{p.art}}"><div aria-hidden="true" style="position: absolute; inset: 0; background: linear-gradient(0deg, rgba(5,6,8,0.9) 0%, rgba(5,6,8,0) 70%)"></div><div style="position: absolute; left: 22px; bottom: 20px"><div style="font-size: 26px; font-weight: 500">{{p.t}}</div><div style="font-size: 20px; color: #A0A6AF">{{p.b}}</div></div><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,0.18)"><div style="height: 5px; width: {{p.pct}}; background: #E8EAED"></div></div></div></sc-for>
+</div>
+</section>
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}"><div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(5,6,8,0.6)"></div><nav aria-label="Sections" style="position: absolute; left: 0; right: 0; top: 0; height: 440px; box-sizing: border-box; padding: 136px 96px 0; background: #14171C; border-radius: 0 0 36px 36px; display: flex; gap: 16px"><button class="nv" onClick="{{m0.pick}}" style="border: 0; flex: 1 1 0; min-width: 0; height: 200px; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{m0.b}}; color: {{m0.c}}; display: flex; flex-direction: column; align-items: flex-start; text-align: left"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg><span style="margin-top: auto; font-size: 28px; font-weight: 600">Home</span><span style="margin-top: 4px; font-size: 19px; white-space: nowrap">The Long Drive Home</span></button><button class="nv" onClick="{{m1.pick}}" style="border: 0; flex: 1 1 0; min-width: 0; height: 200px; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{m1.b}}; color: {{m1.c}}; display: flex; flex-direction: column; align-items: flex-start; text-align: left"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/></svg><span style="margin-top: auto; font-size: 28px; font-weight: 600">Apps</span><span style="margin-top: 4px; font-size: 19px; white-space: nowrap">Last: YouTube</span></button><button class="nv" onClick="{{m2.pick}}" style="border: 0; flex: 1 1 0; min-width: 0; height: 200px; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{m2.b}}; color: {{m2.c}}; display: flex; flex-direction: column; align-items: flex-start; text-align: left"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.01"/></svg><span style="margin-top: auto; font-size: 28px; font-weight: 600">Information</span><span style="margin-top: 4px; font-size: 19px; white-space: nowrap">28°, light snow</span></button><button class="nv" onClick="{{m3.pick}}" style="border: 0; flex: 1 1 0; min-width: 0; height: 200px; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{m3.b}}; color: {{m3.c}}; display: flex; flex-direction: column; align-items: flex-start; text-align: left"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M10 9.2v5.6l4.8-2.8z"/></svg><span style="margin-top: auto; font-size: 28px; font-weight: 600">Library</span><span style="margin-top: 4px; font-size: 19px; white-space: nowrap">Movies and TV</span></button><button class="nv" onClick="{{m4.pick}}" style="border: 0; flex: 1 1 0; min-width: 0; height: 200px; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{m4.b}}; color: {{m4.c}}; display: flex; flex-direction: column; align-items: flex-start; text-align: left"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6.5 6h11M9 3h6"/></svg><span style="margin-top: auto; font-size: 28px; font-weight: 600">Collections</span><span style="margin-top: 4px; font-size: 19px; white-space: nowrap">A to Z</span></button><button class="nv" onClick="{{m5.pick}}" style="border: 0; flex: 1 1 0; min-width: 0; height: 200px; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{m5.b}}; color: {{m5.c}}; display: flex; flex-direction: column; align-items: flex-start; text-align: left"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.5 4.5 3.7 4.8M16 6h3.5c0 3-1.5 4.5-3.7 4.8M12 14v4M8.5 20h7"/></svg><span style="margin-top: auto; font-size: 28px; font-weight: 600">Sports</span><span style="margin-top: 4px; font-size: 19px; white-space: nowrap">Scores, events</span></button><button class="nv" onClick="{{m6.pick}}" style="border: 0; flex: 1 1 0; min-width: 0; height: 200px; box-sizing: border-box; padding: 22px; border-radius: 20px; background: {{m6.b}}; color: {{m6.c}}; display: flex; flex-direction: column; align-items: flex-start; text-align: left"><svg aria-hidden="true" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg><span style="margin-top: auto; font-size: 28px; font-weight: 600">Settings</span><span style="margin-top: 4px; font-size: 19px; white-space: nowrap">Display, server</span></button></nav><div style="position: absolute; left: 96px; top: 356px; display: flex; gap: 16px"><button class="nv" style="border: 0; height: 56px; padding: 0 26px; border-radius: 28px; background: #E8EAED29; color: #E8EAED; display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 500"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg>Screensaver</button><button class="nv" style="border: 0; height: 56px; padding: 0 26px; border-radius: 28px; background: #E8EAED29; color: #E8EAED; display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 500"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4 6.8 6.8 0 0 0 20 14.5z"/></svg>Sleep timer · Off</button><button class="nv" style="border: 0; height: 56px; padding: 0 26px; border-radius: 28px; background: #E8EAED29; color: #E8EAED; display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 500"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17A8.5 8.5 0 0 0 12 3.5z" fill="currentColor"/></svg>Theme · Dark</button></div></sc-if>
+<header style="position: absolute; left: 96px; right: 96px; top: 40px; height: 64px; display: flex; align-items: center; justify-content: space-between"><button class="nv" onClick="{{toggle}}" style="border: 0; height: 64px; padding: 0 26px; border-radius: 32px; background: #E8EAED29; color: #E8EAED; display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600"><span>{{title}}</span><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="{{chev}}"/></svg></button><div style="display: flex; align-items: center; gap: 28px; font-size: 26px; color: #C9CDD3"><span>28°</span><span class="tab" style="font-size: 30px; font-weight: 500; color: #E8EAED">10:20 PM</span></div></header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+const POSTERS = [
+  { t: 'Harbor Lights', b: 'S1 · E3', p: 62, c1: '#4A86AD', c2: '#1B3448', c3: '#0D1A24' },
+  { t: 'Northbound', b: 'S3 · E1', p: 15, c1: '#B07444', c2: '#4A2C1B', c3: '#1E120B' },
+  { t: 'Quiet Orbit', b: '48 min left', p: 40, c1: '#7A63B5', c2: '#2D2348', c3: '#130F21' },
+  { t: 'Salt and Ash', b: 'S2 · E9', p: 80, c1: '#B04A62', c2: '#481B26', c3: '#200B10' },
+];
+function art(x, angle) {
+  return 'radial-gradient(circle at 72% 26%, rgba(255,255,255,0.22) 0 14%, rgba(255,255,255,0) 15%), '
+    + 'radial-gradient(ellipse at 30% 110%, ' + x.c1 + ' 0%, rgba(0,0,0,0) 60%), '
+    + 'linear-gradient(' + (angle || 165) + 'deg, ' + x.c1 + ' 0%, ' + x.c2 + ' 55%, ' + x.c3 + ' 100%)';
+}
+const APPS = {
+  netflix: { n: 'Netflix', wm: 'NETFLIX', bg: '#121212', fg: '#E50914' },
+  youtube: { n: 'YouTube', wm: 'YouTube', bg: '#F1F1F1', fg: '#D50000' },
+  disney: { n: 'Disney+', wm: 'Disney+', bg: 'linear-gradient(160deg,#2A74D6,#0B2E6B)', fg: '#FFFFFF' },
+};
+const TINTS = {
+  Teal:  { accent: '#7FE0D2', poster: '#1E4A4A', c1: '#3E9C93', c2: '#163B3A', c3: '#0B1A1A', warm: '#C98A4B' },
+  Amber: { accent: '#F2C27B', poster: '#4A3518', c1: '#B8803A', c2: '#3E2A12', c3: '#140D06', warm: '#6FA3C9' },
+  Rose:  { accent: '#F0A3B5', poster: '#4D2532', c1: '#B85A74', c2: '#40192A', c3: '#16090E', warm: '#D9A65A' },
+  Blue:  { accent: '#9DC2FF', poster: '#22385C', c1: '#4A78C2', c2: '#172848', c3: '#090F1C', warm: '#C98A4B' },
+};
+function backdrop(t) {
+  return 'radial-gradient(circle at 78% 34%, rgba(255,255,255,0.16) 0 7%, rgba(255,255,255,0) 7.5%), '
+    + 'radial-gradient(ellipse 60% 70% at 74% 36%, ' + t.c1 + ' 0%, rgba(0,0,0,0) 70%), '
+    + 'radial-gradient(ellipse 40% 40% at 92% 78%, ' + t.warm + ' 0%, rgba(0,0,0,0) 70%), '
+    + 'linear-gradient(160deg, ' + t.c2 + ' 0%, ' + t.c3 + ' 70%)';
+}
+class Component extends DCLogic {
+  state = { cur: 0, open: false };
+  renderVals() {
+    const names = ["Home", "Apps", "Information", "Library", "Collections", "Sports", "Settings"];
+    const cur = this.state.cur;
+    const out = {};
+    names.forEach((n, i) => { const on = i === cur; const d = Math.abs(i - cur); out['m' + i] = { pick: () => this.setState({ cur: i, open: false }), b: on ? '#E8EAED' : '#262A31', c: on ? '#0B0D10' : '#E8EAED' }; });
+    const t = TINTS.Teal; Object.assign(out, { t, bg: backdrop(t), upArt: art({ c1: t.c1, c2: t.c2, c3: t.c3 }, 120), apps: [APPS.netflix, APPS.youtube, APPS.disney], cw: POSTERS.slice(0, 3).map((x) => Object.assign({}, x, { art: art(x, 120), pct: x.p + '%' })) }); out.open = this.state.open; out.title = names[cur]; out.toggle = () => this.setState({ open: !this.state.open }); out.chev = this.state.open ? "M5 15l7-7 7 7" : "M5 9l7 7 7-7";
+    return out;
+  }
+}
+</script>
+</body>
+</html>

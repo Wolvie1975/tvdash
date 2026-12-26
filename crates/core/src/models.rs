@@ -51,6 +51,12 @@ pub struct MediaExtra {
     pub leaf_count: Option<u32>,
     pub viewed_leaf_count: Option<u32>,
     pub child_count: Option<u32>,
+    /// Episodes: the show's ID.
+    #[serde(default)]
+    pub show_key: Option<String>,
+    /// Movies and episodes: how often it was watched to the end.
+    #[serde(default)]
+    pub view_count: Option<u32>,
 }
 
 /// One playable (or browsable) item from a media server.

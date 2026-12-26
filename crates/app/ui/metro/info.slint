@@ -238,9 +238,7 @@ export component MetroInfo inherits Rectangle {
         x: 1400px * TvUi.u;
         y: 656px * TvUi.u;
         label: "check now";
-        focused: !TvUi.bar-focused && TvUi.focused-tile == 0;
-        activated => { TvUi.tile-activated(0); }
-        hovered => { TvUi.tile-hovered(0); }
+        target: "check";
     }
 
     // ── Advisory (x 80, y 951, w 1260, h 68) ────────────────────────────────

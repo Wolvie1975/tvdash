@@ -1,0 +1,8 @@
+// Orbit's focus. `src/orbit/mod.rs` keeps it, for the remote and the mouse alike.
+
+export global OrbitState {
+    in property <string> focus-id;      // what has focus, "" while the pills at the top have it
+    in property <int> sel: 0;           // the selected item of the page's list
+    callback hover(string);
+    callback activate(string);          // "back" too
+}

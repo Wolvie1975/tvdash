@@ -1,0 +1,79 @@
+import { Scoreboard, Sports, TvUi } from "../state.slint";
+import { Ps5State } from "state.slint";
+import { PsHit, PsScroll } from "focus.slint";
+import { PsTheme } from "theme.slint";
+
+component PsChoice inherits Rectangle {
+    in property <string> value;
+    in property <string> label;
+    in property <bool> current;
+    callback shown(length, length, bool);
+    property <bool> is-foc: Ps5State.focus-id == "choice:" + root.value;
+    changed is-foc => { if root.is-foc { root.shown(self.absolute-position.y, self.height, true); } }
+    init => { if root.is-foc { root.shown(self.absolute-position.y, self.height, false); } }
+    height: 46px * TvUi.u;
+    border-radius: 10px * TvUi.u;
+    background: root.current ? PsTheme.text : root.is-foc ? #E8EAED28 : transparent;
+    if root.is-foc: Rectangle {
+        border-radius: 10px * TvUi.u;
+        border-width: 3px * TvUi.u;
+        border-color: root.current ? PsTheme.accent : PsTheme.highlight;
+    }
+    Text {
+        x: 16px * TvUi.u;
+        text: root.label;
+        font-family: PsTheme.font;
+        font-size: 18px * TvUi.u;
+        font-weight: 600;
+        color: root.current ? PsTheme.on-light : PsTheme.text;
+        vertical-alignment: center;
+    }
+    PsHit { target: "choice:" + root.value; }
+}
+
+// The leagues or schedules, open over the Sports page. A click beside it closes it.
+export component PsFilterList inherits Rectangle {
+    in property <length> list-x;
+    in property <string> current;
+    in property <bool> scoreboard: false;
+    property <int> count: root.scoreboard ? Scoreboard.choices.length : Sports.choices.length;
+
+    TouchArea { clicked => { Ps5State.activate("back"); } }
+    Rectangle {
+        x: root.list-x;
+        y: 64px * TvUi.u;
+        width: 300px * TvUi.u;
+        height: Math.min(root.count * 46px + 16px, 568px) * TvUi.u;
+        border-radius: 16px * TvUi.u;
+        background: #1C2026F8;
+        border-width: 1px;
+        border-color: PsTheme.card-border;
+        clip: true;
+
+        TouchArea { }
+        scroll := PsScroll {
+            above: 8px * TvUi.u;
+            below: 8px * TvUi.u;
+            content-height: (root.count * 46px + 16px) * TvUi.u;
+            VerticalLayout {
+                padding: 8px * TvUi.u;
+                if root.scoreboard: VerticalLayout {
+                    for c in Scoreboard.choices: PsChoice {
+                        value: c.value;
+                        label: c.label;
+                        current: c.value == root.current;
+                        shown(y, h, glide) => { scroll.show(y, h, glide); }
+                    }
+                }
+                if !root.scoreboard: VerticalLayout {
+                    for c in Sports.choices: PsChoice {
+                        value: c.value;
+                        label: c.label;
+                        current: c.value == root.current;
+                        shown(y, h, glide) => { scroll.show(y, h, glide); }
+                    }
+                }
+            }
+        }
+    }
+}

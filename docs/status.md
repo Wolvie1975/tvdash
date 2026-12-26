@@ -1,15 +1,25 @@
 # tvdash: where things stand
 
-Last updated 2026-12-22 (`v1.23.0` on `feature/googlebook-ui`). A pick-up-later note: what's done, what's waiting on you, what's
-next, and the practical details that aren't obvious from the code.
+Last updated 2026-12-25 (`v1.26.0` on `development`).
 
 ## Current development
 
-Built and verified the unsigned Fedora x86_64 RPM at `releases/tvdash-1.22.0-1.x86_64.rpm`. Installation is pending.
+**Unified base (`v1.26.0`):** Metro, PS5, Orbit, Float and Cinematic share their focus code, Settings and texts. GNOME and Googlebook are removed; their saved settings open Metro. Plan and results: [`docs/unified-base/build-spec.md`](unified-base/build-spec.md).
 
-Circular has been removed. Existing Circular settings load Orbit, which retains the shared ring geometry. The entries below describe earlier releases.
+All tests pass with default features. Built the unsigned Fedora package `releases/tvdash-1.26.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working. The page-by-page [TV checklist](unified-base/tv-checklist.md) has not been ticked off.
 
-## Waiting on you
+## Earlier releases
+
+**Float dock redesign (`v1.25.0`, `feature/float-dock`):** every Float page, its Settings and its startup are rebuilt around an icon dock. Done, open checks and commands: [`docs/float-dock/progress.md`](float-dock/progress.md).
+
+It is merged into `development`. All tests pass with default features.
+
+Built the unsigned Fedora package `releases/tvdash-1.25.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working.
+
+The 1.24.0 release includes the PS5 section menu, full-width Cinematic bars and active league filters on the shared Scoreboard.
+Its default build included seven dashboards. Existing River selections load Metro.
+
+Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.rpm`. Confirmed installed on the Fedora build host.
 
 - **`v1.23.0` (`feature/googlebook-ui`, Googlebook dashboard UI) — version bumped; ready for the Fedora build & RPM:**
   - Added the **Googlebook** dashboard UI (`ui-googlebook`, enabled in default features) alongside Metro, PS5, Orbit, Float, GNOME, River, and Cinematic — navigation rail, tonal surfaces, expressive shapes and wavy progress, Teal / Coral / Lavender / Sand accents, every spec page (Home, Apps, Information, Library, Browse all, Movie, Show, Collections, Collection page, Sports, Settings), "Shapes bloom to the rail" startup, and shared picker tile. Also a TMDB backdrop fallback for titles without server art.

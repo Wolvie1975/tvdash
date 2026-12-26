@@ -10,13 +10,14 @@ use tvdash_core::{
     models::{MediaItem, RgbaImage, SourceKind},
 };
 
+use super::rings::{gap_for_count, ring_paths};
 use super::{LaptopWindow, STATE, UiState, to_image};
 use crate::{
     ExtraData, MoviePageState, PersonData, TvUi,
     tint,
     movie::{play_label, runtime_short},
-    orbit::rings::{gap_for_count, ring_paths},
 };
+use crate::words;
 
 const DISC_TINTS: &[u32] = &[
     0x3B5B7C, 0x6B4C7A, 0x3D6E5C, 0x7A5638, 0x4A5B82, 0x784458, 0x3E6A75, 0x6A613B,
@@ -77,7 +78,7 @@ pub fn reset_loading(laptop: &LaptopWindow, rating_key: &str) {
     mp.set_has_poster(false);
     mp.set_backdrop(Image::default());
     mp.set_has_backdrop(false);
-    mp.set_play_label("Play".into());
+    mp.set_play_label(words::PLAY.into());
     mp.set_play_meta("".into());
     mp.set_progress(0.0);
     mp.set_show_from_start(false);
@@ -90,9 +91,7 @@ pub fn reset_loading(laptop: &LaptopWindow, rating_key: &str) {
     mp.set_collection_watched(0);
     mp.set_collection_next("".into());
     mp.set_collection_poster(Image::default());
-    // Metro opens on its Overview tab; the other UIs have no overview tab and open on Cast.
-    let metro = laptop.global::<crate::Display>().get_dashboard_ui() == "metro";
-    mp.set_tab(if metro { "overview" } else { "cast" }.into());
+    mp.set_tab(crate::dashboards::current(laptop).info().movie_tab.into());
     mp.set_cast_count("0".into());
     mp.set_loading(true);
 }
@@ -201,7 +200,6 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
         mp.set_backdrop(Image::default());
         mp.set_has_backdrop(false);
     }
-    super::set_frost(s, laptop, Some(&key));
     let hue = s.backdrop_hues.get(&key).or_else(|| s.hues.get(&key)).copied().unwrap_or(tint::DEFAULT);
     let card = tint::card_tint(hue, s.effective_theme());
     let (tint, on_tint) = (card.accent, card.on_accent);
@@ -217,7 +215,7 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
     mp.set_title(detail.item.title.as_str().into());
     mp.set_kicker(kicker_parts.join(" · ").into());
     mp.set_meta_line(meta_parts.join(" · ").into());
-    // GNOME: "2024 · 2 h 46 m · PG-13 · Sci-fi, Adventure"
+    // "2024 · 2 h 46 m · PG-13 · Sci-fi, Adventure"
     let mut short: Vec<String> = detail.year.iter().map(|y| y.to_string()).collect();
     short.extend(runtime.iter().cloned());
     short.extend(detail.content_rating.iter().cloned());
@@ -460,7 +458,7 @@ fn person_row(s: &UiState, p: &Person) -> PersonData {
     }
 }
 
-fn initials_for(name: &str) -> String {
+pub(super) fn initials_for(name: &str) -> String {
     let mut parts = name.split_whitespace();
     let first = parts.next().and_then(|w| w.chars().next());
     let last = parts.next_back().and_then(|w| w.chars().next());
@@ -471,7 +469,7 @@ fn initials_for(name: &str) -> String {
     }
 }
 
-fn disc_tint_for(name: &str) -> Color {
+pub(super) fn disc_tint_for(name: &str) -> Color {
     let hash = name.bytes().fold(0u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32));
     let rgb = DISC_TINTS[(hash as usize) % DISC_TINTS.len()];
     Color::from_rgb_u8(((rgb >> 16) & 0xFF) as u8, ((rgb >> 8) & 0xFF) as u8, (rgb & 0xFF) as u8)

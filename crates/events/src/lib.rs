@@ -9,13 +9,18 @@ use thiserror::Error;
 use tiberius::{AuthMethod, Client, Config};
 use tokio::net::TcpStream;
 use tokio_util::compat::{Compat, TokioAsyncWriteCompatExt};
-use tvdash_core::{config::EventsConfig, models::SportsEventsPage};
+use tvdash_core::{
+    config::EventsConfig,
+    models::{SportsDayGroup, SportsEventsPage},
+};
 
 use crate::format::{
     RawGameRow, build_schedule_choices, format_last_updated, group_games, today_central,
 };
 
 pub const PAGE_SIZE: u32 = 200;
+/// How many days after today the schedule covers, unless a dashboard asks for more.
+pub const UPCOMING_DAYS: u32 = 3;
 
 #[derive(Debug, Error)]
 pub enum EventsError {
@@ -30,7 +35,7 @@ pub enum EventsError {
 const UPCOMING_FROM_WHERE: &str = r#"
 FROM dbo.SportsEvents e
 LEFT JOIN dbo.SportsEventsType t ON t.ID = e.SportsEventsTypeId
-WHERE e.EventDate BETWEEN @P1 AND DATEADD(day, 3, @P1)
+WHERE e.EventDate BETWEEN @P1 AND DATEADD(day, {days}, @P1)
   AND (e.Sport IS NULL OR e.Sport <> N'Women''s Basketball')
   AND (e.ScheduleStatus IS NULL OR (
         e.ScheduleStatus NOT IN ('STATUS_CANCELED','STATUS_CANCELLED','STATUS_UNNECESSARY','STATUS_FULL_TIME')
@@ -107,12 +112,13 @@ async fn connect(cfg: &EventsConfig, password: &str) -> Result<Client<Compat<Tcp
         .map_err(|e| EventsError::Connect(e.to_string()))
 }
 
-/// Fetch one page of upcoming games, schedule choices, and last-updated timestamp.
+/// Fetch one page of upcoming games (today and `days` more), schedule choices, and last-updated timestamp.
 pub async fn fetch_page(
     cfg: &EventsConfig,
     password: &str,
     schedule: &str,
     page: u32,
+    days: u32,
 ) -> Result<SportsEventsPage, EventsError> {
     if password.trim().is_empty() {
         return Err(EventsError::MissingPassword);
@@ -120,6 +126,7 @@ pub async fn fetch_page(
 
     let mut client = connect(cfg, password).await?;
     let today: NaiveDate = today_central();
+    let upcoming = UPCOMING_FROM_WHERE.replace("{days}", &days.to_string());
 
     // 1. Schedule last updated (unfiltered across all rows).
     let last_seen_row = client
@@ -150,7 +157,7 @@ pub async fn fetch_page(
     let (filter_clause, prov_param, sport_param) = parse_schedule_filter(&active_schedule);
 
     // 3. Total count for paging.
-    let count_sql = format!("SELECT COUNT(*) {UPCOMING_FROM_WHERE} {filter_clause}");
+    let count_sql = format!("SELECT COUNT(*) {upcoming} {filter_clause}");
     let count_row = match (prov_param.as_deref(), sport_param.as_deref()) {
         (Some(p), Some(s)) => client.query(&count_sql, &[&today, &p, &s]).await?.into_row().await?,
         (Some(p), None) => client.query(&count_sql, &[&today, &p]).await?.into_row().await?,
@@ -171,7 +178,7 @@ SELECT e.ID, e.Url, e.Title, e.Sport, e.Opponent,
        COALESCE(e.SchoolName, t.SchoolName)   AS SchoolName,
        e.IsNeutral, e.Radio, e.AudioUrl, e.ScheduleStatus,
        COALESCE(e.ProviderKey, t.ProviderKey) AS ProviderKey
-{UPCOMING_FROM_WHERE}
+{upcoming}
 {filter_clause}
 ORDER BY e.EventDate,
          CASE WHEN e.StartsAtUtc IS NULL THEN 1 ELSE 0 END, e.StartsAtUtc,
@@ -229,6 +236,37 @@ OFFSET @P{offset_param} ROWS FETCH NEXT 200 ROWS ONLY
     })
 }
 
+/// The whole schedule for today and `days` more, up to `max_pages` pages of it.
+pub async fn fetch_days(
+    cfg: &EventsConfig,
+    password: &str,
+    schedule: &str,
+    days: u32,
+    max_pages: u32,
+) -> Result<SportsEventsPage, EventsError> {
+    let mut all = fetch_page(cfg, password, schedule, 0, days).await?;
+    for page in 1..all.total_pages.min(max_pages) {
+        add_days(&mut all.days, fetch_page(cfg, password, schedule, page, days).await?.days);
+    }
+    Ok(all)
+}
+
+/// A page can end in the middle of a day.
+fn add_days(all: &mut Vec<SportsDayGroup>, more: Vec<SportsDayGroup>) {
+    for day in more {
+        let Some(d) = all.iter_mut().find(|d| d.date_heading == day.date_heading) else {
+            all.push(day);
+            continue;
+        };
+        for league in day.leagues {
+            match d.leagues.iter_mut().find(|l| l.league == league.league) {
+                Some(l) => l.games.extend(league.games),
+                None => d.leagues.push(league),
+            }
+        }
+    }
+}
+
 fn parse_schedule_filter(schedule: &str) -> (&'static str, Option<String>, Option<String>) {
     if schedule.is_empty() {
         return ("", None, None);
@@ -248,5 +286,27 @@ fn parse_schedule_filter(schedule: &str) -> (&'static str, Option<String>, Optio
             Some(prov.to_string()),
             Some(sport.to_string()),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tvdash_core::models::SportsLeagueGroup;
+
+    #[test]
+    fn a_day_split_over_two_pages_stays_one_day() {
+        let day = |d: &str, leagues: &[&str]| SportsDayGroup {
+            date_heading: d.into(),
+            leagues: leagues.iter().map(|l| SportsLeagueGroup { league: l.to_string(), games: vec![] }).collect(),
+        };
+        let mut all = vec![day("Sat", &["NHL"])];
+        add_days(&mut all, vec![day("Sat", &["NHL", "NFL"]), day("Sun", &["NFL"])]);
+        assert_eq!(all, [day("Sat", &["NHL", "NFL"]), day("Sun", &["NFL"])]);
+    }
+
+    #[test]
+    fn the_day_count_goes_into_the_query() {
+        assert_eq!(UPCOMING_FROM_WHERE.matches("{days}").count(), 1);
     }
 }

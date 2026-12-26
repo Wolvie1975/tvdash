@@ -1,0 +1,267 @@
+// Settings, accounts, streaming sites and first start.
+
+import { Brand } from "../shared/brand.slint";
+
+export struct ArtworkRow {
+    key: string,
+    provider: string,
+    selected: bool,
+    image: image,
+    has-image: bool,
+}
+
+export global Artwork {
+    in-out property <bool> open;
+    in property <bool> backdrop;
+    in property <bool> loading;
+    in property <string> error;
+    in property <[ArtworkRow]> choices;
+
+    callback request(bool);
+    callback set(string);
+    callback refresh();
+    callback close();
+}
+
+export struct AccountRow {
+    id: string,         // "plex"
+    name: string,
+    status: string,
+    detail: string,
+    state: string,      // "ok" | "warn" | "off" | "busy"
+    primary: string,    // button labels; "" = no button
+    primary-id: string, // "sign-in" | "sign-out" | "retry" | "cancel"
+    secondary: string,
+    secondary-id: string,
+    input-hint: string, // placeholder when the row takes text (the TMDB token)
+}
+
+export struct SiteRow {
+    index: int,         // position in the config
+    name: string,
+    url: string,
+    status: string,
+    opened: bool,
+    hidden: bool,
+    monogram: string,
+    bg: color,
+    fg: color,
+}
+
+export global Accounts {
+    in property <[AccountRow]> accounts;
+    // Row whose text field is open ("" = none).
+    in-out property <string> editing;
+    in property <string> edit-error;
+    callback submit(string, string); // (row id, value)
+    in property <[SiteRow]> sites;
+    in-out property <bool> confirm-clear;
+
+    // (row id, button label)
+    callback action(string, string);
+    callback open-site(int);
+    callback clear-profile();
+    callback run-setup();
+}
+
+export global Setup {
+    // 0 Plex · 1 Jellyfin · 2 Streaming
+    in-out property <int> step: 0;
+    // Per sign-in: "idle" | "busy" | "code" | "done" | "error"
+    in property <string> plex-state: "idle";
+    in property <string> plex-code;
+    in property <string> plex-message;
+    in property <string> jellyfin-state: "idle";
+    in property <string> jellyfin-code;
+    in property <string> jellyfin-message;
+    in-out property <string> jellyfin-url;
+
+    callback sign-in(string);       // "plex" | "jellyfin" (uses jellyfin-url)
+    callback cancel(string);
+    callback jellyfin-password(string, string);
+    callback finish();
+}
+
+// Add / edit a streaming site (a dialog over any page).
+export global SiteEditor {
+    in-out property <bool> open;
+    // Config position being edited; -1 = adding a new site.
+    in-out property <int> index: -1;
+    in-out property <string> name;
+    in-out property <string> url;
+    in-out property <string> search;
+    in-out property <string> providers; // "8, 1796"
+    in property <string> error;
+    in-out property <bool> confirm-remove;
+    in-out property <bool> clear-cookies: true;
+    // Result of Find (TMDB provider names that matched).
+    in property <string> note;
+
+    callback add();
+    callback edit(int);
+    callback save();
+    callback test();
+    callback remove();
+    callback move(int, int);        // (from, to)
+    callback set-hidden(int, bool);
+    callback find();                // look up TMDB provider IDs for the name
+}
+
+export struct DashboardChoice {
+    id: string,
+    name: string,
+    sub: string,
+    description: string,
+    current: bool,
+}
+
+export struct QuickSwitchChoice {
+    id: string,
+    name: string,
+    slot: int,        // 1-4 in the custom set, 0 = not in it
+    brand: Brand,
+}
+
+// First-run setup ("scan, then walk"), filled by src/setup/mod.rs.
+export struct SetupStep {
+    id: string,
+    title: string,
+    sub: string,
+    // "checking" | "found" | "need" | "optional" | "skipped"
+    state: string,
+    current: bool,
+}
+
+export global FirstRun {
+    in property <bool> active: false;
+    // Off while setup is reworked (src/setup/mod.rs `ENABLED`): hides Run setup again.
+    in property <bool> enabled: false;
+    in property <[SetupStep]> steps;
+    // "scan" | a step id
+    in property <string> page: "scan";
+    in property <string> eyebrow;
+    // Focus: a control id on the page ("continue", "dash:orbit", …) or a rail row.
+    in property <bool> rail-focused: false;
+    in property <string> focus-id: "continue";
+    in property <int> done-count;
+    in property <int> need-count;
+    in property <int> optional-count;
+    in property <bool> scanning: true;
+    in property <string> scan-line: "Starting…";
+
+    // Screens
+    in property <string> screen-title;
+    in property <string> screen-detail;
+    in property <[string]> outputs;
+    in property <string> tv-output;
+    in property <string> layout-setting: "auto";
+
+    // Players
+    in property <bool> mpv-ok;
+    in property <bool> browser-ok;
+    in property <string> browser-name: "the browser";
+    in property <string> mpv-hint;
+    in property <string> browser-hint;
+
+    // Plex: "idle" | "busy" | "code" | "done" | "error"
+    in property <string> plex-state: "idle";
+    in property <string> plex-code;
+    in property <[string]> plex-chars;
+    in property <string> plex-message;
+    in property <string> plex-server;
+    in property <image> plex-qr;
+    in property <bool> plex-has-qr;
+
+    // Remote
+    in property <bool> remote-linux;
+    in property <bool> remote-installed;
+    in property <bool> remote-busy;
+    in property <string> remote-heard;
+    in property <string> remote-message;
+
+    // Location: "guess" | "zip"
+    in property <string> loc-mode: "guess";
+    in property <string> loc-label;
+    in property <string> loc-detail;
+    in property <string> loc-weather;
+    in property <bool> loc-confirmed;
+    in property <string> zip-typed;
+    in property <[string]> zip-chars;
+    in property <string> loc-message;
+    in property <bool> loc-busy;
+
+    // Units and clock
+    in property <bool> celsius;
+    in property <bool> h12: true;
+
+    // Extras (info only)
+    in property <[SetupStep]> extras;
+
+    // Look
+    in property <[DashboardChoice]> dashboards;
+    in property <string> dash-pick: "metro";
+    in property <[{ id: string, name: string }]> faces;
+    in property <string> face-pick: "now-showing";
+    in property <bool> windows;
+    // Settings › Display › Run setup again: "Not set up: Plex, Location" (amber) or "".
+    in property <string> skipped-summary;
+
+    callback activate(string);
+    callback hover(string);
+}
+
+export global QuickSwitch {
+    in property <bool> automatic: true;
+    in property <string> summary;              // "Automatic · YouTube TV, Netflix, …" or "Custom · …"
+    in property <[QuickSwitchChoice]> choices;
+    callback set-automatic(bool);
+    callback toggle(string /* id */);          // add at the end of the set, or remove (custom mode)
+    callback open-picker();
+}
+
+// Settings › Display.
+export global Display {
+    in-out property <bool> celsius: false;
+    in-out property <bool> h12: false;
+    in-out property <bool> seconds: false;
+    in property <bool> follow-system: false;
+    callback changed();
+    callback set-follow-system();
+
+    // Weather location.
+    in property <string> location-name;     // "" = not set
+    in-out property <string> place-query;
+    in property <bool> place-searching;
+    in property <string> place-message;     // "No place called …" / errors
+    in property <[string]> places;          // matches to pick from
+    in-out property <string> layout-setting: "tv"; // "tv" (two screens is switched off)
+    in-out property <string> dashboard-ui: "metro"; // "metro" | "ps5" | "orbit" | "float" | "cinematic"
+    in property <string> dashboard-ui-label: "Metro · Pivots · live tiles";
+    in-out property <string> metro-accent: "blue"; // "blue" | "lime" | "orange" | "pink"
+    in-out property <string> cinematic-accent: "amber"; // "amber" | "teal" | "red" | "violet"
+    in-out property <string> backdrop-motion: "gentle"; // "off" | "gentle" | "lively"
+    in property <[DashboardChoice]> dashboard-choices;
+    callback set-layout(bool);  // true = TV only
+    callback set-layout-setting(string);
+    callback set-dashboard-ui(string);
+    callback set-metro-accent(string);
+    callback set-cinematic-accent(string);
+    callback set-backdrop-motion(string);
+    callback choose-dashboard(string);
+    callback open-dashboard-picker();
+    callback find-place(string);
+    callback pick-place(int);
+}
+
+export struct HealthRow {
+    name: string,
+    state: string,      // "ok" | "warn" | "off"
+    last-ok: string,    // "12:04 · 2 min ago · 6 in Continue Watching"
+    last-error: string, // "11:58 · HTTP 500"
+}
+
+// Settings › Diagnostics.
+export global Diagnostics {
+    in property <[HealthRow]> rows;
+    in property <[string]> paths;   // "Log file: /home/…/tvdash.log"
+}

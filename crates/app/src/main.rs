@@ -8,16 +8,17 @@ mod brand;
 mod bridge;
 mod browse_rotation;
 mod callbacks;
+mod cinematic;
 mod clock;
 mod clock_face;
 mod controller;
+mod dashboards;
 mod displays;
 mod float;
 mod focus;
 mod format;
 mod leaf;
 mod home_cmd;
-mod googlebook;
 mod hotkey;
 mod idle_suggestions;
 mod image_cache;
@@ -25,15 +26,18 @@ mod instance;
 mod intro;
 mod layout;
 mod intro_math;
+mod metro;
+mod model;
 mod movie;
+mod nav;
 mod orbit;
 mod portal;
 mod ps5;
 mod recent;
 mod ring_geom;
-mod river;
 mod saver;
 mod scoreboard_view;
+mod settings;
 mod setup;
 mod shell_tv;
 mod sleep;
@@ -42,9 +46,12 @@ mod tint;
 mod tv_nav;
 mod up_next;
 mod video;
+#[cfg(test)]
+mod walk;
 mod watch;
 mod watch_ui;
 mod whats_on;
+mod words;
 
 use std::{sync::Arc, time::Duration};
 
@@ -54,7 +61,7 @@ use tokio::sync::mpsc;
 use tracing::{info, warn};
 use tvdash_core::{AppEvent, Command, Config, SecretKey, secrets};
 
-slint::include_modules!();
+use tvdash_ui::*;
 
 const USAGE: &str = "\
 Usage: tvdash [OPTIONS]
@@ -389,7 +396,7 @@ fn main() -> anyhow::Result<()> {
     let tv = TvWindow::new()?;
     let laptop = LaptopWindow::new()?;
 
-    let dashboard_ui = bridge::display::usable_ui(config.display.dashboard_ui);
+    let dashboard_ui = dashboards::usable(config.display.dashboard_ui);
 
     bridge::init(
         &laptop,
@@ -413,7 +420,6 @@ fn main() -> anyhow::Result<()> {
             dashboard_ui,
             metro_accent: config.display.metro_accent,
             cinematic_accent: config.display.cinematic_accent,
-            googlebook_accent: config.display.googlebook_accent,
             backdrop_motion: config.display.backdrop_motion,
             tv_connected: decision.tv_connected,
             sites: config.streaming.clone(),

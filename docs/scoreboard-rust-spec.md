@@ -107,6 +107,11 @@ Big 12 games. Used only by the Top 25 view.
 
 The same league can appear more than once (for example MLS from a follow and from events). De-duplicate by key.
 
+All dashboards use the same **active league** check on each scoreboard refresh. A covered league qualifies
+if it has at least one upcoming, live, delayed, suspended or final game within seven days either side of
+today, inclusive, in Central time. Changing the displayed date or filter does not change this window.
+Inactive leagues return automatically when a game enters the window. Coverage warnings still use all relevant feeds.
+
 ### `ResultFollows` and `ResultFollowTeams`
 
 | `ResultFollows` column | Type | Notes |
@@ -176,7 +181,7 @@ WHERE f.Enabled = 1 AND f.League <> 'womens-college-basketball';
 | --- | --- | --- |
 | *(empty)* | All sports | always |
 | `top25` | Ranked college football and men's basketball games (any case) | always |
-| `c:{Sport}\|{League}` | One competition, for example `c:hockey\|nhl` | the key is in coverage |
+| `c:{Sport}\|{League}` | One competition, for example `c:hockey\|nhl` | the key is covered and active |
 | `f:{FollowId}` | One follow. A `league` follow turns into its `c:` value; a `team` or `conference` follow stays `f:` and also selects its competition | the follow is in the lookup |
 | `g:{Name}` | Every `conference` follow with that name (case-insensitive): "Big 12 · All sports" | at least one conference follow has that name |
 
@@ -255,7 +260,7 @@ rest of the page working.
    - Date navigation: "← {Mon}" (hidden on yesterday), the selected date as "Wednesday, November 19", "{Fri} →"
      (hidden on today + 7), and a **Today** link when another day is selected. Links keep `show` and `status`.
    - **Show** select: "All sports", "Top 25", then option groups:
-     - **Leagues:** each coverage key once, sorted by sport then league, named by the competition label (below).
+     - **Leagues:** each active coverage key once, sorted by sport then league, named by the competition label (below).
      - **Conferences:** for each conference name used by two or more follows, a "{Name} · All sports" option
        (`g:{Name}`) first, then each conference follow (`f:{Id}`).
      - **Teams:** each team follow (`f:{Id}`).

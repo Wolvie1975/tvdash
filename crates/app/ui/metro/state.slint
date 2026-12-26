@@ -1,0 +1,9 @@
+// Metro's focus. `src/metro/mod.rs` keeps it, for the remote and the mouse alike.
+
+export global MetroState {
+    in property <string> focus-id;      // what has focus, "" while the section names have it
+    in property <int> sel: 0;           // the selected item of the page's list
+    in property <bool> in-list: false;  // that item has focus, not a button
+    callback hover(string);
+    callback activate(string);          // "back" too
+}

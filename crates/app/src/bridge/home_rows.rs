@@ -1,0 +1,195 @@
+//! Texts and rows for Home: what was played recently, and tonight.
+
+use tvdash_core::models::{MediaItem, MediaKind};
+use crate::words;
+
+/// One row of "Tonight".
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TonightEntry {
+    pub label: String,
+    pub text: String,
+    /// `"show"` | `"weather"` | `"movie"`
+    pub kind: &'static str,
+    pub key: String,
+}
+
+/// The short line below something played recently.
+/// Examples: `"1 h 12 m left"`, `"S4 · E2 · 18 m left"`, `"Watched"`.
+pub fn recently_played_meta(item: &MediaItem) -> String {
+    let ep_prefix = if item.kind == MediaKind::Episode {
+        item.episode_label.as_deref().filter(|s| !s.is_empty())
+    } else {
+        None
+    };
+
+    let left = match (item.duration_ms, item.resume_ms) {
+        (Some(d), Some(p)) if d > 0 && p > 0 && p < d => {
+            let mins = ((d - p) / 60_000).max(1);
+            if mins >= 60 {
+                format!("{} h {} m left", mins / 60, mins % 60)
+            } else {
+                format!("{mins} m left")
+            }
+        }
+        _ => String::new(),
+    };
+
+    match (ep_prefix, left.is_empty()) {
+        (Some(ep), false) => format!("{ep} · {left}"),
+        (Some(ep), true) => format!("{ep} · Watched"),
+        (None, false) => left,
+        (None, true) => words::WATCHED.into(),
+    }
+}
+
+/// Up to 3 rows for tonight: a new episode, the weather, new movies.
+/// No sports and no temperatures.
+pub fn build_tonight_rows(
+    recently_added: &[MediaItem],
+    now_epoch: i64,
+    has_alert: bool,
+    alert_event: &str,
+    hours: &[(String, String, i32)], // (label, glyph, precip_pct)
+) -> Vec<TonightEntry> {
+    let mut rows = Vec::new();
+
+    // 1. Newest episode added in the last 24 h
+    let day_ago = now_epoch - 86_400;
+    if let Some(ep) = recently_added
+        .iter()
+        .filter(|m| m.kind == MediaKind::Episode && m.extra.added_at.unwrap_or(0) >= day_ago)
+        .max_by_key(|m| m.extra.added_at.unwrap_or(0))
+    {
+        let show = ep.title.as_str();
+        let text = match ep.episode_label.as_deref().filter(|s| !s.is_empty()) {
+            Some(lbl) => format!("{show} · {lbl}"),
+            None => show.to_string(),
+        };
+        rows.push(TonightEntry {
+            label: "New".into(),
+            text,
+            kind: "show",
+            key: ep.id.clone(),
+        });
+    }
+
+    // 2. Active advisory, else first hour before 6 AM with rain/snow >= 50%
+    if has_alert && !alert_event.trim().is_empty() {
+        rows.push(TonightEntry {
+            label: "Now".into(),
+            text: alert_event.trim().to_string(),
+            kind: "weather",
+            key: String::new(),
+        });
+    } else if let Some((lbl, glyph, _)) = hours
+        .iter()
+        .take(12)
+        .find(|(_, g, p)| *p >= 50 && matches!(g.as_str(), "rain" | "drizzle" | "snow" | "sleet" | "storm"))
+    {
+        let msg = if glyph == "drizzle" {
+            "Drizzle starts"
+        } else if glyph == "sleet" {
+            "Sleet likely"
+        } else if glyph.contains("snow") {
+            "Snow likely"
+        } else if glyph.contains("storm") {
+            "Storms likely"
+        } else {
+            "Rain likely"
+        };
+        rows.push(TonightEntry {
+            label: lbl.clone(),
+            text: msg.into(),
+            kind: "weather",
+            key: String::new(),
+        });
+    }
+
+    // 3. Up to 3 movies added in the last 7 days
+    let week_ago = now_epoch - 7 * 86_400;
+    let mut recent_movies: Vec<&MediaItem> = recently_added
+        .iter()
+        .filter(|m| m.kind == MediaKind::Movie && m.extra.added_at.unwrap_or(0) >= week_ago)
+        .collect();
+    recent_movies.sort_by_key(|m| std::cmp::Reverse(m.extra.added_at.unwrap_or(0)));
+    recent_movies.truncate(3);
+    if !recent_movies.is_empty() {
+        let names = recent_movies
+            .iter()
+            .map(|m| m.title.as_str())
+            .collect::<Vec<_>>()
+            .join(", ");
+        rows.push(TonightEntry {
+            label: "Added".into(),
+            text: names,
+            kind: "movie",
+            key: recent_movies[0].id.clone(),
+        });
+    }
+
+    rows.truncate(3);
+    rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tvdash_core::models::{MediaExtra, SourceKind};
+
+    fn sample_item(id: &str, kind: MediaKind, title: &str) -> MediaItem {
+        MediaItem {
+            source: SourceKind::Plex,
+            id: id.into(),
+            kind,
+            title: title.into(),
+            subtitle: None,
+            episode_label: None,
+            duration_ms: None,
+            resume_ms: None,
+            poster: None,
+            summary: None,
+            extra: MediaExtra::default(),
+        }
+    }
+
+    #[test]
+    fn recently_played_meta_formats_variants() {
+        let mut mv = sample_item("1", MediaKind::Movie, "Dune");
+        assert_eq!(recently_played_meta(&mv), "Watched");
+        mv.duration_ms = Some(120 * 60_000);
+        mv.resume_ms = Some(48 * 60_000);
+        assert_eq!(recently_played_meta(&mv), "1 h 12 m left");
+
+        let mut ep = sample_item("2", MediaKind::Episode, "Forks");
+        ep.episode_label = Some("S4 · E2".into());
+        ep.duration_ms = Some(30 * 60_000);
+        ep.resume_ms = Some(12 * 60_000);
+        assert_eq!(recently_played_meta(&ep), "S4 · E2 · 18 m left");
+    }
+
+    #[test]
+    fn tonight_rows_order_and_advisory() {
+        let mut ep = sample_item("10", MediaKind::Episode, "The Bear");
+        ep.subtitle = Some("Ep 3".into());
+        ep.episode_label = Some("S4 · E3".into());
+        ep.extra.added_at = Some(10_000);
+
+        let mut mv = sample_item("20", MediaKind::Movie, "Noelle");
+        mv.extra.added_at = Some(9_000);
+
+        let rows = build_tonight_rows(
+            &[ep, mv],
+            12_000,
+            true,
+            "Winter Weather Advisory",
+            &[("11 PM".into(), "rain".into(), 80)],
+        );
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0].label, "New");
+        assert_eq!(rows[0].text, "The Bear · S4 · E3");
+        assert_eq!(rows[1].label, "Now");
+        assert_eq!(rows[1].text, "Winter Weather Advisory");
+        assert_eq!(rows[2].label, "Added");
+        assert_eq!(rows[2].text, "Noelle");
+    }
+}

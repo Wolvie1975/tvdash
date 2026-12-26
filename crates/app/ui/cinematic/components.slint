@@ -36,11 +36,22 @@ export component CineMeta inherits Text {
     overflow: elide;
 }
 
+// The focus on a text link. Put it in the text, with 28 px more width and 12 px more height.
+export component CineFocus inherits Rectangle {
+    x: -14px * TvUi.u;
+    y: -6px * TvUi.u;
+    border-radius: 10px * TvUi.u;
+    background: CinematicTheme.ink.with-alpha(0.14);
+    border-width: 3px * TvUi.u;
+    border-color: CinematicTheme.ink.with-alpha(0.75);
+}
+
 export component CineButton inherits Rectangle {
     in property <string> text;
     in property <bool> primary: false;
     in property <bool> focused: false;
     callback clicked();
+    callback hovered();
 
     height: 64px * TvUi.u;
     width: lbl.preferred-width + 64px * TvUi.u;
@@ -74,6 +85,7 @@ export component CineButton inherits Rectangle {
     TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+        pointer-event(ev) => { if ev.kind == PointerEventKind.move { root.hovered(); } }
     }
 }
 

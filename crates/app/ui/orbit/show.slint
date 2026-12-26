@@ -3,6 +3,7 @@ import { OrbitTheme } from "theme.slint";
 import { FitTitle } from "../shared/fit_title.slint";
 import { OrbitPill, OrbitPlay } from "controls.slint";
 import { OrbitShowWheel, OrbitWheel } from "wheel.slint";
+import { Words } from "../shared/words.slint";
 
 // Orbit Show page (§4): dual-ring season/episode wedge wheel + hero + focused episode card.
 export component OrbitShow inherits Rectangle {
@@ -12,7 +13,6 @@ export component OrbitShow inherits Rectangle {
 
     property <length> details-width: 740px * TvUi.u
         + clamp(root.width - 1920px * TvUi.u, 0px, 460px * TvUi.u) * 0.8;
-    property <int> focused-hero-btn: TvUi.bar-focused ? -1 : TvUi.focused-tile;
 
     // Full-screen backdrop with left scrim
     if ShowPageState.has-backdrop: Image {
@@ -36,7 +36,7 @@ export component OrbitShow inherits Rectangle {
         spacing: 12px * TvUi.u;
 
         Text {
-            text: ShowPageState.meta != "" ? ShowPageState.meta : "TV SERIES";
+            text: ShowPageState.meta != "" ? ShowPageState.meta : Words.tv-series.to-uppercase();
             font-family: OrbitTheme.font;
             font-size: 18px * TvUi.u;
             font-weight: 600;
@@ -85,9 +85,7 @@ export component OrbitShow inherits Rectangle {
 
         OrbitPlay {
             size: 112px * TvUi.u;
-            focused: focused-hero-btn == 0;
-            hovered => { TvUi.tile-hovered(0); }
-            activated => { ShowPageState.play-episode(ShowPageState.up-next-key, ShowPageState.can-resume); }
+            target: "play";
         }
 
         VerticalLayout {
@@ -97,7 +95,7 @@ export component OrbitShow inherits Rectangle {
 
             Text {
                 overflow: elide;
-                text: ShowPageState.up-next != "" ? ShowPageState.up-next : "Play";
+                text: ShowPageState.up-next != "" ? ShowPageState.up-next : Words.play;
                 font-family: OrbitTheme.font;
                 font-size: 26px * TvUi.u;
                 font-weight: 600;
@@ -114,16 +112,12 @@ export component OrbitShow inherits Rectangle {
                 spacing: 12px * TvUi.u;
                 alignment: start;
                 OrbitPill {
-                    label: "From start";
-                    focused: focused-hero-btn == 1;
-                    hovered => { TvUi.tile-hovered(1); }
-                    activated => { ShowPageState.play-from-start(); }
+                    label: Words.from-start;
+                    target: "restart";
                 }
                 if ShowPageState.has-trailer: OrbitPill {
-                    label: "Trailer";
-                    focused: focused-hero-btn == 2;
-                    hovered => { TvUi.tile-hovered(2); }
-                    activated => { ShowPageState.play-trailer(); }
+                    label: Words.trailer;
+                    target: "trailer";
                 }
             }
         }
@@ -216,8 +210,8 @@ export component OrbitShow inherits Rectangle {
         spacing: 32px * TvUi.u;
         alignment: start;
         for leg in [
-            { label: "Watched", color: #49607F },
-            { label: "Up next", color: OrbitTheme.accent },
+            { label: Words.watched, color: #49607F },
+            { label: Words.up-next, color: OrbitTheme.accent },
             { label: "Not started", color: #1A1F29 },
         ]: Rectangle {
             width: legend-text.preferred-width + 25px * TvUi.u;

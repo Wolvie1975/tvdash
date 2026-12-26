@@ -23,6 +23,7 @@ use crate::{
 struct CoverageRow {
     sport: String,
     league: String,
+    active: bool,
     last_success_at: Option<NaiveDateTime>,
     availability: String,
 }
@@ -111,11 +112,24 @@ pub async fn fetch_scoreboard(
         String::new()
     };
 
-    // 1. Lookup: coverage
+    // Coverage describes configured feeds, including off-season leagues. Check a
+    // rolling week on either side of today, independently of the displayed day
+    // and filter. Keep all coverage rows for the feed health warnings below.
+    let activity_start = today.checked_sub_days(Days::new(7)).unwrap_or(today);
     let cov_rows = client
         .query(
-            "SELECT Sport, League, LastSuccessAt, Availability FROM dbo.SportsScoreboardCoverage WHERE League <> 'womens-college-basketball'",
-            &[],
+            r#"
+SELECT c.Sport, c.League, c.LastSuccessAt, c.Availability,
+       CAST(CASE WHEN EXISTS (
+           SELECT 1 FROM dbo.SportsScoreboard g
+           WHERE g.Sport = c.Sport AND g.League = c.League
+             AND g.ScoreboardDate BETWEEN @P1 AND @P2
+             AND g.Status IN ('upcoming', 'live', 'delayed', 'suspended', 'final')
+       ) THEN 1 ELSE 0 END AS bit) AS Active
+FROM dbo.SportsScoreboardCoverage c
+WHERE c.League <> 'womens-college-basketball'
+"#,
+            &[&activity_start, &max_day],
         )
         .await?
         .into_first_result()
@@ -127,6 +141,7 @@ pub async fn fetch_scoreboard(
             league: r.get::<&str, _>(1).unwrap_or_default().to_string(),
             last_success_at: r.get::<NaiveDateTime, _>(2),
             availability: r.get::<&str, _>(3).unwrap_or_default().to_string(),
+            active: r.get::<bool, _>(4).unwrap_or(false),
         })
         .collect();
 
@@ -338,9 +353,10 @@ fn resolve_selection(
         ScoreboardChoice { value: "top25".into(), label: "Top 25".into(), group: String::new() },
     ];
 
-    // Leagues (deduplicated coverage keys, sorted by sport then league)
+    // Use the same active keys for the menu and for validating saved selections.
     let mut cov_keys: Vec<(String, String)> = coverage
         .iter()
+        .filter(|c| c.active)
         .map(|c| (c.sport.clone(), c.league.clone()))
         .collect();
     cov_keys.sort();
@@ -724,9 +740,41 @@ mod tests {
         vec![CoverageRow {
             sport: "hockey".into(),
             league: "nhl".into(),
+            active: true,
             last_success_at: None,
             availability: "available".into(),
         }]
+    }
+
+    #[test]
+    fn inactive_leagues_drop_out_and_return_with_games() {
+        let mut coverage = nhl_coverage();
+        coverage.push(CoverageRow {
+            sport: "baseball".into(),
+            league: "mlb".into(),
+            active: false,
+            last_success_at: None,
+            availability: "available".into(),
+        });
+        let (choices, resolved, sel) = resolve_selection("c:baseball|mlb", &coverage);
+        assert_eq!(choices.iter().map(|c| c.value.as_str()).collect::<Vec<_>>(), ["", "top25", "c:hockey|nhl"]);
+        assert!(resolved.is_empty());
+        assert!(matches!(sel, Selection::All));
+
+        coverage[1].active = true;
+        coverage.push(coverage[1].clone());
+        let (choices, resolved, _) = resolve_selection("c:baseball|mlb", &coverage);
+        assert_eq!(resolved, "c:baseball|mlb");
+        assert_eq!(choices.iter().filter(|c| c.value == resolved).count(), 1);
+    }
+
+    #[test]
+    fn quiet_week_keeps_non_league_filters() {
+        let mut coverage = nhl_coverage();
+        coverage[0].active = false;
+        let (choices, _, sel) = resolve_selection("top25", &coverage);
+        assert_eq!(choices.len(), 2);
+        assert!(matches!(sel, Selection::Top25));
     }
 
     #[test]

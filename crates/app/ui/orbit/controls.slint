@@ -1,36 +1,25 @@
 import { Dash, TvUi } from "../state.slint";
+import { OrbitState } from "state.slint";
+import { OrbitFocus, OrbitHit } from "focus.slint";
 import { OrbitTheme } from "theme.slint";
 import { OrbitRing } from "ring.slint";
 
 // Pill button (§1.4): primary = text fill / bg ink; secondary = 1px #FFFFFF38 outline.
-// Hover = focus: focus ring drawn as a sibling behind the pill.
 export component OrbitPill inherits Rectangle {
     in property <string> label;
     in property <string> badge;
     in property <bool> primary: false;
-    in property <bool> focused: false;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && OrbitState.focus-id == root.target;
     in property <bool> selected: false;
     in property <color> accent-color: OrbitTheme.accent;
     in property <length> pill-height: 46px * TvUi.u;
     in property <length> h-pad: 22px * TvUi.u;
-    callback activated();
-    callback hovered();
-
-    property <bool> active-focus: focused || ta.has-hover;
 
     width: row.preferred-width + h-pad * 2;
     height: pill-height;
 
-    if active-focus: Rectangle {
-        x: -9px * TvUi.u;
-        y: -9px * TvUi.u;
-        width: parent.width + 18px * TvUi.u;
-        height: parent.height + 18px * TvUi.u;
-        border-radius: self.height / 2;
-        border-width: 4px * TvUi.u;
-        border-color: OrbitTheme.text;
-        background: transparent;
-    }
+    OrbitFocus { on: root.focused; target-w: root.width; target-h: root.height; }
 
     Rectangle {
         width: parent.width;
@@ -38,7 +27,7 @@ export component OrbitPill inherits Rectangle {
         border-radius: self.height / 2;
         background: primary ? OrbitTheme.text
             : selected ? OrbitTheme.row-focus
-            : active-focus ? OrbitTheme.row-focus
+            : focused ? OrbitTheme.row-focus
             : OrbitTheme.glass;
         border-width: primary ? 0px : 1px;
         border-color: selected ? accent-color : #FFFFFF38;
@@ -72,15 +61,7 @@ export component OrbitPill inherits Rectangle {
         }
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        pointer-event(ev) => {
-            if ev.kind == PointerEventKind.move {
-                root.hovered();
-            }
-        }
-    }
+    OrbitHit { target: root.target; }
 }
 
 // Round play button (§1.4): 104px, 9px ring = item/show progress, inner 86px text disc with bg ▶.
@@ -88,26 +69,14 @@ export component OrbitPlay inherits Rectangle {
     in property <string> lit-path;
     in property <string> unlit-path;
     in property <color> lit-color: OrbitTheme.accent;
-    in property <bool> focused: false;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && OrbitState.focus-id == root.target;
     in property <length> size: 104px * TvUi.u;
-    callback activated();
-    callback hovered();
-
-    property <bool> active-focus: focused || ta.has-hover;
 
     width: size;
     height: size;
 
-    if active-focus: Rectangle {
-        x: -9px * TvUi.u;
-        y: -9px * TvUi.u;
-        width: parent.width + 18px * TvUi.u;
-        height: parent.height + 18px * TvUi.u;
-        border-radius: self.width / 2;
-        border-width: 4px * TvUi.u;
-        border-color: OrbitTheme.text;
-        background: transparent;
-    }
+    OrbitFocus { on: root.focused; target-w: root.width; target-h: root.height; }
 
     OrbitRing {
         size: root.size;
@@ -128,8 +97,8 @@ export component OrbitPlay inherits Rectangle {
         height: self.width;
         border-radius: self.width / 2;
         background: OrbitTheme.text;
-        drop-shadow-blur: active-focus ? 30px : 0px;
-        drop-shadow-offset-y: active-focus ? 10px : 0px;
+        drop-shadow-blur: focused ? 30px : 0px;
+        drop-shadow-offset-y: focused ? 10px : 0px;
         drop-shadow-color: #000000AA;
 
         Text {
@@ -143,40 +112,20 @@ export component OrbitPlay inherits Rectangle {
         }
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        pointer-event(ev) => {
-            if ev.kind == PointerEventKind.move {
-                root.hovered();
-            }
-        }
-    }
+    OrbitHit { target: root.target; }
 }
 
 // 92 × 50 toggle (§1.4): on = accent, bg knob 40.
 export component OrbitToggle inherits Rectangle {
     in property <bool> checked: false;
-    in property <bool> focused: false;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && OrbitState.focus-id == root.target;
     in property <color> accent-color: OrbitTheme.accent;
-    callback toggled();
-    callback hovered();
-
-    property <bool> active-focus: focused || ta.has-hover;
 
     width: 92px * TvUi.u;
     height: 50px * TvUi.u;
 
-    if active-focus: Rectangle {
-        x: -9px * TvUi.u;
-        y: -9px * TvUi.u;
-        width: parent.width + 18px * TvUi.u;
-        height: parent.height + 18px * TvUi.u;
-        border-radius: self.height / 2;
-        border-width: 4px * TvUi.u;
-        border-color: OrbitTheme.text;
-        background: transparent;
-    }
+    OrbitFocus { on: root.focused; target-w: root.width; target-h: root.height; }
 
     Rectangle {
         width: parent.width;
@@ -196,59 +145,31 @@ export component OrbitToggle inherits Rectangle {
         }
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.toggled(); }
-        pointer-event(ev) => {
-            if ev.kind == PointerEventKind.move {
-                root.hovered();
-            }
-        }
-    }
+    OrbitHit { target: root.target; }
 }
 
-// List row (§1.4): radius = ½ height, row / row-focus, hover = focus.
+// List row (§1.4): radius = ½ height, row / row-focus.
 export component OrbitRow inherits Rectangle {
-    in property <bool> focused: false;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && OrbitState.focus-id == root.target;
     in property <bool> selected: false;
     in property <length> row-height: 72px * TvUi.u;
-    callback activated();
-    callback hovered();
-
-    property <bool> active-focus: focused || ta.has-hover;
 
     height: row-height;
 
-    if active-focus: Rectangle {
-        x: -9px * TvUi.u;
-        y: -9px * TvUi.u;
-        width: parent.width + 18px * TvUi.u;
-        height: parent.height + 18px * TvUi.u;
-        border-radius: self.height / 2;
-        border-width: 4px * TvUi.u;
-        border-color: OrbitTheme.text;
-        background: transparent;
-    }
+    OrbitFocus { on: root.focused; target-w: root.width; target-h: root.height; }
 
     Rectangle {
         width: parent.width;
         height: parent.height;
         border-radius: self.height / 2;
-        background: (active-focus || selected) ? OrbitTheme.row-focus : OrbitTheme.row;
+        background: (focused || selected) ? OrbitTheme.row-focus : OrbitTheme.row;
         border-width: 1px;
-        border-color: (active-focus || selected) ? OrbitTheme.row-focus-border : OrbitTheme.row-border;
+        border-color: (focused || selected) ? OrbitTheme.row-focus-border : OrbitTheme.row-border;
         animate background { duration: 120ms; }
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        pointer-event(ev) => {
-            if ev.kind == PointerEventKind.move {
-                root.hovered();
-            }
-        }
-    }
+    OrbitHit { target: root.target; }
 
     @children
 }
@@ -267,30 +188,18 @@ export component OrbitBubble inherits Rectangle {
     in property <color> meta-color: OrbitTheme.sub;
     in property <length> circle-size: 96px * TvUi.u;
     in property <bool> selected: false;
-    in property <bool> focused: false;
-    callback activated();
-    callback hovered();
-
-    property <bool> active-focus: focused || ta.has-hover;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && OrbitState.focus-id == root.target;
 
     height: circle-size + 12px * TvUi.u;
 
-    if active-focus: Rectangle {
-        x: -9px * TvUi.u;
-        y: -3px * TvUi.u;
-        width: parent.width + 18px * TvUi.u;
-        height: parent.height + 6px * TvUi.u;
-        border-radius: self.height / 2;
-        border-width: 4px * TvUi.u;
-        border-color: OrbitTheme.text;
-        background: transparent;
-    }
+    OrbitFocus { on: root.focused; outset: 6px * TvUi.u; target-w: root.width; target-h: root.height; }
 
-    if selected || active-focus: Rectangle {
+    if selected || focused: Rectangle {
         width: parent.width;
         height: parent.height;
         border-radius: self.height / 2;
-        background: active-focus ? OrbitTheme.row-focus : #FFFFFF14;
+        background: focused ? OrbitTheme.row-focus : #FFFFFF14;
     }
 
     OrbitRing {
@@ -306,7 +215,7 @@ export component OrbitBubble inherits Rectangle {
             width: parent.width;
             height: parent.height;
             border-radius: self.width / 2;
-            background: selected ? OrbitTheme.text : active-focus ? #464C59 : #3A3F4B;
+            background: selected ? OrbitTheme.text : focused ? #464C59 : #3A3F4B;
 
             if has-logo: Image {
                 source: logo;
@@ -354,15 +263,7 @@ export component OrbitBubble inherits Rectangle {
         }
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        pointer-event(ev) => {
-            if ev.kind == PointerEventKind.move {
-                root.hovered();
-            }
-        }
-    }
+    OrbitHit { target: root.target; }
 }
 
 export component ClockBadgeContent inherits VerticalLayout {
@@ -393,27 +294,15 @@ export component OrbitShelfChip inherits Rectangle {
     in property <string> title;
     in property <bool> enabled: true;
     in property <bool> selected: false;
-    in property <bool> focused: false;
-    callback activated();
-    callback hovered();
-
-    property <bool> active-focus: enabled && (focused || ta.has-hover);
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && OrbitState.focus-id == root.target;
 
     width: 260px * TvUi.u;
     height: 44px * TvUi.u;
     opacity: enabled ? 1.0 : 0.5;
     background: transparent;
 
-    if active-focus: Rectangle {
-        x: -9px * TvUi.u;
-        y: -9px * TvUi.u;
-        width: parent.width + 18px * TvUi.u;
-        height: parent.height + 18px * TvUi.u;
-        border-radius: self.height / 2;
-        border-width: 4px * TvUi.u;
-        border-color: OrbitTheme.text;
-        background: transparent;
-    }
+    OrbitFocus { on: root.focused; target-w: root.width; target-h: root.height; }
 
     Rectangle {
         width: parent.width;
@@ -440,41 +329,20 @@ export component OrbitShelfChip inherits Rectangle {
         overflow: elide;
     }
 
-    ta := TouchArea {
-        enabled: root.enabled;
-        mouse-cursor: root.enabled ? pointer : default;
-        clicked => { if root.enabled { root.activated(); } }
-        pointer-event(ev) => {
-            if root.enabled && ev.kind == PointerEventKind.move {
-                root.hovered();
-            }
-        }
-    }
+    OrbitHit { target: root.enabled ? root.target : ""; }
 }
 
 // Fixed-width spotlight action button (64 px tall, radius 32).
 export component OrbitActionButton inherits Rectangle {
     in property <string> label;
     in property <bool> primary: false;
-    in property <bool> focused: false;
-    callback activated();
-    callback hovered();
-
-    property <bool> active-focus: focused || ta.has-hover;
+    in property <string> target;    // its id; "" can't have focus
+    property <bool> focused: root.target != "" && OrbitState.focus-id == root.target;
 
     height: 64px * TvUi.u;
     background: transparent;
 
-    if active-focus: Rectangle {
-        x: -9px * TvUi.u;
-        y: -9px * TvUi.u;
-        width: parent.width + 18px * TvUi.u;
-        height: parent.height + 18px * TvUi.u;
-        border-radius: self.height / 2;
-        border-width: 4px * TvUi.u;
-        border-color: OrbitTheme.text;
-        background: transparent;
-    }
+    OrbitFocus { on: root.focused; target-w: root.width; target-h: root.height; }
 
     Rectangle {
         width: parent.width;
@@ -512,13 +380,5 @@ export component OrbitActionButton inherits Rectangle {
         }
     }
 
-    ta := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.activated(); }
-        pointer-event(ev) => {
-            if ev.kind == PointerEventKind.move {
-                root.hovered();
-            }
-        }
-    }
+    OrbitHit { target: root.target; }
 }

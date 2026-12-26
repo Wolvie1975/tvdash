@@ -1,0 +1,184 @@
+// The screensavers.
+
+// Screensaver selection and night-mode dimming. Filled by clock_face.rs.
+export global ClockFace {
+    in property <string> face: "now-showing";
+    in property <string> face-label: "Now showing";
+    in property <bool> night: false;
+    in property <float> night-dim: 0.65;
+
+    callback open-picker();
+    callback choose-face(string);
+    callback preview();
+}
+
+// One poster case in Now showing (2 Just added + 2 Start watching).
+export struct SaverPosterCase {
+    label: string,
+    has-poster: bool,
+    poster: image,
+}
+
+// One letter/punctuation/space cell in Guess the movie.
+export struct SaverGuessTile {
+    kind: string, // "letter" | "punct" | "space"
+    ch: string,
+    shown: bool,
+}
+
+// One clue card in Guess the movie (Year, Genre, Length, Rated, Starring).
+export struct SaverClueCard {
+    label: string,
+    value: string,
+    turned: bool,
+}
+
+// One lit pixel in Stack's 3×5 block clock.
+export struct SaverClockCell {
+    col: int,
+    row: int,
+}
+
+// One settled or falling movie-poster block in Stack's 12×19 well.
+export struct SaverStackCell {
+    x: int,
+    y: int,
+    has-poster: bool,
+    poster: image,
+    clip-x: int,
+    clip-y: int,
+    clip-w: int,
+    clip-h: int,
+}
+
+// One span on a line of Redacted's monospace plot grid.
+export struct SaverRedactSpan {
+    col: int,
+    text: string,
+    bar: bool,
+    lifted: bool,
+}
+
+export struct SaverRedactLine {
+    spans: [SaverRedactSpan],
+}
+
+// One row on Redacted's evidence card.
+export struct SaverEvidence {
+    label: string,
+    value: string,
+    sealed: bool,
+}
+
+// One movie card in Which came first?.
+export struct SaverFirstFilm {
+    title: string,
+    year: string,
+    has-poster: bool,
+    poster: image,
+    older: bool,
+}
+
+// One framed poster in Common thread.
+export struct SaverThreadFilm {
+    title: string,
+    year: string,
+    has-poster: bool,
+    poster: image,
+}
+
+// Plex screensavers (Now showing, Guess the movie, Stack, Bounce, Redacted, Which came first?, Common thread).
+// Filled by `saver/mod.rs` only while the screensaver is open; cleared and timers stopped when it closes.
+export global Saver {
+    // Shared header / status fields
+    in property <string> active-face;
+    in property <string> time;
+    in property <string> ampm;
+    in property <string> date-line;
+    in property <string> weather-line;
+    in property <string> server-name;
+
+    // A · Now showing
+    in property <int> bulb-phase: 0;
+    in property <float> ns-board-opacity: 1.0;
+    in property <string> ns-title;
+    in property <float> ns-title-px: 112.0;
+    in property <string> ns-line2;
+    in property <string> ns-line3;
+    in property <string> ns-booth-top;
+    in property <string> ns-booth-mid;
+    in property <string> ns-booth-bot;
+    in property <[SaverPosterCase]> ns-cases;
+
+    // B · Guess the movie
+    in property <bool> guess-has-art: false;
+    in property <image> guess-image;
+    in property <bool> guess-revealed: false;
+    in property <string> guess-heading: "Finding a movie…";
+    in property <string> guess-countdown;
+    in property <[SaverGuessTile]> guess-tiles;
+    in property <float> guess-tile-w: 124.0;
+    in property <float> guess-tile-gap: 12.0;
+    in property <float> guess-space-w: 36.0;
+    in property <float> guess-tile-font: 96.0;
+    in property <[SaverClueCard]> guess-clues;
+
+    // C · Stack
+    in property <[SaverClockCell]> stack-clock-cells;
+    in property <int> stack-clock-cell-px: 42;
+    in property <[SaverStackCell]> stack-cells;
+    in property <[int]> stack-clear-rows;
+    in property <string> stack-kicker;
+    in property <string> stack-big;
+    in property <bool> stack-big-long: false;
+    in property <string> stack-small;
+    in property <bool> stack-next-has-poster: false;
+    in property <image> stack-next-poster;
+    in property <string> stack-next-title;
+    in property <string> stack-next-len;
+    in property <string> stack-rows-count: "0";
+    in property <string> stack-rows-label: "rows cleared tonight";
+
+    // D · Bounce (plain orange tvdash logo)
+    in property <float> bounce-x: 0.0;
+    in property <float> bounce-y: 0.0;
+
+    // E · Redacted
+    in property <string> redacted-case-no;
+    in property <string> redacted-title-typed;
+    in property <string> redacted-year;
+    in property <bool> redacted-revealed: false;
+    in property <[SaverRedactLine]> redacted-lines;
+    in property <[SaverEvidence]> redacted-evidence;
+    in property <string> redacted-reveal-line1;
+    in property <string> redacted-reveal-line2;
+    in property <string> redacted-reveal-line3;
+    in property <string> redacted-footer;
+    in property <bool> redacted-has-poster: false;
+    in property <image> redacted-poster;
+    in property <string> redacted-status;
+
+    // F · Which came first?
+    in property <SaverFirstFilm> first-left;
+    in property <SaverFirstFilm> first-right;
+    in property <bool> first-revealed: false;
+    in property <float> first-ring: 1.0;
+    in property <string> first-heading: "Which came out first?";
+    in property <string> first-sub;
+    in property <string> first-round;
+    in property <string> first-gap;
+    in property <bool> first-has-pair: false;
+
+    // G · Common thread
+    in property <[SaverThreadFilm]> thread-films;
+    in property <int> thread-hint-no: 1;
+    in property <string> thread-hint;
+    in property <bool> thread-revealed: false;
+    in property <string> thread-answer;
+    in property <string> thread-sub;
+    in property <bool> thread-has-round: false;
+
+    // Lifecycle & input
+    callback closed();
+    callback wake(bool); // true = pointer move, false = click
+}

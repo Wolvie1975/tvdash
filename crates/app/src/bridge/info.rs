@@ -1,10 +1,11 @@
 //! Fills `InfoState` from `Weather`, `WeatherAlerts`, and `ChargeEvent` + 30 s tick (§B4).
 
-use chrono::{DateTime, Timelike, Utc};
+use chrono::{DateTime, NaiveDateTime, Timelike, Utc};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::{
     config::{ClockFormat, Units},
     events::ChargeEvent,
+    models::Weather,
 };
 use tvdash_widgets::weather::weather_glyph;
 
@@ -50,6 +51,40 @@ pub fn refresh(s: &UiState, laptop: &LaptopWindow) {
 }
 
 pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
+    refresh_weather(s, laptop);
+    refresh_dashboards(s, laptop);
+}
+
+/// What the Information pages are made of, besides `InfoState`. All times are the weather location's.
+pub struct Facts<'a> {
+    pub weather: Option<&'a Weather>,
+    pub now: NaiveDateTime,
+    /// When Leaf stops charging.
+    pub leaf_stop: Option<NaiveDateTime>,
+    pub alert_until: &'a str,
+    pub clock: ClockFormat,
+}
+
+/// A dashboard's own Information page, from the weather and Leaf together (after `InfoState` is
+/// filled). Also for the ones that aren't on screen, so it's there after switching.
+fn refresh_dashboards(s: &UiState, laptop: &LaptopWindow) {
+    let clock = s.clock.unwrap_or(ClockFormat::H12);
+    let until = s
+        .weather_alerts
+        .active_alerts
+        .first()
+        .and_then(|a| a.ends.or(a.expires))
+        .map(|dt| format_until(dt, s.tz, clock, "%A"))
+        .unwrap_or_default();
+    let stop_at = s.charge.last_session.as_ref().map(|c| local(c.stop_at, s.tz));
+    let weather = s.weather.as_ref().map(|(w, _)| w);
+    let facts = Facts { weather, now: local(Utc::now(), s.tz), leaf_stop: stop_at, alert_until: &until, clock };
+    for dashboard in crate::dashboards::ALL {
+        dashboard.information(laptop, &facts);
+    }
+}
+
+fn refresh_weather(s: &UiState, laptop: &LaptopWindow) {
     let info = laptop.global::<InfoState>();
     let place = short_place(&laptop.global::<Display>().get_location_name());
     info.set_place(place.into());
@@ -68,7 +103,7 @@ pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
         let until = a
             .ends
             .or(a.expires)
-            .map(|dt| format_until(dt, s.tz, clock))
+            .map(|dt| format_until(dt, s.tz, clock, "%a"))
             .unwrap_or_default();
         info.set_alert_until(until.into());
     } else {
@@ -80,14 +115,14 @@ pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
         info.set_has_weather(false);
         info.set_temp("—".into());
         info.set_glyph("cloud".into());
-        info.set_condition("Weather unavailable".into());
+        info.set_condition(crate::words::WEATHER_UNAVAILABLE.into());
         info.set_feels("".into());
         info.set_wind("".into());
         info.set_humidity("".into());
         info.set_today_range("".into());
         info.set_hours(ModelRc::default());
         info.set_days(ModelRc::default());
-        info.set_card_line(if has_alert { "Advisory" } else { "Weather unavailable" }.into());
+        info.set_card_line(if has_alert { "Advisory" } else { crate::words::WEATHER_UNAVAILABLE }.into());
         return;
     };
 
@@ -142,13 +177,10 @@ pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
         .collect();
     info.set_hours(ModelRc::new(VecModel::from(hours)));
 
-    let min_lo = w.daily.iter().map(|d| d.low).fold(f64::INFINITY, f64::min);
-    let max_hi = w.daily.iter().map(|d| d.high).fold(f64::NEG_INFINITY, f64::max);
-    let span = (max_hi - min_lo).max(1.0);
-    let days: Vec<InfoDay> = w
-        .daily
+    // The forecast has a 6th day for Float only.
+    let daily = &w.daily[..w.daily.len().min(5)];
+    let days: Vec<InfoDay> = daily
         .iter()
-        .take(5)
         .enumerate()
         .map(|(i, d)| {
             let label = if i == 0 {
@@ -162,8 +194,6 @@ pub fn refresh_weather_and_alerts(s: &UiState, laptop: &LaptopWindow) {
                 hi: format!("{}°", d.high.round() as i64).into(),
                 lo: format!("{}°", d.low.round() as i64).into(),
                 today: i == 0,
-                lo_frac: ((d.low - min_lo) / span).clamp(0.0, 1.0) as f32,
-                hi_frac: ((d.high - min_lo) / span).clamp(0.0, 1.0) as f32,
             }
         })
         .collect();
@@ -191,6 +221,7 @@ pub fn refresh_leaf(s: &UiState, laptop: &LaptopWindow) {
     info.set_leaf_source(d.source.into());
     info.set_leaf_warning(d.warning.into());
     info.set_card_leaf(d.card_leaf.into());
+    refresh_dashboards(s, laptop);
 }
 
 pub fn card_line(condition: &str, has_alert: bool) -> String {
@@ -214,7 +245,7 @@ pub fn short_place(full: &str) -> String {
     }
 }
 
-fn format_hour(hour: u32, clock: ClockFormat) -> String {
+pub fn format_hour(hour: u32, clock: ClockFormat) -> String {
     match clock {
         ClockFormat::H24 => format!("{hour:02}:00"),
         ClockFormat::H12 => match hour {
@@ -226,12 +257,17 @@ fn format_hour(hour: u32, clock: ClockFormat) -> String {
     }
 }
 
-fn format_until(dt: DateTime<Utc>, tz: Option<chrono_tz::Tz>, clock: ClockFormat) -> String {
-    let local = match tz {
+fn local(dt: DateTime<Utc>, tz: Option<chrono_tz::Tz>) -> NaiveDateTime {
+    match tz {
         Some(z) => dt.with_timezone(&z).naive_local(),
         None => dt.with_timezone(&chrono::Local).naive_local(),
-    };
-    let day = local.date().format("%a");
+    }
+}
+
+/// "until 9 AM Thu"; `day` is the weekday's format (`%a` or `%A`).
+fn format_until(dt: DateTime<Utc>, tz: Option<chrono_tz::Tz>, clock: ClockFormat, day: &str) -> String {
+    let local = local(dt, tz);
+    let day = local.date().format(day);
     let t = match clock {
         ClockFormat::H24 => local.format("%H:%M").to_string(),
         ClockFormat::H12 => {
@@ -280,9 +316,4 @@ mod tests {
         assert_eq!(short_place("London, England, United Kingdom"), "London, England");
         assert_eq!(short_place(""), "");
     }
-}
-
-/// When Leaf last answered (Googlebook Information: "Last checked 8:31 PM").
-pub fn leaf_last_ok() -> Option<DateTime<Utc>> {
-    STATE.with_borrow(|s| s.charge.last_ok)
 }

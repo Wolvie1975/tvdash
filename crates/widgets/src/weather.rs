@@ -54,7 +54,7 @@ pub async fn fetch(
                 "daily",
                 "temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max".into(),
             ),
-            ("forecast_days", "5".into()),
+            ("forecast_days", "6".into()),
             ("temperature_unit", unit.into()),
             ("wind_speed_unit", wind_unit.into()),
             ("timezone", tz.into()),
@@ -129,7 +129,8 @@ fn parse_forecast(f: Forecast) -> Weather {
             code,
             precip_pct,
         });
-        if daily.len() >= 5 {
+        // Today and the 5 after it.
+        if daily.len() >= 6 {
             break;
         }
     }

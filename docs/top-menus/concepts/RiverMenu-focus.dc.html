@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>RiverMenu-focus</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>body{margin:0} button{font-family:inherit} .nv:hover{color:#ffba66 !important}</style>
+</helmet>
+<div style="width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #0c0f1c; font-family: 'Space Grotesk', sans-serif; color: #eef0f7">
+  <div aria-hidden="true" style="position: absolute; left: -200px; right: -200px; top: 560px; height: 160px; background: radial-gradient(50% 50% at 30% 50%, rgba(255,186,102,0.22), rgba(255,186,102,0) 70%)"></div>
+
+  <header><div aria-hidden="true" style="position: absolute; left: 0; width: 1340px; top: 71px; height: 2px; background: linear-gradient(90deg, rgba(238,240,247,0.35) 80%, rgba(238,240,247,0))"></div><div aria-hidden="true" style="position: absolute; left: 0; width: {{lit}}; top: 71px; height: 2px; background: #ffba66"></div><nav aria-label="Sections"><button class="nv" onClick="{{m0.pick}}" style="border: 0; background: transparent; position: absolute; left: 92px; top: 60px; width: 180px; height: 76px; padding: 0; text-align: left; color: {{m0.c}}"><span style="position: absolute; left: 0; top: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center"><span style="width: {{m0.s}}; height: {{m0.s}}; flex: none; border-radius: 50%; background: {{m0.d}}; box-shadow: {{m0.g}}"></span></span><span style="position: absolute; left: 0; top: 40px; font-size: 22px; line-height: 28px; font-weight: {{m0.w}}">Tonight</span></button><button class="nv" onClick="{{m1.pick}}" style="border: 0; background: transparent; position: absolute; left: 282px; top: 60px; width: 180px; height: 76px; padding: 0; text-align: left; color: {{m1.c}}"><span style="position: absolute; left: 0; top: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center"><span style="width: {{m1.s}}; height: {{m1.s}}; flex: none; border-radius: 50%; background: {{m1.d}}; box-shadow: {{m1.g}}"></span></span><span style="position: absolute; left: 0; top: 40px; font-size: 22px; line-height: 28px; font-weight: {{m1.w}}">Library</span></button><button class="nv" onClick="{{m2.pick}}" style="border: 0; background: transparent; position: absolute; left: 472px; top: 60px; width: 180px; height: 76px; padding: 0; text-align: left; color: {{m2.c}}"><span style="position: absolute; left: 0; top: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center"><span style="width: {{m2.s}}; height: {{m2.s}}; flex: none; border-radius: 50%; background: {{m2.d}}; box-shadow: {{m2.g}}"></span></span><span style="position: absolute; left: 0; top: 40px; font-size: 22px; line-height: 28px; font-weight: {{m2.w}}">Collections</span></button><button class="nv" onClick="{{m3.pick}}" style="border: 0; background: transparent; position: absolute; left: 662px; top: 60px; width: 180px; height: 76px; padding: 0; text-align: left; color: {{m3.c}}"><span style="position: absolute; left: 0; top: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center"><span style="width: {{m3.s}}; height: {{m3.s}}; flex: none; border-radius: 50%; background: {{m3.d}}; box-shadow: {{m3.g}}"></span></span><span style="position: absolute; left: 0; top: 40px; font-size: 22px; line-height: 28px; font-weight: {{m3.w}}">Sports</span></button><button class="nv" onClick="{{m4.pick}}" style="border: 0; background: transparent; position: absolute; left: 852px; top: 60px; width: 180px; height: 76px; padding: 0; text-align: left; color: {{m4.c}}"><span style="position: absolute; left: 0; top: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center"><span style="width: {{m4.s}}; height: {{m4.s}}; flex: none; border-radius: 50%; background: {{m4.d}}; box-shadow: {{m4.g}}"></span></span><span style="position: absolute; left: 0; top: 40px; font-size: 22px; line-height: 28px; font-weight: {{m4.w}}">Apps</span></button><button class="nv" onClick="{{m5.pick}}" style="border: 0; background: transparent; position: absolute; left: 1042px; top: 60px; width: 180px; height: 76px; padding: 0; text-align: left; color: {{m5.c}}"><span style="position: absolute; left: 0; top: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center"><span style="width: {{m5.s}}; height: {{m5.s}}; flex: none; border-radius: 50%; background: {{m5.d}}; box-shadow: {{m5.g}}"></span></span><span style="position: absolute; left: 0; top: 40px; font-size: 22px; line-height: 28px; font-weight: {{m5.w}}">Information</span></button><button class="nv" onClick="{{m6.pick}}" style="border: 0; background: transparent; position: absolute; left: 1232px; top: 60px; width: 180px; height: 76px; padding: 0; text-align: left; color: {{m6.c}}"><span style="position: absolute; left: 0; top: 0; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center"><span style="width: {{m6.s}}; height: {{m6.s}}; flex: none; border-radius: 50%; background: {{m6.d}}; box-shadow: {{m6.g}}"></span></span><span style="position: absolute; left: 0; top: 40px; font-size: 22px; line-height: 28px; font-weight: {{m6.w}}">Settings</span></button></nav><div style="position: absolute; right: 96px; top: 56px; font-size: 44px; line-height: 56px; font-weight: 500">8:42 <span style="font-size: 20px; color: #9ea3b8; font-weight: 400">PM · 41° cloudy</span></div></header>
+
+  <!-- the river -->
+  <div aria-hidden="true" style="position: absolute; left: 96px; right: 0; top: 639px; height: 3px; background: linear-gradient(90deg, rgba(238,240,247,0.15), #ffba66 12%, rgba(238,240,247,0.55) 30%, rgba(238,240,247,0.12) 100%)"></div>
+
+  <!-- earlier -->
+  <div style="position: absolute; left: 96px; top: 676px; width: 190px; opacity: 0.6"><div style="font-size: 15px; letter-spacing: 0.16em; color: #9ea3b8">EARLIER</div><div style="font-size: 20px; margin-top: 6px">Dune: Part Two</div><div style="font-size: 15px; color: #9ea3b8">1h 12m left</div></div>
+
+  <!-- now: up next -->
+  <div aria-hidden="true" style="position: absolute; left: 310px; top: 626px; width: 30px; height: 30px; border-radius: 50%; background: #ffba66; box-shadow: 0 0 0 10px rgba(255,186,102,0.18), 0 0 40px #ffba66"></div>
+  <div aria-hidden="true" style="position: absolute; left: 324px; top: 270px; width: 2px; height: 356px; background: linear-gradient(180deg, rgba(255,186,102,0), #ffba66)"></div>
+  <section aria-label="Up next" style="position: absolute; left: 352px; bottom: 470px; width: 620px; display: flex; flex-direction: column; gap: 12px">
+    <div aria-label="Severance still" style="width: 400px; height: 225px; border-radius: 14px; background: radial-gradient(80% 90% at 70% 40%, #3f6a73, #13252e); margin-bottom: 10px"></div>
+    <div style="font-size: 17px; letter-spacing: 0.18em; color: #ffba66">NOW · UP NEXT</div>
+    <h1 style="margin: 0; font-size: 84px; font-weight: 700; line-height: 0.95; letter-spacing: -0.02em">Severance</h1>
+    <div style="font-size: 21px; color: #c6cadb">S2 · E5 “Trojan’s Horse” · 48 min left</div>
+  </section>
+  <button style="position: absolute; left: 352px; top: 680px; height: 58px; padding: 0 32px; border-radius: 29px; border: 0; background: #ffba66; color: #1a1208; font-size: 20px; font-weight: 700">Resume</button>
+
+
+  <!-- 9 pm new episode -->
+  <div aria-hidden="true" style="position: absolute; left: 705px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #c9a7ff"></div>
+  <div style="position: absolute; left: 712px; top: 676px; border-left: 2px solid rgba(201,167,255,0.5); padding-left: 14px"><div style="font-size: 15px; letter-spacing: 0.16em; color: #c9a7ff">9 PM · NEW EPISODE</div><div style="font-size: 22px; margin-top: 6px">The Bear · S4 E3</div></div>
+
+  <!-- 11 pm weather -->
+  <div aria-hidden="true" style="position: absolute; left: 1165px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #5fe0cf"></div>
+  <div style="position: absolute; left: 1172px; bottom: 470px; border-left: 2px solid rgba(95,224,207,0.5); padding-left: 14px"><div style="font-size: 15px; letter-spacing: 0.16em; color: #5fe0cf">11 PM</div><div style="font-size: 22px; margin-top: 6px">38° · drizzle starts</div></div>
+
+  <!-- 6 am leaf -->
+  <div aria-hidden="true" style="position: absolute; left: 1395px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #7ee8a8"></div>
+  <div style="position: absolute; left: 1402px; top: 676px; border-left: 2px solid rgba(126,232,168,0.5); padding-left: 14px"><div style="font-size: 15px; letter-spacing: 0.16em; color: #7ee8a8">6:10 AM</div><div style="font-size: 22px; margin-top: 6px">Leaf full · 82% now</div></div>
+
+  <!-- sat -->
+  <div aria-hidden="true" style="position: absolute; left: 1585px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #5fe0cf"></div>
+  <div style="position: absolute; left: 1592px; bottom: 470px; border-left: 2px solid rgba(95,224,207,0.5); padding-left: 14px"><div style="font-size: 15px; letter-spacing: 0.16em; color: #5fe0cf">SATURDAY</div><div style="font-size: 22px; margin-top: 6px">45° · rain all day</div></div>
+
+  <!-- sun -->
+  <div aria-hidden="true" style="position: absolute; left: 1745px; top: 632px; width: 16px; height: 16px; border-radius: 50%; background: #5fe0cf; opacity: 0.7"></div>
+  <div style="position: absolute; left: 1752px; top: 676px; border-left: 2px solid rgba(95,224,207,0.4); padding-left: 14px; opacity: 0.8"><div style="font-size: 15px; letter-spacing: 0.16em; color: #5fe0cf">SUN</div><div style="font-size: 22px; margin-top: 6px">49° · sunny</div></div>
+
+  <!-- time scale -->
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 860px; font-size: 16px; letter-spacing: 0.14em; color: #7c8299">
+    <span style="position: absolute; left: 300px; color: #ffba66">NOW</span>
+    <span style="position: absolute; left: 640px">9 PM</span>
+    <span style="position: absolute; left: 1150px">MIDNIGHT</span>
+    <span style="position: absolute; left: 1395px">MORNING</span>
+    <span style="position: absolute; left: 1585px">SAT</span>
+    <span style="position: absolute; left: 1745px">SUN</span>
+  </div>
+
+  <div style="position: absolute; left: 96px; bottom: 56px; font-size: 18px; color: #9ea3b8">New today drifted in: <span style="color: #eef0f7">The Brutalist</span> · <span style="color: #eef0f7">Conclave</span> · <span style="color: #eef0f7">Flow</span></div>
+  <div style="position: absolute; right: 96px; bottom: 56px; font-size: 16px; color: #7c8299">◀ ▶ move through time · OK opens</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1920,"height":1080}}'>
+class Component extends DCLogic {
+  state = { cur: 0 };
+  renderVals() {
+    const names = ["Tonight", "Library", "Collections", "Sports", "Apps", "Information", "Settings"];
+    const cur = this.state.cur;
+    const out = {};
+    names.forEach((n, i) => { const on = i === cur; const d = Math.abs(i - cur); out['m' + i] = { pick: () => this.setState({ cur: i }), w: on ? 700 : 400, c: on ? '#eef0f7' : '#b4b8ca', s: on ? '20px' : '10px', d: i <= cur ? '#ffba66' : '#9ea3b8', g: on ? '0 0 0 5px #0c0f1c, 0 0 0 9px #eef0f7, 0 0 30px #ffba66' : 'none' }; });
+    out.lit = (104 + cur * 190) + 'px';
+    return out;
+  }
+}
+</script>
+</body>
+</html>

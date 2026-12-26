@@ -107,6 +107,37 @@ pub fn time_left(item: &MediaItem) -> Option<String> {
     Some(format!("{} left", length(dur.saturating_sub(pos))))
 }
 
+/// "Last used" wording for an app: `20 min ago`, `This morning`, `Yesterday`, `Friday`,
+/// `Last week`, `3 weeks ago`, `Last month`. Days are Central Time calendar days.
+pub fn last_used(at: i64, now: i64) -> String {
+    use chrono::{TimeZone, Timelike};
+    use chrono_tz::America::Chicago;
+
+    let mins = (now - at).max(0) / 60;
+    if mins < 60 {
+        return format!("{} min ago", mins.max(1));
+    }
+    let (Some(then), Some(today)) = (Utc.timestamp_opt(at, 0).single(), Utc.timestamp_opt(now, 0).single()) else {
+        return String::new();
+    };
+    let then = then.with_timezone(&Chicago);
+    let today = today.with_timezone(&Chicago);
+    let days = (today.date_naive() - then.date_naive()).num_days();
+    match days {
+        ..=0 => match then.hour() {
+            0..=11 => "This morning".into(),
+            12..=16 => "This afternoon".into(),
+            _ => "This evening".into(),
+        },
+        1 => "Yesterday".into(),
+        2..=6 => then.format("%A").to_string(),
+        7..=13 => "Last week".into(),
+        14..=29 => format!("{} weeks ago", days / 7),
+        30..=59 => "Last month".into(),
+        _ => format!("{} months ago", days / 30),
+    }
+}
+
 pub fn fraction(status: &PlayerStatus) -> f32 {
     match status.duration_ms {
         Some(d) if d > 0 => (status.position_ms as f32 / d as f32).clamp(0.0, 1.0),
@@ -151,6 +182,21 @@ mod tests {
         item.kind = MediaKind::Movie;
         item.resume_ms = None;
         assert_eq!(item_meta(&item), "Movie · 2 h 5 min");
+    }
+
+    #[test]
+    fn last_used_wording() {
+        // 2026-12-21 20:42 in Chicago, a Monday.
+        const NOW: i64 = 1_797_907_320;
+        assert_eq!(last_used(NOW - 20 * 60, NOW), "20 min ago");
+        assert_eq!(last_used(NOW - 10, NOW), "1 min ago");
+        // 09:00 the same day.
+        assert_eq!(last_used(NOW - (11 * 60 + 42) * 60, NOW), "This morning");
+        assert_eq!(last_used(NOW - 86_400, NOW), "Yesterday");
+        assert_eq!(last_used(NOW - 3 * 86_400, NOW), "Friday");
+        assert_eq!(last_used(NOW - 9 * 86_400, NOW), "Last week");
+        assert_eq!(last_used(NOW - 21 * 86_400, NOW), "3 weeks ago");
+        assert_eq!(last_used(NOW - 40 * 86_400, NOW), "Last month");
     }
 
     #[test]

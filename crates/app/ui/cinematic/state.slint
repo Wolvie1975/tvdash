@@ -1,0 +1,11 @@
+// Cinematic's focus. `src/cinematic/mod.rs` keeps it, for the remote and the mouse alike.
+
+export global CinematicState {
+    in property <string> focus-id;      // the focused button, "" when the list or the menu has focus
+    in property <int> sel: 0;           // the page's selected list item: the title card is about it
+    in property <bool> list-focus;      // that item has focus
+    callback hover(string);
+    callback hover-item(int);
+    callback activate(string);
+    callback activate-item(int);
+}

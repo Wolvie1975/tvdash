@@ -1,0 +1,58 @@
+// The Plex server.
+
+export struct ServerActivityRow {
+    uuid: string,
+    title: string,
+    subtitle: string,
+    progress: float,
+    cancellable: bool,
+}
+
+export struct ServerStreamRow {
+    session-id: string,
+    local: bool,
+    title: string,
+    device: string,
+    detail: string,
+}
+
+export struct ServerLibraryRow {
+    title: string,
+    count: int,
+    scanned: string,
+    loading: bool,
+}
+
+export global Server {
+    in property <int> streams: 0;
+    in property <int> transcodes: 0;
+    in property <int> bandwidth: 0;
+    in property <int> cpu: 0;
+    in property <int> ram: 0;
+    in property <string> cpu-host-path;
+    in property <string> cpu-process-path;
+    in property <string> ram-host-path;
+    in property <string> ram-process-path;
+    in property <string> bandwidth-lan-path;
+    in property <string> bandwidth-wan-path;
+    in property <int> bandwidth-scale: 10;
+    in property <string> status: "Waiting for Plex…";
+    in property <string> name: "Plex server";
+    in property <bool> plex-pass: false;
+    in property <[ServerStreamRow]> streams-detail;
+    in property <[ServerActivityRow]> activity;
+    in property <[ServerLibraryRow]> libraries;
+    in-out property <bool> confirm-stop: false;
+    in-out property <string> stop-session-id;
+    in-out property <string> stop-title;
+    in-out property <string> stop-device;
+    in-out property <string> stop-reason: "Stopped from tvdash";
+
+    callback refresh();
+    callback refresh-activities();
+    callback open();
+    callback scan-all();
+    callback scan-section(int);
+    callback cancel-activity(string);
+    callback terminate(string, string);
+}

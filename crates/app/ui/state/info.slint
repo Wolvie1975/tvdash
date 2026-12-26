@@ -1,0 +1,84 @@
+// Information and the weather.
+
+export global WeatherAlertState {
+    in-out property <bool> visible: false;      // takeover on screen
+    in property <string> alert-id;
+    in property <string> event;                 // "Tornado Warning"
+    in property <string> area-until;            // "[county] · until 9:45 PM"
+    in property <string> instruction;
+    in property <string> issued-line;           // "Issued 9:12 PM · Source: weather.gov · Alerts for your saved location"
+    in-out property <string> expires-in;        // "33"
+    in property <string> banner;                // "" = no banner
+    in-out property <int> focus: 0;             // 0 Got it, 1 Resume playback
+    in property <bool> can-resume;              // playback was paused for this
+    in property <bool> details-mode: false;     // true when opened from Watch card Details
+    callback got-it();
+    callback resume();
+}
+
+export global WeatherCardState {
+    in-out property <bool> visible: false;
+    in property <string> alert-id;
+    in property <string> title;
+    in property <string> sub;
+    in-out property <int> focus: 0;             // 0 Dismiss, 1 Details
+    in-out property <int> closes-in: 12;
+    callback dismiss();
+    callback details();
+}
+
+export struct InfoHour {
+    label: string,
+    temp: string,
+    glyph: string,
+    precip: int,
+    now: bool,
+}
+
+export struct InfoDay {
+    label: string,
+    glyph: string,
+    hi: string,
+    lo: string,
+    today: bool,
+}
+
+export global InfoState {
+    // Weather
+    in property <bool> has-weather;
+    in property <string> place;
+    in property <string> temp;
+    in property <string> glyph;
+    in property <string> condition;
+    in property <string> feels;
+    in property <string> wind;
+    in property <string> humidity;
+    in property <string> today-range;
+    in property <[InfoHour]> hours;
+    in property <[InfoDay]> days;
+    // Advisory (most severe active NWS alert)
+    in property <bool> has-alert;
+    in property <string> alert-event;
+    in property <string> alert-until;
+    // Leaf
+    in property <string> leaf-state: "off"; // "off" | "idle" | "charging" | "done" | "offline"
+    in property <float> leaf-start;
+    in property <float> leaf-now;
+    in property <float> leaf-target;
+    in property <float> leaf-time;
+    in property <string> leaf-centre: "—";
+    in property <string> leaf-centre-sub;
+    in property <string> leaf-headline;
+    in property <string> leaf-line2;
+    in property <string> leaf-line3;
+    in property <string> leaf-start-time;
+    in property <string> leaf-start-pct;
+    in property <string> leaf-stop-time;
+    in property <string> leaf-rate;
+    in property <string> leaf-source;
+    in property <string> leaf-warning;
+    // Home card
+    in property <string> card-line;
+    in property <string> card-leaf;
+    callback check-leaf();
+}

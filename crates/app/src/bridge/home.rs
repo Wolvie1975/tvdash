@@ -277,26 +277,6 @@ pub(super) fn refresh_tiles(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     laptop.global::<crate::HomeState>().set_apps_bar(ModelRc::new(VecModel::from(apps_bar)));
-    // GNOME dash: 4 apps, recent first, the rest random for this launch (§4.3).
-    let dash_ids = crate::apps::dash_apps(&recent_ids, &fixed_ids, 4, crate::apps::launch_seed());
-    let dash_apps: Vec<(crate::AppTile, String)> = dash_ids
-        .iter()
-        .filter_map(|id| {
-            visible.iter().find(|(_, vid, _)| vid == id).map(|(_, _, site)| {
-                let ago = s.recent.iter().find(|r| r.id == *id).map(|r| crate::recent::ago(r.at, now));
-                (crate::apps::app_tile(site, &s.logos), ago.unwrap_or_default())
-            })
-        })
-        .collect();
-    let gn = laptop.global::<crate::GnomeNav>();
-    // Apps › Last used + Recent show the same four, with "Opened …" only for real history (§6.1).
-    gn.set_recent_apps(ModelRc::new(VecModel::from(
-        dash_apps
-            .iter()
-            .map(|(app, ago)| crate::GnomeApp { app: app.clone(), ago: ago.as_str().into() })
-            .collect::<Vec<_>>(),
-    )));
-    gn.set_dash_apps(ModelRc::new(VecModel::from(dash_apps.into_iter().map(|(a, _)| a).collect::<Vec<_>>())));
     refresh_last_played(s, laptop);
 }
 
@@ -441,9 +421,9 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     let hero_ring = |progress: f32| {
         if progress > 0.0 {
             let pct = (progress * 100.0).round().clamp(1.0, 100.0) as usize;
-            crate::orbit::rings::ring_paths(100, pct, 52.0, 0.0)
+            super::rings::ring_paths(100, pct, 52.0, 0.0)
         } else {
-            crate::orbit::rings::RingPaths::default()
+            super::rings::RingPaths::default()
         }
     };
 
@@ -452,8 +432,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
             let art = art_of(&st.item);
             let prog = format::fraction(st);
             let rp = hero_ring(prog);
-            s.hero_item = (laptop.global::<crate::Display>().get_dashboard_ui() == "orbit")
-                .then(|| st.item.clone());
+            s.hero_item = crate::dashboards::current(laptop).info().page_while_playing.then(|| st.item.clone());
             (
                 crate::WhatsOn {
                     has_item: true,
@@ -591,13 +570,13 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
 
     let hs = laptop.global::<crate::HomeState>();
     hs.set_whats_on(whats_on);
-    // GNOME's "Show page" / "Movie page" button: Show and Movie pages are Plex-only.
+    // The "Show page" / "Movie page" button: Show and Movie pages are Plex-only.
     let hero_page = match s.hero_item.as_ref().filter(|it| it.source == SourceKind::Plex).map(|it| it.kind) {
         Some(MediaKind::Episode | MediaKind::Series) => "show",
         Some(MediaKind::Movie) => "movie",
         _ => "",
     };
-    laptop.global::<crate::GnomeNav>().set_hero_page(hero_page.into());
+    hs.set_hero_page(hero_page.into());
     hs.set_up_next(ModelRc::new(VecModel::from(up_next_cards.clone())));
 
     // Orbit Home §3.2: Recently played (4 items, excluding hero). Falls back to up-next if empty.
@@ -616,7 +595,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
                 crate::UpNextCard {
                     key: item.id.as_str().into(),
                     title: item.title.as_str().into(),
-                    meta: crate::orbit::home::recently_played_meta(item).into(),
+                    meta: super::home_rows::recently_played_meta(item).into(),
                     has_thumb: thumb.is_some(),
                     thumb: thumb.unwrap_or_default(),
                     progress: prog,
@@ -647,7 +626,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
         })
         .collect();
     let recent_all = in_order(&s.recently_added);
-    let tonight = crate::orbit::home::build_tonight_rows(
+    let tonight = super::home_rows::build_tonight_rows(
         &recent_all,
         now_epoch,
         has_alert,
@@ -666,12 +645,6 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     hs.set_tonight_rows(ModelRc::new(VecModel::from(tonight_cards)));
 
     hs.set_just_added(just_added_card);
-
-    let screen = laptop.global::<crate::TvUi>().get_screen();
-    if screen == "home" || screen == "" {
-        let frost_key = s.hero_item.as_ref().map(|it| (it.source, it.id.clone()));
-        super::set_frost(s, laptop, frost_key.as_ref());
-    }
 }
 
 pub fn just_added_item() -> Option<MediaItem> {
@@ -882,7 +855,72 @@ pub(super) fn update_cw_state(s: &UiState, laptop: &LaptopWindow) {
     accounts::refresh(s, laptop);
 }
 
-/// When each app was last opened: (service id, Unix seconds), newest first (Googlebook Apps).
+/// When each app was last opened: (service id, Unix seconds), newest first.
 pub fn recent_apps() -> Vec<(String, i64)> {
     super::STATE.with_borrow(|s| s.recent.iter().map(|r| (r.id.clone(), r.at)).collect())
+}
+
+/// `recent_apps`, or `None` while the state is being updated (Float).
+pub fn try_recent_apps() -> Option<Vec<(String, i64)>> {
+    super::STATE.with(|cell| Some(cell.try_borrow().ok()?.recent.iter().map(|r| (r.id.clone(), r.at)).collect()))
+}
+
+/// Up to `limit` continue-watching titles with their posters, one per show (Float's dock).
+/// `None` while the state is being updated.
+pub fn continue_posters(limit: usize) -> Option<Vec<crate::UpNextCard>> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let mut shows = std::collections::HashSet::new();
+        Some(
+            in_order(&s.continue_watching)
+                .into_iter()
+                .filter(|it| it.kind != MediaKind::Episode || shows.insert(it.title.to_lowercase()))
+                .take(limit)
+                .map(|it| {
+                    let poster = s.posters.peek(&(it.source, it.id.clone())).cloned();
+                    crate::UpNextCard {
+                        key: it.id.as_str().into(),
+                        title: it.title.as_str().into(),
+                        meta: crate::up_next::up_next_meta(&it).into(),
+                        has_thumb: poster.is_some(),
+                        thumb: poster.unwrap_or_default(),
+                        progress: it.progress().unwrap_or(0.0),
+                        up_next: false,
+                    }
+                })
+                .collect(),
+        )
+    })
+}
+
+/// What Float's Home needs beyond the shared globals.
+pub struct FloatHomeData {
+    /// Something is loaded in the player.
+    pub in_player: bool,
+    pub position_ms: Option<u64>,
+    pub duration_ms: Option<u64>,
+    /// Hour by hour, 3 days. `InfoState.hours` stops after 8.
+    pub hours: Vec<tvdash_core::models::HourWeather>,
+}
+
+/// `None` while the state is being updated.
+pub fn float_home_data() -> Option<FloatHomeData> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let (position_ms, duration_ms) = match (&s.player, &s.hero_item) {
+            (Some(p), _) => (Some(p.position_ms), p.duration_ms.or(p.item.duration_ms)),
+            (None, Some(it)) => (it.resume_ms, it.duration_ms),
+            (None, None) => (None, None),
+        };
+        Some(FloatHomeData {
+            in_player: s.player.is_some(),
+            position_ms,
+            duration_ms,
+            hours: s.weather.as_ref().map(|(w, _)| w.hourly.clone()).unwrap_or_default(),
+        })
+    })
+}
+
+pub fn continue_item_by_key(key: &str) -> Option<MediaItem> {
+    super::STATE.with_borrow(|s| in_order(&s.continue_watching).into_iter().find(|it| it.id == key))
 }

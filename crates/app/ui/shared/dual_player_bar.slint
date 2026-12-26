@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
 import { Icon } from "../icons.slint";
 import { Dash, SleepState, TvUi } from "../state.slint";
+import { Words } from "words.slint";
 
 component BarBtn inherits Rectangle {
     in property <string> icon;
@@ -154,7 +155,7 @@ export component DualPlayerBar inherits Rectangle {
             BarBtn { icon: "back"; label: "-10s"; clicked => { Dash.transport("back"); } }
             BarBtn {
                 icon: Dash.tv.mode == "paused" ? "play" : "pause";
-                label: Dash.tv.mode == "paused" ? "Play" : "Pause";
+                label: Dash.tv.mode == "paused" ? Words.play : "Pause";
                 primary: true;
                 clicked => { Dash.transport("play-pause"); }
             }

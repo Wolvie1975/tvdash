@@ -1,0 +1,175 @@
+import { TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatPosterItem, FloatState } from "state.slint";
+import { FloatBar, FloatPress, FloatRing } from "detail.slint";
+
+// The posters of Collections and of one collection (docs/float-dock/float-dock-build-spec.md §7): the
+// name always shows, on a dark fade.
+
+component WallPoster inherits Rectangle {
+    in property <FloatPosterItem> item;
+    in property <bool> stack;   // a collection, not a movie
+    property <length> u: 1px * TvUi.u;
+    property <string> target: (stack ? "col:" : "item:") + item.key;
+
+    if FloatState.page-focus == target: FloatRing {
+        width: root.width + 18 * u;
+        height: root.height + 18 * u;
+        radius: 24;
+    }
+    // Hints at more posters behind this one. The focus ring takes its place.
+    if stack && FloatState.page-focus != target: Rectangle {
+        x: 14 * u;
+        y: -7 * u;
+        width: parent.width - 28 * u;
+        height: 60 * u;
+        border-radius: 20 * u;
+        background: #FFFFFF4D;
+    }
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 24 * u;
+        background: FloatTheme.card;
+        clip: true;
+
+        if item.has-poster: Image {
+            width: 100%;
+            height: 100%;
+            source: item.poster;
+            image-fit: cover;
+        }
+        Rectangle {
+            y: parent.height - self.height;
+            width: 100%;
+            height: (stack ? 170 : 140) * u;
+            background: @linear-gradient(180deg, #00000000 0%, #000000CC 75%);
+        }
+        VerticalLayout {
+            x: 14 * u;
+            y: 60 * u;
+            width: parent.width - 24 * u;
+            height: parent.height - self.y - (item.progress > 0 || stack ? 30 : 14) * u;
+            alignment: end;
+            spacing: 2 * u;
+
+            Text {
+                text: item.title;
+                max-height: (stack ? 82 : 70) * u;
+                font-family: FloatTheme.font;
+                font-size: (stack ? 20 : 17) * u;
+                font-weight: 800;
+                color: white;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+            Text {
+                text: item.note;
+                font-family: FloatTheme.font;
+                font-size: 16 * u;
+                font-weight: 600;
+                color: white;
+            }
+        }
+        if item.progress > 0 || stack: FloatBar {
+            x: 14 * u;
+            y: parent.height - 20 * u;
+            width: parent.width - 28 * u;
+            height: 6 * u;
+            value: item.progress;
+            fill: stack ? white : FloatTheme.accent;
+        }
+        if item.watched: Rectangle {
+            x: parent.width - 44 * u;
+            y: 12 * u;
+            width: 32 * u;
+            height: 32 * u;
+            border-radius: 16 * u;
+            background: FloatTheme.accent;
+
+            Icon {
+                name: "check";
+                tint: FloatTheme.on-accent;
+                size: 19 * u;
+            }
+        }
+    }
+    FloatPress { target: root.target; }
+}
+
+// Rows that scroll under the header; the third one fades out.
+export component FloatWall inherits Rectangle {
+    in property <bool> stack;
+    in property <float> top;        // first row
+    in property <float> poster-w;
+    in property <float> bottom;     // end of the second row
+    property <length> u: 1px * TvUi.u;
+    property <length> scroll: FloatState.col-scroll * u;
+    animate scroll { duration: 220ms; easing: ease-out; }
+
+    width: 1920 * u;
+    height: 1080 * u;
+
+    Rectangle {
+        x: 0;
+        y: (top - 11) * u;
+        width: 1240 * u;
+        height: parent.height - self.y;
+        clip: true;
+
+        for p in FloatState.col-posters: Rectangle {
+            property <bool> near: p.y - FloatState.col-scroll > -700 && p.y - FloatState.col-scroll < 1080;
+
+            x: p.x * u;
+            y: (p.y - top + 11) * u - root.scroll;
+            width: poster-w * u;
+            height: p.h * u;
+
+            if near: WallPoster {
+                width: parent.width;
+                height: parent.height;
+                item: p;
+                stack: root.stack;
+            }
+        }
+        // Nothing to click or point at below the second row.
+        TouchArea {
+            y: (bottom + 10 - top + 11) * u;
+            height: parent.height - self.y;
+        }
+    }
+    Rectangle {
+        x: -FloatState.side;
+        y: (bottom + 2) * u;
+        width: root.width + 2 * FloatState.side;
+        height: parent.height - self.y;
+        background: FloatTheme.scrim-grid;
+    }
+    Text {
+        x: 110 * u;
+        y: 400 * u;
+        width: 1108 * u;
+        text: FloatState.col-empty;
+        font-family: FloatTheme.font;
+        font-size: 22 * u;
+        color: FloatTheme.sub;
+        horizontal-alignment: center;
+    }
+}
+
+export component FloatWallPanel inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+
+    x: 1250 * u;
+    y: 50 * u;
+    width: 560 * u;
+    height: 786 * u;
+    border-radius: 48 * u;
+    background: FloatTheme.dock;
+    border-width: 1px;
+    border-color: FloatTheme.frost-border;
+    drop-shadow-blur: 80 * u;
+    drop-shadow-offset-y: 30 * u;
+    drop-shadow-color: #00000088;
+}

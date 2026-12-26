@@ -1,0 +1,39 @@
+import { Dash, TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+
+// Time and temperature, upper right on every page except Home (§2.5). Not focusable.
+export component FloatTimeBubble inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+
+    x: 1810 * u - self.width;
+    y: 7 * u;
+    width: row.preferred-width;
+    height: 36 * u;
+    border-radius: 18 * u;
+    background: FloatTheme.bubble;
+    border-width: 1px;
+    border-color: FloatTheme.bubble-border;
+
+    row := HorizontalLayout {
+        padding-left: 17 * u;
+        padding-right: 17 * u;
+        spacing: 10 * u;
+
+        Text {
+            text: Dash.clock-hh + ":" + Dash.clock-mm + (Dash.clock-ampm != "" ? " " + Dash.clock-ampm : "");
+            font-family: FloatTheme.font;
+            font-size: 22 * u;
+            font-weight: 700;
+            color: FloatTheme.text;
+            vertical-alignment: center;
+        }
+        if Dash.weather-on: Text {
+            text: Dash.weather-temp;
+            font-family: FloatTheme.font;
+            font-size: 22 * u;
+            font-weight: 600;
+            color: #E3E7EC;
+            vertical-alignment: center;
+        }
+    }
+}

@@ -1,4 +1,6 @@
 import { Library, TvUi } from "../state.slint";
+import { MetroState } from "state.slint";
+import { MetroHit, MetroScroll } from "focus.slint";
 import { MetroTheme } from "theme.slint";
 import { MetroFocusRing, MetroLink } from "components.slint";
 
@@ -9,8 +11,7 @@ export component MetroCollections inherits Rectangle {
     height: 100%;
     background: transparent;
 
-    property <int> sel: !TvUi.bar-focused && TvUi.focused-tile >= 0 && TvUi.focused-tile < Library.collections.length
-        ? TvUi.focused-tile : 0;
+    property <int> sel: MetroState.sel;
 
     // Header line (x 80, y 220, w 1760)
     Text {
@@ -31,7 +32,7 @@ export component MetroCollections inherits Rectangle {
         alignment: end;
         spacing: 28px * TvUi.u;
 
-        if Library.collections.length > 0: Text {
+        if root.sel < Library.collections.length: Text {
             vertical-alignment: center;
             text: Library.collections[root.sel].title.to-lowercase() + " · " + Library.collections[root.sel].detail.to-lowercase();
             font-size: 22px * TvUi.u;
@@ -44,26 +45,26 @@ export component MetroCollections inherits Rectangle {
             label: "sort: " + (Library.sort == "title_asc" ? "a–z" : Library.sort == "title_desc" ? "z–a" : "recent");
             font-size: 22px * TvUi.u;
             ink: MetroTheme.text;
-            focused: false;
-            activated => {
-                Library.set-sort(Library.sort == "recent" ? "title_asc" : Library.sort == "title_asc" ? "title_desc" : "recent");
-            }
+            target: "sort";
         }
     }
 
     // 8-across poster grid filling x 80 → 1840: 206 × 309 posters, gap 16, row pitch 329
-    // (keep in step with metro_tile_rects / Collections scroll in tv_nav.rs)
-    Rectangle {
+    scroll := MetroScroll {
+        property <string> shows: Library.sort;
+        changed shows => { self.to-top(); }
         x: 72px * TvUi.u;
         y: 272px * TvUi.u;
         width: 1776px * TvUi.u;
         height: 750px * TvUi.u;
-        clip: true;
-        background: transparent;
+        content-height: max(self.height, (Math.ceil(Library.collections.length / 8) * 329 - 4) * 1px * TvUi.u);
 
         for col[idx] in Library.collections: Rectangle {
+            property <bool> is-foc: MetroState.focus-id == "item:" + col.rating-key;
+            changed is-foc => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.is-foc { scroll.show(self.absolute-position.y, self.height, false); } }
             x: (8 + mod(idx, 8) * 222) * 1px * TvUi.u;
-            y: (8 + Math.floor(idx / 8) * 329) * 1px * TvUi.u - TvUi.lib-scroll * TvUi.u;
+            y: (8 + Math.floor(idx / 8) * 329) * 1px * TvUi.u;
             width: 206px * TvUi.u;
             height: 309px * TvUi.u;
             background: MetroTheme.tile-fallback;
@@ -109,17 +110,13 @@ export component MetroCollections inherits Rectangle {
             }
 
             MetroFocusRing {
-                active: !TvUi.bar-focused && TvUi.focused-tile == idx;
+                active: MetroState.focus-id == "item:" + col.rating-key;
                 outset: 4px * TvUi.u;
                 target-w: parent.width;
                 target-h: parent.height;
             }
 
-            TouchArea {
-                mouse-cursor: pointer;
-                clicked => { TvUi.tile-activated(idx); }
-                changed has-hover => { if self.has-hover { TvUi.tile-hovered(idx); } }
-            }
+            MetroHit { target: "item:" + col.rating-key; }
         }
     }
 }
