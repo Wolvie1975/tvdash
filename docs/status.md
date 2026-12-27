@@ -1,14 +1,18 @@
 # tvdash: where things stand
 
-Last updated 2026-12-25 (`v1.26.0` on `development`).
+Last updated 2026-12-27 (`v1.27.0` on `feature/windows-ui`).
 
 ## Current development
+
+**Windows dashboard (`v1.27.0`, `feature/windows-ui`):** a sixth dashboard next to Metro, PS5, Orbit, Float and Cinematic. Every section is a window, and Back zooms out to all of them. The Leaf button now asks My-Dashboard at once. Plan, and what was built differently: [`docs/windows/windows-build-spec.md`](windows/windows-build-spec.md).
+
+Tested and walked through. Built the unsigned Fedora package `releases/tvdash-1.27.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working. Still to check: the zoom and startup at 4K and on the TV computer.
+
+## Earlier releases
 
 **Unified base (`v1.26.0`):** Metro, PS5, Orbit, Float and Cinematic share their focus code, Settings and texts. GNOME and Googlebook are removed; their saved settings open Metro. Plan and results: [`docs/unified-base/build-spec.md`](unified-base/build-spec.md).
 
 All tests pass with default features. Built the unsigned Fedora package `releases/tvdash-1.26.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working. The page-by-page [TV checklist](unified-base/tv-checklist.md) has not been ticked off.
-
-## Earlier releases
 
 **Float dock redesign (`v1.25.0`, `feature/float-dock`):** every Float page, its Settings and its startup are rebuilt around an icon dock. Done, open checks and commands: [`docs/float-dock/progress.md`](float-dock/progress.md).
 

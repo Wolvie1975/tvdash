@@ -1,6 +1,6 @@
 # tvdash Windows UI: build spec
 
-Written 2026-12-26 against `development` at `8ad825b` (v1.26.0). A sixth dashboard. Nothing here has been built or compiled yet.
+Written 2026-12-26 against `development` at `8ad825b` (v1.26.0). A sixth dashboard. Built in v1.27.0; what differs from the plan is in the change log at the end.
 
 **Design:** https://claude.ai/artifact/PpU6cjxMwvZe7FnaYVpBHN, page "Windows, chosen". Every board plays. Where this spec and a board differ, this spec wins.
 **Pictures:** `docs/windows/concepts/` on `feature/windows-ui`, one per screen. Its README says which section of this spec each one belongs to.
