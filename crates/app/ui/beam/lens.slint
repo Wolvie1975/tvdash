@@ -162,7 +162,7 @@ export component Lens inherits Rectangle {
     animate light { duration: 300ms; }
     property <float> expand: large ? 1 : 0;
     animate expand { duration: 300ms; easing: ease-out; }
-    property <bool> has-fan: TvUi.screen == "movie" || (TvUi.screen == "library" && BeamState.browsing);
+    property <bool> has-fan: TvUi.screen == "movie" || TvUi.screen == "show" || (TvUi.screen == "library" && BeamState.browsing);
     if TvUi.screen != "home" && !has-fan: Rectangle {
         x: 400px * TvUi.u;
         y: 520px * TvUi.u;

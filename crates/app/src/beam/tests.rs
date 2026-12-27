@@ -825,3 +825,153 @@ fn beam_movie_snapshots() {
     tv_nav::focus_menu(&l);
     fixtures::save(&l, &dir.join("beam-movie-lens.png"));
 }
+
+fn show_episodes(season: u32) -> Vec<tvdash_core::models::EpisodeInfo> {
+    (1..=19).map(|i| tvdash_core::models::EpisodeInfo {
+        rating_key: format!("s{season}e{i}"), index: i, season_index: season,
+        title: format!("Chapter {i}"), summary: None, duration_ms: Some(43 * 60_000),
+        view_offset_ms: (season == 3 && i == 10).then_some(17 * 60_000),
+        view_count: u32::from(i < 10), thumb: None, originally_available_at: None,
+    }).collect()
+}
+
+fn show_detail(n: u32) -> tvdash_core::models::ShowDetail {
+    use tvdash_core::models::{MediaKind, SeasonInfo, ShowDetail};
+    let mut item = fixtures::item(Plex, "series", "Northwind");
+    item.kind = MediaKind::Series;
+    item.extra.year = Some(2011);
+    item.extra.content_rating = Some("TV-14".into());
+    item.extra.genres = vec!["Fantasy".into()];
+    let seasons = (1..=n).map(|i| SeasonInfo {
+        rating_key: format!("s{i}"), index: i, title: format!("Season {i}"),
+        leaf_count: 19, viewed_leaf_count: if i < 3 { 19 } else { 0 },
+        thumb: None, summary: None, year: Some(2010+i),
+    }).collect();
+    ShowDetail { item, seasons, up_next_season_key: Some("s3".into()), up_next_episode: Some(show_episodes(3)[9].clone()) }
+}
+
+fn load_show(l: &LaptopWindow, t: &crate::TvWindow, n: u32) {
+    let send = |event| bridge::apply_for_test(l, t, event);
+    send(AppEvent::ShowDetail(Ok(show_detail(n))));
+    send(AppEvent::SeasonEpisodes { season_key: "s3".into(), result: Ok(show_episodes(3)) });
+    send(AppEvent::ShowPeople { show_key: "series".into(), people: movie_detail().cast });
+    let AppEvent::MovieExtras { extras, .. } = movie_extras() else { unreachable!() };
+    send(AppEvent::ShowExtras { show_key: "series".into(), extras });
+}
+
+#[test]
+fn show_grid_seasons_and_playback() {
+    use slint::Model;
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    let tv = l.global::<TvUi>();
+    let state = l.global::<BeamState>();
+    let press = |k: Key| assert!(tv.invoke_key(k.into()));
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    let mut commands = || std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+    l.global::<crate::Library>().invoke_open_show("series".into());
+    load_show(&l, &t, 6);
+    assert_eq!(state.get_focus_id(), "play");
+    assert_eq!(state.get_show_meta(), "2011 – 2016 · TV-14 · Fantasy");
+    assert!(state.get_next_time().starts_with("26 min left"));
+    assert_eq!(state.get_seasons().row_count(), 6);
+    assert_eq!(state.get_season_index(), 2);
+    assert!(commands().iter().any(|c| matches!(c, Command::LoadShowPeople(id) if id == "series")));
+    press(Key::RightArrow);
+    assert_eq!(state.get_focus_id(), "episode:s3e10");
+    press(Key::Return);
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayRatingKey { rating_key, resume: true } if rating_key == "s3e10")));
+    press(Key::LeftArrow);
+    press(Key::LeftArrow);
+    assert_eq!(state.get_focus_id(), "play");
+    press(Key::RightArrow);
+    assert_eq!(state.get_focus_id(), "episode:s3e10");
+    press(Key::LeftArrow);
+    press(Key::LeftArrow);
+    for _ in 0..4 { press(Key::DownArrow); }
+    assert_eq!(state.get_focus_id(), "seasons");
+    press(Key::RightArrow);
+    wait(170);
+    press(Key::RightArrow);
+    wait(120);
+    assert_eq!(state.get_season_index(), 4);
+    assert!(!commands().iter().any(|c| matches!(c, Command::LoadSeasonEpisodes(_))));
+    wait(140);
+    assert!(commands().iter().any(|c| matches!(c, Command::LoadSeasonEpisodes(k) if k == "s5")));
+    press(Key::UpArrow);
+    let arrive = |n| bridge::apply_for_test(&l, &t, AppEvent::SeasonEpisodes {
+        season_key: format!("s{n}"), result: Ok(show_episodes(n)),
+    });
+    arrive(4);
+    assert_eq!(state.get_episode_count(), 0);
+    arrive(5);
+    assert_eq!(state.get_focus_id(), "episode:s5e1");
+    press(Key::Return);
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayRatingKey { rating_key, resume: false } if rating_key == "s5e1")));
+    press(Key::LeftArrow);
+    press(Key::Return);
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayRatingKey { rating_key, resume: true } if rating_key == "s3e10")));
+    assert!(Beam.wheel(&l, -60.));
+    assert_eq!(state.get_episode_first(), 4);
+    for _ in 0..4 { press(Key::DownArrow); }
+    assert_eq!(state.get_focus_id(), "seasons");
+    press(Key::DownArrow);
+    assert!(tv.get_bar_focused());
+    press(Key::UpArrow);
+    state.invoke_point("cast".into(), true);
+    assert_eq!(state.get_detail_count(), 7);
+    press(Key::Escape);
+    assert_eq!(state.get_focus_id(), "cast");
+    state.invoke_point("extras".into(), true);
+    press(Key::DownArrow);
+    press(Key::Return);
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayExtra(k) if k == "x1")));
+    press(Key::Escape);
+    state.invoke_point("trailer".into(), true);
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayExtra(k) if k == "x0")));
+    press(Key::Escape);
+    assert_eq!(tv.get_screen(), "home");
+}
+
+#[test]
+fn show_without_on_deck_plays_first_and_puts_specials_last() {
+    use slint::Model;
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    l.global::<crate::Library>().invoke_open_show("series".into());
+    let mut detail = show_detail(4);
+    detail.up_next_episode = None;
+    detail.seasons[0].index = 0;
+    bridge::apply_for_test(&l, &t, AppEvent::ShowDetail(Ok(detail)));
+    let state = l.global::<BeamState>();
+    assert_eq!(state.get_seasons().row_data(3).unwrap().label, "Sp");
+    state.invoke_point("play".into(), true);
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::PlayFirstEpisode(k) if k == "series")));
+    bridge::apply_for_test(&l, &t, AppEvent::SeasonEpisodes { season_key: "s3".into(), result: Err("offline".into()) });
+    assert!(!state.get_episode_message().is_empty());
+    state.invoke_point("back".into(), true);
+    assert_eq!(l.global::<TvUi>().get_screen(), "home");
+}
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_show_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, t) = fixtures::offscreen();
+    let _rx = setup(&l);
+    tv_nav::switch_tab(&l, Tab::Library);
+    l.global::<crate::Library>().invoke_open_show("series".into());
+    l.show().unwrap();
+    let state = l.global::<BeamState>();
+    for n in [6, 16, 60] {
+        load_show(&l, &t, n);
+        if n > 6 { state.invoke_point("season:s3".into(), true); }
+        fixtures::save(&l, &dir.join(format!("beam-show-{n}.png")));
+    }
+    state.invoke_point("episode:s3e10".into(), false);
+    fixtures::save(&l, &dir.join("beam-show-grid.png"));
+    l.global::<crate::ShowPageState>().set_title("Northwind and the Lighthouse at the Edge of the World".into());
+    tv_nav::focus_menu(&l);
+    fixtures::save(&l, &dir.join("beam-show-lens.png"));
+}

@@ -5,6 +5,8 @@ mod home;
 mod info;
 mod library;
 mod movie;
+mod panel;
+mod show;
 
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::config::DashboardUi;
@@ -68,6 +70,8 @@ impl Dashboard for Beam {
                     "home" => home::point(&l, &id, click),
                     "apps" => apps::point(&l, &id, click),
                     "info" => info::point(&l, &id, click),
+                    "movie" | "show" if panel::active(&l) => panel::point(&l, &id, click),
+                    "show" => show::point(&l, &id, click),
                     "movie" => movie::point(&l, &id, click),
                     "library" if browse::active(&l) => browse::point(&l, &id, click),
                     "library" => library::point(&l, &id, click),
@@ -114,6 +118,8 @@ impl Dashboard for Beam {
         if screen != "info" { info::leave(); }
         if screen != "library" { library::leave(); }
         if screen != "movie" { movie::leave(l, screen == "collection"); }
+        if screen != "show" { show::leave(); }
+        if !matches!(screen.as_str(), "movie" | "show") { panel::clear(l); }
         if browse::active(l) && !matches!(screen.as_str(), "library" | "movie" | "show" | "collection") {
             browse::leave(l);
         }
@@ -127,6 +133,7 @@ impl Dashboard for Beam {
             "library" => library::sync(l),
             "info" => info::sync(l),
             "movie" => movie::sync(l),
+            "show" => show::sync(l),
             _ => state.set_focus_id("".into()),
         }
     }
@@ -141,13 +148,15 @@ impl Dashboard for Beam {
             "apps" => apps::sync(l),
             "library" if browse::active(l) => browse::sync(l),
             "library" => library::sync(l),
+            "show" => show::sync(l),
             _ => {}
         }
     }
 
     fn wheel(&self, l: &LaptopWindow, delta: f32) -> bool {
         match l.global::<TvUi>().get_screen().as_str() {
-            "movie" => movie::wheel(l, delta),
+            "movie" | "show" if panel::active(l) => panel::wheel(l, delta),
+            "show" => show::wheel(l, delta),
             "apps" => apps::wheel(l, delta),
             "library" if browse::active(l) => browse::wheel(l, delta),
             "library" => library::wheel(l, delta),
@@ -191,8 +200,10 @@ impl Dashboard for Beam {
             "info" => info::key(l, text),
             "library" if browse::active(l) => browse::key(l, text),
             "library" => library::key(l, text),
+            "movie" | "show" if panel::active(l) => panel::key(l, text),
             "movie" => movie::key(l, text),
-            "show" | "collection" if is_back(text) => None,
+            "show" => show::key(l, text),
+            "collection" if is_back(text) => None,
             _ if is_back(text) || decode_dir(text) == Some(Dir::Down) => Some(self.open_menu(l)),
             _ => None,
         }

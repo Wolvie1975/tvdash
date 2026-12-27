@@ -24,7 +24,27 @@ export struct BeamPoster {
     progress: float,
 }
 
+export struct BeamSeason {
+    key: string,
+    label: string,
+    x: float,
+    y: float,
+    angle: float,
+    diameter: float,
+    watched: bool,
+}
+
+export struct BeamEpisode {
+    key: string,
+    title: string,
+    length: string,
+    thumb: image,
+    watched: bool,
+    progress: float,
+}
+
 export struct BeamDetailRow {
+    key: string,
     title: string,
     subtitle: string,
     image-data: image,
@@ -33,6 +53,18 @@ export struct BeamDetailRow {
 }
 
 export global BeamState {
+    in property <string> show-meta;
+    in property <string> next-label;
+    in property <string> next-time;
+    in property <string> show-message;
+    in property <string> episode-message;
+    in property <[string]> show-actions;
+    in property <[BeamSeason]> seasons;
+    in property <int> season-index;
+    in property <[BeamEpisode]> episodes;
+    in property <int> episode-index;
+    in property <int> episode-first;
+    in property <int> episode-count;
     in property <bool> movie-expand;
     in property <[string]> movie-actions;
     in property <int> movie-index;
