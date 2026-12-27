@@ -15,7 +15,23 @@ export struct BeamTitle {
     page: string,
 }
 
+export struct BeamPoster {
+    key: string,
+    title: string,
+    year: string,
+    poster: image,
+    has-poster: bool,
+    progress: float,
+}
+
 export global BeamState {
+    in property <BeamTitle> feature;
+    in property <[BeamPoster]> posters;
+    in property <int> poster-index;
+    in property <int> poster-top;
+    in property <int> shelf;
+    in property <[bool]> available;
+    in property <string> total;
     in property <int> section: 3;
     in property <string> focus-id;
     in property <[BeamApp]> apps;

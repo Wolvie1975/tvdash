@@ -394,3 +394,132 @@ fn beam_info_snapshots() {
     info.set_leaf_state("done".into());
     save("done");
 }
+
+fn library_films(n: usize) -> Vec<tvdash_core::models::MediaItem> {
+    (0..n).map(|i| {
+        let mut film = fixtures::item(Plex, &format!("m{i}"), &format!("Film {i}"));
+        film.extra.year = Some(2024 - i as u32);
+        film.extra.content_rating = Some("PG-13".into());
+        film
+    }).collect()
+}
+
+#[test]
+fn library_follows_posters_after_a_rest_and_opens_the_current_one() {
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    let state = l.global::<BeamState>();
+    let tv = l.global::<TvUi>();
+    let press = |key: Key| assert!(tv.invoke_key(key.into()));
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    tv_nav::switch_tab(&l, Tab::Library);
+    bridge::apply_for_test(&l, &t, AppEvent::ContinueWatching(Plex, library_films(10)));
+    assert_eq!(state.get_focus_id(), "play");
+    assert!(state.get_feature().subtitle.contains("PG-13"));
+    press(Key::RightArrow);
+    assert_eq!(state.get_focus_id(), "details");
+    press(Key::RightArrow);
+    press(Key::RightArrow);
+    assert_eq!(state.get_focus_id(), "poster:m1");
+    wait(200);
+    assert_eq!(state.get_feature().title, "Film 0");
+    press(Key::DownArrow);
+    wait(100);
+    assert_eq!(state.get_feature().title, "Film 0");
+    wait(160);
+    assert_eq!(state.get_feature().title, "Film 4");
+    press(Key::DownArrow);
+    press(Key::DownArrow);
+    assert_eq!(state.get_poster_top(), 1);
+    assert_eq!(state.get_focus_id(), "poster:m9");
+    press(Key::Return);
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::OpenMovie(k) if k == "m9")));
+    press(Key::Escape);
+    assert_eq!(state.get_focus_id(), "poster:m9");
+    press(Key::LeftArrow);
+    assert_eq!(state.get_focus_id(), "play");
+    press(Key::Return);
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c,
+        Command::PlayRatingKey { rating_key, resume: true } if rating_key == "m9")));
+}
+
+#[test]
+fn library_skips_empty_shelves_and_switches_media() {
+    let (l, t) = fixtures::windows();
+    let _rx = setup(&l);
+    let state = l.global::<BeamState>();
+    let tv = l.global::<TvUi>();
+    let press = |key: Key| assert!(tv.invoke_key(key.into()));
+    tv_nav::switch_tab(&l, Tab::Library);
+    bridge::apply_for_test(&l, &t, AppEvent::ContinueWatching(Plex, library_films(11)));
+    bridge::apply_for_test(&l, &t, AppEvent::LibraryShelves(tvdash_core::models::LibraryShelves {
+        recently_released: vec![fixtures::item(Plex, "r", "Release")],
+        total_count: 1900, ..Default::default()
+    }));
+    assert_eq!(state.get_total(), "1,900");
+    assert!(Beam.wheel(&l, -60.));
+    assert_eq!(state.get_poster_top(), 1);
+    press(Key::LeftArrow);
+    press(Key::DownArrow);
+    assert_eq!(state.get_focus_id(), "shelf:0");
+    press(Key::DownArrow);
+    assert_eq!(state.get_focus_id(), "shelf:2");
+    assert_eq!(state.get_feature().title, "Release");
+    press(Key::DownArrow);
+    assert_eq!(state.get_focus_id(), "shelf:3");
+    press(Key::DownArrow);
+    assert!(tv.get_bar_focused());
+    state.invoke_point("tv".into(), true);
+    assert_eq!(l.global::<crate::Library>().get_media_tab(), "tv");
+    assert_eq!(state.get_focus_id(), "tv");
+    press(Key::Escape);
+    assert!(tv.get_bar_focused());
+    press(Key::Escape);
+    assert_eq!(tv.get_screen(), "home");
+}
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_library_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, t) = fixtures::offscreen();
+    let _rx = setup(&l);
+    tv_nav::switch_tab(&l, Tab::Library);
+    l.show().unwrap();
+    fixtures::save(&l, &dir.join("beam-library-empty.png"));
+    bridge::apply_for_test(&l, &t, AppEvent::ContinueWatching(Plex, library_films(11)));
+    bridge::apply_for_test(&l, &t, AppEvent::LibraryShelves(tvdash_core::models::LibraryShelves {
+        recently_released: library_films(2), total_count: 1900, ..Default::default()
+    }));
+    let state = l.global::<BeamState>();
+    fixtures::save(&l, &dir.join("beam-library.png"));
+    state.invoke_point("poster:m10".into(), false);
+    fixtures::save(&l, &dir.join("beam-library-scroll.png"));
+}
+
+#[test]
+fn library_follows_late_series_art_and_keeps_the_episode_for_playback() {
+    use tvdash_core::models::{MediaKind, RgbaImage};
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    let state = l.global::<BeamState>();
+    tv_nav::switch_tab(&l, Tab::Library);
+    state.invoke_point("tv".into(), true);
+    let mut ep = fixtures::item(Plex, "episode", "Episode");
+    ep.kind = MediaKind::Episode;
+    ep.extra.show_key = Some("show".into());
+    bridge::apply_for_test(&l, &t, AppEvent::ContinueWatching(Plex, vec![ep]));
+    let mut series = fixtures::item(Plex, "show", "Series");
+    series.kind = MediaKind::Series;
+    bridge::apply_for_test(&l, &t, AppEvent::Shows(vec![series]));
+    assert_eq!(state.get_feature().title, "Series");
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::PrefetchBackdrop(m) if m.id == "show")));
+    bridge::apply_for_test(&l, &t, AppEvent::Backdrop {
+        source: Plex, item_id: "show".into(), image: RgbaImage { width: 1, height: 1, pixels: vec![255; 4] },
+    });
+    assert!(state.get_feature().has_art);
+    state.invoke_point("play".into(), true);
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c,
+        Command::PlayRatingKey { rating_key, .. } if rating_key == "episode")));
+}

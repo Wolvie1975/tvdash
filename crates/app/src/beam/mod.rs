@@ -2,6 +2,7 @@
 mod apps;
 mod home;
 mod info;
+mod library;
 
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::config::DashboardUi;
@@ -65,6 +66,7 @@ impl Dashboard for Beam {
                     "home" => home::point(&l, &id, click),
                     "apps" => apps::point(&l, &id, click),
                     "info" => info::point(&l, &id, click),
+                    "library" => library::point(&l, &id, click),
                     _ => {}
                 }
             }
@@ -106,12 +108,14 @@ impl Dashboard for Beam {
         if screen != "home" { home::leave(); }
         if screen != "apps" { apps::leave(); }
         if screen != "info" { info::leave(); }
+        if screen != "library" { library::leave(); }
         if screen != "home" && !tv.get_bar_focused() {
             state.set_section(section(l));
         }
         match screen.as_str() {
             "home" => home::sync(l),
             "apps" => apps::sync(l),
+            "library" => library::sync(l),
             "info" => info::sync(l),
             _ => state.set_focus_id("".into()),
         }
@@ -125,12 +129,17 @@ impl Dashboard for Beam {
         match l.global::<TvUi>().get_screen().as_str() {
             "home" => home::sync(l),
             "apps" => apps::sync(l),
+            "library" => library::sync(l),
             _ => {}
         }
     }
 
     fn wheel(&self, l: &LaptopWindow, delta: f32) -> bool {
-        l.global::<TvUi>().get_screen() == "apps" && apps::wheel(l, delta)
+        match l.global::<TvUi>().get_screen().as_str() {
+            "apps" => apps::wheel(l, delta),
+            "library" => library::wheel(l, delta),
+            _ => false,
+        }
     }
 
     fn hovered(&self, l: &LaptopWindow) {
@@ -167,6 +176,7 @@ impl Dashboard for Beam {
             "home" => home::key(l, text),
             "apps" => apps::key(l, text),
             "info" => info::key(l, text),
+            "library" => library::key(l, text),
             "movie" | "show" | "collection" if is_back(text) => None,
             _ if is_back(text) || decode_dir(text) == Some(Dir::Down) => Some(self.open_menu(l)),
             _ => None,
