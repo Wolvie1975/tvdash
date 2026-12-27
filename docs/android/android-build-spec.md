@@ -18,8 +18,9 @@ Written 2026-12-24, TV part changed 2026-12-27, for a coding agent. Branch `deve
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | 59 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, or 844 × 390 under the TV, saved at 2× |
+| [`screens/`](screens/) | 61 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, or 844 × 390 under the TV, saved at 2× |
 | [`plugging-in.html`](plugging-in.html) | The TV's opening, moving |
+| [`screensavers.html`](screensavers.html) | Both screensavers, moving |
 | [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on the **phone** screens, in the units above. **Use it for exact numbers there.** For the TV, the numbers are in sections 4 and 5 |
 | `docs/windows/windows-build-spec.md`, on `feature/windows-ui` | v1's Windows dashboard, with its code in `crates/app/src/windows/`. Good for checking how something behaves. For Android, this spec wins |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
@@ -457,6 +458,28 @@ The same pages as v1's Settings in the Windows look, with Android's own settings
 - **‹ Settings** and Esc go back to the button you came from. Longer pages scroll.
 - **The phone (8.8) keeps its own eight pages.** It has the same settings and stored values, but there Display is split into TV screen and Look.
 
+### 5.11 Screensaver: windows trade places
+
+<img src="screens/tv-30-screensaver.png" width="720">
+
+The same windows as the phone under the TV (7), on `#070B16`. **Moving version, sped up:** [`screensavers.html`](screensavers.html).
+
+| Window | Size | Side A | Side B | Shows |
+|---|---|---|---|---|
+| Large | 860 × 650 | 90, 200 | 970, 240 | Date in the title bar, clock 330, one line of weather |
+| Small 1 | 400 × 320 | 1010, 190 | 90, 190 | Leaf: charge 110, target time, bar. Not charging: tonight's low |
+| Small 2 | 400 × 320 | 1430, 190 | 510, 190 | Weather: temperature 130, sky |
+| Small 3 | 400 × 320 | 1010, 540 | 90, 540 | A live game, changing every 30 seconds with more than one. None: the next game. None today: tomorrow's weather |
+| Small 4 | 400 × 320 | 1430, 540 | 510, 540 | Up next: title 48, episode and time left, bar. Nothing: the newest title |
+
+- **Every 5 minutes they swap sides**, in 1.8 seconds, `cubic-bezier(0.6, 0, 0.2, 1)`. The large one goes first and passes in front, the small ones follow 0.3 seconds apart.
+- In between, everything drifts by up to 14 px, slowly, to protect the TV. Dim to 60% from 10 PM to 6 AM.
+- **Starts** after the time set in Settings › Display (10 min; choices 5, 10, 20, 30, Off) without a key or mouse movement, on any page and in a paused video. Never while a video plays or a streaming app is on the TV.
+- **Any key or mouse movement closes it** and does nothing else. You're back where you were. Ignore mouse movement in the first second.
+- **Texts, calls and the Leaf alarm** still open their bar at the top right (9.4, 9.6), and M, S and O still work. They don't close it.
+- The phone under the TV keeps its windows, dimmed.
+- It's a layer inside `TvActivity`, not Android's own screen saver.
+
 ---
 
 ## 6. Openings
@@ -677,6 +700,21 @@ Use the largest layout that fits, and stretch the tiles to the space. Full width
 - Keep the last good data, so it's never blank after a restart.
 - After an exit (9.5) the widget stays and keeps refreshing.
 
+### 8.10 Screen saver: big type
+
+<img src="screens/phone-27-screensaver.png" width="240">
+
+A real Android screen saver (`DreamService`), so the phone can show it while it charges, with tvdash closed. **Moving version, sped up:** [`screensavers.html`](screensavers.html).
+
+- Black, Open Sans 300, three lines much wider than the screen: the **day** in the accent color, 190 dp · the **time** in white, 440 dp · the **weather** in `#6B6B6B`, 130 dp. Tops at 90, 230 and 610 on an 844 dp screen.
+- Each line drifts slowly from one end to the other and back, eased at both ends, the middle one against the others. About 60 seconds each way.
+- At the bottom one line, 22 dp, that changes every 8 seconds: it slides out to the left over 0.6 seconds and the next comes in from the right. In turn: Leaf, a live or the next game, unread texts, up next. Leave out what there isn't.
+- **It can show over the lock screen, so texts are a count only**, "3 unread", never a name. 
+- `isInteractive = false`: any touch ends it. `isFullscreen = true`. `isScreenBright = false` from 10 PM to 6 AM.
+- Refresh the Leaf every 60 seconds, scores every 60 seconds while a game is live, weather every 30 minutes. No network: the time and day only.
+- **Turning it on:** Android's Settings › Display › Screen saver, then tvdash. Add a row in tvdash's Settings › Look, "Screen saver", that opens that page (`Settings.ACTION_DREAM_SETTINGS`).
+- It doesn't run while the phone is under the TV, because that screen stays on by itself (7). Check that in milestone 13.
+
 ---
 
 ## 9. Shared rules
@@ -822,7 +860,6 @@ These have no picture. Build a plain version in the page's own style, and show i
 | Cast & crew, Extras | A list or grid in the movie page's style |
 | Game details | The score by period, place and channel |
 | Collection letters on the phone | Same as 8.3 |
-| Screensaver on the TV | Large, dim clock ring, moving slowly |
 
 ---
 
@@ -854,7 +891,7 @@ Stop after each one. Jason tests a **release** build.
 | 10 | Apps and Sports on both, watch buttons | Each of the five services opens on the TV |
 | 11 | Texts and calls on both | A text shows on the TV and the phone under it, and the count drops when it's read in Messages |
 | 12 | Settings on both | A change on one screen shows on the other |
-| 13 | Widget | Resizing switches between wide and tall, and resume starts the right video |
+| 13 | Widget, both screensavers | Resizing switches between wide and tall, and resume starts the right video. The TV's screensaver runs all night without a frozen picture, and the phone's shows while charging with tvdash closed |
 | 14 | Openings, icon, first run, missing states, signed build | A clean install needs no help from a computer |
 
 ### Commands for Jason
@@ -879,11 +916,10 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 | TV pages from v1 | They show v1's data and some apps Android doesn't have. Only Home shows the texts and calls buttons |
 | Browse all | The letter tiles show a title. The app shows the number of titles |
 | Movie | **Mark watched** is missing |
-| TV Settings › Look | "Opening animation" isn't drawn |
 | Phone pages | Drawn at 3:02 PM; the TV mostly at 8:42 PM |
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, the ring and windows flying up from the phone, small windows on the phone under the TV, the watch buttons in Sports, the Leaf window in Information, the games above the shelf in Apps, Settings like v1's, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
+**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, the ring and windows flying up from the phone, small windows on the phone under the TV, the watch buttons in Sports, the Leaf window in Information, the games above the shelf in Apps, Settings like v1's, both screensavers, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
 
 **Assumed, and easy to change:** exit without asking, how often the widget refreshes, the Leaf alarm being off until turned on for a charge, its snooze and early choices, the keys in section 5, the refresh and hide times, the grey games tile, unread counts in the nav on every page, jumping to a letter by typing, tap to pause on the phone under the TV, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
