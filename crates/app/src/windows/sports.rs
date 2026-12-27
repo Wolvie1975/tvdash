@@ -60,12 +60,16 @@ struct Game {
     name: String,
     /// The teams' logos.
     logos: [Option<String>; 2],
+    /// When it starts, if that's known.
+    starts: Option<i64>,
 }
 
 struct Group {
     title: String,
     /// When the first ones are in the large windows.
     rest: String,
+    /// They ended.
+    over: bool,
     games: Vec<Game>,
 }
 
@@ -495,9 +499,37 @@ fn scoreboard(p: &ScoreboardPage, now: DateTime<Tz>, clock: ClockFormat, logos: 
             let Some(g) = raw.get(c.event_id.as_str()).filter(|_| seen.insert(c.event_id.clone())) else { continue };
             games.push(score(c, g, scored, clock, logos));
         }
-        Group { rest: format!("More {}", group.title.to_lowercase()), title: group.title, games }
+        Group { rest: format!("More {}", group.title.to_lowercase()), title: group.title, over: matches!(group.kind, GroupKind::Final | GroupKind::Postponed), games }
     });
     groups.filter(|g| !g.games.is_empty()).collect()
+}
+
+/// How many games there are today. 0 until the schedule loaded.
+pub(super) fn today() -> usize {
+    let today = Utc::now().with_timezone(&Chicago).date_naive();
+    let events = data::data().and_then(|d| d.events);
+    let ids = events.iter().flat_map(data::fixtures).filter(|f| f.date == today).map(|f| f.game.id);
+    ids.collect::<HashSet<_>>().len()
+}
+
+/// The games that are on, and then the next ones today. `None` while the state is busy.
+pub(super) fn next_up(limit: usize) -> Option<Vec<WindowsGameItem>> {
+    let d = data::data()?;
+    let now = Utc::now().with_timezone(&Chicago);
+    // The Scoreboard may be on another day.
+    let board = d.board.as_ref().filter(|p| p.is_today);
+    let games: Vec<WindowsGameItem> = match board {
+        Some(p) => {
+            let groups = scoreboard(p, now, d.clock, &d.logos).into_iter().filter(|g| !g.over);
+            groups.flat_map(|g| g.games).map(|g| g.item).collect()
+        }
+        // Without scores: what hasn't started. Those without a time come last.
+        None => {
+            let groups = d.events.iter().flat_map(|p| schedule(p, now.date_naive(), d.clock, &d.logos));
+            groups.flat_map(|g| g.games).filter(|g| g.starts.is_none_or(|t| t >= now.timestamp())).map(|g| g.item).collect()
+        }
+    };
+    Some(games.into_iter().take(limit).collect())
 }
 
 fn score(c: CardView, g: &ScoreboardGame, scored: bool, clock: ClockFormat, logos: &Logos) -> Game {
@@ -520,7 +552,7 @@ fn score(c: CardView, g: &ScoreboardGame, scored: bool, clock: ClockFormat, logo
     let mut item = game(&c.event_id, status, league_short_name(&g.league), c.meta, [side(c.away), side(c.home)], logos);
     item.live = c.tone == StatusTone::Live;
     let links = g.source_url.clone().filter(|u| !u.is_empty()).map(|u| ("Open game", u));
-    Game { item, status: c.status, periods, links: links.into_iter().collect(), name, logos: urls }
+    Game { item, status: c.status, periods, links: links.into_iter().collect(), name, logos: urls, starts: g.starts_at_utc.filter(|_| !g.time_tbd) }
 }
 
 /// Today's games, by time. Those on other days stay out.
@@ -550,13 +582,14 @@ fn schedule(p: &SportsEventsPage, today: NaiveDate, clock: ClockFormat, logos: &
             periods: Vec::new(),
             links: data::links(&g),
             name: data::matchup(&g),
+            starts: g.starts_at_utc.filter(|_| !g.is_tbd),
             logos: [g.away_logo_url, g.home_logo_url],
         });
     }
     if games.is_empty() {
         return Vec::new();
     }
-    vec![Group { title: words::TODAY.to_owned(), rest: "More today".to_owned(), games }]
+    vec![Group { title: words::TODAY.to_owned(), rest: "More today".to_owned(), over: false, games }]
 }
 
 /// All, then the leagues from A to Z.
@@ -746,6 +779,7 @@ mod tests {
         let groups = counts.iter().map(|&count| Group {
             title: "Group".into(),
             rest: "More".into(),
+            over: false,
             games: (0..count)
                 .map(|_| {
                     n += 1;
@@ -756,6 +790,7 @@ mod tests {
                         links: Vec::new(),
                         name: String::new(),
                         logos: [None, None],
+                        starts: None,
                     }
                 })
                 .collect(),

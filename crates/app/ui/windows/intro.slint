@@ -1,11 +1,10 @@
 import { Dash, InfoState, TvUi } from "../state.slint";
-import { Icon } from "../icons.slint";
 import { Intro } from "../shared/intro.slint";
 import { WindowsIntro } from "state.slint";
 import { WindowsTheme } from "theme.slint";
 
-// Startup (docs/windows/windows-build-spec.md §6). The frames come from src/windows/intro_frame.rs. The
-// page and the nav read their own part of it, so nothing is drawn twice.
+// Startup (docs/windows/windows-build-spec.md §6): the ring and the name. The frames come from
+// src/windows/intro_frame.rs. The page, the nav and the windows (windows.slint) read their own part of it.
 
 // A piece of a ring, `span` turns long from `begin`. It can go over the top, unlike ArcSegment.
 component RingPiece inherits Path {
@@ -42,51 +41,12 @@ export component WindowsIntroLayer inherits Rectangle {
     width: 100%;
     height: 100%;
 
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        background: WindowsTheme.bg;
-        opacity: WindowsIntro.dark;
-    }
-
     // The 1920 × 1080 design, in the middle like the page.
     Rectangle {
         x: (parent.width - self.width) / 2;
         y: 0;
         width: 1920 * u;
         height: parent.height;
-
-        for s[i] in WindowsTheme.sections: Rectangle {
-            property <length> w: WindowsIntro.windows[i].w * u;
-            x: WindowsIntro.windows[i].x * u;
-            y: WindowsIntro.windows[i].y * u;
-            width: w;
-            height: WindowsIntro.windows[i].h * u;
-            visible: WindowsIntro.windows[i].opacity > 0;
-            opacity: WindowsIntro.windows[i].opacity;
-            border-radius: 16 * u;
-            background: WindowsTheme.window;
-            border-width: max(1px, 1 * u);
-            border-color: WindowsTheme.glass-edge;
-
-            Icon {
-                x: (parent.width - self.width) / 2;
-                y: parent.height * 0.24;
-                name: s.icon;
-                size: w * 0.15;
-                line: w * 0.01;
-                tint: s.tint;
-            }
-            Text {
-                y: parent.height * 0.62;
-                width: 100%;
-                text: s.name;
-                font-size: w * 0.07;
-                font-weight: 600;
-                color: WindowsTheme.text;
-                horizontal-alignment: center;
-            }
-        }
 
         HorizontalLayout {
             y: 660 * u;

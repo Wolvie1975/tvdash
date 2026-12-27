@@ -78,6 +78,15 @@ export struct WindowsDayItem { name: string, line: string, glyph: string, hi: st
 // A section's window while starting up, on the 1920 × 1080 design.
 export struct WindowsIntroTile { x: float, y: float, w: float, h: float, opacity: float }
 
+// A section in the zoomed-out screen. Its place is on the 1920 × 1080 design.
+export struct WindowsWindowItem { id: string, line: string, x: float, y: float }
+
+// The saved picture of a section. Apart from the item: comparing pictures takes long.
+export struct WindowsPictureItem { there: bool, picture: image }
+
+// In a preview: an hour, a day or a setting.
+export struct WindowsFactItem { label: string, value: string, line: string }
+
 // The startup, from src/windows/intro_frame.rs, which says what they are. These are how it stays.
 export global WindowsIntro {
     in property <bool> on;
@@ -101,6 +110,29 @@ export global WindowsState {
     in property <string> focus-id;      // "" while the nav has focus
     callback hover(string);
     callback activate(string);
+
+    // The nav: the section with focus (its tab), -1 is All sections, -2 nothing. src/windows/menu.rs
+    in property <int> nav-focus: -2;
+    callback nav-hover(int);
+    callback nav-open(int);
+    // Under the section with focus. Only one of the lists has something in it.
+    in property <bool> preview-open;
+    in property <string> preview-title;
+    in property <string> preview-empty;  // instead of the lists
+    in property <[UpNextCard]> preview-cards;
+    in property <[AppTile]> preview-apps;
+    in property <[WindowsFactItem]> preview-facts;
+    in property <[WindowsGameItem]> preview-games;
+
+    // Zooming out and in. src/windows/zoom.rs
+    in property <bool> overview;        // zoomed out, or on the way there
+    in property <bool> covered;         // the pictures are on screen
+    in property <bool> page-hidden;     // and the page under them isn't built
+    in property <int> zoomed;           // the window that is the page when zoomed in
+    in property <[WindowsWindowItem]> windows;      // in the order of WindowsTheme.sections
+    in property <[WindowsPictureItem]> pictures;
+    in property <int> veil;             // goes up: the page and what's behind it fade in
+    in property <string> veil-from;     // from what's behind this screen, "" is from dark
 
     // The picture behind the Library and the Collections pages
     in property <image> art;

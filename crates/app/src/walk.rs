@@ -71,6 +71,7 @@ fn buttons(l: &LaptopWindow, ui: &str) -> Buttons {
             "ep:k2e4", "after:k3", "coll:c1", "coll:c9", "order", "hide", "decade:1970",
             "tab:scoreboard", "tab:competitions", "day:prev", "day:today", "day:next", "refresh", "league:", "league:c:football|nfl",
             "game:l1", "game:l3", "game:f9", "game:2", "game:9", "open:0", "open:1", "check", "advisory", "hour:0", "hour:9", "hour:20",
+            "win:home", "win:apps", "win:info", "win:library", "win:sports", "win:settings",
         ]),
         "float" => {
             let w = l.as_weak();

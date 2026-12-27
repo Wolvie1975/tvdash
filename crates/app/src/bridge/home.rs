@@ -938,24 +938,50 @@ pub fn home_panel(watching: usize, added: usize) -> Option<[Vec<crate::UpNextCar
         let hero = s.player.as_ref().map(|p| &p.item).or(s.hero_item.as_ref());
         let mut seen: std::collections::HashSet<String> = hero.map(name).into_iter().collect();
         let mut cards = |items: Vec<MediaItem>, limit: usize| -> Vec<crate::UpNextCard> {
-            let new = items.into_iter().filter(|it| seen.insert(name(it))).take(limit);
-            new.map(|it| {
-                let key = (it.source, it.id.clone());
-                let art = s.backdrops.peek(&key).or_else(|| s.posters.peek(&key)).cloned();
-                crate::UpNextCard {
-                    key: it.id.as_str().into(),
-                    title: it.title.as_str().into(),
-                    meta: crate::up_next::short_meta(&it).into(),
-                    has_thumb: art.is_some(),
-                    thumb: art.unwrap_or_default(),
-                    progress: it.progress().unwrap_or(0.0),
-                    up_next: false,
-                }
-            })
-            .collect()
+            items.into_iter().filter(|it| seen.insert(name(it))).take(limit).map(|it| panel_card(&s, &it)).collect()
         };
         let watching = cards(in_order(&s.continue_watching), watching);
         Some([watching, cards(in_order(&s.recently_added), added)])
+    })
+}
+
+fn panel_card(s: &UiState, it: &MediaItem) -> crate::UpNextCard {
+    let key = (it.source, it.id.clone());
+    let art = s.backdrops.peek(&key).or_else(|| s.posters.peek(&key)).cloned();
+    crate::UpNextCard {
+        key: it.id.as_str().into(),
+        title: it.title.as_str().into(),
+        meta: crate::up_next::short_meta(it).into(),
+        has_thumb: art.is_some(),
+        thumb: art.unwrap_or_default(),
+        progress: it.progress().unwrap_or(0.0),
+        up_next: false,
+    }
+}
+
+/// The newest titles, one per show (the Library's preview in Windows). `None` while the state is
+/// being updated.
+pub fn new_cards(limit: usize) -> Option<Vec<crate::UpNextCard>> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let mut shows = std::collections::HashSet::new();
+        let items = in_order(&s.recently_added).into_iter();
+        let items = items.filter(|it| it.kind == MediaKind::Movie || shows.insert(it.title.to_lowercase()));
+        Some(items.take(limit).map(|it| panel_card(&s, &it)).collect())
+    })
+}
+
+/// How many movies and shows got something new in the last `days`. `None` while the state is being
+/// updated.
+pub fn new_titles(days: i64) -> Option<(usize, usize)> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let since = chrono::Utc::now().timestamp() - days * 86_400;
+        let new: Vec<MediaItem> =
+            in_order(&s.recently_added).into_iter().filter(|it| it.extra.added_at.is_some_and(|at| at >= since)).collect();
+        let shows: std::collections::HashSet<String> =
+            new.iter().filter(|it| it.kind != MediaKind::Movie).map(|it| it.title.to_lowercase()).collect();
+        Some((new.iter().filter(|it| it.kind == MediaKind::Movie).count(), shows.len()))
     })
 }
 

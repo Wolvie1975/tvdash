@@ -2,20 +2,25 @@
 //! focus: where the arrows go and what has the ring. The mouse uses the same actions as the remote.
 //! `pages.rs` has what each page shows and what OK does; `information.rs`, `library.rs`, `title.rs`,
 //! `collections.rs` and `sports.rs` have that for Information, for the Library, for the pages of a movie
-//! and a show, for Collections and for Sports.
+//! and a show, for Collections and for Sports. `zoom.rs` has all sections as windows, and `saved.rs`
+//! their pictures.
 //!
-//! The nav on top is `tv_nav`'s menu. A page without anything on it yet leaves the focus there.
+//! The nav on top is `tv_nav`'s menu, and `menu.rs` has what's in focus there. A page without anything
+//! on it yet leaves the focus there.
 
 mod collections;
 mod information;
 pub mod intro_frame;
 mod library;
+mod menu;
 mod pages;
 mod pictures;
+mod saved;
 mod sports;
 #[cfg(test)]
 mod tests;
 mod title;
+mod zoom;
 
 use std::cell::RefCell;
 use std::time::Duration;
@@ -52,6 +57,8 @@ enum View {
     Sports,
     /// One game or event.
     Game,
+    /// All sections, over Home.
+    Overview,
 }
 
 type Runtime = PageFocus<View>;
@@ -131,30 +138,30 @@ impl Dashboard for Windows {
         true
     }
 
+    fn section_opens(&self, laptop: &LaptopWindow) {
+        zoom::close(laptop);
+    }
+
+    /// OK twice on a window: not on what the page has under the picture.
+    fn page_hidden(&self) -> bool {
+        zoom::arriving()
+    }
+
     fn key(&self, laptop: &LaptopWindow, text: &str) -> Option<bool> {
-        let dir = decode_dir(text);
-        let Some(view) = current(laptop) else {
-            // There is nothing below the nav to go to. The rest is `tv_nav`'s.
-            return (on_own_page(laptop) && (is_ok(text) || dir == Some(Dir::Down))).then_some(true);
-        };
-        if tv_nav::dock_focused() {
-            // ◀ ▶ switch sections: that's `tv_nav`'s, and so is Back.
-            if !is_ok(text) && dir != Some(Dir::Down) {
-                return None;
-            }
-            tv_nav::leave_dock(laptop);
-            return Some(true);
+        if on_picker(laptop) {
+            return None;
+        }
+        if tv_nav::dock_focused()
+            && let Some(done) = menu::key(laptop, text)
+        {
+            return Some(done);
         }
         if is_back(text) {
-            // Out of a letter, Browse all and a game. The rest is `tv_nav`'s.
-            let button = match view {
-                View::Letters => "library",
-                View::Letter | View::Game => "back",
-                _ => return None,
-            };
-            activate(laptop, view, button);
-            return Some(true);
+            return back(laptop);
         }
+        let dir = decode_dir(text);
+        // Settings has its own keys.
+        let view = current(laptop)?;
         if dir.is_none() && !is_ok(text) {
             return None;
         }
@@ -207,10 +214,23 @@ fn wire(laptop: &LaptopWindow) {
             activate(&l, view, &id);
         }
     });
+    let w = laptop.as_weak();
+    ws.on_nav_hover(move |item| {
+        if let Some(l) = w.upgrade() {
+            menu::point_at(&l, item);
+        }
+    });
+    let w = laptop.as_weak();
+    ws.on_nav_open(move |item| {
+        if let Some(l) = w.upgrade() {
+            menu::choose(&l, item);
+        }
+    });
 }
 
 fn current(laptop: &LaptopWindow) -> Option<View> {
     Some(match laptop.global::<TvUi>().get_screen().as_str() {
+        "home" if zoom::is_open() => View::Overview,
         "home" => View::Home,
         "apps" => View::Apps,
         "info" => View::Information,
@@ -224,12 +244,36 @@ fn current(laptop: &LaptopWindow) -> Option<View> {
     })
 }
 
+/// A shared picker, without the nav.
+fn on_picker(laptop: &LaptopWindow) -> bool {
+    matches!(laptop.global::<TvUi>().get_screen().as_str(), "dashboard_picker" | "quick_switch_picker" | "clock_face_picker")
+}
+
 /// Not Settings or a picker, which are shared and have targets.
 fn on_own_page(laptop: &LaptopWindow) -> bool {
-    !matches!(
-        laptop.global::<TvUi>().get_screen().as_str(),
-        "settings" | "dashboard_picker" | "quick_switch_picker" | "clock_face_picker"
-    )
+    !on_picker(laptop) && laptop.global::<TvUi>().get_screen() != "settings"
+}
+
+/// Back (§4.6). `None`: to the page below, which is `tv_nav`'s.
+fn back(laptop: &LaptopWindow) -> Option<bool> {
+    let button = match current(laptop) {
+        Some(View::Letters) => "library",
+        Some(View::Letter | View::Game) => "back",
+        Some(View::Overview) => {
+            zoom::into(laptop, Tab::Home);
+            return Some(true);
+        }
+        _ if !tv_nav::page_below().is_empty() => return None,
+        _ => {
+            zoom::out(laptop);
+            return Some(true);
+        }
+    };
+    tv_nav::with_shell(|s| s.bar_focused = false);
+    if let Some(view) = current(laptop) {
+        activate(laptop, view, button);
+    }
+    Some(true)
 }
 
 fn focused() -> Option<String> {
@@ -274,6 +318,10 @@ fn sync(laptop: &LaptopWindow) {
 /// Bring the page up to date, with focus on `want` if it has that.
 fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
     let screen = laptop.global::<TvUi>().get_screen();
+    // A page opened over it, like a movie by voice.
+    if zoom::is_open() && screen != "home" {
+        zoom::close(laptop);
+    }
     // Not on a title's page: Back leads to where it was opened.
     if matches!(screen.as_str(), "home" | "apps" | "info" | "collections" | "sports" | "settings") {
         library::leave(laptop);
@@ -287,6 +335,8 @@ fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
         if on_own_page(laptop) && !tv_nav::dock_focused() {
             tv_nav::focus_dock(laptop);
         }
+        menu::sync(laptop);
+        saved::touch(laptop, "");
         return;
     };
     // From one collection to another is another page.
@@ -334,7 +384,9 @@ fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
     if matches!(view, View::Collections | View::Information) && focused().is_none() && !tv_nav::dock_focused() {
         tv_nav::focus_dock(laptop);
     }
+    menu::sync(laptop);
     let id = focused().filter(|_| !tv_nav::dock_focused()).unwrap_or_default();
+    saved::touch(laptop, &id);
     laptop.global::<WindowsState>().set_focus_id(id.into());
 }
 
@@ -382,7 +434,7 @@ fn step_by_place(view: View, rt: &Runtime, dir: Dir) -> Option<usize> {
     let f = &rt.focus;
     let id = f.focused_id()?;
     match view {
-        View::Home => f.by_rows(dir, |_| true),
+        View::Home | View::Overview => f.by_rows(dir, |_| true),
         View::Apps if id == "add" => match dir {
             Dir::Down => rt.into_list(rt.selected.get(&view).map(String::as_str), |id| pages::in_list(view, id)),
             _ => None,

@@ -31,27 +31,40 @@ fn press(l: &LaptopWindow, k: Key) {
 #[test]
 fn arrows_reach_every_section() {
     let (l, _t) = open();
-    let tv = l.global::<TvUi>();
+    let (tv, ws) = (l.global::<TvUi>(), l.global::<WindowsState>());
+    let at = |item: i32| {
+        assert_eq!((ws.get_nav_focus(), tv.get_bar_focused()), (item, true));
+    };
     press(&l, Key::UpArrow);
-    let mut seen = Vec::new();
-    for _ in 0..7 {
-        seen.push(tv.get_screen().to_string());
-        assert!(tv.get_bar_focused(), "{seen:?}");
-        press(&l, Key::RightArrow);
+    // The arrows only move the focus, and OK opens the section.
+    for (i, (item, screen)) in
+        [(0, "home"), (1, "apps"), (7, "info"), (2, "library"), (3, "collections"), (4, "sports"), (5, "settings")].into_iter().enumerate()
+    {
+        at(item);
+        assert_eq!(tv.get_screen(), "home");
+        press(&l, Key::Return);
+        assert_eq!(tv.get_screen(), screen);
+        tv_nav::go_home(&l);
+        for _ in 0..i + 2 {
+            press(&l, if tv.get_bar_focused() { Key::RightArrow } else { Key::UpArrow });
+        }
     }
-    assert_eq!(seen, ["home", "apps", "info", "library", "collections", "sports", "settings"]);
-    // It stops at the end.
-    assert_eq!(tv.get_screen(), "settings");
-
-    // Switched off in Settings, it isn't in the nav.
-    tv_nav::set_sports_visible(&l, false);
-    assert!(!l.global::<SportsSettings>().get_tab_visible());
-    press(&l, Key::LeftArrow);
-    assert_eq!(tv.get_screen(), "collections");
-    for _ in 0..7 {
+    // It stops at both ends.
+    at(5);
+    for _ in 0..9 {
         press(&l, Key::LeftArrow);
     }
-    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("home", true));
+    at(-1);
+
+    // Switched off in Settings, Sports isn't in the nav.
+    tv_nav::set_sports_visible(&l, false);
+    assert!(!l.global::<SportsSettings>().get_tab_visible());
+    for item in [0, 1, 7, 2, 3, 5, 5] {
+        press(&l, Key::RightArrow);
+        at(item);
+    }
+    press(&l, Key::DownArrow);
+    assert_eq!((tv.get_bar_focused(), ws.get_nav_focus(), ws.get_focus_id().as_str()), (false, -2, "resume"));
 }
 
 #[test]
@@ -64,12 +77,14 @@ fn a_page_with_nothing_on_it_yet_keeps_focus_in_the_nav() {
         press(&l, k);
         assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("info", true));
     }
-    // Back goes out of a title's page, and then Home.
+    // Back goes out of a title's page, then to all sections, and then Home.
     tv_nav::push_movie(&l);
     assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("movie", false));
     assert_eq!(l.global::<WindowsState>().get_focus_id(), "back");
     press(&l, Key::Escape);
     assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("info", true));
+    press(&l, Key::Escape);
+    assert_eq!((l.global::<WindowsState>().get_focus_id().as_str(), tv.get_bar_focused()), ("win:info", false));
     press(&l, Key::Escape);
     assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("home", false));
     assert_eq!(l.global::<WindowsState>().get_focus_id(), "resume");
@@ -85,14 +100,153 @@ fn settings_takes_the_focus_and_gives_it_back() {
     for _ in 0..6 {
         press(&l, Key::RightArrow);
     }
-    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("settings", true));
-    press(&l, Key::DownArrow);
+    press(&l, Key::Return);
+    assert_eq!(tv.get_screen(), "settings");
     assert_eq!((tv.get_bar_focused(), st.get_focus_id().as_str()), (false, "card:display"));
     press(&l, Key::UpArrow);
     assert!(tv.get_bar_focused());
+    // It's open already, so OK goes to the page.
+    press(&l, Key::Return);
+    assert_eq!((tv.get_bar_focused(), st.get_focus_id().as_str()), (false, "card:display"));
     tv_nav::switch_tab(&l, Tab::Home);
     assert!(!tv.get_bar_focused());
     tv_nav::set_sports_visible(&l, false);
+}
+
+/// Its own thread, for the timers.
+#[test]
+fn all_sections_by_remote() {
+    std::thread::spawn(all_sections).join().unwrap();
+}
+
+fn all_sections() {
+    let (l, t) = fixtures::windows();
+    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("windows".into());
+    crate::callbacks::wire(&l, tx.clone());
+    bridge::set_command_sender(tx);
+    tv_nav::init(&l, tvdash_core::Layout::Tv);
+    tv_nav::set_sports_visible(&l, true);
+    tv_nav::sync(&l);
+    let (ws, tv) = (l.global::<WindowsState>(), l.global::<TvUi>());
+    let at = || ws.get_focus_id().to_string();
+    let screen = || tv.get_screen().to_string();
+    let go = |k: Key, to: &str| {
+        press(&l, k.clone());
+        assert_eq!(at(), to, "{k:?}");
+    };
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    // Zoomed out, the pictures are on screen, and the page isn't built.
+    let zoom = || (ws.get_overview(), ws.get_covered(), ws.get_page_hidden());
+    let film = |i: usize| {
+        let mut m = fixtures::item(SourceKind::Plex, &format!("m{i}"), &format!("Film {i}"));
+        m.extra.added_at = Some(Utc::now().timestamp() - 86_400 * i as i64 - 3600);
+        m
+    };
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, (0..8).map(film).collect()));
+    apply_for_test(&l, &t, AppEvent::RecentlyAdded(SourceKind::Plex, (1..12).map(film).collect()));
+    apply_for_test(&l, &t, AppEvent::SportsEvents(Ok(fixtures::schedule(&[6, 2]))));
+    apply_for_test(&l, &t, AppEvent::Weather(Some(forecast())));
+
+    // The previews: after a rest, and Back closes them.
+    let preview = || {
+        let cards = (ws.get_preview_cards().row_count(), ws.get_preview_facts().row_count(), ws.get_preview_games().row_count());
+        (ws.get_preview_open(), ws.get_preview_title().to_string(), cards)
+    };
+    go(Key::UpArrow, "");
+    assert!(!ws.get_preview_open());
+    wait(160);
+    assert_eq!(preview(), (true, crate::words::CONTINUE_WATCHING.to_owned(), (5, 0, 0)));
+    for (tab, title, cards) in [
+        (7, crate::words::TONIGHT, (0, 4, 0)), (2, crate::words::RECENTLY_ADDED, (5, 0, 0)), (3, "In progress", (0, 0, 0)),
+        (4, "Live and next", (0, 0, 4)), (5, crate::words::SETTINGS, (0, 4, 0)),
+    ] {
+        ws.invoke_nav_hover(tab);
+        assert!(!ws.get_preview_open());
+        wait(160);
+        assert_eq!(preview(), (true, title.to_owned(), cards));
+        assert_eq!(screen(), "home");
+    }
+    press(&l, Key::Escape);
+    assert_eq!((ws.get_preview_open(), ws.get_nav_focus(), tv.get_bar_focused()), (false, 5, true));
+    // It doesn't come back by itself.
+    tv_nav::sync(&l);
+    wait(300);
+    assert!(!ws.get_preview_open());
+    go(Key::DownArrow, "resume");
+
+    // Back on Home zooms out, and again zooms in.
+    assert_eq!(zoom(), (false, false, false));
+    go(Key::Escape, "win:home");
+    assert_eq!((zoom(), ws.get_zoomed()), ((true, true, true), 0));
+    let line = |i: usize| ws.get_windows().row_data(i).unwrap().line.to_string();
+    assert_eq!(ws.get_windows().row_count(), 7);
+    assert_eq!((line(0).as_str(), line(3).as_str(), line(5).as_str()), ("Film 0, 1 h left", "6 new movies", "6 games today"));
+    go(Key::Escape, "resume");
+    assert_eq!(zoom(), (false, true, true));
+    wait(610);
+    assert_eq!(zoom(), (false, true, false));
+    wait(240);
+    assert_eq!(zoom(), (false, false, false));
+
+    // Into another section, and back to its window.
+    go(Key::Escape, "win:home");
+    for to in ["win:apps", "win:info", "win:library", "win:library"] {
+        go(Key::RightArrow, to);
+    }
+    go(Key::DownArrow, "win:settings");
+    go(Key::LeftArrow, "win:sports");
+    go(Key::RightArrow, "win:settings");
+    press(&l, Key::Return);
+    assert_eq!((screen().as_str(), ws.get_zoomed(), zoom()), ("settings", 6, (false, true, true)));
+    // OK once more does nothing: the page can't be seen yet.
+    press(&l, Key::Return);
+    assert_eq!((screen().as_str(), l.global::<crate::SettingsState>().get_section().as_str(), zoom()), ("settings", "", (false, true, true)));
+    // Before it got there.
+    wait(200);
+    let veil = ws.get_veil();
+    go(Key::Escape, "win:settings");
+    assert_eq!(ws.get_veil(), veil);
+    assert_eq!(zoom(), (true, true, true));
+    wait(1000);
+    assert_eq!(zoom(), (true, true, true));
+    ws.invoke_activate("win:library".into());
+    wait(610);
+    assert_eq!((zoom(), ws.get_veil_from().as_str()), ((false, true, false), "home"));
+    // Its first frame, and then what's behind it.
+    wait(40);
+    assert_eq!(zoom(), (false, true, false));
+    wait(130);
+    assert_eq!((screen().as_str(), zoom()), ("library", (false, false, false)));
+
+    // From the Library's picture to Home's.
+    let veil = ws.get_veil();
+    go(Key::Escape, "win:library");
+    assert_eq!((ws.get_veil_from().as_str(), ws.get_veil()), ("library", veil + 1));
+    // The nav, while zoomed out and over a title's page.
+    go(Key::UpArrow, "");
+    ws.invoke_nav_hover(1);
+    press(&l, Key::Return);
+    assert_eq!((screen().as_str(), zoom()), ("apps", (false, true, true)));
+    tv_nav::push_movie(&l);
+    ws.invoke_nav_open(-1);
+    assert_eq!((at().as_str(), zoom()), ("win:apps", (true, true, true)));
+
+    // What opens from elsewhere is there at once.
+    tv_nav::push_movie(&l);
+    assert_eq!((screen().as_str(), zoom()), ("movie", (false, false, false)));
+    ws.invoke_nav_open(-1);
+    tv_nav::go_home(&l);
+    assert_eq!((at().as_str(), zoom()), ("resume", (false, false, false)));
+    ws.invoke_nav_open(-1);
+    tv_nav::switch_tab(&l, Tab::Sports);
+    assert_eq!((screen().as_str(), zoom()), ("sports", (false, false, false)));
+
+    // Without Sports there are six.
+    tv_nav::set_sports_visible(&l, false);
+    ws.invoke_nav_open(-1);
+    assert_eq!((at().as_str(), ws.get_windows().row_count(), ws.get_pictures().row_count()), ("win:home", 6, 6));
+    tv_nav::go_home(&l);
 }
 
 /// The forecast from the current hour on: 41° and falling, with rain two to five hours from now.
@@ -282,8 +436,9 @@ fn home_and_apps() {
     // Apps: six in a row, and the button above them.
     go(Key::UpArrow, "");
     press(&l, Key::RightArrow);
-    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("apps", true));
-    go(Key::DownArrow, "app:app0");
+    assert_eq!((tv.get_screen().as_str(), ws.get_nav_focus()), ("home", 1));
+    go(Key::Return, "app:app0");
+    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("apps", false));
     go(Key::RightArrow, "app:app1");
     go(Key::DownArrow, "app:app7");
     assert_eq!(ws.get_app().id, "app7");
@@ -304,7 +459,8 @@ fn home_and_apps() {
     l.global::<crate::SiteEditor>().set_open(false);
 
     // Back, and everything on Home once more.
-    press(&l, Key::Escape);
+    go(Key::Escape, "win:apps");
+    go(Key::Escape, "resume");
     assert_eq!(tv.get_screen(), "home");
     l.global::<HomeState>().set_apps_bar(tiles(7));
     tv_nav::sync(&l);
@@ -1177,4 +1333,34 @@ fn windows_snapshots() {
     ws.invoke_activate("game:1".into());
     settle();
     fixtures::save(&l, &dir.join("windows-event.png"));
+
+    // All sections, with and without their pictures.
+    tv_nav::go_home(&l);
+    press(&l, Key::Escape);
+    settle();
+    settle();
+    fixtures::save(&l, &dir.join("windows-sections-empty.png"));
+    for tab in [Tab::Home, Tab::Apps, Tab::Information, Tab::Library, Tab::Collections, Tab::Sports, Tab::Settings] {
+        tv_nav::switch_tab(&l, tab);
+        settle();
+        super::saved::take_now(&l);
+    }
+    tv_nav::go_home(&l);
+    press(&l, Key::Escape);
+    settle();
+    settle();
+    fixtures::save(&l, &dir.join("windows-sections.png"));
+    tv_nav::go_home(&l);
+    for (tab, name) in [(0, "home"), (1, "apps"), (7, "info"), (2, "library"), (3, "collections"), (4, "sports"), (5, "settings")] {
+        ws.invoke_nav_hover(tab);
+        settle();
+        fixtures::save(&l, &dir.join(format!("windows-preview-{name}.png")));
+    }
+    tv_nav::go_home(&l);
+    l.global::<Intro>().set_stage(IntroStage::Logo);
+    intro::push_windows_frame(&l, &intro_frame::frame(2.15, Some(1.3), true));
+    settle();
+    fixtures::save(&l, &dir.join("windows-start-pictures.png"));
+    intro::push_windows_frame(&l, &Default::default());
+    l.global::<Intro>().set_stage(IntroStage::Done);
 }

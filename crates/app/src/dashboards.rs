@@ -90,6 +90,13 @@ pub trait Dashboard: Sync {
     fn open_menu(&self, _laptop: &LaptopWindow) -> bool {
         false
     }
+    /// A section or Home is about to open from outside: by voice, a shortcut or a link on a page.
+    /// Something of its own that lies over the page has to go.
+    fn section_opens(&self, _laptop: &LaptopWindow) {}
+    /// The open page, which can be Settings, can't be seen yet: OK does nothing on it.
+    fn page_hidden(&self) -> bool {
+        false
+    }
     /// Its menu is below the page: ▼ goes there instead of ▲.
     fn menu_below(&self) -> bool {
         false

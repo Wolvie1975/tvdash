@@ -6,7 +6,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tvdash_core::events::Command;
 use tvdash_core::models::{MediaItem, MediaKind};
 
-use super::{View, collections, information, library, sports, title};
+use super::{View, collections, information, library, sports, title, zoom};
 use crate::bridge::{self, info::rain_note};
 use crate::focus::Rect;
 use crate::nav::Target;
@@ -55,6 +55,7 @@ pub(super) fn targets(laptop: &LaptopWindow, view: View) -> Vec<Target> {
         View::Movie | View::Show => out = title::targets(view),
         View::Collections | View::Collection => out = collections::targets(view),
         View::Sports | View::Game => out = sports::targets(view),
+        View::Overview => out = zoom::targets(laptop),
     }
     out
 }
@@ -77,6 +78,7 @@ pub(super) fn start(laptop: &LaptopWindow, view: View) -> String {
         View::Movie | View::Show => title::start(),
         View::Collections | View::Collection => collections::start(view),
         View::Sports | View::Game => sports::start(view),
+        View::Overview => zoom::start(),
     }
 }
 
@@ -98,6 +100,7 @@ pub(super) fn fill(laptop: &LaptopWindow, view: View) {
         View::Movie | View::Show => title::fill(laptop, view),
         View::Collections | View::Collection => collections::fill(laptop, view),
         View::Sports | View::Game => sports::fill(laptop, view),
+        View::Overview => zoom::fill(laptop),
     }
 }
 
@@ -114,10 +117,7 @@ fn fill_home(laptop: &LaptopWindow) {
     let wo = hs.get_whats_on();
 
     let started = !wo.is_app && wo.progress > 0.0;
-    let left = data.duration_ms.filter(|d| *d > 0).map(|dur| match data.position_ms.filter(|_| started) {
-        Some(pos) => format!("{} left", format::length(dur.saturating_sub(pos))),
-        None => format::length(dur),
-    });
+    let left = length(&data, started);
     let item = data.item.as_ref().filter(|_| !wo.is_app);
     let when = if data.in_player || wo.is_app { words::WHATS_ON } else { words::UP_NEXT };
     ws.set_home_kicker(match item {
@@ -146,6 +146,24 @@ fn fill_home(laptop: &LaptopWindow) {
     let leaf = leaf_note(&info.get_leaf_state(), info.get_leaf_target(), &info.get_leaf_stop_time());
     let note: Vec<String> = weather.into_iter().chain(leaf).filter(|s| !s.is_empty()).collect();
     ws.set_home_note(note.join("  •  ").into());
+}
+
+/// "48 min left", or how long it is.
+fn length(data: &bridge::HomeData, started: bool) -> Option<String> {
+    data.duration_ms.filter(|d| *d > 0).map(|dur| match data.position_ms.filter(|_| started) {
+        Some(pos) => format!("{} left", format::length(dur.saturating_sub(pos))),
+        None => format::length(dur),
+    })
+}
+
+/// What Home is about, in one line: "Severance, 48 min left"
+pub(super) fn home_short(laptop: &LaptopWindow) -> String {
+    let wo = laptop.global::<HomeState>().get_whats_on();
+    if !wo.has_item {
+        return words::NOTHING_QUEUED.to_owned();
+    }
+    let left = bridge::home_data().filter(|_| !wo.is_app).and_then(|d| length(&d, wo.progress > 0.0));
+    std::iter::once(wo.title.to_string()).chain(left).collect::<Vec<_>>().join(", ")
 }
 
 /// `page` is "movie", "show" or empty.
@@ -259,6 +277,10 @@ pub(super) fn activate(laptop: &LaptopWindow, view: View, id: &str) -> Option<St
     }
     if view == View::Information {
         information::activate(laptop, id);
+        return None;
+    }
+    if view == View::Overview {
+        zoom::activate(laptop, id);
         return None;
     }
     let (hs, lib) = (laptop.global::<HomeState>(), laptop.global::<Library>());
