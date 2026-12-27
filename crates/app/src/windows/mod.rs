@@ -1,13 +1,15 @@
 //! The Windows dashboard (docs/windows/windows-build-spec.md): every section is a window. This has the
 //! focus: where the arrows go and what has the ring. The mouse uses the same actions as the remote.
-//! `pages.rs` has what each page shows and what OK does; `library.rs` and `title.rs` have that
-//! for the Library and for the pages of a movie and a show.
+//! `pages.rs` has what each page shows and what OK does; `library.rs`, `title.rs` and `collections.rs`
+//! have that for the Library, for the pages of a movie and a show, and for Collections.
 //!
 //! The nav on top is `tv_nav`'s menu. A page that isn't built yet has nothing that could take the
 //! focus, so there it stays in the nav.
 
+mod collections;
 mod library;
 mod pages;
+mod pictures;
 #[cfg(test)]
 mod tests;
 mod title;
@@ -37,6 +39,9 @@ enum View {
     Letter,
     Movie,
     Show,
+    Collections,
+    /// The movies of one.
+    Collection,
 }
 
 type Runtime = PageFocus<View>;
@@ -95,6 +100,10 @@ impl Dashboard for Windows {
             _ if title::has(view) && delta != 0.0 => {
                 title::wheel(laptop, view, delta < 0.0, &focused().unwrap_or_default())
             }
+            _ if collections::has(view) && delta != 0.0 => {
+                collections::wheel(laptop, view, delta < 0.0);
+                None
+            }
             _ => None,
         });
         if let Some(id) = to {
@@ -151,7 +160,8 @@ impl Dashboard for Windows {
     }
 
     fn open_collection(&self, _laptop: &LaptopWindow, movie: Option<String>) -> Page {
-        RT.with_borrow_mut(|rt| rt.open_collection(movie));
+        collections::opened(movie);
+        RT.with_borrow_mut(Runtime::leave);
         Page::Collection(crate::bridge::float_collections::wanted())
     }
 }
@@ -183,6 +193,8 @@ fn current(laptop: &LaptopWindow) -> Option<View> {
         "library" => library::view(laptop),
         "movie" => View::Movie,
         "show" => View::Show,
+        "collections" => View::Collections,
+        "collection" => View::Collection,
         _ => return None,
     })
 }
@@ -249,8 +261,12 @@ fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
         }
         return;
     };
+    // From one collection to another is another page.
+    let screen = format!("{screen}:{view:?}:{}", tv_nav::collection_key());
+    if collections::has(view) && RT.with_borrow(|rt| !rt.is_on(&screen)) {
+        collections::entered(laptop, view);
+    }
     pages::fill(laptop, view);
-    let screen = format!("{screen}:{view:?}");
     let start = pages::start(laptop, view);
     let from = tv_nav::focused_tile();
     let to = RT.with_borrow_mut(|rt| {
@@ -277,6 +293,13 @@ fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
     {
         title::show(&id);
     }
+    if collections::has(view) {
+        collections::show(laptop, view, focused().as_deref());
+    }
+    // The collections aren't there yet: nothing else on that page can have focus.
+    if view == View::Collections && focused().is_none() && !tv_nav::dock_focused() {
+        tv_nav::focus_dock(laptop);
+    }
     let id = focused().filter(|_| !tv_nav::dock_focused()).unwrap_or_default();
     laptop.global::<WindowsState>().set_focus_id(id.into());
 }
@@ -294,6 +317,9 @@ fn step(laptop: &LaptopWindow, view: View, dir: Dir) -> Option<String> {
     if title::has(view) {
         return title::step(laptop, view, &focused()?, dir);
     }
+    if collections::has(view) {
+        return collections::step(view, &focused()?, dir);
+    }
     RT.with_borrow(|rt| step_by_place(view, rt, dir).and_then(|i| rt.focus.id_at(i)).map(str::to_owned))
 }
 
@@ -301,7 +327,7 @@ fn step_by_place(view: View, rt: &Runtime, dir: Dir) -> Option<usize> {
     let f = &rt.focus;
     let id = f.focused_id()?;
     match view {
-        View::Library | View::Letters | View::Letter | View::Movie | View::Show => None,
+        View::Library | View::Letters | View::Letter | View::Movie | View::Show | View::Collections | View::Collection => None,
         View::Home => f.by_rows(dir, |_| true),
         View::Apps if id == "add" => match dir {
             Dir::Down => rt.into_list(rt.selected.get(&view).map(String::as_str), |id| pages::in_list(view, id)),

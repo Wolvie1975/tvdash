@@ -68,7 +68,7 @@ fn buttons(l: &LaptopWindow, ui: &str) -> Buttons {
             "resume", "page", "start", "item:m1", "item:m2", "item:s2", "new:m7", "app:app1", "app:hulu", "add",
             "tab:movies", "tab:tv", "browse", "library", "back", "letter:0", "letter:7", "item:m7", "item:m12",
             "trailer", "watched", "tab:cast", "tab:extras", "tab:collection", "collection", "person:3", "season:k1", "season:k4",
-            "ep:k2e4", "after:k3",
+            "ep:k2e4", "after:k3", "coll:c1", "coll:c9", "order", "hide", "decade:1970",
         ]),
         "float" => {
             let w = l.as_weak();

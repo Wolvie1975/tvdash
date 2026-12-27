@@ -1,10 +1,9 @@
 import { MoviePageState, ShowPageState, TvUi } from "../state.slint";
-import { Icon } from "../icons.slint";
 import { FitTitle } from "../shared/fit_title.slint";
 import { Words } from "../shared/words.slint";
 import { WindowsRowItem, WindowsSeasonItem, WindowsState } from "state.slint";
 import { WindowsTheme } from "theme.slint";
-import { WindowsBackdrop, WindowsButton, WindowsHit, WindowsPanel, WindowsRing } from "parts.slint";
+import { WindowsBackdrop, WindowsButton, WindowsCheck, WindowsHit, WindowsPanel, WindowsRing } from "parts.slint";
 
 // The pages of a movie and of a show (docs/windows/windows-build-spec.md §5.6, §5.7).
 
@@ -403,15 +402,7 @@ component ListRow inherits Rectangle {
         color: WindowsTheme.sub;
         overflow: elide;
     }
-    if entry.watched: Rectangle {
-        x: parent.width - 52 * u;
-        y: 33 * u;
-        width: 34 * u;
-        height: 34 * u;
-        border-radius: 17 * u;
-        background: WindowsTheme.bg;
-        Icon { x: 8 * u; y: 8 * u; name: "check"; size: 18 * u; line: 2.5 * u; tint: WindowsTheme.good; }
-    }
+    if entry.watched: WindowsCheck { x: parent.width - 52 * u; y: 33 * u; }
     if WindowsState.focus-id == entry.id: WindowsRing { around-w: root.width; around-h: root.height; }
     WindowsHit { target: entry.id; }
 }

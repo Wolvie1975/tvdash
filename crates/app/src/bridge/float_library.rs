@@ -17,6 +17,35 @@ pub struct Title {
     pub poster: Option<Image>,
 }
 
+/// Episodes watched and in all, of a show or of the show an episode belongs to.
+pub fn episodes(t: &Title) -> Option<(u32, u32)> {
+    let show = match t.item.kind {
+        MediaKind::Series => &t.item,
+        _ => t.show.as_ref()?,
+    };
+    let total = show.extra.leaf_count.filter(|n| *n > 0)?;
+    Some((show.extra.viewed_leaf_count.unwrap_or(0).min(total), total))
+}
+
+pub fn started(i: &MediaItem) -> bool {
+    i.resume_ms.unwrap_or(0) > 0
+}
+
+/// The bar on a poster: time for movies, episodes for shows. 0 hides it.
+pub fn bar(t: &Title) -> f32 {
+    if t.item.kind == MediaKind::Movie {
+        return if started(&t.item) { t.item.progress().unwrap_or(0.0) } else { 0.0 };
+    }
+    episodes(t).filter(|(seen, total)| seen < total).map_or(0.0, |(seen, total)| seen as f32 / total as f32)
+}
+
+pub fn watched(t: &Title) -> bool {
+    if t.item.kind == MediaKind::Movie {
+        return !started(&t.item) && t.item.extra.view_count.unwrap_or(0) > 0;
+    }
+    episodes(t).is_some_and(|(seen, total)| seen == total)
+}
+
 pub struct Shelves {
     pub tv: bool,
     /// The selected shelf (0–2) and the titles on each.

@@ -8,10 +8,10 @@ use slint::{ComponentHandle, Model, Timer, TimerMode};
 use tvdash_core::events::Command;
 use tvdash_core::models::{MediaItem, MediaKind, SourceKind};
 
-use super::View;
+use super::{View, pictures};
 use super::pages::target;
 use crate::bridge::browse::LETTERS;
-use crate::bridge::float_library::{self as data, Title};
+use crate::bridge::float_library::{self as data, Title, started};
 use crate::bridge;
 use crate::focus::Dir;
 use crate::model::update;
@@ -23,8 +23,6 @@ use crate::{Browse, LaptopWindow, Library, LibraryLanding, UpNextCard, WindowsLe
 const ROW: usize = 8;
 /// Letters in a row.
 const COLS: usize = 7;
-/// Rest on a title before its picture appears.
-const ART_AFTER: Duration = Duration::from_millis(250);
 /// The wheel brings one row at a time.
 const WHEEL_EVERY: Duration = Duration::from_millis(250);
 const MOVIE_SHELVES: [&str; 3] = [words::CONTINUE_WATCHING, words::RECENTLY_ADDED, words::RECENTLY_RELEASED];
@@ -40,13 +38,6 @@ struct Lib {
     titles: Vec<Title>,
     /// The title last focused. Its row is the one on screen.
     key: String,
-    /// The title the picture is of, or will be.
-    art: Option<MediaItem>,
-    /// Focus rested on it: its picture shows as soon as it's there.
-    settled: bool,
-    timer: Timer,
-    /// Posters last asked for.
-    asked: Vec<String>,
     /// Runs after a turn of the wheel.
     wheel: Timer,
 }
@@ -206,6 +197,7 @@ pub(super) fn wheel(laptop: &LaptopWindow, view: View, delta: f32) -> Option<Str
 /// Fill the page. Keeps what's there while the app state is busy.
 pub(super) fn fill(laptop: &LaptopWindow, view: View) {
     let ws = laptop.global::<WindowsState>();
+    pictures::page(laptop, "library");
     ws.set_lib_view(match view {
         View::Letters => "letters",
         View::Letter => "letter",
@@ -308,7 +300,7 @@ pub(super) fn pager(place: usize, n: usize) -> String {
 
 fn show_row(laptop: &LaptopWindow) {
     let ws = laptop.global::<WindowsState>();
-    let ask = LIB.with_borrow_mut(|l| {
+    LIB.with_borrow(|l| {
         let cards = l.row().iter().map(|t| UpNextCard {
             key: t.item.id.as_str().into(),
             title: t.item.title.as_str().into(),
@@ -319,22 +311,9 @@ fn show_row(laptop: &LaptopWindow) {
             up_next: false,
         });
         update(ws.get_lib_titles(), cards.collect(), |m| ws.set_lib_titles(m));
-        // Those of the next row too. A letter can have more titles than the cache holds.
-        let first = l.at() / ROW * ROW;
-        let missing = l.titles.iter().skip(first).take(2 * ROW).filter(|t| t.poster.is_none());
-        let missing: Vec<MediaItem> = missing.map(|t| t.item.clone()).collect();
-        let ids: Vec<String> = missing.iter().map(|i| i.id.clone()).collect();
-        let new = !ids.is_empty() && l.asked != ids;
-        l.asked = ids;
-        new.then_some(missing)
+        // Those of the next row too.
+        pictures::ask_posters(l.titles.iter().skip(l.at() / ROW * ROW).take(2 * ROW));
     });
-    if let Some(items) = ask {
-        data::send(Command::FetchPosters(items));
-    }
-}
-
-fn started(item: &MediaItem) -> bool {
-    item.resume_ms.unwrap_or(0) > 0
 }
 
 fn progress(item: &MediaItem) -> f32 {
@@ -384,61 +363,7 @@ pub(super) fn show(laptop: &LaptopWindow, view: View, focused: Option<&str>) {
     ws.set_lib_progress(item.as_ref().map(progress).unwrap_or(0.0));
     // A letter that's loading keeps the last picture: another one would come in the middle of the zoom.
     if item.is_some() || view != View::Letter {
-        follow_art(laptop, item);
-    }
-}
-
-// ---- The picture behind the page ----
-
-/// It follows the title once focus rests on it.
-fn follow_art(laptop: &LaptopWindow, item: Option<MediaItem>) {
-    let Some(item) = item else {
-        LIB.with_borrow_mut(|l| {
-            l.art = None;
-            l.timer.stop();
-        });
-        laptop.global::<WindowsState>().set_lib_has_art(false);
-        return;
-    };
-    let old = LIB.with_borrow(|l| l.art.as_ref().map(|a| ((a.source, &a.id) == (item.source, &item.id), l.settled)));
-    match old {
-        Some((true, false)) => {}
-        // It may have arrived.
-        Some((true, true)) => show_art(laptop, false),
-        _ => {
-            let weak = laptop.as_weak();
-            LIB.with_borrow_mut(|l| {
-                (l.art, l.settled) = (Some(item), false);
-                l.timer.start(TimerMode::SingleShot, ART_AFTER, move || {
-                    if let Some(l) = weak.upgrade() {
-                        show_art(&l, true);
-                    }
-                });
-            });
-            // Nothing is there to keep until then.
-            if old.is_none() {
-                show_art(laptop, true);
-            }
-        }
-    }
-}
-
-/// `ask` fetches it when it isn't there, and those of the titles beside it.
-fn show_art(laptop: &LaptopWindow, ask: bool) {
-    let Some((item, near)) = LIB.with_borrow_mut(|l| {
-        l.settled = true;
-        l.timer.stop();
-        let at = l.at();
-        let near = [at.checked_sub(1), Some(at + 1)].into_iter().flatten().filter_map(|i| l.titles.get(i));
-        Some((l.art.clone()?, near.map(|t| t.item.clone()).collect::<Vec<_>>()))
-    }) else {
-        return;
-    };
-    let ws = laptop.global::<WindowsState>();
-    let Some(art) = data::art(&item, &near, ask) else { return };
-    ws.set_lib_has_art(art.is_some());
-    if let Some(art) = art {
-        ws.set_lib_art(art);
+        LIB.with_borrow(|l| pictures::follow(laptop, &l.titles, l.at()));
     }
 }
 

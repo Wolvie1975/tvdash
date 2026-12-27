@@ -46,9 +46,9 @@ impl Order {
 
     fn label(self) -> &'static str {
         match self {
-            Order::Release => "Order: Release date",
+            Order::Release => words::ORDER_RELEASE,
             Order::Title => words::ORDER_TITLE,
-            Order::Plex => "Order: Collection",
+            Order::Plex => words::ORDER_COLLECTION,
         }
     }
 }

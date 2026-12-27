@@ -16,13 +16,14 @@ import { WindowsApps, WindowsAppsBack } from "apps.slint";
 import { WindowsLetter, WindowsLibrary } from "library.slint";
 import { WindowsBrowse } from "browse.slint";
 import { WindowsMovie, WindowsMovieBack, WindowsShow, WindowsShowBack } from "title.slint";
+import { WindowsCollection, WindowsCollections } from "collections.slint";
 import { WindowsState } from "state.slint";
 import { WindowsBackdrop } from "parts.slint";
 
 // Windows Dashboard shell (docs/windows/windows-build-spec.md §4): the nav, the open page, full-screen
 // video and the screensaver.
 
-// A section without its page yet (steps W6 to W8).
+// A section without its page yet (steps W7 and W8).
 component WindowsEmpty inherits Rectangle {
     property <length> u: 1px * TvUi.u;
     x: 120 * u;
@@ -183,11 +184,11 @@ export component WindowsShell inherits Rectangle {
     if TvUi.screen == "apps": WindowsAppsBack { width: 100%; height: 100%; }
     if TvUi.screen == "movie": WindowsMovieBack { width: 100%; height: 100%; }
     if TvUi.screen == "show": WindowsShowBack { width: 100%; height: 100%; }
-    if TvUi.screen == "library": WindowsBackdrop {
+    if TvUi.screen == "library" || TvUi.screen == "collections" || TvUi.screen == "collection": WindowsBackdrop {
         width: 100%;
         height: 100%;
-        art: WindowsState.lib-art;
-        has-art: WindowsState.lib-has-art;
+        art: WindowsState.art;
+        has-art: WindowsState.has-art;
     }
 
     // The 1920 × 1080 design, in the middle of a window that is wider than that.
@@ -203,8 +204,11 @@ export component WindowsShell inherits Rectangle {
         if TvUi.screen == "library" && WindowsState.lib-view == "letter": WindowsLetter { }
         if TvUi.screen == "movie": WindowsMovie { }
         if TvUi.screen == "show": WindowsShow { }
+        if TvUi.screen == "collections": WindowsCollections { }
+        if TvUi.screen == "collection": WindowsCollection { }
         if !root.is-picker && !root.on-home && TvUi.screen != "apps" && TvUi.screen != "library"
-            && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "settings": WindowsEmpty { }
+            && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "collections"
+            && TvUi.screen != "collection" && TvUi.screen != "settings": WindowsEmpty { }
         if TvUi.screen == "settings": WindowsSettings { }
     }
     if !root.is-picker: WindowsNav { x: 0; y: 0; width: parent.width; }

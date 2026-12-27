@@ -1,7 +1,7 @@
 use slint::platform::Key;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tvdash_core::events::{AppEvent, CollectionLink, Command, ExtraItem, ExtraKind, MovieDetail, Person};
-use tvdash_core::models::{EpisodeInfo, LibraryShelves, MediaKind, SeasonInfo, ShowDetail, SourceKind};
+use tvdash_core::models::{CollectionDetail, CollectionInfo, EpisodeInfo, LibraryShelves, MediaKind, SeasonInfo, ShowDetail, SourceKind};
 
 use crate::shell_tv::Tab;
 use crate::bridge::{self, apply_for_test, tests as fixtures};
@@ -50,17 +50,17 @@ fn arrows_reach_every_section() {
 fn empty_pages_keep_focus_in_the_nav() {
     let (l, _t) = open();
     let tv = l.global::<TvUi>();
-    tv.invoke_tab_clicked(3);
+    tv.invoke_tab_clicked(7);
     for k in [Key::DownArrow, Key::Return, Key::UpArrow] {
         press(&l, k);
-        assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("collections", true));
+        assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("info", true));
     }
     // Back goes out of a title's page, and then Home.
     tv_nav::push_movie(&l);
     assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("movie", false));
     assert_eq!(l.global::<WindowsState>().get_focus_id(), "back");
     press(&l, Key::Escape);
-    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("collections", true));
+    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("info", true));
     press(&l, Key::Escape);
     assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("home", false));
     assert_eq!(l.global::<WindowsState>().get_focus_id(), "resume");
@@ -530,6 +530,144 @@ fn movie_and_show() {
     tv_nav::go_home(&l);
 }
 
+/// Its own thread, for the same reason.
+#[test]
+fn collections_by_remote() {
+    std::thread::spawn(collections).join().unwrap();
+}
+
+fn info(id: &str, title: &str, n: usize) -> CollectionInfo {
+    CollectionInfo {
+        rating_key: id.into(), title: title.into(), child_count: n as u32, watched_count: 0, smart: false, thumb: None,
+        summary: None, min_year: None, max_year: None, total_duration_ms: 0,
+    }
+}
+
+/// One movie every 2 years from 1960; the first `seen` are watched.
+fn movies_of(id: &str, title: &str, n: usize, seen: usize) -> AppEvent {
+    let film = |i: usize| {
+        let mut m = fixtures::item(SourceKind::Plex, &format!("{id}m{i}"), &format!("Film {i:02}"));
+        (m.resume_ms, m.extra.year, m.extra.view_count) = (None, Some(1960 + 2 * i as u32), Some(u32::from(i < seen)));
+        m
+    };
+    AppEvent::CollectionDetail(Ok(CollectionDetail {
+        collection: info(id, title, n), items: (0..n).map(film).collect(), watched_keys: vec![], up_next_key: None,
+    }))
+}
+
+fn collections() {
+    let (l, t) = fixtures::windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("windows".into());
+    crate::callbacks::wire(&l, tx.clone());
+    bridge::set_command_sender(tx);
+    tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let (ws, tv, lib) = (l.global::<WindowsState>(), l.global::<TvUi>(), l.global::<Library>());
+    let at = || ws.get_focus_id().to_string();
+    let screen = || tv.get_screen().to_string();
+    let title = || ws.get_col_title().to_string();
+    let go = |k: Key, to: &str| {
+        press(&l, k.clone());
+        assert_eq!(at(), to, "{k:?}");
+    };
+    let ok = || assert!(tv_nav::key(&l, "\n"));
+    let send = |e| apply_for_test(&l, &t, e);
+    let mut opened = || {
+        let keys = std::iter::from_fn(|| rx.try_recv().ok()).filter_map(|c| match c {
+            Command::OpenCollection(k) | Command::OpenMovie(k) => Some(k),
+            _ => None,
+        });
+        keys.collect::<Vec<_>>()
+    };
+
+    // Nothing there yet: focus is in the nav.
+    bridge::set_media_tab(&l, "movies");
+    tv_nav::switch_tab(&l, Tab::Collections);
+    assert_eq!((at().as_str(), tv.get_bar_focused()), ("", true));
+    // A to Z without the article. The first one loads at once.
+    let collections = vec![info("b", "The Beta", 14), info("a", "Alpha", 3), info("c", "Century", 100)];
+    send(AppEvent::LibraryShelves(LibraryShelves { collections, ..Default::default() }));
+    go(Key::DownArrow, "coll:a");
+    assert_eq!(ws.get_col_heading(), "3 collections, A–Z");
+    assert!(opened().contains(&"a".to_string()));
+    assert_eq!((ws.get_col_line().as_str(), ws.get_col_fan().row_count()), ("3 movies", 3));
+    send(movies_of("a", "Alpha", 3, 1));
+    assert_eq!((ws.get_col_line().as_str(), ws.get_col_next().as_str()), ("3 movies · 1960–1964 · 1 watched", "Next: Film 01 (1962)"));
+    let fan = |i: usize| ws.get_col_fan().row_data(i).unwrap();
+    assert!(fan(0).watched && fan(1).next && !fan(2).next);
+    assert_eq!(ws.get_col_cards().row_data(0).unwrap().note, "1 of 3");
+
+    // The next one has empty cards until it's there. It loads after a rest.
+    go(Key::RightArrow, "coll:b");
+    assert_eq!((title().as_str(), ws.get_col_fan().row_count(), fan(0).title.as_str()), ("The Beta", 6, ""));
+    assert_eq!((ws.get_col_more().as_str(), ws.get_col_next().as_str()), ("+8 more", ""));
+    assert!(opened().is_empty());
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(260));
+    assert_eq!(opened(), ["b"]);
+    send(movies_of("b", "The Beta", 14, 3));
+    assert_eq!((fan(0).title.as_str(), fan(1).next, ws.get_col_more().as_str()), ("Film 02", true, "+8 more"));
+
+    // One collection opens on the next movie.
+    ok();
+    assert_eq!((screen().as_str(), at().as_str(), title().as_str()), ("collection", "item:bm3", "Film 03"));
+    assert_eq!((ws.get_col_back().as_str(), ws.get_col_heading().as_str()), ("‹ Collections", "The Beta · 3 of 14 watched"));
+    assert_eq!((ws.get_col_line().as_str(), ws.get_col_decades().row_count()), ("1966 · Next to watch", 3));
+    // Decades go to their first movie.
+    go(Key::UpArrow, "decade:1960");
+    assert_eq!(title(), "Film 03");
+    go(Key::RightArrow, "decade:1970");
+    assert_eq!((title().as_str(), ws.get_col_decade().as_str()), ("Film 05", "decade:1970"));
+    go(Key::RightArrow, "decade:1980");
+    go(Key::DownArrow, "item:bm10");
+    opened();
+    ok();
+    assert_eq!((screen().as_str(), opened()), ("movie", vec!["bm10".to_string()]));
+    // Back: what's watched may have changed.
+    go(Key::Escape, "item:bm10");
+    assert_eq!((screen().as_str(), opened()), ("collection", vec!["b".to_string()]));
+    go(Key::LeftArrow, "resume");
+    go(Key::RightArrow, "page");
+    go(Key::RightArrow, "item:bm10");
+    go(Key::LeftArrow, "resume");
+    go(Key::UpArrow, "back");
+    go(Key::RightArrow, "order");
+    go(Key::RightArrow, "hide");
+    // The filter and the order keep the movie.
+    ok();
+    assert_eq!((at().as_str(), ws.get_col_posters().row_count(), ws.get_col_hide().as_str()), ("hide", 11, crate::words::SHOW_WATCHED));
+    assert_eq!(title(), "Film 10");
+    go(Key::LeftArrow, "order");
+    ok();
+    assert_eq!((ws.get_col_order().as_str(), ws.get_col_decades().row_count()), (crate::words::ORDER_TITLE, 0));
+    assert_eq!((title().as_str(), ws.get_col_posters_y()), ("Film 10", 167.0));
+    go(Key::UpArrow, "");
+    go(Key::DownArrow, "order");
+
+    // Another one on top, then back twice.
+    lib.invoke_open_collection("a".into());
+    assert_eq!((at().as_str(), ws.get_col_back().as_str()), ("item:am1", "‹ Back"));
+    go(Key::Escape, "order");
+    assert_eq!((screen().as_str(), ws.get_col_heading().as_str()), ("collection", "The Beta · 3 of 14 watched"));
+    go(Key::Escape, "coll:b");
+    assert_eq!(screen(), "collections");
+
+    // A hundred movies: two rows fit below that many decades.
+    lib.invoke_open_collection("c".into());
+    assert_eq!((at().as_str(), ws.get_col_empty().as_str()), ("back", crate::words::LOADING));
+    send(movies_of("c", "Century", 100, 60));
+    assert_eq!((at().as_str(), ws.get_col_top()), ("item:cm60", 11));
+    for _ in 0..12 {
+        press(&l, Key::DownArrow);
+    }
+    assert_eq!((at().as_str(), ws.get_col_top()), ("item:cm95", 18));
+    tv.invoke_scroll_panorama(60.0);
+    assert_eq!((at().as_str(), ws.get_col_top()), ("item:cm95", 17));
+    assert!(super::press_all(&l) > 100);
+    tv_nav::switch_tab(&l, Tab::Collections);
+    assert_eq!(super::press_all(&l), 3);
+    tv_nav::go_home(&l);
+}
+
 /// SNAP_DIR=/some/dir tvdash-test-binary --ignored windows_snapshots
 #[test]
 #[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
@@ -603,4 +741,16 @@ fn windows_snapshots() {
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(100));
     }
     fixtures::save(&l, &dir.join("windows-show.png"));
+    let names = ["Alien", "Back to the Future", "Bourne", "The Dark Knight", "Dune", "The Hunger Games", "James Bond"];
+    let collections = (0..30).map(|i| info(&format!("c{i}"), names[i % 7], 3 + i)).collect();
+    apply_for_test(&l, &t, AppEvent::LibraryShelves(LibraryShelves { collections, ..Default::default() }));
+    apply_for_test(&l, &t, movies_of("c0", "Alien", 7, 4));
+    apply_for_test(&l, &t, movies_of("c6", "James Bond", 25, 3));
+    tv_nav::switch_tab(&l, Tab::Collections);
+    ws.invoke_hover("coll:c0".into());
+    fixtures::save(&l, &dir.join("windows-collections.png"));
+    ws.invoke_hover("coll:c6".into());
+    fixtures::save(&l, &dir.join("windows-collections-long.png"));
+    ws.invoke_activate("coll:c6".into());
+    fixtures::save(&l, &dir.join("windows-collection.png"));
 }

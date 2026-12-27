@@ -8,7 +8,8 @@ export struct WindowsButtonItem { id: string, label: string }
 // A letter of Browse all. One without titles is dim and can't have focus.
 export struct WindowsLetterItem { id: string, label: string, line: string, dim: bool }
 
-// On the pages of a movie and a show: an episode, an extra or a person.
+// On the pages of a movie, a show and the collections: an episode, an extra, a person, a movie or a
+// collection.
 export struct WindowsRowItem {
     id: string,
     title: string,
@@ -17,17 +18,24 @@ export struct WindowsRowItem {
     art: image,
     progress: float,    // 0 hides the bar
     watched: bool,
-    next: bool,         // the episode to watch next
+    next: bool,         // the one to watch next
     initials: string,   // instead of a person's photo
     tint: color,
 }
 
 export struct WindowsSeasonItem { id: string, title: string, note: string }
 
+// A decade over the movies of a collection. Its place is on the 1920 × 1080 design.
+export struct WindowsDecadeItem { id: string, label: string, count: int, x: float, y: float, w: float }
+
 export global WindowsState {
     in property <string> focus-id;      // "" while the nav has focus
     callback hover(string);
     callback activate(string);
+
+    // The picture behind the Library and the Collections pages
+    in property <image> art;
+    in property <bool> has-art;
 
     // Home. The backdrop is HomeState's.
     in property <string> home-kicker;
@@ -50,8 +58,6 @@ export global WindowsState {
     in property <string> lib-title;
     in property <string> lib-line;
     in property <float> lib-progress;   // 0 hides the bar
-    in property <image> lib-art;
-    in property <bool> lib-has-art;
     in property <string> lib-heading;   // the shelf or the letter
     in property <string> lib-pager;     // "1 of 3"
     in property <string> lib-empty;     // instead of the titles
@@ -77,4 +83,24 @@ export global WindowsState {
     in property <string> det-season;    // the open one's id
     in property <string> det-empty;
     in property <[WindowsRowItem]> det-covers;
+
+    // Collections, and one collection. The text is about what has focus: a collection, or a movie.
+    in property <string> col-heading;   // "24 collections, A–Z", "James Bond · 3 of 25 watched"
+    in property <string> col-title;
+    in property <string> col-line;
+    in property <string> col-next;      // "Next: Prometheus (2012)"
+    in property <float> col-progress;   // 0 hides the bar
+    in property <[WindowsRowItem]> col-fan;
+    in property <string> col-more;      // "+19 more"
+    in property <[WindowsRowItem]> col-cards;
+    in property <int> col-top;          // rows scrolled away
+    in property <string> col-empty;     // instead of the collections or the movies
+    in property <string> col-back;
+    in property <string> col-order;
+    in property <string> col-hide;
+    in property <[WindowsButtonItem]> col-buttons;
+    in property <[WindowsDecadeItem]> col-decades;
+    in property <string> col-decade;    // the movie's
+    in property <[WindowsRowItem]> col-posters;
+    in property <float> col-posters-y;
 }

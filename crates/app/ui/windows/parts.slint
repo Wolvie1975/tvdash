@@ -1,4 +1,5 @@
 import { AppTile, TvUi, UpNextCard } from "../state.slint";
+import { Icon } from "../icons.slint";
 import { WindowsState } from "state.slint";
 import { WindowsTheme } from "theme.slint";
 
@@ -68,14 +69,25 @@ export component WindowsPanel inherits Rectangle {
     border-color: WindowsTheme.glass-edge;
 }
 
+// ✓ for watched.
+export component WindowsCheck inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    width: 34 * u;
+    height: 34 * u;
+    border-radius: 17 * u;
+    background: WindowsTheme.bg.with-alpha(0.85);
+    Icon { x: 8 * u; y: 8 * u; name: "check"; size: 18 * u; line: 2.5 * u; tint: WindowsTheme.good; }
+}
+
 // A title: its poster with the name on it.
-export component WindowsTitleCard inherits Rectangle {
+export component WindowsPoster inherits Rectangle {
     in property <UpNextCard> card;
-    in property <string> target;
+    in property <bool> watched;
+    in property <bool> next;         // the one to watch next
+    in property <int> lines: 2;      // of the name, at most
+    in property <length> text-width: root.width - 28 * u;
     in property <int> number: 0;     // its place in a list of picks; 0 hides it
     property <length> u: 1px * TvUi.u;
-
-    height: 174 * u;
 
     Rectangle {
         width: 100%;
@@ -109,13 +121,13 @@ export component WindowsTitleCard inherits Rectangle {
         VerticalLayout {
             x: 14 * u;
             y: 0;
-            width: parent.width - 28 * u;
+            width: root.text-width;
             height: parent.height - (card.progress > 0 ? 24 : 14) * u;
             alignment: end;
             spacing: 2 * u;
-            // Two lines at most. The layout doesn't hold a wrapped text to a max-height, so this does.
+            // The layout doesn't hold a wrapped text to a max-height, so this does.
             Rectangle {
-                height: min(name.preferred-height, 2 * line.preferred-height);
+                height: min(name.preferred-height, lines * line.preferred-height);
                 name := Text {
                     width: 100%;
                     height: 100%;
@@ -156,6 +168,32 @@ export component WindowsTitleCard inherits Rectangle {
             }
         }
     }
+    if watched: WindowsCheck { x: 10 * u; y: 10 * u; }
+    if next: Rectangle {
+        x: 12 * u;
+        y: 12 * u;
+        width: tag.preferred-width + 24 * u;
+        height: 32 * u;
+        border-radius: 8 * u;
+        background: WindowsTheme.next;
+        tag := Text {
+            width: 100%;
+            height: 100%;
+            text: "Next";
+            font-size: 18 * u;
+            font-weight: 600;
+            color: WindowsTheme.on-next;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A poster that can have focus.
+export component WindowsTitleCard inherits WindowsPoster {
+    in property <string> target;
+    height: 174px * TvUi.u;
+
     if WindowsState.focus-id == target: WindowsRing { around-w: root.width; around-h: root.height; }
     WindowsHit { target: root.target; }
 }

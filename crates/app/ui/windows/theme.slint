@@ -37,6 +37,7 @@ export global WindowsTheme {
     out property <color> track: #3B4557;
 
     out property <color> settings: #A9B6C9;
+    out property <color> collections: #F472B6;
 
     // In the order the nav draws them; `Info.tabs` in src/windows/mod.rs has the same.
     out property <[WindowsSection]> sections: SportsSettings.tab-visible ? [
@@ -44,7 +45,7 @@ export global WindowsTheme {
         { tab: 1, name: Words.apps, icon: "grid", tint: #A78BFA },
         { tab: 7, name: Words.information, icon: "cloud", tint: #2DD4BF },
         { tab: 2, name: Words.library, icon: "play-box", tint: #FBBF24 },
-        { tab: 3, name: Words.collections, icon: "stack", tint: #F472B6 },
+        { tab: 3, name: Words.collections, icon: "stack", tint: collections },
         { tab: 4, name: Words.sports, icon: "trophy", tint: #FB7185 },
         { tab: 5, name: Words.settings, icon: "sliders", tint: #A9B6C9 },
     ] : [
@@ -52,7 +53,7 @@ export global WindowsTheme {
         { tab: 1, name: Words.apps, icon: "grid", tint: #A78BFA },
         { tab: 7, name: Words.information, icon: "cloud", tint: #2DD4BF },
         { tab: 2, name: Words.library, icon: "play-box", tint: #FBBF24 },
-        { tab: 3, name: Words.collections, icon: "stack", tint: #F472B6 },
+        { tab: 3, name: Words.collections, icon: "stack", tint: collections },
         { tab: 5, name: Words.settings, icon: "sliders", tint: #A9B6C9 },
     ];
 }

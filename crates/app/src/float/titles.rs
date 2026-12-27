@@ -11,7 +11,8 @@ use tvdash_core::models::{MediaItem, MediaKind, SourceKind};
 
 use super::home::left_note;
 pub(super) use crate::model::update;
-use crate::bridge::float_library::{self as data, Title};
+pub(super) use crate::bridge::float_library::{bar, started, watched};
+use crate::bridge::float_library::{self as data, Title, episodes};
 use crate::focus::Rect;
 use crate::{FloatButtonItem, FloatPosterItem, FloatState, LaptopWindow, Library, format};
 use crate::words;
@@ -21,35 +22,6 @@ const ART_AFTER: Duration = Duration::from_millis(300);
 
 pub(super) fn key(t: &Title) -> &str {
     &t.item.id
-}
-
-/// Episodes watched and in all, of a show or of the show an episode belongs to.
-fn episodes(t: &Title) -> Option<(u32, u32)> {
-    let show = match t.item.kind {
-        MediaKind::Series => &t.item,
-        _ => t.show.as_ref()?,
-    };
-    let total = show.extra.leaf_count.filter(|n| *n > 0)?;
-    Some((show.extra.viewed_leaf_count.unwrap_or(0).min(total), total))
-}
-
-pub(super) fn started(i: &MediaItem) -> bool {
-    i.resume_ms.unwrap_or(0) > 0
-}
-
-/// The bar on a poster: time for movies, episodes for shows. 0 hides it.
-pub(super) fn bar(t: &Title) -> f32 {
-    if t.item.kind == MediaKind::Movie {
-        return if started(&t.item) { t.item.progress().unwrap_or(0.0) } else { 0.0 };
-    }
-    episodes(t).filter(|(seen, total)| seen < total).map_or(0.0, |(seen, total)| seen as f32 / total as f32)
-}
-
-pub(super) fn watched(t: &Title) -> bool {
-    if t.item.kind == MediaKind::Movie {
-        return !started(&t.item) && t.item.extra.view_count.unwrap_or(0) > 0;
-    }
-    episodes(t).is_some_and(|(seen, total)| seen == total)
 }
 
 /// An episode's own year says little about its show.
