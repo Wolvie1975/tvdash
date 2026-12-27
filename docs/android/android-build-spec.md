@@ -11,17 +11,16 @@ Written 2026-12-24, TV part changed 2026-12-27, for a coding agent. Branch `deve
 | Part | State |
 |---|---|
 | Test app (0.2), phone app, widget, playback, rules for texts, calls and the Leaf alarm | Ready |
-| TV: nav, All sections, every page, texts and calls | Ready |
-| TV: player | How it works is ready. New pictures to come |
-| TV: Leaf alarm (9.6) and opening (6.1) | Rules are here. **Pictures to come** |
+| TV: everything, with the player, the Leaf alarm and the opening | Ready |
 | Phone under the TV (7) | Ready |
 
 **Files that go with this spec**
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | 56 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, or 844 × 390 under the TV, saved at 2× |
-| [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on the **phone** screens and the player, in the units above. **Use it for exact numbers there.** For the TV, the numbers are in sections 4 and 5 |
+| [`screens/`](screens/) | 59 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, or 844 × 390 under the TV, saved at 2× |
+| [`plugging-in.html`](plugging-in.html) | The TV's opening, moving |
+| [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on the **phone** screens, in the units above. **Use it for exact numbers there.** For the TV, the numbers are in sections 4 and 5 |
 | `docs/windows/windows-build-spec.md`, on `feature/windows-ui` | v1's Windows dashboard, with its code in `crates/app/src/windows/`. Good for checking how something behaves. For Android, this spec wins |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
 | [`../android-progress.md`](../android-progress.md) | Tools, versions and phone pairing |
@@ -427,14 +426,12 @@ The page starts on the alarm button, or on the current hour when there's no Leaf
 
 <img src="screens/tv-12-player.png" width="480"> <img src="screens/tv-13-player-subtitles.png" width="480">
 
-> The layout and keys are chosen. **The pictures still have Beam's font and colors.** New ones follow, so build the working player first and its look last.
-
-- Title top left, time and temperature top right, and a dock in the middle at the bottom: timeline, then **Back 10, Pause, Forward 30, Subtitles, Audio, Sleep, Episodes, Next**. Movies have no Episodes or Next.
+- Title top left at 80, 40, 52 / 700. Top right the weather, the Leaf and the clock ring, 92 px, 44 from the right and 36 from the top. That's exactly where the ring of 9.4 sits, so a text opens from it. In the middle at the bottom a dock: timeline, then **Back 10, Pause, Forward 30, Subtitles, Audio, Sleep, Episodes, Next**. Movies have no Episodes or Next.
 - Subtitles, Audio, Sleep and Episodes open a shelf above the buttons, in the same dock.
 - Any key or mouse movement shows the dock. It hides after 4 seconds while playing, and stays while paused.
 - Dock hidden: ←→ seek −10 and +30 seconds, Enter or Space pauses. Dock showing: ←→ moves between buttons, ↑ goes to the timeline.
 - Esc: closes the shelf, then the dock, then goes back to the page it started from, saving the place.
-- **Colors:** dock in `glass`, buttons in `button`, timeline in Home's `#5B9DFF`, focus ring as in 4.4.
+- **Dock:** 1240 wide, 40 from the bottom, padding 26 and 40, `nav`, radius 18. Buttons 70 × 70 in `button`, radius 12, with their name under them, 18. Pause, and the button with focus, are 88 × 88. Pause is `button-main`. Choices in the shelf are 58 high, the chosen one in `button-main`. Timeline 10 high in `#5B9DFF`.
 
 ### 5.10 Settings
 
@@ -466,34 +463,43 @@ The same pages as v1's Settings in the Windows look, with Android's own settings
 
 A moving version of the phone's is on Jason's preview page, "tvdash v2 openings". The TV version there is Beam's, so ignore it. Times are in milliseconds.
 
-### 6.1 TV: ring, then zoom (3.4 s)
+### 6.1 TV: ring and windows from the phone (3.4 s)
 
 <img src="screens/tv-01-opening.png" width="720">
 
-> **How it starts on Android is still to be designed**: plugging in could send the ring from the phone up to the TV. What follows is v1's. Build it last.
+Plays when the TV is connected with nothing playing. The picture shows it at 0.4, 0.75, 1.1, 1.6, 2.9 and 3.8 seconds, with the TV on top and the phone under it. **Moving version:** open [`plugging-in.html`](plugging-in.html) in a browser. Times are in seconds from the moment both screens are ready. TV places are at 1920 × 1080, phone places at 844 × 390 dp.
 
-Plays when the TV is connected with nothing playing. The picture shows it at 0.9, 1.55, 2.15, 2.75 and 3.4 seconds. Times below are in seconds.
+**On the phone**
 
 | What | From | To | Change |
 |---|---|---|---|
-| Ring and time | 0.10 | 0.50 | Fade in at 960, 446, 352 px wide |
-| Name `tvdash` | 0.15 | 0.62 | Fades in under the ring |
-| Ring fills | 0.25 | 1.30 | 0 to the Leaf's charge |
-| **Waits here** | | | Until Home is ready, 6 seconds at most |
-| Name | 1.23 | 1.50 | Fades out |
-| Dark layer | 1.25 | 2.05 | Fades out over the wallpaper |
-| Ring | 1.30 | 1.93 | Rises to y 154, 211 px wide |
-| Windows | 1.30 | 2.19 | Fly from the middle to their places in 4.5, from 0.15 of their size. 0.75 each. Apps, Information and Sports first, then Library with Collections and Settings, Home last |
-| Zoom into Home | 2.27 | 3.22 | As in 4.5, `cubic-bezier(0.45, 0, 0.15, 1)` |
-| Ring | 2.27 | 3.19 | Flies to the clock at 1844, 52 and becomes it |
-| Nav | 2.55 | 3.15 | Comes down |
-| Weather and Leaf text | 3.10 | 3.40 | Fades in |
+| Seven windows | 0.05 | 0.45 | Small pictures of the sections, 192 × 102, four over three, fade in from 80% size, 0.02 apart |
+| Ring | 0 | 0.30 | Clock ring of 244, in front of them in the middle, fades in from 60% size |
+| Ring | 0.45 | 0.80 | Flies up off the top edge, speeding up |
+| Each window | 0.60 + 0.11 × i | 0.32 later | Flies up off the top edge, in nav order |
+| Under-the-TV screen (7) | 1.50 | 1.95 | Fades in from 94% size |
 
+**On the TV**
+
+| What | From | To | Change |
+|---|---|---|---|
+| Background | 0 | 0.50 | `bg` with a soft glow, fades in |
+| Ring | 0.72 | 1.30 | Comes in at the bottom center, 289 px, and stops at y 154, 211 px. Slows down |
+| Each window | 0.87 + 0.11 × i | 0.68 later | Comes in at the bottom, above where it left the phone, and flies to its place in 4.5 |
+| Ring fills | 1.00 | 2.25 | 0 to the Leaf's charge, at an even speed |
+| **Waits here** | | | Until Home is ready, 6 seconds at most |
+| Other six windows | 2.50 | 2.85 | Fade out |
+| Home's window | 2.50 | 3.30 | Grows to the page area, `cubic-bezier(0.45, 0, 0.15, 1)`. The live page takes over from 3.05 |
+| Ring | 2.50 | 3.30 | Flies to the clock at 1844, 52 and becomes it |
+| Nav | 2.60 | 3.20 | Comes down |
+
+- Flying in: `cubic-bezier(0.15, 0.7, 0.25, 1)`. Leaving the phone: `cubic-bezier(0.5, 0, 0.9, 0.5)`.
+- **Both screens follow one clock**, in `TvState`, or the ring won't look like it goes from one to the other. The gap between the screens is hidden: a thing leaves the phone just as it arrives on the TV.
 - **While waiting:** a 60° part of the ring keeps turning, once every 1.2 s.
-- Leaf not charging: the ring fills completely, then empties to the track as it becomes the clock.
-- Windows use the saved pictures from last time. First start: icon and name.
-- Any key or click jumps to the end once Home is ready.
-- Only position, size and opacity change.
+- **Leaf not charging:** the ring fills completely, then empties to the track as it becomes the clock.
+- Windows use the saved pictures from last time (4.5). First start: icon and name.
+- Any key, click or tap jumps to the end once Home is ready.
+- Only position, size and opacity change. If the phone can't draw both screens smoothly, leave out the phone's part first.
 
 ### 6.2 Phone: tiles flip in (0.9 s)
 
@@ -538,8 +544,8 @@ Sideways, full screen, Inter, on `bg`. Three windows in `window`, radius 16, eac
 | Paused | The same, dimmed, with "paused" in place of the end time | Same | Same |
 | Idle | **The date** `#5B9DFF`: clock 190, one line of weather | **Weather** `#2DD4BF`: temperature 68, sky | Leaf |
 | A streaming app is on the TV | As idle, with the app's name in place of the weather line | Weather | Leaf |
-| A text or call just came in | **Messages** or **Phone** `#5B9DFF`, for 10 seconds: name, "sent a text". Then back | Same as before | Same as before |
-| Leaf alarm ringing | **Leaf** `#7EE0B0`: charge, and Stop, Snooze, Open Autel (9.6) | Now | Same as before |
+| A text or call just came in | **Messages** or **Phone** `#5B9DFF`, for 10 seconds: count, name 104, "sent a text" ([picture](screens/under-04-text.png)). Then back | Same as before | Same as before |
+| Leaf alarm ringing | **Leaf** `#7EE0B0`: charge 150, and Stop, Snooze, Open Autel, 72 high ([picture](screens/under-03-leaf-alarm.png), 9.6) | Now | Now playing: minutes left and bar. Idle: weather |
 
 - **Leaf not charging:** the bottom right window shows the weather later on ("Drizzle after 11 PM"), as on the Start screen (9.1).
 - **Unread:** a small "3 unread" in the title bar of the window with the clock, while there are any.
@@ -784,8 +790,8 @@ When the Leaf reaches its target there is **always a quiet notification**, "Leaf
 
 | Screen | Shows | Autel opens |
 |---|---|---|
-| TV (picture to come) | The clock ring's bar (9.4) in `#7EE0B0`, for as long as it rings: "Leaf reached 85%", **S** Stop, **O** Open Autel. Click or press the key. Nothing takes focus | On the TV, for the keyboard and mouse. The video pauses |
-| Phone (picture to come) | Green, with **Stop**, **Snooze** and **Open Autel**. This is the one time the phone under the TV has buttons | On the phone. The video on the TV keeps playing |
+| [TV](screens/tv-29-leaf-alarm.png) | The clock ring's bar (9.4) in `#7EE0B0`, for as long as it rings: "Leaf reached 85%", **S** Stop, **O** Open Autel. Click or press the key. Nothing takes focus | On the TV, for the keyboard and mouse. The video pauses |
+| [Phone](screens/under-03-leaf-alarm.png) | Green, with **Stop**, **Snooze** and **Open Autel**. This is the one time the phone under the TV has buttons | On the phone. The video on the TV keeps playing |
 
 - Closing Autel brings back what was there before: the paused video on the TV, or the under-the-TV screen on the phone.
 - If Autel won't open on the TV, open it on the phone.
@@ -873,12 +879,11 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 | TV pages from v1 | They show v1's data and some apps Android doesn't have. Only Home shows the texts and calls buttons |
 | Browse all | The letter tiles show a title. The app shows the number of titles |
 | Movie | **Mark watched** is missing |
-| Player | Still in Beam's font and colors |
 | TV Settings › Look | "Opening animation" isn't drawn |
 | Phone pages | Drawn at 3:02 PM; the TV mostly at 8:42 PM |
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, small windows on the phone under the TV, the watch buttons in Sports, the Leaf window in Information, the games above the shelf in Apps, Settings like v1's, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
+**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, the ring and windows flying up from the phone, small windows on the phone under the TV, the watch buttons in Sports, the Leaf window in Information, the games above the shelf in Apps, Settings like v1's, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
 
 **Assumed, and easy to change:** exit without asking, how often the widget refreshes, the Leaf alarm being off until turned on for a charge, its snooze and early choices, the keys in section 5, the refresh and hide times, the grey games tile, unread counts in the nav on every page, jumping to a letter by typing, tap to pause on the phone under the TV, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
