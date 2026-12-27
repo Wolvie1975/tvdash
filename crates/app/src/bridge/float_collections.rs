@@ -61,7 +61,13 @@ pub fn artwork(key: &str) -> (Option<slint::Image>, crate::tint::Hue) {
     })
 }
 
+pub fn failed(key: &str) -> bool {
+    STATE.with_borrow(|s| s.float_collections.failed && s.float_collections.want == key)
+}
+
 pub struct Preview {
+    pub name: String,
+    pub watched_keys: std::collections::HashSet<String>,
     pub movies: Vec<Title>,
     pub watched: usize,
     pub next: Option<String>,
@@ -72,6 +78,8 @@ pub fn preview(key: &str) -> Option<Preview> {
     STATE.with_borrow(|s| {
         let d = s.float_collections.by_key.get(key)?;
         Some(Preview {
+            name: d.collection.title.clone(),
+            watched_keys: d.watched_keys.iter().cloned().collect(),
             movies: d.items.iter().map(|item| title(s, item)).collect(),
             watched: d.watched_keys.len().max(d.collection.watched_count as usize),
             next: d.up_next_key.clone(),

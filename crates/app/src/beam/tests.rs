@@ -1092,3 +1092,115 @@ fn beam_collections_snapshots() {
     bridge::apply_for_test(&l, &t, AppEvent::Backdrop { source: Plex, item_id: "a".into(), image: image(22, 58, 74) });
     fixtures::save(&l, &dir.join("beam-collections.png"));
 }
+
+fn one_collection(years: &[u32], next: usize) -> AppEvent {
+    let mut items = library_films(years.len());
+    for (i, t) in items.iter_mut().enumerate() {
+        t.extra.year = Some(years[i]);
+        t.resume_ms = None;
+        if i == next { t.title = "The Man with the Golden Gun".into(); }
+    }
+    AppEvent::CollectionDetail(Ok(tvdash_core::models::CollectionDetail {
+        collection: collection("films", "Science fiction"), items,
+        watched_keys: vec!["m0".into(), "m1".into()], up_next_key: Some(format!("m{next}")),
+    }))
+}
+
+#[test]
+fn collection_pages_stay_within_the_step_and_return_to_the_movie() {
+    use slint::Model;
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    let state = l.global::<BeamState>();
+    let tv = l.global::<TvUi>();
+    let press = |k: Key| assert!(tv.invoke_key(k.into()));
+    let step = || state.get_steps().iter().find(|s| s.offset == 0).unwrap().label;
+    tv_nav::switch_tab(&l, Tab::Collections);
+    l.global::<crate::Library>().invoke_open_collection("films".into());
+    bridge::apply_for_test(&l, &t, one_collection(&[1979, 1982, 1982, 1982, 1982, 1982, 1982, 1982, 1982, 1990], 3));
+    assert_eq!(step(), "1982");
+    assert_eq!(state.get_step_note(), "1–6 of 8 ▾");
+    assert_eq!(state.get_focus_id(), "film:2");
+    assert_eq!(state.get_film_meta(), "1982 · 2 h · PG-13 · next to watch");
+    assert!(state.get_films().row_data(0).unwrap().watched);
+    for _ in 0..6 { press(Key::RightArrow); }
+    assert_eq!(state.get_focus_id(), "film:5");
+    press(Key::DownArrow);
+    assert_eq!(state.get_step_note(), "7–8 of 8");
+    assert_eq!(state.get_films().row_count(), 2);
+    press(Key::LeftArrow);
+    assert_eq!(state.get_focus_id(), "film:0");
+    tv.invoke_scroll_panorama(-80.);
+    assert_eq!(step(), "1990");
+    press(Key::DownArrow);
+    assert!(tv.get_bar_focused());
+    press(Key::UpArrow);
+    assert!(!tv.get_bar_focused());
+    press(Key::UpArrow);
+    assert_eq!(state.get_step_note(), "7–8 of 8");
+    press(Key::UpArrow);
+    assert_eq!(state.get_step_note(), "1–6 of 8 ▾");
+    state.invoke_point("step:-1".into(), true);
+    assert_eq!(step(), "1979");
+    press(Key::UpArrow);
+    assert_eq!(state.get_focus_id(), "order");
+    press(Key::Return);
+    assert_eq!(step(), "1–6");
+    press(Key::Return);
+    assert_eq!(state.get_collection_order(), "collection");
+    press(Key::DownArrow);
+    press(Key::Return);
+    assert!(state.get_hide_watched());
+    assert_eq!(state.get_films().row_data(0).unwrap().card.key, "m2");
+    press(Key::DownArrow);
+    press(Key::Return);
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::OpenMovie(k) if k == "m3")));
+    press(Key::Escape);
+    assert_eq!(tv.get_screen(), "collection");
+    assert_eq!(state.get_focus_id(), "film:1");
+    assert!(state.get_hide_watched());
+}
+
+#[test]
+fn collection_opens_from_movie_in_decade_then_handles_small_and_empty_lists() {
+    use slint::Model;
+    let (l, t) = fixtures::windows();
+    let _rx = setup(&l);
+    let state = l.global::<BeamState>();
+    bridge::float_collections::asked("films");
+    tv_nav::open_collection_from_movie(&l, "m5".into());
+    bridge::apply_for_test(&l, &t, one_collection(&[1960,1961,1962,1971,1974,1975,2002], 1));
+    assert_eq!(state.get_steps().row_data(1).unwrap().label, "70s");
+    assert_eq!(state.get_steps().row_data(2).unwrap().label, "00s");
+    assert_eq!(state.get_focus_id(), "film:2");
+    bridge::apply_for_test(&l, &t, one_collection(&[1960, 1971], 1));
+    assert_eq!(state.get_steps().row_count(), 1);
+    assert_eq!(state.get_steps().row_data(0).unwrap().label, "2");
+    state.invoke_point("hide".into(), true);
+    assert_eq!(state.get_films().row_count(), 0);
+    assert_eq!(state.get_focus_id(), "hide");
+    state.invoke_point("hide".into(), true);
+    assert_eq!(state.get_films().row_count(), 2);
+}
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_collection_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, t) = fixtures::offscreen();
+    let _rx = setup(&l);
+    tv_nav::switch_tab(&l, Tab::Collections);
+    l.global::<crate::Library>().invoke_open_collection("films".into());
+    l.show().unwrap();
+    for i in 0..14 {
+        bridge::apply_for_test(&l, &t, AppEvent::Poster {
+            source: Plex, item_id: format!("m{i}"),
+            image: tvdash_core::models::RgbaImage { width: 1, height: 1, pixels: vec![(i * 67) as u8, 98, (i * 113) as u8, 255] },
+        });
+    }
+    bridge::apply_for_test(&l, &t, one_collection(&[1979,1980,1981,1982,1982,1982,1982,1982,1982,1982,1982,1983,1984,1985], 3));
+    fixtures::save(&l, &dir.join("beam-years.png"));
+    bridge::apply_for_test(&l, &t, one_collection(&[1960,1961,1970,1971,1972,1973,1974,1980,1990,2000], 3));
+    fixtures::save(&l, &dir.join("beam-decades.png"));
+}

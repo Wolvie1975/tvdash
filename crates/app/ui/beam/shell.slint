@@ -1,3 +1,4 @@
+import { BeamCollection } from "collection.slint";
 import { BeamCollections } from "collections.slint";
 import { BeamShow } from "show.slint";
 import { BeamMovie } from "movie.slint";
@@ -41,7 +42,8 @@ export component BeamShell inherits Rectangle {
         if TvUi.screen == "movie": BeamMovie { }
         if TvUi.screen == "show": BeamShow { }
         if TvUi.screen == "collections": BeamCollections { }
-        if TvUi.screen != "collections" && TvUi.screen != "show" && TvUi.screen != "movie" && TvUi.screen != "library" && TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "settings": Text {
+        if TvUi.screen == "collection": BeamCollection { }
+        if TvUi.screen != "collection" && TvUi.screen != "collections" && TvUi.screen != "show" && TvUi.screen != "movie" && TvUi.screen != "library" && TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "settings": Text {
             text: BeamTheme.labels[BeamState.page-section];
             width: parent.width * 0.8;
             horizontal-alignment: center;

@@ -1,6 +1,7 @@
 //! Beam TV dashboard.
 mod apps;
 mod browse;
+mod collection;
 mod collections;
 mod home;
 mod info;
@@ -70,6 +71,7 @@ impl Dashboard for Beam {
                 match l.global::<TvUi>().get_screen().as_str() {
                     "home" => home::point(&l, &id, click),
                     "collections" => collections::point(&l, &id, click),
+                    "collection" => collection::point(&l, &id, click),
                     "apps" => apps::point(&l, &id, click),
                     "info" => info::point(&l, &id, click),
                     "movie" | "show" if panel::active(&l) => panel::point(&l, &id, click),
@@ -136,6 +138,7 @@ impl Dashboard for Beam {
             "library" => library::sync(l),
             "info" => info::sync(l),
             "collections" => collections::sync(l),
+            "collection" => collection::sync(l),
             "movie" => movie::sync(l),
             "show" => show::sync(l),
             _ => state.set_focus_id("".into()),
@@ -162,6 +165,7 @@ impl Dashboard for Beam {
             "movie" | "show" if panel::active(l) => panel::wheel(l, delta),
             "show" => show::wheel(l, delta),
             "collections" => collections::wheel(l, delta),
+            "collection" => collection::wheel(l, delta),
             "apps" => apps::wheel(l, delta),
             "library" if browse::active(l) => browse::wheel(l, delta),
             "library" => library::wheel(l, delta),
@@ -202,6 +206,7 @@ impl Dashboard for Beam {
         match screen.as_str() {
             "home" => home::key(l, text),
             "collections" => collections::key(l, text),
+            "collection" => collection::key(l, text),
             "apps" => apps::key(l, text),
             "info" => info::key(l, text),
             "library" if browse::active(l) => browse::key(l, text),
@@ -209,13 +214,13 @@ impl Dashboard for Beam {
             "movie" | "show" if panel::active(l) => panel::key(l, text),
             "movie" => movie::key(l, text),
             "show" => show::key(l, text),
-            "collection" if is_back(text) => None,
             _ if is_back(text) || decode_dir(text) == Some(Dir::Down) => Some(self.open_menu(l)),
             _ => None,
         }
     }
 
-    fn open_collection(&self, _: &LaptopWindow, _: Option<String>) -> Page {
+    fn open_collection(&self, _: &LaptopWindow, movie: Option<String>) -> Page {
+        collection::opened(movie);
         Page::Collection(crate::bridge::float_collections::wanted())
     }
 }
