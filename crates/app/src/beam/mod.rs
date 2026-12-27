@@ -9,6 +9,7 @@ mod library;
 mod movie;
 mod panel;
 mod show;
+mod sports;
 
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::config::DashboardUi;
@@ -75,6 +76,7 @@ impl Dashboard for Beam {
                     "apps" => apps::point(&l, &id, click),
                     "info" => info::point(&l, &id, click),
                     "movie" | "show" if panel::active(&l) => panel::point(&l, &id, click),
+                    "sports" => sports::point(&l, &id, click),
                     "show" => show::point(&l, &id, click),
                     "movie" => movie::point(&l, &id, click),
                     "library" if browse::active(&l) => browse::point(&l, &id, click),
@@ -122,6 +124,7 @@ impl Dashboard for Beam {
         if screen != "info" { info::leave(); }
         if screen != "library" { library::leave(); }
         if screen != "movie" { movie::leave(l, screen == "collection"); }
+        if screen != "sports" { sports::leave(); }
         if screen != "show" { show::leave(); }
         if screen != "collections" { collections::leave(); }
         if !matches!(screen.as_str(), "movie" | "show") { panel::clear(l); }
@@ -140,9 +143,14 @@ impl Dashboard for Beam {
             "collections" => collections::sync(l),
             "collection" => collection::sync(l),
             "movie" => movie::sync(l),
+            "sports" => sports::sync(l),
             "show" => show::sync(l),
             _ => state.set_focus_id("".into()),
         }
+    }
+
+    fn sports_changed(&self, l: &LaptopWindow) {
+        if l.global::<TvUi>().get_screen() == "sports" { sports::sync(l); }
     }
 
     fn information(&self, l: &LaptopWindow, facts: &crate::bridge::info::Facts) {
@@ -163,6 +171,7 @@ impl Dashboard for Beam {
     fn wheel(&self, l: &LaptopWindow, delta: f32) -> bool {
         match l.global::<TvUi>().get_screen().as_str() {
             "movie" | "show" if panel::active(l) => panel::wheel(l, delta),
+            "sports" => sports::wheel(l, delta),
             "show" => show::wheel(l, delta),
             "collections" => collections::wheel(l, delta),
             "collection" => collection::wheel(l, delta),
@@ -213,6 +222,7 @@ impl Dashboard for Beam {
             "library" => library::key(l, text),
             "movie" | "show" if panel::active(l) => panel::key(l, text),
             "movie" => movie::key(l, text),
+            "sports" => sports::key(l, text),
             "show" => show::key(l, text),
             _ if is_back(text) || decode_dir(text) == Some(Dir::Down) => Some(self.open_menu(l)),
             _ => None,

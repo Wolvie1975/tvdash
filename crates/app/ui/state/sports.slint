@@ -45,6 +45,7 @@ export struct SportsGameRow {
     league: string,
     time: string,
     matchup: string,
+    location: string,
     place: string,
     url: string,
 }
@@ -111,6 +112,7 @@ export enum ScoreTone { live, upcoming, final, muted }
 export enum ScoreEmphasis { lead, trail, even }
 
 export struct ScoreSide {
+    team-color: color,
     rank: string,
     short: string,
     full: string,

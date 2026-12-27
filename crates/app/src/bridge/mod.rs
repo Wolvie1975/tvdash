@@ -105,6 +105,7 @@ pub struct UiState {
     events_password_configured: bool,
     sports_page: Option<tvdash_core::models::SportsEventsPage>,
     scoreboard_page: Option<tvdash_core::models::ScoreboardPage>,
+    sports_hues: HashMap<String, Hue>,
     sports_logos: FixedImageCache<String, SPORTS_LOGO_CAP>,
     collection_detail: Option<tvdash_core::models::CollectionDetail>,
     show_detail: Option<tvdash_core::models::ShowDetail>,
@@ -932,6 +933,8 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         }
         AppEvent::SportsLogo { url, image } => {
             let evicted = s.sports_logos.insert(url.clone(), to_image(&image));
+            s.sports_hues.insert(url.clone(), crate::tint::poster_hue(&image));
+            for key in &evicted { s.sports_hues.remove(key); }
             s.forget_images(Vec::new(), Vec::new(), evicted);
             ticker::logo_arrived(laptop, s, &url);
             if s.sports_page.is_some() {

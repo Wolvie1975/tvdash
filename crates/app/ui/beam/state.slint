@@ -1,4 +1,4 @@
-import { AppTile, InfoHour, InfoDay } from "../state.slint";
+import { ScoreCard, SportsGameRow, AppTile, InfoHour, InfoDay } from "../state.slint";
 
 export struct BeamApp {
     tile: AppTile,
@@ -69,7 +69,26 @@ export struct BeamSlot {
 export struct BeamFilm { card: BeamPoster, watched: bool }
 export struct BeamStep { label: string, offset: int, size: float }
 
+export struct BeamFixture {
+    game: SportsGameRow,
+    column: int,
+    row: int,
+    more: int,
+}
+
 export global BeamState {
+    in property <[string]> leagues;
+    in property <int> league-index;
+    in property <[ScoreCard]> scores;
+    in property <[BeamFixture]> fixtures;
+    in property <[string]> headings;
+    in property <bool> expanded-day;
+    in property <string> sports-title;
+    in property <string> sports-note;
+    in property <string> sports-count;
+    in property <string> sports-date;
+    in property <float> sports-offset;
+    in property <float> sports-fraction;
     in property <string> collection-title;
     in property <string> collection-meta;
     in property <string> collection-order;

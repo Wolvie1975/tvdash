@@ -1204,3 +1204,173 @@ fn beam_collection_snapshots() {
     bridge::apply_for_test(&l, &t, one_collection(&[1960,1961,1970,1971,1972,1973,1974,1980,1990,2000], 3));
     fixtures::save(&l, &dir.join("beam-decades.png"));
 }
+
+fn sports_data(l: &LaptopWindow) {
+    use crate::{Scoreboard, ScoreCard, ScoreSide, ScoreEmphasis, ScoreTone, Sports, SportsGameRow};
+    let sb = l.global::<Scoreboard>();
+    sb.set_choices(ModelRc::new(VecModel::from(vec![crate::ScoreboardChoiceData::default()])));
+    sb.set_day_label("Friday, December 25, 2026".into());
+    sb.set_prev_day("2026-12-24".into());
+    sb.set_next_day("2026-12-26".into());
+    let teams = [
+        ("NFL", "Broncos", "Chiefs"), ("NBA", "Knicks", "Celtics"), ("NCAAB", "Kansas", "Baylor"),
+        ("NBA", "Lakers", "Warriors"), ("NHL", "Blues", "Stars"), ("NBA", "Suns", "Nuggets"),
+        ("NCAAF", "Tigers", "Bulldogs"), ("NBA", "Heat", "Magic"), ("NHL", "Wild", "Jets"),
+        ("EPL", "Everton", "Leeds"), ("NFL", "Bears", "Packers"),
+    ];
+    let game = |i: usize| {
+        let (league, away, home) = teams[i];
+        let side = |name: &str, lead: bool| ScoreSide {
+            full: name.into(), short: name.into(), initials: name[..3].to_uppercase().into(),
+            total: if (3..7).contains(&i) { "" } else if lead { "41" } else { "38" }.into(),
+            emphasis: if lead { ScoreEmphasis::Lead } else { ScoreEmphasis::Trail },
+            team_color: if lead { slint::Color::from_rgb_u8(14, 72, 150) } else { slint::Color::from_rgb_u8(12, 100, 68) },
+            ..Default::default()
+        };
+        ScoreCard {
+            event_id: format!("g{i}").into(), league: league.into(), away: side(away, true), home: side(home, false),
+            game_url: format!("https://example.org/game/{i}").into(),
+            status: if i < 3 { "Q3 4:12" } else if i < 7 { "9:00 PM" } else { "Final" }.into(),
+            tone: if i < 3 { ScoreTone::Live } else if i < 7 { ScoreTone::Upcoming } else { ScoreTone::Final },
+            ..Default::default()
+        }
+    };
+    sb.set_live_cards(ModelRc::new(VecModel::from((0..3).map(game).collect::<Vec<_>>())));
+    sb.set_upcoming_cards(ModelRc::new(VecModel::from((3..7).map(game).collect::<Vec<_>>())));
+    sb.set_final_cards(ModelRc::new(VecModel::from((7..11).map(game).collect::<Vec<_>>())));
+    let sp = l.global::<Sports>();
+    sp.set_choices(ModelRc::new(VecModel::from(vec![crate::SportsChoiceData::default()])));
+    let mut games = vec![];
+    for (day, count) in [("Saturday, December 26, 2026", 14), ("Sunday, December 27, 2026", 5), ("Monday, December 28, 2026", 2)] {
+        for i in 0..count {
+            let (league, away, home) = teams[i % teams.len()];
+            games.push(SportsGameRow {
+                day: day.into(), league: league.into(), matchup: format!("{away} vs {home}").into(),
+                time: "11:00 A.M. CT".into(), location: "Chicago".into(), place: "ESPN".into(),
+                url: format!("https://example.org/event/{i}").into(),
+            });
+        }
+    }
+    sp.set_games(ModelRc::new(VecModel::from(games)));
+    l.global::<TvUi>().set_sports_tab("scoreboard".into());
+    tv_nav::switch_tab(l, Tab::Sports);
+}
+
+#[test]
+fn sports_filter_waits_and_follows_the_switch() {
+    use slint::Model;
+    let (l, _) = fixtures::windows();
+    let mut rx = setup(&l);
+    sports_data(&l);
+    let state = l.global::<BeamState>();
+    let tv = l.global::<TvUi>();
+    let press = |k: Key| assert!(tv.invoke_key(k.into()));
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    assert_eq!(state.get_focus_id(), "game:0");
+    assert_eq!(state.get_scores().row_count(), 9);
+    assert_eq!(state.get_sports_title(), "3 live");
+    assert_eq!(state.get_sports_date(), "Today, Dec 25");
+    press(Key::Return);
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::OpenUrl { url, .. } if url.ends_with("/game/0"))));
+    press(Key::DownArrow);
+    press(Key::DownArrow);
+    press(Key::DownArrow);
+    assert_eq!(state.get_scores().row_data(0).unwrap().event_id, "g3");
+    press(Key::LeftArrow);
+    assert_eq!(state.get_focus_id(), "fan");
+    press(Key::RightArrow);
+    wait(150);
+    press(Key::RightArrow);
+    wait(150);
+    assert_eq!(state.get_scores().row_count(), 8);
+    wait(110);
+    assert_eq!(state.get_scores().row_count(), 4);
+    assert!(state.get_scores().iter().all(|g| g.league == "NBA"));
+    press(Key::UpArrow);
+    press(Key::UpArrow);
+    press(Key::RightArrow);
+    press(Key::Return);
+    assert_eq!(tv.get_sports_tab(), "competitions");
+    assert!(state.get_fixtures().row_count() > 0);
+    assert!(state.get_fixtures().iter().all(|r| r.game.league == "NBA"));
+    press(Key::LeftArrow);
+    press(Key::Return);
+    press(Key::DownArrow);
+    press(Key::RightArrow);
+    press(Key::Return);
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::LoadScoreboard { day, .. } if day == "2026-12-26")));
+}
+
+#[test]
+fn competitions_expand_page_and_restore_more() {
+    use slint::Model;
+    let (l, _) = fixtures::windows();
+    let mut rx = setup(&l);
+    sports_data(&l);
+    let state = l.global::<BeamState>();
+    let tv = l.global::<TvUi>();
+    let press = |k: Key| assert!(tv.invoke_key(k.into()));
+    state.invoke_point("competitions".into(), true);
+    assert_eq!(state.get_fixtures().row_data(5).unwrap().more, 9);
+    press(Key::DownArrow);
+    for _ in 0..5 { press(Key::DownArrow); }
+    press(Key::Return);
+    assert!(state.get_expanded_day());
+    assert_eq!(state.get_fixtures().row_count(), 10);
+    press(Key::Return);
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::OpenUrl { url, .. } if url.ends_with("/event/5"))));
+    for _ in 0..5 { press(Key::DownArrow); }
+    assert_eq!(state.get_fixtures().row_count(), 4);
+    press(Key::Escape);
+    assert!(!state.get_expanded_day());
+    assert_eq!(state.get_focus_id(), "game:5");
+    press(Key::DownArrow);
+    assert_eq!(state.get_headings().row_data(0).unwrap(), "Monday, Dec 28");
+    assert_eq!(state.get_fixtures().row_count(), 2);
+    press(Key::UpArrow);
+    assert_eq!(state.get_headings().row_count(), 2);
+}
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_sports_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, _) = fixtures::offscreen();
+    let _rx = setup(&l);
+    sports_data(&l);
+    l.show().unwrap();
+    let state = l.global::<BeamState>();
+    fixtures::save(&l, &dir.join("beam-scoreboard.png"));
+    state.invoke_point("competitions".into(), false);
+    fixtures::save(&l, &dir.join("beam-sports-switch.png"));
+    state.invoke_point("competitions".into(), true);
+    state.invoke_point("game:1".into(), false);
+    fixtures::save(&l, &dir.join("beam-competitions.png"));
+    state.invoke_point("game:5".into(), false);
+    fixtures::save(&l, &dir.join("beam-more.png"));
+    state.invoke_point("game:5".into(), true);
+    fixtures::save(&l, &dir.join("beam-whole-day.png"));
+}
+
+#[test]
+fn sports_ok_retries_the_empty_view() {
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    let tv = l.global::<TvUi>();
+    let state = l.global::<BeamState>();
+    tv.set_sports_tab("scoreboard".into());
+    tv_nav::switch_tab(&l, Tab::Sports);
+    bridge::apply_for_test(&l, &t, AppEvent::Scoreboard(Err("offline".into())));
+    assert_eq!(state.get_focus_id(), "retry");
+    while rx.try_recv().is_ok() {}
+    assert!(tv.invoke_key(Key::Return.into()));
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::LoadScoreboard { .. })));
+    state.invoke_point("competitions".into(), true);
+    bridge::apply_for_test(&l, &t, AppEvent::SportsEvents(Err("offline".into())));
+    while rx.try_recv().is_ok() {}
+    assert!(tv.invoke_key(Key::DownArrow.into()));
+    assert_eq!(state.get_focus_id(), "retry");
+    assert!(tv.invoke_key(Key::Return.into()));
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::LoadSportsEvents { .. })));
+}
