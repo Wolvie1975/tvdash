@@ -6,7 +6,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tvdash_core::events::Command;
 use tvdash_core::models::{MediaItem, MediaKind};
 
-use super::{View, library};
+use super::{View, library, title};
 use crate::bridge::{self, info::rain_note};
 use crate::focus::Rect;
 use crate::nav::Target;
@@ -51,6 +51,7 @@ pub(super) fn targets(laptop: &LaptopWindow, view: View) -> Vec<Target> {
             out.push(target("add", 1637.0, 717.0, 138.0, 40.0));
         }
         View::Library | View::Letters | View::Letter => out = library::targets(laptop, view),
+        View::Movie | View::Show => out = title::targets(view),
     }
     out
 }
@@ -62,7 +63,11 @@ pub(super) fn in_list(view: View, id: &str) -> bool {
 
 /// Where a page that was just opened starts. "": on its first target.
 pub(super) fn start(laptop: &LaptopWindow, view: View) -> String {
-    if library::has(view) { library::start(laptop, view) } else { String::new() }
+    match view {
+        View::Home | View::Apps => String::new(),
+        View::Library | View::Letters | View::Letter => library::start(laptop, view),
+        View::Movie | View::Show => title::start(),
+    }
 }
 
 /// Where focus goes when this button is gone.
@@ -78,6 +83,7 @@ pub(super) fn fill(laptop: &LaptopWindow, view: View) {
         View::Home => fill_home(laptop),
         View::Apps => fill_apps(laptop),
         View::Library | View::Letters | View::Letter => library::fill(laptop, view),
+        View::Movie | View::Show => title::fill(laptop, view),
     }
 }
 
@@ -226,6 +232,9 @@ fn lower_first(when: &str) -> String {
 pub(super) fn activate(laptop: &LaptopWindow, view: View, id: &str) -> Option<String> {
     if library::has(view) {
         return library::activate(laptop, id);
+    }
+    if title::has(view) {
+        return title::activate(laptop, view, id);
     }
     let (hs, lib) = (laptop.global::<HomeState>(), laptop.global::<Library>());
     let (what, key) = id.split_once(':').unwrap_or((id, ""));

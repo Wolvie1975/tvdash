@@ -1,6 +1,7 @@
 //! The Windows dashboard (docs/windows/windows-build-spec.md): every section is a window. This has the
 //! focus: where the arrows go and what has the ring. The mouse uses the same actions as the remote.
-//! `pages.rs` has what each page shows and what OK does; `library.rs` has that for the Library.
+//! `pages.rs` has what each page shows and what OK does; `library.rs` and `title.rs` have that
+//! for the Library and for the pages of a movie and a show.
 //!
 //! The nav on top is `tv_nav`'s menu. A page that isn't built yet has nothing that could take the
 //! focus, so there it stays in the nav.
@@ -9,6 +10,7 @@ mod library;
 mod pages;
 #[cfg(test)]
 mod tests;
+mod title;
 
 use std::cell::RefCell;
 
@@ -33,6 +35,8 @@ enum View {
     Letters,
     /// The titles of one letter.
     Letter,
+    Movie,
+    Show,
 }
 
 type Runtime = PageFocus<View>;
@@ -86,9 +90,14 @@ impl Dashboard for Windows {
 
     /// The other lists scroll themselves.
     fn wheel(&self, laptop: &LaptopWindow, delta: f32) -> bool {
-        if let Some(view) = current(laptop).filter(|v| library::has(*v))
-            && let Some(id) = library::wheel(laptop, view, delta)
-        {
+        let to = current(laptop).and_then(|view| match view {
+            _ if library::has(view) => library::wheel(laptop, view, delta),
+            _ if title::has(view) && delta != 0.0 => {
+                title::wheel(laptop, view, delta < 0.0, &focused().unwrap_or_default())
+            }
+            _ => None,
+        });
+        if let Some(id) = to {
             sync_to(laptop, Some(&id));
         }
         true
@@ -172,6 +181,8 @@ fn current(laptop: &LaptopWindow) -> Option<View> {
         "home" => View::Home,
         "apps" => View::Apps,
         "library" => library::view(laptop),
+        "movie" => View::Movie,
+        "show" => View::Show,
         _ => return None,
     })
 }
@@ -261,6 +272,11 @@ fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
     if library::has(view) {
         library::show(laptop, view, focused().as_deref());
     }
+    if title::has(view)
+        && let Some(id) = focused()
+    {
+        title::show(&id);
+    }
     let id = focused().filter(|_| !tv_nav::dock_focused()).unwrap_or_default();
     laptop.global::<WindowsState>().set_focus_id(id.into());
 }
@@ -275,6 +291,9 @@ fn step(laptop: &LaptopWindow, view: View, dir: Dir) -> Option<String> {
         });
         return library::step(laptop, view, &focused()?, dir, near);
     }
+    if title::has(view) {
+        return title::step(laptop, view, &focused()?, dir);
+    }
     RT.with_borrow(|rt| step_by_place(view, rt, dir).and_then(|i| rt.focus.id_at(i)).map(str::to_owned))
 }
 
@@ -282,7 +301,7 @@ fn step_by_place(view: View, rt: &Runtime, dir: Dir) -> Option<usize> {
     let f = &rt.focus;
     let id = f.focused_id()?;
     match view {
-        View::Library | View::Letters | View::Letter => None,
+        View::Library | View::Letters | View::Letter | View::Movie | View::Show => None,
         View::Home => f.by_rows(dir, |_| true),
         View::Apps if id == "add" => match dir {
             Dir::Down => rt.into_list(rt.selected.get(&view).map(String::as_str), |id| pages::in_list(view, id)),

@@ -8,6 +8,22 @@ export struct WindowsButtonItem { id: string, label: string }
 // A letter of Browse all. One without titles is dim and can't have focus.
 export struct WindowsLetterItem { id: string, label: string, line: string, dim: bool }
 
+// On the pages of a movie and a show: an episode, an extra or a person.
+export struct WindowsRowItem {
+    id: string,
+    title: string,
+    note: string,
+    has-art: bool,
+    art: image,
+    progress: float,    // 0 hides the bar
+    watched: bool,
+    next: bool,         // the episode to watch next
+    initials: string,   // instead of a person's photo
+    tint: color,
+}
+
+export struct WindowsSeasonItem { id: string, title: string, note: string }
+
 export global WindowsState {
     in property <string> focus-id;      // "" while the nav has focus
     callback hover(string);
@@ -42,4 +58,23 @@ export global WindowsState {
     in property <bool> lib-numbered;
     in property <[UpNextCard]> lib-titles;
     in property <[WindowsLetterItem]> letters;
+
+    // A movie or a show. The backdrops are MoviePageState's and ShowPageState's.
+    in property <string> det-title;
+    in property <string> det-line;
+    in property <string> det-summary;
+    in property <string> det-next;      // the next episode
+    in property <float> det-progress;   // 0 hides the bar
+    in property <string> det-left;      // "26 min left"
+    in property <[WindowsButtonItem]> det-buttons;
+    in property <[WindowsButtonItem]> det-tabs;
+    in property <string> det-tab;
+    in property <string> det-pager;     // a movie: "1 of 3"
+    in property <[WindowsRowItem]> det-rows;
+    in property <int> det-top;          // a show: rows and seasons scrolled away
+    in property <int> det-season-top;
+    in property <[WindowsSeasonItem]> det-seasons;
+    in property <string> det-season;    // the open one's id
+    in property <string> det-empty;
+    in property <[WindowsRowItem]> det-covers;
 }

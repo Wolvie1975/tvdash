@@ -1,7 +1,7 @@
 use slint::platform::Key;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
-use tvdash_core::events::{AppEvent, Command};
-use tvdash_core::models::{LibraryShelves, MediaKind, SourceKind};
+use tvdash_core::events::{AppEvent, CollectionLink, Command, ExtraItem, ExtraKind, MovieDetail, Person};
+use tvdash_core::models::{EpisodeInfo, LibraryShelves, MediaKind, SeasonInfo, ShowDetail, SourceKind};
 
 use crate::shell_tv::Tab;
 use crate::bridge::{self, apply_for_test, tests as fixtures};
@@ -57,7 +57,8 @@ fn empty_pages_keep_focus_in_the_nav() {
     }
     // Back goes out of a title's page, and then Home.
     tv_nav::push_movie(&l);
-    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("movie", true));
+    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("movie", false));
+    assert_eq!(l.global::<WindowsState>().get_focus_id(), "back");
     press(&l, Key::Escape);
     assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("collections", true));
     press(&l, Key::Escape);
@@ -337,6 +338,198 @@ fn library() {
     assert!(super::press_all(&l) > 3);
 }
 
+/// Its own thread, for the same reason.
+#[test]
+fn movie_and_show_by_remote() {
+    std::thread::spawn(movie_and_show).join().unwrap();
+}
+
+fn person(i: usize) -> Person {
+    Person { name: format!("Person {i}"), role: "Role".into(), thumb: None }
+}
+
+fn movie(people: usize) -> MovieDetail {
+    MovieDetail {
+        item: fixtures::item(SourceKind::Plex, "m1", "Some Film"), summary: "What it is about.".into(), year: Some(2013),
+        content_rating: Some("PG-13".into()), audience_rating: None, genres: vec!["Action".into(), "Drama".into(), "War".into()],
+        duration_ms: 146 * 60_000, view_offset_ms: 60 * 60_000, view_count: 0, last_viewed_at: None, resolution: None, hdr: None,
+        audio: None, crew: vec![person(0)], cast: (1..people).map(person).collect(), collections: vec![], art: None, thumb: None,
+        primary_extra_key: None,
+    }
+}
+
+fn extra() -> ExtraItem {
+    ExtraItem { item: fixtures::item(SourceKind::Plex, "x1", "Teaser"), kind: ExtraKind::Trailer, duration_ms: Some(120_000) }
+}
+
+fn movie_link() -> CollectionLink {
+    CollectionLink {
+        key: "c1".into(), title: "Some Films".into(), position: 3, total: 5, watched: 2, next_unwatched: Some("Third".into()),
+        poster: None, first: vec![fixtures::item(SourceKind::Plex, "m1", "Some Film")],
+    }
+}
+
+fn episode(s: u32, i: u32) -> EpisodeInfo {
+    EpisodeInfo {
+        rating_key: format!("k{s}e{i}"), index: i, season_index: s, title: format!("Part {i}"), summary: None,
+        duration_ms: Some(43 * 60_000), view_offset_ms: (i == 10).then_some(17 * 60_000), view_count: u32::from(i < 10),
+        thumb: None, originally_available_at: None,
+    }
+}
+
+fn episodes(s: u32) -> AppEvent {
+    AppEvent::SeasonEpisodes { season_key: format!("k{s}"), result: Ok((1..=22).map(|i| episode(s, i)).collect()) }
+}
+
+/// Specials and `n` seasons of 22 episodes. The next one is S3 E10.
+fn show(n: u32) -> ShowDetail {
+    let season = |i: u32| SeasonInfo {
+        rating_key: format!("k{i}"), index: i, title: format!("Season {i}"), leaf_count: 22, viewed_leaf_count: 0, thumb: None,
+        summary: None, year: None,
+    };
+    let mut item = fixtures::item(SourceKind::Plex, "s1", "Some Show");
+    item.kind = MediaKind::Series;
+    ShowDetail {
+        item, seasons: (0..=n).map(season).collect(), up_next_season_key: Some("k3".into()), up_next_episode: Some(episode(3, 10)),
+    }
+}
+
+fn movie_and_show() {
+    let (l, t) = fixtures::windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("windows".into());
+    crate::callbacks::wire(&l, tx.clone());
+    bridge::set_command_sender(tx);
+    tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let (ws, tv, lib) = (l.global::<WindowsState>(), l.global::<TvUi>(), l.global::<Library>());
+    let at = || ws.get_focus_id().to_string();
+    let screen = || tv.get_screen().to_string();
+    let go = |k: Key, to: &str| {
+        press(&l, k.clone());
+        assert_eq!(at(), to, "{k:?}");
+    };
+    let ok = || assert!(tv_nav::key(&l, "\n"));
+    let send = |e| apply_for_test(&l, &t, e);
+    let mut sent = || std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+    let rest = || i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(260));
+
+    // A movie: Back until it's loaded, then Resume.
+    tv_nav::switch_tab(&l, Tab::Library);
+    lib.invoke_open_movie("m1".into());
+    assert_eq!((screen().as_str(), at().as_str(), ws.get_det_line().as_str()), ("movie", "back", crate::words::LOADING));
+    send(AppEvent::MovieDetail(Box::new(movie(20))));
+    assert_eq!((at().as_str(), ws.get_det_rows().row_count(), ws.get_det_pager().as_str()), ("resume", 8, "1 of 3"));
+    assert_eq!(ws.get_det_line(), "2013 · 2 h 26 min · PG-13 · Action, Drama");
+    assert_eq!(ws.get_det_left(), "1 h 26 min left");
+    send(AppEvent::MovieExtras { movie_key: "m1".into(), extras: vec![extra()] });
+    send(AppEvent::MovieCollection { movie_key: "m1".into(), link: Some(movie_link()) });
+    for to in ["start", "trailer", "watched", "watched"] {
+        go(Key::RightArrow, to);
+    }
+    sent();
+    ok();
+    assert!(sent().iter().any(|c| matches!(c, Command::SetMovieWatched { watched: true, .. })));
+    // The cast comes a row at a time.
+    go(Key::DownArrow, "tab:cast");
+    go(Key::DownArrow, "person:0");
+    go(Key::RightArrow, "person:1");
+    go(Key::DownArrow, "person:9");
+    go(Key::DownArrow, "person:17");
+    assert_eq!((ws.get_det_rows().row_count(), ws.get_det_pager().as_str()), (4, "3 of 3"));
+    go(Key::DownArrow, "person:17");
+    go(Key::UpArrow, "person:9");
+    tv.invoke_scroll_panorama(60.0);
+    assert_eq!(at(), "person:1");
+    go(Key::UpArrow, "tab:cast");
+    // A tab opens when focus gets there.
+    go(Key::RightArrow, "tab:extras");
+    assert_eq!(ws.get_det_tab(), "tab:extras");
+    go(Key::DownArrow, "extra:x1");
+    ok();
+    assert!(sent().iter().any(|c| matches!(c, Command::PlayExtra(k) if k == "x1")));
+    go(Key::UpArrow, "tab:extras");
+    go(Key::RightArrow, "tab:collection");
+    go(Key::DownArrow, "collection");
+    ok();
+    assert_eq!(screen(), "collection");
+    go(Key::Escape, "collection");
+    assert_eq!(screen(), "movie");
+    go(Key::UpArrow, "tab:collection");
+    go(Key::UpArrow, "watched");
+    go(Key::UpArrow, "back");
+    go(Key::UpArrow, "");
+    go(Key::DownArrow, "back");
+    ok();
+    assert_eq!(screen(), "library");
+
+    // A show: ▶ from the buttons goes to the next episode, which has the one before it above.
+    lib.invoke_open_show("s1".into());
+    assert_eq!((screen().as_str(), at().as_str()), ("show", "back"));
+    sent();
+    send(AppEvent::ShowDetail(Ok(show(6))));
+    assert_eq!((at().as_str(), ws.get_det_empty().as_str()), ("resume", crate::words::LOADING));
+    assert_eq!((ws.get_det_buttons().row_data(0).unwrap().label.as_str(), ws.get_det_next().as_str()), ("Resume S3 E10", "S3 E10 · Part 10"));
+    assert!(sent().iter().any(|c| matches!(c, Command::LoadShowPeople(k) if k == "s1")));
+    send(episodes(3));
+    assert_eq!((ws.get_det_rows().row_count(), ws.get_det_top()), (23, 8));
+    ok();
+    assert!(sent().iter().any(|c| matches!(c, Command::PlayRatingKey { rating_key, resume: true } if rating_key == "k3e10")));
+    go(Key::RightArrow, "start");
+    go(Key::RightArrow, "ep:k3e10");
+    go(Key::LeftArrow, "season:k3");
+    go(Key::RightArrow, "ep:k3e10");
+    for _ in 0..12 {
+        press(&l, Key::DownArrow);
+    }
+    // After the last episode, the next season.
+    assert_eq!((at().as_str(), ws.get_det_top()), ("ep:k3e22", 15));
+    go(Key::DownArrow, "after:k4");
+    ok();
+    assert_eq!((at().as_str(), ws.get_det_season().as_str(), ws.get_det_rows().row_count()), ("season:k4", "season:k4", 0));
+    assert!(sent().iter().any(|c| matches!(c, Command::LoadSeasonEpisodes(k) if k == "k4")));
+    send(episodes(4));
+    assert_eq!((ws.get_det_rows().row_count(), ws.get_det_top()), (23, 0));
+
+    // A season loads after a rest, or on the way to its episodes. Specials are last.
+    go(Key::DownArrow, "season:k5");
+    assert_eq!(ws.get_det_season(), "season:k4");
+    rest();
+    assert_eq!((at().as_str(), ws.get_det_season().as_str()), ("season:k5", "season:k5"));
+    go(Key::DownArrow, "season:k6");
+    go(Key::RightArrow, "season:k6");
+    assert_eq!(ws.get_det_season(), "season:k6");
+    go(Key::DownArrow, "season:k0");
+    rest();
+    send(episodes(0));
+    assert_eq!(ws.get_det_rows().row_count(), 22);
+    go(Key::RightArrow, "ep:k0e1");
+    go(Key::UpArrow, "tab:episodes");
+    // Cast and extras come later, each with a tab.
+    send(AppEvent::ShowPeople { show_key: "s1".into(), people: (0..3).map(person).collect() });
+    send(AppEvent::ShowExtras { show_key: "s1".into(), extras: vec![extra()] });
+    assert_eq!((at().as_str(), ws.get_det_tabs().row_count(), ws.get_det_buttons().row_count()), ("tab:episodes", 3, 3));
+    go(Key::RightArrow, "tab:cast");
+    go(Key::DownArrow, "person:0");
+    assert!(super::press_all(&l) >= 3);
+
+    // Twenty seasons: the list scrolls.
+    lib.invoke_open_show("s1".into());
+    send(AppEvent::ShowDetail(Ok(show(20))));
+    send(episodes(3));
+    ws.invoke_hover("season:k3".into());
+    for _ in 0..17 {
+        press(&l, Key::DownArrow);
+    }
+    assert_eq!((at().as_str(), ws.get_det_season_top()), ("season:k20", 12));
+
+    // It failed to load.
+    lib.invoke_open_show("s2".into());
+    send(AppEvent::ShowDetail(Err("no".into())));
+    assert_eq!((at().as_str(), ws.get_det_tabs().row_count()), ("back", 0));
+    assert!(ws.get_det_line().starts_with("Couldn't load"));
+    tv_nav::go_home(&l);
+}
+
 /// SNAP_DIR=/some/dir tvdash-test-binary --ignored windows_snapshots
 #[test]
 #[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
@@ -395,4 +588,19 @@ fn windows_snapshots() {
         i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(100));
     }
     fixtures::save(&l, &dir.join("windows-letter.png"));
+    l.global::<Library>().invoke_open_movie("m1".into());
+    apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(movie(20))));
+    apply_for_test(&l, &t, AppEvent::MovieExtras { movie_key: "m1".into(), extras: vec![extra()] });
+    apply_for_test(&l, &t, AppEvent::MovieCollection { movie_key: "m1".into(), link: Some(movie_link()) });
+    fixtures::save(&l, &dir.join("windows-movie.png"));
+    ws.invoke_activate("tab:collection".into());
+    fixtures::save(&l, &dir.join("windows-movie-collection.png"));
+    l.global::<Library>().invoke_open_show("s1".into());
+    apply_for_test(&l, &t, AppEvent::ShowDetail(Ok(show(6))));
+    apply_for_test(&l, &t, episodes(3));
+    // The list scrolls to its place.
+    for _ in 0..3 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(100));
+    }
+    fixtures::save(&l, &dir.join("windows-show.png"));
 }

@@ -302,7 +302,7 @@ fn all_line(n: usize, tv: bool) -> String {
 }
 
 /// "1 of 3"
-fn pager(place: usize, n: usize) -> String {
+pub(super) fn pager(place: usize, n: usize) -> String {
     if n > 1 { format!("{} of {n}", place + 1) } else { String::new() }
 }
 

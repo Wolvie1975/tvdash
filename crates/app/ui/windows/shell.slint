@@ -15,13 +15,14 @@ import { WindowsHome, WindowsHomeBack } from "home.slint";
 import { WindowsApps, WindowsAppsBack } from "apps.slint";
 import { WindowsLetter, WindowsLibrary } from "library.slint";
 import { WindowsBrowse } from "browse.slint";
+import { WindowsMovie, WindowsMovieBack, WindowsShow, WindowsShowBack } from "title.slint";
 import { WindowsState } from "state.slint";
 import { WindowsBackdrop } from "parts.slint";
 
 // Windows Dashboard shell (docs/windows/windows-build-spec.md §4): the nav, the open page, full-screen
 // video and the screensaver.
 
-// A section without its page yet (steps W5 to W8).
+// A section without its page yet (steps W6 to W8).
 component WindowsEmpty inherits Rectangle {
     property <length> u: 1px * TvUi.u;
     x: 120 * u;
@@ -180,6 +181,8 @@ export component WindowsShell inherits Rectangle {
 
     if root.on-home: WindowsHomeBack { width: 100%; height: 100%; }
     if TvUi.screen == "apps": WindowsAppsBack { width: 100%; height: 100%; }
+    if TvUi.screen == "movie": WindowsMovieBack { width: 100%; height: 100%; }
+    if TvUi.screen == "show": WindowsShowBack { width: 100%; height: 100%; }
     if TvUi.screen == "library": WindowsBackdrop {
         width: 100%;
         height: 100%;
@@ -198,7 +201,10 @@ export component WindowsShell inherits Rectangle {
         if TvUi.screen == "library" && WindowsState.lib-view == "library": WindowsLibrary { }
         if TvUi.screen == "library" && WindowsState.lib-view == "letters": WindowsBrowse { }
         if TvUi.screen == "library" && WindowsState.lib-view == "letter": WindowsLetter { }
-        if !root.is-picker && !root.on-home && TvUi.screen != "apps" && TvUi.screen != "library" && TvUi.screen != "settings": WindowsEmpty { }
+        if TvUi.screen == "movie": WindowsMovie { }
+        if TvUi.screen == "show": WindowsShow { }
+        if !root.is-picker && !root.on-home && TvUi.screen != "apps" && TvUi.screen != "library"
+            && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "settings": WindowsEmpty { }
         if TvUi.screen == "settings": WindowsSettings { }
     }
     if !root.is-picker: WindowsNav { x: 0; y: 0; width: parent.width; }
