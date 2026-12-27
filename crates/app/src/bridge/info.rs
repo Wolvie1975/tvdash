@@ -1,13 +1,13 @@
 //! Fills `InfoState` from `Weather`, `WeatherAlerts`, and `ChargeEvent` + 30 s tick (§B4).
 
-use chrono::{DateTime, NaiveDateTime, Timelike, Utc};
+use chrono::{DateTime, NaiveDateTime, TimeDelta, Timelike, Utc};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::{
     config::{ClockFormat, Units},
     events::ChargeEvent,
-    models::Weather,
+    models::{HourWeather, Weather},
 };
-use tvdash_widgets::weather::weather_glyph;
+use tvdash_widgets::weather::{condition, weather_glyph};
 
 use super::{LONG_TOAST_FOR, STATE, TOAST_FOR, UiState, show_toast};
 use crate::{Display, InfoDay, InfoHour, InfoState, LaptopWindow, leaf};
@@ -198,6 +198,25 @@ fn refresh_weather(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     info.set_days(ModelRc::new(VecModel::from(days)));
+}
+
+/// "light rain after midnight": the first hour before 6 AM with rain or snow at 50 % or more.
+/// Nothing when that's the current hour, since the condition already says so.
+pub fn rain_note(hours: &[HourWeather], now: NaiveDateTime, hm: impl Fn(u32) -> String) -> Option<String> {
+    let six = now.date().and_hms_opt(6, 0, 0)?;
+    let end = if now < six { six } else { six + TimeDelta::days(1) };
+    let first = hours.iter().filter(|h| h.at + TimeDelta::hours(1) > now && h.at < end).find(|h| {
+        h.precip_pct.is_some_and(|p| p >= 50)
+            && matches!(weather_glyph(h.code, h.is_day), "rain" | "drizzle" | "snow" | "sleet" | "storm")
+    })?;
+    if first.at <= now {
+        return None;
+    }
+    let what = condition(first.code).to_lowercase();
+    Some(match first.at.hour() {
+        0 => format!("{what} after midnight"),
+        h => format!("{what} from {}", hm(h)),
+    })
 }
 
 pub fn refresh_leaf(s: &UiState, laptop: &LaptopWindow) {

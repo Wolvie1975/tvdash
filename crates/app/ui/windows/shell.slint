@@ -11,11 +11,13 @@ import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 import { WindowsTheme } from "theme.slint";
 import { WindowsNav } from "nav.slint";
+import { WindowsHome, WindowsHomeBack } from "home.slint";
+import { WindowsApps, WindowsAppsBack } from "apps.slint";
 
 // Windows Dashboard shell (docs/windows/windows-build-spec.md §4): the nav, the open page, full-screen
 // video and the screensaver.
 
-// A section without its page yet (steps W3 to W8).
+// A section without its page yet (steps W4 to W8).
 component WindowsEmpty inherits Rectangle {
     property <length> u: 1px * TvUi.u;
     x: 120 * u;
@@ -170,13 +172,20 @@ export component WindowsShell inherits Rectangle {
         || TvUi.screen == "quick_switch_picker"
         || TvUi.screen == "clock_face_picker";
 
+    property <bool> on-home: TvUi.screen == "home" || TvUi.screen == "";
+
+    if root.on-home: WindowsHomeBack { width: 100%; height: 100%; }
+    if TvUi.screen == "apps": WindowsAppsBack { width: 100%; height: 100%; }
+
     // The 1920 × 1080 design, in the middle of a window that is wider than that.
     Rectangle {
         x: (parent.width - self.width) / 2;
         y: 0;
         width: 1920px * TvUi.u;
         height: parent.height;
-        if !root.is-picker && TvUi.screen != "settings": WindowsEmpty { }
+        if root.on-home: WindowsHome { }
+        if TvUi.screen == "apps": WindowsApps { }
+        if !root.is-picker && !root.on-home && TvUi.screen != "apps" && TvUi.screen != "settings": WindowsEmpty { }
         if TvUi.screen == "settings": WindowsSettings { }
     }
     if !root.is-picker: WindowsNav { x: 0; y: 0; width: parent.width; }

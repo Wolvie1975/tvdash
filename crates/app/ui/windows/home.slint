@@ -1,0 +1,213 @@
+import { HomeState, TvUi, UpNextCard } from "../state.slint";
+import { FitTitle } from "../shared/fit_title.slint";
+import { Words } from "../shared/words.slint";
+import { WindowsState } from "state.slint";
+import { WindowsTheme } from "theme.slint";
+import { WindowsAppTile, WindowsBackdrop, WindowsButton, WindowsGlow, WindowsHit, WindowsPanel, WindowsRing } from "parts.slint";
+
+// Home (docs/windows/windows-build-spec.md §5.1): what's next over its picture, and one panel below.
+// The places are also in src/windows/pages.rs, for the arrows.
+
+export component WindowsHomeBack inherits Rectangle {
+    if !HomeState.whats-on.is-app: WindowsBackdrop {
+        width: 100%;
+        height: 100%;
+        art: HomeState.whats-on.art;
+        has-art: HomeState.whats-on.has-art;
+    }
+    if HomeState.whats-on.is-app: WindowsGlow {
+        width: 100%;
+        height: 100%;
+        tone: HomeState.whats-on.app-color;
+        logo: HomeState.whats-on.app-logo;
+        has-logo: HomeState.whats-on.app-has-logo;
+    }
+}
+
+component Heading inherits Text {
+    font-size: 21px * TvUi.u;
+    font-weight: 600;
+    color: WindowsTheme.sub;
+}
+
+component TitleCard inherits Rectangle {
+    in property <UpNextCard> card;
+    in property <string> target;
+    property <length> u: 1px * TvUi.u;
+
+    height: 174 * u;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 12 * u;
+        background: WindowsTheme.window;
+        clip: true;
+
+        if card.has-thumb: Image {
+            width: 100%;
+            height: 100%;
+            source: card.thumb;
+            image-fit: cover;
+            vertical-alignment: top;
+        }
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: @linear-gradient(180deg, #05070D00 25%, #05070DE6 80%);
+        }
+        VerticalLayout {
+            x: 14 * u;
+            y: 0;
+            width: parent.width - 28 * u;
+            height: parent.height - (card.progress > 0 ? 24 : 14) * u;
+            alignment: end;
+            spacing: 2 * u;
+            Text {
+                text: card.title;
+                font-size: 20 * u;
+                font-weight: 600;
+                color: WindowsTheme.text;
+                wrap: word-wrap;
+                overflow: elide;
+                max-height: 52 * u;
+            }
+            Text {
+                text: card.meta;
+                font-size: 18 * u;
+                color: WindowsTheme.sub;
+                overflow: elide;
+            }
+        }
+        if card.progress > 0: Rectangle {
+            x: 14 * u;
+            y: 155 * u;
+            width: parent.width - 28 * u;
+            height: 5 * u;
+            border-radius: 2.5 * u;
+            background: #FFFFFF59;
+            Rectangle {
+                x: 0;
+                width: parent.width * Math.clamp(card.progress, 0.0, 1.0);
+                height: parent.height;
+                border-radius: 2.5 * u;
+                background: WindowsTheme.text;
+            }
+        }
+    }
+    if WindowsState.focus-id == target: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: root.target; }
+}
+
+export component WindowsHome inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    width: 100%;
+    height: 100%;
+
+    Text {
+        x: 144 * u;
+        y: title.y - 34 * u;
+        width: 1200 * u;
+        text: WindowsState.home-kicker;
+        font-size: 24 * u;
+        font-weight: 600;
+        color: WindowsTheme.sub;
+        overflow: elide;
+    }
+    // The bottom stays where it is: a second line grows upward.
+    title := FitTitle {
+        x: 144 * u;
+        y: 595 * u - self.height;
+        width: 1200 * u;
+        text: WindowsState.home-title;
+        max-size: 128 * u;
+        min-scale: 0.6;
+        font-weight: 700;
+        font-family: WindowsTheme.font;
+        letter-spacing: -2.5 * u;
+        color: WindowsTheme.text;
+    }
+    Text {
+        x: 144 * u;
+        y: 594 * u;
+        width: 1200 * u;
+        height: 32 * u;
+        text: WindowsState.home-line;
+        font-size: 26 * u;
+        color: WindowsTheme.text;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if WindowsState.home-progress > 0: Rectangle {
+        x: 144 * u;
+        y: 639 * u;
+        width: 560 * u;
+        height: 5 * u;
+        border-radius: 2.5 * u;
+        background: #FFFFFF59;
+        Rectangle {
+            x: 0;
+            width: parent.width * Math.clamp(WindowsState.home-progress, 0.0, 1.0);
+            height: parent.height;
+            border-radius: 2.5 * u;
+            background: WindowsTheme.text;
+        }
+    }
+    HorizontalLayout {
+        x: 144 * u;
+        y: 668 * u;
+        height: 68 * u;
+        spacing: 16 * u;
+        alignment: start;
+        for b[i] in WindowsState.home-buttons: WindowsButton { target: b.id; label: b.label; main: i == 0; }
+    }
+    Text {
+        x: 1076 * u;
+        y: 706 * u;
+        width: 700 * u;
+        height: 34 * u;
+        text: WindowsState.home-note;
+        font-size: 22 * u;
+        color: WindowsTheme.text;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    WindowsPanel { x: 120 * u; y: 780 * u; width: 1680 * u; height: 262 * u; }
+    Heading { x: 145 * u; y: 801 * u; text: Words.continue-watching; }
+    if WindowsState.watching.length == 0: Text {
+        x: 145 * u;
+        y: 843 * u;
+        height: 174 * u;
+        text: Words.nothing-queued;
+        font-size: 22 * u;
+        color: WindowsTheme.muted;
+        vertical-alignment: center;
+    }
+    for c[i] in WindowsState.watching: TitleCard {
+        x: (145 + i * 182.8) * u;
+        y: 843 * u;
+        width: 168.8 * u;
+        card: c;
+        target: "item:" + c.key;
+    }
+    if WindowsState.added.length > 0: Heading { x: 1077 * u; y: 801 * u; text: Words.just-added; }
+    for c[i] in WindowsState.added: TitleCard {
+        x: (1077 + i * 187) * u;
+        y: 843 * u;
+        width: 173 * u;
+        card: c;
+        target: "new:" + c.key;
+    }
+    if HomeState.apps-bar.length > 0: Heading { x: 1469 * u; y: 801 * u; text: "Last used"; }
+    for a[i] in HomeState.apps-bar: WindowsAppTile {
+        visible: i < 4;
+        x: (1469 + Math.mod(i, 2) * 159) * u;
+        y: (843 + Math.floor(i / 2) * 93) * u;
+        width: 147 * u;
+        height: 81 * u;
+        app: a;
+        size: 20;
+    }
+}

@@ -1,12 +1,11 @@
 //! Float Home (docs/float-dock/float-dock-build-spec.md §4): hero, Up next and one time card.
 //! Fills the Home part of `FloatState` and lists the page's focus targets.
 
-use chrono::{NaiveDateTime, TimeDelta, Timelike};
+use chrono::{NaiveDateTime, TimeDelta};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
-use tvdash_core::models::HourWeather;
-use tvdash_widgets::weather::{condition, weather_glyph};
 
 use super::Target;
+use crate::bridge::info::rain_note;
 use crate::focus::{Dir, Rect};
 use crate::format;
 use crate::{Dash, FloatButtonItem, FloatState, HomeState, InfoState, LaptopWindow, Library, TvUi};
@@ -83,25 +82,6 @@ pub(super) fn nav(targets: &[Target], from: usize, dir: Dir) -> Option<usize> {
     }
 }
 
-/// "light rain after midnight": the first hour before 6 AM with rain or snow at 50 % or more.
-/// Nothing when that's the current hour, since the condition already says so.
-fn rain_note(hours: &[HourWeather], now: NaiveDateTime, hm: impl Fn(u32) -> String) -> Option<String> {
-    let six = now.date().and_hms_opt(6, 0, 0)?;
-    let end = if now < six { six } else { six + TimeDelta::days(1) };
-    let first = hours.iter().filter(|h| h.at + TimeDelta::hours(1) > now && h.at < end).find(|h| {
-        h.precip_pct.is_some_and(|p| p >= 50)
-            && matches!(weather_glyph(h.code, h.is_day), "rain" | "drizzle" | "snow" | "sleet" | "storm")
-    })?;
-    if first.at <= now {
-        return None;
-    }
-    let what = condition(first.code).to_lowercase();
-    Some(match first.at.hour() {
-        0 => format!("{what} after midnight"),
-        h => format!("{what} from {}", hm(h)),
-    })
-}
-
 /// "46 min left · ends 4:31 PM"
 pub(super) fn left_note(position_ms: u64, duration_ms: u64, now: NaiveDateTime, clock: tvdash_core::config::ClockFormat) -> String {
     let left = duration_ms.saturating_sub(position_ms);
@@ -126,7 +106,7 @@ pub(super) fn page_targets(laptop: &LaptopWindow) -> Vec<Target> {
 
 /// Fill the page. Keeps what's on screen while the app state is busy.
 pub(super) fn sync(laptop: &LaptopWindow) {
-    let Some(data) = crate::bridge::float_home_data() else { return };
+    let Some(data) = crate::bridge::home_data() else { return };
     let fs = laptop.global::<FloatState>();
     let wo = laptop.global::<HomeState>().get_whats_on();
     let now = crate::clock::now_local();
@@ -204,6 +184,7 @@ mod tests {
     use crate::focus;
     use chrono::NaiveDate;
     use tvdash_core::config::ClockFormat;
+    use tvdash_core::models::HourWeather;
 
     const MOVIE: Hero = Hero { has_item: true, is_app: false, in_player: true, started: true, page: "movie" };
 

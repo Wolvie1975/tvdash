@@ -1,0 +1,27 @@
+import { AppTile, UpNextCard } from "../state.slint";
+
+// What the Windows pages show and what has focus. `src/windows/` fills it, for the remote and the
+// mouse alike.
+
+export struct WindowsButtonItem { id: string, label: string }
+
+export global WindowsState {
+    in property <string> focus-id;      // "" while the nav has focus
+    callback hover(string);
+    callback activate(string);
+
+    // Home. The backdrop is HomeState's.
+    in property <string> home-kicker;
+    in property <string> home-title;
+    in property <string> home-line;
+    in property <float> home-progress;  // 0 hides the bar
+    in property <string> home-note;     // the weather tonight and Leaf
+    in property <[WindowsButtonItem]> home-buttons;
+    in property <[UpNextCard]> watching;
+    in property <[UpNextCard]> added;
+
+    // Apps, last used first
+    in property <[AppTile]> apps;
+    in property <AppTile> app;          // the one last focused
+    in property <string> app-line;
+}

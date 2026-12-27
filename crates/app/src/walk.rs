@@ -64,6 +64,9 @@ fn buttons(l: &LaptopWindow, ui: &str) -> Buttons {
             "only", "shelf:0", "shelf:2", "cast:0", "cast:3", "season:k1", "season:k4", "ep:k2e4", "hide", "league:", "refresh",
             "day:prev", "key:c", "delete", "clear", "close", "action:0",
         ]),
+        "windows" => buttons!(l, WindowsState, &[
+            "resume", "page", "start", "item:m1", "item:m2", "item:s2", "new:m7", "app:app1", "app:hulu", "add",
+        ]),
         "float" => {
             let w = l.as_weak();
             // The page's focus, or the dock's.
@@ -355,4 +358,9 @@ fn orbit() {
 #[test]
 fn ps5() {
     walk("ps5");
+}
+
+#[test]
+fn windows() {
+    walk("windows");
 }

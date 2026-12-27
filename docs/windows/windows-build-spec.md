@@ -406,3 +406,4 @@ W2 to W8 only fade between sections. The zoom comes in W9, so a slow zoom never 
 | 2026-12-26 | Written after the last screen was picked |
 | 2026-12-26 | Jason's answers: OK on a cast member does what Float does, blue only, no ★. Step W11 is gone. No Theme row either, because there is only one look |
 | 2026-12-26 | W0 passed: the zoom gets built, with pictures of 1680 × 900. W1 and W2 are built in one go, because without Settings there is no way back to another dashboard. **All sections** comes with W9: until then Back on a section goes Home |
+| 2026-12-26 | W1 and W2 done. W3 as built: **From start** only shows for something already started. ▲ from the top row of apps goes to **+ Add site**, then to the nav, or the button couldn't be reached. App tiles show the logo, and the name without one. While an app is open on the TV, Home is about that app |
