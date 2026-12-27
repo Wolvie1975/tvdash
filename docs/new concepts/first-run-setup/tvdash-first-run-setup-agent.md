@@ -14,7 +14,7 @@ Make **eight commits**, in the order below. Code is given where the shape matter
 | **A3 — Location (ZIP keypad)** | Location step (§5.5) |
 | **C3 — Pick your dashboard** | Look step (§6) |
 
-Decision notes: `tvdash-windows-edge.md` (Edge on Windows). Where the two differ, **this brief wins**.
+Decision: on Windows, streaming apps open in Edge instead of Brave, never with `--kiosk`.
 
 ---
 

@@ -70,7 +70,7 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
   - `target/` is about 496 GB (490 GB of it debug). It's left alone until you say to clean it (`docs/build-disk-space.md`).
 
 - **`v1.16.0` (`bugfix/paper-fix`, Ticker v2 + Windows Edge) — built & unit-tested; waiting on your live test:**
-  - Ticker **Strip** style over Plex and streaming apps, the **Style** button in the HUD and the pill, and **Settings › Ticker** as its own section (STYLE capsule, live preview) in Metro, PS5, Orbit, Float, Paper and Blades. Settings content tiles start at `tv_nav::SETTINGS_FIRST` = 8 (`TvUi.settings-first`). Spec: `docs/ticker/ticker-v2-build-spec.md`.
+  - Ticker **Strip** style over Plex and streaming apps, the **Style** button in the HUD and the pill, and **Settings › Ticker** as its own section (STYLE capsule, live preview) in Metro, PS5, Orbit, Float, Paper and Blades. Settings content tiles start at `tv_nav::SETTINGS_FIRST` = 8 (`TvUi.settings-first`).
   - Windows always uses Edge (Chrome fallback, separate `-edge` profile next to an old Brave one); the UI names the real browser. One screen only (Dual removed).
   - Waiting on you: live test (spec §A7, §B5), then release build, `git push` and merge into `development`.
 
@@ -98,7 +98,7 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
   - `releases/tvdash-1.13.0-1.x86_64.rpm` committed. Waiting on you: `git push`, then merge `feature/ticker` into `development`.
 
 - **`v1.12.0` (`feature/ticker`, news & sports ticker) — built, installed & checked; ready to push & merge:**
-  - Ticker over Plex and over streaming apps (back pill + `guard.js`), HUD tile / pill button / F8 / `--ticker`, and **Settings › Sports & ticker** (source bubbles, panel, five capsules) in Classic, Orbit, Float and PS5 (split into Sports and Ticker sections in v1.16.0). Sports follows and alerts removed. Spec and as-built notes: `docs/new concepts/ticker-build-spec.md`.
+  - Ticker over Plex and over streaming apps (back pill + `guard.js`), HUD tile / pill button / F8 / `--ticker`, and **Settings › Sports & ticker** (source bubbles, panel, five capsules) in Classic, Orbit, Float and PS5 (split into Sports and Ticker sections in v1.16.0). Sports follows and alerts removed.
   - Extension 1.3: after an update Brave can keep the old background worker; the pill then shows a **Reload needed** card (reload the extension in `brave://extensions` with Developer mode on, then F5). Seen and cleared once after installing the RPM.
   - `releases/tvdash-1.12.0-1.x86_64.rpm` committed. Waiting on you: `git push`, then merge `feature/ticker` into `development`.
 
@@ -164,7 +164,7 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
   - Waiting on you: build the release/RPM on Fedora (`cargo build --release -j 2`, `./packaging/rpm.sh`, `cp dist/tvdash-1.6.1-1.x86_64.rpm releases/`, `sudo dnf upgrade ./releases/tvdash-1.6.1-1.x86_64.rpm`), then merge to `development`.
 
 - **`v1.5.1` (`feature/disable-first-run-setup`, setup off & screensaver seconds) — committed, not packaged:**
-  - First-run setup turned off (`ENABLED = false` in `src/setup/mod.rs`): no setup on fresh installs, Run setup again hidden in every UI, `tvdash --setup` still opens it. Brief moved to `docs/new concepts/first-run-setup/` for a rethink; the Edge note moved to `docs/windows-edge.md`.
+  - First-run setup turned off (`ENABLED = false` in `src/setup/mod.rs`): no setup on fresh installs, Run setup again hidden in every UI, `tvdash --setup` still opens it. Brief moved to `docs/new concepts/first-run-setup/` for a rethink.
   - Screensaver clock always shows seconds and updates every second (`clock.rs`, `clock_face.rs`).
   - Waiting on you: build the RPM on Fedora (`packaging/rpm.sh`; `docs/fedora-install.txt` and `releases/README.md` already point to `1.5.1`), merge to `development`.
   - Open: Brave not found on Ubuntu. On Linux `[browser] binary` is the literal `brave-browser`; a Snap (`brave`) or Flatpak (`com.brave.Browser`) install isn't found. Workaround: set the full path in `config.toml`, or install Brave from its apt repo.
