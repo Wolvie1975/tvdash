@@ -1,3 +1,11 @@
+import { AppTile } from "../state.slint";
+
+export struct BeamApp {
+    tile: AppTile,
+    site-index: int,
+    last-used: string,
+}
+
 export struct BeamTitle {
     title: string,
     subtitle: string,
@@ -10,6 +18,9 @@ export struct BeamTitle {
 export global BeamState {
     in property <int> section: 3;
     in property <string> focus-id;
+    in property <[BeamApp]> apps;
+    in property <int> app-index;
+    in property <int> apps-top;
     in property <string> forecast;
     in property <[BeamTitle]> titles;
     in property <int> selected;

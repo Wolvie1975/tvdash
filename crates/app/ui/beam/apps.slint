@@ -1,0 +1,98 @@
+import { TvUi } from "../state.slint";
+import { BeamState } from "state.slint";
+import { BeamTheme } from "theme.slint";
+import { Spotlight } from "spotlight.slint";
+
+export component BeamApps inherits Rectangle {
+    property <int> current: BeamState.app-index;
+    property <float> offset: BeamState.apps-top * 340;
+    animate offset { duration: 250ms; easing: ease-out; }
+
+    if BeamState.apps.length == 0: Text {
+        text: "No apps to show";
+        font-size: 40px * TvUi.u;
+        color: BeamTheme.soft;
+    }
+    if BeamState.apps.length > 0: Spotlight {
+        cx: 210 + Math.mod(root.current, 6) * 300;
+        cy: 250 + (Math.floor(root.current / 6) - BeamState.apps-top) * 340;
+        animate cx, cy { duration: 250ms; easing: ease-out; }
+        radius: 150;
+        light: BeamTheme.sections[0];
+        focused: !TvUi.bar-focused;
+    }
+    TouchArea {
+        scroll-event(event) => {
+            TvUi.scroll-panorama(event.delta-y);
+            accept
+        }
+    }
+    Rectangle {
+        x: 0px;
+        y: 80px * TvUi.u;
+        width: parent.width;
+        height: 680px * TvUi.u;
+        clip: true;
+        for app[i] in BeamState.apps: Rectangle {
+            property <bool> selected: root.current == i;
+            property <bool> music: app.tile.id == "youtube-music";
+            property <length> logo-height: (selected ? 100px : 84px) * TvUi.u;
+            x: (60px + Math.mod(i, 6) * 300px) * TvUi.u;
+            y: (20px + (Math.floor(i / 6) * 340 - root.offset) * 1px) * TvUi.u;
+            width: 300px * TvUi.u;
+            height: self.width;
+            visible: self.y + self.height > 0px && self.y < parent.height;
+            Rectangle {
+                width: (parent.selected ? 200px : 184px) * TvUi.u;
+                height: parent.logo-height;
+                y: (app.last-used == "" ? 150px : 137px) * TvUi.u - self.height / 2;
+                opacity: parent.selected ? 1 : 0.72;
+                if app.tile.has-logo && parent.music: Rectangle {
+                    width: parent.height;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: #FF0000;
+                }
+                if app.tile.has-logo: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    image-fit: contain;
+                    source: app.tile.logo;
+                }
+                if !app.tile.has-logo: Text {
+                    text: app.tile.name;
+                    width: parent.width;
+                    height: parent.height;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    font-size: 30px * TvUi.u;
+                    font-weight: 600;
+                    color: BeamTheme.text;
+                }
+            }
+            Text {
+                y: 214px * TvUi.u;
+                width: parent.width;
+                horizontal-alignment: center;
+                color: parent.selected ? BeamTheme.text : BeamTheme.softer;
+                font-size: 24px * TvUi.u;
+                text: app.last-used;
+            }
+            TouchArea {
+                mouse-cursor: pointer;
+                pointer-event(ev) => {
+                    if ev.kind == PointerEventKind.move {
+                        BeamState.point("app:" + app.tile.name, false);
+                    }
+                }
+                clicked => { BeamState.point("app:" + app.tile.name, true); }
+                scroll-event(event) => {
+                    TvUi.scroll-panorama(event.delta-y);
+                    accept
+                }
+            }
+        }
+    }
+}

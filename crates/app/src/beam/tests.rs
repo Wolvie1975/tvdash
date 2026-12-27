@@ -144,3 +144,118 @@ fn beam_home_snapshots() {
     state.set_focus_id("".into());
     save(&l, &dir.join("beam-lens.png"));
 }
+
+fn app_sites(names: &[&str]) -> AppEvent {
+    AppEvent::Sites(names.iter().map(|name| tvdash_core::config::StreamingSite {
+        name: name.to_string(),
+        url: "https://example.test/".into(),
+        hidden: *name == "Hidden",
+        ..Default::default()
+    }).collect())
+}
+
+fn opened(names: &[&str]) -> AppEvent {
+    let now = chrono::Utc::now() - chrono::TimeDelta::minutes(20);
+    AppEvent::Streaming(names.iter().enumerate().map(|(i, name)| {
+        (name.to_string(), now - chrono::TimeDelta::days(i as i64))
+    }).collect())
+}
+
+#[test]
+fn apps_follow_usage_and_launch_the_configured_site() {
+    use slint::Model;
+
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    let tv = l.global::<TvUi>();
+    let state = l.global::<BeamState>();
+    let send = |event| bridge::apply_for_test(&l, &t, event);
+    send(app_sites(&["Hidden", "YouTube", "My TV", "Netflix", "Hulu"]));
+    send(opened(&["Netflix", "Hidden", "YouTube"]));
+    state.invoke_point("ray:0".into(), true);
+    assert_eq!(tv.get_screen(), "apps");
+    let apps = state.get_apps();
+    let names: Vec<_> = apps.iter().map(|a| a.tile.name.to_string()).collect();
+    assert_eq!(names, ["Netflix", "YouTube", "Hulu", "My TV"]);
+    assert_eq!(apps.row_data(0).unwrap().last_used, "20 min ago");
+    assert!(apps.row_data(3).unwrap().last_used.is_empty());
+    assert!(!apps.row_data(3).unwrap().tile.has_logo);
+    assert!(tv.invoke_key(Key::RightArrow.into()));
+    assert_eq!(state.get_focus_id(), "app:YouTube");
+    send(opened(&["YouTube", "Netflix"]));
+    assert_eq!(state.get_app_index(), 0);
+    assert!(tv.invoke_key(Key::Return.into()));
+    state.invoke_point("app:My TV".into(), true);
+    let launched: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok()).filter_map(|c| match c {
+        Command::OpenSite(i) => Some(i),
+        _ => None,
+    }).collect();
+    assert_eq!(launched, [1, 2]);
+    send(app_sites(&["Hidden"]));
+    assert!(state.get_focus_id().is_empty());
+    assert!(tv.invoke_key(Key::DownArrow.into()));
+    assert!(tv.get_bar_focused());
+    assert!(tv.invoke_key(Key::Escape.into()));
+    assert_eq!(tv.get_screen(), "home");
+}
+
+#[test]
+fn apps_scroll_vertically_and_keep_the_last_partial_row_reachable() {
+    let (l, t) = fixtures::windows();
+    let _rx = setup(&l);
+    let names = ["A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N"];
+    bridge::apply_for_test(&l, &t, app_sites(&names));
+    bridge::apply_for_test(&l, &t, opened(&names));
+    tv_nav::switch_tab(&l, Tab::Apps);
+    let tv = l.global::<TvUi>();
+    let state = l.global::<BeamState>();
+    let press = |key: Key| assert!(tv.invoke_key(key.into()));
+    for _ in 0..6 {
+        press(Key::RightArrow);
+    }
+    assert_eq!(state.get_app_index(), 5);
+    press(Key::DownArrow);
+    assert_eq!(state.get_app_index(), 11);
+    press(Key::DownArrow);
+    assert_eq!((state.get_app_index(), state.get_apps_top()), (13, 1));
+    press(Key::RightArrow);
+    assert_eq!(state.get_focus_id(), "app:N");
+    press(Key::DownArrow);
+    assert!(tv.get_bar_focused());
+    press(Key::UpArrow);
+    assert_eq!(state.get_focus_id(), "app:N");
+    tv.invoke_scroll_panorama(60.);
+    assert_eq!((state.get_app_index(), state.get_apps_top()), (7, 0));
+    tv.invoke_scroll_panorama(-60.);
+    assert_eq!(state.get_apps_top(), 1);
+    press(Key::UpArrow);
+    assert_eq!((state.get_app_index(), state.get_apps_top()), (1, 0));
+    press(Key::Escape);
+    assert!(tv.get_bar_focused());
+}
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_apps_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, t) = fixtures::offscreen();
+    let _rx = setup(&l);
+    let names = ["YouTube TV", "Netflix", "Hulu", "YouTube", "Disney+", "Prime Video",
+        "Apple TV", "YouTube Music", "Tubi", "Crunchyroll", "Fandango at Home", "Google Meet",
+        "Local station", "Cinema"];
+    bridge::apply_for_test(&l, &t, app_sites(&names));
+    bridge::apply_for_test(&l, &t, opened(&names[..13]));
+    tv_nav::switch_tab(&l, Tab::Apps);
+    let dash = l.global::<crate::Dash>();
+    dash.set_clock_hh("8".into());
+    dash.set_clock_mm("42".into());
+    dash.set_weather_on(true);
+    dash.set_weather_temp("41°".into());
+    l.show().unwrap();
+    let state = l.global::<BeamState>();
+    for (id, name) in [("Netflix", "apps"), ("YouTube Music", "music"), ("Cinema", "third-row")] {
+        state.invoke_point(format!("app:{id}").into(), false);
+        fixtures::save(&l, &dir.join(format!("beam-{name}.png")));
+    }
+}

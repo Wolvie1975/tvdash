@@ -260,6 +260,18 @@ pub fn set_night_config(laptop: &LaptopWindow, display: tvdash_core::config::Dis
     crate::clock_face::refresh(laptop);
 }
 
+/// Config index and last successful opening for every visible site, keyed by
+/// the original site name. The quick-switch history only keeps twelve ids.
+pub fn site_usage() -> Option<HashMap<String, (usize, Option<i64>)>> {
+    STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        Some(s.sites.iter().enumerate().filter(|(_, site)| !site.hidden).map(|(i, site)| {
+            let at = s.streaming.get(&site.name).map(|time| time.timestamp());
+            (site.name.clone(), (i, at))
+        }).collect())
+    })
+}
+
 /// Set the initial list of last-3 recent streaming services for TV-only v2.
 pub fn set_recent_services(laptop: &LaptopWindow, recent: Vec<tvdash_core::config::RecentService>) {
     STATE.with_borrow_mut(|s| {

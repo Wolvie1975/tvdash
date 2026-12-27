@@ -1,0 +1,39 @@
+import { TvUi } from "../state.slint";
+import { BeamTheme } from "theme.slint";
+
+// Keep the illuminated end perpendicular to the cone as it sweeps from the lens.
+export component Spotlight inherits Rectangle {
+    in property <float> cx;
+    in property <float> cy;
+    in property <float> radius;
+    in property <color> light;
+    in property <bool> focused;
+    property <float> dx: cx - 960;
+    property <float> dy: 1080 - cy;
+    property <float> distance: max(1, Math.sqrt(dx * dx + dy * dy));
+    property <float> nx: dy / distance;
+    property <float> ny: dx / distance;
+
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 1920;
+        viewbox-height: 1080;
+        fill: @linear-gradient(180deg, root.light.with-alpha(0.18), root.light.with-alpha(0.42));
+        MoveTo { x: 960 - 66 * root.nx; y: 1080 - 66 * root.ny; }
+        LineTo { x: root.cx - root.radius * root.nx; y: root.cy - root.radius * root.ny; }
+        LineTo { x: root.cx + root.radius * root.nx; y: root.cy + root.radius * root.ny; }
+        LineTo { x: 960 + 66 * root.nx; y: 1080 + 66 * root.ny; }
+        Close { }
+    }
+    Rectangle {
+        width: 2 * root.radius * 1px * TvUi.u;
+        height: self.width;
+        x: root.cx * 1px * TvUi.u - self.width / 2;
+        y: root.cy * 1px * TvUi.u - self.height / 2;
+        border-radius: self.width / 2;
+        border-width: 5px * TvUi.u;
+        border-color: root.focused ? BeamTheme.text : root.light;
+        background: root.light.mix(BeamTheme.bg, 0.11);
+    }
+}
