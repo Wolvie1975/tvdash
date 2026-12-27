@@ -1040,6 +1040,8 @@ fn settings_by_remote_in_every_dashboard() {
         ("orbit", Key::UpArrow, "x:theme"),
         ("float", Key::DownArrow, "x:theme"),
         ("cinematic", Key::UpArrow, "x:accent"),
+        // It has one look.
+        ("windows", Key::UpArrow, ""),
     ] {
         l.global::<Display>().set_dashboard_ui(ui.into());
         crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
@@ -1104,12 +1106,14 @@ fn settings_by_remote_in_every_dashboard() {
 
         // Its own accent, clock, temperature and place, in every one.
         st.invoke_activate("card:display".into());
-        key(Key::DownArrow);
-        assert_eq!(at(), extra, "{ui}");
-        let before = value(extra);
-        ok();
-        assert_eq!(at(), extra);
-        assert_ne!(value(extra), before, "{ui}: {extra}");
+        if !extra.is_empty() {
+            key(Key::DownArrow);
+            assert_eq!(at(), extra, "{ui}");
+            let before = value(extra);
+            ok();
+            assert_eq!(at(), extra);
+            assert_ne!(value(extra), before, "{ui}: {extra}");
+        }
         for id in ["d:time", "wx:units"] {
             if id == "wx:units" {
                 key(Key::Escape);

@@ -1,0 +1,227 @@
+import { TickerState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { Words } from "../shared/words.slint";
+import { Intro, IntroStage, Wordmark } from "../shared/intro.slint";
+import { SettingsPage, SettingsState } from "../shared/settings.slint";
+import { TvPlayerHud } from "../shared/player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
+import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
+import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
+import { WindowsTheme } from "theme.slint";
+import { WindowsNav } from "nav.slint";
+
+// Windows Dashboard shell (docs/windows/windows-build-spec.md §4): the nav, the open page, full-screen
+// video and the screensaver.
+
+// A section without its page yet (steps W3 to W8).
+component WindowsEmpty inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    x: 120 * u;
+    y: 142 * u;
+    width: 1680 * u;
+    height: 900 * u;
+    border-radius: 16 * u;
+    background: WindowsTheme.window;
+
+    for s in WindowsTheme.sections: Rectangle {
+        width: 100%;
+        height: 100%;
+        visible: s.tab == TvUi.active-tab;
+        Icon { x: (parent.width - self.width) / 2; y: 310 * u; name: s.icon; size: 96 * u; line: 6 * u; tint: s.tint; }
+        Text {
+            y: 430 * u;
+            width: 100%;
+            text: s.name;
+            font-size: 56 * u;
+            font-weight: 700;
+            color: WindowsTheme.text;
+            horizontal-alignment: center;
+        }
+        Text {
+            y: 516 * u;
+            width: 100%;
+            text: "This page isn't built yet";
+            font-size: 24 * u;
+            color: WindowsTheme.muted;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+// §5.11: the frame. The page in it is the shared one.
+component WindowsSettings inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    width: 100%;
+    height: 100%;
+
+    Rectangle {
+        x: 120 * u;
+        y: 142 * u;
+        width: 1680 * u;
+        height: 900 * u;
+        border-radius: 16 * u;
+        background: WindowsTheme.window;
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: 52 * u;
+            border-top-left-radius: 16 * u;
+            border-top-right-radius: 16 * u;
+            background: WindowsTheme.settings.with-alpha(0.2);
+
+            Rectangle {
+                x: 20 * u;
+                y: 19 * u;
+                width: 14 * u;
+                height: 14 * u;
+                border-radius: 4 * u;
+                background: WindowsTheme.settings;
+            }
+            title := Text {
+                x: 46 * u;
+                height: parent.height;
+                text: Words.settings;
+                font-size: 20 * u;
+                font-weight: 600;
+                color: WindowsTheme.text;
+                vertical-alignment: center;
+            }
+            if SettingsState.section != "": Text {
+                x: title.x + title.width + 8 * u;
+                height: parent.height;
+                text: "· " + SettingsState.section-name;
+                font-size: 20 * u;
+                color: WindowsTheme.sub;
+                vertical-alignment: center;
+            }
+        }
+    }
+    SettingsPage {
+        st: {
+            font: WindowsTheme.font,
+            heading-font: WindowsTheme.font,
+            lower: false,
+            text: WindowsTheme.text,
+            sub: WindowsTheme.sub,
+            muted: WindowsTheme.muted,
+            accent: WindowsTheme.focus,
+            on-accent: WindowsTheme.bg,
+            good: WindowsTheme.good,
+            warn: WindowsTheme.next,
+            danger: #FF8A80,
+            card: #2D3343,
+            card-focus: #3A4257,
+            button: #3D465C,
+            field: #161A25,
+            ring: WindowsTheme.focus,
+            card-radius: 16,
+            row-radius: 12,
+            button-radius: 12,
+            icon-radius: 0.24,
+            icon-tints: [#3568D4, #27804F, #B3601C, #B13A30, #6748C4, #1D7577, #5B6473, #A32C38],
+            icon-ink: #FFFFFF,
+        };
+    }
+}
+
+// Only a fade until step W10.
+component WindowsIntroLayer inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: WindowsTheme.bg;
+    opacity: Intro.revealing ? 0 : 1;
+    animate opacity { duration: Intro.instant ? 0ms : 450ms; easing: ease-out; }
+
+    HorizontalLayout {
+        width: 100%;
+        height: 100%;
+        alignment: center;
+        VerticalLayout {
+            alignment: center;
+            Wordmark {
+                ink: WindowsTheme.text;
+                accent: WindowsTheme.focus;
+            }
+        }
+    }
+    TouchArea {
+        clicked => { Intro.skip(); }
+    }
+}
+
+export component WindowsShell inherits Rectangle {
+    width: 100%;
+    height: 100%;
+    background: WindowsTheme.bg;
+
+    property <float> scale: max(0.5, min(root.width / 1920px, root.height / 1080px));
+    changed scale => { TvUi.u = self.scale; }
+    init => { TvUi.u = self.scale; }
+
+    property <int> focus-ticket: TvUi.focus-ticket;
+    changed focus-ticket => { keys.focus(); }
+
+    property <bool> is-picker:
+        TvUi.screen == "dashboard_picker"
+        || TvUi.screen == "quick_switch_picker"
+        || TvUi.screen == "clock_face_picker";
+
+    // The 1920 × 1080 design, in the middle of a window that is wider than that.
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        width: 1920px * TvUi.u;
+        height: parent.height;
+        if !root.is-picker && TvUi.screen != "settings": WindowsEmpty { }
+        if TvUi.screen == "settings": WindowsSettings { }
+    }
+    if !root.is-picker: WindowsNav { x: 0; y: 0; width: parent.width; }
+
+    // Shared pickers
+    if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
+
+    // Full-screen video + HUD
+    if TvUi.video-on && TvUi.video-full: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000;
+
+        Image {
+            source: TvUi.video;
+            x: 0;
+            y: 0;
+            width: parent.width;
+            // Strip: top-aligned above the ticker's band.
+            height: TickerState.reserve ? parent.height - 72px * TvUi.u : parent.height;
+            animate height { duration: 200ms; easing: ease-in-out; }
+            image-fit: contain;
+        }
+        TouchArea {
+            clicked => {
+                TvUi.hud-open = !TvUi.hud-open;
+                if TvUi.hud-open { TvUi.focused-tile = 0; }
+                TvUi.overlay();
+            }
+        }
+        TickerBar { }
+        if TvUi.hud-open: TvPlayerHud { }
+    }
+
+    if TvUi.ambient: ClockScreensaver { }
+
+    if Intro.stage != IntroStage.done: WindowsIntroLayer { }
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if TvUi.key(event.text) { accept } else { reject }
+        }
+    }
+}

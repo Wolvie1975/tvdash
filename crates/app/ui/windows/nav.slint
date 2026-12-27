@@ -1,0 +1,161 @@
+import { Dash, InfoState, Scoreboard, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { ArcSegment } from "../shared/arc_ring.slint";
+import { WindowsSection, WindowsTheme } from "theme.slint";
+
+// The bar on top (docs/windows/windows-build-spec.md §4.1): the sections, the weather, and the clock
+// in a ring that shows the Leaf's charge.
+
+component NavItem inherits Rectangle {
+    in property <WindowsSection> section;
+    property <length> u: 1px * TvUi.u;
+    property <bool> open: TvUi.active-tab == section.tab;
+    property <bool> focused: open && TvUi.bar-focused;
+    property <int> live: section.tab == 4 ? Scoreboard.live-lines.length : 0;
+
+    height: 64 * u;
+    border-radius: 12 * u;
+    background: open ? WindowsTheme.item : touch.has-hover ? WindowsTheme.item.with-alpha(0.05) : transparent;
+
+    HorizontalLayout {
+        padding-left: 16 * u;
+        padding-right: 16 * u;
+        spacing: 10 * u;
+
+        VerticalLayout {
+            alignment: center;
+            Icon { name: section.icon; size: 24 * u; line: 2 * u; tint: section.tint; }
+        }
+        Text {
+            text: section.name;
+            font-size: 21 * u;
+            font-weight: root.open ? 600 : 500;
+            color: root.open ? WindowsTheme.text : WindowsTheme.sub;
+            vertical-alignment: center;
+            wrap: no-wrap;
+        }
+        if root.live > 0: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 28 * u;
+                border-radius: 14 * u;
+                background: WindowsTheme.live.with-alpha(0.22);
+                HorizontalLayout {
+                    padding-left: 10 * u;
+                    padding-right: 10 * u;
+                    Text {
+                        text: root.live + " live";
+                        font-size: 18 * u;
+                        font-weight: 600;
+                        color: WindowsTheme.live-text;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+    if root.open: Rectangle {
+        x: 16 * u;
+        y: parent.height - self.height;
+        width: parent.width - 32 * u;
+        height: 4 * u;
+        border-radius: 2 * u;
+        background: section.tint;
+    }
+    if root.focused: Rectangle {
+        x: -7 * u;
+        y: -7 * u;
+        width: parent.width + 14 * u;
+        height: parent.height + 14 * u;
+        border-radius: 19 * u;
+        border-width: 4 * u;
+        border-color: WindowsTheme.focus;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { TvUi.tab-clicked(section.tab); }
+    }
+}
+
+export component WindowsNav inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    // Unknown is 0, and so is a car that can't be reached.
+    property <bool> leaf-known: InfoState.leaf-state != "off" && InfoState.leaf-state != "offline" && InfoState.leaf-now > 0.005;
+    // Where the design starts in a window that is wider than 16:9.
+    property <length> left: (root.width - 1920 * u) / 2;
+    property <bool> weather-known: Dash.weather-on && Dash.weather-temp != "—";
+
+    height: 104 * u;
+    background: WindowsTheme.nav;
+
+    Rectangle {
+        y: parent.height - self.height;
+        width: parent.width;
+        height: max(1px, 1 * u);
+        background: WindowsTheme.nav-line;
+    }
+
+    HorizontalLayout {
+        y: 20 * u;
+        width: parent.width;
+        height: 64 * u;
+        alignment: center;
+        spacing: 4 * u;
+        for s in WindowsTheme.sections: NavItem { section: s; }
+    }
+
+    VerticalLayout {
+        x: root.left + 1524 * u;
+        width: 260 * u;
+        height: parent.height;
+        alignment: center;
+        spacing: 4 * u;
+        if root.weather-known: Text {
+            text: Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition.to-lowercase() : "");
+            font-size: 21 * u;
+            font-weight: 500;
+            color: WindowsTheme.text;
+            horizontal-alignment: right;
+            overflow: elide;
+        }
+        if root.leaf-known: Text {
+            text: "Leaf " + Math.round(InfoState.leaf-now * 100) + "%";
+            font-size: 18 * u;
+            font-weight: 500;
+            color: WindowsTheme.good;
+            horizontal-alignment: right;
+        }
+    }
+
+    // Center 1844, 52
+    Rectangle {
+        x: root.left + 1800 * u;
+        y: 8 * u;
+        width: 88 * u;
+        height: 88 * u;
+        border-radius: 44 * u;
+        border-width: 7 * u;
+        border-color: WindowsTheme.track;
+
+        if root.leaf-known: ArcSegment {
+            // Its line is at 44 of 100: this puts the middle of it 40.5 px from the center.
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 92.05 * u;
+            height: 92.05 * u;
+            end-frac: InfoState.leaf-now;
+            ring-color: WindowsTheme.good;
+            thickness: 7 * u;
+        }
+        Text {
+            width: 100%;
+            height: 100%;
+            text: Dash.clock-hh + ":" + Dash.clock-mm;
+            font-size: 22 * u;
+            font-weight: 600;
+            color: WindowsTheme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

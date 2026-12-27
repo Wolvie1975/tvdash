@@ -31,6 +31,8 @@ pub fn name(id: &str) -> &'static str {
 /// The line under a card's name.
 pub fn summary(laptop: &LaptopWindow, id: &str) -> String {
     match id {
+        // Not every dashboard has a look to choose.
+        "display" if dashboards::current(laptop).settings_rows(laptop).is_empty() => "Dashboard, screensaver".into(),
         "display" => "Dashboard, accent, screensaver".into(),
         "accounts" => "Plex, weather, Leaf, news".into(),
         "sites" => {

@@ -26,6 +26,7 @@ pub enum Skin {
     Orbit,
     Float,
     Cinematic,
+    Windows,
 }
 
 impl From<DashboardUi> for Skin {
@@ -36,6 +37,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
             DashboardUi::Cinematic => Self::Cinematic,
+            DashboardUi::Windows => Self::Windows,
         }
     }
 }
@@ -81,6 +83,7 @@ impl IntroGate {
             // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
             // Leader countdown + flash + title card hold point (§9).
             Skin::Cinematic => Duration::from_millis(2750),
+            Skin::Windows => Duration::from_millis(1300),
             // Ring draws around "tvdash" before growing into the edge dial (§8).
         }
     }
@@ -94,6 +97,8 @@ impl IntroGate {
             // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
             // Bars open + title fade + Home settle (§9).
             Skin::Cinematic => Duration::from_millis(1150),
+            // Only a fade until step W10 of its spec.
+            Skin::Windows => Duration::from_millis(500),
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
         }
     }

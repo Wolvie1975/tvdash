@@ -158,7 +158,9 @@ This is a state of the shell (`WindowsState.overview`), not a `Page`, so the pag
 
 ### 4.4 Saved pictures
 
-- One per section, 1680 × 900, about 6 MB each and 42 MB together. If that's too much, 1260 × 675
+- One per section, 1680 × 900, about 6 MB each and 42 MB together, whatever the size of the TV
+- Only `take_snapshot()` runs on the UI thread. Cropping, resizing and JPEG run on another one: together they take longer than the picture
+- Loaded one at a time before the first zoom-out: seven at once made its first frame late
 - Taken with `window().take_snapshot()`, cropped to the page area, **500 ms after the page stopped changing**, never on the key press itself
 - Kept in memory for the zoom, and saved as JPEG in the cache folder for the next start
 - Taken again when the section was open and changed. A picture from an earlier start is fine
@@ -351,6 +353,16 @@ One branch, `feature/windows-ui`, off `development`. Each step builds and can be
 | W9 | Zoomed-out screen, saved pictures, nav previews | |
 | W10 | Startup and the picker's preview | |
 
+**W0 is done** (`tools/zoom-test`, 2026-12-26, full screen at 2560 × 1440 on the development computer, Intel UHD 630). The zoom looked smooth, so it gets built. Not tried at 4K or on the TV computer.
+
+| Measured | Result |
+|---|---|
+| Picture | 22 to 40 ms, the first one 64 ms |
+| Cropping | 7 to 25 ms more |
+| Resizing, JPEG | 42 to 63 ms, 19 to 63 ms |
+| Late frames, pictures at 1680 × 900 | About 10 %. Without any pictures it was 17 %, so they aren't the cause |
+| First frame of the first zoom-out | 14 to 36 ms, because it uploads all seven |
+
 W2 to W8 only fade between sections. The zoom comes in W9, so a slow zoom never holds up the pages.
 
 **Rename on the way:** `bridge/float_collections.rs` and `bridge/float_detail.rs` are now used by two dashboards. Give them neutral names, in their own commit.
@@ -393,3 +405,4 @@ W2 to W8 only fade between sections. The zoom comes in W9, so a slow zoom never 
 |---|---|
 | 2026-12-26 | Written after the last screen was picked |
 | 2026-12-26 | Jason's answers: OK on a cast member does what Float does, blue only, no ★. Step W11 is gone. No Theme row either, because there is only one look |
+| 2026-12-26 | W0 passed: the zoom gets built, with pictures of 1680 × 900. W1 and W2 are built in one go, because without Settings there is no way back to another dashboard. **All sections** comes with W9: until then Back on a section goes Home |

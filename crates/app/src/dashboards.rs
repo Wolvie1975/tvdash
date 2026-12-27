@@ -14,12 +14,13 @@ use crate::shell_tv::{Page, Tab};
 use crate::{Display, LaptopWindow, UiTheme};
 
 /// Every dashboard. The picker's order is that of `DashboardUi::all`.
-pub const ALL: [&dyn Dashboard; 5] = [
+pub const ALL: [&dyn Dashboard; 6] = [
     &crate::metro::Metro,
     &crate::ps5::Ps5,
     &crate::orbit::Orbit,
     &crate::float::Float,
     &crate::cinematic::Cinematic,
+    &crate::windows::Windows,
 ];
 
 /// What the shared code does differently for a dashboard.
@@ -218,6 +219,10 @@ mod tests {
                 for ui in DashboardUi::all() {
                     let id = ui.as_str();
                     if (id == "float" && TICKER.contains(&name.as_str())) && line.contains("strip") {
+                        continue;
+                    }
+                    // Rust's name for the kind of program, not the dashboard.
+                    if id == "windows" && line.contains("windows_subsystem") {
                         continue;
                     }
                     let names = [format!("\"{id}\""), format!("DashboardUi::{ui:?}"), format!("crate::{id}::")];
