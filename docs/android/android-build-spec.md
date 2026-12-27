@@ -11,9 +11,8 @@ Written 2026-12-24, TV part changed 2026-12-27, for a coding agent. Branch `deve
 | Part | State |
 |---|---|
 | Test app (0.2), phone app, widget, playback, rules for texts, calls and the Leaf alarm | Ready |
-| TV: nav, All sections, Home, Library, Browse all, Movie, Show, Collections, Sports, Information, texts and calls | Ready |
+| TV: nav, All sections, every page, texts and calls | Ready |
 | TV: player | How it works is ready. New pictures to come |
-| TV: Apps, Settings | **Being adjusted for Android.** Don't build these pages yet |
 | TV: Leaf alarm (9.6) and opening (6.1) | Rules are here. **Pictures to come** |
 | Phone under the TV (7) | Ready |
 
@@ -21,7 +20,7 @@ Written 2026-12-24, TV part changed 2026-12-27, for a coding agent. Branch `deve
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | 49 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, or 844 × 390 under the TV, saved at 2× |
+| [`screens/`](screens/) | 56 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, or 844 × 390 under the TV, saved at 2× |
 | [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on the **phone** screens and the player, in the units above. **Use it for exact numbers there.** For the TV, the numbers are in sections 4 and 5 |
 | `docs/windows/windows-build-spec.md`, on `feature/windows-ui` | v1's Windows dashboard, with its code in `crates/app/src/windows/`. Good for checking how something behaves. For Android, this spec wins |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
@@ -246,7 +245,7 @@ Places in section 5 are inside the page area: 0, 0 is its top left corner.
 | Library | Recently added, 5 |
 | Collections | Started, not finished, 5 |
 | Sports | Live, then next, 4 |
-| Settings | Three current choices. Follow 5.10 once it's settled |
+| Settings | Screensaver, Time format, Quality at home, Texts and calls on the TV |
 
 ### 4.4 Focus
 
@@ -308,13 +307,21 @@ The pictures are v1's. **"For Android"** says what changes.
 
 ### 5.2 Apps
 
-> **Being adjusted for Android. Don't build this page yet.**
+| App with games | App without games |
+|---|---|
+| <img src="screens/tv-03-apps.png" width="400"> | <img src="screens/tv-28-apps-no-games.png" width="400"> |
 
-<img src="screens/tv-03-apps.png" width="720">
-
-- Panel 344 high, 6 × 2, last used first. More than 12: it scrolls. **Logos only**, each with an accessible name.
-- Above it: `Last opened 20 min ago` and the app's name, 128. Behind it a glow in the app's color with its logo large. No logo: only the glow.
-- **For Android:** tiles open the real Android app on the TV. If it can't open there, stay on the page and say so. Not installed: **Install** opens its store page. There are no websites, so `+ Add site` becomes a way to Settings › Apps.
+- **Shelf:** panel at the bottom, 344 high, 6 × 2, last used first. Tiles 260 × 117. More than 12: it scrolls. **Real logos, no names**; give each tile an accessible name. The names in the pictures are stand-ins.
+- **Above it, the highlighted app:** `Last opened 20 min ago` and its name. Behind it a glow in the app's color. It changes 250 ms after focus rests on a tile.
+- **On now:** up to 3 of today's games that this app carries, live ones first, then the next. Which app carries a game comes from the table in 9.3. Title bar with the clock or start time and the channel, teams 30, score. 218 high, `glass`, radius 16.
+  - Enter on a live game opens it the way a Watch button does: the game, else the channel, else the app.
+  - Enter on a later game opens its page in Sports.
+- **No games:** leave the row out, the name moves down to the shelf and grows to 128, and the app's logo shows large behind it, as in the second picture.
+- ↑ from the shelf goes to the games, then to the nav. **The page opens on the last used app's tile**, so Enter still just opens the app.
+- **Opening an app** starts the real Android app on the TV. If it can't open there, stay on the page and say so.
+- **Not installed:** a grey tile that says **Install** and opens its store page.
+- **Choose apps**, the last tile, opens Settings › Apps.
+- The second picture is v1's, so it shows `+ Add site` and two apps Android doesn't have.
 
 ### 5.3 Information
 
@@ -431,26 +438,27 @@ The page starts on the alarm button, or on the current hour when there's no Leaf
 
 ### 5.10 Settings
 
-> **The look is being adjusted for Android.** The settings, choices and defaults below are chosen, so the stored values can be built now. The phone's pages (8) use the same ones.
+<img src="screens/tv-14-settings.png" width="720">
 
-<img src="screens/tv-14-settings.png" width="480"> <img src="screens/tv-15-settings-open.png" width="480">
+The same pages as v1's Settings in the Windows look, with Android's own settings. Eight buttons, each opening a page of rows.
 
-- A window: 120, 142, 1680 × 900, `window`, radius 16. Title bar 52 high, `#A9B6C9` at 20%: a 14 px square, `Settings`, then `· Playback` for the open one.
-- The pictures show v1's settings. Android has these eight:
+| Page | Rows (default) | Picture |
+|---|---|---|
+| Display | Picture size (Fit to TV) · Resolution, opens Android's display settings · Screensaver (after 10 min) · Preview screensaver · Startup animation (on) · Preview startup animation · Time format (12-hour) · Text size (Normal) | [15](screens/tv-15-settings-display.png) |
+| Accounts | Plex · Nissan Leaf · Leaf alarm rings early (Off, 5, 10, 15 min; Off) · MyNewsFeed scores · Texts and calls, the notification access · Weather: Units (°F), Location. Enter on an account: details, sign in or out | [22](screens/tv-22-settings-accounts.png) |
+| Apps | A switch per app (on), last used first. Not installed: Install | [23](screens/tv-23-settings-apps.png) |
+| Sports | Show Sports (on) · a switch per service: YouTube TV, ESPN, Prime Video, Netflix, Apple TV (on), Peacock, Paramount+ (off) | [24](screens/tv-24-settings-sports.png) |
+| Playback | Quality at home (Original) · Quality away from home (1080p) · Skip intros by itself (off) · Play the next episode by itself (on) | [25](screens/tv-25-settings-playback.png) |
+| Phone under the TV | Dim at night, 10 PM to 6 AM (on) · Dim while playing (on) · Show the Leaf while charging (on) · Texts and calls on the TV (Name, Count only, Off; Name) | [26](screens/tv-26-settings-under-the-tv.png) |
+| About | Status of each account · Version · What's new · Save a log | [27](screens/tv-27-settings-about.png) |
+| Quit tvdash | Quits straight away and saves the place (9.5) | |
 
-| Setting | Options (default) |
-|---|---|
-| Accounts | Plex, Nissan Leaf, MyNewsFeed scores, Weather. Enter: details, sign in or out |
-| Playback | Quality at home (Original) · Quality away from home (1080p) · Skip intros by itself (off) · Play the next episode by itself (on) |
-| Apps | Which apps show |
-| Sports | YouTube TV, ESPN, Prime Video, Netflix, Apple TV (on) · Peacock, Paramount+ (off) |
-| TV screen | Picture size (Fit to TV) · Resolution (opens Android's display settings) · Screensaver after (10 min) |
-| Under the TV | Dim at night, 10 PM – 6 AM (on) · Dim while playing (on) · Show the Leaf while charging (on) · Texts and calls on the TV (Name · Count only · Off; Name) |
-| Look | Clock (12-hour) · Temperature (°F) · Text size (Normal) · **Opening animation (on)**, with Enter to preview |
-| About | Status of each account · Version · Save a log · **Exit tvdash** |
-
-- "Match the light to the section" is gone. It belonged to Beam's lens.
-- Changes apply and save straight away. No Accent and no Theme: Windows has one look.
+- **Frame:** 120, 142, 1680 × 900, `window`, radius 16. Title bar 52 high, `#A9B6C9` at 20%: a 14 px square, `Settings`, then `· Playback` for the open one. Behind it Home's picture.
+- **Buttons:** 373 × 300, 36 apart, card `#2D3343`, radius 16. Icon 116 × 116, radius 28. Colors in order: `#3568D4` `#27804F` `#B3601C` `#B13A30` `#6748C4` `#1D7577` `#5B6473`, Quit in red `#FF8A95`. The line under each name shows its current state.
+- **Rows:** 88 high, 12 apart, `#2D3343`, radius 12, focused `#3A4257` with the focus ring. Name 23 / 600, help 18, value 21 in `#8FBCFF`. Switches 72 × 42.
+- Enter opens, flips a switch, or goes to the next choice. ←→ also changes a choice. Changes apply and save straight away.
+- **‹ Settings** and Esc go back to the button you came from. Longer pages scroll.
+- **The phone (8.8) keeps its own eight pages.** It has the same settings and stored values, but there Display is split into TV screen and Look.
 
 ---
 
@@ -630,7 +638,7 @@ Jason picked the look from the two pictures. The rows without a picture are sugg
 |---|---|
 | <img src="screens/phone-16-settings.png" width="240"> | <img src="screens/phone-17-settings-sports.png" width="240"> |
 
-The same eight settings, options and stored values as the TV (5.10). Phone only: **Look** also has the accent color, and **Sports** has "Show games tile". Sub-pages without a picture follow the Sports page: title, one line of help, rows.
+Eight settings: Accounts, Playback, Apps, Sports, TV screen, Under the TV, Look, About. Same options and stored values as the TV (5.10). Phone only: **Look** also has the accent color, and **Sports** has "Show games tile". Sub-pages without a picture follow the Sports page: title, one line of help, rows.
 
 ### 8.9 Home Screen widget
 
@@ -738,7 +746,7 @@ tvdash tells you about them and opens the real apps. It never shows a message's 
 
 ### 9.5 Exit
 
-The phone's power icon and the TV's Settings › About › **Exit tvdash** do the same thing:
+The phone's power icon and the TV's Settings › **Quit tvdash** do the same thing:
 
 1. Pause, save the place and report it to Plex. Wait 2 seconds at most.
 2. Stop `PlaybackService` and release the player.
@@ -862,7 +870,7 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 |---|---|
 | All | Titles, artwork, scores, colors behind teams and the Leaf's numbers are samples |
 | Phone and TV Apps | ESPN is missing. It belongs there |
-| TV pages | From v1, so they show things Android doesn't have: `+ Add site`, **Check the car now**, v1's eight settings, some other apps. Only Home shows the texts and calls buttons |
+| TV pages from v1 | They show v1's data and some apps Android doesn't have. Only Home shows the texts and calls buttons |
 | Browse all | The letter tiles show a title. The app shows the number of titles |
 | Movie | **Mark watched** is missing |
 | Player | Still in Beam's font and colors |
@@ -871,6 +879,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, small windows on the phone under the TV, the watch buttons in Sports, the Leaf window in Information, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
+**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, small windows on the phone under the TV, the watch buttons in Sports, the Leaf window in Information, the games above the shelf in Apps, Settings like v1's, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
 
 **Assumed, and easy to change:** exit without asking, how often the widget refreshes, the Leaf alarm being off until turned on for a charge, its snooze and early choices, the keys in section 5, the refresh and hide times, the grey games tile, unread counts in the nav on every page, jumping to a letter by typing, tap to pause on the phone under the TV, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
