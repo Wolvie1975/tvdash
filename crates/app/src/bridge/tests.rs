@@ -1319,6 +1319,8 @@ fn settings_snapshots() {
 fn preview_snapshots() {
     let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
     let (l, _t) = offscreen();
+    let ui = crate::dashboards::usable(crate::dashboards::current(&l).info().ui);
+    super::display::refresh_dashboard_choices(&l, ui);
     crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
     l.global::<crate::Intro>().set_stage(crate::IntroStage::Done);
     crate::tv_nav::open_dashboard_picker(&l);
@@ -1327,6 +1329,8 @@ fn preview_snapshots() {
 
     let fr = l.global::<crate::FirstRun>();
     fr.set_dashboards(l.global::<Display>().get_dashboard_choices());
+    fr.set_dash_pick(ui.as_str().into());
+    fr.set_intro_after_setup(crate::intro::Skin::from(ui).plays_after_setup());
     fr.set_page("look".into());
     fr.set_active(true);
     save(&l, &dir.join("previews-setup.png"));

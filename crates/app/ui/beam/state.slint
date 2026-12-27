@@ -166,3 +166,16 @@ export global BeamState {
     callback point(string, bool);
     callback lens(float, float, bool);
 }
+
+export struct BeamStagger { first: float, second: float, third: float, fourth: float }
+export struct BeamFrame {
+    rotation: float, top: int, tray: float, shrink: float,
+    white: float, lift: float, fade: float,
+    lens-hide: float, clock-hide: float, glow-hide: float,
+    beam-hide: float, narrow: float, rays: BeamStagger,
+    labels: BeamStagger, title-hide: float, circles: BeamStagger, leaf-hide: float,
+}
+export global BeamIntro {
+    in property <bool> running;
+    in property <BeamFrame> frame;
+}

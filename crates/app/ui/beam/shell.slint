@@ -8,7 +8,9 @@ import { BeamLibrary } from "library.slint";
 import { BeamInfo } from "info.slint";
 import { BeamApps } from "apps.slint";
 import { TickerState, TvUi } from "../state.slint";
-import { BeamState } from "state.slint";
+import { Intro } from "../shared/intro.slint";
+import { SlideTray } from "intro.slint";
+import { BeamIntro, BeamState } from "state.slint";
 import { Lens } from "lens.slint";
 import { Words } from "../shared/words.slint";
 import { SettingsPage, SettingsState } from "../shared/settings.slint";
@@ -36,7 +38,7 @@ export component BeamShell inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         clip: true;
-        if TvUi.screen == "home": BeamHome { }
+        if TvUi.screen == "home" || BeamIntro.running: BeamHome { }
         if TvUi.screen == "apps": BeamApps { }
         if TvUi.screen == "info": BeamInfo { }
         if TvUi.screen == "library" && BeamState.browsing: BeamBrowse { }
@@ -54,8 +56,9 @@ export component BeamShell inherits Rectangle {
             font-size: 80px * TvUi.u;
             color: BeamTheme.text;
         }
+        if BeamIntro.frame.tray > 0: SlideTray { }
         Lens { }
-        if TvUi.screen == "settings" && SettingsState.section == "": Text {
+        if !BeamIntro.running && TvUi.screen == "settings" && SettingsState.section == "": Text {
             x: SettingsState.x * TvUi.u * 1px;
             y: 44px * TvUi.u;
             text: Words.settings;
@@ -63,7 +66,7 @@ export component BeamShell inherits Rectangle {
             font-weight: 600;
             color: BeamTheme.text;
         }
-        if TvUi.screen == "settings": SettingsPage {
+        if !BeamIntro.running && TvUi.screen == "settings": SettingsPage {
             st: {
                 font: BeamTheme.font, heading-font: BeamTheme.font, lower: false,
                 text: BeamTheme.text, sub: BeamTheme.softer, muted: #AEB4C0,
@@ -110,6 +113,8 @@ export component BeamShell inherits Rectangle {
     }
 
     if TvUi.ambient: ClockScreensaver { }
+
+    if BeamIntro.running: TouchArea { clicked => { Intro.skip(); } }
 
     keys := FocusScope {
         width: 0;

@@ -1,6 +1,6 @@
 import { HomeState, Library, TvUi } from "../state.slint";
 import { Words } from "../shared/words.slint";
-import { BeamState, BeamTitle } from "state.slint";
+import { BeamIntro, BeamState, BeamTitle } from "state.slint";
 import { BeamTheme } from "theme.slint";
 
 // The software renderer ignores transforms. Move two vertices of a fixed
@@ -112,46 +112,54 @@ component HeroButton inherits Rectangle {
 component Hero inherits Rectangle {
     property <BeamTitle> current: BeamState.titles[BeamState.selected];
     property <bool> details: current.page != "";
-    Text {
-        x: 410px * TvUi.u;
-        y: 250px * TvUi.u;
-        width: 1100px * TvUi.u;
-        height: 104px * TvUi.u;
-        font-size: 80px * TvUi.u;
-        font-weight: 600;
-        color: BeamTheme.text;
-        text: root.current.title;
-        overflow: elide;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    Rectangle {
+        y: BeamIntro.frame.title-hide * 26px * TvUi.u;
+        opacity: 1 - BeamIntro.frame.title-hide;
+        Text {
+            x: 410px * TvUi.u;
+            y: 250px * TvUi.u;
+            width: 1100px * TvUi.u;
+            height: 104px * TvUi.u;
+            font-size: 80px * TvUi.u;
+            font-weight: 600;
+            color: BeamTheme.text;
+            text: root.current.title;
+            overflow: elide;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        Text {
+            x: 462px * TvUi.u;
+            y: 355px * TvUi.u;
+            width: 996px * TvUi.u;
+            font-size: 26px * TvUi.u;
+            color: BeamTheme.soft;
+            text: root.current.subtitle;
+            overflow: elide;
+            horizontal-alignment: center;
+        }
+        HeroButton {
+            x: (root.details ? 740px : 853px) * TvUi.u;
+            target: "play";
+            label: root.current.resume ? Words.resume : Words.play;
+        }
+        if details: HeroButton {
+            x: 966px * TvUi.u;
+            target: "page";
+            label: root.current.page == "show" ? Words.show-page : Words.movie-page;
+        }
     }
-    Text {
-        x: 462px * TvUi.u;
-        y: 355px * TvUi.u;
-        width: 996px * TvUi.u;
-        font-size: 26px * TvUi.u;
-        color: BeamTheme.soft;
-        text: root.current.subtitle;
-        overflow: elide;
-        horizontal-alignment: center;
-    }
-    HeroButton {
-        x: (root.details ? 740px : 853px) * TvUi.u;
-        target: "play";
-        label: root.current.resume ? Words.resume : Words.play;
-    }
-    if details: HeroButton {
-        x: 966px * TvUi.u;
-        target: "page";
-        label: root.current.page == "show" ? Words.show-page : Words.movie-page;
-    }
+    property <[float]> hidden: [BeamIntro.frame.circles.first, BeamIntro.frame.circles.second,
+        BeamIntro.frame.circles.third, BeamIntro.frame.circles.fourth];
     for card[i] in BeamState.titles: Rectangle {
         visible: !BeamState.fallback;
+        property <float> rise: root.hidden[i];
+        opacity: 1 - rise;
         property <angle> direction: -33deg + 22deg * i;
         property <bool> focused: BeamState.focus-id == "item:" + i;
-        x: (960px + 362px * Math.sin(direction) - 56px) * TvUi.u;
-        y: (1080px - 362px * Math.cos(direction) - 56px) * TvUi.u;
-        width: 112px * TvUi.u;
+        x: (960px + 362px * Math.sin(direction)) * TvUi.u - self.width / 2;
+        y: (1080px - 362px * Math.cos(direction) + 36px * rise) * TvUi.u - self.height / 2;
+        width: (112px - 38px * rise) * TvUi.u;
         height: self.width;
         border-radius: self.width / 2;
         background: focused ? BeamTheme.text : BeamState.selected == i ? BeamTheme.home : #FFFFFF55;
@@ -190,7 +198,10 @@ export component BeamHome inherits Rectangle {
     property <[string]> details: [apps, Library.collections.length > 0 ? "" + Library.collections.length : "",
         HomeState.just-added.visible ? "New: " + HomeState.just-added.title : "", "",
         BeamState.forecast, Words.scoreboard, ""];
-    property <color> light: BeamTheme.sections[BeamState.section];
+    property <int> section: BeamIntro.running ? 3 : BeamState.section;
+    property <color> light: BeamTheme.sections[section];
+    property <[float]> fold: [0, BeamIntro.frame.rays.first, BeamIntro.frame.rays.second, BeamIntro.frame.rays.third];
+    property <[float]> hide: [0, BeamIntro.frame.labels.first, BeamIntro.frame.labels.second, BeamIntro.frame.labels.third];
     animate light { duration: 300ms; easing: ease-out; }
 
     background: @linear-gradient(180deg, #354E50, #10151A 62%, BeamTheme.bg);
@@ -209,22 +220,39 @@ export component BeamHome inherits Rectangle {
         height: parent.height;
         viewbox-width: 1920;
         viewbox-height: 1080;
-        commands: "M0 -150 H18 L960 1150 H0 Z M1920 -150 H1902 L960 1150 H1920 Z";
+        property <float> span: 942 * (1 - BeamIntro.frame.narrow);
+        MoveTo { x: 0; y: -150; }
+        LineTo { x: 960 - parent.span; y: -150; }
+        LineTo { x: 960; y: 1150; }
+        LineTo { x: 0; y: 1150; }
+        Close {}
+        MoveTo { x: 1920; y: -150; }
+        LineTo { x: 960 + parent.span; y: -150; }
+        LineTo { x: 960; y: 1150; }
+        LineTo { x: 1920; y: 1150; }
+        Close {}
         fill: BeamTheme.bg;
+    }
+    if BeamIntro.frame.beam-hide > 0: Rectangle {
+        y: 0px;
+        height: 1150px * BeamIntro.frame.beam-hide * TvUi.u;
+        background: BeamTheme.bg;
     }
     for angle-value[i] in directions: Ray {
         visible: i != 3;
-        direction: angle-value;
-        fill: BeamTheme.sections[i].with-alpha(0.13);
+        property <float> open: 1 - root.fold[Math.abs(i - 3)];
+        direction: angle-value * open;
+        fill: BeamTheme.sections[i].with-alpha(0.13 * open);
     }
     Ray {
-        direction: root.directions[BeamState.section];
+        direction: root.directions[root.section];
         animate direction { duration: 250ms; easing: ease-out; }
         fill: root.light.with-alpha(0.32);
-        opacity: BeamState.section == 3 ? 0 : 1;
+        opacity: root.section == 3 ? 0 : 1;
         animate opacity { duration: 250ms; }
     }
     Rectangle {
+        opacity: 1 - BeamIntro.frame.glow-hide;
         x: 400px * TvUi.u;
         y: 520px * TvUi.u;
         width: 1120px * TvUi.u;
@@ -241,6 +269,7 @@ export component BeamHome inherits Rectangle {
     }
     for angle-value[i] in directions: RayLabel {
         visible: i != 3;
+        opacity: 1 - root.hide[Math.abs(i - 3)];
         index: i;
         direction: angle-value;
         distance: (Math.abs(i - 3) == 3 ? 800px : Math.abs(i - 3) == 2 ? 880px : 900px) * TvUi.u;

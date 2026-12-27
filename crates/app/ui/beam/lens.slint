@@ -1,4 +1,4 @@
-import { BeamState } from "state.slint";
+import { BeamIntro, BeamState } from "state.slint";
 import { Dash, InfoState, TvUi } from "../state.slint";
 import { BeamTheme } from "theme.slint";
 
@@ -24,7 +24,8 @@ component ChargeArc inherits Path {
 }
 
 export component HomeLens inherits Rectangle {
-    width: 572px * TvUi.u;
+    property <float> scale: TvUi.u * (1 - BeamIntro.frame.lens-hide * 0.2);
+    width: 572px * root.scale;
     height: self.width;
     border-radius: self.width / 2;
     background: BeamTheme.bg;
@@ -33,56 +34,60 @@ export component HomeLens inherits Rectangle {
     property <bool> weather: Dash.weather-on && Dash.weather-temp != "—";
 
     Rectangle {
-        width: 524px * TvUi.u;
+        width: 524px * root.scale;
         height: self.width;
         x: (parent.width - self.width) / 2;
         y: self.x;
         border-radius: self.width / 2;
         background: @radial-gradient(circle, #2A2720 0%, #0D0E13 71%);
     }
-    if show-leaf: ChargeArc { stroke: #FFFFFF29; }
-    if show-leaf: ChargeArc { stroke: BeamTheme.leaf; charge: InfoState.leaf-now; }
+    if show-leaf: ChargeArc { opacity: 1 - BeamIntro.frame.leaf-hide; stroke: #FFFFFF29; }
+    if show-leaf: ChargeArc { stroke: BeamTheme.leaf; charge: InfoState.leaf-now * (1 - BeamIntro.frame.leaf-hide); }
     if show-leaf && InfoState.leaf-target > 0: Path {
+        opacity: 1 - BeamIntro.frame.leaf-hide;
         property <angle> target: 180deg * InfoState.leaf-target;
         width: parent.width;
         height: parent.height;
         viewbox-width: 572;
         viewbox-height: 572;
         stroke: BeamTheme.text;
-        stroke-width: 4px * TvUi.u;
+        stroke-width: 4px * root.scale;
         MoveTo { x: 286 - 285 * Math.cos(parent.target); y: 286 - 285 * Math.sin(parent.target); }
         LineTo { x: 286 - 313 * Math.cos(parent.target); y: 286 - 313 * Math.sin(parent.target); }
     }
 
     Text {
-        y: 47px * TvUi.u;
+        opacity: 1 - BeamIntro.frame.clock-hide;
+        y: 47px * root.scale;
         width: parent.width;
-        height: 130px * TvUi.u;
+        height: 130px * root.scale;
         text: Dash.clock-hh + ":" + Dash.clock-mm;
         horizontal-alignment: center;
         vertical-alignment: center;
-        font-size: 108px * TvUi.u;
+        font-size: 108px * root.scale;
         font-weight: 200;
         color: BeamTheme.text;
     }
     Text {
-        x: 56px * TvUi.u;
-        y: 168px * TvUi.u;
+        opacity: 1 - BeamIntro.frame.clock-hide;
+        x: 56px * root.scale;
+        y: 168px * root.scale;
         width: parent.width - 2 * self.x;
         text: Dash.date-text + (root.weather ? " · " + Dash.weather-temp + " " + Dash.weather-condition : "");
         horizontal-alignment: center;
         overflow: elide;
-        font-size: 24px * TvUi.u;
+        font-size: 24px * root.scale;
         color: BeamTheme.soft;
     }
     if show-leaf: Text {
-        y: 203px * TvUi.u;
+        opacity: 1 - BeamIntro.frame.clock-hide;
+        y: 203px * root.scale;
         width: parent.width;
         text: "Leaf " + Math.round(InfoState.leaf-now * 100) + "%"
             + (!root.charging ? " · done" : " · " + Math.round(InfoState.leaf-target * 100) + "%"
               + (InfoState.leaf-stop-time != "" ? " by " + InfoState.leaf-stop-time : ""));
         horizontal-alignment: center;
-        font-size: 24px * TvUi.u;
+        font-size: 24px * root.scale;
         color: BeamTheme.leaf;
     }
 }
@@ -157,13 +162,13 @@ component MenuLens inherits Rectangle {
 }
 
 export component Lens inherits Rectangle {
-    property <bool> large: TvUi.screen == "home" && !TvUi.bar-focused;
+    property <bool> large: BeamIntro.running || (TvUi.screen == "home" && !TvUi.bar-focused);
     property <color> light: BeamTheme.sections[BeamState.section];
     animate light { duration: 300ms; }
     property <float> expand: large ? 1 : 0;
     animate expand { duration: 300ms; easing: ease-out; }
     property <bool> has-fan: TvUi.screen == "sports" || TvUi.screen == "collections" || TvUi.screen == "movie" || TvUi.screen == "show" || (TvUi.screen == "library" && BeamState.browsing);
-    if TvUi.screen != "home" && !has-fan: Rectangle {
+    if !BeamIntro.running && TvUi.screen != "home" && !has-fan: Rectangle {
         x: 400px * TvUi.u;
         y: 520px * TvUi.u;
         width: 1120px * TvUi.u;
@@ -171,6 +176,7 @@ export component Lens inherits Rectangle {
         background: @radial-gradient(circle, root.light.with-alpha(0.5) 21%, root.light.with-alpha(0) 71%);
     }
     Rectangle {
+        visible: BeamIntro.frame.lens-hide == 0;
         width: (430px + root.expand * 142px) * TvUi.u;
         height: self.width;
         x: (parent.width - self.width) / 2;
@@ -179,9 +185,9 @@ export component Lens inherits Rectangle {
         background: BeamTheme.bg;
     }
     if expand > 0: HomeLens {
-        x: 674px * TvUi.u;
-        y: 794px * TvUi.u;
-        opacity: root.expand;
+        x: 960px * TvUi.u - self.width / 2;
+        y: 1080px * TvUi.u - self.height / 2;
+        opacity: root.expand * (1 - BeamIntro.frame.lens-hide);
         TouchArea { clicked => { BeamState.point("lens", true); } }
     }
     if !large: MenuLens {

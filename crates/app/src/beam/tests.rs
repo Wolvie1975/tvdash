@@ -136,7 +136,18 @@ fn beam_home_snapshots() {
     state.set_focus_id("play".into());
     state.set_section(3);
     state.set_fallback(false);
+    let opening = l.global::<crate::BeamIntro>();
+    opening.set_running(true);
+    for ms in [250, 800, 1250, 1400, 1500, 1600, 1750, 1950, 2350, 3200] {
+        let t = ms as f32;
+        opening.set_frame(intro_frame::frame(t, Some(0.), (t >= 1150.).then_some(t - 1150.)));
+        save(&l, &dir.join(format!("beam-intro-{ms:04}.png")));
+    }
+    let last = l.window().take_snapshot().unwrap();
+    opening.set_running(false);
+    opening.set_frame(Default::default());
     save(&l, &dir.join("beam-home.png"));
+    assert!(last.as_bytes() == l.window().take_snapshot().unwrap().as_bytes(), "opening must end on Home");
     state.set_section(5);
     state.set_focus_id("ray:5".into());
     save(&l, &dir.join("beam-sports-ray.png"));
@@ -1373,4 +1384,53 @@ fn sports_ok_retries_the_empty_view() {
     assert_eq!(state.get_focus_id(), "retry");
     assert!(tv.invoke_key(Key::Return.into()));
     assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c, Command::LoadSportsEvents { .. })));
+}
+
+#[test]
+fn opening_skips_before_data_and_during_reveal_and_returns_to_settings() {
+    use crate::{BeamIntro, Intro, IntroStage, intro::{self, Skin}};
+    use tvdash_core::config::StartupConfig;
+    let (l, _) = fixtures::windows();
+    let _rx = setup(&l);
+    let tv = l.global::<TvUi>();
+    let opening = l.global::<BeamIntro>();
+    let stage = || l.global::<Intro>().get_stage();
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    intro::start(&l, Skin::Beam, &StartupConfig { intro: "off".into(), ..Default::default() });
+    assert_eq!(stage(), IntroStage::Done);
+    assert!(!opening.get_running());
+    intro::start(&l, Skin::Beam, &Default::default());
+    wait(160);
+    assert_eq!(stage(), IntroStage::Logo);
+    wait(1160);
+    assert_eq!(stage(), IntroStage::Hold);
+    assert!(tv.invoke_key(Key::Return.into()));
+    assert!(!opening.get_running());
+    assert_eq!(stage(), IntroStage::Done);
+    assert_eq!(tv.get_screen(), "home");
+    wait(7000);
+    assert_eq!(stage(), IntroStage::Done);
+
+    tv_nav::switch_tab(&l, Tab::Settings);
+    let st = l.global::<crate::SettingsState>();
+    st.invoke_activate("card:display".into());
+    st.invoke_activate("d:preview".into());
+    assert!(opening.get_running());
+    wait(160);
+    wait(1160);
+    assert_eq!(stage(), IntroStage::Reveal);
+    assert!(tv.invoke_key(Key::Escape.into()));
+    assert_eq!(stage(), IntroStage::Done);
+    assert_eq!(tv.get_screen(), "settings");
+    assert_eq!(st.get_section(), "display");
+    assert_eq!(st.get_focus_id(), "d:preview");
+    intro::preview(&l, Skin::Beam);
+    wait(160);
+    wait(1160);
+    wait(2060);
+    assert_eq!(stage(), IntroStage::Done);
+    assert!(!opening.get_running());
+    assert_eq!(opening.get_frame(), Default::default());
+    tv_nav::go_home(&l);
+    assert!(!opening.get_running());
 }

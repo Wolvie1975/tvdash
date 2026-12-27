@@ -131,6 +131,6 @@ export component SetupLookPage inherits Rectangle {
         show-later: false;
         continue-id: "finish";
         continue-label: "Open tvdash";
-        hint: "Opens with the startup animation";
+        hint: FirstRun.intro-after-setup ? "Opens with the startup animation" : "Opens Home";
     }
 }

@@ -371,6 +371,8 @@ fn render(laptop: &LaptopWindow) {
         fr.set_zip_chars(ModelRc::new(VecModel::from(chars)));
         fr.set_remote_heard(r.heard.as_str().into());
         fr.set_dash_pick(r.dash.as_str().into());
+        let skin = crate::intro::Skin::from(DashboardUi::parse(&r.dash));
+        fr.set_intro_after_setup(skin.plays_after_setup() && CTX.with_borrow(|c| c.as_ref().is_some_and(|c| c.cfg.startup.intro_on())));
         fr.set_face_pick(r.face.as_str().into());
     });
 }
@@ -1032,7 +1034,8 @@ fn finish(laptop: &LaptopWindow) {
     crate::tv_nav::go_home(laptop);
     if cfg().startup.intro_on() {
         laptop.global::<crate::Intro>().set_enabled(true);
-        crate::intro::preview(laptop, ui.into());
+        let skin = crate::intro::Skin::from(ui);
+        if skin.plays_after_setup() { crate::intro::preview(laptop, skin); }
     }
 }
 

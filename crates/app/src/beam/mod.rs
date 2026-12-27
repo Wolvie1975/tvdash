@@ -5,6 +5,7 @@ mod collection;
 mod collections;
 mod home;
 mod info;
+pub(crate) mod intro_frame;
 mod library;
 mod movie;
 mod panel;
