@@ -228,7 +228,7 @@ Done in `14e66b6`, as part of top menus (PR #34, v1.24.0). There was no separate
 - The River code, UI, stub, `ui-river` feature, Space Grotesk font and `river_weather()` are gone
 - `dashboard_ui = "river"` loads as Metro, and an old config that still has `river_accent` loads without an error. A test in `core/src/config.rs` covers both
 - Searching `crates/` for "river" finds only the Metro alias and that test
-- `docs/river/` stays as history
+- `docs/river/` was removed on 2026-12-26; it is still in git history
 
 **Not checked yet:**
 
@@ -278,7 +278,7 @@ If step 1 isn't done yet, move these into `nav/scroll.rs` anyway.
 - `gnome_focus_shelf`, `gnome_focus_browse` and `gnome_focus` in `bridge/library.rs`, if nothing else calls them
 - The picker preview, the startup animation, and the entries in `config.rs`, `laptop.slint`, `app.slint` and `setup/look.slint`
 
-`gnome` loads as Metro, in **both** the serde aliases and `parse()`. Keep the Inter fonts and `docs/gnome/`.
+`gnome` loads as Metro, in **both** the serde aliases and `parse()`. Keep the Inter fonts. `docs/gnome/` was removed on 2026-12-26; it is still in git history.
 
 ### Tests
 

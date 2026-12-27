@@ -223,7 +223,7 @@ The entry point is `pub fn key(laptop: &LaptopWindow, text: &str) -> bool` in `t
 
 ### 7a. For UIs that use the controller directly (Blueprint)
 
-Blueprint (`docs/blueprint/blueprint-build-spec.md` §4.7) shows button prompts, so it needs two small additions. Other UIs ignore both.
+Blueprint (spec removed on 2026-12-26) shows button prompts, so it needs two small additions. Other UIs ignore both.
 
 - **`TvUi.pad-kind`** (`"none"` · `"xbox"` · `"ps"`) and **`TvUi.pad-name`**: set in `dispatch`-style `invoke_from_event_loop` calls on `Connected` / `Disconnected`. Sony vendor id `054c` → `"ps"`, anything else → `"xbox"`, no pads left → `"none"`.
 - **`tv_nav::secondary(laptop, Secondary::X | Y | Menu) -> bool`**: X, Y and Start call this first. If it returns `false` (the page has no such action, or the UI isn't Blueprint) the default mapping in §2 applies. Keyboard aliases `i` / `r` / `m` call the same function, so the remote and keyboard can reach those actions too.

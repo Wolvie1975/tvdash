@@ -65,7 +65,7 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
   - Windows installer built: `releases/tvdash-1.17.1-windows-x64-setup.exe` (release build of a3bb225, back pill 1.5).
 
 - **`v1.17.0` (`feature/add-Gnome-UI`, GNOME Dashboard UI) — built, unit-tested and live-checked on Windows (debug):**
-  - All GNOME pages, Settings + Quit and the startup animation (spec: `docs/gnome/gnome-build-spec.md`, task list §11). The shared picker with Back and rows of four was checked from Float and GNOME.
+  - All GNOME pages, Settings + Quit and the startup animation. The shared picker with Back and rows of four was checked from Float and GNOME.
   - Waiting on you: say go for the release build (`cargo build --release -j 2`, then `packaging\windows\bundle.ps1 -Zip`). Check the startup logo on that build; debug builds can miss it. Then task 14, the Windows installer `.exe`.
   - `target/` is about 496 GB (490 GB of it debug). It's left alone until you say to clean it (`docs/build-disk-space.md`).
 
@@ -233,14 +233,14 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
 - **`v0.1.82` (`development`, Orbit Library landing polish) — committed & packaged (`releases/tvdash-0.1.82-1.x86_64.rpm`):**
   - Hero description in a glass box; time-left line above the title hidden when it repeats the Play label; Recently added label in an accent-blue pill; Continue watching pill lined up with the first row (`ui/orbit/library.slint`).
   - Pushed to `origin/development`. Nothing is waiting on you.
-  - **Open polish items (optional):** gradients that fade to `transparent` remain in 7 files (Classic Show, Blades Movie/Show/Apps, ambient and focus backdrops) and can show a grey band on light themes; fix by fading to `<color>.with-alpha(0)` as in `ui/tv/movie.slint`. The Movie page collection link is missing for some movies (e.g. Bourne); accepted, since the Collections page covers it. See [`docs/movie-page-progress.md`](movie-page-progress.md).
+  - **Open polish items (optional):** gradients that fade to `transparent` remain in 7 files (Classic Show, Blades Movie/Show/Apps, ambient and focus backdrops) and can show a grey band on light themes; fix by fading to `<color>.with-alpha(0)` as in `ui/tv/movie.slint`. The Movie page collection link is missing for some movies (e.g. Bourne); accepted, since the Collections page covers it.
 - **`v0.1.81` (`movie-page`, Orbit Library row pills) — committed & packaged (`releases/tvdash-0.1.81-1.x86_64.rpm`):**
   - Library landing Continue watching / Finish the season rows on glass pills running to the right edge, as on Home (`ui/orbit/library.slint`).
 - **`v0.1.80` (`movie-page`, Orbit Library & Home polish) — committed & packaged (`releases/tvdash-0.1.80-1.x86_64.rpm`):**
   - Continue watching / Finish the season label in an accent-blue glass pill; Screensaver / Sleep glyphs centred with hover labels (`ui/orbit/library.slint`, `ui/orbit/shell.slint`).
 - **`v0.1.79` (`movie-page`, Movie page in Orbit · Classic · Blades) — committed & packaged (`releases/tvdash-0.1.79-1.x86_64.rpm`):**
   - `PlexClient::movie_detail` & `PlexClient::scrobble` (`crates/media/src/plex.rs`), `MovieDetail`/`MovieExtras`/`MovieCollection`/`OpenMovie`/`SetMovieWatched` (`crates/core/src/events.rs`), `play_label` + collection link (`crates/app/src/movie.rs`), controller (`crates/app/src/controller.rs`), shared `MoviePageState` (`ui/state.slint` + `bridge/movie.rs` + `callbacks.rs`), `Page::Movie` + `open-movie` navigation (`shell_tv.rs`, `tv_nav.rs`), and UI pages (`ui/orbit/movie.slint`, `ui/tv/movie.slint`, `ui/v3/movie.slint`).
-  - Live-check fixes: shared `FitTitle` for Movie/Show titles, Classic scrim fix, Blades framed backdrop card, Orbit play ring centring. Details in [`docs/movie-page-progress.md`](movie-page-progress.md).
+  - Live-check fixes: shared `FitTitle` for Movie/Show titles, Classic scrim fix, Blades framed backdrop card, Orbit play ring centring.
   - Known gaps: Home still plays movies directly; PS5 has no Movie page; the collection link sometimes doesn't appear (accepted).
 - **`v0.1.78` (`feature/feature-pack-1`, Feature Pack 1: Quick switch, Credits Up Next, Weather alerts, Show extras) — committed & packaged (`releases/tvdash-0.1.78-1.x86_64.rpm`):**
   - **Part A (Quick switch):** Added `[tv] quick_switch` / `quick_switch_key` (`F9`), `GET/POST /quick`, the Back pill **Switch** button & overlay (`extras/back-pill/`), and **Settings › Display › Quick switch** (`QuickSwitchPicker` across Classic, Blades, and Orbit).

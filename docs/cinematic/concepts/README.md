@@ -25,6 +25,6 @@ Each board from the design canvas (https://claude.ai/artifact/JucEsy6MpQLxabVKYS
 | `CinemaInfoNoLeaf` | Information — no Leaf: Tonight, hour by hour | §6.3, §6.11 |
 | `CinemaOpenLeaderLetterbox` | Startup animation **Leader + Letterbox**, animated on a 5 s loop (open the `.dc.html`; the `.png` is the end frame, `CinemaOpenLeaderLetterbox-frames.png` shows four key frames) | §9 |
 
-The picker tile for Cinematic is shown on River's `RiverPicker` board (`docs/river/concepts/` on `feature/river-ui`).
+The picker tile for Cinematic is shown on River's `RiverPicker` board (removed; still in git history).
 
 The `.png` files are static: the startup animation (`CinemaOpenLeaderLetterbox`), the Leaf charging animation (`CinemaInfo`) and the live dot (`Sports`) only move in the `.dc.html` / on the canvas.
