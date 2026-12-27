@@ -16,7 +16,6 @@ use tvdash_core::config::DashboardUi;
 
 use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{Dir, Rect};
-use crate::settings::rows::Row;
 use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{BeamState, LaptopWindow, TvUi};
@@ -46,8 +45,9 @@ impl Dashboard for Beam {
         true
     }
 
-    fn settings_rows(&self, _: &LaptopWindow) -> Vec<Row> {
-        Vec::new()
+    fn settings_section_area(&self) -> Rect {
+        // The section supplies its own heading. Seven rows fit above the lens.
+        Rect { y: 44.0, h: 772.0, ..INFO.settings_area }
     }
 
     fn always_show_sports(&self) -> bool {

@@ -10,7 +10,8 @@ import { BeamApps } from "apps.slint";
 import { TickerState, TvUi } from "../state.slint";
 import { BeamState } from "state.slint";
 import { Lens } from "lens.slint";
-import { SettingsPage } from "../shared/settings.slint";
+import { Words } from "../shared/words.slint";
+import { SettingsPage, SettingsState } from "../shared/settings.slint";
 import { BeamHome } from "home.slint";
 import { BeamTheme } from "theme.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
@@ -53,6 +54,15 @@ export component BeamShell inherits Rectangle {
             font-size: 80px * TvUi.u;
             color: BeamTheme.text;
         }
+        Lens { }
+        if TvUi.screen == "settings" && SettingsState.section == "": Text {
+            x: SettingsState.x * TvUi.u * 1px;
+            y: 44px * TvUi.u;
+            text: Words.settings;
+            font-size: 46px * TvUi.u;
+            font-weight: 600;
+            color: BeamTheme.text;
+        }
         if TvUi.screen == "settings": SettingsPage {
             st: {
                 font: BeamTheme.font, heading-font: BeamTheme.font, lower: false,
@@ -65,7 +75,6 @@ export component BeamShell inherits Rectangle {
                 icon-ink: #12161D,
             };
         }
-        Lens { }
     }
 
     // Shared pickers

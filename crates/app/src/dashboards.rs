@@ -109,6 +109,11 @@ pub trait Dashboard: Sync {
             UiTheme::Mist => "Mist",
         }
     }
+    /// An open section can use the space reserved for the dashboard's Settings heading.
+    fn settings_section_area(&self) -> Rect {
+        self.info().settings_area
+    }
+
     /// Its look, in Settings › Display.
     fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row> {
         vec![Row::theme(laptop, "Theme", "Also the accent in PS5 and Float")]
