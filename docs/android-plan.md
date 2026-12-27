@@ -110,7 +110,7 @@ To keep this open, version 1 shouldn't assume a server address is local or that 
 
 ## Steps
 
-0. **Tooling. Done 2026-12-23.** JDK 21, Gradle 9.9.4, SDK platform 37.0, build tools 37.0.0 and NDK 30.0.16248370 are in `~/Android`, with paths set in `~/.bashrc.d/android.sh`; `cargo-ndk` 4.1.2 is in `~/.cargo/bin`. A throwaway Kotlin + Rust APK builds with Android Gradle Plugin 9.5.3. Set `ndkVersion` in the real project, or Gradle can't strip the Rust library. The phone does output video over USB-C.
+0. **Tooling.** Recheck each machine using [Phase 0](android-progress.md). The 2026-12-23 trial build was on an earlier environment.
 1. **Proof on the phone.** A bare app that lists Continue watching through Rust, plays one item, and moves the video to an external screen while the phone shows controls.
    *Done when* that works in a **release** build, including unplugging and replugging mid-video. No design work before this passes.
 2. **Player on the phone.** Sign-in, Home, library, search, details, playback with resume and tracks, server conversion for unsupported files.

@@ -3,9 +3,6 @@
 # Override for one command with `cargo build -j N`.
 [build]
 jobs = 1
-[build]
-# Avoid overlapping the generated UI's code generation with a second rustc.
-jobs = 1
 
 [alias]
 menus = "run -p tvdash --no-default-features --features ui-cinematic,ui-ps5 -- --windowed --layout tv"

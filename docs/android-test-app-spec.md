@@ -1,6 +1,6 @@
 # tvdash v2: Android test app, build spec for a coding agent
 
-Written 2026-12-24. Branch: `feature/android`. Folder: `android/`.
+Written 2026-12-24. Branch: `development_android`. Folder: `android/`.
 
 **What it is:** a small, plain Android app that answers one question: can the phone run the TV and its own screen at the same time, the way v2 needs? It plays one test video on the TV while the phone shows something else.
 
@@ -13,13 +13,10 @@ Written 2026-12-24. Branch: `feature/android`. Folder: `android/`.
 
 ## 0. Before you start
 
-### 0.1 Prepare the branch
+### 0.1 Validate the development machine
 
-`feature/android` was started before the latest `development`, and carries desktop changes that belong to v1 (Slint 1.19, the one-job build limit, the back pill version fix).
-
-1. Tell Jason which commits on the branch are desktop changes. Let him decide how they move to `development`.
-2. After that, bring `development` into `feature/android`.
-3. Only then add `android/`.
+Complete [Phase 0](android-progress.md) on `development_android` before creating `android/`.
+The temporary smoke APK is separate from this test app.
 
 ### 0.2 Rules
 
@@ -60,7 +57,7 @@ Commit the Gradle wrapper. Add to the root `.gitignore`:
 - Jetpack Compose (through the BOM), `activity-compose`, `lifecycle-runtime-compose`
 - Media3 `media3-exoplayer`, `media3-session`, `media3-ui-compose`: 1.11.0 or the newest stable version, the same for all three
 
-The earlier tooling test built Kotlin without a separate Kotlin plugin, but it had no Compose. Compose needs its compiler plugin, `org.jetbrains.kotlin.plugin.compose`, in the same version as the Kotlin that the Android Gradle Plugin brings. Check that first; it is the likeliest build problem.
+Phase 0 compiled Compose with AGP 9.5.3 and `org.jetbrains.kotlin.plugin.compose` 2.2.10. Use AGP’s built-in Kotlin support and keep the Compose compiler version aligned with Kotlin when upgrading.
 
 ### 1.3 Test video
 

@@ -1,6 +1,6 @@
 # tvdash v2 for Android: build spec
 
-Written 2026-12-24 for a coding agent. Branch `feature/android`, folder `android/`.
+Written 2026-12-24 for a coding agent. Branch `development_android`, folder `android/`.
 
 **What it is:** one Android app for one phone (Pixel 11, Android 17). Plugged into the TV, the TV shows a dashboard called **Beam** and the phone sits under it as a display. Unplugged, the phone is a full touch app in a **Metro** style.
 
@@ -21,11 +21,20 @@ Where a picture and the text disagree, **the text wins**. Section 13 lists the k
 
 ## 0. Before you start
 
-### 0.1 The test app comes first
+### 0.1 Phase 0 — Environment setup and validation
+
+Before starting the external-display test app, follow the [Phase 0 checklist](../android-progress.md).
+Repeat it on a new machine or after changing toolchains. A previous machine's build does not validate this one.
+
+1. Review available disk space, RAM and swap. Verify JDK, Gradle, SDK, build tools, NDK, ADB and ARM64 Rust with `./scripts/check-android-environment.sh`.
+2. Run `./scripts/smoke-android.sh` to compile Compose and Rust together and verify the signed debug APK contains the ARM64 library.
+3. Pair the phone and run `./scripts/check-android-environment.sh --device`. Record the results in the progress document.
+
+### 0.2 External-display test app
 
 Don't start this spec until `docs/android-test-results.md` exists. It decides how the TV screen opens (`TvActivity` or `Presentation`), whether it can fill the TV without a title bar, and where the keyboard goes. The screens here don't depend on the answer. Section 2 does.
 
-### 0.2 Rules
+### 0.3 Rules
 
 - Follow `GEMINI.md`. **Don't run Cargo.** Give Jason the commands, one crate at a time.
 - You can't see the phone or the TV. Never report something as working on them; ask Jason to check.
