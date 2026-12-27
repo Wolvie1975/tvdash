@@ -15,13 +15,13 @@ Written 2026-12-24, TV part changed 2026-12-27, for a coding agent. Branch `deve
 | TV: player | How it works is ready. New pictures to come |
 | TV: Apps, Information, Sports, Settings | **Being adjusted for Android.** Don't build these pages yet |
 | TV: Leaf alarm (9.6) and opening (6.1) | Rules are here. **Pictures to come** |
-| Phone under the TV (7) | What it shows is ready. **Its look isn't picked** |
+| Phone under the TV (7) | Ready |
 
 **Files that go with this spec**
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | 46 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, saved at 2× |
+| [`screens/`](screens/) | 48 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, or 844 × 390 under the TV, saved at 2× |
 | [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on the **phone** screens and the player, in the units above. **Use it for exact numbers there.** For the TV, the numbers are in sections 4 and 5 |
 | `docs/windows/windows-build-spec.md`, on `feature/windows-ui` | v1's Windows dashboard, with its code in `crates/app/src/windows/`. Good for checking how something behaves. For Android, this spec wins |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
@@ -487,30 +487,42 @@ Ease-out (cubic) for all. Data still loading: flip the tiles in with their plain
 ### 6.3 Both
 
 - Off when "Opening animation" is off, or when Android's own "Remove animations" is on.
-- **App icon:** not decided. The lens went with Beam. The clock ring is a natural fit, so show Jason a proposal.
+- **App icon:** not decided. The lens went with Beam. Show Jason a proposal.
 
 ---
 
-## 7. The phone under the TV
+## 7. The phone under the TV: small windows
 
-> **The look isn't picked yet.** What it shows and does is settled below. Until Jason picks, build only a plain version: black screen, clock, and the text from the table.
-
-Sideways, full screen, Inter.
-
-| State | Shows |
+| Playing | Idle |
 |---|---|
-| Playing | Progress, minutes left, clock, end time, title, next. Under 1 minute: "1" |
-| Paused | The same, dimmed, with "paused" in place of the end time |
-| Idle, Leaf charging | Charge, clock, target time, weather |
-| Leaf alarm ringing | Green. Charge, clock, and Stop, Snooze, Open Autel (9.6) |
-| Idle | Large clock, date, weather |
-| A streaming app is on the TV | As idle, with the app's name under the clock |
-| A text or call just came in | Blue, `#5B9DFF`, for 10 seconds: count, name, clock. Then back to the state before, with a small "3 unread" while there are any |
+| <img src="screens/under-01-playing.png" width="400"> | <img src="screens/under-02-idle.png" width="400"> |
 
-- **Whenever the Leaf is charging it is shown**, also while something plays.
+Picked by Jason because it's easy to read. **Keep the numbers this large.** If something doesn't fit, shorten the text, never the numbers.
+
+Sideways, full screen, Inter, on `bg`. Three windows in `window`, radius 16, each with a 38 dp title bar in its color at 22%: a 12 dp square and the name, 18 / 600. Places are drawn at 844 × 390 dp:
+
+| Window | Place | Size |
+|---|---|---|
+| Large | 14, 14 | 500 × 362 |
+| Top right | 528, 14 | 302 × 174 |
+| Bottom right | 528, 202 | 302 × 174 |
+
+| State | Large | Top right | Bottom right |
+|---|---|---|---|
+| Playing | **Now playing** `#FBBF24`: minutes left 150, end time, title 28, next, bar. Under 1 minute: "1" | **Now** `#5B9DFF`: clock 68, weather | **Leaf** `#7EE0B0`: charge 58, target time, bar |
+| Paused | The same, dimmed, with "paused" in place of the end time | Same | Same |
+| Idle | **The date** `#5B9DFF`: clock 190, one line of weather | **Weather** `#2DD4BF`: temperature 68, sky | Leaf |
+| A streaming app is on the TV | As idle, with the app's name in place of the weather line | Weather | Leaf |
+| A text or call just came in | **Messages** or **Phone** `#5B9DFF`, for 10 seconds: name, "sent a text". Then back | Same as before | Same as before |
+| Leaf alarm ringing | **Leaf** `#7EE0B0`: charge, and Stop, Snooze, Open Autel (9.6) | Now | Same as before |
+
+- **Leaf not charging:** the bottom right window shows the weather later on ("Drizzle after 11 PM"), as on the Start screen (9.1).
+- **Unread:** a small "3 unread" in the title bar of the window with the clock, while there are any.
 - **Nothing reacts to touch**, except the Leaf alarm's buttons (9.6) and: a tap while a video plays shows Play / Pause for 5 seconds, in case the keyboard is asleep.
 - Keep the screen on only while connected. Dim at night and while playing, as set.
 - Move everything by up to 6 dp every few minutes, to protect the screen.
+
+Jason picked the look from the two pictures. The rows without a picture are suggestions.
 
 ---
 
@@ -842,6 +854,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
+**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, small windows on the phone under the TV, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
 
 **Assumed, and easy to change:** exit without asking, how often the widget refreshes, the Leaf alarm being off until turned on for a charge, its snooze and early choices, the keys in section 5, the refresh and hide times, the grey games tile, unread counts in the nav on every page, jumping to a letter by typing, tap to pause on the phone under the TV, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
