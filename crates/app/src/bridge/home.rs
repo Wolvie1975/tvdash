@@ -924,3 +924,42 @@ pub fn float_home_data() -> Option<FloatHomeData> {
 pub fn continue_item_by_key(key: &str) -> Option<MediaItem> {
     super::STATE.with_borrow(|s| in_order(&s.continue_watching).into_iter().find(|it| it.id == key))
 }
+
+/// Media available to a dashboard that previews Continue Watching directly.
+/// None during a bridge update. The next sync will pick up the new data.
+pub struct HomeTitles {
+    pub items: Vec<(MediaItem, Option<Image>)>,
+    pub playing: bool,
+    pub fallback: bool,
+}
+
+pub fn home_titles(limit: usize) -> Option<HomeTitles> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let mut items = Vec::new();
+        if let Some(p) = &s.player {
+            let mut item = p.item.clone();
+            item.resume_ms = Some(p.position_ms);
+            item.duration_ms = p.duration_ms.or(item.duration_ms);
+            items.push(item);
+        }
+        for item in SOURCES.iter().filter_map(|k| s.continue_watching.get(k)).flatten() {
+            if items.len() >= limit {
+                break;
+            }
+            if !items.iter().any(|old| old.id == item.id && old.source == item.source) {
+                items.push(item.clone());
+            }
+        }
+        let fallback = items.is_empty();
+        if fallback {
+            items.extend(s.just_added_item.clone());
+        }
+        let items = items.into_iter().map(|item| {
+            let key = (item.source, item.id.clone());
+            let art = s.backdrops.peek(&key).or_else(|| s.posters.peek(&key)).cloned();
+            (item, art)
+        }).collect();
+        Some(HomeTitles { items, playing: s.player.is_some(), fallback })
+    })
+}

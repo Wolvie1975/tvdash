@@ -1,13 +1,15 @@
 //! Beam TV dashboard.
-use slint::ComponentHandle;
+mod home;
+
+use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::config::DashboardUi;
 
 use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{Dir, Rect};
 use crate::settings::rows::Row;
 use crate::shell_tv::{Page, Tab};
-use crate::tv_nav::{decode_dir, is_back, is_ok};
-use crate::{BeamState, HomeState, LaptopWindow, TvUi};
+use crate::tv_nav::{self, decode_dir, is_back, is_ok};
+use crate::{BeamState, LaptopWindow, TvUi};
 
 pub struct Beam;
 
@@ -38,26 +40,115 @@ impl Dashboard for Beam {
         Vec::new()
     }
 
-    fn wire(&self, _: &LaptopWindow) {}
-    fn sync(&self, _: &LaptopWindow) {}
-    fn hovered(&self, _: &LaptopWindow) {}
+    fn always_show_sports(&self) -> bool {
+        true
+    }
 
-    // Drawing checkpoint: sweep the light without leaving Home.
-    fn key(&self, laptop: &LaptopWindow, text: &str) -> Option<bool> {
-        if laptop.global::<TvUi>().get_screen() != "home" {
+    fn wire(&self, l: &LaptopWindow) {
+        let state = l.global::<BeamState>();
+        let wedges = |radius| {
+            let step = 180.0 / INFO.tabs.len() as f32;
+            let paths = (0..INFO.tabs.len()).map(|i| {
+                let a = -90.0 + i as f32 * step;
+                crate::ring_geom::wedge_path(215.0, 215.0, 126.0, radius, a + 0.9, a + step - 0.9, 0.0).0.into()
+            }).collect::<Vec<_>>();
+            ModelRc::new(VecModel::from(paths))
+        };
+        state.set_wedges(wedges(166.0));
+        state.set_raised(wedges(184.0));
+        let weak = l.as_weak();
+        state.on_point(move |id, click| {
+            if let Some(l) = weak.upgrade() {
+                home::point(&l, &id, click);
+            }
+        });
+        let weak = l.as_weak();
+        state.on_ray(move |x, y, click| {
+            let Some(l) = weak.upgrade() else { return };
+            let angle = (x - 960.).atan2(1150. - y).to_degrees();
+            let rays = [-73., -58.6, -44., 0., 44., 58.6, 73.];
+            if let Some(i) = rays.iter().position(|a| (angle - a).abs() <= 5.7)
+                && i != HOME
+            {
+                home::point(&l, &format!("ray:{i}"), click);
+            }
+        });
+        let weak = l.as_weak();
+        state.on_lens(move |x, y, click| {
+            let Some(l) = weak.upgrade() else { return };
+            // Rotate the upper semicircle into the first half of a full clock.
+            let n = INFO.tabs.len();
+            let Some(i) = crate::ring_geom::wedge_hit(0.0, 0.0, 126.0, 184.0, n * 2, -y, x)
+                .filter(|i| *i < n) else { return };
+            if !tv_nav::dock_focused() {
+                tv_nav::focus_dock(&l);
+                tv_nav::sync(&l);
+            }
+            l.global::<BeamState>().set_section(i as i32);
+            if click {
+                open(&l, i);
+            }
+        });
+    }
+
+    fn sync(&self, l: &LaptopWindow) {
+        let tv = l.global::<TvUi>();
+        let screen = tv.get_screen();
+        let state = l.global::<BeamState>();
+        state.set_page_section(section(l));
+        if screen == "home" {
+            home::sync(l);
+        } else {
+            home::leave();
+            state.set_focus_id("".into());
+            if !tv.get_bar_focused() {
+                state.set_section(section(l));
+            }
+        }
+    }
+
+    fn on_minute(&self, l: &LaptopWindow) {
+        if l.global::<TvUi>().get_screen() == "home" {
+            home::sync(l);
+        }
+    }
+
+    fn hovered(&self, l: &LaptopWindow) {
+        self.sync(l);
+    }
+
+    fn open_menu(&self, l: &LaptopWindow) -> bool {
+        tv_nav::focus_dock(l);
+        l.global::<BeamState>().set_section(section(l));
+        tv_nav::sync(l);
+        true
+    }
+
+    fn key(&self, l: &LaptopWindow, text: &str) -> Option<bool> {
+        let screen = l.global::<TvUi>().get_screen();
+        if screen.ends_with("_picker") {
             return None;
         }
-        let state = laptop.global::<BeamState>();
-        if is_ok(text) {
-            let home = laptop.global::<HomeState>();
-            if state.get_section() == 3 && home.get_whats_on().has_item {
-                home.invoke_activate_hero();
+        let state = l.global::<BeamState>();
+        if tv_nav::dock_focused() {
+            let i = state.get_section();
+            match decode_dir(text) {
+                Some(Dir::Left) => state.set_section((i - 1).max(0)),
+                Some(Dir::Right) => state.set_section((i + 1).min(INFO.tabs.len() as i32 - 1)),
+                Some(Dir::Up) => tv_nav::leave_dock(l),
+                Some(Dir::Down) => {}
+                None if is_back(text) => open(l, HOME),
+                None if is_ok(text) => open(l, i as usize),
+                None => return None,
             }
             return Some(true);
         }
-        let next = preview_section(state.get_section(), text)?;
-        state.set_section(next);
-        Some(true)
+        match screen.as_str() {
+            "home" => home::key(l, text),
+            "movie" | "show" | "collection" if is_back(text) => None,
+            _ if is_back(text) || decode_dir(text) == Some(Dir::Down) => Some(self.open_menu(l)),
+            _ => None,
+        }
     }
 
     fn open_collection(&self, _: &LaptopWindow, _: Option<String>) -> Page {
@@ -65,18 +156,27 @@ impl Dashboard for Beam {
     }
 }
 
-fn preview_section(current: i32, text: &str) -> Option<i32> {
-    let home = INFO.tabs.iter().position(|tab| *tab == Tab::Home)? as i32;
-    let last = INFO.tabs.len() as i32 - 1;
-    Some(match decode_dir(text) {
-        Some(Dir::Left) => (current - 1).max(0),
-        Some(Dir::Right) => (current + 1).min(last),
-        Some(Dir::Up) => current + (home - current).signum(),
-        Some(Dir::Down) if current != home => (current + (current - home).signum()).clamp(0, last),
-        Some(Dir::Down) => home,
-        None if is_back(text) => home,
-        None => return None,
-    })
+const HOME: usize = 3;
+
+fn section(l: &LaptopWindow) -> i32 {
+    let tv = l.global::<TvUi>();
+    let tab = match tv.get_screen().as_str() {
+        "show" | "movie" => Tab::Library,
+        "collection" => Tab::Collections,
+        _ => Tab::from_index(tv.get_active_tab() as usize).unwrap_or(Tab::Home),
+    };
+    INFO.tabs.iter().position(|t| *t == tab).unwrap_or(HOME) as i32
+}
+
+fn open(l: &LaptopWindow, i: usize) {
+    let Some(&tab) = INFO.tabs.get(i) else { return };
+    if tab == Tab::Sports {
+        l.global::<TvUi>().set_sports_tab("scoreboard".into());
+    }
+    if tab == Tab::Home {
+        home::leave();
+    }
+    tv_nav::switch_tab(l, tab);
 }
 
 #[cfg(test)]

@@ -1,3 +1,4 @@
+import { Words } from "../shared/words.slint";
 import "../../../../assets/fonts/Outfit.ttf";
 
 export global BeamTheme {
@@ -9,5 +10,6 @@ export global BeamTheme {
     out property <color> leaf: #7EE0B0;
     out property <color> home: #FFE2A0;
     out property <color> on-home: #1B1405;
+    out property <[string]> labels: [Words.apps, Words.collections, Words.library, Words.home, Words.information, Words.sports, Words.settings];
     out property <[color]> sections: [#FF9D8A, #B79BFF, #8AB4FF, home, #8FE3C0, #FFD27A, #C8CED8];
 }

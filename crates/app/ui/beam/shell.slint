@@ -1,4 +1,7 @@
-import { TickerState, TvUi } from "../state.slint";
+import { TickerState, TvUi, MoviePageState, ShowPageState } from "../state.slint";
+import { BeamState } from "state.slint";
+import { Lens } from "lens.slint";
+import { SettingsPage } from "../shared/settings.slint";
 import { BeamHome } from "home.slint";
 import { BeamTheme } from "theme.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
@@ -17,11 +20,36 @@ export component BeamShell inherits Rectangle {
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
 
-    if !TvUi.video-on || !TvUi.video-full: BeamHome {
+    if (!TvUi.video-on || !TvUi.video-full) && !TvUi.screen.ends-with("_picker"): Rectangle {
         width: 1920px * root.scale;
         height: 1080px * root.scale;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
+        clip: true;
+        if TvUi.screen == "home": BeamHome { }
+        if TvUi.screen != "home" && TvUi.screen != "settings": Text {
+            text: TvUi.screen == "movie" && MoviePageState.title != "" ? MoviePageState.title
+                : TvUi.screen == "show" && ShowPageState.title != "" ? ShowPageState.title
+                : BeamTheme.labels[BeamState.page-section];
+            width: parent.width * 0.8;
+            horizontal-alignment: center;
+            overflow: elide;
+            font-size: 80px * TvUi.u;
+            color: BeamTheme.text;
+        }
+        if TvUi.screen == "settings": SettingsPage {
+            st: {
+                font: BeamTheme.font, heading-font: BeamTheme.font, lower: false,
+                text: BeamTheme.text, sub: BeamTheme.softer, muted: #AEB4C0,
+                accent: BeamTheme.leaf, on-accent: #0C2219, good: BeamTheme.leaf,
+                warn: #FFD27A, danger: #FF8A80, card: #171A22, card-focus: #262A35,
+                button: #262A35, field: BeamTheme.bg, ring: BeamTheme.text,
+                card-radius: 34, row-radius: 22, button-radius: 32, icon-radius: 0.5,
+                icon-tints: [#FFE2A0, #8AB4FF, #FF9D8A, #FFD27A, #B79BFF, #8FE3C0, #C8CED8, #FF8A80],
+                icon-ink: #12161D,
+            };
+        }
+        Lens { }
     }
 
     // Shared pickers

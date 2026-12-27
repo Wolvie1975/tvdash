@@ -198,6 +198,7 @@ pub fn go_search(laptop: &LaptopWindow) {
 /// Settings › Sports: show or hide the Sports tab. Leaves Sports for Home if it's open.
 pub fn set_sports_visible(laptop: &LaptopWindow, on: bool) {
     laptop.global::<SportsSettings>().set_tab_visible(on);
+    let on = on || dashboards::current(laptop).always_show_sports();
     let (left, menu_changed) = STATE.with_borrow_mut(|s| {
         let menu_changed = s.shell.bar_focused && s.shell.sports_hidden == on;
         s.shell.sports_hidden = !on;

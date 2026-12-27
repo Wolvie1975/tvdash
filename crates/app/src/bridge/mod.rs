@@ -57,7 +57,7 @@ use crate::{
 pub use ambient::start_ambient;
 pub use library::{clear_browse_visit, ensure_collections_loaded, ensure_library_loaded, on_season_selected, request_browse};
 pub use home::{
-    HeroAction, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, float_home_data, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, try_recent_apps, up_next,
+    HeroAction, home_titles, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, float_home_data, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, try_recent_apps, up_next,
     up_next_item_by_key,
 };
 pub use library::{

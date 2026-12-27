@@ -90,6 +90,11 @@ pub trait Dashboard: Sync {
     fn open_menu(&self, _laptop: &LaptopWindow) -> bool {
         false
     }
+    /// Keep a fixed section layout without changing the shared Sports preference.
+    fn always_show_sports(&self) -> bool {
+        false
+    }
+
     /// Its menu is below the page: ▼ goes there instead of ▲.
     fn menu_below(&self) -> bool {
         false

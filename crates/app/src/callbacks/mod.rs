@@ -490,6 +490,7 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
             return;
         }
         bridge::display::refresh_dashboard_choices(l, mode);
+        crate::tv_nav::set_sports_visible(l, l.global::<crate::SportsSettings>().get_tab_visible());
         s(Command::SetDashboardUi(mode));
         crate::tv_nav::open_settings_display_focused_on_picker(l);
         bridge::toast(l, &format!("Switched to {}", mode.name()));

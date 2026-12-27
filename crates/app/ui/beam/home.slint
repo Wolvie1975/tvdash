@@ -1,7 +1,6 @@
-import { HomeState, InfoState, Library, TvUi } from "../state.slint";
+import { HomeState, Library, TvUi } from "../state.slint";
 import { Words } from "../shared/words.slint";
-import { HomeLens } from "lens.slint";
-import { BeamState } from "state.slint";
+import { BeamState, BeamTitle } from "state.slint";
 import { BeamTheme } from "theme.slint";
 
 // The software renderer ignores transforms. Move two vertices of a fixed
@@ -34,6 +33,16 @@ component RayLabel inherits Rectangle {
     y: 1150px * TvUi.u - distance * Math.cos(direction) - self.height / 2;
     width: 350px * TvUi.u;
     height: 78px * TvUi.u;
+    if BeamState.focus-id == "ray:" + root.index: Rectangle {
+        x: -9px * TvUi.u;
+        y: self.x;
+        width: parent.width - 2 * self.x;
+        height: parent.height - 2 * self.y;
+        border-radius: 30px * TvUi.u;
+        border-width: 4px * TvUi.u;
+        border-color: BeamTheme.text;
+        background: BeamTheme.bg;
+    }
     Text {
         width: parent.width;
         y: root.detail == "" ? (parent.height - self.height) / 2 : 0px;
@@ -57,16 +66,52 @@ component RayLabel inherits Rectangle {
         color: BeamTheme.soft;
     }
     TouchArea {
-        changed has-hover => { if self.has-hover { BeamState.section = root.index; } }
+        clicked => { BeamState.point("ray:" + root.index, true); }
+        changed has-hover => { if self.has-hover { BeamState.point("ray:" + root.index, false); } }
     }
 }
 
-// The drawing checkpoint uses the current hero. Focus and title selection
-// follow after the TV check.
+component TargetArea inherits TouchArea {
+    in property <string> target;
+    changed has-hover => { if self.has-hover { BeamState.point(root.target, false); } }
+    clicked => { BeamState.point(root.target, true); }
+}
+
+component HeroButton inherits Rectangle {
+    in property <string> target;
+    in property <string> label;
+    property <bool> primary: target == "play";
+    y: 414px * TvUi.u;
+    width: 214px * TvUi.u;
+    height: 90px * TvUi.u;
+    border-radius: self.height / 2;
+    border-width: 4px * TvUi.u;
+    border-color: BeamState.focus-id == target ? BeamTheme.text : transparent;
+    background: BeamTheme.bg;
+    Rectangle {
+        x: 9px * TvUi.u;
+        y: self.x;
+        width: parent.width - 2 * self.x;
+        height: parent.height - 2 * self.y;
+        border-radius: self.height / 2;
+        background: root.primary ? BeamTheme.home : BeamTheme.bg;
+        border-color: #FFFFFF88;
+        border-width: root.primary ? 0px : TvUi.u * 2px;
+        Text {
+            text: root.label;
+            font-size: 27px * TvUi.u;
+            font-weight: 600;
+            color: root.primary ? BeamTheme.on-home : BeamTheme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    TargetArea { target: root.target; }
+}
+
 component Hero inherits Rectangle {
-    property <bool> centered: BeamState.section == 3;
-    property <string> subtitle: HomeState.whats-on.subtitle;
-    property <string> status: HomeState.whats-on.status;
+    property <BeamTitle> current: BeamState.titles[BeamState.selected];
+    property <bool> details: current.page != "";
     Text {
         x: 410px * TvUi.u;
         y: 250px * TvUi.u;
@@ -75,7 +120,7 @@ component Hero inherits Rectangle {
         font-size: 80px * TvUi.u;
         font-weight: 600;
         color: BeamTheme.text;
-        text: HomeState.whats-on.title;
+        text: root.current.title;
         overflow: elide;
         horizontal-alignment: center;
         vertical-alignment: center;
@@ -86,91 +131,73 @@ component Hero inherits Rectangle {
         width: 996px * TvUi.u;
         font-size: 26px * TvUi.u;
         color: BeamTheme.soft;
-        text: root.subtitle + (root.subtitle != "" && root.status != "" ? " · " : "") + root.status;
+        text: root.current.subtitle;
         overflow: elide;
         horizontal-alignment: center;
     }
-    Rectangle {
-        x: (parent.width - self.width) / 2;
-        y: 414px * TvUi.u;
-        width: 214px * TvUi.u;
-        height: 90px * TvUi.u;
-        border-radius: self.height / 2;
-        border-width: 4px * TvUi.u;
-        border-color: root.centered ? BeamTheme.text : transparent;
-        background: BeamTheme.bg;
-        Rectangle {
-            x: 9px * TvUi.u;
-            y: self.x;
-            width: parent.width - 2 * self.x;
-            height: parent.height - 2 * self.y;
-            border-radius: self.height / 2;
-            background: BeamTheme.home;
-            Text {
-                text: HomeState.whats-on.progress > 0 ? Words.resume : Words.play;
-                font-size: 28px * TvUi.u;
-                font-weight: 600;
-                color: BeamTheme.on-home;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-        }
-        TouchArea {
-            changed has-hover => { if self.has-hover { BeamState.section = 3; } }
-            clicked => { HomeState.activate-hero(); }
-        }
+    HeroButton {
+        x: (root.details ? 740px : 853px) * TvUi.u;
+        target: "play";
+        label: root.current.resume ? Words.resume : Words.play;
     }
-    for i in 4: Rectangle {
-        visible: !HomeState.whats-on.is-app && (i == 0 || i <= HomeState.up-next.length);
+    if details: HeroButton {
+        x: 966px * TvUi.u;
+        target: "page";
+        label: root.current.page == "show" ? Words.show-page : Words.movie-page;
+    }
+    for card[i] in BeamState.titles: Rectangle {
+        visible: !BeamState.fallback;
         property <angle> direction: -33deg + 22deg * i;
+        property <bool> focused: BeamState.focus-id == "item:" + i;
         x: (960px + 362px * Math.sin(direction) - 56px) * TvUi.u;
         y: (1080px - 362px * Math.cos(direction) - 56px) * TvUi.u;
         width: 112px * TvUi.u;
         height: self.width;
         border-radius: self.width / 2;
-        background: i == 0 ? BeamTheme.home : #FFFFFF55;
+        background: focused ? BeamTheme.text : BeamState.selected == i ? BeamTheme.home : #FFFFFF55;
         Rectangle {
-            x: (i == 0 ? 5px : 2px) * TvUi.u;
+            x: (parent.focused || BeamState.selected == i ? 5px : 2px) * TvUi.u;
             y: self.x;
             width: parent.width - 2 * self.x;
             height: self.width;
             border-radius: self.width / 2;
             clip: true;
             background: BeamTheme.bg;
-            if i == 0 && HomeState.whats-on.has-art: Image {
+            if card.has-art: Image {
                 width: parent.width;
                 height: parent.height;
-                source: HomeState.whats-on.art;
+                source: card.art;
                 image-fit: cover;
             }
-            if i > 0 && i <= HomeState.up-next.length && HomeState.up-next[i - 1].has-thumb: Image {
+            if !card.has-art: Text {
+                text: card.title;
                 width: parent.width;
-                height: parent.height;
-                source: HomeState.up-next[i - 1].thumb;
-                image-fit: cover;
+                horizontal-alignment: center;
+                overflow: elide;
+                font-size: 22px * TvUi.u;
+                color: BeamTheme.soft;
             }
         }
+        TargetArea { target: "item:" + i; }
     }
 }
 
 export component BeamHome inherits Rectangle {
     clip: true;
     property <[angle]> directions: [-73deg, -58.6deg, -44deg, 0deg, 44deg, 58.6deg, 73deg];
-    property <[string]> labels: [Words.apps, Words.collections, Words.library, Words.home,
-        Words.information, Words.sports, Words.settings];
     property <string> apps: HomeState.apps-bar.length == 0 ? "" : HomeState.apps-bar[0].name
         + (HomeState.apps-bar.length > 1 ? ", " + HomeState.apps-bar[1].name : "");
     property <[string]> details: [apps, Library.collections.length > 0 ? "" + Library.collections.length : "",
         HomeState.just-added.visible ? "New: " + HomeState.just-added.title : "", "",
-        InfoState.today-range, Words.scoreboard, ""];
+        BeamState.forecast, Words.scoreboard, ""];
     property <color> light: BeamTheme.sections[BeamState.section];
     animate light { duration: 300ms; easing: ease-out; }
 
     background: @linear-gradient(180deg, #354E50, #10151A 62%, BeamTheme.bg);
-    if HomeState.whats-on.has-art: Image {
+    if BeamState.titles.length > 0 && BeamState.titles[BeamState.selected].has-art: Image {
         width: parent.width;
         height: parent.height;
-        source: HomeState.whats-on.art;
+        source: BeamState.titles[BeamState.selected].art;
         image-fit: cover;
     }
     Rectangle {
@@ -204,18 +231,22 @@ export component BeamHome inherits Rectangle {
         height: self.width;
         background: @radial-gradient(circle, root.light.with-alpha(0.5) 34%, root.light.with-alpha(0) 71%);
     }
+    TouchArea {
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move {
+                BeamState.ray(self.mouse-x / TvUi.u / 1px, self.mouse-y / TvUi.u / 1px, false);
+            }
+        }
+        clicked => { BeamState.ray(self.mouse-x / TvUi.u / 1px, self.mouse-y / TvUi.u / 1px, true); }
+    }
     for angle-value[i] in directions: RayLabel {
         visible: i != 3;
         index: i;
         direction: angle-value;
         distance: (Math.abs(i - 3) == 3 ? 800px : Math.abs(i - 3) == 2 ? 880px : 900px) * TvUi.u;
-        title: root.labels[i];
+        title: BeamTheme.labels[i];
         detail: root.details[i];
     }
 
-    if HomeState.whats-on.has-item: Hero { }
-    HomeLens {
-        x: 674px * TvUi.u;
-        y: 794px * TvUi.u;
-    }
+    if BeamState.titles.length > 0: Hero { }
 }

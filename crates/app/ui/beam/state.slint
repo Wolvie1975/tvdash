@@ -1,4 +1,23 @@
+export struct BeamTitle {
+    title: string,
+    subtitle: string,
+    art: image,
+    has-art: bool,
+    resume: bool,
+    page: string,
+}
+
 export global BeamState {
-    // Left to right, with Home in the middle.
-    in-out property <int> section: 3;
+    in property <int> section: 3;
+    in property <string> focus-id;
+    in property <string> forecast;
+    in property <[BeamTitle]> titles;
+    in property <int> selected;
+    in property <bool> fallback;
+    in property <[string]> wedges;
+    in property <[string]> raised;
+    in property <int> page-section;
+    callback ray(float, float, bool);
+    callback point(string, bool);
+    callback lens(float, float, bool);
 }
