@@ -1,0 +1,365 @@
+import { Dash, InfoState, Scoreboard, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { ArcSegment } from "../shared/arc_ring.slint";
+import { WindowsFactItem, WindowsGameItem, WindowsIntro, WindowsState } from "state.slint";
+import { WindowsSection, WindowsTheme } from "theme.slint";
+import { WindowsAppTile, WindowsPoster, WindowsRing } from "parts.slint";
+
+// The bar on top (docs/windows/windows-build-spec.md §4.1, §4.2): All sections, the sections with a
+// preview under the one in focus, the weather, and the clock in a ring that shows the Leaf's charge.
+
+component Line inherits Text {
+    in property <float> size: 18;
+    font-size: size * 1px * TvUi.u;
+    color: WindowsTheme.sub;
+    overflow: elide;
+}
+
+component Fact inherits Rectangle {
+    in property <WindowsFactItem> fact;
+    property <length> u: 1px * TvUi.u;
+    border-radius: 12 * u;
+    background: WindowsTheme.item;
+
+    Line { x: 16 * u; y: 14 * u; width: parent.width - 32 * u; text: fact.label; }
+    Line {
+        x: 16 * u;
+        y: 38 * u;
+        width: parent.width - 32 * u;
+        text: fact.value;
+        size: 24;
+        font-weight: 600;
+        color: WindowsTheme.text;
+    }
+    Line { x: 16 * u; y: 76 * u; width: parent.width - 32 * u; text: fact.line; }
+}
+
+component Side inherits Rectangle {
+    in property <string> name;
+    in property <string> score;
+    in property <int> weight;
+    property <length> u: 1px * TvUi.u;
+    x: 14 * u;
+    height: 28 * u;
+    Line {
+        width: parent.width - 48 * u;
+        x: 0;
+        height: 100%;
+        text: name;
+        size: 20;
+        font-weight: weight;
+        color: WindowsTheme.text;
+        vertical-alignment: center;
+    }
+    Text {
+        width: 100%;
+        height: 100%;
+        text: score;
+        font-size: 20 * u;
+        font-weight: weight;
+        color: WindowsTheme.text;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+}
+
+component Game inherits Rectangle {
+    in property <WindowsGameItem> game;
+    property <length> u: 1px * TvUi.u;
+    border-radius: 12 * u;
+    background: WindowsTheme.item;
+
+    Line {
+        x: 14 * u;
+        y: 12 * u;
+        width: parent.width - 28 * u;
+        text: game.status + (game.league != "" ? " · " + game.league : "");
+        color: game.live ? WindowsTheme.live-text : WindowsTheme.sub;
+    }
+    Side { y: 42 * u; width: parent.width - 28 * u; name: game.away; score: game.away-score; weight: game.away-weight; }
+    Side { y: 74 * u; width: parent.width - 28 * u; name: game.home; score: game.home-score; weight: game.home-weight; }
+}
+
+// Drops down under a section.
+component Preview inherits Rectangle {
+    in property <WindowsSection> section;
+    property <length> u: 1px * TvUi.u;
+    property <int> count: WindowsState.preview-cards.length + WindowsState.preview-apps.length
+        + WindowsState.preview-facts.length + WindowsState.preview-games.length;
+    property <length> card-w: (WindowsState.preview-games.length > 0 ? 221 : WindowsState.preview-facts.length > 0 ? 210 : 148) * u;
+    property <length> card-h: (WindowsState.preview-cards.length > 0 ? 196 : WindowsState.preview-apps.length > 0 ? 83 : 116) * u;
+
+    // Set, not bound: it has to be seen at 0 first.
+    property <bool> open: false;
+    property <float> down: 0;
+    animate down { duration: 180ms; easing: ease-out; }
+    Timer {
+        interval: 16ms;
+        running: !root.open;
+        triggered => {
+            root.open = true;
+            root.down = 1;
+        }
+    }
+
+    width: count > 0 ? count * (card-w + 14 * u) + 34 * u : 420 * u;
+    height: count > 0 ? card-h + 84 * u : 122 * u;
+
+    Rectangle {
+        y: -14 * u * (1 - root.down);
+        width: 100%;
+        height: 100%;
+        opacity: root.down;
+
+        // One picture while it moves.
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            cache-rendering-hint: root.down < 1;
+            border-radius: 18 * u;
+            background: #1B2030;
+            border-width: max(1px, 1 * u);
+            border-color: WindowsTheme.glass-edge;
+
+            Rectangle {
+                x: 24 * u;
+                y: 28 * u;
+                width: 10 * u;
+                height: 10 * u;
+                border-radius: 3 * u;
+                background: section.tint;
+            }
+            Text {
+                x: 44 * u;
+                y: 18 * u;
+                height: 30 * u;
+                text: WindowsState.preview-title;
+                font-size: 21 * u;
+                font-weight: 600;
+                color: WindowsTheme.text;
+                vertical-alignment: center;
+            }
+            if count == 0: Line { x: 24 * u; y: 64 * u; width: parent.width - 48 * u; text: WindowsState.preview-empty; size: 21; }
+            for c[i] in WindowsState.preview-cards: WindowsPoster {
+                x: 24 * u + i * (card-w + 14 * u);
+                y: 59 * u;
+                width: card-w;
+                height: card-h;
+                card: c;
+            }
+            for a[i] in WindowsState.preview-apps: WindowsAppTile {
+                x: 24 * u + i * (card-w + 14 * u);
+                y: 59 * u;
+                width: card-w;
+                height: card-h;
+                app: a;
+                size: 20;
+            }
+            for f[i] in WindowsState.preview-facts: Fact {
+                x: 24 * u + i * (card-w + 14 * u);
+                y: 59 * u;
+                width: card-w;
+                height: card-h;
+                fact: f;
+            }
+            for g[i] in WindowsState.preview-games: Game {
+                x: 24 * u + i * (card-w + 14 * u);
+                y: 59 * u;
+                width: card-w;
+                height: card-h;
+                game: g;
+            }
+        }
+    }
+    // Nothing in it can have focus: a click anywhere opens the section.
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { WindowsState.nav-open(section.tab); }
+    }
+}
+
+component NavItem inherits Rectangle {
+    in property <WindowsSection> section;
+    property <length> u: 1px * TvUi.u;
+    property <bool> open: TvUi.active-tab == section.tab;
+    property <bool> focused: TvUi.bar-focused && WindowsState.nav-focus == section.tab;
+    property <int> live: section.tab == 4 ? Scoreboard.live-lines.length : 0;
+
+    height: 64 * u;
+    border-radius: 12 * u;
+    background: open ? WindowsTheme.item : touch.has-hover ? WindowsTheme.item.with-alpha(0.05) : transparent;
+
+    HorizontalLayout {
+        padding-left: 16 * u;
+        padding-right: 16 * u;
+        spacing: 10 * u;
+
+        VerticalLayout {
+            alignment: center;
+            Icon { name: section.icon; size: 24 * u; line: 2 * u; tint: section.tint; }
+        }
+        Text {
+            text: section.name;
+            font-size: 21 * u;
+            font-weight: root.open ? 600 : 500;
+            color: root.open ? WindowsTheme.text : WindowsTheme.sub;
+            vertical-alignment: center;
+            wrap: no-wrap;
+        }
+        if root.live > 0: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                height: 28 * u;
+                border-radius: 14 * u;
+                background: WindowsTheme.live.with-alpha(0.22);
+                HorizontalLayout {
+                    padding-left: 10 * u;
+                    padding-right: 10 * u;
+                    Text {
+                        text: root.live + " live";
+                        font-size: 18 * u;
+                        font-weight: 600;
+                        color: WindowsTheme.live-text;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+    if root.open: Rectangle {
+        x: 16 * u;
+        y: parent.height - self.height;
+        width: parent.width - 32 * u;
+        height: 4 * u;
+        border-radius: 2 * u;
+        background: section.tint;
+    }
+    if root.focused: WindowsRing { around-w: root.width; around-h: root.height; }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { WindowsState.nav-hover(section.tab); }
+        }
+        clicked => { WindowsState.nav-open(section.tab); }
+    }
+    // Its top is at 108.
+    if root.focused && WindowsState.preview-open: Preview {
+        x: (parent.width - self.width) / 2;
+        y: 88 * u;
+        section: root.section;
+    }
+}
+
+export component WindowsNav inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    // Unknown is 0, and so is a car that can't be reached.
+    property <bool> leaf-known: InfoState.leaf-state != "off" && InfoState.leaf-state != "offline" && InfoState.leaf-now > 0.005;
+    // Where the design starts in a window that is wider than 16:9.
+    property <length> left: (root.width - 1920 * u) / 2;
+    property <bool> weather-known: Dash.weather-on && Dash.weather-temp != "—";
+
+    height: 104 * u;
+    background: WindowsTheme.nav;
+
+    Rectangle {
+        y: parent.height - self.height;
+        width: parent.width;
+        height: max(1px, 1 * u);
+        background: WindowsTheme.nav-line;
+    }
+
+    all := Rectangle {
+        property <bool> focused: TvUi.bar-focused && WindowsState.nav-focus == -1;
+        x: root.left + 32 * u;
+        y: 22 * u;
+        width: 162 * u;
+        height: 60 * u;
+        border-radius: 12 * u;
+        background: WindowsTheme.button;
+
+        if all.focused: WindowsRing { around-w: all.width; around-h: all.height; }
+        Text {
+            width: 100%;
+            height: 100%;
+            text: "All sections";
+            font-size: 21 * u;
+            font-weight: 600;
+            color: WindowsTheme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+        TouchArea {
+            mouse-cursor: pointer;
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.move { WindowsState.nav-hover(-1); }
+            }
+            clicked => { WindowsState.nav-open(-1); }
+        }
+    }
+
+    HorizontalLayout {
+        y: 20 * u;
+        width: parent.width;
+        height: 64 * u;
+        alignment: center;
+        spacing: 4 * u;
+        for s in WindowsTheme.sections: NavItem { section: s; }
+    }
+
+    VerticalLayout {
+        x: root.left + 1524 * u;
+        width: 260 * u;
+        height: parent.height;
+        alignment: center;
+        spacing: 4 * u;
+        opacity: WindowsIntro.nav-text;
+        if root.weather-known: Text {
+            text: Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition.to-lowercase() : "");
+            font-size: 21 * u;
+            font-weight: 500;
+            color: WindowsTheme.text;
+            horizontal-alignment: right;
+            overflow: elide;
+        }
+        if root.leaf-known: Text {
+            text: "Leaf " + Math.round(InfoState.leaf-now * 100) + "%";
+            font-size: 18 * u;
+            font-weight: 500;
+            color: WindowsTheme.good;
+            horizontal-alignment: right;
+        }
+    }
+
+    // Center 1844, 52. The ring of the startup flies here, and is it until then.
+    Rectangle {
+        visible: !WindowsIntro.on;
+        x: root.left + 1800 * u;
+        y: 8 * u;
+        width: 88 * u;
+        height: 88 * u;
+        border-radius: 44 * u;
+        border-width: 7 * u;
+        border-color: WindowsTheme.track;
+
+        if root.leaf-known: ArcSegment {
+            // Its line is at 44 of 100: this puts the middle of it 40.5 px from the center.
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 92.05 * u;
+            height: 92.05 * u;
+            end-frac: InfoState.leaf-now;
+            ring-color: WindowsTheme.good;
+            thickness: 7 * u;
+        }
+        Text {
+            width: 100%;
+            height: 100%;
+            text: Dash.clock-hh + ":" + Dash.clock-mm;
+            font-size: 22 * u;
+            font-weight: 600;
+            color: WindowsTheme.text;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

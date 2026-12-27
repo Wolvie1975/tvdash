@@ -11,9 +11,9 @@ use slint::ComponentHandle;
 use super::collections::{by_release, by_title, up_next};
 use super::nav::{self, Go, Group};
 use super::{Target, detail, titles};
-use crate::bridge::float_collections as data;
-use crate::bridge::float_detail::Loaded;
-use crate::bridge::float_library::Title;
+use crate::bridge::collection_pages as data;
+use crate::bridge::library_pages::Title;
+use crate::bridge::title_pages::Loaded;
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{self, decode_dir, is_back};
 use crate::{FloatButtonItem, FloatDecadeItem, FloatPosterItem, FloatState, LaptopWindow, Library, format};
@@ -46,9 +46,9 @@ impl Order {
 
     fn label(self) -> &'static str {
         match self {
-            Order::Release => "Order: Release date",
+            Order::Release => words::ORDER_RELEASE,
             Order::Title => words::ORDER_TITLE,
-            Order::Plex => "Order: Collection",
+            Order::Plex => words::ORDER_COLLECTION,
         }
     }
 }
@@ -225,7 +225,7 @@ pub(super) fn sync(laptop: &LaptopWindow) {
     }
     let (heading, mut movies, empty) = match loaded {
         Loaded::Ready((title, movies)) => (title, movies, ""),
-        Loaded::Loading => (String::new(), Vec::new(), "Loading…"),
+        Loaded::Loading => (String::new(), Vec::new(), crate::words::LOADING),
         Loaded::Failed => (String::new(), Vec::new(), "Couldn't load this collection. Go back and open it again."),
     };
     let watched = movies.iter().filter(|t| titles::watched(t)).count();

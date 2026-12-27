@@ -200,7 +200,7 @@ impl Dashboard for Float {
         // Also from another collection's page (the dock's shelf): that's the same kind of page.
         RT.with_borrow_mut(|rt| rt.page = None);
         // With its key, so Back from another one finds it again.
-        Page::Collection(crate::bridge::float_collections::wanted())
+        Page::Collection(crate::bridge::collection_pages::wanted())
     }
 
     fn menu_below(&self) -> bool {

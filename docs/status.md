@@ -1,14 +1,18 @@
 # tvdash: where things stand
 
-Last updated 2026-12-25 (`v1.26.0` on `development`).
+Last updated 2026-12-27 (`v1.27.0` on `feature/windows-ui`).
 
 ## Current development
+
+**Windows dashboard (`v1.27.0`, `feature/windows-ui`):** a sixth dashboard next to Metro, PS5, Orbit, Float and Cinematic. Every section is a window, and Back zooms out to all of them. The Leaf button now asks My-Dashboard at once. Plan, and what was built differently: [`docs/windows/windows-build-spec.md`](windows/windows-build-spec.md).
+
+Tested and walked through. Built the unsigned Fedora package `releases/tvdash-1.27.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working. Still to check: the zoom and startup at 4K and on the TV computer.
+
+## Earlier releases
 
 **Unified base (`v1.26.0`):** Metro, PS5, Orbit, Float and Cinematic share their focus code, Settings and texts. GNOME and Googlebook are removed; their saved settings open Metro. Plan and results: [`docs/unified-base/build-spec.md`](unified-base/build-spec.md).
 
 All tests pass with default features. Built the unsigned Fedora package `releases/tvdash-1.26.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working. The page-by-page [TV checklist](unified-base/tv-checklist.md) has not been ticked off.
-
-## Earlier releases
 
 **Float dock redesign (`v1.25.0`, `feature/float-dock`):** every Float page, its Settings and its startup are rebuilt around an icon dock. Done, open checks and commands: [`docs/float-dock/progress.md`](float-dock/progress.md).
 
@@ -65,12 +69,12 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
   - Windows installer built: `releases/tvdash-1.17.1-windows-x64-setup.exe` (release build of a3bb225, back pill 1.5).
 
 - **`v1.17.0` (`feature/add-Gnome-UI`, GNOME Dashboard UI) — built, unit-tested and live-checked on Windows (debug):**
-  - All GNOME pages, Settings + Quit and the startup animation (spec: `docs/gnome/gnome-build-spec.md`, task list §11). The shared picker with Back and rows of four was checked from Float and GNOME.
+  - All GNOME pages, Settings + Quit and the startup animation. The shared picker with Back and rows of four was checked from Float and GNOME.
   - Waiting on you: say go for the release build (`cargo build --release -j 2`, then `packaging\windows\bundle.ps1 -Zip`). Check the startup logo on that build; debug builds can miss it. Then task 14, the Windows installer `.exe`.
   - `target/` is about 496 GB (490 GB of it debug). It's left alone until you say to clean it (`docs/build-disk-space.md`).
 
 - **`v1.16.0` (`bugfix/paper-fix`, Ticker v2 + Windows Edge) — built & unit-tested; waiting on your live test:**
-  - Ticker **Strip** style over Plex and streaming apps, the **Style** button in the HUD and the pill, and **Settings › Ticker** as its own section (STYLE capsule, live preview) in Metro, PS5, Orbit, Float, Paper and Blades. Settings content tiles start at `tv_nav::SETTINGS_FIRST` = 8 (`TvUi.settings-first`). Spec: `docs/ticker/ticker-v2-build-spec.md`.
+  - Ticker **Strip** style over Plex and streaming apps, the **Style** button in the HUD and the pill, and **Settings › Ticker** as its own section (STYLE capsule, live preview) in Metro, PS5, Orbit, Float, Paper and Blades. Settings content tiles start at `tv_nav::SETTINGS_FIRST` = 8 (`TvUi.settings-first`).
   - Windows always uses Edge (Chrome fallback, separate `-edge` profile next to an old Brave one); the UI names the real browser. One screen only (Dual removed).
   - Waiting on you: live test (spec §A7, §B5), then release build, `git push` and merge into `development`.
 
@@ -81,7 +85,6 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
   - `DashboardUi::Metro` accepts `"classic"` so pre-1.15 configs load.
   - `releases/tvdash-1.15.0-1.x86_64.rpm` and `releases/tvdash-1.15.1-1.x86_64.rpm` committed.
   - Waiting on you: `git push`.
-  - Next: game controller support (`docs/tvdash-gamepad-support.md`) as v1.16.0 on `feature/gamepad`.
 
 - **`v1.15.0` (`feature/metro-ui` → `development`, Metro dashboard UI) — tested & live-checked in Metro; merged with Paper (v1.14.0); waiting on tests and the release build:**
   - Metro replaces Classic (steps 1–12), plus step 13 polish: wheel and focus scrolling, layout fixes, Show episode detail, Settings › Accounts key editor and weather location / units. Spec: `docs/metro/metro-build-spec.md`.
@@ -99,7 +102,7 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
   - `releases/tvdash-1.13.0-1.x86_64.rpm` committed. Waiting on you: `git push`, then merge `feature/ticker` into `development`.
 
 - **`v1.12.0` (`feature/ticker`, news & sports ticker) — built, installed & checked; ready to push & merge:**
-  - Ticker over Plex and over streaming apps (back pill + `guard.js`), HUD tile / pill button / F8 / `--ticker`, and **Settings › Sports & ticker** (source bubbles, panel, five capsules) in Classic, Orbit, Float and PS5 (split into Sports and Ticker sections in v1.16.0). Sports follows and alerts removed. Spec and as-built notes: `docs/new concepts/ticker-build-spec.md`.
+  - Ticker over Plex and over streaming apps (back pill + `guard.js`), HUD tile / pill button / F8 / `--ticker`, and **Settings › Sports & ticker** (source bubbles, panel, five capsules) in Classic, Orbit, Float and PS5 (split into Sports and Ticker sections in v1.16.0). Sports follows and alerts removed.
   - Extension 1.3: after an update Brave can keep the old background worker; the pill then shows a **Reload needed** card (reload the extension in `brave://extensions` with Developer mode on, then F5). Seen and cleared once after installing the RPM.
   - `releases/tvdash-1.12.0-1.x86_64.rpm` committed. Waiting on you: `git push`, then merge `feature/ticker` into `development`.
 
@@ -165,7 +168,7 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
   - Waiting on you: build the release/RPM on Fedora (`cargo build --release -j 2`, `./packaging/rpm.sh`, `cp dist/tvdash-1.6.1-1.x86_64.rpm releases/`, `sudo dnf upgrade ./releases/tvdash-1.6.1-1.x86_64.rpm`), then merge to `development`.
 
 - **`v1.5.1` (`feature/disable-first-run-setup`, setup off & screensaver seconds) — committed, not packaged:**
-  - First-run setup turned off (`ENABLED = false` in `src/setup/mod.rs`): no setup on fresh installs, Run setup again hidden in every UI, `tvdash --setup` still opens it. Brief moved to `docs/new concepts/first-run-setup/` for a rethink; the Edge note moved to `docs/windows-edge.md`.
+  - First-run setup turned off (`ENABLED = false` in `src/setup/mod.rs`): no setup on fresh installs, Run setup again hidden in every UI, `tvdash --setup` still opens it. Brief moved to `docs/new concepts/first-run-setup/` for a rethink.
   - Screensaver clock always shows seconds and updates every second (`clock.rs`, `clock_face.rs`).
   - Waiting on you: build the RPM on Fedora (`packaging/rpm.sh`; `docs/fedora-install.txt` and `releases/README.md` already point to `1.5.1`), merge to `development`.
   - Open: Brave not found on Ubuntu. On Linux `[browser] binary` is the literal `brave-browser`; a Snap (`brave`) or Flatpak (`com.brave.Browser`) install isn't found. Workaround: set the full path in `config.toml`, or install Brave from its apt repo.
@@ -233,14 +236,14 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
 - **`v0.1.82` (`development`, Orbit Library landing polish) — committed & packaged (`releases/tvdash-0.1.82-1.x86_64.rpm`):**
   - Hero description in a glass box; time-left line above the title hidden when it repeats the Play label; Recently added label in an accent-blue pill; Continue watching pill lined up with the first row (`ui/orbit/library.slint`).
   - Pushed to `origin/development`. Nothing is waiting on you.
-  - **Open polish items (optional):** gradients that fade to `transparent` remain in 7 files (Classic Show, Blades Movie/Show/Apps, ambient and focus backdrops) and can show a grey band on light themes; fix by fading to `<color>.with-alpha(0)` as in `ui/tv/movie.slint`. The Movie page collection link is missing for some movies (e.g. Bourne); accepted, since the Collections page covers it. See [`docs/movie-page-progress.md`](movie-page-progress.md).
+  - **Open polish items (optional):** gradients that fade to `transparent` remain in 7 files (Classic Show, Blades Movie/Show/Apps, ambient and focus backdrops) and can show a grey band on light themes; fix by fading to `<color>.with-alpha(0)` as in `ui/tv/movie.slint`. The Movie page collection link is missing for some movies (e.g. Bourne); accepted, since the Collections page covers it.
 - **`v0.1.81` (`movie-page`, Orbit Library row pills) — committed & packaged (`releases/tvdash-0.1.81-1.x86_64.rpm`):**
   - Library landing Continue watching / Finish the season rows on glass pills running to the right edge, as on Home (`ui/orbit/library.slint`).
 - **`v0.1.80` (`movie-page`, Orbit Library & Home polish) — committed & packaged (`releases/tvdash-0.1.80-1.x86_64.rpm`):**
   - Continue watching / Finish the season label in an accent-blue glass pill; Screensaver / Sleep glyphs centred with hover labels (`ui/orbit/library.slint`, `ui/orbit/shell.slint`).
 - **`v0.1.79` (`movie-page`, Movie page in Orbit · Classic · Blades) — committed & packaged (`releases/tvdash-0.1.79-1.x86_64.rpm`):**
   - `PlexClient::movie_detail` & `PlexClient::scrobble` (`crates/media/src/plex.rs`), `MovieDetail`/`MovieExtras`/`MovieCollection`/`OpenMovie`/`SetMovieWatched` (`crates/core/src/events.rs`), `play_label` + collection link (`crates/app/src/movie.rs`), controller (`crates/app/src/controller.rs`), shared `MoviePageState` (`ui/state.slint` + `bridge/movie.rs` + `callbacks.rs`), `Page::Movie` + `open-movie` navigation (`shell_tv.rs`, `tv_nav.rs`), and UI pages (`ui/orbit/movie.slint`, `ui/tv/movie.slint`, `ui/v3/movie.slint`).
-  - Live-check fixes: shared `FitTitle` for Movie/Show titles, Classic scrim fix, Blades framed backdrop card, Orbit play ring centring. Details in [`docs/movie-page-progress.md`](movie-page-progress.md).
+  - Live-check fixes: shared `FitTitle` for Movie/Show titles, Classic scrim fix, Blades framed backdrop card, Orbit play ring centring.
   - Known gaps: Home still plays movies directly; PS5 has no Movie page; the collection link sometimes doesn't appear (accepted).
 - **`v0.1.78` (`feature/feature-pack-1`, Feature Pack 1: Quick switch, Credits Up Next, Weather alerts, Show extras) — committed & packaged (`releases/tvdash-0.1.78-1.x86_64.rpm`):**
   - **Part A (Quick switch):** Added `[tv] quick_switch` / `quick_switch_key` (`F9`), `GET/POST /quick`, the Back pill **Switch** button & overlay (`extras/back-pill/`), and **Settings › Display › Quick switch** (`QuickSwitchPicker` across Classic, Blades, and Orbit).
@@ -264,7 +267,6 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
       - `./packaging/rpm.sh`
       - `cp dist/tvdash-0.1.77-1.x86_64.rpm releases/`
 - **PS5 Dashboard UI (`v0.1.70`)** is complete on `feature/add-uis` with [tvdash-0.1.70-1.x86_64.rpm](releases/tvdash-0.1.70-1.x86_64.rpm).
-- **macOS Stage Dashboard UI (`macos`)** has a build spec in `docs/new concepts/` and is on hold for now.
 - Reference to build/upgrade an RPM on the TV machine:
   ```bash
   cargo build --release -j 2
@@ -299,8 +301,7 @@ Decisions made along the way:
 
 ## Next
 
-In the order agreed or planned (see [tv-only-plan.md](tv-only-plan.md) and
-[future-plan.md](future-plan.md)):
+In the order agreed or planned:
 
 1. **Skip intro:** wire Plex `intro` markers to the HUD/player skip-intro action.
 2. **Sports alerts redesign:** rethink how sports alerts work.

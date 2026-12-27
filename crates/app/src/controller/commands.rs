@@ -133,6 +133,13 @@ impl Controller {
                 self.emit(AppEvent::SignIn(kind, SignInState::Cancelled));
             }
             Command::Refresh => self.refresh(),
+            Command::CheckLeaf => self.leaf_now.notify_one(),
+            Command::CheckWeather => {
+                if let Some(tx) = &self.general_tx {
+                    // The same settings again: the pollers fetch at once.
+                    tx.send_modify(|_| {});
+                }
+            }
             Command::OpenSite(i) => self.open_site(i).await,
             Command::ClearRecentServices => {
                 self.update_config(|c| c.tv.recent.clear());

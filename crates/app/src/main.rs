@@ -51,6 +51,7 @@ mod walk;
 mod watch;
 mod watch_ui;
 mod whats_on;
+mod windows;
 mod words;
 
 use std::{sync::Arc, time::Duration};
@@ -441,9 +442,10 @@ fn main() -> anyhow::Result<()> {
 
     // Header widgets (weather).
     let (general_tx, general_rx) = tokio::sync::watch::channel(config.general.clone());
+    let leaf_now = std::sync::Arc::new(tokio::sync::Notify::new());
     let _widgets = {
         let _rt = runtime.enter();
-        tvdash_widgets::spawn(&config, tvdash_widgets::Endpoints::default(), event_tx.clone(), general_rx)
+        tvdash_widgets::spawn(&config, tvdash_widgets::Endpoints::default(), event_tx.clone(), general_rx, leaf_now.clone())
     };
 
     // UI → background commands, handled by the controller.
@@ -452,6 +454,7 @@ fn main() -> anyhow::Result<()> {
     let (mut controller, internal_rx) =
         controller::Controller::new((*config).clone(), loaded.path.clone(), args.windowed, event_tx.clone());
     controller.set_general_tx(general_tx);
+    controller.set_leaf_now(leaf_now);
     info!(?layout, tv_connected = decision.tv_connected, "screen layout");
     controller.set_layout(layout);
     // Video inside the window (TV-only layout) needs libmpv; without it mpv opens its own window.

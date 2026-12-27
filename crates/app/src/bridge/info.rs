@@ -1,13 +1,15 @@
 //! Fills `InfoState` from `Weather`, `WeatherAlerts`, and `ChargeEvent` + 30 s tick (§B4).
 
-use chrono::{DateTime, NaiveDateTime, Timelike, Utc};
+use std::fmt::Write;
+
+use chrono::{DateTime, NaiveDateTime, TimeDelta, Timelike, Utc};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::{
     config::{ClockFormat, Units},
     events::ChargeEvent,
-    models::Weather,
+    models::{HourWeather, Weather},
 };
-use tvdash_widgets::weather::weather_glyph;
+use tvdash_widgets::weather::{condition, weather_glyph};
 
 use super::{LONG_TOAST_FOR, STATE, TOAST_FOR, UiState, show_toast};
 use crate::{Display, InfoDay, InfoHour, InfoState, LaptopWindow, leaf};
@@ -198,6 +200,73 @@ fn refresh_weather(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     info.set_days(ModelRc::new(VecModel::from(days)));
+}
+
+/// A flat night doesn't look dramatic: the line's height stands for at least this many degrees.
+const MIN_RANGE: f64 = 10.0;
+
+/// Each temperature's distance from the top of a line `h` high.
+pub fn line_ys(temps: &[Option<f64>], h: f32) -> Vec<Option<f32>> {
+    let known = || temps.iter().flatten().copied();
+    let (lo, hi) = (known().fold(f64::INFINITY, f64::min), known().fold(f64::NEG_INFINITY, f64::max));
+    let span = (hi - lo).max(MIN_RANGE);
+    let top = (hi + lo + span) / 2.0;
+    temps.iter().map(|t| t.map(|t| ((top - t) / span * f64::from(h)) as f32)).collect()
+}
+
+/// The smooth temperature line in a `w` × `h` box. Every bend is flat at its hour, so the line never
+/// goes above or below the temperatures themselves. Hours without one are skipped.
+pub fn temp_path(temps: &[Option<f64>], w: f32, h: f32) -> String {
+    let step = w / temps.len().saturating_sub(1).max(1) as f32;
+    let mut out = String::new();
+    let mut last: Option<(f32, f32)> = None;
+    for (i, y) in line_ys(temps, h).into_iter().enumerate() {
+        let Some(y) = y else { continue };
+        let x = i as f32 * step;
+        let _ = match last {
+            None => write!(out, "M{x:.1} {y:.1}"),
+            Some((px, py)) => {
+                let mid = (px + x) / 2.0;
+                write!(out, " C{mid:.1} {py:.1} {mid:.1} {y:.1} {x:.1} {y:.1}")
+            }
+        };
+        last = Some((x, y));
+    }
+    out
+}
+
+/// One of the 8 bundled skies.
+pub fn sky(glyph: &str, is_day: bool) -> String {
+    let kind = match glyph {
+        "clear-day" | "clear-night" => "clear",
+        "rain" | "drizzle" | "sleet" | "storm" => "rain",
+        "snow" => "snow",
+        _ => "cloudy",
+    };
+    format!("{kind}-{}", if is_day { "day" } else { "night" })
+}
+
+pub fn degrees(t: f64) -> String {
+    format!("{}°", t.round() as i64)
+}
+
+/// "light rain after midnight": the first hour before 6 AM with rain or snow at 50 % or more.
+/// Nothing when that's the current hour, since the condition already says so.
+pub fn rain_note(hours: &[HourWeather], now: NaiveDateTime, hm: impl Fn(u32) -> String) -> Option<String> {
+    let six = now.date().and_hms_opt(6, 0, 0)?;
+    let end = if now < six { six } else { six + TimeDelta::days(1) };
+    let first = hours.iter().filter(|h| h.at + TimeDelta::hours(1) > now && h.at < end).find(|h| {
+        h.precip_pct.is_some_and(|p| p >= 50)
+            && matches!(weather_glyph(h.code, h.is_day), "rain" | "drizzle" | "snow" | "sleet" | "storm")
+    })?;
+    if first.at <= now {
+        return None;
+    }
+    let what = condition(first.code).to_lowercase();
+    Some(match first.at.hour() {
+        0 => format!("{what} after midnight"),
+        h => format!("{what} from {}", hm(h)),
+    })
 }
 
 pub fn refresh_leaf(s: &UiState, laptop: &LaptopWindow) {

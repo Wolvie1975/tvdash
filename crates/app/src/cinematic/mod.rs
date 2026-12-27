@@ -164,7 +164,7 @@ impl Dashboard for Cinematic {
 
     fn open_collection(&self, _laptop: &LaptopWindow, movie: Option<String>) -> Page {
         RT.with_borrow_mut(|rt| (rt.page, rt.from_movie) = (None, movie));
-        Page::Collection(crate::bridge::float_collections::wanted())
+        Page::Collection(crate::bridge::collection_pages::wanted())
     }
 }
 

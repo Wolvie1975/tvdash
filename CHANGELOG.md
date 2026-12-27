@@ -1,5 +1,15 @@
 # tvdash Changelog
 
+## v1.27.0 — 2026-12-27
+
+- **New dashboard: Windows.** Every section is a window. Back zooms out to all of them, and OK on one makes it grow into the page. Pick it in **Settings › Display**, or in first-run setup. Metro is still the default.
+- **Windows: bar at the top.** ◀ ▶ move between the sections with a preview under each one, and OK opens it. The clock has Leaf's charge as a ring around it, and Sports shows how many games are live.
+- **Windows: every page** is new: Home, Apps, Information, Library, Browse all, Movie, Show, Collections, one collection and Sports. Settings is the same page as in the other dashboards.
+- **Windows: Sports** shows one day at a time. It opens on today's competitions, and the Scoreboard has up to three games in large windows.
+- **Windows: startup.** A ring becomes the clock while the sections fly in as windows, and Home grows out of its own.
+- **Leaf:** the button on Information in Metro and Float (OK on Leaf) now asks My-Dashboard at once. Before, it only reloaded the movie rows and scores. It says so when Leaf isn't set up.
+- **Cinematic:** Retry on "Weather unavailable" fetches the weather again. Before, it said "Checking Leaf…" and fetched nothing.
+
 ## v1.26.0 — 2026-12-25
 
 - **Five dashboards on one shared base:** Metro (default), PS5, Orbit, Float and Cinematic. They share their focus rules, Settings and common texts, so a feature or fix is made once.

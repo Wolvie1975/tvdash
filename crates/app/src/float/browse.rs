@@ -11,7 +11,7 @@ use slint::{ComponentHandle, Model, Timer, TimerMode};
 
 use super::nav::{self, Go, Grid, Group};
 use super::{Target, library, titles};
-use crate::bridge::float_library::{self as data, Title};
+use crate::bridge::library_pages::{self as data, Title};
 use crate::focus::{Dir, Rect};
 use crate::bridge::browse::LETTERS;
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};

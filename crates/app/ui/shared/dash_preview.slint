@@ -7,6 +7,7 @@ export component DashPreview inherits Rectangle {
     in property <color> accent: Theme.accent;
     clip: true;
     background: root.id == "cinematic" ? #05080A
+        : root.id == "windows" ? #0B1020
         : root.id == "orbit" ? #2B313D
         : root.id == "float" ? #24272E
         : root.id == "ps5" ? #111622
@@ -102,6 +103,18 @@ export component DashPreview inherits Rectangle {
             Rectangle { x: 185 * root.s; y: 224 * root.s; width: 50 * root.s; height: 50 * root.s; border-radius: 25 * root.s; background: #8FC1FF; }
             Rectangle { x: 128 * root.s; y: 238 * root.s; width: 38 * root.s; height: 38 * root.s; border-radius: 19 * root.s; background: #FFFFFF30; }
             Rectangle { x: 254 * root.s; y: 238 * root.s; width: 38 * root.s; height: 38 * root.s; border-radius: 19 * root.s; background: #FFFFFF30; }
+        }
+
+        // Windows preview: the bar on top, and every section as a window
+        if root.id == "windows": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Rectangle { x: 0; y: 0; width: parent.width; height: 34 * root.s; background: #171C2A; }
+            for c[i] in [#5B9DFF, #A78BFA, #2DD4BF, #FBBF24, #F472B6, #FB7185, #A9B6C9]: Rectangle { x: (112 + i * 30) * root.s; y: 12 * root.s; width: 16 * root.s; height: 10 * root.s; border-radius: 3 * root.s; background: c; }
+            Rectangle { x: 386 * root.s; y: 6 * root.s; width: 22 * root.s; height: 22 * root.s; border-radius: 11 * root.s; border-width: 3 * root.s; border-color: #7EE0B0; }
+            Rectangle { x: 13 * root.s; y: 91 * root.s; width: 98 * root.s; height: 58 * root.s; border-radius: 6 * root.s; border-width: 2 * root.s; border-color: #F1F3F7; }
+            for c[i] in [#2F4A52, #7A2226, #1B2740, #7A5230]: Rectangle { x: (17 + i * 99) * root.s; y: 95 * root.s; width: 90 * root.s; height: 50 * root.s; border-radius: 3 * root.s; background: c; }
+            for c[i] in [#7A4A2A, #4A1F2C, #2D3343]: Rectangle { x: (66 + i * 99) * root.s; y: 184 * root.s; width: 90 * root.s; height: 50 * root.s; border-radius: 3 * root.s; background: c; }
         }
 
         // Float preview: title and Up next, time card, icon dock

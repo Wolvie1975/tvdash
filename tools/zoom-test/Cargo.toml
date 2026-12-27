@@ -1,0 +1,14 @@
+# Step W0 of docs/windows/windows-build-spec.md: is the zoom fast enough on the TV computer?
+# Not part of the workspace, so it builds without the app crate. Delete it once W9 is done.
+[package]
+name = "zoom-test"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+# The same version as the app.
+slint = "=1.19.1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }

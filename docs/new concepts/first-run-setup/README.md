@@ -3,7 +3,6 @@
 | File | What it is |
 |---|---|
 | `tvdash-first-run-setup-agent.md` | Agent build brief: H1 "Scan, then walk" first-run setup + Edge on Windows (8 commits) |
-| `tvdash-windows-edge.md` | Decision note: Edge replaces Brave on Windows (never `--kiosk`) |
 | `concepts/` | Source of the design canvas boards (`.dc.html`) and its index (`canvas.json`) |
 
 **Live design canvas:** https://claude.ai/artifact/2epE1yPGEAD5Qv8ugXDWT1
