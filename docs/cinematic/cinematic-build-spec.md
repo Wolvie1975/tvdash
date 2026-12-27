@@ -357,7 +357,7 @@ It is the longest opening of all the UIs (≈ 3.9 s). Settings › Startup anima
 
 ## 10. Picker: Cinematic tile
 
-In `ui/shared/dashboard_picker.slint` add the `"cinematic"` preview (River's board `../river/concepts/RiverPicker.png` shows it, focused, second row): a 160 px preview with a teal-grey radial backdrop (`#3F6A73` → `#0B1419`), the left gradient, "Severance" in Fraunces 600 at 40, a 60 × 14 white pill (the button) and a thin rule along the bottom. Name / sub / description from §2. With Cinematic added there are more than four choices, so the picker already uses rows of four (C9).
+In `ui/shared/dashboard_picker.slint` add the `"cinematic"` preview: a 160 px preview with a teal-grey radial backdrop (`#3F6A73` → `#0B1419`), the left gradient, "Severance" in Fraunces 600 at 40, a 60 × 14 white pill (the button) and a thin rule along the bottom. Name / sub / description from §2. With Cinematic added there are more than four choices, so the picker already uses rows of four (C9).
 
 ---
 
