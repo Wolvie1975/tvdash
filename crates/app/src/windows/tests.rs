@@ -301,7 +301,7 @@ fn information() {
         assert_eq!(at(), to, "{k:?}");
     };
     let hour = |i: usize| ws.get_inf_hours().row_data(i).unwrap().id.to_string();
-    let mut checks = || std::iter::from_fn(|| rx.try_recv().ok()).filter(|c| matches!(c, Command::Refresh)).count();
+    let mut checks = || std::iter::from_fn(|| rx.try_recv().ok()).filter(|c| matches!(c, Command::CheckLeaf)).count();
 
     // Without Leaf there is no button: ▲ goes to the nav.
     apply_for_test(&l, &t, AppEvent::Weather(Some(forecast())));
@@ -312,7 +312,7 @@ fn information() {
     assert!(tv.get_bar_focused());
     go(Key::DownArrow, &hour(0));
 
-    // It's plugged in while the page is open. OK on an hour doesn't contact the car.
+    // It's plugged in while the page is open. OK on an hour doesn't check it.
     apply_for_test(&l, &t, AppEvent::Charge(charging()));
     i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(10));
     assert_eq!(at(), hour(0));

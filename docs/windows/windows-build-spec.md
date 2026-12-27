@@ -30,7 +30,7 @@ Written 2026-12-26 against `development` at `8ad825b` (v1.26.0). A sixth dashboa
 | Settings | The shared page, unchanged, inside a window frame | Jason |
 | Startup | Ring, then zoom | Jason |
 | Back from a section | Zooms out. Back again opens Home | Suggested |
-| `+ Add site` on Apps, `Check the car now` on Information | Shown in the demos | Suggested |
+| `+ Add site` on Apps, `Check Leaf now` on Information | Shown in the demos | Suggested |
 | Accent | Blue only. No Accent row | Jason |
 | OK on a cast member | Nothing happens, the same as Float (`acts: !person` in `ui/float/detail.slint`) | Jason |
 | ★ on teams you follow | Not in this UI | Jason |
@@ -216,7 +216,7 @@ Start: Resume. Nothing to continue: the first new title with **Play**. Empty lib
 - Headline of two lines, 62 / 600: what the weather does tonight, and when Leaf is full
 - Chart 420 high over 12 hours: temperature line `#FFD27A`, rain bars `#5B9DFF`, Leaf line `good`, both lines 7 px
 - Under it one column per hour: time, temperature, rain, Leaf. Below that a strip with five days
-- **Check the car now** on the right calls `InfoState.check-leaf`. It's the only thing that contacts the car
+- **Check Leaf now** on the right calls `InfoState.check-leaf`: My-Dashboard is asked at once, instead of at the next minute. tvdash never contacts the car itself
 - Leaf line: straight from the charge now to the target at `Facts.leaf_stop`, then flat. Not charging: no line, and the second headline line gives the charge
 - Weather advisory: a line above the headline, OK opens the shared card. No weather: `Words` "Weather unavailable"
 
@@ -388,7 +388,7 @@ W2 to W8 only fade between sections. The zoom comes in W9, so a slow zoom never 
 - [ ] Exactly one thing is highlighted on every screen, by remote and by mouse
 - [ ] Back follows §4.6 everywhere
 - [ ] Red is only used for live games
-- [ ] The car is only contacted by **Check the car now**
+- [ ] **Check Leaf now** asks My-Dashboard at once. tvdash itself never contacts the car
 - [ ] The zoom and the startup are smooth on the TV computer
 - [ ] The other five dashboards look and work the same as before
 
@@ -420,3 +420,4 @@ W2 to W8 only fade between sections. The zoom comes in W9, so a slow zoom never 
 | 2026-12-27 | Saved pictures: not taken with a preview, a dialog, a video or the bar of what's playing over the page. When only the data changed, at most every 10 s. They include the focus ring. They're in `~/.cache/tvdash/windows-dashboard`. At rest each one is drawn as one pixel under the nav, so it's loaded before the zoom. The startup uses the same ones |
 | 2026-12-27 | A section opened through its window or the nav starts at its beginning, not on what last had focus. The line under Library counts titles added in the last 7 days |
 | 2026-12-27 | Zooming in and out: what's behind a page fades in from Home's picture, not from dark. Zooming out it fades the other way, from the section's to Home's. The saved picture goes once the page had its first frame, 120 ms into that fade; on Home and Settings nothing fades behind it, so right away. Names and ring move with their windows. OK does nothing until the page is there |
+| 2026-12-27 | **Check the car now** is **Check Leaf now**. It only reloaded the movie rows and scores, in Metro and Float too. Now it asks My-Dashboard at once (`Command::CheckLeaf`). Cinematic's Retry without weather did the same, and fetches the weather now (`Command::CheckWeather`) |

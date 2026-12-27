@@ -378,7 +378,7 @@ pub(super) fn activate(laptop: &LaptopWindow, page: Cine, id: &str) {
         (Cine::Apps, ("play", _)) => open_item(laptop, page, sel),
         (Cine::Apps, ("add", _)) => laptop.global::<SiteEditor>().invoke_add(),
 
-        (Cine::Info, ("retry", _)) => laptop.global::<InfoState>().invoke_check_leaf(),
+        (Cine::Info, ("retry", _)) => laptop.global::<InfoState>().invoke_check_weather(),
 
         (Cine::Library, ("tab", "browse")) => {
             if !lib.get_browse_all() {

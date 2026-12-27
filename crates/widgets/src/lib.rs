@@ -19,8 +19,10 @@ pub type Result<T> = std::result::Result<T, WidgetError>;
 
 // ── Pollers ─────────────────────────────────────────────────────────
 
+use std::sync::Arc;
+
 use tokio::{
-    sync::{mpsc::UnboundedSender, watch},
+    sync::{Notify, mpsc::UnboundedSender, watch},
     task::JoinHandle,
 };
 use tracing::{info, warn};
@@ -69,12 +71,14 @@ impl Widgets {
 }
 
 /// Start the pollers. Each sends its first result right away. `general`
-/// carries setting changes (units) so the weather is fetched again at once.
+/// carries setting changes (units) so the weather is fetched again at once, and
+/// `leaf_now` asks My-Dashboard for the Leaf's charge at once.
 pub fn spawn(
     config: &Config,
     endpoints: Endpoints,
     events: UnboundedSender<AppEvent>,
     mut general: watch::Receiver<GeneralConfig>,
+    leaf_now: Arc<Notify>,
 ) -> Widgets {
     let mut tasks = Vec::new();
     let alerts_cfg = config.weather_alerts.clone();
@@ -209,7 +213,10 @@ pub fn spawn(
                         });
                     }
                 }
-                tokio::time::sleep(my_dashboard::REFRESH).await;
+                tokio::select! {
+                    _ = tokio::time::sleep(my_dashboard::REFRESH) => {}
+                    _ = leaf_now.notified() => {}
+                }
             }
         }));
     }

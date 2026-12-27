@@ -483,7 +483,7 @@ fn float_information_by_remote() {
     assert_eq!(fs.get_page_focus(), "info:leaf");
     while rx.try_recv().is_ok() {}
     key(&l, "\n");
-    assert!(matches!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), Command::Refresh));
+    assert!(matches!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), Command::CheckLeaf));
     // The advisory ends: focus stays on Leaf.
     info.set_has_alert(false);
     sync(&l);

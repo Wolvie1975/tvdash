@@ -188,13 +188,13 @@ pub(super) fn targets(laptop: &LaptopWindow) -> Vec<Target> {
     }
     // Without it there is nothing to check.
     if info.get_leaf_state() != "off" {
-        out.push(target("check", 1535.0, 185.0, 241.0, 56.0));
+        out.push(target("check", 1568.0, 185.0, 208.0, 56.0));
     }
     out.extend(hours.iter().enumerate().map(|(i, h)| target(h.id, 120.0 + i as f32 * HOUR_W, 744.0, 132.7, 142.0)));
     out
 }
 
-/// On this hour, so OK right after opening the page never contacts the car.
+/// On this hour, so OK right after opening the page never checks Leaf.
 pub(super) fn start(laptop: &LaptopWindow) -> String {
     laptop.global::<WindowsState>().get_inf_hours().row_data(0).map(|h| h.id.to_string()).unwrap_or_default()
 }

@@ -71,8 +71,6 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
 
     let home_state = laptop.global::<crate::HomeState>();
     let s = send.clone();
-    laptop.global::<crate::InfoState>().on_check_leaf(move || s(Command::Refresh));
-    let s = send.clone();
     home_state.on_launch_app(move |id| {
         if let Some(idx) = bridge::site_index_by_id(&id) {
             s(Command::OpenSite(idx));
@@ -520,10 +518,20 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
         let weak_leaf = laptop.as_weak();
         let s_leaf = send.clone();
         laptop.global::<crate::InfoState>().on_check_leaf(move || {
-            if let Some(l) = weak_leaf.upgrade() {
-                bridge::toast(&l, "Checking Leaf…");
+            let Some(l) = weak_leaf.upgrade() else { return };
+            if l.global::<crate::InfoState>().get_leaf_state() == "off" {
+                return bridge::toast(&l, "Leaf charging isn't set up");
             }
-            s_leaf(Command::Refresh);
+            bridge::toast(&l, "Checking Leaf…");
+            s_leaf(Command::CheckLeaf);
+        });
+        let weak_weather = laptop.as_weak();
+        let s_weather = send.clone();
+        laptop.global::<crate::InfoState>().on_check_weather(move || {
+            if let Some(l) = weak_weather.upgrade() {
+                bridge::toast(&l, "Checking the weather…");
+            }
+            s_weather(Command::CheckWeather);
         });
     }
 
