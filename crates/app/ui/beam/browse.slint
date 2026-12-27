@@ -14,7 +14,7 @@ export component BeamBrowse inherits Rectangle {
         scroll-event(ev) => { TvUi.scroll-panorama(ev.delta-y); accept }
     }
     for label[i] in [Words.movies, Words.tv-series]: Pill {
-        x: (96px + 150px * i) * TvUi.u;
+        x: (96px + 160px * i) * TvUi.u;
         y: 62px * TvUi.u;
         width: (i == 0 ? 142px : 154px) * TvUi.u;
         height: 48px * TvUi.u;

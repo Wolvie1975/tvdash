@@ -975,3 +975,25 @@ fn beam_show_snapshots() {
     tv_nav::focus_menu(&l);
     fixtures::save(&l, &dir.join("beam-show-lens.png"));
 }
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_media_tab_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, _t) = fixtures::offscreen();
+    let _rx = setup(&l);
+    tv_nav::switch_tab(&l, Tab::Library);
+    l.show().unwrap();
+    let state = l.global::<BeamState>();
+    for page in ["library", "browse"] {
+        if page == "browse" { state.invoke_point("shelf:3".into(), true); }
+        for (selected, focused) in [("movies", "tv"), ("tv", "movies")] {
+            state.invoke_point(selected.into(), true);
+            state.invoke_point(focused.into(), false);
+            assert_eq!(l.global::<crate::Library>().get_media_tab(), selected);
+            assert_eq!(state.get_focus_id(), focused);
+            fixtures::save(&l, &dir.join(format!("beam-tabs-{page}-{focused}.png")));
+        }
+    }
+}

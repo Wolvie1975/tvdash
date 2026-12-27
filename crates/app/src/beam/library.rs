@@ -96,7 +96,7 @@ fn targets(s: &data::Shelves) -> Vec<Target> {
         }
     }
     add("movies".into(), 126., 96., 152., 48.);
-    add("tv".into(), 278., 96., 152., 48.);
+    add("tv".into(), 296., 96., 152., 48.);
     for i in 0..4 {
         if i == 3 || s.counts[i] > 0 {
             add(format!("shelf:{i}"), 104., 790. + i as f32 * 48., 328., 48.);
