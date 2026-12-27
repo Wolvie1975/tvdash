@@ -81,7 +81,6 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
   - `DashboardUi::Metro` accepts `"classic"` so pre-1.15 configs load.
   - `releases/tvdash-1.15.0-1.x86_64.rpm` and `releases/tvdash-1.15.1-1.x86_64.rpm` committed.
   - Waiting on you: `git push`.
-  - Next: game controller support (`docs/tvdash-gamepad-support.md`) as v1.16.0 on `feature/gamepad`.
 
 - **`v1.15.0` (`feature/metro-ui` → `development`, Metro dashboard UI) — tested & live-checked in Metro; merged with Paper (v1.14.0); waiting on tests and the release build:**
   - Metro replaces Classic (steps 1–12), plus step 13 polish: wheel and focus scrolling, layout fixes, Show episode detail, Settings › Accounts key editor and weather location / units. Spec: `docs/metro/metro-build-spec.md`.
@@ -264,7 +263,6 @@ Built and verified the unsigned Fedora package `releases/tvdash-1.24.0-1.x86_64.
       - `./packaging/rpm.sh`
       - `cp dist/tvdash-0.1.77-1.x86_64.rpm releases/`
 - **PS5 Dashboard UI (`v0.1.70`)** is complete on `feature/add-uis` with [tvdash-0.1.70-1.x86_64.rpm](releases/tvdash-0.1.70-1.x86_64.rpm).
-- **macOS Stage Dashboard UI (`macos`)** has a build spec in `docs/new concepts/` and is on hold for now.
 - Reference to build/upgrade an RPM on the TV machine:
   ```bash
   cargo build --release -j 2
