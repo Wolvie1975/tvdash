@@ -64,6 +64,20 @@ fn buttons(l: &LaptopWindow, ui: &str) -> Buttons {
             "only", "shelf:0", "shelf:2", "cast:0", "cast:3", "season:k1", "season:k4", "ep:k2e4", "hide", "league:", "refresh",
             "day:prev", "key:c", "delete", "clear", "close", "action:0",
         ]),
+        "beam" => {
+            let (a, b, c) = (l.as_weak(), l.as_weak(), l.as_weak());
+            Buttons {
+                hover: Box::new(move |id| a.unwrap().global::<BeamState>().invoke_point(id.into(), false)),
+                press: Box::new(move |id| b.unwrap().global::<BeamState>().invoke_point(id.into(), true)),
+                focused: Box::new(move || c.unwrap().global::<BeamState>().get_focus_id().into()),
+                ids: &[
+                    "ray:0", "ray:1", "ray:2", "ray:4", "ray:5", "ray:6", "item:0", "item:3", "app:Netflix",
+                    "app:Hulu", "play", "page", "details", "movies", "tv", "shelf:0", "shelf:3", "poster:m2",
+                    "letter:0", "card:1", "start", "cast", "trailer", "extras", "collection", "open", "order",
+                    "hide", "film:0", "film:4", "season:k1", "episode:k2e4", "back", "leaf",
+                ],
+            }
+        }
         "float" => {
             let w = l.as_weak();
             // The page's focus, or the dock's.
@@ -167,10 +181,10 @@ const PAGES: [&str; 9] = ["home", "apps", "library", "movie", "show", "collectio
 
 fn walk(ui: &'static str) {
     // Its own thread: the app's state is per thread, and a walk leaves a lot behind.
-    std::thread::Builder::new().name(format!("walk-{ui}")).spawn(move || run(ui)).unwrap().join().unwrap();
+    std::thread::Builder::new().name(format!("walk-{ui}")).spawn(move || run(ui, true)).unwrap().join().unwrap();
 }
 
-fn run(ui: &'static str) {
+fn run(ui: &'static str, sports: bool) {
     let env = |name: &str, or: u64| std::env::var(name).ok().map_or(or, |v| v.parse().expect(name));
     let mut seed = env("WALK_SEED", 1);
     let mut rnd = |n: u64| {
@@ -185,7 +199,11 @@ fn run(ui: &'static str) {
     crate::callbacks::wire(&l, tx.clone());
     bridge::set_command_sender(tx);
     crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
-    crate::tv_nav::set_sports_visible(&l, true);
+    crate::tv_nav::set_sports_visible(&l, sports);
+    if ui == "beam" {
+        assert!(tv_nav::with_shell(|s| s.tab_shown(Tab::Sports)));
+        assert_eq!(l.global::<SportsSettings>().get_tab_visible(), sports);
+    }
     bridge::set_media_tab(&l, "movies");
     bridge::set_recent_services(&l, vec![]);
     let (tv, lib) = (l.global::<TvUi>(), l.global::<Library>());
@@ -205,7 +223,10 @@ fn run(ui: &'static str) {
                 "wheel".into()
             }
             80..=84 => {
-                let id = b.ids[rnd(b.ids.len() as u64) as usize];
+                let ids = if ui == "beam" && tv.get_screen() == "sports" {
+                    &["scoreboard", "competitions", "league:0", "retry"][..]
+                } else { b.ids };
+                let id = ids[rnd(ids.len() as u64) as usize];
                 (b.hover)(id);
                 // Only what's there can be clicked.
                 let there = (b.focused)() == id;
@@ -282,7 +303,9 @@ fn run(ui: &'static str) {
             97 => {
                 let info = l.global::<InfoState>();
                 info.set_has_alert(rnd(2) == 0);
-                info.set_leaf_state(if rnd(2) == 0 { "charging" } else { "idle" }.into());
+                let leaf = if ui == "beam" { ["charging", "done", "idle"][rnd(3) as usize] }
+                    else if rnd(2) == 0 { "charging" } else { "idle" };
+                info.set_leaf_state(leaf.into());
                 crate::tv_nav::sync(&l);
                 "info".into()
             }
@@ -322,7 +345,8 @@ fn run(ui: &'static str) {
         }
     }
     if let Ok(dir) = std::env::var("WALK_OUT") {
-        std::fs::write(format!("{dir}/{ui}-{}.txt", env("WALK_SEED", 1)), out).unwrap();
+        let suffix = if sports { "" } else { "-sports-off" };
+        std::fs::write(format!("{dir}/{ui}{suffix}-{}.txt", env("WALK_SEED", 1)), out).unwrap();
     }
 }
 
@@ -355,4 +379,14 @@ fn orbit() {
 #[test]
 fn ps5() {
     walk("ps5");
+}
+
+#[test]
+fn beam() {
+    walk("beam");
+}
+
+#[test]
+fn beam_with_shared_sports_off() {
+    std::thread::spawn(|| run("beam", false)).join().unwrap();
 }

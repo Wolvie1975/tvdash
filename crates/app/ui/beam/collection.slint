@@ -185,6 +185,13 @@ export component BeamCollection inherits Rectangle {
         text: "‹ " + (BeamState.from-movie ? Words.movie-page : Words.collections);
         font-size: 25px * TvUi.u;
         color: BeamTheme.soft;
+        if BeamState.focus-id == "back": Rectangle {
+            width: parent.width + 32px * TvUi.u;
+            height: parent.height + 16px * TvUi.u;
+            border-radius: self.height / 2;
+            border-width: 3px * TvUi.u;
+            border-color: BeamTheme.text;
+        }
         Hit { target: "back"; }
     }
 }

@@ -91,7 +91,7 @@ impl Selection {
             state.set_film_title("".into());
             state.set_film_meta("".into());
             state.set_step_note("".into());
-            state.set_focus_id("".into());
+            state.set_focus_id(if tv_nav::dock_focused() { "".into() } else { "back".into() });
             state.set_steps(ModelRc::default());
             state.set_films(ModelRc::default());
             return;

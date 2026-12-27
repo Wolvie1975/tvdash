@@ -1,5 +1,10 @@
 # tvdash Changelog
 
+### Unreleased
+
+- **Beam** joins the TV dashboards. Pick a section around the clock, browse movies by year or decade, and keep the same league when switching between scores and upcoming games.
+- Beam uses the shared Settings pages. Its opening plays on startup and can be skipped with any key or replayed from Display.
+
 ## v1.26.0 — 2026-12-25
 
 - **Five dashboards on one shared base:** Metro (default), PS5, Orbit, Float and Cinematic. They share their focus rules, Settings and common texts, so a feature or fix is made once.
