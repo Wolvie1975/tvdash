@@ -4,7 +4,7 @@
 
 - **Concepts:** design canvas https://claude.ai/artifact/UvukvM4dDzbzDCyiYd5Q1F, page **Metro**. The markup of every Metro artboard is copied into [`concepts/`](concepts/) with a `.png` picture of each, and [`concepts/README.md`](concepts/README.md) says which screen each one is. Titles, scores, weather and times in the concepts are sample data.
 - **Base:** `development` at `4b4cc64` (v1.13.0) or later. Branch: `feature/metro-ui`.
-- **Do this spec first.** [Blueprint](../blueprint/blueprint-build-spec.md) and [Paper](../paper/paper-build-spec.md) are new UIs that build on Part A here (the shared moves and the new `DashboardUi` plumbing).
+- **Do this spec first.** Blueprint and Paper (specs since removed) are new UIs that build on Part A here (the shared moves and the new `DashboardUi` plumbing).
 - Sizes are px at **1920×1080**. Scale with `TvUi.u` as on every other page. For any size this spec doesn't give, **read the board's markup** (`concepts/*.dc.html`): every element is inline-styled in px at 1920×1080.
 
 ---

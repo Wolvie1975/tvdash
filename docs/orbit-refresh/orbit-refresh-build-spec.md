@@ -403,7 +403,7 @@ rg -n 'CircState|CircTheme|Circ[A-Z]\w+|circular_accent|circular-accent|ui-circu
 
 Only the alias, its test and the ignored-key test may be left. Ordinary uses of the word stay: `orbit/collections.slint`, `orbit/shell.slint` and `shared/arc_ring.slint` say "circular" and have nothing to do with this UI.
 
-**Keep** `src/ring_geom.rs` (Orbit uses it; drop any function that nothing calls), and `docs/circular/` as design history. Add one line at the top of `docs/circular/circular-build-spec.md`: `Removed. Its best parts live in Orbit: see docs/orbit-refresh/.` Note the removal in `CHANGELOG.md` and `docs/status.md`.
+**Keep** `src/ring_geom.rs` (Orbit uses it; drop any function that nothing calls). `docs/circular/` was removed on 2026-12-26. Note the removal in `CHANGELOG.md` and `docs/status.md`.
 
 ---
 
