@@ -1,6 +1,6 @@
 # tvdash — PS5 Dashboard UI — Build spec (rev. 2026-12-01, for v0.1.68)
 
-Applies to **TV-only** tvdash. Adds a **third Dashboard UI**, `ps5`, next to **Classic** (tile hub, `ui/tv/`) and **Blades** (`ui/v3/`). Every section is designed: Home, Apps, Library, Show page, Collections, Sports, Search, Settings and the startup animation. A fourth UI, macOS Stage, has its own spec (`tvdash-macos-stage-build.md`) and reuses §2 of this one.
+Applies to **TV-only** tvdash. Adds a **third Dashboard UI**, `ps5`, next to **Classic** (tile hub, `ui/tv/`) and **Blades** (`ui/v3/`). Every section is designed: Home, Apps, Library, Show page, Collections, Sports, Search, Settings and the startup animation.
 
 **Design canvas:** https://claude.ai/artifact/7TFUvQwFXoVHZbG36u5FvD, page **PlayStation-inspired**
 

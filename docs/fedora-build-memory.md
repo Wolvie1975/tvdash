@@ -1,6 +1,6 @@
 # Fedora Build & Test Memory Setup (Avoiding OOM Crashes)
 
-Personal notes for building `tvdash` on my Fedora machine. For the Pop!_OS machine see [popos-build-memory.md](popos-build-memory.md).
+Personal notes for building `tvdash` on my Fedora machine.
 
 Compiling and linking `tvdash` (5 Slint UIs by default via `slint-build`, plus `tokio`, `reqwest`, `lettre`/`aws-lc-rs`, `glow`, `winit`) was measured spiking `rustc` to ~6.4 GB RSS, with GNU `ld` using several GB more. On a 15–16 GiB Fedora machine whose only default swap is in-RAM zram (`/dev/zram0`), running `cargo test` or `cargo run` inside an IDE can get the build, or the whole IDE, killed.
 
