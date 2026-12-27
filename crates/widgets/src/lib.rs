@@ -19,8 +19,9 @@ pub type Result<T> = std::result::Result<T, WidgetError>;
 
 // ── Pollers ─────────────────────────────────────────────────────────
 
+use std::sync::Arc;
 use tokio::{
-    sync::{mpsc::UnboundedSender, watch},
+    sync::{Notify, mpsc::UnboundedSender, watch},
     task::JoinHandle,
 };
 use tracing::{info, warn};
@@ -60,9 +61,15 @@ fn client() -> reqwest::Client {
 /// Running pollers.
 pub struct Widgets {
     pub tasks: Vec<JoinHandle<()>>,
+    check_leaf: Arc<Notify>,
 }
 
 impl Widgets {
+    /// Wake the existing poller. Repeated requests during a fetch coalesce.
+    pub fn check_leaf(&self) {
+        self.check_leaf.notify_one();
+    }
+
     pub fn abort(&self) {
         self.tasks.iter().for_each(|t| t.abort());
     }
@@ -176,9 +183,11 @@ pub fn spawn(
     }
 
     // My-Dashboard (Leaf charging session)
+    let check_leaf = Arc::new(Notify::new());
     if md_url.is_empty() {
         let _ = events_md.send(AppEvent::Charge(ChargeEvent::Off));
     } else {
+        let wake = check_leaf.clone();
         tasks.push(tokio::spawn(async move {
             let http = client();
             loop {
@@ -209,10 +218,13 @@ pub fn spawn(
                         });
                     }
                 }
-                tokio::time::sleep(my_dashboard::REFRESH).await;
+                tokio::select! {
+                    _ = tokio::time::sleep(my_dashboard::REFRESH) => {}
+                    _ = wake.notified() => {}
+                }
             }
         }));
     }
 
-    Widgets { tasks }
+    Widgets { tasks, check_leaf }
 }

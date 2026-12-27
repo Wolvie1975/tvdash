@@ -259,3 +259,138 @@ fn beam_apps_snapshots() {
         fixtures::save(&l, &dir.join(format!("beam-{name}.png")));
     }
 }
+
+fn advisory() -> AppEvent {
+    AppEvent::WeatherAlerts(vec![tvdash_core::events::NwsAlert {
+        id: "sample-wind".into(), event: "Wind Advisory".into(), headline: None,
+        area: "Test".into(), severity: "Moderate".into(), effective: None, expires: None,
+        ends: Some(chrono::Utc::now() + chrono::TimeDelta::hours(3)),
+        instruction: Some("Sample advisory details".into()), description: None, message_type: "Alert".into(),
+    }])
+}
+
+#[test]
+fn information_handles_changing_targets_and_opens_details() {
+    use tvdash_core::events::ChargeEvent;
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    let checks = std::rc::Rc::new(std::cell::Cell::new(0));
+    let counter = checks.clone();
+    l.global::<crate::InfoState>().on_poll_leaf(move || counter.set(counter.get() + 1));
+    let tv = l.global::<TvUi>();
+    let state = l.global::<BeamState>();
+    let press = |key: Key| assert!(tv.invoke_key(key.into()));
+    let send = |event| bridge::apply_for_test(&l, &t, event);
+    state.invoke_point("ray:4".into(), true);
+    assert_eq!(tv.get_screen(), "info");
+    assert_eq!(state.get_focus_id(), "");
+    press(Key::DownArrow);
+    assert!(tv.get_bar_focused());
+    press(Key::UpArrow);
+    send(AppEvent::Charge(ChargeEvent::Session { target_pct: 85, session: None }));
+    assert_eq!(state.get_focus_id(), "info:leaf");
+    press(Key::Return);
+    assert_eq!(checks.get(), 1);
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|cmd| matches!(cmd, Command::Refresh)));
+    send(advisory());
+    press(Key::LeftArrow);
+    assert_eq!(state.get_focus_id(), "info:advisory");
+    press(Key::RightArrow);
+    assert_eq!(state.get_focus_id(), "info:leaf");
+    send(AppEvent::Charge(ChargeEvent::Off));
+    assert_eq!(state.get_focus_id(), "info:advisory");
+    send(AppEvent::WeatherAlerts(vec![]));
+    assert_eq!(state.get_focus_id(), "");
+    send(advisory());
+    state.invoke_point("info:advisory".into(), true);
+    let alert = l.global::<crate::WeatherAlertState>();
+    assert!(alert.get_visible() && alert.get_details_mode());
+    assert_eq!(alert.get_instruction(), "Sample advisory details");
+}
+
+fn forecast(l: &LaptopWindow) {
+    use chrono::{NaiveDate, TimeDelta};
+    use crate::bridge::info::Facts;
+    use tvdash_core::{config::ClockFormat, models::{DayWeather, HourWeather, Weather}};
+    let now = NaiveDate::from_ymd_opt(2026, 12, 25).unwrap().and_hms_opt(21, 12, 0).unwrap();
+    let base = now.date().and_hms_opt(21, 0, 0).unwrap();
+    let w = Weather {
+        temperature: 41., condition: "Cloudy".into(), code: 3, high: Some(45.), low: Some(29.),
+        feels_like: Some(36.), is_day: false, wind: None, humidity: None,
+        hourly: (0..13).map(|i| HourWeather {
+            at: base + TimeDelta::hours(i), temp: 40. - i as f64, code: if (2..=5).contains(&i) { 61 } else { 3 },
+            is_day: false, precip_pct: Some(60),
+        }).collect(),
+        daily: (0..6).map(|i| DayWeather {
+            date: now.date() + TimeDelta::days(i), high: 44. + i as f64, low: 28. + i as f64,
+            code: [0, 3, 0, 1, 63, 0][i as usize], precip_pct: None,
+        }).collect(),
+    };
+    Beam.information(l, &Facts {
+        weather: Some(&w), now, leaf_stop: None, alert_until: "", clock: ClockFormat::H12,
+    });
+}
+
+#[test]
+fn forecast_crosses_midnight_and_excludes_today() {
+    use slint::Model;
+    let (l, _t) = fixtures::windows();
+    forecast(&l);
+    let state = l.global::<BeamState>();
+    let hours: Vec<_> = state.get_hours().iter().map(|h| h.label.to_string()).collect();
+    assert_eq!(hours, ["10 PM", "Midnight", "2 AM", "4 AM", "6 AM"]);
+    assert_eq!(state.get_outlook(), "Light rain from 11 PM");
+    let days: Vec<_> = state.get_days().iter().map(|d| d.label.to_string()).collect();
+    assert_eq!(days, ["Sat", "Sun", "Mon", "Tue", "Wed"]);
+}
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_info_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, _t) = fixtures::offscreen();
+    let _rx = setup(&l);
+    let dash = l.global::<crate::Dash>();
+    dash.set_clock_hh("8".into());
+    dash.set_clock_mm("42".into());
+    dash.set_weather_on(true);
+    dash.set_weather_temp("41°".into());
+    tv_nav::switch_tab(&l, Tab::Information);
+    l.show().unwrap();
+    forecast(&l);
+    let info = l.global::<crate::InfoState>();
+    info.set_has_weather(true);
+    info.set_temp("41°".into());
+    info.set_condition("Cloudy".into());
+    info.set_feels("Feels 36°".into());
+    info.set_glyph("cloud".into());
+    let save = |name| fixtures::save(&l, &dir.join(format!("beam-info-{name}.png")));
+    save("weather");
+    info.set_has_alert(true);
+    info.set_alert_event("Wind advisory".into());
+    info.set_alert_until("9 PM – 6 AM".into());
+    info.set_leaf_state("charging".into());
+    info.set_leaf_now(0.82);
+    info.set_leaf_centre("82%".into());
+    info.set_leaf_target(0.85);
+    info.set_leaf_stop_time("12:10 AM".into());
+    tv_nav::sync(&l);
+    save("charging");
+    l.global::<BeamState>().invoke_point("info:advisory".into(), false);
+    save("advisory");
+    info.set_leaf_state("offline".into());
+    info.set_leaf_last_value("82%".into());
+    info.set_leaf_last_time("Dec 24 8:20 PM".into());
+    info.set_has_alert(false);
+    tv_nav::sync(&l);
+    save("offline");
+    info.set_leaf_last_value("".into());
+    info.set_leaf_last_time("".into());
+    info.set_leaf_state("idle".into());
+    save("idle");
+    info.set_leaf_centre("85%".into());
+    info.set_leaf_now(0.85);
+    info.set_leaf_state("done".into());
+    save("done");
+}

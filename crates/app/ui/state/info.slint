@@ -68,6 +68,8 @@ export global InfoState {
     in property <float> leaf-time;
     in property <string> leaf-centre: "—";
     in property <string> leaf-centre-sub;
+    in property <string> leaf-last-value;
+    in property <string> leaf-last-time;
     in property <string> leaf-headline;
     in property <string> leaf-line2;
     in property <string> leaf-line3;
@@ -81,4 +83,6 @@ export global InfoState {
     in property <string> card-line;
     in property <string> card-leaf;
     callback check-leaf();
+    // Wake the charger poller independently of the controller's general refresh.
+    callback poll-leaf();
 }

@@ -1,6 +1,7 @@
 //! Beam TV dashboard.
 mod apps;
 mod home;
+mod info;
 
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::config::DashboardUi;
@@ -60,10 +61,11 @@ impl Dashboard for Beam {
         let weak = l.as_weak();
         state.on_point(move |id, click| {
             if let Some(l) = weak.upgrade() {
-                if l.global::<TvUi>().get_screen() == "apps" {
-                    apps::point(&l, &id, click);
-                } else {
-                    home::point(&l, &id, click);
+                match l.global::<TvUi>().get_screen().as_str() {
+                    "home" => home::point(&l, &id, click),
+                    "apps" => apps::point(&l, &id, click),
+                    "info" => info::point(&l, &id, click),
+                    _ => {}
                 }
             }
         });
@@ -101,22 +103,22 @@ impl Dashboard for Beam {
         let screen = tv.get_screen();
         let state = l.global::<BeamState>();
         state.set_page_section(section(l));
-        if screen != "apps" {
-            apps::leave();
+        if screen != "home" { home::leave(); }
+        if screen != "apps" { apps::leave(); }
+        if screen != "info" { info::leave(); }
+        if screen != "home" && !tv.get_bar_focused() {
+            state.set_section(section(l));
         }
-        if screen == "home" {
-            home::sync(l);
-        } else {
-            home::leave();
-            if screen == "apps" {
-                apps::sync(l);
-            } else {
-                state.set_focus_id("".into());
-            }
-            if !tv.get_bar_focused() {
-                state.set_section(section(l));
-            }
+        match screen.as_str() {
+            "home" => home::sync(l),
+            "apps" => apps::sync(l),
+            "info" => info::sync(l),
+            _ => state.set_focus_id("".into()),
         }
+    }
+
+    fn information(&self, l: &LaptopWindow, facts: &crate::bridge::info::Facts) {
+        info::fill(l, facts);
     }
 
     fn on_minute(&self, l: &LaptopWindow) {
@@ -164,6 +166,7 @@ impl Dashboard for Beam {
         match screen.as_str() {
             "home" => home::key(l, text),
             "apps" => apps::key(l, text),
+            "info" => info::key(l, text),
             "movie" | "show" | "collection" if is_back(text) => None,
             _ if is_back(text) || decode_dir(text) == Some(Dir::Down) => Some(self.open_menu(l)),
             _ => None,

@@ -211,6 +211,14 @@ pub fn refresh_leaf(s: &UiState, laptop: &LaptopWindow) {
     info.set_leaf_time(d.time);
     info.set_leaf_centre(d.centre.into());
     info.set_leaf_centre_sub(d.centre_sub.into());
+    // Offline estimates must stop at the last successful poll.
+    let (value, time) = if d.state == "offline" {
+        last_reading(&s.charge, s.tz, clock).unwrap_or_default()
+    } else {
+        Default::default()
+    };
+    info.set_leaf_last_value(value.into());
+    info.set_leaf_last_time(time.into());
     info.set_leaf_headline(d.headline.into());
     info.set_leaf_line2(d.line2.into());
     info.set_leaf_line3(d.line3.into());
@@ -222,6 +230,22 @@ pub fn refresh_leaf(s: &UiState, laptop: &LaptopWindow) {
     info.set_leaf_warning(d.warning.into());
     info.set_card_leaf(d.card_leaf.into());
     refresh_dashboards(s, laptop);
+}
+
+fn last_reading(state: &leaf::ChargeState, tz: Option<chrono_tz::Tz>, clock: ClockFormat) -> Option<(String, String)> {
+    let at = state.last_ok?;
+    state.last_session.as_ref()?;
+    let mut saved = state.clone();
+    saved.last_err = None;
+    let value = leaf::display(&saved, at, tz, clock).centre;
+    let local_at = local(at, tz);
+    let time = crate::format::hm(local_at, clock);
+    let when = if local_at.date() == local(Utc::now(), tz).date() {
+        time
+    } else {
+        format!("{} {time}", local_at.format("%b %-d"))
+    };
+    Some((value, when))
 }
 
 pub fn card_line(condition: &str, has_alert: bool) -> String {
@@ -303,6 +327,26 @@ fn state_abbrev(name: &str) -> Option<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offline_leaf_stops_at_the_last_successful_poll() {
+        use chrono::{TimeDelta, TimeZone};
+        use tvdash_core::models::{ChargeBand, ChargeSession};
+        let at = Utc.with_ymd_and_hms(2025, 1, 2, 14, 30, 0).unwrap();
+        let mut state = leaf::ChargeState::default();
+        assert_eq!(last_reading(&state, None, ClockFormat::H24), None);
+        state.apply(ChargeEvent::Session {
+            target_pct: 85,
+            session: Some(ChargeSession {
+                start_pct: 55, band: ChargeBand::Normal, minutes_per_pct: 2.,
+                plugged_in_at: at - TimeDelta::minutes(20), needed_pct: 30, minutes: 60,
+                stop_at: at + TimeDelta::minutes(40),
+            }),
+        }, at);
+        state.apply(ChargeEvent::Error("offline".into()), at + TimeDelta::hours(1));
+        let reading = last_reading(&state, Some(chrono_tz::UTC), ClockFormat::H24).unwrap();
+        assert_eq!(reading, ("65%".into(), "Jan 2 14:30".into()));
+    }
 
     #[test]
     fn card_line_formats_with_and_without_alert() {

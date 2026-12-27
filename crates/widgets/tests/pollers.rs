@@ -110,3 +110,31 @@ async fn geocoding_finds_places() {
     assert!(tvdash_widgets::weather::geocode(&http, &base, "Nowhere").await.unwrap().is_empty());
     std::fs::remove_dir_all(&fake.dir).ok();
 }
+
+#[tokio::test]
+#[ignore = "needs python3; run with --ignored"]
+async fn leaf_check_wakes_the_poller_before_its_next_minute() {
+    use tvdash_core::events::ChargeEvent;
+
+    let fake = start_fake().await;
+    let endpoints = Endpoints { my_dashboard: format!("http://127.0.0.1:{}", fake.port), ..Default::default() };
+    let config = Config::default();
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let (_g, general) = tokio::sync::watch::channel(config.general.clone());
+    let widgets = tvdash_widgets::spawn(&config, endpoints, tx, general);
+    timeout(Duration::from_secs(5), async {
+        for pass in 0..2 {
+            if pass == 1 {
+                widgets.check_leaf();
+            }
+            loop {
+                if let AppEvent::Charge(event) = rx.recv().await.unwrap() {
+                    assert!(matches!(event, ChargeEvent::Session { target_pct: 85, session: None }));
+                    break;
+                }
+            }
+        }
+    }).await.expect("manual Leaf check should return without the 60-second wait");
+    widgets.abort();
+    std::fs::remove_dir_all(&fake.dir).ok();
+}

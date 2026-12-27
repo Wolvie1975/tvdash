@@ -27,6 +27,8 @@ class H(BaseHTTPRequestHandler):
         with open(LOG_FILE, "a") as f:
             f.write(json.dumps({"path": u.path, "query": q}) + "\n")
         p = u.path
+        if p == "/api/snapshot":
+            return self._send(200, {"charge": {"target_pct": 85, "session": None}})
         if p == "/v1/forecast":
             return self._send(200, {"current": {"temperature_2m": 48.4, "weather_code": 61},
                                     "daily": {"temperature_2m_max": [55.1], "temperature_2m_min": [38.6]}})

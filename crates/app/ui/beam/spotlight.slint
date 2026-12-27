@@ -2,29 +2,49 @@ import { TvUi } from "../state.slint";
 import { BeamTheme } from "theme.slint";
 
 // Keep the illuminated end perpendicular to the cone as it sweeps from the lens.
-export component Spotlight inherits Rectangle {
+export component LightCone inherits Rectangle {
     in property <float> cx;
     in property <float> cy;
     in property <float> radius;
     in property <color> light;
-    in property <bool> focused;
+    in property <float> horizontal: 0;
+    in property <bool> fade-tip: false;
     property <float> dx: cx - 960;
     property <float> dy: 1080 - cy;
     property <float> distance: max(1, Math.sqrt(dx * dx + dy * dy));
     property <float> nx: dy / distance;
     property <float> ny: dx / distance;
 
+    property <float> edge-x: radius * (nx + (1 - nx) * horizontal);
+    property <float> edge-y: radius * ny * (1 - horizontal);
+
     Path {
         width: parent.width;
         height: parent.height;
         viewbox-width: 1920;
         viewbox-height: 1080;
-        fill: @linear-gradient(180deg, root.light.with-alpha(0.18), root.light.with-alpha(0.42));
+        fill: root.fade-tip
+            ? @linear-gradient(180deg, root.light.with-alpha(0) 38%, root.light.with-alpha(0.42))
+            : @linear-gradient(180deg, root.light.with-alpha(0.18), root.light.with-alpha(0.42));
         MoveTo { x: 960 - 66 * root.nx; y: 1080 - 66 * root.ny; }
-        LineTo { x: root.cx - root.radius * root.nx; y: root.cy - root.radius * root.ny; }
-        LineTo { x: root.cx + root.radius * root.nx; y: root.cy + root.radius * root.ny; }
+        LineTo { x: root.cx - root.edge-x; y: root.cy - root.edge-y; }
+        LineTo { x: root.cx + root.edge-x; y: root.cy + root.edge-y; }
         LineTo { x: 960 + 66 * root.nx; y: 1080 + 66 * root.ny; }
         Close { }
+    }
+}
+
+export component Spotlight inherits Rectangle {
+    in property <float> cx;
+    in property <float> cy;
+    in property <float> radius;
+    in property <color> light;
+    in property <bool> focused;
+    LightCone {
+        cx: root.cx;
+        cy: root.cy;
+        radius: root.radius;
+        light: root.light;
     }
     Rectangle {
         width: 2 * root.radius * 1px * TvUi.u;

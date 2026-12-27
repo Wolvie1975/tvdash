@@ -1,3 +1,4 @@
+import { BeamInfo } from "info.slint";
 import { BeamApps } from "apps.slint";
 import { TickerState, TvUi, MoviePageState, ShowPageState } from "../state.slint";
 import { BeamState } from "state.slint";
@@ -29,7 +30,8 @@ export component BeamShell inherits Rectangle {
         clip: true;
         if TvUi.screen == "home": BeamHome { }
         if TvUi.screen == "apps": BeamApps { }
-        if TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "settings": Text {
+        if TvUi.screen == "info": BeamInfo { }
+        if TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "settings": Text {
             text: TvUi.screen == "movie" && MoviePageState.title != "" ? MoviePageState.title
                 : TvUi.screen == "show" && ShowPageState.title != "" ? ShowPageState.title
                 : BeamTheme.labels[BeamState.page-section];

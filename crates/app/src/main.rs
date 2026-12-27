@@ -442,7 +442,7 @@ fn main() -> anyhow::Result<()> {
 
     // Header widgets (weather).
     let (general_tx, general_rx) = tokio::sync::watch::channel(config.general.clone());
-    let _widgets = {
+    let widgets = {
         let _rt = runtime.enter();
         tvdash_widgets::spawn(&config, tvdash_widgets::Endpoints::default(), event_tx.clone(), general_rx)
     };
@@ -479,6 +479,7 @@ fn main() -> anyhow::Result<()> {
     bridge::weather_alerts::start_timer(laptop.as_weak());
     runtime.spawn(controller.run(cmd_rx, internal_rx));
     callbacks::wire(&laptop, cmd_tx.clone());
+    laptop.global::<InfoState>().on_poll_leaf(move || widgets.check_leaf());
     let ticker_cmd = cmd_tx.clone();
     bridge::ticker::init_settings(&laptop, config.ticker.clone(), move |c| {
         let _ = ticker_cmd.send(c);

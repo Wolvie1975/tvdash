@@ -1,0 +1,223 @@
+import { InfoState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { ArcSegment } from "../shared/arc_ring.slint";
+import { Words } from "../shared/words.slint";
+import { LightCone } from "spotlight.slint";
+import { BeamState } from "state.slint";
+import { BeamTheme } from "theme.slint";
+
+component InfoTouch inherits TouchArea {
+    in property <string> target;
+    mouse-cursor: pointer;
+    changed has-hover => { if self.has-hover { BeamState.point(root.target, false); } }
+    clicked => { BeamState.point(root.target, true); }
+}
+
+component Forecast inherits Rectangle {
+    in property <string> label;
+    in property <string> glyph;
+    in property <string> high;
+    in property <string> low;
+    width: 160px * TvUi.u;
+    height: 134px * TvUi.u;
+    Text {
+        y: 0px;
+        text: root.label;
+        font-size: 24px * TvUi.u;
+        color: BeamTheme.soft;
+    }
+    Icon {
+        y: 38px * TvUi.u;
+        size: 46px * TvUi.u;
+        line: 2.8px * TvUi.u;
+        name: root.glyph;
+        tint: BeamTheme.text;
+    }
+    HorizontalLayout {
+        y: 90px * TvUi.u;
+        width: self.preferred-width;
+        height: 38px * TvUi.u;
+        spacing: 6px * TvUi.u;
+        Text {
+            text: root.high;
+            font-size: 28px * TvUi.u;
+            font-weight: 600;
+            color: BeamTheme.text;
+        }
+        if root.low != "": Text {
+            text: root.low;
+            font-size: 27px * TvUi.u;
+            color: BeamTheme.softer;
+        }
+    }
+}
+
+component Conditions inherits Rectangle {
+    temperature := Text {
+        x: 120px * TvUi.u;
+        y: 160px * TvUi.u;
+        height: 250px * TvUi.u;
+        vertical-alignment: center;
+        text: InfoState.temp;
+        font-size: 230px * TvUi.u;
+        font-weight: 200;
+        color: BeamTheme.text;
+    }
+    Rectangle {
+        x: temperature.x + temperature.preferred-width + 38px * TvUi.u;
+        y: 200px * TvUi.u;
+        width: 1120px * TvUi.u - self.x;
+        height: 190px * TvUi.u;
+        Icon {
+            x: 0px;
+            y: 0px;
+            size: 88px * TvUi.u;
+            line: 5px * TvUi.u;
+            name: InfoState.glyph;
+            tint: BeamTheme.text;
+        }
+        Text {
+            y: 90px * TvUi.u;
+            width: parent.width;
+            text: InfoState.condition + (InfoState.feels != "" ? " · " + InfoState.feels : "");
+            font-size: 32px * TvUi.u;
+            color: BeamTheme.text;
+            overflow: elide;
+        }
+        Text {
+            y: 136px * TvUi.u;
+            width: parent.width;
+            text: BeamState.outlook != "" ? BeamState.outlook : InfoState.today-range;
+            font-size: 26px * TvUi.u;
+            color: BeamTheme.softer;
+            overflow: elide;
+        }
+    }
+    for h[i] in BeamState.hours: Forecast {
+        x: (70px + i * 160px) * TvUi.u;
+        y: 448px * TvUi.u;
+        label: h.label;
+        glyph: h.glyph;
+        high: h.temp;
+    }
+    for d[i] in BeamState.days: Forecast {
+        x: (70px + i * 160px) * TvUi.u;
+        y: 668px * TvUi.u;
+        label: d.label;
+        glyph: d.glyph;
+        high: d.hi;
+        low: d.lo;
+    }
+}
+
+component LeafStatus inherits Rectangle {
+    x: 1200px * TvUi.u;
+    y: 90px * TvUi.u;
+    width: 480px * TvUi.u;
+    height: self.width;
+    border-radius: self.width / 2;
+    property <bool> charging: InfoState.leaf-state == "charging";
+    property <bool> done: InfoState.leaf-state == "done";
+    property <bool> idle: InfoState.leaf-state == "idle";
+    property <bool> active: charging || done;
+    property <string> value: done ? InfoState.leaf-centre + " · done" : charging ? InfoState.leaf-centre
+        : idle ? "Not charging" : InfoState.leaf-last-value != "" ? InfoState.leaf-last-value : "Offline";
+    property <string> detail: charging ? Math.round(InfoState.leaf-target * 100) + "% by " + InfoState.leaf-stop-time
+        : !idle && InfoState.leaf-last-time != "" ? "Offline · " + InfoState.leaf-last-time : "";
+    background: #0C211B;
+    border-color: BeamState.focus-id == "info:leaf" ? BeamTheme.text : BeamTheme.sections[4];
+    border-width: 5px * TvUi.u;
+    Rectangle {
+        width: 428px * TvUi.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: 16px * TvUi.u;
+        border-color: root.active ? #FFFFFF29 : #7D848F;
+    }
+    if active: ArcSegment {
+        width: 466px * TvUi.u;
+        height: self.width;
+        end-frac: InfoState.leaf-now;
+        thickness: 16px * TvUi.u;
+        ring-color: BeamTheme.leaf;
+    }
+    Text {
+        y: 108px * TvUi.u;
+        text: "Leaf";
+        font-size: 30px * TvUi.u;
+        font-weight: 500;
+        color: BeamTheme.leaf;
+    }
+    Text {
+        y: (root.detail == "" ? 168px : 145px) * TvUi.u;
+        height: 134px * TvUi.u;
+        vertical-alignment: center;
+        text: root.value;
+        font-size: (root.idle ? 48px : root.done ? 60px : root.value == "Offline" ? 68px : 116px) * TvUi.u;
+        font-weight: root.charging || InfoState.leaf-last-value != "" ? 200 : 400;
+        color: BeamTheme.text;
+    }
+    Text {
+        y: 276px * TvUi.u;
+        width: 370px * TvUi.u;
+        horizontal-alignment: center;
+        text: root.detail;
+        font-size: 26px * TvUi.u;
+        color: BeamTheme.soft;
+    }
+    InfoTouch { target: "info:leaf"; }
+}
+
+export component BeamInfo inherits Rectangle {
+    property <bool> leaf: InfoState.leaf-state != "off";
+    property <bool> advisory: InfoState.has-alert && TvUi.focused-tile == (leaf ? 1 : 0);
+    property <string> alert-text: InfoState.alert-event + (InfoState.alert-until != "" ? " · " + InfoState.alert-until : "");
+    property <length> pill-width: Math.clamp(alert-text-label.preferred-width + 72px * TvUi.u, 440px * TvUi.u, 920px * TvUi.u);
+
+    LightCone {
+        cx: root.advisory ? 120 + root.pill-width / 2 / TvUi.u / 1px : root.leaf ? 1440 : 430;
+        cy: root.advisory ? 101 : root.leaf ? 330 : 290;
+        radius: root.advisory ? root.pill-width / 2 / TvUi.u / 1px - 24 : root.leaf ? 240 : 160;
+        fade-tip: !root.advisory && !root.leaf;
+        horizontal: root.advisory ? 1 : 0;
+        light: BeamTheme.sections[4];
+        opacity: root.leaf && !root.advisory ? 1 : 0.56;
+        animate cx, cy, radius, horizontal, opacity { duration: 250ms; easing: ease-out; }
+    }
+    if InfoState.has-weather: Conditions { }
+    if !InfoState.has-weather: Text {
+        x: 120px * TvUi.u;
+        y: 240px * TvUi.u;
+        text: Words.weather-unavailable;
+        color: BeamTheme.soft;
+        font-size: 48px * TvUi.u;
+    }
+    if leaf: LeafStatus { }
+    Rectangle {
+        visible: InfoState.has-alert;
+        x: 111px * TvUi.u;
+        y: 63px * TvUi.u;
+        width: root.pill-width + 18px * TvUi.u;
+        height: 76px * TvUi.u;
+        border-radius: self.height / 2;
+        background: BeamTheme.bg;
+        border-color: BeamState.focus-id == "info:advisory" ? BeamTheme.text : transparent;
+        border-width: 4px * TvUi.u;
+        Rectangle {
+            width: root.pill-width;
+            height: 58px * TvUi.u;
+            border-radius: self.height / 2;
+            background: #FFD27A;
+            alert-text-label := Text {
+                text: root.alert-text;
+                width: parent.width - 36px * TvUi.u;
+                horizontal-alignment: center;
+                overflow: elide;
+                font-size: 24px * TvUi.u;
+                font-weight: 500;
+                color: #1F1605;
+            }
+        }
+        InfoTouch { target: "info:advisory"; }
+    }
+}

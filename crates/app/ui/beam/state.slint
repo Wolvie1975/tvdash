@@ -1,4 +1,4 @@
-import { AppTile } from "../state.slint";
+import { AppTile, InfoHour, InfoDay } from "../state.slint";
 
 export struct BeamApp {
     tile: AppTile,
@@ -22,6 +22,9 @@ export global BeamState {
     in property <int> app-index;
     in property <int> apps-top;
     in property <string> forecast;
+    in property <[InfoHour]> hours;
+    in property <[InfoDay]> days;
+    in property <string> outlook;
     in property <[BeamTitle]> titles;
     in property <int> selected;
     in property <bool> fallback;
