@@ -614,7 +614,7 @@ Replace the "tab parade". Write it like Orbit's (C18): a pure `frame(logo_ms, re
 - `ui/shared/dashboard_picker.slint:347` and `ui/setup/look.slint:49`: redraw the small Float preview with the dock and time card instead of the pill nav and quick panel.
 - `crates/core/src/config.rs:229`, `:242`, `:288`: `sub` → `Dock · shelves · big artwork`; `description` → `Graphite panels and an icon dock that opens upward into what's inside each section.`; `label` to match.
 - `ui/stubs/float.slint` and `ui/app.slint`: export and stub the new globals so builds without `ui-float` compile.
-- `docs/multi-ui-footprint.md`, `docs/status.md`, `CHANGELOG.md`: note the change under *Unreleased*.
+- `docs/status.md`, `CHANGELOG.md`: note the change under *Unreleased*.
 - Delete once unused: `nav.slint`, `now_bar.slint`, `chip.slint`, `row.slint` and `index_bar.slint`, if nothing in Float draws them any more.
 
 ## 14. Files
