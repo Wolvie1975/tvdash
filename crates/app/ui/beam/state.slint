@@ -24,7 +24,23 @@ export struct BeamPoster {
     progress: float,
 }
 
+export struct BeamDetailRow {
+    title: string,
+    subtitle: string,
+    image-data: image,
+    initials: string,
+    tint: color,
+}
+
 export global BeamState {
+    in property <bool> movie-expand;
+    in property <[string]> movie-actions;
+    in property <int> movie-index;
+    in property <string> movie-parent;
+    in property <string> detail-panel;
+    in property <[BeamDetailRow]> detail-rows;
+    in property <int> detail-first;
+    in property <int> detail-count;
     in property <bool> browsing;
     in property <[string]> alphabet;
     in property <[bool]> enabled-letters;

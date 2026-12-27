@@ -1,8 +1,9 @@
+import { BeamMovie } from "movie.slint";
 import { BeamBrowse } from "browse.slint";
 import { BeamLibrary } from "library.slint";
 import { BeamInfo } from "info.slint";
 import { BeamApps } from "apps.slint";
-import { TickerState, TvUi, MoviePageState, ShowPageState } from "../state.slint";
+import { TickerState, TvUi, ShowPageState } from "../state.slint";
 import { BeamState } from "state.slint";
 import { Lens } from "lens.slint";
 import { SettingsPage } from "../shared/settings.slint";
@@ -35,9 +36,9 @@ export component BeamShell inherits Rectangle {
         if TvUi.screen == "info": BeamInfo { }
         if TvUi.screen == "library" && BeamState.browsing: BeamBrowse { }
         if TvUi.screen == "library" && !BeamState.browsing: BeamLibrary { }
-        if TvUi.screen != "library" && TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "settings": Text {
-            text: TvUi.screen == "movie" && MoviePageState.title != "" ? MoviePageState.title
-                : TvUi.screen == "show" && ShowPageState.title != "" ? ShowPageState.title
+        if TvUi.screen == "movie": BeamMovie { }
+        if TvUi.screen != "movie" && TvUi.screen != "library" && TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "settings": Text {
+            text: TvUi.screen == "show" && ShowPageState.title != "" ? ShowPageState.title
                 : BeamTheme.labels[BeamState.page-section];
             width: parent.width * 0.8;
             horizontal-alignment: center;

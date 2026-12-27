@@ -670,3 +670,158 @@ fn beam_browse_snapshots() {
     tv_nav::focus_menu(&l);
     fixtures::save(&l, &dir.join("beam-browse-lens.png"));
 }
+
+fn movie_detail() -> tvdash_core::events::MovieDetail {
+    use tvdash_core::events::{MovieDetail, Person};
+    MovieDetail {
+        item: fixtures::item(Plex, "m0", "The Last Crossing"),
+        summary: "When the last ferry of the season leaves without them, two strangers set out on foot across a frozen lake. A distant signal changes their plans.".into(),
+        year: Some(2024), content_rating: Some("PG-13".into()), audience_rating: None,
+        genres: vec!["Adventure".into(), "Drama".into()], duration_ms: 7_200_000,
+        view_offset_ms: 3_600_000, view_count: 0, last_viewed_at: None,
+        resolution: None, hdr: None, audio: None,
+        crew: vec![Person { name: "Alex Rivera".into(), role: "Director".into(), thumb: None }],
+        cast: (1..8).map(|i| Person { name: format!("Performer {i}"), role: format!("Role {i}"), thumb: None }).collect(),
+        collections: vec![], art: None, thumb: None, primary_extra_key: None,
+    }
+}
+
+fn movie_extras() -> AppEvent {
+    use tvdash_core::events::{ExtraItem, ExtraKind};
+    AppEvent::MovieExtras {
+        movie_key: "m0".into(),
+        extras: (0..6).map(|i| ExtraItem {
+            item: fixtures::item(Plex, &format!("x{i}"), &format!("On location, part {}", i+1)),
+            kind: if i == 0 { ExtraKind::Trailer } else { ExtraKind::BehindTheScenes },
+            duration_ms: Some(120_000),
+        }).collect(),
+    }
+}
+
+fn movie_collection() -> AppEvent {
+    AppEvent::MovieCollection {
+        movie_key: "m0".into(),
+        link: Some(tvdash_core::events::CollectionLink {
+            key: "c1".into(), title: "Crossings".into(), position: 1, total: 2, watched: 0,
+            next_unwatched: None, poster: None, first: vec![],
+        }),
+    }
+}
+
+#[test]
+fn movie_keeps_actions_and_scrolls_cast_and_extras() {
+    use slint::Model;
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    let tv = l.global::<TvUi>();
+    let state = l.global::<BeamState>();
+    let press = |k: Key| assert!(tv.invoke_key(k.into()));
+    let mut commands = || std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+    tv_nav::switch_tab(&l, Tab::Library);
+    bridge::apply_for_test(&l, &t, AppEvent::ContinueWatching(Plex, library_films(3)));
+    state.invoke_point("details".into(), true);
+    assert!(state.get_movie_expand());
+    bridge::apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(movie_detail())));
+    assert_eq!(state.get_focus_id(), "play");
+    press(Key::Return);
+    assert!(commands().iter().any(|c| matches!(c, Command::Play(m) if m.resume_ms == Some(3_600_000))));
+    press(Key::DownArrow);
+    assert_eq!(state.get_focus_id(), "start");
+    press(Key::Return);
+    assert!(commands().iter().any(|c| matches!(c, Command::Play(m) if m.resume_ms.is_none())));
+    press(Key::RightArrow);
+    assert_eq!(state.get_focus_id(), "cast");
+    bridge::apply_for_test(&l, &t, movie_extras());
+    bridge::apply_for_test(&l, &t, movie_collection());
+    assert_eq!(state.get_movie_actions().row_count(), 5);
+    assert_eq!(state.get_movie_index(), 2);
+    assert_eq!(state.get_focus_id(), "cast");
+    press(Key::Return);
+    assert_eq!(state.get_detail_count(), 8);
+    for _ in 0..7 { press(Key::DownArrow); }
+    assert_eq!(state.get_detail_first(), 3);
+    assert_eq!(state.get_detail_rows().row_data(4).unwrap().subtitle, "Director");
+    press(Key::DownArrow);
+    assert!(tv.get_bar_focused());
+    press(Key::UpArrow);
+    press(Key::Escape);
+    assert_eq!(state.get_focus_id(), "cast");
+    press(Key::LeftArrow);
+    press(Key::Return);
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayExtra(k) if k == "x0")));
+    state.invoke_point("extras".into(), true);
+    assert!(Beam.wheel(&l, -50.));
+    press(Key::Return);
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayExtra(k) if k == "x1")));
+    state.invoke_point("close".into(), true);
+    assert_eq!(state.get_focus_id(), "extras");
+    press(Key::LeftArrow);
+    press(Key::Return);
+    assert_eq!(tv.get_screen(), "collection");
+    assert!(commands().iter().any(|c| matches!(c, Command::OpenCollection(k) if k == "c1")));
+    press(Key::Escape);
+    assert_eq!(state.get_focus_id(), "collection");
+    press(Key::Escape);
+    assert_eq!(tv.get_screen(), "library");
+    assert_eq!(state.get_focus_id(), "details");
+}
+
+#[test]
+fn movie_without_secondary_actions_reaches_the_lens() {
+    use slint::Model;
+    let (l, t) = fixtures::windows();
+    let _rx = setup(&l);
+    let tv = l.global::<TvUi>();
+    let state = l.global::<BeamState>();
+    l.global::<crate::Library>().invoke_open_movie("m0".into());
+    let mut detail = movie_detail();
+    detail.view_offset_ms = 0;
+    detail.item.resume_ms = None;
+    detail.cast.clear();
+    detail.crew.clear();
+    bridge::apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(detail)));
+    assert_eq!(state.get_movie_actions().row_count(), 0);
+    assert!(tv.invoke_key(Key::DownArrow.into()));
+    assert!(tv.get_bar_focused());
+    assert!(tv.invoke_key(Key::UpArrow.into()));
+    assert_eq!(state.get_focus_id(), "play");
+    state.invoke_point("back".into(), true);
+    assert_eq!(tv.get_screen(), "home");
+}
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_movie_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, t) = fixtures::offscreen();
+    let _rx = setup(&l);
+    tv_nav::switch_tab(&l, Tab::Library);
+    let state = l.global::<BeamState>();
+    bridge::apply_for_test(&l, &t, AppEvent::ContinueWatching(Plex, library_films(3)));
+    bridge::apply_for_test(&l, &t, AppEvent::Backdrop {
+        source: Plex, item_id: "m0".into(),
+        image: tvdash_core::models::RgbaImage { width: 1, height: 1, pixels: vec![212, 132, 60, 255] },
+    });
+    l.show().unwrap();
+    state.invoke_point("details".into(), true);
+    bridge::apply_for_test(&l, &t, AppEvent::MovieDetail(Box::new(movie_detail())));
+    bridge::apply_for_test(&l, &t, movie_extras());
+    bridge::apply_for_test(&l, &t, movie_collection());
+    // Draw the start of the transition before advancing the offscreen clock.
+    let _ = l.window().take_snapshot().unwrap();
+    for _ in 0..4 {
+        std::thread::sleep(std::time::Duration::from_millis(110));
+        slint::platform::update_timers_and_animations();
+    }
+    fixtures::save(&l, &dir.join("beam-movie.png"));
+    state.invoke_point("cast".into(), false);
+    fixtures::save(&l, &dir.join("beam-movie-fan.png"));
+    state.invoke_point("cast".into(), true);
+    fixtures::save(&l, &dir.join("beam-movie-people.png"));
+    state.invoke_point("close".into(), true);
+    state.invoke_point("extras".into(), true);
+    fixtures::save(&l, &dir.join("beam-movie-extras.png"));
+    tv_nav::focus_menu(&l);
+    fixtures::save(&l, &dir.join("beam-movie-lens.png"));
+}

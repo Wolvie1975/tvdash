@@ -216,6 +216,9 @@ pub(super) fn point(l: &LaptopWindow, id: &str, click: bool) {
     } else if id == "play" {
         lib.invoke_play_key(t.item.id.into(), true);
     } else if t.item.kind == MediaKind::Movie {
+        // A quick OK may beat the delayed preview. Never expand the previous title.
+        let state = l.global::<BeamState>();
+        state.set_movie_expand(RT.with_borrow(|rt| rt.projected == t.item.id));
         lib.invoke_open_movie(t.item.id.into());
     } else {
         lib.invoke_open_show(t.item.id.into());

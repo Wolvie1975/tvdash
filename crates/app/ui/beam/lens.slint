@@ -162,7 +162,8 @@ export component Lens inherits Rectangle {
     animate light { duration: 300ms; }
     property <float> expand: large ? 1 : 0;
     animate expand { duration: 300ms; easing: ease-out; }
-    if TvUi.screen != "home" && !(TvUi.screen == "library" && BeamState.browsing): Rectangle {
+    property <bool> has-fan: TvUi.screen == "movie" || (TvUi.screen == "library" && BeamState.browsing);
+    if TvUi.screen != "home" && !has-fan: Rectangle {
         x: 400px * TvUi.u;
         y: 520px * TvUi.u;
         width: 1120px * TvUi.u;
@@ -188,7 +189,14 @@ export component Lens inherits Rectangle {
         y: 865px * TvUi.u;
         opacity: 1 - root.expand;
     }
-    if !large && !(TvUi.screen == "library" && BeamState.browsing): Rectangle {
+    if has-fan && TvUi.bar-focused: Text {
+        y: 782px * TvUi.u;
+        text: BeamTheme.labels[BeamState.section];
+        color: root.light;
+        font-size: 36px * TvUi.u;
+        font-weight: 500;
+    }
+    if !large && !has-fan: Rectangle {
         x: 1176px * TvUi.u;
         y: 998px * TvUi.u;
         width: name.preferred-width + 32px * TvUi.u;

@@ -173,11 +173,4 @@ export component BeamBrowse inherits Rectangle {
         }
         if available: Hit { target: "letter:" + i; }
     }
-    if TvUi.bar-focused: Text {
-        y: 782px * TvUi.u;
-        text: BeamTheme.labels[BeamState.section];
-        color: BeamTheme.sections[BeamState.section];
-        font-size: 36px * TvUi.u;
-        font-weight: 500;
-    }
 }
