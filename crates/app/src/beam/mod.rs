@@ -1,5 +1,6 @@
 //! Beam TV dashboard.
 mod apps;
+mod browse;
 mod home;
 mod info;
 mod library;
@@ -66,6 +67,7 @@ impl Dashboard for Beam {
                     "home" => home::point(&l, &id, click),
                     "apps" => apps::point(&l, &id, click),
                     "info" => info::point(&l, &id, click),
+                    "library" if browse::active(&l) => browse::point(&l, &id, click),
                     "library" => library::point(&l, &id, click),
                     _ => {}
                 }
@@ -109,12 +111,16 @@ impl Dashboard for Beam {
         if screen != "apps" { apps::leave(); }
         if screen != "info" { info::leave(); }
         if screen != "library" { library::leave(); }
+        if browse::active(l) && !matches!(screen.as_str(), "library" | "movie" | "show" | "collection") {
+            browse::leave(l);
+        }
         if screen != "home" && !tv.get_bar_focused() {
             state.set_section(section(l));
         }
         match screen.as_str() {
             "home" => home::sync(l),
             "apps" => apps::sync(l),
+            "library" if browse::active(l) => browse::sync(l),
             "library" => library::sync(l),
             "info" => info::sync(l),
             _ => state.set_focus_id("".into()),
@@ -129,6 +135,7 @@ impl Dashboard for Beam {
         match l.global::<TvUi>().get_screen().as_str() {
             "home" => home::sync(l),
             "apps" => apps::sync(l),
+            "library" if browse::active(l) => browse::sync(l),
             "library" => library::sync(l),
             _ => {}
         }
@@ -137,6 +144,7 @@ impl Dashboard for Beam {
     fn wheel(&self, l: &LaptopWindow, delta: f32) -> bool {
         match l.global::<TvUi>().get_screen().as_str() {
             "apps" => apps::wheel(l, delta),
+            "library" if browse::active(l) => browse::wheel(l, delta),
             "library" => library::wheel(l, delta),
             _ => false,
         }
@@ -176,6 +184,7 @@ impl Dashboard for Beam {
             "home" => home::key(l, text),
             "apps" => apps::key(l, text),
             "info" => info::key(l, text),
+            "library" if browse::active(l) => browse::key(l, text),
             "library" => library::key(l, text),
             "movie" | "show" | "collection" if is_back(text) => None,
             _ if is_back(text) || decode_dir(text) == Some(Dir::Down) => Some(self.open_menu(l)),
@@ -201,6 +210,7 @@ fn section(l: &LaptopWindow) -> i32 {
 }
 
 fn open(l: &LaptopWindow, i: usize) {
+    if browse::active(l) { browse::leave(l); }
     let Some(&tab) = INFO.tabs.get(i) else { return };
     if tab == Tab::Sports {
         l.global::<TvUi>().set_sports_tab("scoreboard".into());

@@ -25,6 +25,17 @@ export struct BeamPoster {
 }
 
 export global BeamState {
+    in property <bool> browsing;
+    in property <[string]> alphabet;
+    in property <[bool]> enabled-letters;
+    in property <int> letter;
+    in property <[BeamPoster]> browse-cards;
+    in property <int> browse-index;
+    in property <string> browse-range;
+    in property <string> browse-meta;
+    in property <float> browse-offset;
+    in property <float> browse-size;
+    in property <bool> browse-loading;
     in property <BeamTitle> feature;
     in property <[BeamPoster]> posters;
     in property <int> poster-index;

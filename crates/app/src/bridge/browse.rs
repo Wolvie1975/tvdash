@@ -1,7 +1,7 @@
 //! Orbit · Library › Browse all bridge: letter counts, first-10 "All" vs full letter,
 //! per-library sort, genre filter, and Orbit ring paths.
 
-use std::collections::BTreeSet;
+use std::{collections::BTreeSet, rc::Rc};
 
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use tvdash_core::models::{MediaItem, MediaKind};
@@ -23,6 +23,79 @@ pub const LETTERS: [&str; 28] = [
     "All", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L",
     "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
 ];
+
+/// Paged A–Z views can have more than one letter in flight. All letters in a
+/// visit share a request id, independent of the single-letter sort and filter.
+#[derive(Clone, Default)]
+pub struct Sequence {
+    id: u64,
+    tv: bool,
+    requested: [bool; LETTERS.len()],
+    pub counts: [usize; LETTERS.len()],
+    pub pages: [Option<Rc<[MediaItem]>>; LETTERS.len()],
+    pub total: usize,
+}
+
+pub fn begin_sequence(tv: bool) {
+    STATE.with_borrow_mut(|s| {
+        s.browse_request_id = s.browse_request_id.wrapping_add(1);
+        s.browse_sequence = Some(Sequence { id: s.browse_request_id, tv, ..Default::default() });
+    });
+    request_page(0);
+}
+
+pub fn end_sequence() {
+    STATE.with_borrow_mut(|s| {
+        if let Some(seq) = s.browse_sequence.take() && seq.id == s.browse_request_id {
+            s.browse_request_id = s.browse_request_id.wrapping_add(1);
+        }
+    });
+}
+
+pub fn sequence() -> Option<Sequence> {
+    STATE.with(|cell| cell.try_borrow().ok()?.browse_sequence.clone())
+}
+
+pub fn request_page(index: usize) {
+    STATE.with_borrow_mut(|s| {
+        let Some(seq) = &mut s.browse_sequence else { return };
+        if seq.id != s.browse_request_id || seq.requested[index] { return; }
+        seq.requested[index] = true;
+        if let Some(tx) = &s.cmd_tx {
+            let _ = tx.send(tvdash_core::Command::BrowseLetter {
+                request_id: seq.id, is_tv: seq.tv,
+                letter: if index == 0 { String::new() } else { LETTERS[index].into() },
+                sort: tvdash_core::models::LibrarySort::TitleAsc, genre: None,
+            });
+        }
+    });
+}
+
+pub fn sequence_poster(item: &MediaItem) -> Option<slint::Image> {
+    STATE.with_borrow(|s| s.posters.peek(&(item.source, item.id.clone())).cloned())
+}
+
+impl Sequence {
+    fn receive(&mut self, letter: &str, mut items: Vec<MediaItem>, total: u32, counts: Vec<(String, u32)>) {
+        let index = if letter.is_empty() {
+            self.total = total as usize;
+            for (key, count) in counts {
+                if let Some(i) = LETTERS.iter().position(|ch| ch.eq_ignore_ascii_case(&key)) {
+                    self.counts[i] = count as usize;
+                }
+            }
+            items.truncate(10);
+            0
+        } else if let Some(i) = LETTERS.iter().position(|ch| *ch == letter) {
+            i
+        } else {
+            return;
+        };
+        items.sort_by_cached_key(|item| browse_sort_key(&item.title));
+        self.counts[index] = items.len();
+        self.pages[index] = Some(items.into());
+    }
+}
 
 pub fn sort_label(sort: &str) -> &'static str {
     match sort {
@@ -179,6 +252,12 @@ pub(super) fn on_browse_items(
     letter_counts: Vec<(String, u32)>,
 ) {
     if request_id != s.browse_request_id {
+        return;
+    }
+    if let Some(seq) = &mut s.browse_sequence && seq.id == request_id {
+        if seq.tv == is_tv {
+            seq.receive(&letter, items, total, letter_counts);
+        }
         return;
     }
     let sort_str = match sort {

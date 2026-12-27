@@ -523,3 +523,150 @@ fn library_follows_late_series_art_and_keeps_the_episode_for_playback() {
     assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|c| matches!(c,
         Command::PlayRatingKey { rating_key, .. } if rating_key == "episode")));
 }
+
+fn browse_request(rx: &mut tokio::sync::mpsc::UnboundedReceiver<Command>, expected: &str) -> Command {
+    let cmd = std::iter::from_fn(|| rx.try_recv().ok()).find(|c| matches!(c, Command::BrowseLetter { .. })).unwrap();
+    assert!(matches!(&cmd, Command::BrowseLetter { letter, .. } if letter == expected));
+    cmd
+}
+
+fn browse_response(cmd: Command, n: usize) -> AppEvent {
+    let Command::BrowseLetter { request_id, is_tv, letter, sort, genre } = cmd else { unreachable!() };
+    let mut items = library_films(n);
+    for (i, item) in items.iter_mut().enumerate() {
+        item.id = format!("{letter}{i}");
+        item.title = format!("{letter}Film {i}");
+        item.extra.genres = vec!["Action".into(), "Crime".into()];
+        if is_tv { item.kind = tvdash_core::models::MediaKind::Series; }
+    }
+    items.reverse();
+    let letter_counts = if letter.is_empty() {
+        vec![("A".into(), 7), ("D".into(), 16), ("Z".into(), 1)]
+    } else {
+        vec![]
+    };
+    AppEvent::BrowseItems { request_id, is_tv, letter, sort, genre, items, total: 24, letter_counts }
+}
+
+#[test]
+fn browse_prefetches_and_tracks_rows_in_both_directions() {
+    use slint::Model;
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    tv_nav::switch_tab(&l, Tab::Library);
+    let state = l.global::<BeamState>();
+    let tv = l.global::<TvUi>();
+    let press = |k: Key| assert!(tv.invoke_key(k.into()));
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    let show = |cmd, n| bridge::apply_for_test(&l, &t, browse_response(cmd, n));
+    let selected = || state.get_browse_cards().row_data(state.get_browse_index() as usize).unwrap().key.to_string();
+    state.invoke_point("shelf:3".into(), true);
+    show(browse_request(&mut rx, ""), 10);
+    assert_eq!(selected(), "0");
+    assert_eq!(state.get_browse_range(), "1–10 of 24 movies");
+    press(Key::DownArrow);
+    press(Key::DownArrow);
+    assert_eq!(state.get_focus_id(), "fan");
+    assert_eq!(state.get_letter(), 0);
+    press(Key::RightArrow);
+    assert_eq!(state.get_letter(), 2);
+    wait(200);
+    assert_eq!(selected(), "5");
+    wait(60);
+    let a = browse_request(&mut rx, "A");
+    let d = browse_request(&mut rx, "D");
+    // A later page arrives first. It cannot replace the current letter.
+    show(d, 16);
+    assert_eq!(state.get_letter(), 2);
+    assert!(state.get_browse_loading());
+    show(a, 7);
+    press(Key::UpArrow);
+    assert_eq!(selected(), "A0");
+    press(Key::DownArrow);
+    assert_eq!(selected(), "A5");
+    press(Key::DownArrow);
+    assert_eq!(selected(), "D0");
+    assert_eq!(state.get_letter(), 5);
+    assert_eq!(state.get_browse_range(), "1–5 of 16 movies");
+    press(Key::UpArrow);
+    assert_eq!(selected(), "A5");
+    assert_eq!(state.get_letter(), 2);
+    assert!(Beam.wheel(&l, -50.));
+    assert_eq!(selected(), "D0");
+    press(Key::LeftArrow);
+    assert_eq!(state.get_focus_id(), "fan");
+    press(Key::LeftArrow);
+    assert_eq!(state.get_letter(), 2);
+    press(Key::RightArrow);
+    assert_eq!(state.get_letter(), 5);
+    press(Key::Return);
+    press(Key::RightArrow);
+    press(Key::Return);
+    assert_eq!(tv.get_screen(), "movie");
+    press(Key::Escape);
+    assert_eq!(selected(), "D1");
+    assert!(tv.invoke_key("z".into()));
+    show(browse_request(&mut rx, "Z"), 1);
+    assert_eq!(selected(), "Z0");
+    press(Key::DownArrow);
+    assert!(tv.get_bar_focused());
+    press(Key::UpArrow);
+    press(Key::Escape);
+    assert!(!state.get_browsing());
+    assert_eq!(state.get_focus_id(), "shelf:3");
+    press(Key::Return);
+    let _new_visit = browse_request(&mut rx, "");
+    assert_eq!(state.get_letter(), 0);
+    assert!(state.get_browse_loading());
+}
+
+#[test]
+fn browse_ignores_previous_media_and_visits() {
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    tv_nav::switch_tab(&l, Tab::Library);
+    let state = l.global::<BeamState>();
+    state.invoke_point("shelf:3".into(), true);
+    let old = browse_request(&mut rx, "");
+    state.invoke_point("tv".into(), true);
+    let shows = browse_request(&mut rx, "");
+    bridge::apply_for_test(&l, &t, browse_response(old, 10));
+    assert!(state.get_browse_loading());
+    bridge::apply_for_test(&l, &t, browse_response(shows, 3));
+    assert_eq!(state.get_browse_range(), "1–3 of 24 shows");
+    state.invoke_point("card:2".into(), true);
+    assert_eq!(l.global::<TvUi>().get_screen(), "show");
+    assert!(l.global::<TvUi>().invoke_key(Key::Escape.into()));
+    state.invoke_point("letter:5".into(), true);
+    let stale = browse_request(&mut rx, "D");
+    state.invoke_point("back".into(), true);
+    assert_eq!(state.get_focus_id(), "shelf:3");
+    state.invoke_point("shelf:3".into(), true);
+    bridge::apply_for_test(&l, &t, browse_response(stale, 16));
+    assert!(state.get_browse_loading());
+    tv_nav::go_home(&l);
+    assert!(!state.get_browsing());
+}
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_browse_snapshots() {
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, t) = fixtures::offscreen();
+    let mut rx = setup(&l);
+    tv_nav::switch_tab(&l, Tab::Library);
+    let state = l.global::<BeamState>();
+    let show = |cmd, n| bridge::apply_for_test(&l, &t, browse_response(cmd, n));
+    state.invoke_point("shelf:3".into(), true);
+    show(browse_request(&mut rx, ""), 10);
+    l.show().unwrap();
+    fixtures::save(&l, &dir.join("beam-browse-all.png"));
+    state.invoke_point("letter:5".into(), true);
+    show(browse_request(&mut rx, "D"), 16);
+    fixtures::save(&l, &dir.join("beam-browse-fan.png"));
+    state.invoke_point("card:2".into(), false);
+    fixtures::save(&l, &dir.join("beam-browse-grid.png"));
+    tv_nav::focus_menu(&l);
+    fixtures::save(&l, &dir.join("beam-browse-lens.png"));
+}

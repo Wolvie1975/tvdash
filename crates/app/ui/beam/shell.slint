@@ -1,3 +1,4 @@
+import { BeamBrowse } from "browse.slint";
 import { BeamLibrary } from "library.slint";
 import { BeamInfo } from "info.slint";
 import { BeamApps } from "apps.slint";
@@ -32,7 +33,8 @@ export component BeamShell inherits Rectangle {
         if TvUi.screen == "home": BeamHome { }
         if TvUi.screen == "apps": BeamApps { }
         if TvUi.screen == "info": BeamInfo { }
-        if TvUi.screen == "library": BeamLibrary { }
+        if TvUi.screen == "library" && BeamState.browsing: BeamBrowse { }
+        if TvUi.screen == "library" && !BeamState.browsing: BeamLibrary { }
         if TvUi.screen != "library" && TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "settings": Text {
             text: TvUi.screen == "movie" && MoviePageState.title != "" ? MoviePageState.title
                 : TvUi.screen == "show" && ShowPageState.title != "" ? ShowPageState.title

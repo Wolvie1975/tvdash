@@ -1,0 +1,183 @@
+import { Library, TvUi } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { BeamState } from "state.slint";
+import { BeamTheme } from "theme.slint";
+import { Fan } from "fan.slint";
+import { Hit, Pill } from "library.slint";
+
+export component BeamBrowse inherits Rectangle {
+    property <color> blue: BeamTheme.sections[2];
+    property <bool> tv: Library.media-tab == "tv";
+    property <int> index: BeamState.browse-index;
+    property <bool> filled: BeamState.browse-cards.length > 0 && BeamState.browse-cards[index].key != "";
+    TouchArea {
+        scroll-event(ev) => { TvUi.scroll-panorama(ev.delta-y); accept }
+    }
+    for label[i] in [Words.movies, Words.tv-series]: Pill {
+        x: (96px + 150px * i) * TvUi.u;
+        y: 62px * TvUi.u;
+        width: (i == 0 ? 142px : 154px) * TvUi.u;
+        height: 48px * TvUi.u;
+        target: i == 0 ? "movies" : "tv";
+        active: root.tv == (i == 1);
+        label: label;
+    }
+    Text {
+        x: 90px * TvUi.u;
+        y: 136px * TvUi.u;
+        text: BeamState.alphabet[BeamState.letter];
+        font-size: 126px * TvUi.u;
+        font-weight: 200;
+        color: root.blue;
+    }
+    Text {
+        x: 90px * TvUi.u;
+        y: 284px * TvUi.u;
+        width: 328px * TvUi.u;
+        text: BeamState.browse-range;
+        font-size: 25px * TvUi.u;
+        color: BeamTheme.soft;
+        wrap: word-wrap;
+    }
+    Pill {
+        x: 68px * TvUi.u;
+        y: 986px * TvUi.u;
+        width: 144px * TvUi.u;
+        height: 56px * TvUi.u;
+        label: "‹ " + Words.library;
+        target: "back";
+    }
+
+    if !filled: Text {
+        y: 250px * TvUi.u;
+        text: BeamState.browse-loading ? "Loading…" : "No titles to show";
+        color: BeamTheme.soft;
+        font-size: 36px * TvUi.u;
+    }
+    for card[i] in BeamState.browse-cards: Rectangle {
+        visible: card.key != "";
+        x: (440px + 222px * Math.mod(i, 5)) * TvUi.u;
+        y: (56px + 283px * Math.floor(i / 5)) * TvUi.u;
+        width: 152px * TvUi.u;
+        height: 228px * TvUi.u;
+        if root.index == i: Rectangle {
+            width: parent.width + 22px * TvUi.u;
+            height: parent.height + 22px * TvUi.u;
+            border-radius: 25px * TvUi.u;
+            border-color: BeamState.focus-id == "card:" + i ? BeamTheme.text : root.blue;
+            border-width: 5px * TvUi.u;
+        }
+        Rectangle {
+            border-radius: 14px * TvUi.u;
+            background: #202E46;
+            clip: true;
+            if card.has-poster: Image {
+                source: card.poster;
+                width: parent.width;
+                height: parent.height;
+                image-fit: cover;
+            }
+            if !card.has-poster: Text {
+                width: parent.width - 16px * TvUi.u;
+                height: parent.height - 16px * TvUi.u;
+                text: card.title;
+                font-size: 22px * TvUi.u;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                overflow: elide;
+                color: BeamTheme.text;
+            }
+        }
+        if i < 10: Text {
+            y: parent.height + 10px * TvUi.u;
+            font-size: 22px * TvUi.u;
+            color: BeamTheme.soft;
+            text: card.year;
+        }
+        if i < 10: Hit { target: "card:" + i; }
+    }
+    Rectangle {
+        y: 616px * TvUi.u;
+        height: 240px * TvUi.u;
+        background: @linear-gradient(180deg, BeamTheme.bg.with-alpha(0.45), BeamTheme.bg 65%);
+    }
+    if filled: Rectangle {
+        x: 1508px * TvUi.u;
+        y: 56px * TvUi.u;
+        width: 6px * TvUi.u;
+        height: 510px * TvUi.u;
+        border-radius: self.width / 2;
+        background: #FFFFFF22;
+        Rectangle {
+            height: max(12px * TvUi.u, parent.height * BeamState.browse-size);
+            y: (parent.height - self.height) * BeamState.browse-offset;
+            background: root.blue;
+            border-radius: parent.border-radius;
+        }
+        heading := Text {
+            x: 52px * TvUi.u;
+            y: 0px;
+            width: 316px * TvUi.u;
+            height: min(self.preferred-height, 270px * TvUi.u);
+            text: BeamState.browse-cards[root.index].title;
+            wrap: word-wrap;
+            overflow: elide;
+            font-size: 46px * TvUi.u;
+            font-weight: 600;
+            color: BeamTheme.text;
+        }
+        Text {
+            x: heading.x;
+            y: heading.height + 12px * TvUi.u;
+            width: heading.width;
+            height: parent.height - self.y;
+            vertical-alignment: top;
+            text: BeamState.browse-meta;
+            font-size: 26px * TvUi.u;
+            wrap: word-wrap;
+            overflow: elide;
+            color: BeamTheme.soft;
+        }
+    }
+
+    Rectangle {
+        x: 400px * TvUi.u;
+        y: 520px * TvUi.u;
+        width: 1120px * TvUi.u;
+        height: self.width;
+        background: @radial-gradient(circle, root.blue.with-alpha(0.32), root.blue.with-alpha(0) 71%);
+    }
+    Fan {
+        radius: 461;
+        light: root.blue;
+        bearing: -81deg + BeamState.letter * 6deg;
+    }
+    for label[i] in BeamState.alphabet: Rectangle {
+        property <angle> a: -81deg + i * 6deg;
+        property <bool> chosen: BeamState.letter == i;
+        property <bool> available: BeamState.enabled-letters[i];
+        x: (960px + 425px * Math.sin(a)) * TvUi.u - self.width / 2;
+        y: (1080px - 425px * Math.cos(a)) * TvUi.u - self.height / 2;
+        width: 44px * TvUi.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: chosen ? root.blue : transparent;
+        border-width: 4px * TvUi.u;
+        border-color: chosen && BeamState.focus-id == "fan" ? BeamTheme.text : transparent;
+        Text {
+            text: label;
+            font-size: (i == 0 ? 22px : 26px) * TvUi.u;
+            font-weight: parent.chosen ? 600 : 400;
+            color: parent.chosen ? #0A1222 : parent.available ? BeamTheme.text : #7B8393;
+        }
+        if available: Hit { target: "letter:" + i; }
+    }
+    if TvUi.bar-focused: Text {
+        y: 782px * TvUi.u;
+        text: BeamTheme.labels[BeamState.section];
+        color: BeamTheme.sections[BeamState.section];
+        font-size: 36px * TvUi.u;
+        font-weight: 500;
+    }
+}

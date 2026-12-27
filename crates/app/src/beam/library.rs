@@ -207,7 +207,7 @@ pub(super) fn point(l: &LaptopWindow, id: &str, click: bool) {
         return;
     }
     if id.starts_with("shelf:") {
-        if id != "shelf:3" { point(l, "play", false); }
+        if id == "shelf:3" { super::browse::open(l); } else { point(l, "play", false); }
         return;
     }
     let Some(t) = RT.with_borrow(|rt| rt.titles.iter().find(|t| t.item.id == rt.selected).cloned()) else { return };

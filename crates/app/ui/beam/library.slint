@@ -3,7 +3,7 @@ import { Words } from "../shared/words.slint";
 import { BeamState } from "state.slint";
 import { BeamTheme } from "theme.slint";
 
-component Hit inherits TouchArea {
+export component Hit inherits TouchArea {
     in property <string> target;
     mouse-cursor: pointer;
     pointer-event(ev) => {
@@ -13,7 +13,7 @@ component Hit inherits TouchArea {
     scroll-event(ev) => { TvUi.scroll-panorama(ev.delta-y); accept }
 }
 
-component Pill inherits Rectangle {
+export component Pill inherits Rectangle {
     in property <string> target;
     in property <string> label;
     in property <bool> active;

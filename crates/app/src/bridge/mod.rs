@@ -150,6 +150,7 @@ pub struct UiState {
     lib_start_watching: Vec<MediaItem>,
     lib_total_count: u32,
     browse_request_id: u64,
+    browse_sequence: Option<browse::Sequence>,
     browse_cache: HashMap<(bool, String, String, String), (Vec<MediaItem>, u32)>,
     browse_letter_counts: HashMap<String, i32>,
     browse_current_items: Vec<MediaItem>,
