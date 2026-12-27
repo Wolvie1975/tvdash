@@ -1,6 +1,6 @@
 //! Sports (docs/windows/windows-build-spec.md §5.10): up to three games in large windows, the others in
 //! groups below them, and a page for one game. The Scoreboard groups them by how far they are,
-//! Competitions by day.
+//! Competitions has the ones of today.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
@@ -40,8 +40,6 @@ const CARD_H: f32 = 118.0;
 const TOP: f32 = 542.0;
 const HEADING_H: f32 = 35.0;
 const BOTTOM: f32 = 1026.0;
-/// The days Competitions shows, from today.
-const DAYS: i64 = 8;
 /// Width for the league buttons, beside the others.
 const SCORES_ROOM: f32 = 940.0;
 const SCHEDULE_ROOM: f32 = 1270.0;
@@ -484,21 +482,10 @@ fn game(id: &str, status: String, league: String, place: String, [away, home]: [
     }
 }
 
-/// "9:15 PM", and "Sat 9:15 PM" when that isn't the day on screen: Top 25 has the whole week.
-fn when(g: &ScoreboardGame, day: &str, clock: ClockFormat) -> String {
-    let start = g.starts_at_utc.filter(|_| !g.time_tbd);
-    let text = data::start_text(start, clock);
-    let date = start.and_then(|t| DateTime::from_timestamp(t, 0)).map(|t| t.with_timezone(&Chicago).date_naive());
-    match date.filter(|d| d.to_string() != day) {
-        Some(d) => format!("{} {text}", d.format("%a")),
-        None => text,
-    }
-}
-
 fn scoreboard(p: &ScoreboardPage, now: DateTime<Tz>, clock: ClockFormat, logos: &Logos) -> Vec<Group> {
-    let raw: HashMap<&str, &ScoreboardGame> =
-        p.groups.iter().flat_map(|g| &g.games).map(|g| (g.event_id.as_str(), g)).collect();
-    // Top 25 has some games twice: today's, and the week's.
+    // Top 25 comes with the week's games too. Only those of the day on screen are shown, each once.
+    let of_day = p.groups.iter().filter(|g| !g.title.starts_with("Upcoming ranked"));
+    let raw: HashMap<&str, &ScoreboardGame> = of_day.flat_map(|g| &g.games).map(|g| (g.event_id.as_str(), g)).collect();
     let mut seen = HashSet::new();
     // The games are the ones of the league already.
     let groups = build_view(p, "", now, clock).groups.into_iter().map(|group| {
@@ -506,15 +493,15 @@ fn scoreboard(p: &ScoreboardPage, now: DateTime<Tz>, clock: ClockFormat, logos: 
         let mut games = Vec::new();
         for c in group.cards {
             let Some(g) = raw.get(c.event_id.as_str()).filter(|_| seen.insert(c.event_id.clone())) else { continue };
-            games.push(score(c, g, scored, &p.day, clock, logos));
+            games.push(score(c, g, scored, clock, logos));
         }
         Group { rest: format!("More {}", group.title.to_lowercase()), title: group.title, games }
     });
     groups.filter(|g| !g.games.is_empty()).collect()
 }
 
-fn score(c: CardView, g: &ScoreboardGame, scored: bool, day: &str, clock: ClockFormat, logos: &Logos) -> Game {
-    let status = if c.tone == StatusTone::Upcoming { when(g, day, clock) } else { c.status.clone() };
+fn score(c: CardView, g: &ScoreboardGame, scored: bool, clock: ClockFormat, logos: &Logos) -> Game {
+    let status = if c.tone == StatusTone::Upcoming { data::start_text(g.starts_at_utc.filter(|_| !g.time_tbd), clock) } else { c.status.clone() };
     let periods = c.period_labels.iter().zip(c.away.periods.iter().zip(&c.home.periods));
     let periods = periods.map(|(p, (a, h))| [p.clone(), a.clone(), h.clone()]).collect();
     let name = format!("{} {} {}", g.away_name, if g.neutral_site { "vs" } else { "at" }, g.home_name);
@@ -536,22 +523,14 @@ fn score(c: CardView, g: &ScoreboardGame, scored: bool, day: &str, clock: ClockF
     Game { item, status: c.status, periods, links: links.into_iter().collect(), name, logos: urls }
 }
 
-/// "Today", "Sunday", and with the date once the weekday isn't clear any more.
-fn day_title(date: NaiveDate, today: NaiveDate) -> String {
-    match (date - today).num_days() {
-        0 => words::TODAY.to_owned(),
-        ..7 => date.format("%A").to_string(),
-        _ => date.format("%A, %b %-d").to_string(),
-    }
-}
-
+/// Today's games, by time. Those on other days stay out.
 fn schedule(p: &SportsEventsPage, today: NaiveDate, clock: ClockFormat, logos: &Logos) -> Vec<Group> {
     let mut fixtures = data::fixtures(p);
-    fixtures.retain(|f| (0..DAYS).contains(&(f.date - today).num_days()));
-    fixtures.sort_by_key(|f| (f.date, f.game.starts_at_utc.filter(|_| !f.game.is_tbd).unwrap_or(i64::MAX)));
+    fixtures.retain(|f| f.date == today);
+    fixtures.sort_by_key(|f| f.game.starts_at_utc.filter(|_| !f.game.is_tbd).unwrap_or(i64::MAX));
     let mut seen = HashSet::new();
-    let mut out: Vec<(NaiveDate, Group)> = Vec::new();
-    for data::Fixture { date, league, game: g } in fixtures {
+    let mut games = Vec::new();
+    for data::Fixture { league, game: g, .. } in fixtures {
         if !seen.insert(g.id) {
             continue;
         }
@@ -562,27 +541,22 @@ fn schedule(p: &SportsEventsPage, today: NaiveDate, clock: ClockFormat, logos: &
             score: String::new(),
             weight: 600,
         };
-        let title = day_title(date, today);
         let time = data::fixture_time(&g, clock);
         let teams = [side(&g.away_name, &g.away_initials, &g.away_logo_url), side(&g.home_name, &g.home_initials, &g.home_logo_url)];
         let league = college_abbreviation(&league).map_or(league, str::to_owned);
-        let game = Game {
-            status: format!("{title} · {time}"),
+        games.push(Game {
+            status: format!("{} · {time}", words::TODAY),
             item: game(&g.id.to_string(), time, league, data::join(&[&g.city, &g.venue, &g.tv]), teams, logos),
             periods: Vec::new(),
             links: data::links(&g),
             name: data::matchup(&g),
             logos: [g.away_logo_url, g.home_logo_url],
-        };
-        match out.last_mut().filter(|(d, _)| *d == date) {
-            Some((_, group)) => group.games.push(game),
-            None => {
-                let rest = if date == today { "More today".to_owned() } else { format!("More on {title}") };
-                out.push((date, Group { title, rest, games: vec![game] }));
-            }
-        }
+        });
     }
-    out.into_iter().map(|(_, g)| g).collect()
+    if games.is_empty() {
+        return Vec::new();
+    }
+    vec![Group { title: words::TODAY.to_owned(), rest: "More today".to_owned(), games }]
 }
 
 /// All, then the leagues from A to Z.
@@ -888,12 +862,5 @@ mod tests {
         assert!(s.header_ids().contains(&"league:WNBA".to_owned()) && s.header_ids().contains(&"more".to_owned()));
         s.set = Some(0);
         assert!(!s.header_ids().contains(&"league:WNBA".to_owned()));
-    }
-
-    #[test]
-    fn day_titles() {
-        let day = |d| NaiveDate::from_ymd_opt(2026, 12, d).unwrap();
-        assert_eq!((day_title(day(20), day(20)), day_title(day(26), day(20))), ("Today".into(), "Saturday".into()));
-        assert_eq!(day_title(day(27), day(20)), "Sunday, Dec 27");
     }
 }

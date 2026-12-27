@@ -462,7 +462,7 @@ export component WindowsSports inherits Rectangle {
         alignment: center;
         spacing: 12 * u;
         Text {
-            text: root.comps ? SportsStatus.no-schedule : SportsStatus.no-scores;
+            text: !root.comps ? SportsStatus.no-scores : root.state != "" ? root.state : Words.no-competitions-today;
             font-size: 30 * u;
             font-weight: 600;
             color: WindowsTheme.text;

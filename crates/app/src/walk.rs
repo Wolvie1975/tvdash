@@ -204,7 +204,7 @@ fn run(ui: &'static str) {
     if ui == "windows" {
         // Its Sports page has a layout of its own.
         send(AppEvent::Scoreboard(Ok(fixtures::scores(4, 9, 20))));
-        send(AppEvent::SportsEvents(Ok(fixtures::schedule(&[5, 9, 0, 2]))));
+        send(AppEvent::SportsEvents(Ok(fixtures::schedule(&[14, 2]))));
     }
 
     let mut out = String::new();

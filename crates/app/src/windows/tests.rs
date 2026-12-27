@@ -703,7 +703,7 @@ fn sports() {
     assert_eq!((tv.get_sports_tab().as_str(), at().as_str()), ("competitions", "tab:competitions"));
     assert!(sent().iter().any(|c| matches!(c, Command::LoadSportsEvents { schedule, .. } if schedule.is_empty())));
     send(AppEvent::SportsEvents(Ok(fixtures::schedule(&[4, 2]))));
-    assert_eq!((at().as_str(), counts()), ("game:1", (3, 3, 0)));
+    assert_eq!((at().as_str(), counts()), ("game:1", (3, 1, 0)));
 
     // The Scoreboard loads when it's opened.
     go(Key::UpArrow, "tab:competitions");
@@ -777,6 +777,16 @@ fn sports() {
     assert!(!ws.get_sp_game_open());
     assert_eq!(tv.get_screen(), "sports");
 
+    // Top 25 comes with games of the whole week. Only the day's are shown, each once.
+    let mut page = fixtures::scores(1, 2, 0);
+    let mut week = page.groups[1].clone();
+    week.title = "Upcoming ranked games this week".into();
+    week.games[1].event_id = "later".into();
+    week.games[1].key = "later".into();
+    page.groups.push(week);
+    send(AppEvent::Scoreboard(Ok(page)));
+    assert_eq!((heads(), counts()), (vec!["Upcoming · 2".into()], (1, 2, 4)));
+
     // Six live games, one, and none at all.
     send(AppEvent::Scoreboard(Ok(fixtures::scores(6, 5, 0))));
     assert_eq!((heads(), counts()), (vec!["More live · 3".into(), "Upcoming · 5".into()], (3, 8, 0)));
@@ -818,7 +828,8 @@ fn sports() {
     go(Key::RightArrow, "tab:competitions");
     ok();
     assert_eq!(at(), "tab:competitions");
-    assert_eq!((counts(), heads()[0].as_str(), heads().len()), ((3, 3, 0), "More today · 1", 2));
+    // Tomorrow's two stay out.
+    assert_eq!((counts(), heads()), ((3, 1, 0), vec!["More today · 1".into()]));
     go(Key::DownArrow, "game:1");
     ok();
     // Two of the four links: an empty address doesn't count.
@@ -967,7 +978,7 @@ fn windows_snapshots() {
     fixtures::save(&l, &dir.join("windows-game.png"));
     press(&l, Key::Escape);
     ws.invoke_activate("tab:competitions".into());
-    apply_for_test(&l, &t, AppEvent::SportsEvents(Ok(fixtures::schedule(&[3, 4, 3, 2]))));
+    apply_for_test(&l, &t, AppEvent::SportsEvents(Ok(fixtures::schedule(&[12, 4]))));
     settle();
     fixtures::save(&l, &dir.join("windows-competitions.png"));
     ws.invoke_activate("game:1".into());
