@@ -11,9 +11,9 @@ Written 2026-12-24, TV part changed 2026-12-27, for a coding agent. Branch `deve
 | Part | State |
 |---|---|
 | Test app (0.2), phone app, widget, playback, rules for texts, calls and the Leaf alarm | Ready |
-| TV: nav, All sections, Home, Library, Browse all, Movie, Show, Collections, texts and calls | Ready |
+| TV: nav, All sections, Home, Library, Browse all, Movie, Show, Collections, Sports, texts and calls | Ready |
 | TV: player | How it works is ready. New pictures to come |
-| TV: Apps, Information, Sports, Settings | **Being adjusted for Android.** Don't build these pages yet |
+| TV: Apps, Information, Settings | **Being adjusted for Android.** Don't build these pages yet |
 | TV: Leaf alarm (9.6) and opening (6.1) | Rules are here. **Pictures to come** |
 | Phone under the TV (7) | Ready |
 
@@ -387,17 +387,19 @@ The pictures are v1's. **"For Android"** says what changes.
 
 ### 5.8 Sports
 
-> **Being adjusted for Android. Don't build this page yet.**
+<img src="screens/tv-11-sports.png" width="720">
 
-<img src="screens/tv-18-competitions.png" width="480"> <img src="screens/tv-11-sports.png" width="480">
-
-- Top line: Scoreboard · Competitions, the date with ‹ ›, refresh. League buttons on the right, A to Z after All.
-- **Large windows**, 290 high: live games, up to 3. No live game: the next 3. Title bar with `● Q3 8:12` and the league, teams with 58 px logos, points per period (only with 1 or 2 large windows), score 46, place and channel.
-- **Panel** below: the rest in groups, 7 across, 118 high. It scrolls.
+- Top line: Scoreboard · Competitions, the date with ‹ ›. League buttons on the right, A to Z after All.
+- **Large windows**, 300 high: live games, up to 3. No live game: the next 3. Title bar with `● Q3 8:12` and the league, teams with 54 px logos, points per period (only with 1 or 2 large windows), score 46. Along the bottom: place and channel, **Details**, and the **Watch button**.
+- **Watch button** (9.3): `Watch on YouTube TV`, 56 high, `button-main`. It opens the service on the TV. The page opens with the first one focused. With 3 large windows there's no room for the place, so show only the channel.
+- **A service Jason doesn't have:** no Watch button, only the channel and Details.
+- **Panel** below: the rest in groups, 7 across. It scrolls. Upcoming games are 158 high with a **tag for the service** in its color, grey when Jason doesn't have it. Finished games are 118 high, without a tag.
+- Enter on a card in the panel opens the game's page, which has the same Watch button.
+- ←→ goes through Details and Watch of one window, then on to the next window. ↓ goes to the panel.
 - The leading score is 700, the other 400. Tied or not started: both 600.
 - Team colors come from the team's logo. No logo: `#22304A`.
 - One day at a time. Refresh every 60 seconds while a game is live, else every 10 minutes. Focus stays on the same game.
-- **For Android:** each game gets a **Watch button** (9.3). Still to place, and still to decide what Enter on a game does.
+- Competitions looks the same, with today's games that haven't been played yet ([v1's picture](screens/tv-18-competitions.png), without the watch buttons).
 
 ### 5.9 Player
 
@@ -854,6 +856,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, small windows on the phone under the TV, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
+**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, small windows on the phone under the TV, the watch buttons in Sports, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
 
 **Assumed, and easy to change:** exit without asking, how often the widget refreshes, the Leaf alarm being off until turned on for a charge, its snooze and early choices, the keys in section 5, the refresh and hide times, the grey games tile, unread counts in the nav on every page, jumping to a letter by typing, tap to pause on the phone under the TV, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
