@@ -12,21 +12,21 @@
 mod accounts;
 mod ambient;
 pub mod browse;
+pub mod collection_pages;
 pub mod display;
-pub mod float_collections;
-pub mod float_detail;
-pub mod float_library;
-pub mod float_sports;
 mod home;
 mod home_rows;
 pub mod info;
 pub mod library;
+pub mod library_pages;
 pub(crate) mod library_rail;
 pub mod movie;
 mod rings;
 mod sports;
+pub mod sports_pages;
 mod status;
 pub mod ticker;
+pub mod title_pages;
 pub mod weather_alerts;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -114,7 +114,7 @@ pub struct UiState {
     show_episodes: Option<(String, Option<Vec<tvdash_core::models::EpisodeInfo>>)>,
     show_people: Option<(String, Vec<tvdash_core::events::Person>)>,
     show_failed: bool,
-    float_collections: float_collections::Loads,
+    collection_loads: collection_pages::Loads,
     ambient_starts: usize,
     idle_suggestions: tvdash_core::events::IdleSuggestionsData,
     idle_suggestions_loaded_at: Option<std::time::Instant>,
@@ -900,7 +900,7 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             show_next_ep_card(s, laptop, &item, "credits");
         }
         AppEvent::CollectionDetail(res) => {
-            float_collections::arrived(s, &res);
+            collection_pages::arrived(s, &res);
             library::on_collection_detail(s, laptop, res);
         }
         AppEvent::SportsEvents(res) => {

@@ -17,7 +17,7 @@ use tvdash_events::format::{college_abbreviation, league_short_name};
 
 use super::View;
 use super::pages::target;
-use crate::bridge::float_sports as data;
+use crate::bridge::sports_pages as data;
 use crate::focus::Dir;
 use crate::model::update;
 use crate::nav::Target;

@@ -8,7 +8,7 @@ use slint::{ComponentHandle, Model, Timer, TimerMode};
 use tvdash_core::config::DashboardUi;
 
 use super::{sports, zoom};
-use crate::bridge::float_collections::sort_key;
+use crate::bridge::collection_pages::sort_key;
 use crate::focus::Dir;
 use crate::model::update;
 use crate::shell_tv::Tab;

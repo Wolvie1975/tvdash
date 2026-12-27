@@ -11,8 +11,8 @@ use tvdash_core::models::{MediaItem, MediaKind, SourceKind};
 
 use super::home::left_note;
 pub(super) use crate::model::update;
-pub(super) use crate::bridge::float_library::{bar, started, watched};
-use crate::bridge::float_library::{self as data, Title, episodes};
+pub(super) use crate::bridge::library_pages::{bar, started, watched};
+use crate::bridge::library_pages::{self as data, Title, episodes};
 use crate::focus::Rect;
 use crate::{FloatButtonItem, FloatPosterItem, FloatState, LaptopWindow, Library, format};
 use crate::words;

@@ -3,8 +3,8 @@
 
 use tvdash_core::models::CollectionDetail;
 
-use super::float_detail::Loaded;
-use super::float_library::{Title, started, title, watched};
+use super::library_pages::{Title, started, title, watched};
+use super::title_pages::Loaded;
 use super::{STATE, UiState};
 
 /// Collections by key. Answers can arrive in another order than they were asked for, so each one is
@@ -21,22 +21,22 @@ pub(super) struct Loads {
 pub fn asked(key: &str) {
     STATE.with(|cell| {
         if let Ok(mut s) = cell.try_borrow_mut() {
-            (s.float_collections.want, s.float_collections.failed) = (key.into(), false);
+            (s.collection_loads.want, s.collection_loads.failed) = (key.into(), false);
         }
     });
 }
 
 /// The collection last asked for.
 pub fn wanted() -> String {
-    STATE.with_borrow(|s| s.float_collections.want.clone())
+    STATE.with_borrow(|s| s.collection_loads.want.clone())
 }
 
 pub(super) fn arrived(s: &mut UiState, res: &Result<CollectionDetail, String>) {
     match res {
         Ok(d) => {
-            s.float_collections.by_key.insert(d.collection.rating_key.clone(), d.clone());
+            s.collection_loads.by_key.insert(d.collection.rating_key.clone(), d.clone());
         }
-        Err(_) => s.float_collections.failed = true,
+        Err(_) => s.collection_loads.failed = true,
     }
 }
 
@@ -44,7 +44,7 @@ pub(super) fn arrived(s: &mut UiState, res: &Result<CollectionDetail, String>) {
 pub fn movies(key: &str) -> Option<Loaded<(String, Vec<Title>)>> {
     STATE.with(|cell| {
         let s = cell.try_borrow().ok()?;
-        let c = &s.float_collections;
+        let c = &s.collection_loads;
         Some(match c.by_key.get(key) {
             Some(d) => Loaded::Ready((d.collection.title.clone(), d.items.iter().map(|i| title(&s, i)).collect())),
             None if c.failed && c.want == key => Loaded::Failed,
@@ -57,7 +57,7 @@ pub fn movies(key: &str) -> Option<Loaded<(String, Vec<Title>)>> {
 pub fn seen(key: &str) -> Option<(usize, usize)> {
     STATE.with(|cell| {
         let s = cell.try_borrow().ok()?;
-        let d = s.float_collections.by_key.get(key)?;
+        let d = s.collection_loads.by_key.get(key)?;
         Some((d.items.iter().filter(|i| watched(&title(&s, i))).count(), d.items.len()))
     })
 }

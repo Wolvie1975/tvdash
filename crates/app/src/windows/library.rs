@@ -11,7 +11,7 @@ use tvdash_core::models::{MediaItem, MediaKind, SourceKind};
 use super::{View, pictures};
 use super::pages::target;
 use crate::bridge::browse::LETTERS;
-use crate::bridge::float_library::{self as data, Title, started};
+use crate::bridge::library_pages::{self as data, Title, started};
 use crate::bridge;
 use crate::focus::Dir;
 use crate::model::update;

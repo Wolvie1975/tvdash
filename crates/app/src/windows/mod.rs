@@ -188,7 +188,7 @@ impl Dashboard for Windows {
     fn open_collection(&self, _laptop: &LaptopWindow, movie: Option<String>) -> Page {
         collections::opened(movie);
         RT.with_borrow_mut(Runtime::leave);
-        Page::Collection(crate::bridge::float_collections::wanted())
+        Page::Collection(crate::bridge::collection_pages::wanted())
     }
 
     fn on_minute(&self, laptop: &LaptopWindow) {

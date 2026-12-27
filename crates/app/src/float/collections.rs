@@ -10,10 +10,10 @@ use slint::{ComponentHandle, Model, Timer, TimerMode};
 
 use super::nav::{self, Go, Group};
 use super::{Target, titles};
-use crate::bridge::float_collections::{self as data, count, line, sort_key};
-pub(super) use crate::bridge::float_collections::{by_release, by_title, up_next};
-use crate::bridge::float_detail::Loaded;
-use crate::bridge::float_library::Title;
+use crate::bridge::collection_pages::{self as data, count, line, sort_key};
+pub(super) use crate::bridge::collection_pages::{by_release, by_title, up_next};
+use crate::bridge::library_pages::Title;
+use crate::bridge::title_pages::Loaded;
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{decode_dir, is_back};
 use crate::{CollectionCardData, FloatButtonItem, FloatPosterItem, FloatRowItem, FloatState, LaptopWindow, Library, TvUi};

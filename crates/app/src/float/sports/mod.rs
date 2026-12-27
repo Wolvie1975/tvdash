@@ -22,7 +22,7 @@ use slint::{ComponentHandle, Image};
 use tvdash_core::config::ClockFormat;
 use tvdash_core::models::ScoreboardGame;
 
-use crate::bridge::float_sports::{
+use crate::bridge::sports_pages::{
     self as data, chip_label, fixture_time, fixtures, is_upcoming, join, links, matchup, start_text, Fixture,
 };
 use crate::focus::{Dir, Rect};

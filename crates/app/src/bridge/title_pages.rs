@@ -1,5 +1,6 @@
-//! What Float's Movie and Show pages need from the app state (docs/float-dock §6). The page is in
-//! `src/float/detail.rs`. The readers return `None` while the state is busy.
+//! What Float's and Windows' Movie and Show pages need from the app state (docs/float-dock §6). The
+//! pages are in `src/float/detail.rs` and `src/windows/title.rs`. The readers return `None` while the
+//! state is busy.
 
 use slint::{Color, ComponentHandle, Image};
 use tvdash_core::events::{CollectionLink, ExtraItem, MovieDetail, Person};

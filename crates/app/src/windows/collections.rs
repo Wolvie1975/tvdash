@@ -10,9 +10,9 @@ use slint::{ComponentHandle, Model, Timer, TimerMode};
 
 use super::pages::target;
 use super::{View, pictures};
-use crate::bridge::float_collections as data;
-use crate::bridge::float_detail::Loaded;
-use crate::bridge::float_library::{Title, bar, started, watched};
+use crate::bridge::collection_pages as data;
+use crate::bridge::library_pages::{Title, bar, started, watched};
+use crate::bridge::title_pages::Loaded;
 use crate::focus::Dir;
 use crate::model::update;
 use crate::nav::rows::step_for;

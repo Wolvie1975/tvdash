@@ -15,8 +15,8 @@ use tvdash_core::models::{EpisodeInfo, SeasonInfo, ShowDetail};
 
 use super::nav::{self, Go, Group};
 use super::{Target, titles};
-use crate::bridge::float_detail::{self as data, Face, Loaded};
-use crate::bridge::float_library::send;
+use crate::bridge::library_pages::send;
+use crate::bridge::title_pages::{self as data, Face, Loaded};
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{self, decode_dir, is_back};
 use crate::{

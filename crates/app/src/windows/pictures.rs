@@ -7,7 +7,7 @@ use slint::{ComponentHandle, Timer, TimerMode};
 use tvdash_core::events::Command;
 use tvdash_core::models::MediaItem;
 
-use crate::bridge::float_library::{self as data, Title};
+use crate::bridge::library_pages::{self as data, Title};
 use crate::{LaptopWindow, WindowsState};
 
 /// Rest on a title before its picture appears.

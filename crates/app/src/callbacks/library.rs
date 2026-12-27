@@ -120,7 +120,7 @@ pub(super) fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone
 
     let (weak, s) = (laptop.as_weak(), send.clone());
     lib.on_open_collection(move |key| {
-        bridge::float_collections::asked(&key);
+        bridge::collection_pages::asked(&key);
         if let Some(l) = weak.upgrade() {
             l.global::<CollectionPageState>().set_loading(true);
             crate::tv_nav::push_collection(&l);
@@ -131,7 +131,7 @@ pub(super) fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone
     // A details panel: load the focused collection without opening its page.
     let (weak, s) = (laptop.as_weak(), send.clone());
     lib.on_preview_collection(move |key| {
-        bridge::float_collections::asked(&key);
+        bridge::collection_pages::asked(&key);
         if let Some(l) = weak.upgrade() {
             l.global::<CollectionPageState>().set_loading(true);
         }
@@ -366,7 +366,7 @@ pub(super) fn wire_library(laptop: &LaptopWindow, send: impl Fn(Command) + Clone
     let (weak, s) = (laptop.as_weak(), send.clone());
     mp.on_open_collection(move || {
         if let Some((col_key, movie_key)) = bridge::movie::collection_target() {
-            bridge::float_collections::asked(&col_key);
+            bridge::collection_pages::asked(&col_key);
             if let Some(l) = weak.upgrade() {
                 l.global::<CollectionPageState>().set_loading(true);
                 crate::tv_nav::open_collection_from_movie(&l, movie_key);

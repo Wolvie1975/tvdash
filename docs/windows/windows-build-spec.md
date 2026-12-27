@@ -366,7 +366,7 @@ One branch, `feature/windows-ui`, off `development`. Each step builds and can be
 
 W2 to W8 only fade between sections. The zoom comes in W9, so a slow zoom never holds up the pages.
 
-**Rename on the way:** `bridge/float_collections.rs` and `bridge/float_detail.rs` are now used by two dashboards. Give them neutral names, in their own commit.
+**Renamed:** what Float and Windows share in `bridge/` was called `float_*.rs`. It's `collection_pages.rs`, `title_pages.rs` (was `float_detail.rs`), `library_pages.rs` and `sports_pages.rs` now.
 
 ---
 
