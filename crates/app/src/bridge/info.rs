@@ -1,5 +1,7 @@
 //! Fills `InfoState` from `Weather`, `WeatherAlerts`, and `ChargeEvent` + 30 s tick (§B4).
 
+use std::fmt::Write;
+
 use chrono::{DateTime, NaiveDateTime, TimeDelta, Timelike, Utc};
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::{
@@ -198,6 +200,54 @@ fn refresh_weather(s: &UiState, laptop: &LaptopWindow) {
         })
         .collect();
     info.set_days(ModelRc::new(VecModel::from(days)));
+}
+
+/// A flat night doesn't look dramatic: the line's height stands for at least this many degrees.
+const MIN_RANGE: f64 = 10.0;
+
+/// Each temperature's distance from the top of a line `h` high.
+pub fn line_ys(temps: &[Option<f64>], h: f32) -> Vec<Option<f32>> {
+    let known = || temps.iter().flatten().copied();
+    let (lo, hi) = (known().fold(f64::INFINITY, f64::min), known().fold(f64::NEG_INFINITY, f64::max));
+    let span = (hi - lo).max(MIN_RANGE);
+    let top = (hi + lo + span) / 2.0;
+    temps.iter().map(|t| t.map(|t| ((top - t) / span * f64::from(h)) as f32)).collect()
+}
+
+/// The smooth temperature line in a `w` × `h` box. Every bend is flat at its hour, so the line never
+/// goes above or below the temperatures themselves. Hours without one are skipped.
+pub fn temp_path(temps: &[Option<f64>], w: f32, h: f32) -> String {
+    let step = w / temps.len().saturating_sub(1).max(1) as f32;
+    let mut out = String::new();
+    let mut last: Option<(f32, f32)> = None;
+    for (i, y) in line_ys(temps, h).into_iter().enumerate() {
+        let Some(y) = y else { continue };
+        let x = i as f32 * step;
+        let _ = match last {
+            None => write!(out, "M{x:.1} {y:.1}"),
+            Some((px, py)) => {
+                let mid = (px + x) / 2.0;
+                write!(out, " C{mid:.1} {py:.1} {mid:.1} {y:.1} {x:.1} {y:.1}")
+            }
+        };
+        last = Some((x, y));
+    }
+    out
+}
+
+/// One of the 8 bundled skies.
+pub fn sky(glyph: &str, is_day: bool) -> String {
+    let kind = match glyph {
+        "clear-day" | "clear-night" => "clear",
+        "rain" | "drizzle" | "sleet" | "storm" => "rain",
+        "snow" => "snow",
+        _ => "cloudy",
+    };
+    format!("{kind}-{}", if is_day { "day" } else { "night" })
+}
+
+pub fn degrees(t: f64) -> String {
+    format!("{}°", t.round() as i64)
 }
 
 /// "light rain after midnight": the first hour before 6 AM with rain or snow at 50 % or more.

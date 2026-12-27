@@ -1,11 +1,19 @@
+use chrono::{DurationRound, TimeDelta, Utc};
 use slint::platform::Key;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
-use tvdash_core::events::{AppEvent, CollectionLink, Command, ExtraItem, ExtraKind, MovieDetail, Person};
-use tvdash_core::models::{CollectionDetail, CollectionInfo, EpisodeInfo, LibraryShelves, MediaKind, RgbaImage, SeasonInfo, ShowDetail, SourceKind};
+use tvdash_core::events::{AppEvent, ChargeEvent, CollectionLink, Command, ExtraItem, ExtraKind, MovieDetail, Person};
+use tvdash_core::models::{
+    ChargeBand, ChargeSession, CollectionDetail, CollectionInfo, DayWeather, EpisodeInfo, HourWeather, LibraryShelves, MediaKind,
+    RgbaImage, SeasonInfo, ShowDetail, SourceKind, Weather,
+};
 
 use crate::shell_tv::Tab;
 use crate::bridge::{self, apply_for_test, tests as fixtures};
-use crate::{AppTile, AppsPage, Display, HomeState, LaptopWindow, Library, SportsSettings, TvUi, WindowsState, tv_nav};
+use crate::{
+    AppTile, AppsPage, Display, HomeState, InfoState, Intro, IntroStage, LaptopWindow, Library, SportsSettings, TvUi, WindowsIntro,
+    WindowsState, clock, intro, tv_nav,
+};
+use super::intro_frame;
 
 fn open() -> (LaptopWindow, crate::TvWindow) {
     let (l, t) = fixtures::windows();
@@ -47,9 +55,10 @@ fn arrows_reach_every_section() {
 }
 
 #[test]
-fn empty_pages_keep_focus_in_the_nav() {
+fn a_page_with_nothing_on_it_yet_keeps_focus_in_the_nav() {
     let (l, _t) = open();
     let tv = l.global::<TvUi>();
+    // Information, before the weather and Leaf are there.
     tv.invoke_tab_clicked(7);
     for k in [Key::DownArrow, Key::Return, Key::UpArrow] {
         press(&l, k);
@@ -84,6 +93,110 @@ fn settings_takes_the_focus_and_gives_it_back() {
     tv_nav::switch_tab(&l, Tab::Home);
     assert!(!tv.get_bar_focused());
     tv_nav::set_sports_visible(&l, false);
+}
+
+/// The forecast from the current hour on: 41° and falling, with rain two to five hours from now.
+fn forecast() -> Weather {
+    let hour = clock::now_local().duration_trunc(TimeDelta::hours(1)).unwrap();
+    let rain = [5, 10, 60, 70, 65, 30, 10];
+    let hourly = |i: usize| HourWeather {
+        at: hour + TimeDelta::hours(i as i64),
+        temp: 41.0 - (i as f64 * 0.8).min(8.0),
+        code: 51,
+        is_day: false,
+        precip_pct: Some(rain.get(i).copied().unwrap_or(5)),
+    };
+    let codes = [3, 0, 63, 2, 73, 3];
+    let daily = |i: usize| DayWeather {
+        date: hour.date() + TimeDelta::days(i as i64), high: 49.0 - i as f64 * 3.0, low: 36.0 - i as f64 * 3.0, code: codes[i], precip_pct: None,
+    };
+    Weather {
+        temperature: 41.2, code: 3, condition: "Overcast".into(), high: Some(43.0), low: Some(33.0), feels_like: None, is_day: false,
+        wind: None, humidity: None, hourly: (0..30).map(hourly).collect(), daily: (0..6).map(daily).collect(),
+    }
+}
+
+/// Charging for an hour from 80 %, and full in 8 more.
+fn charging() -> ChargeEvent {
+    let now = Utc::now();
+    ChargeEvent::Session {
+        target_pct: 100,
+        session: Some(ChargeSession {
+            start_pct: 80, band: ChargeBand::Normal, minutes_per_pct: 27.0, plugged_in_at: now - TimeDelta::hours(1), needed_pct: 20,
+            minutes: 540, stop_at: now + TimeDelta::hours(8),
+        }),
+    }
+}
+
+#[test]
+fn information_by_remote() {
+    std::thread::spawn(information).join().unwrap();
+}
+
+fn information() {
+    let (l, t) = fixtures::windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("windows".into());
+    crate::callbacks::wire(&l, tx.clone());
+    bridge::set_command_sender(tx);
+    tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let (ws, tv, info) = (l.global::<WindowsState>(), l.global::<TvUi>(), l.global::<InfoState>());
+    let at = || ws.get_focus_id().to_string();
+    let go = |k: Key, to: &str| {
+        press(&l, k.clone());
+        assert_eq!(at(), to, "{k:?}");
+    };
+    let hour = |i: usize| ws.get_inf_hours().row_data(i).unwrap().id.to_string();
+    let mut checks = || std::iter::from_fn(|| rx.try_recv().ok()).filter(|c| matches!(c, Command::Refresh)).count();
+
+    // Without Leaf there is no button: ▲ goes to the nav.
+    apply_for_test(&l, &t, AppEvent::Weather(Some(forecast())));
+    tv_nav::switch_tab(&l, Tab::Information);
+    assert_eq!((at(), ws.get_inf_hours().row_count(), ws.get_inf_days().row_count()), (hour(0), 12, 5));
+    assert!(ws.get_inf_leaf().is_empty() && ws.get_inf_leaf_path().is_empty() && !ws.get_inf_temp_path().is_empty());
+    go(Key::UpArrow, "");
+    assert!(tv.get_bar_focused());
+    go(Key::DownArrow, &hour(0));
+
+    // It's plugged in while the page is open. OK on an hour doesn't contact the car.
+    apply_for_test(&l, &t, AppEvent::Charge(charging()));
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(10));
+    assert_eq!(at(), hour(0));
+    assert!(ws.get_inf_leaf().starts_with("Leaf full by ") && !ws.get_inf_leaf_path().is_empty());
+    assert_eq!((ws.get_inf_hours().row_data(0).unwrap().leaf.as_str(), ws.get_inf_hours().row_data(11).unwrap().leaf.as_str()), ("Leaf 82%", "Leaf 100%"));
+    go(Key::LeftArrow, &hour(0));
+    for i in 1..12 {
+        go(Key::RightArrow, &hour(i));
+    }
+    go(Key::RightArrow, &hour(11));
+    go(Key::DownArrow, &hour(11));
+    checks();
+    assert!(tv_nav::key(&l, "
+"));
+    assert_eq!(checks(), 0);
+    go(Key::UpArrow, "check");
+    assert!(tv_nav::key(&l, "
+"));
+    assert_eq!(checks(), 1);
+    go(Key::DownArrow, &hour(11));
+
+    // An advisory is on the left, over the headline.
+    info.set_has_alert(true);
+    tv_nav::sync(&l);
+    assert_eq!(at(), hour(11));
+    go(Key::UpArrow, "check");
+    go(Key::LeftArrow, "advisory");
+    go(Key::RightArrow, "check");
+    ws.invoke_hover(hour(2).into());
+    go(Key::UpArrow, "advisory");
+    go(Key::DownArrow, &hour(2));
+    go(Key::UpArrow, "advisory");
+    // It ends.
+    info.set_has_alert(false);
+    tv_nav::sync(&l);
+    assert_eq!(at(), hour(0));
+    press(&l, Key::Escape);
+    assert_eq!(tv.get_screen(), "home");
 }
 
 /// Its own thread: what's playing and what was last played is kept per thread.
@@ -863,6 +976,53 @@ fn sports() {
     tv_nav::set_sports_visible(&l, false);
 }
 
+#[test]
+fn startup_runs_or_is_skipped() {
+    let (l, _t) = open();
+    let wi = l.global::<WindowsIntro>();
+    let stage = || l.global::<Intro>().get_stage();
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    let at_rest = || {
+        assert_eq!(stage(), IntroStage::Done);
+        assert_eq!((wi.get_on(), wi.get_page(), wi.get_nav_y(), wi.get_nav_text(), wi.get_dark()), (false, 1.0, 0.0, 1.0, 0.0));
+    };
+
+    // Without Home's data a key can't show Home yet; it's there as soon as the data is.
+    intro::start(&l, intro::Skin::Windows, &Default::default());
+    wait(160);
+    assert_eq!((stage(), wi.get_on(), wi.get_page(), wi.get_nav_y()), (IntroStage::Logo, true, 0.0, -104.0));
+    assert_eq!(wi.get_windows().row_count(), 7);
+    assert!(tv_nav::key(&l, "\n"));
+    assert_eq!(stage(), IntroStage::Hold);
+    assert!(wi.get_on());
+    intro::mark_data_ready(&l);
+    at_rest();
+
+    // A key while the windows fly.
+    intro::preview(&l, intro::Skin::Windows);
+    wait(160);
+    wait(1310);
+    assert_eq!(stage(), IntroStage::Reveal);
+    assert!(tv_nav::key(&l, "\n"));
+    at_rest();
+
+    // Or left to finish.
+    intro::preview(&l, intro::Skin::Windows);
+    wait(160);
+    wait(1310);
+    assert!(wi.get_on());
+    wait(2110);
+    at_rest();
+    // Another dashboard's leaves this one alone.
+    intro::preview(&l, intro::Skin::Metro);
+    wait(160);
+    assert!(!wi.get_on() && wi.get_page() == 1.0);
+    tv_nav::key(&l, "\n");
+    wait(7000);
+    assert_eq!(stage(), IntroStage::Done);
+    tv_nav::set_sports_visible(&l, false);
+}
+
 /// SNAP_DIR=/some/dir tvdash-test-binary --ignored windows_snapshots
 #[test]
 #[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
@@ -948,6 +1108,39 @@ fn windows_snapshots() {
     fixtures::save(&l, &dir.join("windows-collections-long.png"));
     ws.invoke_activate("coll:c6".into());
     fixtures::save(&l, &dir.join("windows-collection.png"));
+
+    tv_nav::switch_tab(&l, Tab::Settings);
+    fixtures::save(&l, &dir.join("windows-settings.png"));
+    tv_nav::switch_tab(&l, Tab::Information);
+    fixtures::save(&l, &dir.join("windows-info-empty.png"));
+    apply_for_test(&l, &t, AppEvent::Weather(Some(forecast())));
+    fixtures::save(&l, &dir.join("windows-info-weather.png"));
+    apply_for_test(&l, &t, AppEvent::Charge(charging()));
+    tv_nav::sync(&l);
+    fixtures::save(&l, &dir.join("windows-info.png"));
+    // The startup, at the spec's times and while waiting.
+    tv_nav::go_home(&l);
+    l.global::<Intro>().set_stage(IntroStage::Logo);
+    for (name, t, ready) in [
+        ("0.90", 0.9, None), ("waiting", 3.0, None), ("1.55", 1.55, Some(1.3)), ("2.15", 2.15, Some(1.3)), ("2.75", 2.75, Some(1.3)),
+        ("3.00", 3.0, Some(1.3)), ("3.40", 3.4, Some(1.3)),
+    ] {
+        intro::push_windows_frame(&l, &intro_frame::frame(t, ready, true));
+        for _ in 0..5 {
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(100));
+        }
+        fixtures::save(&l, &dir.join(format!("windows-start-{name}.png")));
+    }
+    intro::push_windows_frame(&l, &Default::default());
+    l.global::<Intro>().set_stage(IntroStage::Done);
+    tv_nav::switch_tab(&l, Tab::Information);
+    l.global::<InfoState>().set_has_alert(true);
+    l.global::<InfoState>().set_alert_event("Winter Weather Advisory".into());
+    ws.set_inf_until("until 9 AM Thursday".into());
+    tv_nav::sync(&l);
+    ws.invoke_hover("advisory".into());
+    fixtures::save(&l, &dir.join("windows-info-advisory.png"));
+    l.global::<InfoState>().set_has_alert(false);
 
     tv_nav::set_sports_visible(&l, true);
     tv_nav::switch_tab(&l, Tab::Sports);

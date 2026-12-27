@@ -1,7 +1,6 @@
 import { TickerState, TvUi } from "../state.slint";
-import { Icon } from "../icons.slint";
 import { Words } from "../shared/words.slint";
-import { Intro, IntroStage, Wordmark } from "../shared/intro.slint";
+import { Intro, IntroStage } from "../shared/intro.slint";
 import { SettingsPage, SettingsState } from "../shared/settings.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
@@ -11,53 +10,20 @@ import { ClockFacePicker } from "../shared/clock_face_picker.slint";
 import { ClockScreensaver } from "../shared/clock_screensaver.slint";
 import { WindowsTheme } from "theme.slint";
 import { WindowsNav } from "nav.slint";
+import { WindowsIntroLayer } from "intro.slint";
 import { WindowsHome, WindowsHomeBack } from "home.slint";
 import { WindowsApps, WindowsAppsBack } from "apps.slint";
+import { WindowsInformation, WindowsInformationBack } from "information.slint";
 import { WindowsLetter, WindowsLibrary } from "library.slint";
 import { WindowsBrowse } from "browse.slint";
 import { WindowsMovie, WindowsMovieBack, WindowsShow, WindowsShowBack } from "title.slint";
 import { WindowsCollection, WindowsCollections } from "collections.slint";
 import { WindowsGame, WindowsSports, WindowsSportsBack } from "sports.slint";
-import { WindowsState } from "state.slint";
+import { WindowsIntro, WindowsState } from "state.slint";
 import { WindowsBackdrop } from "parts.slint";
 
 // Windows Dashboard shell (docs/windows/windows-build-spec.md §4): the nav, the open page, full-screen
 // video and the screensaver.
-
-// A section without its page yet (step W8).
-component WindowsEmpty inherits Rectangle {
-    property <length> u: 1px * TvUi.u;
-    x: 120 * u;
-    y: 142 * u;
-    width: 1680 * u;
-    height: 900 * u;
-    border-radius: 16 * u;
-    background: WindowsTheme.window;
-
-    for s in WindowsTheme.sections: Rectangle {
-        width: 100%;
-        height: 100%;
-        visible: s.tab == TvUi.active-tab;
-        Icon { x: (parent.width - self.width) / 2; y: 310 * u; name: s.icon; size: 96 * u; line: 6 * u; tint: s.tint; }
-        Text {
-            y: 430 * u;
-            width: 100%;
-            text: s.name;
-            font-size: 56 * u;
-            font-weight: 700;
-            color: WindowsTheme.text;
-            horizontal-alignment: center;
-        }
-        Text {
-            y: 516 * u;
-            width: 100%;
-            text: "This page isn't built yet";
-            font-size: 24 * u;
-            color: WindowsTheme.muted;
-            horizontal-alignment: center;
-        }
-    }
-}
 
 // §5.11: the frame. The page in it is the shared one.
 component WindowsSettings inherits Rectangle {
@@ -72,6 +38,8 @@ component WindowsSettings inherits Rectangle {
         height: 900 * u;
         border-radius: 16 * u;
         background: WindowsTheme.window;
+        border-width: max(1px, 1 * u);
+        border-color: WindowsTheme.glass-edge;
 
         Rectangle {
             x: 0;
@@ -137,31 +105,6 @@ component WindowsSettings inherits Rectangle {
     }
 }
 
-// Only a fade until step W10.
-component WindowsIntroLayer inherits Rectangle {
-    width: 100%;
-    height: 100%;
-    background: WindowsTheme.bg;
-    opacity: Intro.revealing ? 0 : 1;
-    animate opacity { duration: Intro.instant ? 0ms : 450ms; easing: ease-out; }
-
-    HorizontalLayout {
-        width: 100%;
-        height: 100%;
-        alignment: center;
-        VerticalLayout {
-            alignment: center;
-            Wordmark {
-                ink: WindowsTheme.text;
-                accent: WindowsTheme.focus;
-            }
-        }
-    }
-    TouchArea {
-        clicked => { Intro.skip(); }
-    }
-}
-
 export component WindowsShell inherits Rectangle {
     width: 100%;
     height: 100%;
@@ -181,8 +124,10 @@ export component WindowsShell inherits Rectangle {
 
     property <bool> on-home: TvUi.screen == "home" || TvUi.screen == "";
 
-    if root.on-home: WindowsHomeBack { width: 100%; height: 100%; }
+    // Settings is a window over it.
+    if root.on-home || TvUi.screen == "settings": WindowsHomeBack { width: 100%; height: 100%; }
     if TvUi.screen == "apps": WindowsAppsBack { width: 100%; height: 100%; }
+    if TvUi.screen == "info": WindowsInformationBack { width: 100%; height: 100%; }
     if TvUi.screen == "movie": WindowsMovieBack { width: 100%; height: 100%; }
     if TvUi.screen == "show": WindowsShowBack { width: 100%; height: 100%; }
     if TvUi.screen == "library" || TvUi.screen == "collections" || TvUi.screen == "collection": WindowsBackdrop {
@@ -199,8 +144,10 @@ export component WindowsShell inherits Rectangle {
         y: 0;
         width: 1920px * TvUi.u;
         height: parent.height;
+        opacity: WindowsIntro.page;
         if root.on-home: WindowsHome { }
         if TvUi.screen == "apps": WindowsApps { }
+        if TvUi.screen == "info": WindowsInformation { }
         if TvUi.screen == "library" && WindowsState.lib-view == "library": WindowsLibrary { }
         if TvUi.screen == "library" && WindowsState.lib-view == "letters": WindowsBrowse { }
         if TvUi.screen == "library" && WindowsState.lib-view == "letter": WindowsLetter { }
@@ -210,12 +157,9 @@ export component WindowsShell inherits Rectangle {
         if TvUi.screen == "collection": WindowsCollection { }
         if TvUi.screen == "sports" && !WindowsState.sp-game-open: WindowsSports { }
         if TvUi.screen == "sports" && WindowsState.sp-game-open: WindowsGame { }
-        if !root.is-picker && !root.on-home && TvUi.screen != "apps" && TvUi.screen != "library"
-            && TvUi.screen != "movie" && TvUi.screen != "show" && TvUi.screen != "collections"
-            && TvUi.screen != "collection" && TvUi.screen != "sports" && TvUi.screen != "settings": WindowsEmpty { }
         if TvUi.screen == "settings": WindowsSettings { }
     }
-    if !root.is-picker: WindowsNav { x: 0; y: 0; width: parent.width; }
+    if !root.is-picker: WindowsNav { x: 0; y: WindowsIntro.nav-y * 1px * TvUi.u; width: parent.width; }
 
     // Shared pickers
     if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }

@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use slint::platform::Key;
 use slint::{ComponentHandle, Model, SharedString};
-use tvdash_core::events::{AppEvent, CollectionLink, MovieDetail, Person, PlayerStatus};
+use tvdash_core::events::{AppEvent, ChargeEvent, CollectionLink, MovieDetail, Person, PlayerStatus};
 use tvdash_core::models::{
     CollectionDetail, CollectionInfo, EpisodeInfo, LibraryShelves, MediaItem, MediaKind, PlayState, SeasonInfo, ShowDetail,
     SourceKind,
@@ -70,7 +70,7 @@ fn buttons(l: &LaptopWindow, ui: &str) -> Buttons {
             "trailer", "watched", "tab:cast", "tab:extras", "tab:collection", "collection", "person:3", "season:k1", "season:k4",
             "ep:k2e4", "after:k3", "coll:c1", "coll:c9", "order", "hide", "decade:1970",
             "tab:scoreboard", "tab:competitions", "day:prev", "day:today", "day:next", "refresh", "league:", "league:c:football|nfl",
-            "game:l1", "game:l3", "game:f9", "game:2", "game:9", "open:0", "open:1",
+            "game:l1", "game:l3", "game:f9", "game:2", "game:9", "open:0", "open:1", "check", "advisory", "hour:0", "hour:9", "hour:20",
         ]),
         "float" => {
             let w = l.as_weak();
@@ -205,6 +205,8 @@ fn run(ui: &'static str) {
         // Its Sports page has a layout of its own.
         send(AppEvent::Scoreboard(Ok(fixtures::scores(4, 9, 20))));
         send(AppEvent::SportsEvents(Ok(fixtures::schedule(&[14, 2]))));
+        // And its Information has the hours, so something can always have focus.
+        send(AppEvent::Charge(ChargeEvent::Session { target_pct: 80, session: None }));
     }
 
     let mut out = String::new();
@@ -331,7 +333,8 @@ fn run(ui: &'static str) {
             _ => false,
         };
         let nothing = screen == "collections" && lib.get_collections().row_count() == 0;
-        if PAGES.contains(&screen.as_str()) && !nothing {
+        let always = PAGES.contains(&screen.as_str()) || (ui == "windows" && screen == "info");
+        if always && !nothing {
             assert!(menu || own || !focused.is_empty(), "{ui}: nothing has focus after\n{}", tail(&out));
         }
     }

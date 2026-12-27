@@ -62,6 +62,41 @@ export struct WindowsPeriodItem {
 
 export struct WindowsHeadingItem { label: string, y: float }
 
+// An hour on Information. Texts are empty when they aren't known.
+export struct WindowsHourItem {
+    id: string,         // "hour:20"
+    label: string,      // "8 PM"
+    temp: string,
+    rain: string,       // "Rain 5%"
+    leaf: string,       // "Leaf 81%"
+    bar: float,         // the chance of rain: how high its bar is
+    wet: bool,          // 50 % or more
+}
+
+export struct WindowsDayItem { name: string, line: string, glyph: string, hi: string, lo: string }
+
+// A section's window while starting up, on the 1920 × 1080 design.
+export struct WindowsIntroTile { x: float, y: float, w: float, h: float, opacity: float }
+
+// The startup, from src/windows/intro_frame.rs, which says what they are. These are how it stays.
+export global WindowsIntro {
+    in property <bool> on;
+    in property <float> dark;
+    in property <float> name;
+    in property <float> ring-x;
+    in property <float> ring-y;
+    in property <float> ring-d: 88;
+    in property <float> ring-opacity;
+    in property <float> fill;
+    in property <float> spin;
+    in property <float> turn;
+    in property <float> flight;
+    in property <[WindowsIntroTile]> windows;
+    in property <float> page: 1;
+    in property <float> nav-y;
+    in property <float> nav-text: 1;
+}
+
 export global WindowsState {
     in property <string> focus-id;      // "" while the nav has focus
     callback hover(string);
@@ -85,6 +120,17 @@ export global WindowsState {
     in property <[AppTile]> apps;
     in property <AppTile> app;          // the one last focused
     in property <string> app-line;
+
+    // Information. Places are on the 1920 × 1080 design.
+    in property <string> inf-sky: "cloudy-night";
+    in property <string> inf-weather;   // "Drizzle from 11 PM to 2 AM."
+    in property <string> inf-leaf;      // "Leaf full by 6:10 AM."
+    in property <string> inf-until;     // of the advisory
+    in property <[WindowsHourItem]> inf-hours;
+    in property <[WindowsDayItem]> inf-days;
+    in property <string> inf-temp-path;
+    in property <string> inf-leaf-path;
+    in property <float> inf-now-x;
 
     // Library (`lib-view` "library"), Browse all ("letters") and the titles of a letter ("letter")
     in property <string> lib-view: "library";

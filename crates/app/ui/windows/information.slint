@@ -1,0 +1,295 @@
+import { InfoState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { WindowsHourItem, WindowsState } from "state.slint";
+import { WindowsTheme } from "theme.slint";
+import { WindowsButton, WindowsHit, WindowsPanel, WindowsRing } from "parts.slint";
+
+// Information (docs/windows/windows-build-spec.md §5.3): the next 12 hours on one chart, and the five
+// days after today. The data and the lines come from src/windows/information.rs, which has the same
+// places.
+
+global Chart {
+    out property <color> temp: #FFD27A;
+    out property <color> rain: #5B9DFF;
+    out property <color> rain-text: #A9CBFF;
+    out property <color> leaf: WindowsTheme.good;
+}
+
+export component WindowsInformationBack inherits Rectangle {
+    property <string> sky: WindowsState.inf-sky;
+
+    Image {
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+        source: sky == "clear-day" ? @image-url("../../../../assets/cinematic/weather/clear-day.jpg")
+            : sky == "clear-night" ? @image-url("../../../../assets/cinematic/weather/clear-night.jpg")
+            : sky == "cloudy-day" ? @image-url("../../../../assets/cinematic/weather/cloudy-day.jpg")
+            : sky == "rain-day" ? @image-url("../../../../assets/cinematic/weather/rain-day.jpg")
+            : sky == "rain-night" ? @image-url("../../../../assets/cinematic/weather/rain-night.jpg")
+            : sky == "snow-day" ? @image-url("../../../../assets/cinematic/weather/snow-day.jpg")
+            : sky == "snow-night" ? @image-url("../../../../assets/cinematic/weather/snow-night.jpg")
+            : @image-url("../../../../assets/cinematic/weather/cloudy-night.jpg");
+    }
+    // Dark enough for thin lines on a bright day sky.
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(180deg, WindowsTheme.bg.with-alpha(0.72) 0%, WindowsTheme.bg.with-alpha(0.82) 45%, WindowsTheme.bg.with-alpha(0.94) 100%);
+    }
+}
+
+// Text by its middle, on the 1920 × 1080 design.
+component Middle inherits Text {
+    in property <float> cy;
+    property <length> u: 1px * TvUi.u;
+    x: 0;
+    y: cy * u - self.height / 2;
+    width: 100%;
+    horizontal-alignment: center;
+}
+
+component Headline inherits Text {
+    in property <float> cy;
+    property <length> u: 1px * TvUi.u;
+    x: 145 * u;
+    y: cy * u - self.height / 2;
+    width: 1350 * u;
+    font-size: 62 * u;
+    font-weight: 600;
+    letter-spacing: -2 * u;
+    color: WindowsTheme.text;
+    overflow: elide;
+}
+
+component Legend inherits HorizontalLayout {
+    in property <string> label;
+    in property <color> tint;
+    in property <bool> bar;
+    property <length> u: 1px * TvUi.u;
+    spacing: 10 * u;
+
+    VerticalLayout {
+        alignment: center;
+        Rectangle {
+            width: (bar ? 20 : 26) * u;
+            height: (bar ? 20 : 7) * u;
+            border-radius: (bar ? 5 : 3.5) * u;
+            background: tint;
+        }
+    }
+    Text {
+        text: label;
+        font-size: 20 * u;
+        color: WindowsTheme.sub;
+        vertical-alignment: center;
+    }
+}
+
+component Advisory inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    x: 145 * u;
+    y: 118 * u;
+    width: min(row.preferred-width, 1000 * u);
+    height: 42 * u;
+    border-radius: 12 * u;
+    background: WindowsTheme.next;
+
+    if WindowsState.focus-id == "advisory": WindowsRing { around-w: root.width; around-h: root.height; }
+    row := HorizontalLayout {
+        width: parent.width;
+        height: parent.height;
+        padding-left: 14 * u;
+        padding-right: 18 * u;
+        spacing: 10 * u;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Icon { name: "warning"; size: 24 * u; line: 2 * u; tint: WindowsTheme.on-next; }
+        }
+        Text {
+            text: InfoState.alert-event + (WindowsState.inf-until != "" ? " · " + WindowsState.inf-until : "");
+            font-size: 20 * u;
+            font-weight: 600;
+            color: WindowsTheme.on-next;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    WindowsHit { target: "advisory"; }
+}
+
+component Hour inherits Rectangle {
+    in property <WindowsHourItem> hour;
+    property <length> u: 1px * TvUi.u;
+    width: 132.7 * u;
+    height: 142 * u;
+    border-radius: 12 * u;
+    background: WindowsTheme.glass;
+
+    Middle { cy: 22; text: hour.label; font-size: 20 * u; font-weight: 500; color: WindowsTheme.text; }
+    Middle { cy: 55; text: hour.temp; font-size: 28 * u; font-weight: 600; color: Chart.temp; }
+    Middle { cy: 87; text: hour.rain; font-size: 18 * u; color: Chart.rain-text; }
+    Middle { cy: 114; text: hour.leaf; font-size: 18 * u; color: Chart.leaf; }
+    if WindowsState.focus-id == hour.id: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: hour.id; }
+}
+
+export component WindowsInformation inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    // Under an advisory the headline moves down a bit.
+    property <float> down: InfoState.has-alert ? 14 : 0;
+    property <bool> leaf-on: InfoState.leaf-state != "off";
+    width: 100%;
+    height: 100%;
+
+    if InfoState.has-alert: Advisory { }
+    Headline { cy: 185 + root.down; text: WindowsState.inf-weather; }
+    Headline { cy: 255 + root.down * 0.7; text: WindowsState.inf-leaf; }
+
+    if root.leaf-on: Text {
+        x: 1176 * u;
+        y: 144 * u;
+        width: 600 * u;
+        height: 28 * u;
+        text: InfoState.leaf-warning != "" ? InfoState.leaf-warning : InfoState.leaf-source;
+        font-size: 18 * u;
+        color: InfoState.leaf-warning != "" ? WindowsTheme.next : WindowsTheme.muted;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if root.leaf-on: WindowsButton {
+        x: 1776 * u - self.width;
+        y: 185 * u;
+        target: "check";
+        label: "Check the car now";
+        tall: 56;
+        size: 21;
+    }
+    HorizontalLayout {
+        x: 1176 * u;
+        y: 256 * u;
+        width: 600 * u;
+        height: 28 * u;
+        alignment: end;
+        spacing: 30 * u;
+        if WindowsState.inf-temp-path != "": Legend { label: "Temperature"; tint: Chart.temp; }
+        if WindowsState.inf-temp-path != "": Legend { label: "Chance of rain"; tint: Chart.rain; bar: true; }
+        if WindowsState.inf-leaf-path != "": Legend { label: "Leaf charge"; tint: Chart.leaf; }
+    }
+
+    // ---- The chart ----
+    for h[i] in WindowsState.inf-hours: Rectangle {
+        x: (120 + i * 140.67) * u;
+        y: 316 * u;
+        width: 132.7 * u;
+        height: 420 * u;
+
+        if i > 0: Rectangle {
+            x: -4 * u;
+            y: 0;
+            width: max(1px, 1 * u);
+            height: 100%;
+            background: #FFFFFF12;
+        }
+        if h.bar > 0: Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height;
+            width: 84 * u;
+            height: h.bar * u;
+            border-radius: min(8 * u, self.height / 2);
+            background: Chart.rain.with-alpha(h.wet ? 0.6 : 0.35);
+        }
+    }
+    if WindowsState.inf-temp-path != "": Path {
+        x: 186.3 * u;
+        y: 373 * u;
+        width: 1547.37 * u;
+        height: 136 * u;
+        viewbox-width: 1547.37;
+        viewbox-height: 136;
+        commands: WindowsState.inf-temp-path;
+        stroke: Chart.temp;
+        stroke-width: 7 * u;
+        stroke-line-cap: round;
+        fill: transparent;
+    }
+    if WindowsState.inf-leaf-path != "": Path {
+        x: 186.3 * u;
+        y: 527 * u;
+        width: 1547.37 * u;
+        height: 163 * u;
+        viewbox-width: 1547.37;
+        viewbox-height: 163;
+        commands: WindowsState.inf-leaf-path;
+        stroke: Chart.leaf;
+        stroke-width: 7 * u;
+        stroke-line-cap: round;
+        fill: transparent;
+    }
+    // Now
+    if WindowsState.inf-hours.length > 0: Rectangle {
+        x: (WindowsState.inf-now-x - 1.5) * u;
+        y: 316 * u;
+        width: 3 * u;
+        height: 420 * u;
+        for i in 42: Rectangle {
+            x: 0;
+            y: i * 10 * u;
+            width: 3 * u;
+            height: 5 * u;
+            border-radius: 1.5 * u;
+            background: WindowsTheme.text;
+        }
+    }
+    for h[i] in WindowsState.inf-hours: Hour {
+        x: (120 + i * 140.67) * u;
+        y: 744 * u;
+        hour: h;
+    }
+
+    // ---- The next days ----
+    if WindowsState.inf-days.length > 0: WindowsPanel { x: 120 * u; y: 908 * u; width: 1680 * u; height: 134 * u; }
+    for d[i] in WindowsState.inf-days: Rectangle {
+        x: (141 + i * 330.5) * u;
+        y: 925 * u;
+        width: 316 * u;
+        height: 100 * u;
+        border-radius: 12 * u;
+        background: WindowsTheme.item;
+
+        HorizontalLayout {
+            padding-left: 20 * u;
+            padding-right: 18 * u;
+            spacing: 14 * u;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Icon { name: d.glyph; size: 38 * u; line: 2.6 * u; tint: WindowsTheme.text; }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                spacing: 2 * u;
+                Text { text: d.name; font-size: 21 * u; font-weight: 600; color: WindowsTheme.text; overflow: elide; }
+                Text { text: d.line; font-size: 18 * u; color: WindowsTheme.sub; overflow: elide; }
+            }
+            Text {
+                horizontal-stretch: 0;
+                text: d.hi;
+                font-size: 30 * u;
+                font-weight: 600;
+                color: WindowsTheme.text;
+                vertical-alignment: center;
+            }
+            Text {
+                horizontal-stretch: 0;
+                text: d.lo;
+                font-size: 21 * u;
+                color: WindowsTheme.sub;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

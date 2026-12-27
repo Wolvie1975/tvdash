@@ -1,0 +1,154 @@
+import { Dash, InfoState, TvUi } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { Intro } from "../shared/intro.slint";
+import { WindowsIntro } from "state.slint";
+import { WindowsTheme } from "theme.slint";
+
+// Startup (docs/windows/windows-build-spec.md §6). The frames come from src/windows/intro_frame.rs. The
+// page and the nav read their own part of it, so nothing is drawn twice.
+
+// A piece of a ring, `span` turns long from `begin`. It can go over the top, unlike ArcSegment.
+component RingPiece inherits Path {
+    in property <float> begin;
+    in property <float> span;
+    property <angle> a0: 360deg * begin - 90deg;
+    property <angle> a1: 360deg * (begin + Math.min(span, 0.999)) - 90deg;
+
+    visible: span > 0.001;
+    viewbox-width: 100;
+    viewbox-height: 100;
+    fill: transparent;
+    stroke-line-cap: round;
+    MoveTo {
+        x: 50 + 44 * Math.cos(parent.a0);
+        y: 50 + 44 * Math.sin(parent.a0);
+    }
+    ArcTo {
+        x: 50 + 44 * Math.cos(parent.a1);
+        y: 50 + 44 * Math.sin(parent.a1);
+        radius-x: 44;
+        radius-y: 44;
+        large-arc: span > 0.5;
+        sweep: true;
+    }
+}
+
+export component WindowsIntroLayer inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    // Like the nav's. Without it the ring fills up, and is empty by the time it's the clock.
+    property <bool> leaf-known: InfoState.leaf-state != "off" && InfoState.leaf-state != "offline" && InfoState.leaf-now > 0.005;
+    property <float> charge: leaf-known ? InfoState.leaf-now : 1;
+    animate charge { duration: 300ms; easing: ease-in-out; }
+    width: 100%;
+    height: 100%;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        background: WindowsTheme.bg;
+        opacity: WindowsIntro.dark;
+    }
+
+    // The 1920 × 1080 design, in the middle like the page.
+    Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: 0;
+        width: 1920 * u;
+        height: parent.height;
+
+        for s[i] in WindowsTheme.sections: Rectangle {
+            property <length> w: WindowsIntro.windows[i].w * u;
+            x: WindowsIntro.windows[i].x * u;
+            y: WindowsIntro.windows[i].y * u;
+            width: w;
+            height: WindowsIntro.windows[i].h * u;
+            visible: WindowsIntro.windows[i].opacity > 0;
+            opacity: WindowsIntro.windows[i].opacity;
+            border-radius: 16 * u;
+            background: WindowsTheme.window;
+            border-width: max(1px, 1 * u);
+            border-color: WindowsTheme.glass-edge;
+
+            Icon {
+                x: (parent.width - self.width) / 2;
+                y: parent.height * 0.24;
+                name: s.icon;
+                size: w * 0.15;
+                line: w * 0.01;
+                tint: s.tint;
+            }
+            Text {
+                y: parent.height * 0.62;
+                width: 100%;
+                text: s.name;
+                font-size: w * 0.07;
+                font-weight: 600;
+                color: WindowsTheme.text;
+                horizontal-alignment: center;
+            }
+        }
+
+        HorizontalLayout {
+            y: 660 * u;
+            width: parent.width;
+            height: 140 * u;
+            alignment: center;
+            opacity: WindowsIntro.name;
+            Text {
+                text: "tv";
+                font-size: 112 * u;
+                font-weight: 700;
+                letter-spacing: -3 * u;
+                color: WindowsTheme.text;
+                vertical-alignment: center;
+            }
+            Text {
+                text: "dash";
+                font-size: 112 * u;
+                font-weight: 700;
+                letter-spacing: -3 * u;
+                color: WindowsTheme.focus;
+                vertical-alignment: center;
+            }
+        }
+
+        // At the end it's the clock in the nav: the same sizes there, for 88.
+        ring := Rectangle {
+            property <length> k: WindowsIntro.ring-d * u / 88;
+            x: WindowsIntro.ring-x * u - self.width / 2;
+            y: WindowsIntro.ring-y * u - self.height / 2;
+            width: 88 * k;
+            height: 88 * k;
+            opacity: WindowsIntro.ring-opacity;
+            border-radius: self.width / 2;
+            background: WindowsTheme.bg.with-alpha(1 - WindowsIntro.flight);
+            border-width: 7 * k;
+            border-color: WindowsTheme.track;
+
+            RingPiece {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 92.05 * ring.k;
+                height: 92.05 * ring.k;
+                begin: WindowsIntro.turn;
+                span: root.charge * WindowsIntro.fill * (1 - WindowsIntro.spin) + WindowsIntro.spin / 6;
+                stroke: WindowsTheme.good;
+                stroke-width: 7 * ring.k;
+                opacity: root.leaf-known ? 1 : 1 - WindowsIntro.flight;
+            }
+            Text {
+                width: 100%;
+                height: 100%;
+                text: Dash.clock-hh + ":" + Dash.clock-mm;
+                font-size: 22 * ring.k;
+                font-weight: 600;
+                color: WindowsTheme.text;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+    TouchArea {
+        clicked => { Intro.skip(); }
+    }
+}

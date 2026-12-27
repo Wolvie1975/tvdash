@@ -1,13 +1,14 @@
 //! The Windows dashboard (docs/windows/windows-build-spec.md): every section is a window. This has the
 //! focus: where the arrows go and what has the ring. The mouse uses the same actions as the remote.
-//! `pages.rs` has what each page shows and what OK does; `library.rs`, `title.rs`, `collections.rs`
-//! and `sports.rs` have that for the Library, for the pages of a movie and a show, for Collections and
-//! for Sports.
+//! `pages.rs` has what each page shows and what OK does; `information.rs`, `library.rs`, `title.rs`,
+//! `collections.rs` and `sports.rs` have that for Information, for the Library, for the pages of a movie
+//! and a show, for Collections and for Sports.
 //!
-//! The nav on top is `tv_nav`'s menu. A page that isn't built yet has nothing that could take the
-//! focus, so there it stays in the nav.
+//! The nav on top is `tv_nav`'s menu. A page without anything on it yet leaves the focus there.
 
 mod collections;
+mod information;
+pub mod intro_frame;
 mod library;
 mod pages;
 mod pictures;
@@ -17,23 +18,26 @@ mod tests;
 mod title;
 
 use std::cell::RefCell;
+use std::time::Duration;
 
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Timer};
 use tvdash_core::config::DashboardUi;
 
+use crate::bridge::info::Facts;
 use crate::dashboards::{Dashboard, Info, LibraryInfo};
 use crate::focus::{Dir, Rect};
 use crate::nav::page::{Landing, PageFocus};
 use crate::settings::rows::Row;
 use crate::shell_tv::{Page, Tab};
 use crate::tv_nav::{self, decode_dir, is_back, is_ok};
-use crate::{LaptopWindow, TvUi, WindowsState};
+use crate::{Display, LaptopWindow, TvUi, WindowsState};
 
 /// The pages that are built. Settings and the pickers are shared.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum View {
     Home,
     Apps,
+    Information,
     Library,
     /// Browse all.
     Letters,
@@ -84,6 +88,11 @@ impl Dashboard for Windows {
 
     fn wire(&self, laptop: &LaptopWindow) {
         wire(laptop);
+    }
+
+    fn information(&self, laptop: &LaptopWindow, facts: &Facts) {
+        information::fill(laptop, facts);
+        information_changed(laptop);
     }
 
     /// It has one look.
@@ -204,6 +213,7 @@ fn current(laptop: &LaptopWindow) -> Option<View> {
     Some(match laptop.global::<TvUi>().get_screen().as_str() {
         "home" => View::Home,
         "apps" => View::Apps,
+        "info" => View::Information,
         "library" => library::view(laptop),
         "movie" => View::Movie,
         "show" => View::Show,
@@ -320,12 +330,30 @@ fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
     if sports::has(view) {
         sports::show(laptop, view, focused().as_deref());
     }
-    // The collections aren't there yet: nothing else on that page can have focus.
-    if view == View::Collections && focused().is_none() && !tv_nav::dock_focused() {
+    // The collections or the weather aren't there yet: nothing else on that page can have focus.
+    if matches!(view, View::Collections | View::Information) && focused().is_none() && !tv_nav::dock_focused() {
         tv_nav::focus_dock(laptop);
     }
     let id = focused().filter(|_| !tv_nav::dock_focused()).unwrap_or_default();
     laptop.global::<WindowsState>().set_focus_id(id.into());
+}
+
+/// Information has other things to focus than before: an hour is over, or an advisory came. Called while
+/// the app state is busy, so focus moves right after.
+fn information_changed(laptop: &LaptopWindow) {
+    if laptop.global::<Display>().get_dashboard_ui() != DashboardUi::Windows.as_str() || current(laptop) != Some(View::Information) {
+        return;
+    }
+    let now = pages::targets(laptop, View::Information);
+    if RT.with_borrow(|rt| rt.focus.same_ids(&now)) {
+        return;
+    }
+    let weak = laptop.as_weak();
+    Timer::single_shot(Duration::ZERO, move || {
+        if let Some(l) = weak.upgrade() {
+            tv_nav::sync(&l);
+        }
+    });
 }
 
 /// Where an arrow goes. `None`: nowhere on the page.
@@ -360,6 +388,27 @@ fn step_by_place(view: View, rt: &Runtime, dir: Dir) -> Option<usize> {
             _ => None,
         },
         View::Apps => f.by_rows(dir, |id| id != "add").or_else(|| if dir == Dir::Up { f.position("add") } else { None }),
+        View::Information => {
+            let next = |i: Option<usize>| i.filter(|i| f.id_at(*i).is_some_and(|id| pages::in_list(view, id)));
+            match (id, dir) {
+                ("check", Dir::Left) => f.position("advisory"),
+                ("advisory", Dir::Right) => f.position("check"),
+                ("check" | "advisory", Dir::Down) => {
+                    rt.into_list(rt.selected.get(&view).map(String::as_str), |id| pages::in_list(view, id))
+                }
+                ("check" | "advisory", _) => None,
+                (_, Dir::Left) => next(f.index().checked_sub(1)),
+                (_, Dir::Right) => next(Some(f.index() + 1)),
+                // To the one that's on the same side, if both are there.
+                (_, Dir::Up) => {
+                    let hours = f.ids().filter(|id| pages::in_list(view, id)).count();
+                    let right = f.ids().count() - f.index() <= hours / 2;
+                    let [near, far] = if right { ["check", "advisory"] } else { ["advisory", "check"] };
+                    f.position(near).or_else(|| f.position(far))
+                }
+                _ => None,
+            }
+        }
         // The others go by name.
         _ => None,
     }

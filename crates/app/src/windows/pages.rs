@@ -6,7 +6,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tvdash_core::events::Command;
 use tvdash_core::models::{MediaItem, MediaKind};
 
-use super::{View, collections, library, sports, title};
+use super::{View, collections, information, library, sports, title};
 use crate::bridge::{self, info::rain_note};
 use crate::focus::Rect;
 use crate::nav::Target;
@@ -50,6 +50,7 @@ pub(super) fn targets(laptop: &LaptopWindow, view: View) -> Vec<Target> {
             }));
             out.push(target("add", 1637.0, 717.0, 138.0, 40.0));
         }
+        View::Information => out = information::targets(laptop),
         View::Library | View::Letters | View::Letter => out = library::targets(laptop, view),
         View::Movie | View::Show => out = title::targets(view),
         View::Collections | View::Collection => out = collections::targets(view),
@@ -60,13 +61,18 @@ pub(super) fn targets(laptop: &LaptopWindow, view: View) -> Vec<Target> {
 
 /// An item of the page's list. One of them stays selected while something else has focus.
 pub(super) fn in_list(view: View, id: &str) -> bool {
-    view == View::Apps && id.starts_with("app:")
+    match view {
+        View::Apps => id.starts_with("app:"),
+        View::Information => id.starts_with("hour:"),
+        _ => false,
+    }
 }
 
 /// Where a page that was just opened starts. "": on its first target.
 pub(super) fn start(laptop: &LaptopWindow, view: View) -> String {
     match view {
         View::Home | View::Apps => String::new(),
+        View::Information => information::start(laptop),
         View::Library | View::Letters | View::Letter => library::start(laptop, view),
         View::Movie | View::Show => title::start(),
         View::Collections | View::Collection => collections::start(view),
@@ -86,6 +92,8 @@ pub(super) fn fill(laptop: &LaptopWindow, view: View) {
     match view {
         View::Home => fill_home(laptop),
         View::Apps => fill_apps(laptop),
+        // Filled when the weather or Leaf changes, and every 30 s.
+        View::Information => {}
         View::Library | View::Letters | View::Letter => library::fill(laptop, view),
         View::Movie | View::Show => title::fill(laptop, view),
         View::Collections | View::Collection => collections::fill(laptop, view),
@@ -186,7 +194,7 @@ fn line(item: &MediaItem, left: Option<String>) -> String {
 }
 
 /// "Leaf full by 6:10 AM"
-fn leaf_note(state: &str, target: f32, stop: &str) -> Option<String> {
+pub(super) fn leaf_note(state: &str, target: f32, stop: &str) -> Option<String> {
     let pct = (target * 100.0).round();
     match state {
         "charging" if stop.is_empty() => None,
@@ -248,6 +256,10 @@ pub(super) fn activate(laptop: &LaptopWindow, view: View, id: &str) -> Option<St
     }
     if sports::has(view) {
         return sports::activate(laptop, id);
+    }
+    if view == View::Information {
+        information::activate(laptop, id);
+        return None;
     }
     let (hs, lib) = (laptop.global::<HomeState>(), laptop.global::<Library>());
     let (what, key) = id.split_once(':').unwrap_or((id, ""));

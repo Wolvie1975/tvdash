@@ -1,6 +1,7 @@
 import { Dash, InfoState, Scoreboard, TvUi } from "../state.slint";
 import { Icon } from "../icons.slint";
 import { ArcSegment } from "../shared/arc_ring.slint";
+import { WindowsIntro } from "state.slint";
 import { WindowsSection, WindowsTheme } from "theme.slint";
 
 // The bar on top (docs/windows/windows-build-spec.md §4.1): the sections, the weather, and the clock
@@ -110,6 +111,7 @@ export component WindowsNav inherits Rectangle {
         height: parent.height;
         alignment: center;
         spacing: 4 * u;
+        opacity: WindowsIntro.nav-text;
         if root.weather-known: Text {
             text: Dash.weather-temp + (Dash.weather-condition != "" ? " " + Dash.weather-condition.to-lowercase() : "");
             font-size: 21 * u;
@@ -127,8 +129,9 @@ export component WindowsNav inherits Rectangle {
         }
     }
 
-    // Center 1844, 52
+    // Center 1844, 52. The ring of the startup flies here, and is it until then.
     Rectangle {
+        visible: !WindowsIntro.on;
         x: root.left + 1800 * u;
         y: 8 * u;
         width: 88 * u;
