@@ -35,7 +35,7 @@ pub(super) fn leave() {
     });
 }
 
-fn poster(t: &Title) -> BeamPoster {
+pub(super) fn poster(t: &Title) -> BeamPoster {
     let about = t.show.as_ref().unwrap_or(&t.item);
     let progress = match (about.extra.viewed_leaf_count, about.extra.leaf_count) {
         (Some(seen), Some(total)) if total > 0 => seen.min(total) as f32 / total as f32,

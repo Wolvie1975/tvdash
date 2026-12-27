@@ -52,7 +52,30 @@ export struct BeamDetailRow {
     tint: color,
 }
 
+export struct BeamSlide {
+    key: string,
+    title: string,
+    meta: string,
+    cover: image,
+    art: image,
+    tint: color,
+}
+
+export struct BeamSlot {
+    offset: int,
+    tint: color,
+}
+
 export global BeamState {
+    in property <BeamSlide> slide;
+    in property <BeamSlide> previous-slide;
+    in property <BeamSlide> following-slide;
+    in property <[BeamPoster]> slide-movies;
+    in property <string> slide-next;
+    in property <[BeamSlot]> tray;
+    in property <float> tray-step;
+    in property <int> tray-turn;
+    in property <bool> slide-play;
     in property <string> show-meta;
     in property <string> next-label;
     in property <string> next-time;

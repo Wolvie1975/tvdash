@@ -52,3 +52,29 @@ pub fn movies(key: &str) -> Option<Loaded<(String, Vec<Title>)>> {
         })
     })
 }
+
+/// Collection artwork and the cached hue sampled when its poster arrived.
+pub fn artwork(key: &str) -> (Option<slint::Image>, crate::tint::Hue) {
+    STATE.with_borrow(|s| {
+        let id = (tvdash_core::models::SourceKind::Plex, key.to_owned());
+        (s.backdrops.peek(&id).cloned(), s.hues.get(&id).copied().unwrap_or(crate::tint::DEFAULT))
+    })
+}
+
+pub struct Preview {
+    pub movies: Vec<Title>,
+    pub watched: usize,
+    pub next: Option<String>,
+}
+
+/// Read the requested collection even if a different preview arrived last.
+pub fn preview(key: &str) -> Option<Preview> {
+    STATE.with_borrow(|s| {
+        let d = s.float_collections.by_key.get(key)?;
+        Some(Preview {
+            movies: d.items.iter().map(|item| title(s, item)).collect(),
+            watched: d.watched_keys.len().max(d.collection.watched_count as usize),
+            next: d.up_next_key.clone(),
+        })
+    })
+}

@@ -508,6 +508,7 @@ pub enum Command {
     ServerRefreshActivities,
     RefreshSessions,
     PrefetchBackdrop(MediaItem),
+    PrefetchCollectionArt(String),
     ServerCancelActivity(String),
     ServerTerminate {
         session_id: String,

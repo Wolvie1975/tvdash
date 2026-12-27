@@ -1,6 +1,7 @@
 //! Beam TV dashboard.
 mod apps;
 mod browse;
+mod collections;
 mod home;
 mod info;
 mod library;
@@ -68,6 +69,7 @@ impl Dashboard for Beam {
             if let Some(l) = weak.upgrade() {
                 match l.global::<TvUi>().get_screen().as_str() {
                     "home" => home::point(&l, &id, click),
+                    "collections" => collections::point(&l, &id, click),
                     "apps" => apps::point(&l, &id, click),
                     "info" => info::point(&l, &id, click),
                     "movie" | "show" if panel::active(&l) => panel::point(&l, &id, click),
@@ -119,6 +121,7 @@ impl Dashboard for Beam {
         if screen != "library" { library::leave(); }
         if screen != "movie" { movie::leave(l, screen == "collection"); }
         if screen != "show" { show::leave(); }
+        if screen != "collections" { collections::leave(); }
         if !matches!(screen.as_str(), "movie" | "show") { panel::clear(l); }
         if browse::active(l) && !matches!(screen.as_str(), "library" | "movie" | "show" | "collection") {
             browse::leave(l);
@@ -132,6 +135,7 @@ impl Dashboard for Beam {
             "library" if browse::active(l) => browse::sync(l),
             "library" => library::sync(l),
             "info" => info::sync(l),
+            "collections" => collections::sync(l),
             "movie" => movie::sync(l),
             "show" => show::sync(l),
             _ => state.set_focus_id("".into()),
@@ -157,6 +161,7 @@ impl Dashboard for Beam {
         match l.global::<TvUi>().get_screen().as_str() {
             "movie" | "show" if panel::active(l) => panel::wheel(l, delta),
             "show" => show::wheel(l, delta),
+            "collections" => collections::wheel(l, delta),
             "apps" => apps::wheel(l, delta),
             "library" if browse::active(l) => browse::wheel(l, delta),
             "library" => library::wheel(l, delta),
@@ -196,6 +201,7 @@ impl Dashboard for Beam {
         }
         match screen.as_str() {
             "home" => home::key(l, text),
+            "collections" => collections::key(l, text),
             "apps" => apps::key(l, text),
             "info" => info::key(l, text),
             "library" if browse::active(l) => browse::key(l, text),

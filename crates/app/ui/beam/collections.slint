@@ -1,0 +1,228 @@
+import { TvUi } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { BeamSlide, BeamState } from "state.slint";
+import { BeamTheme } from "theme.slint";
+import { Hit, Pill } from "library.slint";
+
+component Artwork inherits Rectangle {
+    in property <BeamSlide> slide;
+    border-radius: 20px * TvUi.u;
+    clip: true;
+    background: @linear-gradient(135deg, slide.tint.darker(0.4), BeamTheme.bg);
+    if slide.art.width > 0: Image {
+        source: root.slide.art;
+        width: parent.width;
+        height: parent.height;
+        image-fit: cover;
+    }
+    if slide.art.width == 0 && slide.cover.width > 0: Image {
+        source: root.slide.cover;
+        x: parent.width * 0.55;
+        width: parent.width * 0.4;
+        height: parent.height;
+        image-fit: contain;
+    }
+}
+
+component Neighbor inherits Rectangle {
+    in property <BeamSlide> slide;
+    in property <bool> previous;
+    visible: slide.key != "";
+    x: (previous ? -484px : 1580px) * TvUi.u;
+    y: 110px * TvUi.u;
+    width: 824px * TvUi.u;
+    height: 464px * TvUi.u;
+    Artwork {
+        slide: root.slide;
+        opacity: area.has-hover ? 0.55 : 0.34;
+    }
+    Text {
+        x: (root.previous ? 504px : 0px) * TvUi.u;
+        y: parent.height + 16px * TvUi.u;
+        width: 320px * TvUi.u;
+        horizontal-alignment: root.previous ? right : left;
+        overflow: elide;
+        text: root.slide.title;
+        font-size: 28px * TvUi.u;
+        color: BeamTheme.text;
+    }
+    Text {
+        y: parent.height + 56px * TvUi.u;
+        width: parent.width;
+        horizontal-alignment: root.previous ? right : left;
+        text: root.slide.meta;
+        font-size: 22px * TvUi.u;
+        color: BeamTheme.soft;
+    }
+    area := Hit { target: root.previous ? "turn:-1" : "turn:1"; }
+}
+
+component Slot inherits Rectangle {
+    in property <angle> bearing;
+    in property <int> offset;
+    in property <color> tint;
+    property <angle> half: min(5, BeamState.tray-step * 0.36) * 1deg;
+    property <float> radius: offset == 0 ? 372 : 344;
+    x: 584px * TvUi.u;
+    y: 704px * TvUi.u;
+    width: 752px * TvUi.u;
+    height: self.width;
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 752;
+        viewbox-height: 752;
+        fill: root.offset == 0 ? #F3EBFF : root.tint.with-alpha(0.6);
+        MoveTo {
+            x: 376 + 240 * Math.sin(root.bearing - root.half);
+            y: 376 - 240 * Math.cos(root.bearing - root.half);
+        }
+        LineTo {
+            x: 376 + root.radius * Math.sin(root.bearing - root.half);
+            y: 376 - root.radius * Math.cos(root.bearing - root.half);
+        }
+        LineTo {
+            x: 376 + root.radius * Math.sin(root.bearing + root.half);
+            y: 376 - root.radius * Math.cos(root.bearing + root.half);
+        }
+        LineTo {
+            x: 376 + 240 * Math.sin(root.bearing + root.half);
+            y: 376 - 240 * Math.cos(root.bearing + root.half);
+        }
+        Close {}
+    }
+    if offset != 0: Hit {
+        width: min(50, BeamState.tray-step * 4) * 1px * TvUi.u;
+        height: self.width;
+        x: (376px + 292px * Math.sin(root.bearing)) * TvUi.u - self.width / 2;
+        y: (376px - 292px * Math.cos(root.bearing)) * TvUi.u - self.height / 2;
+        target: "turn:" + root.offset;
+    }
+}
+
+export component BeamCollections inherits Rectangle {
+    property <color> accent: BeamTheme.sections[1];
+    property <float> shown: BeamState.tray-turn;
+    animate shown { duration: 200ms; easing: ease-out; }
+    property <float> motion: Math.clamp(BeamState.tray-turn - shown, -1, 1);
+    TouchArea {
+        scroll-event(ev) => { TvUi.scroll-panorama(ev.delta-y); accept }
+    }
+    Rectangle {
+        x: 400px * TvUi.u;
+        y: 520px * TvUi.u;
+        width: 1120px * TvUi.u;
+        height: self.width;
+        background: @radial-gradient(circle, root.accent.with-alpha(0.52) 21%, transparent 71%);
+    }
+    if BeamState.slide.key == "": Text {
+        text: "No collections";
+        color: BeamTheme.soft;
+        font-size: 40px * TvUi.u;
+    }
+    if BeamState.slide.key != "": Rectangle {
+        Path {
+            width: parent.width;
+            height: parent.height;
+            viewbox-width: 1920;
+            viewbox-height: 1080;
+            fill: root.accent.with-alpha(0.22);
+            commands: "M440 638 L1480 638 L1020 754 L900 754 Z";
+        }
+        Rectangle {
+            x: 604px * TvUi.u;
+            y: 724px * TvUi.u;
+            width: 712px * TvUi.u;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: root.accent.with-alpha(0.09);
+        }
+        for slot in BeamState.tray: Slot {
+            bearing: (slot.offset + root.motion) * BeamState.tray-step * 1deg;
+            offset: slot.offset;
+            tint: slot.tint;
+            opacity: TvUi.bar-focused ? 0.22 : 1;
+        }
+        Neighbor { slide: BeamState.previous-slide; previous: true; }
+        Neighbor { slide: BeamState.following-slide; }
+        Artwork {
+            slide: BeamState.slide;
+            opacity: 1 - Math.abs(root.motion);
+            x: 430px * TvUi.u;
+            y: 44px * TvUi.u;
+            width: 1060px * TvUi.u;
+            height: 596px * TvUi.u;
+            Rectangle {
+                background: @linear-gradient(180deg, #07080C00 24%, #07080CD9 85%, #07080CEF);
+            }
+            Text {
+                x: 50px * TvUi.u;
+                y: 270px * TvUi.u;
+                width: 960px * TvUi.u;
+                text: BeamState.slide.title;
+                font-size: 76px * TvUi.u;
+                font-weight: 600;
+                overflow: elide;
+                color: BeamTheme.text;
+            }
+            Text {
+                x: 50px * TvUi.u;
+                y: 380px * TvUi.u;
+                width: 410px * TvUi.u;
+                text: BeamState.slide.meta;
+                font-size: 23px * TvUi.u;
+                overflow: elide;
+                color: BeamTheme.soft;
+            }
+            if BeamState.slide-play: Pill {
+                x: 50px * TvUi.u;
+                y: 440px * TvUi.u;
+                width: 202px * TvUi.u;
+                height: 70px * TvUi.u;
+                active: true;
+                background: root.accent;
+                target: "play";
+                label: Words.play-next;
+            }
+            Pill {
+                x: (BeamState.slide-play ? 276px : 50px) * TvUi.u;
+                y: 440px * TvUi.u;
+                width: 128px * TvUi.u;
+                height: 70px * TvUi.u;
+                border-width: 2px * TvUi.u;
+                border-color: #ffffff66;
+                target: "open";
+                label: Words.open;
+            }
+            for card[i] in BeamState.slide-movies: Rectangle {
+                x: (472px + i * 78px) * TvUi.u;
+                y: 440px * TvUi.u;
+                width: 70px * TvUi.u;
+                height: 106px * TvUi.u;
+                if card.key == BeamState.slide-next: Rectangle {
+                    width: parent.width + 6px * TvUi.u;
+                    height: parent.height + 6px * TvUi.u;
+                    border-radius: 11px * TvUi.u;
+                    background: root.accent;
+                }
+                Rectangle {
+                    border-radius: 8px * TvUi.u;
+                    clip: true;
+                    background: BeamState.slide.tint.darker(0.5);
+                    if card.has-poster: Image {
+                        width: parent.width;
+                        height: parent.height;
+                        source: card.poster;
+                        image-fit: cover;
+                    }
+                }
+                Text {
+                    y: parent.height + 8px * TvUi.u;
+                    text: card.year;
+                    font-size: 21px * TvUi.u;
+                    color: BeamTheme.text;
+                }
+            }
+        }
+    }
+}

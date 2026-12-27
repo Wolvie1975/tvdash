@@ -997,3 +997,98 @@ fn beam_media_tab_snapshots() {
         }
     }
 }
+
+fn collection(key: &str, title: &str) -> tvdash_core::models::CollectionInfo {
+    tvdash_core::models::CollectionInfo {
+        rating_key: key.into(), title: title.into(), child_count: 9, watched_count: 0,
+        smart: false, thumb: None, summary: None, min_year: None, max_year: None, total_duration_ms: 0,
+    }
+}
+
+fn collection_reply(key: &str) -> AppEvent {
+    AppEvent::CollectionDetail(Ok(tvdash_core::models::CollectionDetail {
+        collection: collection(key, key), items: library_films(9),
+        watched_keys: vec!["m8".into()], up_next_key: Some("m0".into()),
+    }))
+}
+
+#[test]
+fn collections_wrap_wait_for_rest_and_play_only_the_selected_preview() {
+    use slint::Model;
+    let (l, t) = fixtures::windows();
+    let mut rx = setup(&l);
+    let mut commands = || std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+    let state = l.global::<BeamState>();
+    let tv = l.global::<TvUi>();
+    let press = |key: Key| assert!(tv.invoke_key(key.into()));
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    tv_nav::switch_tab(&l, Tab::Collections);
+    assert!(state.get_slide().key.is_empty());
+    bridge::apply_for_test(&l, &t, AppEvent::LibraryShelves(tvdash_core::models::LibraryShelves {
+        collections: vec![collection("b", "The Beta"), collection("z", "Zulu"), collection("a", "Alpha")],
+        ..Default::default()
+    }));
+    assert_eq!(state.get_slide().key, "a");
+    assert_eq!(state.get_previous_slide().key, "z");
+    assert_eq!(state.get_following_slide().key, "b");
+    press(Key::UpArrow);
+    assert_eq!(state.get_slide().key, "z");
+    wait(200);
+    press(Key::DownArrow);
+    wait(200);
+    assert!(!commands().iter().any(|c| matches!(c, Command::OpenCollection(_))));
+    wait(60);
+    let requests = commands();
+    assert!(requests.iter().any(|c| matches!(c, Command::OpenCollection(k) if k == "a")));
+    assert!(requests.iter().any(|c| matches!(c, Command::PrefetchCollectionArt(k) if k == "a")));
+    assert!(tv.invoke_key("B".into()));
+    assert_eq!(state.get_slide().key, "b");
+    press(Key::Return);
+    bridge::apply_for_test(&l, &t, collection_reply("a"));
+    assert_eq!(state.get_slide_movies().row_count(), 0);
+    assert!(!commands().iter().any(|c| matches!(c, Command::PlayRatingKey { .. })));
+    bridge::apply_for_test(&l, &t, collection_reply("b"));
+    assert_eq!(state.get_slide().meta, "9 movies · 2016 – 2024 · 1 watched");
+    assert_eq!(state.get_slide_movies().row_count(), 7);
+    assert_eq!(state.get_slide_movies().row_data(6).unwrap().key, "m0");
+    assert!(commands().iter().any(|c| matches!(c, Command::PlayRatingKey { rating_key, resume: true } if rating_key == "m0")));
+    press(Key::RightArrow);
+    assert_eq!(state.get_focus_id(), "open");
+    press(Key::RightArrow);
+    assert_eq!(state.get_slide().key, "z");
+    tv.invoke_scroll_panorama(80.);
+    assert_eq!(state.get_slide().key, "b");
+    press(Key::Return);
+    assert_eq!(tv.get_screen(), "collection");
+    press(Key::Escape);
+    assert_eq!(state.get_slide().key, "b");
+    press(Key::Escape);
+    assert!(tv.get_bar_focused());
+}
+
+#[test]
+#[cfg(feature = "ui-beam")]
+#[ignore = "writes PNGs to SNAP_DIR"]
+fn beam_collections_snapshots() {
+    use slint::Model;
+    let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
+    let (l, t) = fixtures::offscreen();
+    let _rx = setup(&l);
+    tv_nav::switch_tab(&l, Tab::Collections);
+    l.show().unwrap();
+    let mut collections = vec![collection("a", "Alien"), collection("b", "Austin Powers"), collection("z", "Toy Story")];
+    collections.extend((0..65).map(|i| collection(&format!("c{i}"), &format!("Collection {i}"))));
+    bridge::apply_for_test(&l, &t, AppEvent::LibraryShelves(tvdash_core::models::LibraryShelves {
+        collections, ..Default::default()
+    }));
+    let image = |r, g, b| tvdash_core::models::RgbaImage { width: 1, height: 1, pixels: vec![r,g,b,255] };
+    for i in 0..65 {
+        bridge::apply_for_test(&l, &t, AppEvent::Poster {
+            source: Plex, item_id: format!("c{i}"), image: image((i * 47) as u8, 88, (i * 107) as u8),
+        });
+    }
+    assert_eq!(l.global::<BeamState>().get_tray().row_count(), 60);
+    bridge::apply_for_test(&l, &t, collection_reply("a"));
+    bridge::apply_for_test(&l, &t, AppEvent::Backdrop { source: Plex, item_id: "a".into(), image: image(22, 58, 74) });
+    fixtures::save(&l, &dir.join("beam-collections.png"));
+}
