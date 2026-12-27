@@ -272,6 +272,7 @@ Mark watched isn't on the board. The other dashboards have it, so it goes here t
 
 ### 5.10 Sports
 
+- Opens on Competitions
 - Top line: Scoreboard · Competitions, the date with ‹ ›, refresh. League buttons on the right, A to Z after All
 - **Large windows**, 290 high: live games, up to 3. No live game: the next 3 of the first group. Title bar with `● Q3 8:12` and the league, teams with 58 px logos, points per period, score 46, place and channel. Period points only with 1 or 2 large windows
 - **Panel** below: the rest in groups, 7 across, 118 high. Scoreboard: Live, Upcoming, Final. Competitions: by day. It scrolls
@@ -410,3 +411,4 @@ W2 to W8 only fade between sections. The zoom comes in W9, so a slow zoom never 
 | 2026-12-26 | W4 as built: a letter has a **‹ Browse all** button, and shows its titles in rows of 8 with `1 of 11` on the right, like the shelves. The wheel turns the rows too. A letter opens once the counts have loaded, All opens at once. Movies and TV Series switch on OK. Leaving the section closes Browse all |
 | 2026-12-26 | W5 as built: a movie's cast and extras come a row at a time, like the Library's shelves. On a show, cast and extras are lists. The collection's tab is one card with its first posters, `Movie 3 of 5` and what's next. OK on `Season 4 ›` opens that season, with focus on its name |
 | 2026-12-26 | W6 as built: one collection has no **Trailer** button, because a movie's trailers are only known once its own page has loaded. ◀ ▶ on a decade go to its first movie. Fewer than 7 movies in the fan end at the right edge. The buttons of the collections use Plex's count of watched movies until a collection has loaded, and then the count of its movies |
+| 2026-12-26 | W7 as built: a visit to Sports starts on Competitions, with all leagues. The Scoreboard then starts on today, with all leagues too. With more games in the first group than the large windows hold, the panel says `More live · 3`. Leagues that don't fit come a set at a time, with **More ›** at the end. The page of a game has a **‹ Scoreboard** button, and points per period under their labels. Scores load every minute while a game is on, and every 10 minutes on Competitions and the other pages, so the `2 live` in the nav is right |

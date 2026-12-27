@@ -6,7 +6,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tvdash_core::events::Command;
 use tvdash_core::models::{MediaItem, MediaKind};
 
-use super::{View, collections, library, title};
+use super::{View, collections, library, sports, title};
 use crate::bridge::{self, info::rain_note};
 use crate::focus::Rect;
 use crate::nav::Target;
@@ -53,6 +53,7 @@ pub(super) fn targets(laptop: &LaptopWindow, view: View) -> Vec<Target> {
         View::Library | View::Letters | View::Letter => out = library::targets(laptop, view),
         View::Movie | View::Show => out = title::targets(view),
         View::Collections | View::Collection => out = collections::targets(view),
+        View::Sports | View::Game => out = sports::targets(view),
     }
     out
 }
@@ -69,6 +70,7 @@ pub(super) fn start(laptop: &LaptopWindow, view: View) -> String {
         View::Library | View::Letters | View::Letter => library::start(laptop, view),
         View::Movie | View::Show => title::start(),
         View::Collections | View::Collection => collections::start(view),
+        View::Sports | View::Game => sports::start(view),
     }
 }
 
@@ -87,6 +89,7 @@ pub(super) fn fill(laptop: &LaptopWindow, view: View) {
         View::Library | View::Letters | View::Letter => library::fill(laptop, view),
         View::Movie | View::Show => title::fill(laptop, view),
         View::Collections | View::Collection => collections::fill(laptop, view),
+        View::Sports | View::Game => sports::fill(laptop, view),
     }
 }
 
@@ -242,6 +245,9 @@ pub(super) fn activate(laptop: &LaptopWindow, view: View, id: &str) -> Option<St
     if collections::has(view) {
         collections::activate(laptop, id);
         return None;
+    }
+    if sports::has(view) {
+        return sports::activate(laptop, id);
     }
     let (hs, lib) = (laptop.global::<HomeState>(), laptop.global::<Library>());
     let (what, key) = id.split_once(':').unwrap_or((id, ""));

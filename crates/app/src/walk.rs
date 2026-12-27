@@ -69,6 +69,8 @@ fn buttons(l: &LaptopWindow, ui: &str) -> Buttons {
             "tab:movies", "tab:tv", "browse", "library", "back", "letter:0", "letter:7", "item:m7", "item:m12",
             "trailer", "watched", "tab:cast", "tab:extras", "tab:collection", "collection", "person:3", "season:k1", "season:k4",
             "ep:k2e4", "after:k3", "coll:c1", "coll:c9", "order", "hide", "decade:1970",
+            "tab:scoreboard", "tab:competitions", "day:prev", "day:today", "day:next", "refresh", "league:", "league:c:football|nfl",
+            "game:l1", "game:l3", "game:f9", "game:2", "game:9", "open:0", "open:1",
         ]),
         "float" => {
             let w = l.as_weak();
@@ -198,6 +200,12 @@ fn run(ui: &'static str) {
     let b = buttons(&l, ui);
     let send = |e| apply_for_test(&l, &t, e);
     let key = |k: Key| crate::tv_nav::key(&l, &SharedString::from(k));
+
+    if ui == "windows" {
+        // Its Sports page has a layout of its own.
+        send(AppEvent::Scoreboard(Ok(fixtures::scores(4, 9, 20))));
+        send(AppEvent::SportsEvents(Ok(fixtures::schedule(&[5, 9, 0, 2]))));
+    }
 
     let mut out = String::new();
     for step in 0..env("WALK_STEPS", 1500) {

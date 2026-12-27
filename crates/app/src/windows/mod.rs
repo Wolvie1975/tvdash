@@ -1,7 +1,8 @@
 //! The Windows dashboard (docs/windows/windows-build-spec.md): every section is a window. This has the
 //! focus: where the arrows go and what has the ring. The mouse uses the same actions as the remote.
-//! `pages.rs` has what each page shows and what OK does; `library.rs`, `title.rs` and `collections.rs`
-//! have that for the Library, for the pages of a movie and a show, and for Collections.
+//! `pages.rs` has what each page shows and what OK does; `library.rs`, `title.rs`, `collections.rs`
+//! and `sports.rs` have that for the Library, for the pages of a movie and a show, for Collections and
+//! for Sports.
 //!
 //! The nav on top is `tv_nav`'s menu. A page that isn't built yet has nothing that could take the
 //! focus, so there it stays in the nav.
@@ -10,6 +11,7 @@ mod collections;
 mod library;
 mod pages;
 mod pictures;
+mod sports;
 #[cfg(test)]
 mod tests;
 mod title;
@@ -42,6 +44,10 @@ enum View {
     Collections,
     /// The movies of one.
     Collection,
+    /// The Scoreboard or Competitions.
+    Sports,
+    /// One game or event.
+    Game,
 }
 
 type Runtime = PageFocus<View>;
@@ -104,6 +110,10 @@ impl Dashboard for Windows {
                 collections::wheel(laptop, view, delta < 0.0);
                 None
             }
+            _ if sports::has(view) && delta != 0.0 => {
+                sports::wheel(laptop, view, delta < 0.0);
+                None
+            }
             _ => None,
         });
         if let Some(id) = to {
@@ -127,10 +137,10 @@ impl Dashboard for Windows {
             return Some(true);
         }
         if is_back(text) {
-            // Out of a letter and Browse all. The rest is `tv_nav`'s.
+            // Out of a letter, Browse all and a game. The rest is `tv_nav`'s.
             let button = match view {
                 View::Letters => "library",
-                View::Letter => "back",
+                View::Letter | View::Game => "back",
                 _ => return None,
             };
             activate(laptop, view, button);
@@ -164,6 +174,10 @@ impl Dashboard for Windows {
         RT.with_borrow_mut(Runtime::leave);
         Page::Collection(crate::bridge::float_collections::wanted())
     }
+
+    fn on_minute(&self, laptop: &LaptopWindow) {
+        sports::on_minute(laptop);
+    }
 }
 
 /// Wire `WindowsState` (called once from `callbacks::wire`).
@@ -195,6 +209,7 @@ fn current(laptop: &LaptopWindow) -> Option<View> {
         "show" => View::Show,
         "collections" => View::Collections,
         "collection" => View::Collection,
+        "sports" => sports::view(),
         _ => return None,
     })
 }
@@ -253,6 +268,9 @@ fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
     if matches!(screen.as_str(), "home" | "apps" | "info" | "collections" | "sports" | "settings") {
         library::leave(laptop);
     }
+    if screen != "sports" {
+        sports::leave();
+    }
     let Some(view) = current(laptop) else {
         RT.with_borrow_mut(Runtime::leave);
         laptop.global::<WindowsState>().set_focus_id("".into());
@@ -265,6 +283,9 @@ fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
     let screen = format!("{screen}:{view:?}:{}", tv_nav::collection_key());
     if collections::has(view) && RT.with_borrow(|rt| !rt.is_on(&screen)) {
         collections::entered(laptop, view);
+    }
+    if sports::has(view) {
+        sports::entered(laptop);
     }
     pages::fill(laptop, view);
     let start = pages::start(laptop, view);
@@ -296,6 +317,9 @@ fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
     if collections::has(view) {
         collections::show(laptop, view, focused().as_deref());
     }
+    if sports::has(view) {
+        sports::show(laptop, view, focused().as_deref());
+    }
     // The collections aren't there yet: nothing else on that page can have focus.
     if view == View::Collections && focused().is_none() && !tv_nav::dock_focused() {
         tv_nav::focus_dock(laptop);
@@ -320,6 +344,9 @@ fn step(laptop: &LaptopWindow, view: View, dir: Dir) -> Option<String> {
     if collections::has(view) {
         return collections::step(view, &focused()?, dir);
     }
+    if sports::has(view) {
+        return sports::step(view, &focused()?, dir);
+    }
     RT.with_borrow(|rt| step_by_place(view, rt, dir).and_then(|i| rt.focus.id_at(i)).map(str::to_owned))
 }
 
@@ -327,12 +354,13 @@ fn step_by_place(view: View, rt: &Runtime, dir: Dir) -> Option<usize> {
     let f = &rt.focus;
     let id = f.focused_id()?;
     match view {
-        View::Library | View::Letters | View::Letter | View::Movie | View::Show | View::Collections | View::Collection => None,
         View::Home => f.by_rows(dir, |_| true),
         View::Apps if id == "add" => match dir {
             Dir::Down => rt.into_list(rt.selected.get(&view).map(String::as_str), |id| pages::in_list(view, id)),
             _ => None,
         },
         View::Apps => f.by_rows(dir, |id| id != "add").or_else(|| if dir == Dir::Up { f.position("add") } else { None }),
+        // The others go by name.
+        _ => None,
     }
 }

@@ -28,6 +28,40 @@ export struct WindowsSeasonItem { id: string, title: string, note: string }
 // A decade over the movies of a collection. Its place is on the 1920 × 1080 design.
 export struct WindowsDecadeItem { id: string, label: string, count: int, x: float, y: float, w: float }
 
+// A game: large, in the panel, or on its own page. Its place is on the 1920 × 1080 design.
+export struct WindowsGameItem {
+    id: string,
+    status: string,     // "3rd · 8:12", "9:15 PM", "Final"
+    live: bool,
+    league: string,
+    place: string,
+    away: string,
+    away-initials: string,
+    away-has-logo: bool,
+    away-logo: image,
+    away-score: string,
+    away-weight: int,   // 700 leads, 400 trails, 600 neither
+    home: string,
+    home-initials: string,
+    home-has-logo: bool,
+    home-logo: image,
+    home-score: string,
+    home-weight: int,
+    x: float,
+    y: float,
+}
+
+// The points of one period.
+export struct WindowsPeriodItem {
+    game: int,          // which of the large windows
+    from-end: int,      // 0 is the last one
+    label: string,
+    away: string,
+    home: string,
+}
+
+export struct WindowsHeadingItem { label: string, y: float }
+
 export global WindowsState {
     in property <string> focus-id;      // "" while the nav has focus
     callback hover(string);
@@ -103,4 +137,22 @@ export global WindowsState {
     in property <string> col-decade;    // the movie's
     in property <[WindowsRowItem]> col-posters;
     in property <float> col-posters-y;
+
+    // Sports, and the page of one game
+    in property <bool> sp-game-open;
+    in property <color> sp-away-tone: #22304A;  // of the game in focus
+    in property <color> sp-home-tone: #22304A;
+    in property <string> sp-day;        // "Sat, Dec 26"
+    in property <[WindowsButtonItem]> sp-leagues;
+    in property <string> sp-league;     // the open one's id
+    in property <[WindowsGameItem]> sp-large;
+    in property <[WindowsPeriodItem]> sp-periods;
+    in property <[WindowsHeadingItem]> sp-headings;
+    in property <[WindowsGameItem]> sp-cards;
+    in property <float> sp-scroll;      // of the panel, on the 1920 × 1080 design
+    in property <WindowsGameItem> sp-game;
+    in property <[WindowsPeriodItem]> sp-game-periods;
+    in property <[WindowsButtonItem]> sp-game-buttons;
+    in property <float> sp-from-x;      // the middle of the card its page grows out of
+    in property <float> sp-from-y;
 }

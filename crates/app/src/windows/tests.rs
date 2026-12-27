@@ -1,7 +1,7 @@
 use slint::platform::Key;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tvdash_core::events::{AppEvent, CollectionLink, Command, ExtraItem, ExtraKind, MovieDetail, Person};
-use tvdash_core::models::{CollectionDetail, CollectionInfo, EpisodeInfo, LibraryShelves, MediaKind, SeasonInfo, ShowDetail, SourceKind};
+use tvdash_core::models::{CollectionDetail, CollectionInfo, EpisodeInfo, LibraryShelves, MediaKind, RgbaImage, SeasonInfo, ShowDetail, SourceKind};
 
 use crate::shell_tv::Tab;
 use crate::bridge::{self, apply_for_test, tests as fixtures};
@@ -668,6 +668,190 @@ fn collections() {
     tv_nav::go_home(&l);
 }
 
+/// Its own thread, for the same reason.
+#[test]
+fn sports_by_remote() {
+    std::thread::spawn(sports).join().unwrap();
+}
+
+fn sports() {
+    let (l, t) = fixtures::windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("windows".into());
+    crate::callbacks::wire(&l, tx.clone());
+    bridge::set_command_sender(tx);
+    tv_nav::init(&l, tvdash_core::Layout::Tv);
+    tv_nav::set_sports_visible(&l, true);
+    let (ws, tv) = (l.global::<WindowsState>(), l.global::<TvUi>());
+    let at = || ws.get_focus_id().to_string();
+    let go = |k: Key, to: &str| {
+        press(&l, k.clone());
+        assert_eq!(at(), to, "{k:?}");
+    };
+    let ok = || assert!(tv_nav::key(&l, "\n"));
+    let send = |e| apply_for_test(&l, &t, e);
+    let mut sent = || std::iter::from_fn(|| rx.try_recv().ok()).collect::<Vec<_>>();
+    // The day and the league last asked for.
+    let asked = |c: Vec<Command>| {
+        c.into_iter().rev().find_map(|c| if let Command::LoadScoreboard { day, show, .. } = c { Some((day, show)) } else { None })
+    };
+    let heads = || ws.get_sp_headings().iter().map(|h| h.label.to_string()).collect::<Vec<_>>();
+    let counts = || (ws.get_sp_large().row_count(), ws.get_sp_cards().row_count(), ws.get_sp_periods().row_count());
+
+    // It opens on Competitions, loads on the way in, and starts on the first game.
+    tv_nav::switch_tab(&l, Tab::Sports);
+    assert_eq!((tv.get_sports_tab().as_str(), at().as_str()), ("competitions", "tab:competitions"));
+    assert!(sent().iter().any(|c| matches!(c, Command::LoadSportsEvents { schedule, .. } if schedule.is_empty())));
+    send(AppEvent::SportsEvents(Ok(fixtures::schedule(&[4, 2]))));
+    assert_eq!((at().as_str(), counts()), ("game:1", (3, 3, 0)));
+
+    // The Scoreboard loads when it's opened.
+    go(Key::UpArrow, "tab:competitions");
+    go(Key::LeftArrow, "tab:scoreboard");
+    ok();
+    assert_eq!((at().as_str(), asked(sent())), ("tab:scoreboard", Some((String::new(), String::new()))));
+    send(AppEvent::Scoreboard(Ok(fixtures::scores(2, 5, 9))));
+    go(Key::DownArrow, "game:l0");
+    assert_eq!((at().as_str(), counts()), ("game:l0", (2, 14, 8)));
+    assert_eq!(heads(), ["Upcoming · 5", "Final · 9"]);
+    let first = ws.get_sp_large().row_data(0).unwrap();
+    assert_eq!((first.status.as_str(), first.live, first.away_weight, first.home_weight), ("2nd · 8:12", true, 700, 400));
+    assert_eq!(ws.get_sp_cards().row_data(0).unwrap().away_weight, 600);
+
+    // The backdrop has the color of the logo, once that's there.
+    let before = ws.get_sp_away_tone();
+    let image = RgbaImage { width: 2, height: 1, pixels: vec![200, 20, 20, 255, 0, 0, 0, 0] };
+    send(AppEvent::SportsLogo { url: "https://x/l0.png".into(), image });
+    let tone = ws.get_sp_away_tone();
+    assert!(tone != before && tone.red() > 2 * tone.blue(), "{tone:?}");
+
+    // Rows go by place.
+    for (k, to) in [
+        (Key::DownArrow, "game:u1"), (Key::DownArrow, "game:f1"), (Key::DownArrow, "game:f8"), (Key::DownArrow, "game:f8"),
+        (Key::LeftArrow, "game:f7"), (Key::UpArrow, "game:f0"), (Key::UpArrow, "game:u0"), (Key::UpArrow, "game:l0"),
+        (Key::RightArrow, "game:l1"), (Key::UpArrow, "league:"), (Key::RightArrow, "league:c:football|nfl"),
+    ] {
+        go(k, to);
+    }
+    sent();
+    ok();
+    assert_eq!((at().as_str(), asked(sent())), ("league:c:football|nfl", Some((String::new(), "c:football|nfl".into()))));
+    let mut page = fixtures::scores(2, 5, 9);
+    page.show = "c:football|nfl".into();
+    send(AppEvent::Scoreboard(Ok(page)));
+    assert_eq!((at().as_str(), ws.get_sp_league().as_str()), ("league:c:football|nfl", "league:c:football|nfl"));
+    for to in ["league:", "refresh", "day:next"] {
+        go(Key::LeftArrow, to);
+    }
+    let next = fixtures::scores(0, 0, 0).next_day;
+    ok();
+    assert_eq!(asked(sent()), Some((next, "c:football|nfl".into())));
+    go(Key::UpArrow, "");
+    assert!(tv.get_bar_focused());
+    go(Key::DownArrow, "day:next");
+
+    // A refresh keeps the focus on a game that starts, and on one that isn't on screen any more.
+    send(AppEvent::Scoreboard(Ok(fixtures::scores(2, 5, 9))));
+    go(Key::DownArrow, "game:l1");
+    ws.invoke_hover("game:u1".into());
+    let mut page = fixtures::scores(2, 5, 9);
+    page.groups[1].games[1].status = "live".into();
+    page.groups[1].games[1].away_periods = vec!["7".into()];
+    send(AppEvent::Scoreboard(Ok(page.clone())));
+    assert_eq!((at().as_str(), counts()), ("game:u1", (3, 13, 0)));
+
+    // Its own page, and back.
+    ok();
+    assert_eq!((at().as_str(), ws.get_sp_game_open(), ws.get_sp_game().id.as_str()), ("open:0", true, "game:u1"));
+    assert_eq!((ws.get_sp_game_buttons().row_count(), ws.get_sp_game_periods().row_count()), (1, 4));
+    sent();
+    ok();
+    assert!(sent().iter().any(|c| matches!(c, Command::OpenUrl { url, .. } if url == "https://x/u1")));
+    // It stays when its game is gone.
+    send(AppEvent::Scoreboard(Ok(fixtures::scores(1, 0, 0))));
+    assert_eq!((at().as_str(), ws.get_sp_game().id.as_str()), ("open:0", "game:u1"));
+    send(AppEvent::Scoreboard(Ok(page)));
+    go(Key::UpArrow, "back");
+    go(Key::DownArrow, "open:0");
+    go(Key::Escape, "game:u1");
+    assert!(!ws.get_sp_game_open());
+    assert_eq!(tv.get_screen(), "sports");
+
+    // Six live games, one, and none at all.
+    send(AppEvent::Scoreboard(Ok(fixtures::scores(6, 5, 0))));
+    assert_eq!((heads(), counts()), (vec!["More live · 3".into(), "Upcoming · 5".into()], (3, 8, 0)));
+    send(AppEvent::Scoreboard(Ok(fixtures::scores(1, 0, 0))));
+    assert_eq!((at().as_str(), counts()), ("game:l0", (1, 0, 4)));
+    send(AppEvent::Scoreboard(Ok(fixtures::scores(0, 0, 0))));
+    assert_eq!((at().as_str(), counts()), ("tab:scoreboard", (0, 0, 0)));
+    // Without a link there is only Back.
+    let mut page = fixtures::scores(0, 1, 0);
+    page.groups[1].games[0].source_url = None;
+    send(AppEvent::Scoreboard(Ok(page)));
+    go(Key::DownArrow, "game:u0");
+    ok();
+    assert_eq!(at(), "back");
+    ok();
+    assert_eq!(at(), "game:u0");
+
+    // A full day scrolls, by remote and by wheel.
+    send(AppEvent::Scoreboard(Ok(fixtures::scores(3, 30, 22))));
+    ws.invoke_hover("game:l0".into());
+    for _ in 0..9 {
+        press(&l, Key::DownArrow);
+    }
+    let end = ws.get_sp_scroll();
+    assert!(at().starts_with("game:f") && end > 500.0, "{} {end}", at());
+    let focused = at();
+    tv.invoke_scroll_panorama(60.0);
+    assert!(at() == focused && ws.get_sp_scroll() < end);
+
+    // It failed: OK on the tab tries again.
+    send(AppEvent::Scoreboard(Err("no".into())));
+    ws.invoke_hover("tab:scoreboard".into());
+    sent();
+    ok();
+    assert!(asked(sent()).is_some());
+    send(AppEvent::Scoreboard(Ok(fixtures::scores(2, 5, 9))));
+
+    // Competitions by day.
+    go(Key::RightArrow, "tab:competitions");
+    ok();
+    assert_eq!(at(), "tab:competitions");
+    assert_eq!((counts(), heads()[0].as_str(), heads().len()), ((3, 3, 0), "More today · 1", 2));
+    go(Key::DownArrow, "game:1");
+    ok();
+    // Two of the four links: an empty address doesn't count.
+    let labels: Vec<_> = ws.get_sp_game_buttons().iter().map(|b| b.label.to_string()).collect();
+    assert_eq!((at().as_str(), labels), ("open:0", vec!["Live stats".into(), "Details".into()]));
+    assert_eq!(ws.get_sp_game().place, "Vancouver, BC · Rogers Arena · ESPN+");
+    go(Key::RightArrow, "open:1");
+    sent();
+    ok();
+    assert!(sent().iter().any(|c| matches!(c, Command::OpenUrl { url, .. } if url == "https://x/details")));
+    assert_eq!(super::press_all(&l), 3);
+    tv_nav::sync(&l);
+    ws.invoke_hover("tab:competitions".into());
+    go(Key::RightArrow, "league:");
+
+    // From another section it starts on Competitions again, also after the Scoreboard.
+    go(Key::LeftArrow, "tab:competitions");
+    go(Key::LeftArrow, "tab:scoreboard");
+    ok();
+    assert_eq!(tv.get_sports_tab(), "scoreboard");
+    press(&l, Key::Escape);
+    assert_eq!(tv.get_screen(), "home");
+    tv_nav::switch_tab(&l, Tab::Sports);
+    assert_eq!((tv.get_sports_tab().as_str(), at().as_str()), ("competitions", "game:1"));
+    go(Key::UpArrow, "tab:competitions");
+    go(Key::LeftArrow, "tab:scoreboard");
+    ok();
+    // Two tabs, the day, refresh, three leagues and the games.
+    assert_eq!(super::press_all(&l), 6 + 3 + 16);
+    tv_nav::go_home(&l);
+    tv_nav::set_sports_visible(&l, false);
+}
+
 /// SNAP_DIR=/some/dir tvdash-test-binary --ignored windows_snapshots
 #[test]
 #[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
@@ -753,4 +937,40 @@ fn windows_snapshots() {
     fixtures::save(&l, &dir.join("windows-collections-long.png"));
     ws.invoke_activate("coll:c6".into());
     fixtures::save(&l, &dir.join("windows-collection.png"));
+
+    tv_nav::set_sports_visible(&l, true);
+    tv_nav::switch_tab(&l, Tab::Sports);
+    let settle = || {
+        for _ in 0..5 {
+            i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(100));
+        }
+    };
+    fixtures::save(&l, &dir.join("windows-sports-loading.png"));
+    ws.invoke_activate("tab:scoreboard".into());
+    for (id, r, g, b) in [("l0", 200, 80, 20), ("l1", 20, 90, 60), ("u0", 20, 90, 180)] {
+        let image = RgbaImage { width: 8, height: 8, pixels: [r, g, b, 255].repeat(64) };
+        apply_for_test(&l, &t, AppEvent::SportsLogo { url: format!("https://x/{id}.png"), image });
+    }
+    for (name, live, upcoming, finals) in [("0", 0, 6, 7), ("1", 1, 5, 7), ("2", 2, 5, 7), ("3", 3, 5, 7), ("6", 6, 12, 22)] {
+        apply_for_test(&l, &t, AppEvent::Scoreboard(Ok(fixtures::scores(live, upcoming, finals))));
+        ws.invoke_hover(ws.get_sp_large().row_data(0).unwrap().id);
+        settle();
+        fixtures::save(&l, &dir.join(format!("windows-sports-{name}-live.png")));
+    }
+    for _ in 0..7 {
+        press(&l, Key::DownArrow);
+    }
+    settle();
+    fixtures::save(&l, &dir.join("windows-sports-end.png"));
+    ws.invoke_activate("game:l0".into());
+    settle();
+    fixtures::save(&l, &dir.join("windows-game.png"));
+    press(&l, Key::Escape);
+    ws.invoke_activate("tab:competitions".into());
+    apply_for_test(&l, &t, AppEvent::SportsEvents(Ok(fixtures::schedule(&[3, 4, 3, 2]))));
+    settle();
+    fixtures::save(&l, &dir.join("windows-competitions.png"));
+    ws.invoke_activate("game:1".into());
+    settle();
+    fixtures::save(&l, &dir.join("windows-event.png"));
 }

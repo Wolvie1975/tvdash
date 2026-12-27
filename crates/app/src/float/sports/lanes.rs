@@ -4,8 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use chrono::{DateTime, NaiveDate, TimeDelta};
 use chrono_tz::Tz;
-use tvdash_core::models::{ScoreboardGame, ScoreboardPage, SportsEventsPage};
-use tvdash_events::format::league_short_name;
+use tvdash_core::models::{ScoreboardGame, ScoreboardPage};
 
 use crate::float::guide::{self, What, AXIS_W};
 use crate::float::nav;
@@ -14,21 +13,6 @@ use super::{
     day_name, hour_label, is_tbd, is_upcoming, links, midnight, Block, Fixture, Kind, Pill, Row, State, Tab, Tick,
     AXIS_X, CHIP_GAP, CHIP_H, DAYS, DAY_W, LIST_W, LIST_X, RIGHT, ROW_COLORS,
 };
-
-/// A short name for a filter chip.
-pub(super) fn chip_label(value: &str, label: &str) -> String {
-    match value {
-        "" => "All".into(),
-        _ => match value.strip_prefix("c:").and_then(|v| v.split_once('|')) {
-            Some((_, league)) => {
-                let short = league_short_name(league);
-                // Leagues it doesn't know come back as their ID.
-                if short.eq_ignore_ascii_case(league) && !label.eq_ignore_ascii_case(league) { label.into() } else { short }
-            }
-            None => label.into(),
-        },
-    }
-}
 
 /// The chips that fit between `left` and the right edge, with their places, and those behind More.
 pub(super) fn chip_row(all: Vec<(String, String)>, selected: &str, left: f32) -> (Vec<Pill>, Vec<(String, String)>) {
@@ -74,17 +58,6 @@ fn day_games(p: &ScoreboardPage) -> Vec<ScoreboardGame> {
         .filter(|g| seen.insert(g.key.clone()))
         .cloned()
         .collect()
-}
-
-pub(super) fn fixtures(p: &SportsEventsPage) -> Vec<Fixture> {
-    let mut out = Vec::new();
-    for d in &p.days {
-        let Ok(date) = NaiveDate::parse_from_str(&d.date_heading, "%A, %B %d, %Y") else { continue };
-        for l in &d.leagues {
-            out.extend(l.games.iter().map(|g| Fixture { date, league: l.league.clone(), game: g.clone() }));
-        }
-    }
-    out
 }
 
 impl State {

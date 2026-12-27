@@ -1,5 +1,5 @@
 use chrono::TimeDelta;
-use tvdash_core::models::{ScoreboardPage, SportsEventsPage};
+use tvdash_core::models::{ScoreboardPage, SportsEventsPage, SportsGame};
 
 use crate::FloatState;
 

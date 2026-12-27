@@ -20,12 +20,14 @@ use chrono_tz::America::Chicago;
 use chrono_tz::Tz;
 use slint::{ComponentHandle, Image};
 use tvdash_core::config::ClockFormat;
-use tvdash_core::models::{ScoreboardGame, SportsGame};
+use tvdash_core::models::ScoreboardGame;
 
-use crate::bridge::float_sports as data;
+use crate::bridge::float_sports::{
+    self as data, chip_label, fixture_time, fixtures, is_upcoming, join, links, matchup, start_text, Fixture,
+};
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{decode_dir, is_back};
-use crate::{format, words, LaptopWindow, Scoreboard, Sports, TvUi};
+use crate::{words, LaptopWindow, Scoreboard, Sports, TvUi};
 use super::nav::{self, Go, Group};
 use super::Target;
 
@@ -89,14 +91,6 @@ const BOARD: Lanes = Lanes { y: LANE_Y, pitch: 124.0, h: 114.0, fit: 4 };
 const COMPS: Lanes = Lanes { y: LANE_Y, pitch: 98.0, h: 90.0, fit: 5 };
 
 const LIST: Lanes = Lanes { y: LIST_Y, pitch: 82.0, h: 74.0, fit: 6 };
-
-/// A scheduled game with its day and league.
-#[derive(Debug, Clone)]
-struct Fixture {
-    date: NaiveDate,
-    league: String,
-    game: SportsGame,
-}
 
 #[derive(Debug, Clone, PartialEq)]
 enum Kind {
@@ -198,17 +192,8 @@ fn day_name(d: NaiveDate) -> String {
     format!("{} {}", d.format("%a"), d.day())
 }
 
-fn start_text(ts: Option<i64>, clock: ClockFormat) -> String {
-    let at = ts.and_then(|t| DateTime::from_timestamp(t, 0)).map(|t| t.with_timezone(&Chicago).naive_local());
-    at.map_or(words::TIME_TBD.into(), |t| format::hm(t, clock))
-}
-
 fn is_tbd(g: &ScoreboardGame) -> bool {
     g.time_tbd || g.starts_at_utc.is_none()
-}
-
-fn is_upcoming(g: &ScoreboardGame) -> bool {
-    matches!(g.status.as_str(), "upcoming" | "scheduled" | "pre")
 }
 
 fn has_score(g: &ScoreboardGame) -> bool {
@@ -220,21 +205,8 @@ fn ranked(rank: Option<u8>, name: &str) -> String {
     rank.map_or(name.into(), |r| format!("#{r} {name}"))
 }
 
-fn matchup(g: &SportsGame) -> String {
-    format!("{} {} {}", g.away_name, if g.is_neutral { "vs" } else { "at" }, g.home_name)
-}
-
-fn join(parts: &[&str]) -> String {
-    parts.iter().filter(|p| !p.is_empty()).copied().collect::<Vec<_>>().join(" · ")
-}
-
 fn count(n: usize) -> String {
     format!("{n} {}", if n == 1 { "game" } else { "games" })
-}
-
-fn links(g: &SportsGame) -> Vec<(&'static str, String)> {
-    let all = [(words::STREAM, &g.stream_url), (words::LIVE_STATS, &g.stats_url), (words::AUDIO, &g.audio_url), (words::DETAILS, &g.details_url)];
-    all.into_iter().filter_map(|(l, u)| Some((l, u.clone().filter(|u| !u.is_empty())?))).collect()
 }
 
 impl State {
