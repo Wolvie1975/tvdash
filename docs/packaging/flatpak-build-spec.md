@@ -1,8 +1,8 @@
 # tvdash — Flatpak — Build spec (2026-12-16)
 
-Adds a single-file Flatpak, `tvdash-<version>-x86_64.flatpak`, built on Fedora and installable on any distro with Flatpak. For CachyOS, the native package is still the better choice: `docs/packaging/arch-build-spec.md`.
+Adds a single-file Flatpak, `tvdash-<version>-x86_64.flatpak`, built on Fedora and installable on any distro with Flatpak. For CachyOS, the native package is still the better choice: `docs/cachyos.md`.
 
-Written against `development` at `7224c93` (v1.18.0). **Build the Arch spec's commit 1 first.** It finds Brave under either name, and commit 1 here builds on the same file.
+Written against `development` at `7224c93` (v1.18.0). The Arch spec's commit 1, which this needs, is already built (`packaging/arch/`). It finds Brave under either name, and commit 1 here builds on the same file.
 
 ## 1. Decisions
 
@@ -528,4 +528,4 @@ Manual checks. Report each as "needs checking" until Jason confirms it:
 | Manifest and scripts | Syntax only |
 | Real Flatpak build | **Not run.** Flathub wasn't reachable, and the crate-list generator wasn't run either. The first `./packaging/flatpak.sh` is the real test |
 
-`back_pill_worker_version_matches_manifest` already fails on `development`. See the end of the Arch spec for the fix.
+`back_pill_worker_version_matches_manifest` already fails on `development`.

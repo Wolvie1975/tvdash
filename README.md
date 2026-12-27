@@ -5,8 +5,7 @@ mouse-driven control dashboard, and the TV (HDMI, the primary display) handles p
 Plex and Jellyfin play through mpv, streaming sites open in a full-screen browser, and a dim
 idle screen shows otherwise. See [docs/running.md](docs/running.md) for day-to-day use (start, stop, update, fixes),
 [docs/deploying.md](docs/deploying.md) for setting it up on another machine, and
-[docs/v1-plan.md](docs/v1-plan.md) for the V1 plan, and
-[docs/future-plan.md](docs/future-plan.md) for v1.1 onwards ([docs/tv-only-plan.md](docs/tv-only-plan.md) for the single-screen layout).
+[docs/status.md](docs/status.md) for where things stand and what's next.
 Windows: see [docs/windows.md](docs/windows.md).
 
 ## Install and first run (Fedora 44)
@@ -112,8 +111,7 @@ window instead. Set `MPV_LOG=v` to see mpv's own log in tvdash's.
 
 To get Home back while a streaming site has the screen, bind a GNOME keyboard shortcut
 (Settings › Keyboard › Custom Shortcuts) to `tvdash --home`. It closes the browser (or
-stops mpv's own window; progress is saved) and returns to Home. Still to come (see
-[docs/tv-only-plan.md](docs/tv-only-plan.md)): Search on the TV, the phone remote and HDMI-CEC.
+stops mpv's own window; progress is saved) and returns to Home.
 
 To check in-window video on a machine without signing in to anything:
 
@@ -144,7 +142,7 @@ Availability data is JustWatch's, via TMDB; the page credits both as TMDB requir
 Weather comes from Open-Meteo (no key) and refreshes every 10 minutes. Turn it on in
 Settings › Display › Location: search for your city and pick it (that also sets the clock's
 time zone). The coordinates are saved as `latitude` / `longitude` under `[general]`. Calendar and homelab were removed on
-2026-11-11 (see the scope change in [docs/v1-plan.md](docs/v1-plan.md)); tvdash deletes
+2026-11-11; tvdash deletes
 their old keyring entries on start, and old `[calendar]` / `[homelab]` config sections
 are ignored.
 

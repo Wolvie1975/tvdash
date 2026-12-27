@@ -299,8 +299,7 @@ Decisions made along the way:
 
 ## Next
 
-In the order agreed or planned (see [tv-only-plan.md](tv-only-plan.md) and
-[future-plan.md](future-plan.md)):
+In the order agreed or planned:
 
 1. **Skip intro:** wire Plex `intro` markers to the HUD/player skip-intro action.
 2. **Sports alerts redesign:** rethink how sports alerts work.
