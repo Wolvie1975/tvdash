@@ -2,8 +2,6 @@
 //! 5 days, and one timeline of 15 points (now + 14 hours) with temperature, rain and Leaf.
 //! `fill` runs from `bridge::info` with the data; everything is placed here in 1920 × 1080 design px.
 
-use std::fmt::Write;
-
 use chrono::{Datelike, NaiveDateTime, TimeDelta, Timelike};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use tvdash_core::config::ClockFormat;
@@ -11,15 +9,13 @@ use tvdash_core::models::Weather;
 use tvdash_widgets::weather::weather_glyph;
 
 use super::Target;
-use crate::bridge::info::Facts;
+use crate::bridge::info::{Facts, degrees, line_ys, sky, temp_path};
 use crate::focus::Rect;
 use crate::{FloatInfoPoint, FloatState, InfoDay, InfoState, LaptopWindow};
 
 const POINTS: usize = 15;
 const STEP: f32 = 112.0;
 const AXIS_W: f32 = STEP * (POINTS - 1) as f32;
-/// A flat night doesn't look dramatic: the line's height stands for at least this many degrees.
-const MIN_RANGE: f64 = 10.0;
 const MIN_RAIN: u8 = 20;
 
 /// The pill sizes itself to its text; focus only needs the place.
@@ -67,51 +63,6 @@ fn axis_frac(axis: &[NaiveDateTime; POINTS], at: NaiveDateTime) -> f32 {
         Some(i) => (i as f32 - 1.0 + secs(axis[i - 1], at) / secs(axis[i - 1], axis[i])) / steps,
         None => 1.0 + secs(axis[POINTS - 1], at) / 3600.0 / steps,
     }
-}
-
-/// Each temperature's distance from the top of a line `h` high.
-fn line_ys(temps: &[Option<f64>], h: f32) -> Vec<Option<f32>> {
-    let known = || temps.iter().flatten().copied();
-    let (lo, hi) = (known().fold(f64::INFINITY, f64::min), known().fold(f64::NEG_INFINITY, f64::max));
-    let span = (hi - lo).max(MIN_RANGE);
-    let top = (hi + lo + span) / 2.0;
-    temps.iter().map(|t| t.map(|t| ((top - t) / span * f64::from(h)) as f32)).collect()
-}
-
-/// The smooth temperature line in a `w` × `h` box. Every bend is flat at its hour, so the line never
-/// goes above or below the temperatures themselves. Hours without one are skipped.
-fn temp_path(temps: &[Option<f64>], w: f32, h: f32) -> String {
-    let step = w / temps.len().saturating_sub(1).max(1) as f32;
-    let mut out = String::new();
-    let mut last: Option<(f32, f32)> = None;
-    for (i, y) in line_ys(temps, h).into_iter().enumerate() {
-        let Some(y) = y else { continue };
-        let x = i as f32 * step;
-        let _ = match last {
-            None => write!(out, "M{x:.1} {y:.1}"),
-            Some((px, py)) => {
-                let mid = (px + x) / 2.0;
-                write!(out, " C{mid:.1} {py:.1} {mid:.1} {y:.1} {x:.1} {y:.1}")
-            }
-        };
-        last = Some((x, y));
-    }
-    out
-}
-
-/// One of the 8 bundled skies.
-fn sky(glyph: &str, is_day: bool) -> String {
-    let kind = match glyph {
-        "clear-day" | "clear-night" => "clear",
-        "rain" | "drizzle" | "sleet" | "storm" => "rain",
-        "snow" => "snow",
-        _ => "cloudy",
-    };
-    format!("{kind}-{}", if is_day { "day" } else { "night" })
-}
-
-fn degrees(t: f64) -> String {
-    format!("{}°", t.round() as i64)
 }
 
 /// "Feels like 36° · Wind 9 mph · Humidity 71%"

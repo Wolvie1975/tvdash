@@ -1,0 +1,479 @@
+import { MoviePageState, ShowPageState, TvUi } from "../state.slint";
+import { FitTitle } from "../shared/fit_title.slint";
+import { Words } from "../shared/words.slint";
+import { WindowsRowItem, WindowsSeasonItem, WindowsState } from "state.slint";
+import { WindowsTheme } from "theme.slint";
+import { WindowsBackdrop, WindowsButton, WindowsCheck, WindowsHit, WindowsPanel, WindowsRing } from "parts.slint";
+
+// The pages of a movie and of a show (docs/windows/windows-build-spec.md §5.6, §5.7).
+
+export component WindowsMovieBack inherits Rectangle {
+    WindowsBackdrop { width: 100%; height: 100%; art: MoviePageState.backdrop; has-art: MoviePageState.has-backdrop; }
+}
+
+export component WindowsShowBack inherits Rectangle {
+    WindowsBackdrop { width: 100%; height: 100%; art: ShowPageState.backdrop; has-art: ShowPageState.has-backdrop; }
+}
+
+component Bar inherits Rectangle {
+    in property <float> done;
+    border-radius: self.height / 2;
+    background: #FFFFFF59;
+    Rectangle {
+        x: 0;
+        width: parent.width * Math.clamp(done, 0.0, 1.0);
+        height: parent.height;
+        border-radius: self.height / 2;
+        background: WindowsTheme.text;
+    }
+}
+
+// Back, what the title is about, and its buttons. It grows upward from the buttons.
+component About inherits Rectangle {
+    in property <length> buttons-y;
+    in property <length> title-width;
+    in property <length> text-width;
+    in property <int> lines: 2;
+    property <length> u: 1px * TvUi.u;
+    width: 100%;
+    height: 100%;
+
+    WindowsButton { x: 144 * u; y: 142 * u; target: "back"; label: "‹ " + Words.back; tall: 52; size: 21; }
+
+    VerticalLayout {
+        x: 144 * u;
+        y: 206 * u;
+        width: title-width;
+        height: buttons-y - 18 * u - self.y;
+        alignment: end;
+        spacing: 10 * u;
+
+        FitTitle {
+            text: WindowsState.det-title;
+            max-size: 104 * u;
+            min-scale: 0.6;
+            font-weight: 700;
+            font-family: WindowsTheme.font;
+            letter-spacing: -2 * u;
+            color: WindowsTheme.text;
+        }
+        Text {
+            text: WindowsState.det-line;
+            font-size: 25 * u;
+            color: WindowsTheme.text;
+            overflow: elide;
+        }
+        if WindowsState.det-summary != "": Rectangle {
+            height: min(summary.preferred-height, lines * one.preferred-height);
+            summary := Text {
+                x: 0;
+                y: 0;
+                width: text-width;
+                height: 100%;
+                text: WindowsState.det-summary;
+                font-size: 24 * u;
+                color: WindowsTheme.sub;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+            one := Text {
+                visible: false;
+                text: "Ag";
+                font-size: 24 * u;
+            }
+        }
+        if WindowsState.det-next != "": Text {
+            text: WindowsState.det-next;
+            font-size: 24 * u;
+            font-weight: 600;
+            color: WindowsTheme.text;
+            overflow: elide;
+        }
+        if WindowsState.det-progress > 0: Rectangle {
+            height: 28 * u;
+            bar := Bar {
+                x: 0;
+                y: (parent.height - self.height) / 2;
+                width: 420 * u;
+                height: 5 * u;
+                done: WindowsState.det-progress;
+            }
+            Text {
+                x: bar.width + 18 * u;
+                height: 100%;
+                text: WindowsState.det-left;
+                font-size: 21 * u;
+                color: WindowsTheme.text;
+                vertical-alignment: center;
+            }
+        }
+    }
+    HorizontalLayout {
+        x: 144 * u;
+        y: buttons-y;
+        height: 68 * u;
+        spacing: 14 * u;
+        alignment: start;
+        for b[i] in WindowsState.det-buttons: WindowsButton { target: b.id; label: b.label; main: i == 0; }
+    }
+}
+
+component Tabs inherits HorizontalLayout {
+    property <length> u: 1px * TvUi.u;
+    height: 48 * u;
+    spacing: 12 * u;
+    alignment: start;
+    for t in WindowsState.det-tabs: WindowsButton {
+        target: t.id;
+        label: t.label;
+        tall: 48;
+        size: 21;
+        picked: WindowsState.det-tab == t.id;
+    }
+}
+
+// A person's photo, or their initials.
+component Face inherits Rectangle {
+    in property <WindowsRowItem> entry;
+    in property <length> letters;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: entry.tint;
+    clip: true;
+    if !entry.has-art: Text {
+        width: 100%;
+        height: 100%;
+        text: entry.initials;
+        font-size: letters;
+        font-weight: 600;
+        color: #FFFFFF;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if entry.has-art: Image { width: 100%; height: 100%; source: entry.art; image-fit: cover; vertical-alignment: top; }
+}
+
+component PersonCard inherits Rectangle {
+    in property <WindowsRowItem> entry;
+    property <length> u: 1px * TvUi.u;
+    border-radius: 12 * u;
+    background: WindowsTheme.item;
+
+    VerticalLayout {
+        x: 8 * u;
+        width: parent.width - 16 * u;
+        height: parent.height;
+        alignment: center;
+        spacing: 3 * u;
+        Rectangle {
+            height: 96 * u;
+            Face { x: (parent.width - self.width) / 2; y: 0; width: 84 * u; entry: root.entry; letters: 28 * u; }
+        }
+        Rectangle {
+            height: min(name.preferred-height, 2 * one.preferred-height);
+            name := Text {
+                width: 100%;
+                height: 100%;
+                text: entry.title;
+                font-size: 20 * u;
+                font-weight: 600;
+                color: WindowsTheme.text;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+                overflow: elide;
+            }
+            one := Text { visible: false; text: "Ag"; font-size: 20 * u; font-weight: 600; }
+        }
+        Text {
+            text: entry.note;
+            font-size: 18 * u;
+            color: WindowsTheme.sub;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+    if WindowsState.focus-id == entry.id: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: entry.id; }
+}
+
+component ExtraCard inherits Rectangle {
+    in property <WindowsRowItem> entry;
+    property <length> u: 1px * TvUi.u;
+    border-radius: 12 * u;
+    background: WindowsTheme.item;
+
+    Rectangle {
+        x: 8 * u;
+        y: 8 * u;
+        width: parent.width - 16 * u;
+        height: 148 * u;
+        border-radius: 8 * u;
+        background: WindowsTheme.window;
+        clip: true;
+        if entry.has-art: Image { width: 100%; height: 100%; source: entry.art; image-fit: cover; }
+    }
+    Text {
+        x: 14 * u;
+        y: 162 * u;
+        width: parent.width - 28 * u;
+        text: entry.title;
+        font-size: 20 * u;
+        font-weight: 600;
+        color: WindowsTheme.text;
+        overflow: elide;
+    }
+    Text {
+        x: 14 * u;
+        y: 189 * u;
+        width: parent.width - 28 * u;
+        text: entry.note;
+        font-size: 18 * u;
+        color: WindowsTheme.sub;
+        overflow: elide;
+    }
+    if WindowsState.focus-id == entry.id: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: entry.id; }
+}
+
+// The movie's collection: its first posters and how far along it is. OK opens it.
+component CollectionCard inherits Rectangle {
+    in property <WindowsRowItem> entry;
+    property <length> u: 1px * TvUi.u;
+    border-radius: 12 * u;
+    background: WindowsTheme.item;
+
+    for c[i] in WindowsState.det-covers: Rectangle {
+        x: (12 + i * 146) * u;
+        y: 12 * u;
+        width: 134 * u;
+        height: 200 * u;
+        border-radius: 8 * u;
+        background: WindowsTheme.window;
+        clip: true;
+        if c.has-art: Image { width: 100%; height: 100%; source: c.art; image-fit: cover; }
+    }
+    VerticalLayout {
+        x: (32 + WindowsState.det-covers.length * 146) * u;
+        width: parent.width - self.x - 24 * u;
+        height: parent.height;
+        alignment: center;
+        spacing: 6 * u;
+        Text { text: entry.title; font-size: 28 * u; font-weight: 600; color: WindowsTheme.text; overflow: elide; }
+        Text { text: entry.note; font-size: 21 * u; color: WindowsTheme.sub; overflow: elide; }
+    }
+    if WindowsState.focus-id == entry.id: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: entry.id; }
+}
+
+export component WindowsMovie inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    width: 100%;
+    height: 100%;
+
+    TouchArea {
+        scroll-event(event) => {
+            TvUi.scroll-panorama(event.delta-y);
+            accept
+        }
+    }
+    About { buttons-y: 622 * u; title-width: 1500 * u; text-width: 880 * u; }
+
+    if WindowsState.det-tabs.length > 0: WindowsPanel { x: 120 * u; y: 714 * u; width: 1680 * u; height: 328 * u; }
+    Tabs { x: 145 * u; y: 731 * u; }
+    Text {
+        x: 1475 * u;
+        y: 731 * u;
+        width: 300 * u;
+        height: 48 * u;
+        text: WindowsState.det-pager;
+        font-size: 19 * u;
+        color: WindowsTheme.sub;
+        horizontal-alignment: right;
+        vertical-alignment: center;
+    }
+    if WindowsState.det-tab == "tab:cast": Rectangle {
+        for r[i] in WindowsState.det-rows: PersonCard {
+            x: (145 + i * 205.8) * u;
+            y: 793 * u;
+            width: 190 * u;
+            height: 224 * u;
+            entry: r;
+        }
+    }
+    if WindowsState.det-tab == "tab:extras": Rectangle {
+        for r[i] in WindowsState.det-rows: ExtraCard {
+            x: (145 + i * 329) * u;
+            y: 793 * u;
+            width: 314 * u;
+            height: 224 * u;
+            entry: r;
+        }
+    }
+    if WindowsState.det-tab == "tab:collection": Rectangle {
+        for r in WindowsState.det-rows: CollectionCard {
+            x: 145 * u;
+            y: 793 * u;
+            width: 1630 * u;
+            height: 224 * u;
+            entry: r;
+        }
+    }
+}
+
+component Season inherits Rectangle {
+    in property <WindowsSeasonItem> season;
+    property <length> u: 1px * TvUi.u;
+    property <bool> open: WindowsState.det-season == season.id;
+    height: 84 * u;
+    border-radius: 12 * u;
+    background: open ? WindowsTheme.button-main : WindowsTheme.item;
+
+    Text {
+        x: 20 * u;
+        y: 17 * u;
+        width: parent.width - 28 * u;
+        text: season.title;
+        font-size: 22 * u;
+        font-weight: 600;
+        color: open ? WindowsTheme.on-main : WindowsTheme.text;
+        overflow: elide;
+    }
+    Text {
+        x: 20 * u;
+        y: 45 * u;
+        width: parent.width - 24 * u;
+        text: season.note;
+        font-size: 18 * u;
+        color: open ? WindowsTheme.on-main : WindowsTheme.sub;
+        overflow: elide;
+    }
+    if WindowsState.focus-id == season.id: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: season.id; }
+}
+
+// An episode, an extra or a person.
+component ListRow inherits Rectangle {
+    in property <WindowsRowItem> entry;
+    in property <bool> person;
+    property <length> u: 1px * TvUi.u;
+    // "Season 4 ›" has only its name.
+    property <bool> plain: entry.note == "" && !entry.has-art && !person;
+    property <length> text-x: (plain ? 20 : person ? 112 : 176) * u;
+    height: 100 * u;
+    border-radius: 12 * u;
+    background: entry.next ? WindowsTheme.button : WindowsTheme.item;
+
+    if person: Face { x: 14 * u; y: 10 * u; width: 80 * u; entry: root.entry; letters: 26 * u; }
+    if !person && !plain: Rectangle {
+        x: 8 * u;
+        y: 8 * u;
+        width: 150 * u;
+        height: 84 * u;
+        border-radius: 8 * u;
+        background: WindowsTheme.window;
+        clip: true;
+        if entry.has-art: Image { width: 100%; height: 100%; source: entry.art; image-fit: cover; }
+        if entry.progress > 0: Bar {
+            x: 8 * u;
+            y: parent.height - 12 * u;
+            width: parent.width - 16 * u;
+            height: 5 * u;
+            done: entry.progress;
+        }
+    }
+    Text {
+        x: text-x;
+        y: plain ? 0px : 23 * u;
+        width: parent.width - self.x - (entry.watched ? 70 : 20) * u;
+        height: plain ? parent.height : 28 * u;
+        text: entry.title;
+        font-size: 22 * u;
+        font-weight: 600;
+        color: WindowsTheme.text;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if !plain: Text {
+        x: text-x;
+        y: 51 * u;
+        width: parent.width - self.x - (entry.watched ? 70 : 20) * u;
+        text: entry.note;
+        font-size: 19 * u;
+        color: WindowsTheme.sub;
+        overflow: elide;
+    }
+    if entry.watched: WindowsCheck { x: parent.width - 52 * u; y: 33 * u; }
+    if WindowsState.focus-id == entry.id: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: entry.id; }
+}
+
+export component WindowsShow inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    property <bool> episodes: WindowsState.det-tab == "tab:episodes";
+    property <length> list-x: (episodes ? 1105 : 895) * u;
+    width: 100%;
+    height: 100%;
+
+    TouchArea {
+        scroll-event(event) => {
+            TvUi.scroll-panorama(event.delta-y);
+            accept
+        }
+    }
+    About { buttons-y: 950 * u; title-width: 680 * u; text-width: 680 * u; lines: 4; }
+
+    if WindowsState.det-tabs.length > 0: WindowsPanel { x: 870 * u; y: 142 * u; width: 930 * u; height: 900 * u; }
+    Tabs { x: 895 * u; y: 159 * u; }
+
+    // Both lists have room around them for the focus ring.
+    if episodes: Rectangle {
+        x: 883 * u;
+        y: 215 * u;
+        width: 214 * u;
+        height: 776 * u;
+        clip: true;
+        Rectangle {
+            x: 0;
+            y: -WindowsState.det-season-top * 96 * u;
+            width: 100%;
+            height: 100%;
+            animate y { duration: 200ms; easing: ease-out; }
+            for s[i] in WindowsState.det-seasons: Season {
+                x: 12 * u;
+                y: (10 + i * 96) * u;
+                width: 190 * u;
+                season: s;
+            }
+        }
+    }
+    Rectangle {
+        x: list-x - 12 * u;
+        y: 215 * u;
+        width: 1787 * u - self.x;
+        height: 792 * u;
+        clip: true;
+        Rectangle {
+            x: 0;
+            y: -WindowsState.det-top * 112 * u;
+            width: 100%;
+            height: 100%;
+            animate y { duration: 200ms; easing: ease-out; }
+            for r[i] in WindowsState.det-rows: ListRow {
+                x: 12 * u;
+                y: (10 + i * 112) * u;
+                width: parent.width - 24 * u;
+                entry: r;
+                person: WindowsState.det-tab == "tab:cast";
+            }
+        }
+        if WindowsState.det-rows.length == 0: Text {
+            x: 12 * u;
+            y: 10 * u;
+            height: 100 * u;
+            text: WindowsState.det-empty;
+            font-size: 22 * u;
+            color: WindowsTheme.muted;
+            vertical-alignment: center;
+        }
+    }
+}

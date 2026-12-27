@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use slint::platform::Key;
 use slint::{ComponentHandle, Model, SharedString};
-use tvdash_core::events::{AppEvent, CollectionLink, MovieDetail, Person, PlayerStatus};
+use tvdash_core::events::{AppEvent, ChargeEvent, CollectionLink, MovieDetail, Person, PlayerStatus};
 use tvdash_core::models::{
     CollectionDetail, CollectionInfo, EpisodeInfo, LibraryShelves, MediaItem, MediaKind, PlayState, SeasonInfo, ShowDetail,
     SourceKind,
@@ -63,6 +63,15 @@ fn buttons(l: &LaptopWindow, ui: &str) -> Buttons {
             "tab:browse", "tab:cast", "tab:scoreboard", "tab:competitions", "letter:0", "letter:7", "library", "order:release",
             "only", "shelf:0", "shelf:2", "cast:0", "cast:3", "season:k1", "season:k4", "ep:k2e4", "hide", "league:", "refresh",
             "day:prev", "key:c", "delete", "clear", "close", "action:0",
+        ]),
+        "windows" => buttons!(l, WindowsState, &[
+            "resume", "page", "start", "item:m1", "item:m2", "item:s2", "new:m7", "app:app1", "app:hulu", "add",
+            "tab:movies", "tab:tv", "browse", "library", "back", "letter:0", "letter:7", "item:m7", "item:m12",
+            "trailer", "watched", "tab:cast", "tab:extras", "tab:collection", "collection", "person:3", "season:k1", "season:k4",
+            "ep:k2e4", "after:k3", "coll:c1", "coll:c9", "order", "hide", "decade:1970",
+            "tab:scoreboard", "tab:competitions", "day:prev", "day:today", "day:next", "refresh", "league:", "league:c:football|nfl",
+            "game:l1", "game:l3", "game:f9", "game:2", "game:9", "open:0", "open:1", "check", "advisory", "hour:0", "hour:9", "hour:20",
+            "win:home", "win:apps", "win:info", "win:library", "win:sports", "win:settings",
         ]),
         "beam" => {
             let (a, b, c) = (l.as_weak(), l.as_weak(), l.as_weak());
@@ -211,6 +220,14 @@ fn run(ui: &'static str, sports: bool) {
     let send = |e| apply_for_test(&l, &t, e);
     let key = |k: Key| crate::tv_nav::key(&l, &SharedString::from(k));
 
+    if ui == "windows" {
+        // Its Sports page has a layout of its own.
+        send(AppEvent::Scoreboard(Ok(fixtures::scores(4, 9, 20))));
+        send(AppEvent::SportsEvents(Ok(fixtures::schedule(&[14, 2]))));
+        // And its Information has the hours, so something can always have focus.
+        send(AppEvent::Charge(ChargeEvent::Session { target_pct: 80, session: None }));
+    }
+
     let mut out = String::new();
     for step in 0..env("WALK_STEPS", 1500) {
         let did = match rnd(100) {
@@ -340,7 +357,8 @@ fn run(ui: &'static str, sports: bool) {
             _ => false,
         };
         let nothing = screen == "collections" && lib.get_collections().row_count() == 0;
-        if PAGES.contains(&screen.as_str()) && !nothing {
+        let always = PAGES.contains(&screen.as_str()) || (ui == "windows" && screen == "info");
+        if always && !nothing {
             assert!(menu || own || !focused.is_empty(), "{ui}: nothing has focus after\n{}", tail(&out));
         }
     }
@@ -379,6 +397,11 @@ fn orbit() {
 #[test]
 fn ps5() {
     walk("ps5");
+}
+
+#[test]
+fn windows() {
+    walk("windows");
 }
 
 #[test]

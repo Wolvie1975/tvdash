@@ -1,10 +1,14 @@
 //! Runs the real weather poller against a fake Open-Meteo.
 //! Needs python3: `cargo test -p tvdash-widgets -- --ignored`
 
-use std::{path::PathBuf, process::Stdio, time::Duration};
+use std::{path::PathBuf, process::Stdio, sync::Arc, time::Duration};
 
-use tokio::{sync::mpsc, time::timeout};
-use tvdash_core::{AppEvent, Config};
+use tokio::{
+    io::{AsyncReadExt, AsyncWriteExt},
+    sync::{Notify, mpsc},
+    time::timeout,
+};
+use tvdash_core::{AppEvent, Config, events::ChargeEvent};
 use tvdash_widgets::Endpoints;
 
 struct Fake {
@@ -64,7 +68,7 @@ async fn weather_poller_reports_forecast() {
     config.general.longitude = -87.63;
     let (tx, mut rx) = mpsc::unbounded_channel();
     let (general_tx, general) = tokio::sync::watch::channel(config.general.clone());
-    let w = tvdash_widgets::spawn(&config, Endpoints { weather: base.clone(), ..Endpoints::default() }, tx, general);
+    let w = tvdash_widgets::spawn(&config, Endpoints { weather: base.clone(), ..Endpoints::default() }, tx, general, Arc::default());
 
     let AppEvent::Weather(Some(weather)) = first_weather(&mut rx).await else { panic!() };
     assert_eq!(
@@ -91,7 +95,7 @@ async fn weather_poller_reports_forecast() {
     // No location configured: weather is off.
     let (tx, mut rx) = mpsc::unbounded_channel();
     let (_g, general) = tokio::sync::watch::channel(Config::default().general);
-    let w = tvdash_widgets::spawn(&Config::default(), Endpoints { weather: base, ..Endpoints::default() }, tx, general);
+    let w = tvdash_widgets::spawn(&Config::default(), Endpoints { weather: base, ..Endpoints::default() }, tx, general, Arc::default());
     assert!(matches!(first_weather(&mut rx).await, AppEvent::Weather(None)));
     w.abort();
     std::fs::remove_dir_all(&fake.dir).ok();
@@ -111,30 +115,43 @@ async fn geocoding_finds_places() {
     std::fs::remove_dir_all(&fake.dir).ok();
 }
 
-#[tokio::test]
-#[ignore = "needs python3; run with --ignored"]
-async fn leaf_check_wakes_the_poller_before_its_next_minute() {
-    use tvdash_core::events::ChargeEvent;
-
-    let fake = start_fake().await;
-    let endpoints = Endpoints { my_dashboard: format!("http://127.0.0.1:{}", fake.port), ..Default::default() };
-    let config = Config::default();
-    let (tx, mut rx) = mpsc::unbounded_channel();
-    let (_g, general) = tokio::sync::watch::channel(config.general.clone());
-    let widgets = tvdash_widgets::spawn(&config, endpoints, tx, general);
-    timeout(Duration::from_secs(5), async {
-        for pass in 0..2 {
-            if pass == 1 {
-                widgets.check_leaf();
+/// My-Dashboard, with a higher target each time it's asked.
+async fn my_dashboard() -> String {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let url = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(async move {
+        for target in 81.. {
+            let (mut socket, _) = listener.accept().await.unwrap();
+            let mut request = Vec::new();
+            while !request.ends_with(b"\r\n\r\n") {
+                request.push(socket.read_u8().await.unwrap());
             }
+            let body = format!(r#"{{"charge":{{"target_pct":{target},"session":null}}}}"#);
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", body.len());
+            socket.write_all((head + &body).as_bytes()).await.unwrap();
+        }
+    });
+    url
+}
+
+#[tokio::test]
+async fn leaf_is_asked_for_at_once() {
+    let endpoints = Endpoints { my_dashboard: my_dashboard().await, ..Endpoints::default() };
+    let (tx, mut rx) = mpsc::unbounded_channel();
+    let (_g, general) = tokio::sync::watch::channel(Config::default().general);
+    let now = Arc::new(Notify::new());
+    let w = tvdash_widgets::spawn(&Config::default(), endpoints, tx, general, now.clone());
+    // Much sooner than the next poll, which is after a minute.
+    for expected in [81, 82, 83] {
+        let target = timeout(Duration::from_secs(10), async {
             loop {
-                if let AppEvent::Charge(event) = rx.recv().await.unwrap() {
-                    assert!(matches!(event, ChargeEvent::Session { target_pct: 85, session: None }));
-                    break;
+                if let AppEvent::Charge(ChargeEvent::Session { target_pct, .. }) = rx.recv().await.unwrap() {
+                    return target_pct;
                 }
             }
-        }
-    }).await.expect("manual Leaf check should return without the 60-second wait");
-    widgets.abort();
-    std::fs::remove_dir_all(&fake.dir).ok();
+        });
+        assert_eq!(target.await.expect("Leaf reports"), expected);
+        now.notify_one();
+    }
+    w.abort();
 }

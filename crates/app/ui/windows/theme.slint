@@ -1,0 +1,59 @@
+// Windows UI tokens (docs/windows/windows-build-spec.md §3.1).
+
+import { Theme } from "../theme.slint";
+import { SportsSettings } from "../state.slint";
+import { Words } from "../shared/words.slint";
+
+export struct WindowsSection {
+    tab: int,       // TvUi.active-tab
+    name: string,
+    icon: string,
+    tint: color,
+}
+
+export global WindowsTheme {
+    out property <string> font: Theme.font;
+
+    out property <color> bg: #0B1020;
+    out property <color> nav: #0F1420F0;
+    out property <color> nav-line: #FFFFFF1F;
+    out property <color> glass: #0F1420E0;
+    out property <color> glass-edge: #FFFFFF24;
+    out property <color> window: #222735;
+    out property <color> item: #FFFFFF17;
+    out property <color> button: #FFFFFF2E;
+    out property <color> button-main: #F1F3F7;
+    out property <color> on-main: #11151F;
+    out property <color> text: #F1F3F7;
+    out property <color> sub: #D3D9E4;
+    out property <color> muted: #A0A6B5;
+    out property <color> focus: #5B9DFF;
+    out property <color> good: #7EE0B0;
+    out property <color> next: #FBBF24;
+    out property <color> on-next: #1C1505;
+    // Live games only, never anything else.
+    out property <color> live: #FF5A5F;
+    out property <color> live-text: #FF9A9D;
+    out property <color> track: #3B4557;
+
+    out property <color> settings: #A9B6C9;
+    out property <color> collections: #F472B6;
+
+    // In the order the nav draws them; `Info.tabs` in src/windows/mod.rs has the same.
+    out property <[WindowsSection]> sections: SportsSettings.tab-visible ? [
+        { tab: 0, name: Words.home, icon: "home", tint: #5B9DFF },
+        { tab: 1, name: Words.apps, icon: "grid", tint: #A78BFA },
+        { tab: 7, name: Words.information, icon: "cloud", tint: #2DD4BF },
+        { tab: 2, name: Words.library, icon: "play-box", tint: #FBBF24 },
+        { tab: 3, name: Words.collections, icon: "stack", tint: collections },
+        { tab: 4, name: Words.sports, icon: "trophy", tint: #FB7185 },
+        { tab: 5, name: Words.settings, icon: "sliders", tint: #A9B6C9 },
+    ] : [
+        { tab: 0, name: Words.home, icon: "home", tint: #5B9DFF },
+        { tab: 1, name: Words.apps, icon: "grid", tint: #A78BFA },
+        { tab: 7, name: Words.information, icon: "cloud", tint: #2DD4BF },
+        { tab: 2, name: Words.library, icon: "play-box", tint: #FBBF24 },
+        { tab: 3, name: Words.collections, icon: "stack", tint: collections },
+        { tab: 5, name: Words.settings, icon: "sliders", tint: #A9B6C9 },
+    ];
+}

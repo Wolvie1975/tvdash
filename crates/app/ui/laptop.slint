@@ -23,6 +23,9 @@ import { FloatTheme } from "float/theme.slint";
 import { FloatShell } from "@shell-float";
 import { CinematicTheme } from "cinematic/theme.slint";
 import { CinematicShell } from "@shell-cinematic";
+import { WindowsTheme } from "windows/theme.slint";
+import { WindowsShell } from "@shell-windows";
+
 import { BeamTheme } from "beam/theme.slint";
 import { BeamShell } from "@shell-beam";
 
@@ -31,11 +34,13 @@ export component LaptopWindow inherits Window {
     title: "tvdash";
     background: FirstRun.active ? SetupTheme.bg
         : Display.dashboard-ui == "beam" ? BeamTheme.bg
+        : Display.dashboard-ui == "windows" ? WindowsTheme.bg
         : Display.dashboard-ui == "cinematic" ? CinematicTheme.bg
         : Display.dashboard-ui == "float" ? FloatTheme.bg
         : Display.dashboard-ui == "orbit" ? OrbitTheme.bg
         : Display.dashboard-ui == "ps5" ? PsTheme.bg : MetroTheme.bg;
     default-font-family: FirstRun.active ? SetupTheme.font
+        : Display.dashboard-ui == "windows" ? WindowsTheme.font
         : Display.dashboard-ui == "beam" ? BeamTheme.font
         : Display.dashboard-ui == "cinematic" ? CinematicTheme.sans
         : Display.dashboard-ui == "float" ? FloatTheme.font
@@ -55,11 +60,12 @@ export component LaptopWindow inherits Window {
         }
     }
 
-    if !FirstRun.active && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "cinematic" && Display.dashboard-ui != "beam": MetroShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui != "ps5" && Display.dashboard-ui != "orbit" && Display.dashboard-ui != "float" && Display.dashboard-ui != "cinematic" && Display.dashboard-ui != "windows" && Display.dashboard-ui != "beam": MetroShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "ps5": Ps5Shell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "orbit": OrbitShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "float": FloatShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "cinematic": CinematicShell { width: root.width; height: root.height; }
+    if !FirstRun.active && Display.dashboard-ui == "windows": WindowsShell { width: root.width; height: root.height; }
     if !FirstRun.active && Display.dashboard-ui == "beam": BeamShell { width: root.width; height: root.height; }
     if FirstRun.active: SetupShell { width: root.width; height: root.height; }
 

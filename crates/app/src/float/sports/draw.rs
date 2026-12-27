@@ -14,7 +14,7 @@ use crate::{
     Scoreboard, Sports,
 };
 use super::{
-    count, day_name, has_score, is_tbd, is_upcoming, join, matchup, now, ranked, start, start_text, sync, Block,
+    count, day_name, fixture_time, has_score, is_tbd, is_upcoming, join, matchup, now, ranked, start, start_text, sync, Block,
     Fixture, Kind, State, Tab, CHIP_H, CHIP_Y, S,
 };
 
@@ -91,7 +91,7 @@ impl State {
     }
 
     fn fixture_time(&self, g: &SportsGame) -> String {
-        if g.is_tbd { g.time_text.replace(words::TIME_TBD, "TBD") } else { start_text(g.starts_at_utc, self.clock()) }
+        fixture_time(g, self.clock())
     }
 
     pub(super) fn block(&self, b: &Block, now: DateTime<Tz>) -> FloatSportBlock {

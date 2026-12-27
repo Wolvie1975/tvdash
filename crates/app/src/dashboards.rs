@@ -14,12 +14,13 @@ use crate::shell_tv::{Page, Tab};
 use crate::{Display, LaptopWindow, UiTheme};
 
 /// Every dashboard. The picker's order is that of `DashboardUi::all`.
-pub const ALL: [&dyn Dashboard; 6] = [
+pub const ALL: [&dyn Dashboard; 7] = [
     &crate::metro::Metro,
     &crate::ps5::Ps5,
     &crate::orbit::Orbit,
     &crate::float::Float,
     &crate::cinematic::Cinematic,
+    &crate::windows::Windows,
     &crate::beam::Beam,
 ];
 
@@ -88,6 +89,13 @@ pub trait Dashboard: Sync {
     /// Open its own menu, or open it again when what's in it changed. False: `tv_nav` gives the
     /// menu the focus.
     fn open_menu(&self, _laptop: &LaptopWindow) -> bool {
+        false
+    }
+    /// A section or Home is about to open from outside: by voice, a shortcut or a link on a page.
+    /// Something of its own that lies over the page has to go.
+    fn section_opens(&self, _laptop: &LaptopWindow) {}
+    /// The open page, which can be Settings, can't be seen yet: OK does nothing on it.
+    fn page_hidden(&self) -> bool {
         false
     }
     /// Keep a fixed section layout without changing the shared Sports preference.
@@ -229,6 +237,10 @@ mod tests {
                 for ui in DashboardUi::all() {
                     let id = ui.as_str();
                     if (id == "float" && TICKER.contains(&name.as_str())) && line.contains("strip") {
+                        continue;
+                    }
+                    // Rust's name for the kind of program, not the dashboard.
+                    if id == "windows" && line.contains("windows_subsystem") {
                         continue;
                     }
                     let names = [format!("\"{id}\""), format!("DashboardUi::{ui:?}"), format!("crate::{id}::")];

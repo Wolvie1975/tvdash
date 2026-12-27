@@ -475,6 +475,9 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
         return false;
     }
 
+    if is_ok(text) && dashboards::current(laptop).page_hidden() && !super::dock_focused() {
+        return true;
+    }
     if let Some(handled) = crate::settings::handle_key(laptop, text) {
         return handled;
     }

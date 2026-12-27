@@ -12,21 +12,21 @@
 mod accounts;
 mod ambient;
 pub mod browse;
+pub mod collection_pages;
 pub mod display;
-pub mod float_collections;
-pub mod float_detail;
-pub mod float_library;
-pub mod float_sports;
 mod home;
 mod home_rows;
 pub mod info;
 pub mod library;
+pub mod library_pages;
 pub(crate) mod library_rail;
 pub mod movie;
 mod rings;
 mod sports;
+pub mod sports_pages;
 mod status;
 pub mod ticker;
+pub mod title_pages;
 pub mod weather_alerts;
 #[cfg(test)]
 pub(crate) mod tests;
@@ -57,7 +57,7 @@ use crate::{
 pub use ambient::start_ambient;
 pub use library::{clear_browse_visit, ensure_collections_loaded, ensure_library_loaded, on_season_selected, request_browse};
 pub use home::{
-    HeroAction, home_titles, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, float_home_data, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, try_recent_apps, up_next,
+    HomeData, HeroAction, home_titles, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, home_data, home_panel, home_panel_item, new_cards, new_titles, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, try_recent_apps, up_next,
     up_next_item_by_key,
 };
 pub use library::{
@@ -115,7 +115,7 @@ pub struct UiState {
     show_episodes: Option<(String, Option<Vec<tvdash_core::models::EpisodeInfo>>)>,
     show_people: Option<(String, Vec<tvdash_core::events::Person>)>,
     show_failed: bool,
-    float_collections: float_collections::Loads,
+    collection_loads: collection_pages::Loads,
     ambient_starts: usize,
     idle_suggestions: tvdash_core::events::IdleSuggestionsData,
     idle_suggestions_loaded_at: Option<std::time::Instant>,
@@ -914,7 +914,7 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             show_next_ep_card(s, laptop, &item, "credits");
         }
         AppEvent::CollectionDetail(res) => {
-            float_collections::arrived(s, &res);
+            collection_pages::arrived(s, &res);
             library::on_collection_detail(s, laptop, res);
         }
         AppEvent::SportsEvents(res) => {

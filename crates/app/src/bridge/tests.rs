@@ -2,7 +2,10 @@
 //! and check what the pages would show.
 
 use slint::Model;
-use tvdash_core::models::{MediaKind, PlayState, RgbaImage};
+use tvdash_core::models::{
+    MediaKind, PlayState, RgbaImage, ScheduleChoice, ScoreboardChoice, ScoreboardGame, ScoreboardGroup, ScoreboardPage, SportsDayGroup,
+    SportsEventsPage, SportsGame, SportsLeagueGroup,
+};
 
 use super::*;
 
@@ -43,6 +46,70 @@ fn make_windows() -> (LaptopWindow, TvWindow) {
 
 fn send(l: &LaptopWindow, t: &TvWindow, e: AppEvent) {
     STATE.with_borrow_mut(|s| apply(s, l, t, e));
+}
+
+const TEAMS: [&str; 8] = ["Broncos", "Chiefs", "Golden Knights", "Bills", "49ers", "Jets", "Canucks", "Lions"];
+
+/// Today's scores: live games `l0`, `l1` and so on, then upcoming ones `u0` and final ones `f0`.
+pub(crate) fn scores(live: usize, upcoming: usize, finals: usize) -> ScoreboardPage {
+    let now = Utc::now().timestamp();
+    let game = |status: &str, i: usize| {
+        let id = format!("{}{i}", &status[..1]);
+        let scored = status != "upcoming";
+        let score = |points: &str| if scored { points.to_owned() } else { String::new() };
+        let periods = |points: [&str; 2]| if scored { points.map(str::to_owned).to_vec() } else { vec![] };
+        ScoreboardGame {
+            key: id.clone(), sport: "football".into(), league: "nfl".into(), away_team_id: String::new(), home_team_id: String::new(),
+            league_label: "NFL".into(), status: status.into(), status_text: String::new(), period: Some(2),
+            display_clock: Some("8:12".into()), starts_at_utc: Some(now + i as i64), time_tbd: false, neutral_site: false,
+            venue: "Highmark Stadium".into(), broadcasts: "CBS".into(), last_observed_at_utc: Some(now), away_periods: periods(["7", "10"]),
+            home_periods: periods(["0", "14"]), header_text: String::new(), away_name: TEAMS[i % 8].into(), away_rank: None,
+            away_score: score("17"), away_winner: false, away_leading: false, away_logo_url: Some(format!("https://x/{id}.png")),
+            away_initials: "AWA".into(), home_name: TEAMS[(i + 3) % 8].into(), home_rank: None, home_score: score("14"),
+            home_winner: false, home_leading: false, home_logo_url: None, home_initials: "HOM".into(), details_text: String::new(),
+            warning_text: String::new(), source_url: Some(format!("https://x/{id}")), event_id: id,
+        }
+    };
+    let group = |status: &str, n: usize| ScoreboardGroup {
+        title: status.into(), subtitle: String::new(), is_live: status == "live", games: (0..n).map(|i| game(status, i)).collect(),
+    };
+    let choice = |value: &str, label: &str| ScoreboardChoice { value: value.into(), label: label.into(), group: String::new() };
+    let today = Utc::now().with_timezone(&chrono_tz::America::Chicago).date_naive();
+    ScoreboardPage {
+        day: today.to_string(),
+        prev_day: (today - chrono::TimeDelta::days(1)).to_string(),
+        next_day: (today + chrono::TimeDelta::days(1)).to_string(),
+        is_today: true,
+        choices: vec![choice("", "All sports"), choice("c:football|nfl", "NFL"), choice("c:hockey|nhl", "NHL")],
+        groups: vec![group("live", live), group("upcoming", upcoming), group("final", finals)],
+        ..Default::default()
+    }
+}
+
+/// The schedule from today, with so many games on each day. They are numbered from 1.
+pub(crate) fn schedule(days: &[usize]) -> SportsEventsPage {
+    let today = Utc::now().with_timezone(&chrono_tz::America::Chicago).date_naive();
+    let mut id = 0;
+    let mut game = || {
+        id += 1;
+        SportsGame {
+            starts_at_utc: None, id, sport: "Hockey".into(), is_neutral: false, away_name: TEAMS[id as usize % 8].into(),
+            away_label: String::new(), away_logo_url: None, away_initials: "AWA".into(), home_name: TEAMS[(id as usize + 3) % 8].into(),
+            home_label: String::new(), home_logo_url: None, home_initials: "HOM".into(), time_text: "Time TBD".into(), is_tbd: true,
+            city: "Vancouver, BC".into(), venue: "Rogers Arena".into(), tv: "ESPN+".into(), radio: String::new(),
+            stats_url: Some("https://x/stats".into()), stream_url: None, audio_url: Some(String::new()),
+            details_url: Some("https://x/details".into()),
+        }
+    };
+    let day = |(i, n): (usize, &usize)| SportsDayGroup {
+        date_heading: tvdash_events::format::format_day_heading(today + chrono::TimeDelta::days(i as i64)),
+        leagues: vec![SportsLeagueGroup { league: "NHL".into(), games: (0..*n).map(|_| game()).collect() }],
+    };
+    SportsEventsPage {
+        choices: vec![ScheduleChoice { value: String::new(), label: "All schedules".into() }],
+        days: days.iter().enumerate().map(day).collect(),
+        ..Default::default()
+    }
 }
 
 pub(crate) fn item(source: SourceKind, id: &str, title: &str) -> MediaItem {
@@ -1041,6 +1108,8 @@ fn settings_by_remote_in_every_dashboard() {
         ("float", Key::DownArrow, "x:theme"),
         ("beam", Key::DownArrow, "x:theme"),
         ("cinematic", Key::UpArrow, "x:accent"),
+        // It has one look.
+        ("windows", Key::UpArrow, ""),
     ] {
         l.global::<Display>().set_dashboard_ui(ui.into());
         crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
@@ -1105,12 +1174,14 @@ fn settings_by_remote_in_every_dashboard() {
 
         // Its own accent, clock, temperature and place, in every one.
         st.invoke_activate("card:display".into());
-        key(Key::DownArrow);
-        assert_eq!(at(), extra, "{ui}");
-        let before = value(extra);
-        ok();
-        assert_eq!(at(), extra);
-        assert_ne!(value(extra), before, "{ui}: {extra}");
+        if !extra.is_empty() {
+            key(Key::DownArrow);
+            assert_eq!(at(), extra, "{ui}");
+            let before = value(extra);
+            ok();
+            assert_eq!(at(), extra);
+            assert_ne!(value(extra), before, "{ui}: {extra}");
+        }
         for id in ["d:time", "wx:units"] {
             if id == "wx:units" {
                 key(Key::Escape);

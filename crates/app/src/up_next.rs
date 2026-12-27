@@ -81,6 +81,15 @@ pub fn up_next_meta(item: &MediaItem) -> String {
     }
 }
 
+/// One thing about a title, for a small card: "1 h 12 m left", else "S2 · E5" or "2024".
+pub fn short_meta(item: &MediaItem) -> String {
+    if let (Some(pos), Some(dur)) = (item.resume_ms.filter(|p| *p > 0), item.duration_ms.filter(|d| *d > 0)) {
+        return format!("{} left", short_runtime(dur.saturating_sub(pos)));
+    }
+    let label = item.episode_label.clone().or_else(|| item.extra.year.map(|y| y.to_string()));
+    label.or_else(|| item.duration_ms.filter(|d| *d > 0).map(short_runtime)).unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use tvdash_core::models::{MediaExtra, SourceKind};

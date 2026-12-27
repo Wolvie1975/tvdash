@@ -83,7 +83,7 @@ export component BeamMovie inherits Rectangle {
         if MoviePageState.loading: Text {
             x: 110px * TvUi.u;
             y: 132px * TvUi.u;
-            text: BeamState.movie-expand ? BeamState.feature.title : "Loading…";
+            text: BeamState.movie-expand ? BeamState.feature.title : Words.loading;
             width: 1440px * TvUi.u;
             font-size: 72px * TvUi.u;
             color: BeamTheme.text;

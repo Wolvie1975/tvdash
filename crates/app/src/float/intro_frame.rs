@@ -2,7 +2,7 @@
 //! panel with the wordmark folds down into the dock, then the icons drop in and ripple as Home arrives.
 //! Pure; `src/intro.rs` pushes the frames into the `FloatIntro` global.
 
-use crate::intro_math::{cl, lerp};
+use crate::intro_math::{cl, lerp, ramp};
 
 /// All times are in ms.
 pub const LOGO: u64 = 2000;
@@ -57,23 +57,6 @@ pub struct Frame {
     pub rest: Rest,
 }
 
-/// A CSS cubic-bezier. Exact at both ends.
-fn bezier((x1, y1, x2, y2): (f32, f32, f32, f32), x: f32) -> f32 {
-    if x <= 0.0 || x >= 1.0 {
-        return cl(x);
-    }
-    let at = |a: f32, b: f32, t: f32| {
-        let u = 1.0 - t;
-        3.0 * u * u * t * a + 3.0 * u * t * t * b + t * t * t
-    };
-    let (mut lo, mut hi) = (0.0, 1.0);
-    for _ in 0..20 {
-        let mid = (lo + hi) / 2.0;
-        if at(x1, x2, mid) < x { lo = mid } else { hi = mid }
-    }
-    at(y1, y2, (lo + hi) / 2.0)
-}
-
 const LINEAR: (f32, f32, f32, f32) = (0.0, 0.0, 1.0, 1.0);
 const FOLD: (f32, f32, f32, f32) = (0.6, 0.0, 0.15, 1.0);
 const ART: (f32, f32, f32, f32) = (0.3, 0.0, 0.15, 1.0);
@@ -83,11 +66,6 @@ const EASE: (f32, f32, f32, f32) = (0.25, 0.1, 0.25, 1.0);
 const OUT: (f32, f32, f32, f32) = (0.0, 0.0, 0.58, 1.0);
 const IN: (f32, f32, f32, f32) = (0.42, 0.0, 1.0, 1.0);
 const IN_OUT: (f32, f32, f32, f32) = (0.42, 0.0, 0.58, 1.0);
-
-/// 0 before `from`, 1 after `to`.
-fn ramp(t: f32, from: f32, to: f32, ease: (f32, f32, f32, f32)) -> f32 {
-    bezier(ease, cl((t - from) / (to - from)))
-}
 
 /// The bar when nothing holds it up.
 fn bar_free(t: f32) -> f32 {
@@ -163,6 +141,7 @@ pub fn frame(t: f32, ready: Option<f32>, reveal: Option<f32>) -> Frame {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::intro_math::bezier;
 
     #[test]
     fn ends_exactly_on_the_finished_home() {

@@ -1,0 +1,281 @@
+import { AppTile, TvUi, UpNextCard } from "../state.slint";
+import { Icon } from "../icons.slint";
+import { WindowsState } from "state.slint";
+import { WindowsTheme } from "theme.slint";
+
+// What the Windows pages are made of. Sizes are on the 1920 × 1080 design.
+
+// The mouse on something with an id: pointing at it gives it focus, a click is OK.
+export component WindowsHit inherits TouchArea {
+    in property <string> target;
+    mouse-cursor: pointer;
+    pointer-event(ev) => {
+        if ev.kind == PointerEventKind.move { WindowsState.hover(root.target); }
+    }
+    clicked => { WindowsState.activate(root.target); }
+}
+
+// Around its parent, 3 px away. Draw it only with focus.
+export component WindowsRing inherits Rectangle {
+    in property <length> around-w;
+    in property <length> around-h;
+    in property <float> radius: 12;
+    property <length> u: 1px * TvUi.u;
+
+    x: -7 * u;
+    y: -7 * u;
+    width: around-w + 14 * u;
+    height: around-h + 14 * u;
+    border-radius: (radius + 7) * u;
+    border-width: 4 * u;
+    border-color: WindowsTheme.focus;
+}
+
+export component WindowsButton inherits Rectangle {
+    in property <string> target;
+    in property <string> label;
+    in property <bool> main: false;
+    in property <bool> picked: false;    // the open tab
+    in property <float> tall: 68;
+    in property <float> size: 24;
+    property <length> u: 1px * TvUi.u;
+
+    width: row.preferred-width;
+    height: tall * u;
+    border-radius: 12 * u;
+    background: main ? WindowsTheme.button-main : picked ? WindowsTheme.next : WindowsTheme.button;
+
+    if WindowsState.focus-id == target: WindowsRing { around-w: root.width; around-h: root.height; }
+    row := HorizontalLayout {
+        height: parent.height;
+        padding-left: (main ? 40 : tall > 60 ? 30 : tall > 50 ? 26 : 20) * u;
+        padding-right: self.padding-left;
+        Text {
+            text: label;
+            font-size: size * u;
+            font-weight: 600;
+            color: main ? WindowsTheme.on-main : picked ? WindowsTheme.on-next : WindowsTheme.text;
+            vertical-alignment: center;
+        }
+    }
+    WindowsHit { target: root.target; }
+}
+
+export component WindowsPanel inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    border-radius: 18 * u;
+    background: WindowsTheme.glass;
+    border-width: max(1px, 1 * u);
+    border-color: WindowsTheme.glass-edge;
+}
+
+// ✓ for watched.
+export component WindowsCheck inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    width: 34 * u;
+    height: 34 * u;
+    border-radius: 17 * u;
+    background: WindowsTheme.bg.with-alpha(0.85);
+    Icon { x: 8 * u; y: 8 * u; name: "check"; size: 18 * u; line: 2.5 * u; tint: WindowsTheme.good; }
+}
+
+// A title: its poster with the name on it.
+export component WindowsPoster inherits Rectangle {
+    in property <UpNextCard> card;
+    in property <bool> watched;
+    in property <bool> next;         // the one to watch next
+    in property <int> lines: 2;      // of the name, at most
+    in property <length> text-width: root.width - 28 * u;
+    in property <int> number: 0;     // its place in a list of picks; 0 hides it
+    property <length> u: 1px * TvUi.u;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 12 * u;
+        background: WindowsTheme.window;
+        clip: true;
+
+        if card.has-thumb: Image {
+            width: 100%;
+            height: 100%;
+            source: card.thumb;
+            image-fit: cover;
+            vertical-alignment: top;
+        }
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: @linear-gradient(180deg, #05070D00 25%, #05070DE6 80%);
+        }
+        if number > 0: Text {
+            x: 14 * u;
+            y: 4 * u;
+            text: number;
+            font-size: 56 * u;
+            font-weight: 700;
+            color: WindowsTheme.text;
+            stroke: #05070DB3;
+            stroke-width: 3 * u;
+        }
+        VerticalLayout {
+            x: 14 * u;
+            y: 0;
+            width: root.text-width;
+            height: parent.height - (card.progress > 0 ? 24 : 14) * u;
+            alignment: end;
+            spacing: 2 * u;
+            // The layout doesn't hold a wrapped text to a max-height, so this does.
+            Rectangle {
+                height: min(name.preferred-height, lines * line.preferred-height);
+                name := Text {
+                    width: 100%;
+                    height: 100%;
+                    text: card.title;
+                    font-size: 20 * u;
+                    font-weight: 600;
+                    color: WindowsTheme.text;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+                line := Text {
+                    visible: false;
+                    text: "Ag";
+                    font-size: 20 * u;
+                    font-weight: 600;
+                }
+            }
+            Text {
+                text: card.meta;
+                font-size: 18 * u;
+                color: WindowsTheme.sub;
+                overflow: elide;
+            }
+        }
+        if card.progress > 0: Rectangle {
+            x: 14 * u;
+            y: parent.height - 19 * u;
+            width: parent.width - 28 * u;
+            height: 5 * u;
+            border-radius: 2.5 * u;
+            background: #FFFFFF59;
+            Rectangle {
+                x: 0;
+                width: parent.width * Math.clamp(card.progress, 0.0, 1.0);
+                height: parent.height;
+                border-radius: 2.5 * u;
+                background: WindowsTheme.text;
+            }
+        }
+    }
+    if watched: WindowsCheck { x: 10 * u; y: 10 * u; }
+    if next: Rectangle {
+        x: 12 * u;
+        y: 12 * u;
+        width: tag.preferred-width + 24 * u;
+        height: 32 * u;
+        border-radius: 8 * u;
+        background: WindowsTheme.next;
+        tag := Text {
+            width: 100%;
+            height: 100%;
+            text: "Next";
+            font-size: 18 * u;
+            font-weight: 600;
+            color: WindowsTheme.on-next;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+// A poster that can have focus.
+export component WindowsTitleCard inherits WindowsPoster {
+    in property <string> target;
+    height: 174px * TvUi.u;
+
+    if WindowsState.focus-id == target: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: root.target; }
+}
+
+// An app: its logo on its color, or its name.
+export component WindowsAppTile inherits Rectangle {
+    in property <AppTile> app;
+    in property <float> size: 28;
+    property <length> u: 1px * TvUi.u;
+    property <string> target: "app:" + app.id;
+
+    border-radius: 12 * u;
+    background: app.color;
+    border-width: max(1px, 1 * u);
+    border-color: #FFFFFF1F;
+
+    if app.has-logo: Image {
+        x: parent.width * 0.16;
+        y: parent.height * 0.2;
+        width: parent.width * 0.68;
+        height: parent.height * 0.6;
+        source: app.logo;
+        image-fit: contain;
+    }
+    if !app.has-logo: Text {
+        x: 8 * u;
+        width: parent.width - 16 * u;
+        height: parent.height;
+        text: app.name;
+        font-size: size * u;
+        font-weight: 700;
+        color: app.text-color;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if WindowsState.focus-id == target: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: root.target; }
+}
+
+// Full screen, behind a page: an app's color, and its logo large.
+export component WindowsGlow inherits Rectangle {
+    in property <color> tone;
+    in property <image> logo;
+    in property <bool> has-logo;
+    property <length> u: 1px * TvUi.u;
+    property <color> shown-tone: tone;
+    animate shown-tone { duration: 300ms; easing: ease-out; }
+    clip: true;
+
+    // The gradient ends at the square's corners, so 70 % is its edge.
+    Rectangle {
+        x: root.width * 0.74 - self.width / 2;
+        y: root.height * 0.31 - self.height / 2;
+        width: 2600 * u;
+        height: 2600 * u;
+        background: @radial-gradient(circle, shown-tone.with-alpha(0.75) 0%, shown-tone.with-alpha(0.36) 35%, shown-tone.with-alpha(0) 70%);
+    }
+    if has-logo: Image {
+        x: root.width * 0.43;
+        y: root.height * 0.125;
+        width: root.width * 0.52;
+        height: root.height * 0.38;
+        source: logo;
+        image-fit: contain;
+        opacity: 0.55;
+    }
+}
+
+// Full screen, behind a page: a title's picture, dark on the side with the text.
+export component WindowsBackdrop inherits Rectangle {
+    in property <image> art;
+    in property <bool> has-art;
+    if has-art: Image {
+        width: 100%;
+        height: 100%;
+        source: art;
+        image-fit: cover;
+    }
+    if has-art: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: @linear-gradient(90deg, WindowsTheme.bg.with-alpha(0.85) 0%, WindowsTheme.bg.with-alpha(0.55) 42%, WindowsTheme.bg.with-alpha(0.15) 78%);
+    }
+}

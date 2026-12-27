@@ -13,9 +13,10 @@ use crate::beam::intro_frame as beam_frame;
 use crate::float::intro_frame as float_frame;
 use crate::orbit::intro_frame::{self, Frame, SLOTS};
 use crate::ps5::intro_frame as ps5_frame;
+use crate::windows::intro_frame as windows_frame;
 use crate::{
     BeamIntro, FloatIntro, FloatIntroIcon, Intro, IntroStage, LaptopWindow, OrbitIntro, OrbitRingState, Ps5Intro,
-    Ps5TileIntro, TvUi,
+    Ps5TileIntro, SportsSettings, TvUi, WindowsIntro, WindowsIntroTile,
 };
 
 const ORBIT_BADGE: (f32, f32, f32) = (1690.0, 150.0, 196.0);
@@ -27,6 +28,7 @@ pub enum Skin {
     Orbit,
     Float,
     Cinematic,
+    Windows,
     Beam,
 }
 
@@ -44,6 +46,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
             DashboardUi::Cinematic => Self::Cinematic,
+            DashboardUi::Windows => Self::Windows,
             DashboardUi::Beam => Self::Beam,
         }
     }
@@ -58,7 +61,7 @@ pub struct IntroGate {
     pub preview_return_focus: Option<i32>,
     pub logo_started: Option<Instant>,
     pub ready_at: Option<Instant>,
-    /// Float: a key was pressed, so go straight to Home once its data is there.
+    /// Float, Windows and Beam: a key was pressed, so go straight to Home once its data is there.
     pub skipped: bool,
     pub reveal_started: Option<Instant>,
     pub frame_timer: Option<Timer>,
@@ -90,6 +93,7 @@ impl IntroGate {
             // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
             // Leader countdown + flash + title card hold point (§9).
             Skin::Cinematic => Duration::from_millis(2750),
+            Skin::Windows => Duration::from_millis(windows_frame::LOGO),
             Skin::Beam => Duration::from_millis(beam_frame::LOGO),
             // Ring draws around "tvdash" before growing into the edge dial (§8).
         }
@@ -104,9 +108,15 @@ impl IntroGate {
             // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
             // Bars open + title fade + Home settle (§9).
             Skin::Cinematic => Duration::from_millis(1150),
+            Skin::Windows => Duration::from_millis(windows_frame::REVEAL),
             Skin::Beam => Duration::from_millis(beam_frame::REVEAL),
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
         }
+    }
+
+    /// A key leads straight to Home: the startup is long, and Home isn't on screen before its end.
+    fn can_skip(&self) -> bool {
+        matches!(self.skin, Skin::Float | Skin::Windows | Skin::Beam)
     }
 
     fn set_ready(&mut self) {
@@ -288,6 +298,26 @@ fn push_float_frame(app: &LaptopWindow, f: &float_frame::Frame) {
     }
 }
 
+pub(crate) fn push_windows_frame(app: &LaptopWindow, f: &windows_frame::Frame) {
+    let wi = app.global::<WindowsIntro>();
+    wi.set_on(f.on);
+    wi.set_dark(f.dark);
+    wi.set_name(f.name);
+    wi.set_ring_x(f.ring_x);
+    wi.set_ring_y(f.ring_y);
+    wi.set_ring_d(f.ring_d);
+    wi.set_ring_opacity(f.ring_opacity);
+    wi.set_fill(f.fill);
+    wi.set_spin(f.spin);
+    wi.set_turn(f.turn);
+    wi.set_flight(f.flight);
+    wi.set_page(f.page);
+    wi.set_nav_y(f.nav_y);
+    wi.set_nav_text(f.nav_text);
+    let windows = f.windows.iter().map(|w| WindowsIntroTile { x: w.x, y: w.y, w: w.w, h: w.h, opacity: w.opacity });
+    crate::model::update(wi.get_windows(), windows.collect(), |m| wi.set_windows(m));
+}
+
 /// The dashboard as it stays: nothing hidden or moved.
 fn finish(laptop: &LaptopWindow, gate: &SharedGate) {
     let focus = {
@@ -302,6 +332,7 @@ fn finish(laptop: &LaptopWindow, gate: &SharedGate) {
     beam.set_running(false);
     beam.set_frame(Default::default());
     push_float_frame(laptop, &float_frame::Frame::default());
+    push_windows_frame(laptop, &windows_frame::Frame::default());
     laptop.global::<Intro>().set_stage(IntroStage::Done);
     if let Some(focus) = focus {
         laptop.global::<TvUi>().set_focused_tile(focus);
@@ -335,9 +366,12 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
     beam.set_running(skin == Skin::Beam);
     if skin == Skin::Beam { beam.set_frame(beam_frame::frame(0., None, None)); }
 
-    // Another dashboard's startup leaves Float at rest.
+    // Another dashboard's startup leaves Float and Windows at rest.
     let first = if skin == Skin::Float { float_frame::frame(0.0, None, None) } else { Default::default() };
     push_float_frame(laptop, &first);
+    let sports = laptop.global::<SportsSettings>().get_tab_visible();
+    let first = if skin == Skin::Windows { windows_frame::frame(0.0, None, sports) } else { Default::default() };
+    push_windows_frame(laptop, &first);
 
     let intro = laptop.global::<Intro>();
     intro.set_instant(true);
@@ -418,6 +452,23 @@ fn begin_run(laptop: &LaptopWindow, gate: &SharedGate, max_hold_secs: u64, is_pr
                 }
             });
             g.borrow_mut().frame_timer = Some(timer);
+        } else if skin == Skin::Windows {
+            let started = Instant::now();
+            let (weak_t, g_t) = (app.as_weak(), g.clone());
+            let timer = Timer::default();
+            timer.start(TimerMode::Repeated, Duration::from_millis(16), move || {
+                let Some(app) = weak_t.upgrade() else { return };
+                let reveal = {
+                    let g = g_t.borrow();
+                    if g.generation != run_id {
+                        return;
+                    }
+                    g.reveal_started.map(|r| r.saturating_duration_since(started).as_secs_f32())
+                };
+                let sports = app.global::<SportsSettings>().get_tab_visible();
+                push_windows_frame(&app, &windows_frame::frame(started.elapsed().as_secs_f32(), reveal, sports));
+            });
+            g.borrow_mut().frame_timer = Some(timer);
         }
 
         let len = g.borrow().logo_len();
@@ -456,7 +507,7 @@ pub fn mark_data_ready(laptop: &LaptopWindow) {
     });
 }
 
-/// Any key or click during `logo` / `hold`; in Float and Beam also during `reveal`.
+/// Any key or click during `logo` / `hold`; in Float, Windows and Beam also during `reveal`.
 pub fn skip(laptop: &LaptopWindow) {
     with_gate(|gate| {
         if laptop.global::<Intro>().get_stage() == IntroStage::Done {
@@ -466,7 +517,7 @@ pub fn skip(laptop: &LaptopWindow) {
             let mut g = gate.borrow_mut();
             g.logo_done = true;
             g.skipped = true;
-            g.skin == Skin::Beam || (g.skin == Skin::Float && g.data_ready)
+            g.skin == Skin::Beam || (g.can_skip() && g.data_ready)
         };
         if home {
             return finish(laptop, gate);
@@ -478,7 +529,7 @@ pub fn skip(laptop: &LaptopWindow) {
 pub fn is_blocking_input(laptop: &LaptopWindow) -> bool {
     match laptop.global::<Intro>().get_stage() {
         IntroStage::Idle | IntroStage::Logo | IntroStage::Hold => true,
-        IntroStage::Reveal => with_gate(|g| matches!(g.borrow().skin, Skin::Float | Skin::Beam)).unwrap_or(false),
+        IntroStage::Reveal => with_gate(|g| g.borrow().can_skip()).unwrap_or(false),
         IntroStage::Done => false,
     }
 }
@@ -486,7 +537,7 @@ pub fn is_blocking_input(laptop: &LaptopWindow) -> bool {
 fn try_reveal(laptop: &LaptopWindow, gate: &SharedGate) {
     let (home, wait, run_id) = {
         let g = gate.borrow();
-        let home = g.skin == Skin::Float && g.skipped && g.data_ready && !g.revealed;
+        let home = g.can_skip() && g.skipped && g.data_ready && !g.revealed;
         (home, g.settle_left(Instant::now()), g.generation)
     };
     if home {
@@ -571,6 +622,10 @@ mod tests {
         let float = IntroGate::new(Skin::Float);
         assert_eq!(float.logo_len(), Duration::from_millis(2000));
         assert_eq!(float.reveal_len(), Duration::from_millis(3700));
+
+        let windows = IntroGate::new(Skin::Windows);
+        assert_eq!(windows.logo_len(), Duration::from_millis(1300));
+        assert_eq!(windows.reveal_len(), Duration::from_millis(2100));
     }
 
     #[test]

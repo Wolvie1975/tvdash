@@ -285,9 +285,6 @@ fn information_handles_changing_targets_and_opens_details() {
     use tvdash_core::events::ChargeEvent;
     let (l, t) = fixtures::windows();
     let mut rx = setup(&l);
-    let checks = std::rc::Rc::new(std::cell::Cell::new(0));
-    let counter = checks.clone();
-    l.global::<crate::InfoState>().on_poll_leaf(move || counter.set(counter.get() + 1));
     let tv = l.global::<TvUi>();
     let state = l.global::<BeamState>();
     let press = |key: Key| assert!(tv.invoke_key(key.into()));
@@ -301,8 +298,7 @@ fn information_handles_changing_targets_and_opens_details() {
     send(AppEvent::Charge(ChargeEvent::Session { target_pct: 85, session: None }));
     assert_eq!(state.get_focus_id(), "info:leaf");
     press(Key::Return);
-    assert_eq!(checks.get(), 1);
-    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|cmd| matches!(cmd, Command::Refresh)));
+    assert!(std::iter::from_fn(|| rx.try_recv().ok()).any(|cmd| matches!(cmd, Command::CheckLeaf)));
     send(advisory());
     press(Key::LeftArrow);
     assert_eq!(state.get_focus_id(), "info:advisory");
@@ -1178,7 +1174,7 @@ fn collection_opens_from_movie_in_decade_then_handles_small_and_empty_lists() {
     let (l, t) = fixtures::windows();
     let _rx = setup(&l);
     let state = l.global::<BeamState>();
-    bridge::float_collections::asked("films");
+    bridge::collection_pages::asked("films");
     tv_nav::open_collection_from_movie(&l, "m5".into());
     bridge::apply_for_test(&l, &t, one_collection(&[1960,1961,1962,1971,1974,1975,2002], 1));
     assert_eq!(state.get_steps().row_data(1).unwrap().label, "70s");

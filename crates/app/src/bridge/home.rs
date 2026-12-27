@@ -893,8 +893,10 @@ pub fn continue_posters(limit: usize) -> Option<Vec<crate::UpNextCard>> {
     })
 }
 
-/// What Float's Home needs beyond the shared globals.
-pub struct FloatHomeData {
+/// What a Home page needs beyond the shared globals.
+pub struct HomeData {
+    /// What it's about: in the player, or next. Not an app.
+    pub item: Option<MediaItem>,
     /// Something is loaded in the player.
     pub in_player: bool,
     pub position_ms: Option<u64>,
@@ -904,7 +906,7 @@ pub struct FloatHomeData {
 }
 
 /// `None` while the state is being updated.
-pub fn float_home_data() -> Option<FloatHomeData> {
+pub fn home_data() -> Option<HomeData> {
     super::STATE.with(|cell| {
         let s = cell.try_borrow().ok()?;
         let (position_ms, duration_ms) = match (&s.player, &s.hero_item) {
@@ -912,7 +914,8 @@ pub fn float_home_data() -> Option<FloatHomeData> {
             (None, Some(it)) => (it.resume_ms, it.duration_ms),
             (None, None) => (None, None),
         };
-        Some(FloatHomeData {
+        Some(HomeData {
+            item: s.player.as_ref().map(|p| p.item.clone()).or_else(|| s.hero_item.clone()),
             in_player: s.player.is_some(),
             position_ms,
             duration_ms,
@@ -961,5 +964,69 @@ pub fn home_titles(limit: usize) -> Option<HomeTitles> {
             (item, art)
         }).collect();
         Some(HomeTitles { items, playing: s.player.is_some(), fallback })
+    })
+}
+
+/// Titles to continue and new ones (Windows' Home), without what Home is about already and one per
+/// show. `None` while the state is being updated.
+pub fn home_panel(watching: usize, added: usize) -> Option<[Vec<crate::UpNextCard>; 2]> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        // Movies by id, everything else by the show's name.
+        let name = |it: &MediaItem| if it.kind == MediaKind::Movie { it.id.clone() } else { it.title.to_lowercase() };
+        let hero = s.player.as_ref().map(|p| &p.item).or(s.hero_item.as_ref());
+        let mut seen: std::collections::HashSet<String> = hero.map(name).into_iter().collect();
+        let mut cards = |items: Vec<MediaItem>, limit: usize| -> Vec<crate::UpNextCard> {
+            items.into_iter().filter(|it| seen.insert(name(it))).take(limit).map(|it| panel_card(&s, &it)).collect()
+        };
+        let watching = cards(in_order(&s.continue_watching), watching);
+        Some([watching, cards(in_order(&s.recently_added), added)])
+    })
+}
+
+fn panel_card(s: &UiState, it: &MediaItem) -> crate::UpNextCard {
+    let key = (it.source, it.id.clone());
+    let art = s.backdrops.peek(&key).or_else(|| s.posters.peek(&key)).cloned();
+    crate::UpNextCard {
+        key: it.id.as_str().into(),
+        title: it.title.as_str().into(),
+        meta: crate::up_next::short_meta(it).into(),
+        has_thumb: art.is_some(),
+        thumb: art.unwrap_or_default(),
+        progress: it.progress().unwrap_or(0.0),
+        up_next: false,
+    }
+}
+
+/// The newest titles, one per show (the Library's preview in Windows). `None` while the state is
+/// being updated.
+pub fn new_cards(limit: usize) -> Option<Vec<crate::UpNextCard>> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let mut shows = std::collections::HashSet::new();
+        let items = in_order(&s.recently_added).into_iter();
+        let items = items.filter(|it| it.kind == MediaKind::Movie || shows.insert(it.title.to_lowercase()));
+        Some(items.take(limit).map(|it| panel_card(&s, &it)).collect())
+    })
+}
+
+/// How many movies and shows got something new in the last `days`. `None` while the state is being
+/// updated.
+pub fn new_titles(days: i64) -> Option<(usize, usize)> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let since = chrono::Utc::now().timestamp() - days * 86_400;
+        let new: Vec<MediaItem> =
+            in_order(&s.recently_added).into_iter().filter(|it| it.extra.added_at.is_some_and(|at| at >= since)).collect();
+        let shows: std::collections::HashSet<String> =
+            new.iter().filter(|it| it.kind != MediaKind::Movie).map(|it| it.title.to_lowercase()).collect();
+        Some((new.iter().filter(|it| it.kind == MediaKind::Movie).count(), shows.len()))
+    })
+}
+
+/// The title of a `home_panel` card.
+pub fn home_panel_item(key: &str) -> Option<MediaItem> {
+    super::STATE.with_borrow(|s| {
+        in_order(&s.continue_watching).into_iter().chain(in_order(&s.recently_added)).find(|it| it.id == key)
     })
 }

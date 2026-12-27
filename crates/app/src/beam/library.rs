@@ -5,7 +5,7 @@ use slint::{Model, Timer, TimerMode};
 use tvdash_core::{Command, models::{MediaKind, SourceKind}};
 
 use super::*;
-use crate::bridge::float_library::{self as data, Title};
+use crate::bridge::library_pages::{self as data, Title};
 use crate::nav::{Target, page::{Landing, PageFocus}, scroll};
 use crate::{BeamPoster, BeamTitle, Library, LibraryLanding, clock, format};
 

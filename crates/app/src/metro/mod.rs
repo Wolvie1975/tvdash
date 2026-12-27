@@ -157,7 +157,7 @@ impl Dashboard for Metro {
 
     fn open_collection(&self, _laptop: &LaptopWindow, movie: Option<String>) -> Page {
         RT.with_borrow_mut(|rt| rt.open_collection(movie));
-        Page::Collection(crate::bridge::float_collections::wanted())
+        Page::Collection(crate::bridge::collection_pages::wanted())
     }
 
     fn search_opens_on_results(&self) {

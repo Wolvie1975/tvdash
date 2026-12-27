@@ -163,6 +163,8 @@ pub struct Controller {
     pub(crate) watch: Watch,
     /// Tells the widget pollers about display setting changes (units).
     general_tx: Option<tokio::sync::watch::Sender<tvdash_core::config::GeneralConfig>>,
+    /// Wakes the poller that asks for the Leaf's charge.
+    leaf_now: Arc<tokio::sync::Notify>,
     /// Where in-window video goes (None: libmpv isn't available).
     video: Option<Arc<VideoSlot>>,
     /// The layout on screen now (in-window video is for TV only).
@@ -236,6 +238,7 @@ impl Controller {
             saver_generation: Arc::new(AtomicU64::new(0)),
             server_sections: Arc::default(),
             general_tx: None,
+            leaf_now: Arc::default(),
             video: None,
             layout: Layout::Dual,
             video_failed: false,
@@ -325,6 +328,10 @@ impl Controller {
 
     pub fn set_general_tx(&mut self, tx: tokio::sync::watch::Sender<tvdash_core::config::GeneralConfig>) {
         self.general_tx = Some(tx);
+    }
+
+    pub fn set_leaf_now(&mut self, leaf_now: Arc<tokio::sync::Notify>) {
+        self.leaf_now = leaf_now;
     }
 
     fn emit(&self, event: AppEvent) {

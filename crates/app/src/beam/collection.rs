@@ -4,7 +4,7 @@ use std::{cell::RefCell, ops::Range};
 use slint::Model;
 
 use super::*;
-use crate::{BeamFilm, BeamStep, Library, bridge::float_collections as data, format};
+use crate::{BeamFilm, BeamStep, Library, bridge::collection_pages as data, format};
 
 #[derive(Default, PartialEq, Eq)]
 enum Order {
@@ -86,7 +86,7 @@ impl Selection {
         state.set_hide_watched(self.hide);
         let Some(mut d) = preview else {
             let failed = data::failed(&tv_nav::collection_key());
-            state.set_collection_title(if failed { "Collection unavailable" } else { "Loading…" }.into());
+            state.set_collection_title(if failed { "Collection unavailable" } else { crate::words::LOADING }.into());
             state.set_collection_meta("".into());
             state.set_film_title("".into());
             state.set_film_meta("".into());
@@ -104,7 +104,7 @@ impl Selection {
             _ => String::new(),
         };
         state.set_collection_meta(format!("{}{span} · {} watched", count(d.movies.len()), d.watched).into());
-        let watched = |t: &crate::bridge::float_library::Title| {
+        let watched = |t: &crate::bridge::library_pages::Title| {
             t.item.resume_ms.is_none() && d.watched_keys.contains(&t.item.id)
         };
         if self.hide { d.movies.retain(|t| !watched(t)); }

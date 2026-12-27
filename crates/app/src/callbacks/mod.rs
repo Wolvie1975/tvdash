@@ -69,16 +69,6 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
     wire_weather_alert(laptop);
     wire_intro(laptop, send.clone());
 
-    let weak = laptop.as_weak();
-    let refresh = send.clone();
-    laptop.global::<crate::InfoState>().on_check_leaf(move || {
-        if let Some(l) = weak.upgrade() {
-            bridge::toast(&l, "Checking Leaf…");
-            l.global::<crate::InfoState>().invoke_poll_leaf();
-        }
-        refresh(Command::Refresh);
-    });
-
     let home_state = laptop.global::<crate::HomeState>();
     let s = send.clone();
     home_state.on_launch_app(move |id| {
@@ -525,7 +515,28 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     });
 
     {
-        let weak_acc = laptop.as_weak();
+        {
+        let weak_leaf = laptop.as_weak();
+        let s_leaf = send.clone();
+        laptop.global::<crate::InfoState>().on_check_leaf(move || {
+            let Some(l) = weak_leaf.upgrade() else { return };
+            if l.global::<crate::InfoState>().get_leaf_state() == "off" {
+                return bridge::toast(&l, "Leaf charging isn't set up");
+            }
+            bridge::toast(&l, "Checking Leaf…");
+            s_leaf(Command::CheckLeaf);
+        });
+        let weak_weather = laptop.as_weak();
+        let s_weather = send.clone();
+        laptop.global::<crate::InfoState>().on_check_weather(move || {
+            if let Some(l) = weak_weather.upgrade() {
+                bridge::toast(&l, "Checking the weather…");
+            }
+            s_weather(Command::CheckWeather);
+        });
+    }
+
+    let weak_acc = laptop.as_weak();
         let s_acc = send.clone();
         laptop.global::<crate::Display>().on_set_metro_accent(move |a| {
             let accent = tvdash_core::config::MetroAccent::parse(&a);

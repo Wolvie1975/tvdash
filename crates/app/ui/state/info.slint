@@ -83,6 +83,5 @@ export global InfoState {
     in property <string> card-line;
     in property <string> card-leaf;
     callback check-leaf();
-    // Wake the charger poller independently of the controller's general refresh.
-    callback poll-leaf();
+    callback check-weather();
 }

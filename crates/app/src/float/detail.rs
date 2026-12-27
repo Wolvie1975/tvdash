@@ -15,8 +15,8 @@ use tvdash_core::models::{EpisodeInfo, SeasonInfo, ShowDetail};
 
 use super::nav::{self, Go, Group};
 use super::{Target, titles};
-use crate::bridge::float_detail::{self as data, Face, Loaded};
-use crate::bridge::float_library::send;
+use crate::bridge::library_pages::send;
+use crate::bridge::title_pages::{self as data, Face, Loaded};
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{self, decode_dir, is_back};
 use crate::{
@@ -696,7 +696,7 @@ pub(super) fn sync(laptop: &LaptopWindow, show: bool) {
     let page = if show {
         let Some(loaded) = data::show(laptop) else { return };
         match loaded {
-            Loaded::Loading => Page { line: "Loading…".into(), ..Default::default() },
+            Loaded::Loading => Page { line: crate::words::LOADING.into(), ..Default::default() },
             Loaded::Failed => {
                 Page { line: "Couldn't load this show. Go back and open it again.".into(), ..Default::default() }
             }
@@ -721,7 +721,7 @@ pub(super) fn sync(laptop: &LaptopWindow, show: bool) {
                 }
                 movie_page(m, picked)
             }
-            _ => Page { line: "Loading…".into(), ..Default::default() },
+            _ => Page { line: crate::words::LOADING.into(), ..Default::default() },
         }
     };
     if !posters.is_empty() {

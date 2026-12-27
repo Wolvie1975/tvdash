@@ -13,7 +13,7 @@ use tvdash_core::Command;
 
 use super::nav::{self, Go, Grid, Group};
 use super::{Target, browse, titles};
-use crate::bridge::float_library::{self as data, Title};
+use crate::bridge::library_pages::{self as data, Title};
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{self, decode_dir, is_back};
 use crate::{FloatChipItem, FloatState, LaptopWindow, Library, LibraryLanding};
@@ -24,8 +24,8 @@ const ROW: usize = 9;
 const COLS: usize = 10;
 const PITCH_X: f32 = 172.0;
 const TABS: [(&str, &str); 3] = [("tab:movies", words::MOVIES), ("tab:tv", words::TV_SERIES), ("tab:browse", words::BROWSE_ALL)];
-const MOVIE_SHELVES: [&str; 3] = [words::CONTINUE_WATCHING, "Recently added", "Recently released"];
-const TV_SHELVES: [&str; 3] = [words::CONTINUE_WATCHING, "Start watching", "Recently released"];
+const MOVIE_SHELVES: [&str; 3] = [words::CONTINUE_WATCHING, words::RECENTLY_ADDED, words::RECENTLY_RELEASED];
+const TV_SHELVES: [&str; 3] = [words::CONTINUE_WATCHING, words::START_WATCHING, words::RECENTLY_RELEASED];
 /// Rest of the pointer on a shelf before it opens, so the way up to the buttons doesn't change it.
 const CHIP_OPENS: Duration = Duration::from_millis(350);
 

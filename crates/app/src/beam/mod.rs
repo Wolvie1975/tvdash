@@ -232,7 +232,7 @@ impl Dashboard for Beam {
 
     fn open_collection(&self, _: &LaptopWindow, movie: Option<String>) -> Page {
         collection::opened(movie);
-        Page::Collection(crate::bridge::float_collections::wanted())
+        Page::Collection(crate::bridge::collection_pages::wanted())
     }
 }
 

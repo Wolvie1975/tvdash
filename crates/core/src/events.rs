@@ -540,6 +540,10 @@ pub enum Command {
     CancelSignIn(SourceKind),
     /// Re-fetch rows now instead of waiting for the next poll.
     Refresh,
+    /// Ask My-Dashboard for the Leaf's charge now instead of waiting for the next poll.
+    CheckLeaf,
+    /// Fetch the weather now, like after it failed.
+    CheckWeather,
     /// Where the TV output is, once the windows know (used to place the browser).
     TvGeometry(Geometry),
     /// Detected connector name of the TV output (e.g. `HDMI-1`, `DP-1`).

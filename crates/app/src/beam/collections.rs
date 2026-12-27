@@ -7,7 +7,7 @@ use tvdash_core::Command;
 
 use super::*;
 use crate::{BeamSlide, BeamSlot, CollectionCardData, Library, tint};
-use crate::bridge::{float_collections as data, float_library};
+use crate::bridge::{collection_pages as data, library_pages};
 
 #[derive(Default)]
 struct Tray {
@@ -119,7 +119,7 @@ impl Tray {
                 if current.art.size().width == 0 && t.item.extra.art.is_some() {
                     let ask = self.fallback != next;
                     self.fallback.clone_from(&next);
-                    current.art = float_library::art(&t.item, &[], ask).flatten().unwrap_or_default();
+                    current.art = library_pages::art(&t.item, &[], ask).flatten().unwrap_or_default();
                 }
                 let first = i.saturating_sub(3).min(movies.len().saturating_sub(7));
                 cards = movies.iter().skip(first).take(7).map(library::poster).collect();
@@ -151,7 +151,7 @@ fn request(l: &LaptopWindow) {
     });
     let Some(key) = key else { return };
     if data::artwork(&key).0.is_none() {
-        float_library::send(Command::PrefetchCollectionArt(key.to_string()));
+        library_pages::send(Command::PrefetchCollectionArt(key.to_string()));
     }
     l.global::<Library>().invoke_preview_collection(key);
     sync(l);

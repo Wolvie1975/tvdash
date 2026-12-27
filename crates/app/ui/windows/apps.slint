@@ -1,0 +1,81 @@
+import { TvUi } from "../state.slint";
+import { FitTitle } from "../shared/fit_title.slint";
+import { FocusScroll } from "../shared/focus_scroll.slint";
+import { WindowsState } from "state.slint";
+import { WindowsTheme } from "theme.slint";
+import { WindowsAppTile, WindowsButton, WindowsGlow, WindowsPanel } from "parts.slint";
+
+// Apps (docs/windows/windows-build-spec.md §5.2): the focused app large, and all of them on a shelf.
+
+export component WindowsAppsBack inherits Rectangle {
+    WindowsGlow {
+        width: 100%;
+        height: 100%;
+        tone: WindowsState.app.color;
+        logo: WindowsState.app.logo;
+        has-logo: WindowsState.app.has-logo;
+    }
+}
+
+export component WindowsApps inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    width: 100%;
+    height: 100%;
+
+    Text {
+        x: 144 * u;
+        y: title.y - 22 * u;
+        width: 1400 * u;
+        text: WindowsState.app-line;
+        font-size: 24 * u;
+        font-weight: 600;
+        color: WindowsTheme.text;
+    }
+    title := FitTitle {
+        x: 144 * u;
+        y: 672 * u - self.height;
+        width: 1400 * u;
+        text: WindowsState.app.name;
+        max-size: 128 * u;
+        font-weight: 700;
+        font-family: WindowsTheme.font;
+        letter-spacing: -2.5 * u;
+        color: WindowsTheme.text;
+    }
+
+    WindowsPanel { x: 120 * u; y: 698 * u; width: 1680 * u; height: 344 * u; }
+    Text {
+        x: 145 * u;
+        y: 717 * u;
+        height: 40 * u;
+        text: WindowsState.apps.length > 0 ? "Apps, most recent first" : "No apps yet";
+        font-size: 21 * u;
+        font-weight: 600;
+        color: WindowsTheme.sub;
+        vertical-alignment: center;
+    }
+    WindowsButton { x: 1775 * u - self.width; y: 717 * u; target: "add"; label: "+ Add site"; tall: 40; size: 20; }
+
+    // Two rows fit. There is room around the tiles for the focus ring.
+    scroll := FocusScroll {
+        x: 133 * u;
+        y: 758 * u;
+        width: 1654 * u;
+        height: 283 * u;
+        above: 11 * u;
+        below: 24 * u;
+        content-height: max(self.height, (Math.ceil(WindowsState.apps.length / 6) * 131 + 21) * u);
+
+        for a[i] in WindowsState.apps: WindowsAppTile {
+            property <bool> focused: WindowsState.focus-id == "app:" + a.id;
+            changed focused => { if self.focused { scroll.show(self.absolute-position.y, self.height, true); } }
+            init => { if self.focused { scroll.show(self.absolute-position.y, self.height, false); } }
+
+            x: (12 + Math.mod(i, 6) * 274) * u;
+            y: (11 + Math.floor(i / 6) * 131) * u;
+            width: 260 * u;
+            height: 117 * u;
+            app: a;
+        }
+    }
+}

@@ -10,9 +10,10 @@ use slint::{ComponentHandle, Model, Timer, TimerMode};
 
 use super::nav::{self, Go, Group};
 use super::{Target, titles};
-use crate::bridge::float_collections as data;
-use crate::bridge::float_detail::Loaded;
-use crate::bridge::float_library::Title;
+use crate::bridge::collection_pages::{self as data, count, line, sort_key};
+pub(super) use crate::bridge::collection_pages::{by_release, by_title, up_next};
+use crate::bridge::library_pages::Title;
+use crate::bridge::title_pages::Loaded;
 use crate::focus::{Dir, Rect};
 use crate::tv_nav::{decode_dir, is_back};
 use crate::{CollectionCardData, FloatButtonItem, FloatPosterItem, FloatRowItem, FloatState, LaptopWindow, Library, TvUi};
@@ -48,41 +49,6 @@ struct Colls {
 
 thread_local! {
     static C: RefCell<Colls> = RefCell::new(Colls::default());
-}
-
-/// "The Hunger Games" is under H.
-fn sort_key(title: &str) -> String {
-    let t = title.trim().to_lowercase();
-    ["the ", "a ", "an "].iter().find_map(|a| t.strip_prefix(a)).map(str::to_string).unwrap_or(t)
-}
-
-/// Release order; movies without a year go last.
-pub(super) fn by_release(movies: &mut [Title]) {
-    movies.sort_by_key(|t| t.item.extra.year.unwrap_or(u32::MAX));
-}
-
-pub(super) fn by_title(movies: &mut [Title]) {
-    movies.sort_by_cached_key(|t| sort_key(&t.item.title));
-}
-
-/// The movie to play next: one stopped halfway, else the first not watched. `None`: all watched.
-pub(super) fn up_next(movies: &[Title]) -> Option<usize> {
-    movies.iter().position(|t| titles::started(&t.item)).or_else(|| movies.iter().position(|t| !titles::watched(t)))
-}
-
-pub(super) fn count(n: usize) -> String {
-    format!("{n} {}", if n == 1 { "movie" } else { "movies" })
-}
-
-/// "5 movies · 1979–2024 · 2 watched"
-fn line(movies: &[Title]) -> String {
-    let years = || movies.iter().filter_map(|t| t.item.extra.year);
-    let span = match (years().min(), years().max()) {
-        (Some(a), Some(b)) if a != b => format!(" · {a}–{b}"),
-        (Some(a), _) => format!(" · {a}"),
-        _ => String::new(),
-    };
-    format!("{}{span} · {} watched", count(movies.len()), movies.iter().filter(|t| titles::watched(t)).count())
 }
 
 fn poster_rect(i: usize) -> Rect {

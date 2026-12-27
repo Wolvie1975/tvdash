@@ -136,7 +136,7 @@ export component BeamLibrary inherits Rectangle {
         }
     }
 
-    for name[i] in [Words.continue-watching, root.tv ? "Start watching" : Words.just-added, "New releases",
+    for name[i] in [Words.continue-watching, root.tv ? Words.start-watching : Words.just-added, "New releases",
                      Words.browse-all + (BeamState.total == "0" ? "" : " " + BeamState.total)]: Rectangle {
         property <string> target: "shelf:" + i;
         property <bool> selected: BeamState.shelf == i && root.filled;

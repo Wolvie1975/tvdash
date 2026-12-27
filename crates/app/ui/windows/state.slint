@@ -1,0 +1,236 @@
+import { AppTile, UpNextCard } from "../state.slint";
+
+// What the Windows pages show and what has focus. `src/windows/` fills it, for the remote and the
+// mouse alike.
+
+export struct WindowsButtonItem { id: string, label: string }
+
+// A letter of Browse all. One without titles is dim and can't have focus.
+export struct WindowsLetterItem { id: string, label: string, line: string, dim: bool }
+
+// On the pages of a movie, a show and the collections: an episode, an extra, a person, a movie or a
+// collection.
+export struct WindowsRowItem {
+    id: string,
+    title: string,
+    note: string,
+    has-art: bool,
+    art: image,
+    progress: float,    // 0 hides the bar
+    watched: bool,
+    next: bool,         // the one to watch next
+    initials: string,   // instead of a person's photo
+    tint: color,
+}
+
+export struct WindowsSeasonItem { id: string, title: string, note: string }
+
+// A decade over the movies of a collection. Its place is on the 1920 × 1080 design.
+export struct WindowsDecadeItem { id: string, label: string, count: int, x: float, y: float, w: float }
+
+// A game: large, in the panel, or on its own page. Its place is on the 1920 × 1080 design.
+export struct WindowsGameItem {
+    id: string,
+    status: string,     // "3rd · 8:12", "9:15 PM", "Final"
+    live: bool,
+    league: string,
+    place: string,
+    away: string,
+    away-initials: string,
+    away-has-logo: bool,
+    away-logo: image,
+    away-score: string,
+    away-weight: int,   // 700 leads, 400 trails, 600 neither
+    home: string,
+    home-initials: string,
+    home-has-logo: bool,
+    home-logo: image,
+    home-score: string,
+    home-weight: int,
+    x: float,
+    y: float,
+}
+
+// The points of one period.
+export struct WindowsPeriodItem {
+    game: int,          // which of the large windows
+    from-end: int,      // 0 is the last one
+    label: string,
+    away: string,
+    home: string,
+}
+
+export struct WindowsHeadingItem { label: string, y: float }
+
+// An hour on Information. Texts are empty when they aren't known.
+export struct WindowsHourItem {
+    id: string,         // "hour:20"
+    label: string,      // "8 PM"
+    temp: string,
+    rain: string,       // "Rain 5%"
+    leaf: string,       // "Leaf 81%"
+    bar: float,         // the chance of rain: how high its bar is
+    wet: bool,          // 50 % or more
+}
+
+export struct WindowsDayItem { name: string, line: string, glyph: string, hi: string, lo: string }
+
+// A section's window while starting up, on the 1920 × 1080 design.
+export struct WindowsIntroTile { x: float, y: float, w: float, h: float, opacity: float }
+
+// A section in the zoomed-out screen. Its place is on the 1920 × 1080 design.
+export struct WindowsWindowItem { id: string, line: string, x: float, y: float }
+
+// The saved picture of a section. Apart from the item: comparing pictures takes long.
+export struct WindowsPictureItem { there: bool, picture: image }
+
+// In a preview: an hour, a day or a setting.
+export struct WindowsFactItem { label: string, value: string, line: string }
+
+// The startup, from src/windows/intro_frame.rs, which says what they are. These are how it stays.
+export global WindowsIntro {
+    in property <bool> on;
+    in property <float> dark;
+    in property <float> name;
+    in property <float> ring-x;
+    in property <float> ring-y;
+    in property <float> ring-d: 88;
+    in property <float> ring-opacity;
+    in property <float> fill;
+    in property <float> spin;
+    in property <float> turn;
+    in property <float> flight;
+    in property <[WindowsIntroTile]> windows;
+    in property <float> page: 1;
+    in property <float> nav-y;
+    in property <float> nav-text: 1;
+}
+
+export global WindowsState {
+    in property <string> focus-id;      // "" while the nav has focus
+    callback hover(string);
+    callback activate(string);
+
+    // The nav: the section with focus (its tab), -1 is All sections, -2 nothing. src/windows/menu.rs
+    in property <int> nav-focus: -2;
+    callback nav-hover(int);
+    callback nav-open(int);
+    // Under the section with focus. Only one of the lists has something in it.
+    in property <bool> preview-open;
+    in property <string> preview-title;
+    in property <string> preview-empty;  // instead of the lists
+    in property <[UpNextCard]> preview-cards;
+    in property <[AppTile]> preview-apps;
+    in property <[WindowsFactItem]> preview-facts;
+    in property <[WindowsGameItem]> preview-games;
+
+    // Zooming out and in. src/windows/zoom.rs
+    in property <bool> overview;        // zoomed out, or on the way there
+    in property <bool> covered;         // the pictures are on screen
+    in property <bool> page-hidden;     // and the page under them isn't built
+    in property <int> zoomed;           // the window that is the page when zoomed in
+    in property <[WindowsWindowItem]> windows;      // in the order of WindowsTheme.sections
+    in property <[WindowsPictureItem]> pictures;
+    in property <int> veil;             // goes up: the page and what's behind it fade in
+    in property <string> veil-from;     // from what's behind this screen, "" is from dark
+
+    // The picture behind the Library and the Collections pages
+    in property <image> art;
+    in property <bool> has-art;
+
+    // Home. The backdrop is HomeState's.
+    in property <string> home-kicker;
+    in property <string> home-title;
+    in property <string> home-line;
+    in property <float> home-progress;  // 0 hides the bar
+    in property <string> home-note;     // the weather tonight and Leaf
+    in property <[WindowsButtonItem]> home-buttons;
+    in property <[UpNextCard]> watching;
+    in property <[UpNextCard]> added;
+
+    // Apps, last used first
+    in property <[AppTile]> apps;
+    in property <AppTile> app;          // the one last focused
+    in property <string> app-line;
+
+    // Information. Places are on the 1920 × 1080 design.
+    in property <string> inf-sky: "cloudy-night";
+    in property <string> inf-weather;   // "Drizzle from 11 PM to 2 AM."
+    in property <string> inf-leaf;      // "Leaf full by 6:10 AM."
+    in property <string> inf-until;     // of the advisory
+    in property <[WindowsHourItem]> inf-hours;
+    in property <[WindowsDayItem]> inf-days;
+    in property <string> inf-temp-path;
+    in property <string> inf-leaf-path;
+    in property <float> inf-now-x;
+
+    // Library (`lib-view` "library"), Browse all ("letters") and the titles of a letter ("letter")
+    in property <string> lib-view: "library";
+    in property <string> lib-kicker;    // about the title last focused
+    in property <string> lib-title;
+    in property <string> lib-line;
+    in property <float> lib-progress;   // 0 hides the bar
+    in property <string> lib-heading;   // the shelf or the letter
+    in property <string> lib-pager;     // "1 of 3"
+    in property <string> lib-empty;     // instead of the titles
+    in property <bool> lib-numbered;
+    in property <[UpNextCard]> lib-titles;
+    in property <[WindowsLetterItem]> letters;
+
+    // A movie or a show. The backdrops are MoviePageState's and ShowPageState's.
+    in property <string> det-title;
+    in property <string> det-line;
+    in property <string> det-summary;
+    in property <string> det-next;      // the next episode
+    in property <float> det-progress;   // 0 hides the bar
+    in property <string> det-left;      // "26 min left"
+    in property <[WindowsButtonItem]> det-buttons;
+    in property <[WindowsButtonItem]> det-tabs;
+    in property <string> det-tab;
+    in property <string> det-pager;     // a movie: "1 of 3"
+    in property <[WindowsRowItem]> det-rows;
+    in property <int> det-top;          // a show: rows and seasons scrolled away
+    in property <int> det-season-top;
+    in property <[WindowsSeasonItem]> det-seasons;
+    in property <string> det-season;    // the open one's id
+    in property <string> det-empty;
+    in property <[WindowsRowItem]> det-covers;
+
+    // Collections, and one collection. The text is about what has focus: a collection, or a movie.
+    in property <string> col-heading;   // "24 collections, A–Z", "James Bond · 3 of 25 watched"
+    in property <string> col-title;
+    in property <string> col-line;
+    in property <string> col-next;      // "Next: Prometheus (2012)"
+    in property <float> col-progress;   // 0 hides the bar
+    in property <[WindowsRowItem]> col-fan;
+    in property <string> col-more;      // "+19 more"
+    in property <[WindowsRowItem]> col-cards;
+    in property <int> col-top;          // rows scrolled away
+    in property <string> col-empty;     // instead of the collections or the movies
+    in property <string> col-back;
+    in property <string> col-order;
+    in property <string> col-hide;
+    in property <[WindowsButtonItem]> col-buttons;
+    in property <[WindowsDecadeItem]> col-decades;
+    in property <string> col-decade;    // the movie's
+    in property <[WindowsRowItem]> col-posters;
+    in property <float> col-posters-y;
+
+    // Sports, and the page of one game
+    in property <bool> sp-game-open;
+    in property <color> sp-away-tone: #22304A;  // of the game in focus
+    in property <color> sp-home-tone: #22304A;
+    in property <string> sp-day;        // "Sat, Dec 26"
+    in property <[WindowsButtonItem]> sp-leagues;
+    in property <string> sp-league;     // the open one's id
+    in property <[WindowsGameItem]> sp-large;
+    in property <[WindowsPeriodItem]> sp-periods;
+    in property <[WindowsHeadingItem]> sp-headings;
+    in property <[WindowsGameItem]> sp-cards;
+    in property <float> sp-scroll;      // of the panel, on the 1920 × 1080 design
+    in property <WindowsGameItem> sp-game;
+    in property <[WindowsPeriodItem]> sp-game-periods;
+    in property <[WindowsButtonItem]> sp-game-buttons;
+    in property <float> sp-from-x;      // the middle of the card its page grows out of
+    in property <float> sp-from-y;
+}

@@ -277,7 +277,7 @@ fn rebuild_rail(s: &mut UiState, laptop: &LaptopWindow, is_tv: bool) {
         let s2: Vec<MediaItem> = s.lib_recently_released.iter().take(limit).cloned().collect();
         s.rail_items = [s0, s1, s2];
         if info.episode_counts {
-            crate::bridge::float_library::ask_shows(s);
+            crate::bridge::library_pages::ask_shows(s);
         }
     } else {
         s.rail_continue.clear();

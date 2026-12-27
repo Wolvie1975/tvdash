@@ -50,7 +50,7 @@ export component BeamBrowse inherits Rectangle {
 
     if !filled: Text {
         y: 250px * TvUi.u;
-        text: BeamState.browse-loading ? "Loading…" : "No titles to show";
+        text: BeamState.browse-loading ? Words.loading : "No titles to show";
         color: BeamTheme.soft;
         font-size: 36px * TvUi.u;
     }

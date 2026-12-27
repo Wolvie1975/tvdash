@@ -5,7 +5,7 @@ use slint::{Model, Timer, TimerMode};
 use tvdash_core::{Command, models::{EpisodeInfo, ShowDetail}};
 
 use super::*;
-use crate::{BeamDetailRow, BeamEpisode, BeamSeason, ShowPageState, bridge::{self, float_detail::{self as data, Loaded}}, clock, format, nav::scroll};
+use crate::{BeamDetailRow, BeamEpisode, BeamSeason, ShowPageState, bridge::{self, title_pages::{self as data, Loaded}}, clock, format, nav::scroll};
 
 const COLS: usize = 4;
 
@@ -126,7 +126,7 @@ pub(super) fn sync(l: &LaptopWindow) {
     let show = match loaded {
         Loaded::Ready(show) => show,
         other => {
-            state.set_show_message(if matches!(other, Loaded::Loading) { "Loading…" } else { "Could not load this show" }.into());
+            state.set_show_message(if matches!(other, Loaded::Loading) { crate::words::LOADING } else { "Could not load this show" }.into());
             state.set_focus_id(if tv_nav::dock_focused() { "".into() } else { "back".into() });
             return;
         }

@@ -20,6 +20,7 @@ pub type Result<T> = std::result::Result<T, WidgetError>;
 // ── Pollers ─────────────────────────────────────────────────────────
 
 use std::sync::Arc;
+
 use tokio::{
     sync::{Notify, mpsc::UnboundedSender, watch},
     task::JoinHandle,
@@ -61,27 +62,23 @@ fn client() -> reqwest::Client {
 /// Running pollers.
 pub struct Widgets {
     pub tasks: Vec<JoinHandle<()>>,
-    check_leaf: Arc<Notify>,
 }
 
 impl Widgets {
-    /// Wake the existing poller. Repeated requests during a fetch coalesce.
-    pub fn check_leaf(&self) {
-        self.check_leaf.notify_one();
-    }
-
     pub fn abort(&self) {
         self.tasks.iter().for_each(|t| t.abort());
     }
 }
 
 /// Start the pollers. Each sends its first result right away. `general`
-/// carries setting changes (units) so the weather is fetched again at once.
+/// carries setting changes (units) so the weather is fetched again at once, and
+/// `leaf_now` asks My-Dashboard for the Leaf's charge at once.
 pub fn spawn(
     config: &Config,
     endpoints: Endpoints,
     events: UnboundedSender<AppEvent>,
     mut general: watch::Receiver<GeneralConfig>,
+    leaf_now: Arc<Notify>,
 ) -> Widgets {
     let mut tasks = Vec::new();
     let alerts_cfg = config.weather_alerts.clone();
@@ -183,11 +180,9 @@ pub fn spawn(
     }
 
     // My-Dashboard (Leaf charging session)
-    let check_leaf = Arc::new(Notify::new());
     if md_url.is_empty() {
         let _ = events_md.send(AppEvent::Charge(ChargeEvent::Off));
     } else {
-        let wake = check_leaf.clone();
         tasks.push(tokio::spawn(async move {
             let http = client();
             loop {
@@ -220,11 +215,11 @@ pub fn spawn(
                 }
                 tokio::select! {
                     _ = tokio::time::sleep(my_dashboard::REFRESH) => {}
-                    _ = wake.notified() => {}
+                    _ = leaf_now.notified() => {}
                 }
             }
         }));
     }
 
-    Widgets { tasks, check_leaf }
+    Widgets { tasks }
 }

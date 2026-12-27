@@ -94,6 +94,7 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
             if let Some(tab) = Tab::from_index(idx.max(0) as usize)
                 && STATE.with_borrow(|s| s.shell.tab_shown(tab))
             {
+                dashboards::current(&l).section_opens(&l);
                 STATE.with_borrow_mut(|s| {
                     s.shell.bar_focused = false;
                     s.shell.switch_tab(tab);
@@ -141,6 +142,7 @@ pub fn set_layout(laptop: &LaptopWindow, layout: Layout) {
 }
 
 pub(crate) fn switch_tab(laptop: &LaptopWindow, tab: Tab) {
+    dashboards::current(laptop).section_opens(laptop);
     let tv = laptop.global::<TvUi>();
     tv.set_ambient(false);
     tv.set_video_full(false);
@@ -155,6 +157,7 @@ pub(crate) fn switch_tab(laptop: &LaptopWindow, tab: Tab) {
 }
 
 pub fn go_home(laptop: &LaptopWindow) {
+    dashboards::current(laptop).section_opens(laptop);
     let tv = laptop.global::<TvUi>();
     tv.set_ambient(false);
     tv.set_video_full(false);
@@ -169,6 +172,7 @@ pub fn go_home(laptop: &LaptopWindow) {
 }
 
 pub fn go_apps(laptop: &LaptopWindow) {
+    dashboards::current(laptop).section_opens(laptop);
     let tv = laptop.global::<TvUi>();
     tv.set_ambient(false);
     tv.set_video_full(false);
@@ -183,6 +187,7 @@ pub fn go_apps(laptop: &LaptopWindow) {
 }
 
 pub fn go_search(laptop: &LaptopWindow) {
+    dashboards::current(laptop).section_opens(laptop);
     let tv = laptop.global::<TvUi>();
     tv.set_ambient(false);
     tv.set_video_full(false);
