@@ -11,9 +11,9 @@ Written 2026-12-24, TV part changed 2026-12-27, for a coding agent. Branch `deve
 | Part | State |
 |---|---|
 | Test app (0.2), phone app, widget, playback, rules for texts, calls and the Leaf alarm | Ready |
-| TV: nav, All sections, Home, Library, Browse all, Movie, Show, Collections, Sports, texts and calls | Ready |
+| TV: nav, All sections, Home, Library, Browse all, Movie, Show, Collections, Sports, Information, texts and calls | Ready |
 | TV: player | How it works is ready. New pictures to come |
-| TV: Apps, Information, Settings | **Being adjusted for Android.** Don't build these pages yet |
+| TV: Apps, Settings | **Being adjusted for Android.** Don't build these pages yet |
 | TV: Leaf alarm (9.6) and opening (6.1) | Rules are here. **Pictures to come** |
 | Phone under the TV (7) | Ready |
 
@@ -21,7 +21,7 @@ Written 2026-12-24, TV part changed 2026-12-27, for a coding agent. Branch `deve
 
 | File | What it holds |
 |---|---|
-| [`screens/`](screens/) | 48 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, or 844 × 390 under the TV, saved at 2× |
+| [`screens/`](screens/) | 49 pictures. TV: 1920 × 1080. Phone: drawn at 390 × 844 dp, or 844 × 390 under the TV, saved at 2× |
 | [`measurements.csv`](measurements.csv) | Position, size, font, color and corner radius of everything on the **phone** screens and the player, in the units above. **Use it for exact numbers there.** For the TV, the numbers are in sections 4 and 5 |
 | `docs/windows/windows-build-spec.md`, on `feature/windows-ui` | v1's Windows dashboard, with its code in `crates/app/src/windows/`. Good for checking how something behaves. For Android, this spec wins |
 | [`../android-test-app-spec.md`](../android-test-app-spec.md) | The test app that comes first |
@@ -318,15 +318,30 @@ The pictures are v1's. **"For Android"** says what changes.
 
 ### 5.3 Information
 
-> **Being adjusted for Android. Don't build this page yet.**
+| Leaf charging | Not charging |
+|---|---|
+| <img src="screens/tv-04-information.png" width="400"> | <img src="screens/tv-21-information-not-charging.png" width="400"> |
 
-<img src="screens/tv-04-information.png" width="720">
+- **Headline** of two lines: what the weather does tonight, then the Leaf. Not charging: tonight's low.
+- **Chart** 420 high, y 174 to 594 in the page area: temperature line `#FFD27A`, rain bars `#5B9DFF`, Leaf line `good`, both lines 7 px, a dotted line for now. Under it one box per hour: time, temperature, rain, Leaf.
+- **The Leaf line** rises to the target and then stays flat, with a dot where it gets there. Its height is stretched so a few percent still show.
+- **Strip** along the bottom, 134 high: the next five days.
+- Weather advisory: a line above the headline. Enter opens its full text. No weather: "Weather unavailable".
 
-- Headline of two lines, 62 / 600: what the weather does tonight, and when the Leaf is ready.
-- Chart 420 high over 12 hours: temperature line `#FFD27A`, rain bars `#5B9DFF`, Leaf line `good`, both lines 7 px.
-- Under it one column per hour: time, temperature, rain, Leaf. Below that a strip with five days.
-- Weather advisory: a line above the headline. Enter opens its full text.
-- **For Android:** no **Check the car now**, because this app only reads a charge that is running (9.1). The Leaf line goes from the charge now to the target, then flat. Not charging: no line, and the headline is only the weather. **No miles.** Still to place: the alarm's bell (9.6) and Open Autel.
+| | Charging | Not charging |
+|---|---|---|
+| Headline | 54 / 600 | 62 / 600 |
+| Chart | 9 hours, 137 px each | 12 hours, 140 px each |
+| Leaf window | Yes | Gone, and no Leaf line or numbers |
+
+**Leaf window**, x 1264, y 0, 416 × 742, `window`, radius 16. Title bar 52 high in `good` at 20%: "Leaf · charging". Then a 230 px ring with the charge at 66 / 700, `85% by 12:10 AM` at 32 / 700, the time to go, and two buttons, 72 high:
+
+- **Alarm on / Alarm off** (9.6). On: `good` with a filled bell. Off: `button` with an outline. Enter switches it.
+- **Open Autel** opens the Autel Charge app on the TV. Not installed: leave it out.
+
+Target reached, still plugged in: full ring, "85% · done", and no alarm button. **No miles.** There is no "Check the car now", because this app only reads a charge that is running (9.1).
+
+The page starts on the alarm button, or on the current hour when there's no Leaf window. The hours can have focus, but Enter does nothing on them.
 
 ### 5.4 Library and Browse all
 
@@ -743,7 +758,7 @@ The phone's power icon and the TV's Settings › About › **Exit tvdash** do th
 
 When the Leaf reaches its target there is **always a quiet notification**, "Leaf reached 85%", with an **Open Autel** button. An **alarm rings only if the bell is on for that charge**.
 
-- The bell is on the Leaf tile in Information, only while charging. Outline = off, filled = on, with "alarm 12:10 am" in place of the target time.
+- The bell is on the Leaf tile in Information on the phone, and a button in the Leaf window on the TV, only while charging. Outline = off, filled = on, with "alarm 12:10 am" in place of the target time.
 - **It turns itself off** when the alarm is stopped or the session ends. The next charge starts with it off.
 - Schedule both with `AlarmManager`: `setAlarmClock` for the alarm, so it works in deep sleep and Android shows it as the next alarm. Schedule again after a restart.
 - **The time is an estimate** from the charging speed, `stop_at`. While the bell is on, check the session every 15 minutes and move the alarm if it changed.
@@ -856,6 +871,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, small windows on the phone under the TV, the watch buttons in Sports, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
+**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, small windows on the phone under the TV, the watch buttons in Sports, the Leaf window in Information, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
 
 **Assumed, and easy to change:** exit without asking, how often the widget refreshes, the Leaf alarm being off until turned on for a charge, its snooze and early choices, the keys in section 5, the refresh and hide times, the grey games tile, unread counts in the nav on every page, jumping to a letter by typing, tap to pause on the phone under the TV, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
