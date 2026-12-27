@@ -17,7 +17,7 @@ use tvdash_player::{
     mpv::{MpvEvent, MpvOptions},
 };
 
-use tvdash_ui::{LaptopWindow, Nav, TvUi, TvWindow};
+use tvdash_ui::{LaptopWindow, Nav, TickerState, TvUi, TvWindow};
 
 #[path = "../src/video.rs"]
 mod video;

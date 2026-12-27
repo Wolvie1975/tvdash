@@ -1,4 +1,5 @@
 import { TickerState, TvUi } from "../state.slint";
+import { BeamHome } from "home.slint";
 import { BeamTheme } from "theme.slint";
 import { TvPlayerHud } from "../shared/player_hud.slint";
 import { TickerBar } from "../shared/ticker_bar.slint";
@@ -15,6 +16,13 @@ export component BeamShell inherits Rectangle {
 
     property <int> focus-ticket: TvUi.focus-ticket;
     changed focus-ticket => { keys.focus(); }
+
+    if !TvUi.video-on || !TvUi.video-full: BeamHome {
+        width: 1920px * root.scale;
+        height: 1080px * root.scale;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+    }
 
     // Shared pickers
     if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }

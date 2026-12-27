@@ -1,0 +1,87 @@
+import { Dash, InfoState, TvUi } from "../state.slint";
+import { BeamTheme } from "theme.slint";
+
+component ChargeArc inherits Path {
+    in property <float> charge: 1;
+    property <angle> sweep-angle: 180deg * Math.clamp(charge, 0, 1);
+    width: 572px * TvUi.u;
+    height: self.width;
+    viewbox-width: 572;
+    viewbox-height: 572;
+    stroke-width: 16px * TvUi.u;
+    stroke-line-cap: round;
+    fill: transparent;
+    visible: charge > 0;
+    MoveTo { x: 12; y: 286; }
+    ArcTo {
+        x: 286 - 274 * Math.cos(root.sweep-angle);
+        y: 286 - 274 * Math.sin(root.sweep-angle);
+        radius-x: 274;
+        radius-y: 274;
+        sweep: true;
+    }
+}
+
+export component HomeLens inherits Rectangle {
+    width: 572px * TvUi.u;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: BeamTheme.bg;
+    property <bool> charging: InfoState.leaf-state == "charging";
+    property <bool> show-leaf: charging || InfoState.leaf-state == "done";
+    property <bool> weather: Dash.weather-on && Dash.weather-temp != "—";
+
+    Rectangle {
+        width: 524px * TvUi.u;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: self.x;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, #2A2720 0%, #0D0E13 71%);
+    }
+    if show-leaf: ChargeArc { stroke: #FFFFFF29; }
+    if show-leaf: ChargeArc { stroke: BeamTheme.leaf; charge: InfoState.leaf-now; }
+    if show-leaf && InfoState.leaf-target > 0: Path {
+        property <angle> target: 180deg * InfoState.leaf-target;
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 572;
+        viewbox-height: 572;
+        stroke: BeamTheme.text;
+        stroke-width: 4px * TvUi.u;
+        MoveTo { x: 286 - 285 * Math.cos(parent.target); y: 286 - 285 * Math.sin(parent.target); }
+        LineTo { x: 286 - 313 * Math.cos(parent.target); y: 286 - 313 * Math.sin(parent.target); }
+    }
+
+    Text {
+        y: 47px * TvUi.u;
+        width: parent.width;
+        height: 130px * TvUi.u;
+        text: Dash.clock-hh + ":" + Dash.clock-mm;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-size: 108px * TvUi.u;
+        font-weight: 200;
+        color: BeamTheme.text;
+    }
+    Text {
+        x: 56px * TvUi.u;
+        y: 168px * TvUi.u;
+        width: parent.width - 2 * self.x;
+        text: Dash.date-text + (root.weather ? " · " + Dash.weather-temp + " " + Dash.weather-condition : "");
+        horizontal-alignment: center;
+        overflow: elide;
+        font-size: 24px * TvUi.u;
+        color: BeamTheme.soft;
+    }
+    if show-leaf: Text {
+        y: 203px * TvUi.u;
+        width: parent.width;
+        text: "Leaf " + Math.round(InfoState.leaf-now * 100) + "%"
+            + (!root.charging ? " · done" : " · " + Math.round(InfoState.leaf-target * 100) + "%"
+              + (InfoState.leaf-stop-time != "" ? " by " + InfoState.leaf-stop-time : ""));
+        horizontal-alignment: center;
+        font-size: 24px * TvUi.u;
+        color: BeamTheme.leaf;
+    }
+}
