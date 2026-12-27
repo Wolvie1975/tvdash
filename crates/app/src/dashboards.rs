@@ -14,12 +14,13 @@ use crate::shell_tv::{Page, Tab};
 use crate::{Display, LaptopWindow, UiTheme};
 
 /// Every dashboard. The picker's order is that of `DashboardUi::all`.
-pub const ALL: [&dyn Dashboard; 5] = [
+pub const ALL: [&dyn Dashboard; 6] = [
     &crate::metro::Metro,
     &crate::ps5::Ps5,
     &crate::orbit::Orbit,
     &crate::float::Float,
     &crate::cinematic::Cinematic,
+    &crate::beam::Beam,
 ];
 
 /// What the shared code does differently for a dashboard.

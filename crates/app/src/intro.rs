@@ -26,6 +26,7 @@ pub enum Skin {
     Orbit,
     Float,
     Cinematic,
+    Beam,
 }
 
 impl From<DashboardUi> for Skin {
@@ -36,6 +37,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Orbit => Self::Orbit,
             DashboardUi::Float => Self::Float,
             DashboardUi::Cinematic => Self::Cinematic,
+            DashboardUi::Beam => Self::Beam,
         }
     }
 }
@@ -81,6 +83,7 @@ impl IntroGate {
             // Sunrise: horizon fade (0.5 s) + sun rises from below line (0.2 -> 1.2 s) to hold (1.5 s).
             // Leader countdown + flash + title card hold point (§9).
             Skin::Cinematic => Duration::from_millis(2750),
+            Skin::Beam => Duration::from_millis(1150),
             // Ring draws around "tvdash" before growing into the edge dial (§8).
         }
     }
@@ -94,6 +97,7 @@ impl IntroGate {
             // Sunrise: light spreads, sun shrinks into Now dot, labels fade up (1.5 -> 2.9 s).
             // Bars open + title fade + Home settle (§9).
             Skin::Cinematic => Duration::from_millis(1150),
+            Skin::Beam => Duration::from_millis(2050),
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
         }
     }
@@ -150,7 +154,7 @@ pub fn start(laptop: &LaptopWindow, skin: Skin, cfg: &StartupConfig) -> SharedGa
     let gate = Rc::new(RefCell::new(IntroGate::new(skin)));
     GATE.with_borrow_mut(|slot| *slot = Some(gate.clone()));
 
-    if !cfg.intro_on() {
+    if !cfg.intro_on() || skin == Skin::Beam { // Home is immediate until the tray opening lands.
         intro.set_instant(true);
         intro.set_stage(IntroStage::Done);
         gate.borrow_mut().revealed = true;

@@ -10,7 +10,7 @@ Beam is a sixth dashboard for v1, on the TV only. A round **lens** at the bottom
 - Beam was first drawn for the Android app. That version (`docs/android/` on `feature/android`) is **not** this one.
 
 > **Rules**
-> - Follow `GEMINI.md`. Don't run Cargo; give Jason the commands.
+> - Follow `GEMINI.md`. Jason authorized local Beam builds and tests on 2026-12-26. Use the memory limits and single job in section 9.
 > - You can't see the TV. Never report something visual as working. List what to check.
 > - Shared code must not name Beam. If Beam needs something new, add a field or method to `Info` or `Dashboard`.
 > - No new crates. Don't change other dashboards.
@@ -118,7 +118,7 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 | Under it | Date and weather, then the Leaf line, 24 px | Temperature, 24 px |
 | Glow | r 560, section color 50 % at 0.48 to 0 | r 560, section color 50 % at 0.3 to 0 |
 
-- **Wedges:** each is 180° ÷ the number of sections, with a 0.9° gap on both sides. When Sports is hidden there are six.
+- **Wedges:** each is 180° ÷ the number of sections, with a 0.9° gap on both sides. Beam always shows all seven sections, including Sports, even when the shared Sports setting is off. Leave that setting unchanged for other dashboards.
 - **Page name:** x 1192, y 1006, 36 px, weight 500, in the section color. A focused wedge shows its own name there. Movie, Show, Browse all's fan, Collections, Scoreboard and Competitions leave the page name out, because something else is there. While a wedge is focused, show its name above the lens instead.
 - **Leaf ring:** a half circle for 0 to 100 %, from the left. The filled part is `#7EE0B0`, the track white at 16 %, with a short white tick at the target on Home. Shown while `leaf-state` is `charging` or `done`. Otherwise leave out the ring and the Leaf line.
 - The lens isn't drawn during video.
@@ -137,7 +137,7 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 |---|---|
 | Arrows | As described per page |
 | OK | Opens, plays or changes |
-| Back | One level up. On a section's first page: focus goes to the lens. On the lens: Home |
+| Back | One level up. On Home, return to Resume or Play if available. On another section’s first page, focus the lens. On the lens, go Home |
 | ▼ from the last thing on a page | The lens |
 | On the lens | ◀ ▶ picks a section, OK opens it, ▲ returns to the page |
 | Wheel | Up and down through lists, and turns the tray and the year selector |
@@ -176,6 +176,7 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 - **Four circles** of 112 px at r 362 from L, at ±11° and ±33°: Continue watching. The first is what the page is about. Moving to another shows its artwork, title and times.
 - **Arrows:** starts on Resume. ▼ goes to the circles. ◀ from Resume or the first circle goes to Library's ray, ▶ from the last button or circle to Information's. ▲ ▼ moves between the rays on one side. OK on a circle plays it.
 - **Nothing to continue:** the newest just added title with Play, and no circles.
+- **No playable title:** keep the clock, weather and all six side rays over a generic background. Omit the title, playback buttons and circles.
 - No sports scores on Home.
 
 ### 6.2 Apps
@@ -314,6 +315,8 @@ The shared page decides which settings there are and their texts. The picture is
 
 ## 7. Opening: slide tray (3.2 s)
 
+Play once when the application starts with Beam active. Switching to Beam in the picker goes straight to Home.
+
 <img src="screens/15-opening-frames.png" width="720">
 
 Frames at 0.25, 0.8, 1.25, 1.4, 1.5, 1.6, 1.75, 1.95 and 3.2 s. Home is laid out underneath from the start, so nothing jumps at the end.
@@ -368,9 +371,11 @@ Frames at 0.25, 0.8, 1.25, 1.4, 1.5, 1.6, 1.75, 1.95 and 3.2 s. Home is laid out
 10. `Beam: slide tray opening`
 11. `Beam: walk test, page pictures, docs and changelog`
 
+After the first TV check, pause for Jason’s visual approval after each completed page, even when two pages share a planned commit.
+
 A new dashboard is a **minor** version: 1.27.0. Bump it only after Jason's live test.
 
-### Commands for Jason
+### Memory-capped commands
 
 ```bash
 systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 -- nice -n 10 \
@@ -388,7 +393,7 @@ systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 --
 - One collection: which step is used, six at a time, "7–8 of 8", and ▲ ▼ over the edges of a step
 - Browse all: the letter follows the row, both ways, and skips empty letters
 - ◀ ▶ never changes the list on One collection
-- The walk in `walk.rs`, with Sports shown and hidden, and the Leaf charging and idle
+- The walk in `walk.rs`, with the shared Sports setting on and off. Beam must keep Sports visible in both cases. Check the Leaf while charging, done and idle.
 
 ### To check on the TV
 
@@ -407,6 +412,10 @@ systemd-run --user --scope -p MemoryMax=6G -p MemorySwapMax=14G choom -n 1000 --
 
 **Chosen by Jason (2026-12-25):** every page in the pictures, the smaller lens with the clock on every page except Home, the shared Settings page, no sideways scrolling, how Browse all scrolls and reaches its letters, One collection's year selector with six titles and decades for small collections, the same look for Scoreboard and Competitions, and the slide tray opening.
 
-**Assumed, and easy to change:** the arrow moves not named above, Back going to the lens, the tray going round from Z to A, what happens when Home's data is late, how many slots and seasons fit before they get smaller, "9 more" on busy days, the rest and movement times, hiding the Leaf ring when the car isn't charging, the shared player controls instead of Beam's own dock, and all of section 8.
+**Confirmed on 2026-12-26.** Keep Sports visible, use the empty Home fallback, wrap the tray from Z to A, show the Leaf ring on the lens only while charging or done, and play the opening only at application startup.
+
+**Working interpretation.** Back on Home returns focus to Resume or Play.
+
+**Assumed, and easy to change:** the arrow moves not named above, Back going to the lens, what happens when Home's data is late, how many slots and seasons fit before they get smaller, "9 more" on busy days, the rest and movement times, the shared player controls instead of Beam's own dock, and all of section 8.
 
 **Left out of v1:** the phone's lens screen, texts and calls, the "Under the TV" settings, the Leaf alarm, and followed teams.

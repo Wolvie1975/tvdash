@@ -256,12 +256,14 @@ mod tests {
             let (ui, order) = (dashboard.info().ui.as_str(), dashboard.info().tabs);
             for sports_hidden in [true, false] {
                 let mut expected = match ui {
+                    "beam" => vec![Apps, Collections, Library, Home, Information, Sports, Settings],
                     "cinematic" => vec![Home, Library, Collections, Sports, Apps, Information, Settings],
                     _ => vec![Home, Apps, Information, Library, Collections, Sports, Settings],
                 };
                 expected.retain(|&tab| !sports_hidden || tab != Sports);
                 let mut s = ShellState { sports_hidden, ..Default::default() };
-                assert_eq!(s.prev_tab(order), Home);
+                s.switch_tab(expected[0]);
+                assert_eq!(s.prev_tab(order), expected[0]);
                 for &tab in expected.iter().skip(1) {
                     s.switch_tab(s.next_tab(order));
                     assert_eq!(s.tab, tab);
