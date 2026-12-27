@@ -141,6 +141,7 @@ Switch on the **TV connection only**, never on whether a keyboard is paired.
 | Plugged in while a video plays on the phone | The same video carries on, without a restart or an opening | Under-the-TV screen, playing |
 | Unplugged during a video | – | Video pauses, place saved. Start screen with the paused video as the big tile ([picture](screens/phone-18-start-unplugged.png)) |
 | Unplugged, nothing playing | – | Start screen |
+| **TV turned off**, phone still in the adapter | – | Video pauses, place saved. 30 seconds later **tvdash quits** (2.4) |
 | Plugged back in after that | Home, with that video selected. It doesn't start by itself | Under-the-TV screen, idle |
 
 Android **moves** an activity to the phone when its display goes away. `TvActivity` must close itself when `TvState` is `None` or when it finds itself on the default display. Handle both orders.
@@ -163,6 +164,26 @@ Everything works with either one alone.
 | Home | Home |
 | Space, media play/pause | Play or pause, when a video is loaded |
 | 1 to 7 | The seven sections, in nav order |
+
+### 2.4 The TV is turned off
+
+Jason's TV drops the connection when it's turned off (checked 2026-12-27), so to Android it looks like unplugging. **The charger tells them apart:**
+
+| Display gone, and | It means | Do |
+|---|---|---|
+| The phone still has power from the adapter | The TV was turned off, or changed input | Wait 30 seconds, then quit as in 9.5 |
+| No power | The phone was unplugged | Start screen, as in 2.2. Don't quit |
+
+1. Display gone: **pause and save at once**, whatever the reason. The phone shows the Start screen.
+2. Wait 2 seconds for the power to settle, then read it (`BatteryManager.EXTRA_PLUGGED`, not whether the battery is charging, because it may be full).
+3. Still powered: count 30 seconds, with "TV is off · closing" under the clock.
+4. **Stop counting** when the TV comes back, the power goes, the screen is touched, or a video is resumed. If the TV comes back within the 30 seconds, go on where it was: same page, or the same video, paused.
+5. Otherwise quit.
+
+- **Plugged in without a charger on the adapter:** both cases have no power, so tvdash shows the Start screen and doesn't quit.
+- **A streaming app was on the TV:** Android moves it to the phone, where it might keep playing. With notification access, pause it with `MediaSessionManager.getActiveSessions` before quitting. Try this in the test app.
+- After quitting, a set Leaf alarm still rings, and Android's screen saver (8.10) can start, since the phone is charging.
+- **Turning the TV back on doesn't open tvdash by itself**, as after any exit. Android doesn't let a closed app open its own screen.
 
 ---
 
@@ -790,7 +811,7 @@ tvdash tells you about them and opens the real apps. It never shows a message's 
 
 ### 9.5 Exit
 
-The phone's power icon and the TV's Settings › **Quit tvdash** do the same thing:
+The phone's power icon, the TV's Settings › **Quit tvdash** and turning the TV off (2.4) do the same thing:
 
 1. Pause, save the place and report it to Plex. Wait 2 seconds at most.
 2. Stop `PlaybackService` and release the player.
@@ -920,6 +941,6 @@ Run one build at a time, and close other tvdash builds first. Memory is tight on
 
 ## 14. Confirmed, and assumed
 
-**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, the ring and windows flying up from the phone, small windows on the phone under the TV, the watch buttons in Sports, the Leaf window in Information, the games above the shelf in Apps, Settings like v1's, both screensavers, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
+**Chosen by Jason:** Windows for the TV, the clock ring for texts and calls, the ring and windows flying up from the phone, small windows on the phone under the TV, the watch buttons in Sports, the Leaf window in Information, the games above the shelf in Apps, Settings like v1's, both screensavers, the phone screens and their opening, how the player works, what happens on plugging in and unplugging, quitting when the TV is turned off, the list of sports services, the options and defaults in Settings, having no search, texts and calls as in 9.4 (the clock ring on the TV, the tiles on the phone), the power icon on every phone page, the widget in its wide and tall sizes, weather in the Leaf's place when it isn't charging, and a Leaf alarm when it reaches its target.
 
-**Assumed, and easy to change:** exit without asking, how often the widget refreshes, the Leaf alarm being off until turned on for a charge, its snooze and early choices, the keys in section 5, the refresh and hide times, the grey games tile, unread counts in the nav on every page, jumping to a letter by typing, tap to pause on the phone under the TV, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.
+**Assumed, and easy to change:** the 30 seconds before quitting when the TV is off, exit without asking, how often the widget refreshes, the Leaf alarm being off until turned on for a charge, its snooze and early choices, the keys in section 5, the refresh and hide times, the grey games tile, unread counts in the nav on every page, jumping to a letter by typing, tap to pause on the phone under the TV, and for texts and calls: the M key, the times, incoming calls, and the setting with its three choices.

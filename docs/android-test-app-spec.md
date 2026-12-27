@@ -235,7 +235,8 @@ Jason runs these on the **release** build and fills in the results. Do the whole
 | 9 | Unplug and replug five times | Same result every time. `player created` is still 1 | | |
 | 10 | Lock the phone while connected | Note what the TV does. After unlocking, the video hasn't restarted | | |
 | 11 | Open the app with the TV already connected | Same as test 1 | | |
-| 12 | Turn the TV off and on | Note what happens. The position isn't lost | | |
+| 12 | Turn the TV off and on while playing | It pauses and the position isn't lost. Log the display and the power (`EXTRA_PLUGGED`) for 60 seconds: **the display goes, the power stays**. Note how long each takes. Then switch the TV to another input and back, and note the same | | |
+| 12b | Turn the TV off while YouTube TV or Netflix plays on it | Note whether it lands on the phone and keeps playing, and whether `MediaSessionManager` can pause it | | |
 | 13 | Sound | It comes out of the TV when connected, and the phone when not | | |
 | 14 | Charging | The phone's charge doesn't drop during test 2 | | |
 | 15 | On-screen keyboard | With the Bluetooth keyboard still paired and the TV unplugged, tapping the link field shows the phone's keyboard. Note if it doesn't | | |
@@ -305,6 +306,7 @@ Use **wireless** debugging: the TV adapter takes the USB-C port. Close other tvd
 | The keyboard keeps going to the phone | Stop and rethink the controls before designing more of the TV side |
 | Neither method passes | Stop. The two-screen idea needs another approach |
 | Some apps refuse the TV | v2 still works. Those tiles need another plan while connected |
+| The power goes too when the TV is turned off (test 12) | tvdash can't tell it from unplugging. Ask Jason whether to quit in both cases or in neither |
 | Channel links work | The Scoreboard's YouTube TV buttons can open the right channel |
 | The text count is wrong for RCS | Show "new texts" without a number |
 | The label doesn't show over other apps | Over those apps, only the phone shows texts |
