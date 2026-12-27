@@ -1,0 +1,72 @@
+import { Library, TvUi } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { WindowsLetterItem, WindowsState } from "state.slint";
+import { WindowsTheme } from "theme.slint";
+import { WindowsButton, WindowsHit, WindowsPanel, WindowsRing } from "parts.slint";
+
+// Browse all (docs/windows/windows-build-spec.md §5.5): a tile for every letter.
+
+component Tile inherits Rectangle {
+    in property <WindowsLetterItem> letter;
+    in property <color> tone;
+    property <length> u: 1px * TvUi.u;
+
+    width: 221 * u;
+    height: 187 * u;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 12 * u;
+        background: @linear-gradient(160deg, tone 0%, tone.darker(1.6) 100%);
+        opacity: letter.dim ? 0.3 : 1;
+
+        Text {
+            x: 20 * u;
+            y: 12 * u;
+            text: letter.label;
+            font-size: 60 * u;
+            font-weight: 700;
+            color: WindowsTheme.text;
+        }
+        Text {
+            x: 20 * u;
+            y: 142 * u;
+            width: parent.width - 40 * u;
+            height: 32 * u;
+            text: letter.line;
+            font-size: 19 * u;
+            color: WindowsTheme.text;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+    if WindowsState.focus-id == letter.id: WindowsRing { around-w: root.width; around-h: root.height; }
+    if !letter.dim: WindowsHit { target: letter.id; }
+}
+
+export component WindowsBrowse inherits Rectangle {
+    property <length> u: 1px * TvUi.u;
+    // Every row starts further on, so the same colors aren't above each other.
+    property <[color]> tones: [#33508F, #24507A, #46306B, #475059, #4C6135, #8E3D22, #7A3C12, #2C7A7C, #21473A];
+    width: 100%;
+    height: 100%;
+
+    WindowsPanel { x: 120 * u; y: 142 * u; width: 1680 * u; height: 900 * u; }
+    HorizontalLayout {
+        x: 145 * u;
+        y: 159 * u;
+        height: 52 * u;
+        spacing: 12 * u;
+        alignment: start;
+        WindowsButton { target: "library"; label: "‹ " + Words.library; tall: 52; size: 21; }
+        WindowsButton { target: "tab:movies"; label: Words.movies; tall: 52; size: 21; picked: Library.media-tab != "tv"; }
+        WindowsButton { target: "tab:tv"; label: Words.tv-series; tall: 52; size: 21; picked: Library.media-tab == "tv"; }
+    }
+    for l[i] in WindowsState.letters: Tile {
+        x: (145 + Math.mod(i, 7) * 234.8) * u;
+        y: (227 + Math.floor(i / 7) * 201) * u;
+        letter: l;
+        tone: root.tones[Math.mod(i, 9)];
+    }
+}

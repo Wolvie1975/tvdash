@@ -6,12 +6,12 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tvdash_core::events::Command;
 use tvdash_core::models::{MediaItem, MediaKind};
 
-use super::View;
+use super::{View, library};
 use crate::bridge::{self, info::rain_note};
 use crate::focus::Rect;
 use crate::nav::Target;
 use crate::{
-    AppTile, AppsPage, Dash, HomeState, InfoState, LaptopWindow, Library, SiteEditor, WindowsButtonItem, WindowsState, format,
+    AppTile, AppsPage, Dash, HomeState, InfoState, LaptopWindow, Library, SiteEditor, TvUi, WindowsButtonItem, WindowsState, format,
     words,
 };
 
@@ -22,11 +22,11 @@ const LAST_USED: usize = 4;
 /// Apps in a row.
 const COLS: usize = 6;
 
-fn target(id: impl Into<String>, x: f32, y: f32, w: f32, h: f32) -> Target {
+pub(super) fn target(id: impl Into<String>, x: f32, y: f32, w: f32, h: f32) -> Target {
     Target { id: id.into(), rect: Rect { x, y, w, h } }
 }
 
-/// Everything that can have focus. The page starts on the first one.
+/// Everything that can have focus.
 pub(super) fn targets(laptop: &LaptopWindow, view: View) -> Vec<Target> {
     let ws = laptop.global::<WindowsState>();
     let mut out = Vec::new();
@@ -50,6 +50,7 @@ pub(super) fn targets(laptop: &LaptopWindow, view: View) -> Vec<Target> {
             }));
             out.push(target("add", 1637.0, 717.0, 138.0, 40.0));
         }
+        View::Library | View::Letters | View::Letter => out = library::targets(laptop, view),
     }
     out
 }
@@ -57,6 +58,11 @@ pub(super) fn targets(laptop: &LaptopWindow, view: View) -> Vec<Target> {
 /// An item of the page's list. One of them stays selected while something else has focus.
 pub(super) fn in_list(view: View, id: &str) -> bool {
     view == View::Apps && id.starts_with("app:")
+}
+
+/// Where a page that was just opened starts. "": on its first target.
+pub(super) fn start(laptop: &LaptopWindow, view: View) -> String {
+    if library::has(view) { library::start(laptop, view) } else { String::new() }
 }
 
 /// Where focus goes when this button is gone.
@@ -71,6 +77,7 @@ pub(super) fn fill(laptop: &LaptopWindow, view: View) {
     match view {
         View::Home => fill_home(laptop),
         View::Apps => fill_apps(laptop),
+        View::Library | View::Letters | View::Letter => library::fill(laptop, view),
     }
 }
 
@@ -215,12 +222,21 @@ fn lower_first(when: &str) -> String {
 
 // ---- OK ----
 
-/// OK or a click on `id`.
-pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
+/// OK or a click on `id`. Returns what gets focus then, if the page itself can't tell.
+pub(super) fn activate(laptop: &LaptopWindow, view: View, id: &str) -> Option<String> {
+    if library::has(view) {
+        return library::activate(laptop, id);
+    }
     let (hs, lib) = (laptop.global::<HomeState>(), laptop.global::<Library>());
     let (what, key) = id.split_once(':').unwrap_or((id, ""));
     match what {
-        "resume" => hs.invoke_activate_hero(),
+        "resume" => {
+            hs.invoke_activate_hero();
+            // With nothing to continue it leads to Browse all, which starts over on every visit.
+            if laptop.global::<TvUi>().get_screen() == "library" {
+                library::browse(laptop);
+            }
+        }
         "page" => {
             if let Some(item) = bridge::hero_item() {
                 if hs.get_hero_page() == "movie" {
@@ -231,7 +247,7 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
             }
         }
         "start" => {
-            let Some(data) = bridge::home_data() else { return };
+            let data = bridge::home_data()?;
             if data.in_player {
                 laptop.global::<Dash>().invoke_transport("restart".into());
             } else if let Some(item) = data.item {
@@ -247,6 +263,7 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
         "add" => laptop.global::<SiteEditor>().invoke_add(),
         _ => debug_assert!(false, "nothing for {id}"),
     }
+    None
 }
 
 #[cfg(test)]

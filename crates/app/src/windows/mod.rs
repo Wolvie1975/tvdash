@@ -1,10 +1,11 @@
 //! The Windows dashboard (docs/windows/windows-build-spec.md): every section is a window. This has the
 //! focus: where the arrows go and what has the ring. The mouse uses the same actions as the remote.
-//! `pages.rs` has what each page shows and what OK does.
+//! `pages.rs` has what each page shows and what OK does; `library.rs` has that for the Library.
 //!
 //! The nav on top is `tv_nav`'s menu. A page that isn't built yet has nothing that could take the
 //! focus, so there it stays in the nav.
 
+mod library;
 mod pages;
 #[cfg(test)]
 mod tests;
@@ -19,7 +20,7 @@ use crate::focus::{Dir, Rect};
 use crate::nav::page::{Landing, PageFocus};
 use crate::settings::rows::Row;
 use crate::shell_tv::{Page, Tab};
-use crate::tv_nav::{self, decode_dir, is_ok};
+use crate::tv_nav::{self, decode_dir, is_back, is_ok};
 use crate::{LaptopWindow, TvUi, WindowsState};
 
 /// The pages that are built. Settings and the pickers are shared.
@@ -27,6 +28,11 @@ use crate::{LaptopWindow, TvUi, WindowsState};
 enum View {
     Home,
     Apps,
+    Library,
+    /// Browse all.
+    Letters,
+    /// The titles of one letter.
+    Letter,
 }
 
 type Runtime = PageFocus<View>;
@@ -78,8 +84,13 @@ impl Dashboard for Windows {
         sync(laptop);
     }
 
-    /// Every list scrolls itself.
-    fn wheel(&self, _laptop: &LaptopWindow, _delta: f32) -> bool {
+    /// The other lists scroll themselves.
+    fn wheel(&self, laptop: &LaptopWindow, delta: f32) -> bool {
+        if let Some(view) = current(laptop).filter(|v| library::has(*v))
+            && let Some(id) = library::wheel(laptop, view, delta)
+        {
+            sync_to(laptop, Some(&id));
+        }
         true
     }
 
@@ -97,20 +108,29 @@ impl Dashboard for Windows {
             tv_nav::leave_dock(laptop);
             return Some(true);
         }
+        if is_back(text) {
+            // Out of a letter and Browse all. The rest is `tv_nav`'s.
+            let button = match view {
+                View::Letters => "library",
+                View::Letter => "back",
+                _ => return None,
+            };
+            activate(laptop, view, button);
+            return Some(true);
+        }
         if dir.is_none() && !is_ok(text) {
             return None;
         }
         RT.with_borrow_mut(Runtime::used);
         let Some(dir) = dir else {
             if let Some(id) = focused() {
-                activate(laptop, &id);
+                activate(laptop, view, &id);
             }
             return Some(true);
         };
-        match RT.with_borrow(|rt| step(view, rt, dir)) {
-            Some(i) => {
-                tv_nav::set_focused_tile(laptop, i);
-                sync(laptop);
+        match step(laptop, view, dir) {
+            Some(id) => {
+                sync_to(laptop, Some(&id));
                 Some(true)
             }
             None if dir == Dir::Up => {
@@ -139,10 +159,10 @@ fn wire(laptop: &LaptopWindow) {
     let w = laptop.as_weak();
     ws.on_activate(move |id| {
         if let Some(l) = w.upgrade()
-            && current(&l).is_some()
+            && let Some(view) = current(&l)
         {
             point_at(&l, &id);
-            activate(&l, &id);
+            activate(&l, view, &id);
         }
     });
 }
@@ -151,6 +171,7 @@ fn current(laptop: &LaptopWindow) -> Option<View> {
     Some(match laptop.global::<TvUi>().get_screen().as_str() {
         "home" => View::Home,
         "apps" => View::Apps,
+        "library" => library::view(laptop),
         _ => return None,
     })
 }
@@ -177,8 +198,10 @@ fn point_at(laptop: &LaptopWindow, id: &str) {
     }
 }
 
-fn activate(laptop: &LaptopWindow, id: &str) {
-    pages::activate(laptop, id);
+fn activate(laptop: &LaptopWindow, view: View, id: &str) {
+    if let Some(id) = pages::activate(laptop, view, id) {
+        sync_to(laptop, Some(&id));
+    }
     // Most of them change the page without an event that would do this.
     tv_nav::sync(laptop);
 }
@@ -186,14 +209,27 @@ fn activate(laptop: &LaptopWindow, id: &str) {
 /// OK on everything the page on screen has. Returns how many that was.
 #[cfg(test)]
 pub(crate) fn press_all(laptop: &LaptopWindow) -> usize {
+    let Some(view) = current(laptop) else { return 0 };
     let ids: Vec<String> = RT.with_borrow(|rt| rt.focus.ids().map(str::to_owned).collect());
-    ids.iter().for_each(|id| pages::activate(laptop, id));
+    for id in &ids {
+        pages::activate(laptop, view, id);
+    }
     ids.len()
 }
 
 // ---- Focus ----
 
 fn sync(laptop: &LaptopWindow) {
+    sync_to(laptop, None);
+}
+
+/// Bring the page up to date, with focus on `want` if it has that.
+fn sync_to(laptop: &LaptopWindow, want: Option<&str>) {
+    let screen = laptop.global::<TvUi>().get_screen();
+    // Not on a title's page: Back leads to where it was opened.
+    if matches!(screen.as_str(), "home" | "apps" | "info" | "collections" | "sports" | "settings") {
+        library::leave(laptop);
+    }
     let Some(view) = current(laptop) else {
         RT.with_borrow_mut(Runtime::leave);
         laptop.global::<WindowsState>().set_focus_id("".into());
@@ -203,13 +239,17 @@ fn sync(laptop: &LaptopWindow) {
         return;
     };
     pages::fill(laptop, view);
-    let screen = laptop.global::<TvUi>().get_screen();
+    let screen = format!("{screen}:{view:?}");
+    let start = pages::start(laptop, view);
     let from = tv_nav::focused_tile();
     let to = RT.with_borrow_mut(|rt| {
         let entered = rt.enter(&screen, view, from);
         let list = pages::targets(laptop, view);
         let gone = [rt.focus.focused_id().and_then(pages::instead), None];
-        rt.land(view, list, Landing { from, entered, start: "", want: None, gone }, |id| pages::in_list(view, id))
+        if want.is_some() {
+            rt.used();
+        }
+        rt.land(view, list, Landing { from, entered, start: &start, want, gone }, |id| pages::in_list(view, id))
     });
     if to != from {
         tv_nav::set_focused_tile(laptop, to);
@@ -218,15 +258,31 @@ fn sync(laptop: &LaptopWindow) {
         let app = RT.with_borrow(|rt| rt.selected.get(&view).cloned());
         pages::show_app(laptop, app.as_deref());
     }
+    if library::has(view) {
+        library::show(laptop, view, focused().as_deref());
+    }
     let id = focused().filter(|_| !tv_nav::dock_focused()).unwrap_or_default();
     laptop.global::<WindowsState>().set_focus_id(id.into());
 }
 
 /// Where an arrow goes. `None`: nowhere on the page.
-fn step(view: View, rt: &Runtime, dir: Dir) -> Option<usize> {
+fn step(laptop: &LaptopWindow, view: View, dir: Dir) -> Option<String> {
+    if library::has(view) {
+        // It can load another shelf, so nothing is borrowed.
+        let near = RT.with_borrow(|rt| {
+            let i = rt.focus.by_rows(dir, |id| id.starts_with("letter:"))?;
+            rt.focus.id_at(i).map(str::to_owned)
+        });
+        return library::step(laptop, view, &focused()?, dir, near);
+    }
+    RT.with_borrow(|rt| step_by_place(view, rt, dir).and_then(|i| rt.focus.id_at(i)).map(str::to_owned))
+}
+
+fn step_by_place(view: View, rt: &Runtime, dir: Dir) -> Option<usize> {
     let f = &rt.focus;
     let id = f.focused_id()?;
     match view {
+        View::Library | View::Letters | View::Letter => None,
         View::Home => f.by_rows(dir, |_| true),
         View::Apps if id == "add" => match dir {
             Dir::Down => rt.into_list(rt.selected.get(&view).map(String::as_str), |id| pages::in_list(view, id)),

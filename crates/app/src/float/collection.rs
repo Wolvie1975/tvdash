@@ -225,7 +225,7 @@ pub(super) fn sync(laptop: &LaptopWindow) {
     }
     let (heading, mut movies, empty) = match loaded {
         Loaded::Ready((title, movies)) => (title, movies, ""),
-        Loaded::Loading => (String::new(), Vec::new(), "Loading…"),
+        Loaded::Loading => (String::new(), Vec::new(), crate::words::LOADING),
         Loaded::Failed => (String::new(), Vec::new(), "Couldn't load this collection. Go back and open it again."),
     };
     let watched = movies.iter().filter(|t| titles::watched(t)).count();

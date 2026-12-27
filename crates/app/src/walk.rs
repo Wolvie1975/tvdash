@@ -66,6 +66,7 @@ fn buttons(l: &LaptopWindow, ui: &str) -> Buttons {
         ]),
         "windows" => buttons!(l, WindowsState, &[
             "resume", "page", "start", "item:m1", "item:m2", "item:s2", "new:m7", "app:app1", "app:hulu", "add",
+            "tab:movies", "tab:tv", "browse", "library", "back", "letter:0", "letter:7", "item:m7", "item:m12",
         ]),
         "float" => {
             let w = l.as_weak();

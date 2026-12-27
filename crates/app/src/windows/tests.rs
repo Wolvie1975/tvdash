@@ -1,11 +1,11 @@
 use slint::platform::Key;
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use tvdash_core::events::{AppEvent, Command};
-use tvdash_core::models::{MediaKind, SourceKind};
+use tvdash_core::models::{LibraryShelves, MediaKind, SourceKind};
 
 use crate::shell_tv::Tab;
 use crate::bridge::{self, apply_for_test, tests as fixtures};
-use crate::{AppTile, AppsPage, Display, HomeState, LaptopWindow, SportsSettings, TvUi, WindowsState, tv_nav};
+use crate::{AppTile, AppsPage, Display, HomeState, LaptopWindow, Library, SportsSettings, TvUi, WindowsState, tv_nav};
 
 fn open() -> (LaptopWindow, crate::TvWindow) {
     let (l, t) = fixtures::windows();
@@ -50,16 +50,16 @@ fn arrows_reach_every_section() {
 fn empty_pages_keep_focus_in_the_nav() {
     let (l, _t) = open();
     let tv = l.global::<TvUi>();
-    tv.invoke_tab_clicked(2);
+    tv.invoke_tab_clicked(3);
     for k in [Key::DownArrow, Key::Return, Key::UpArrow] {
         press(&l, k);
-        assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("library", true));
+        assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("collections", true));
     }
     // Back goes out of a title's page, and then Home.
     tv_nav::push_movie(&l);
     assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("movie", true));
     press(&l, Key::Escape);
-    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("library", true));
+    assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("collections", true));
     press(&l, Key::Escape);
     assert_eq!((tv.get_screen().as_str(), tv.get_bar_focused()), ("home", false));
     assert_eq!(l.global::<WindowsState>().get_focus_id(), "resume");
@@ -197,13 +197,153 @@ fn home_and_apps() {
     assert_eq!(super::press_all(&l), 3 + 5 + 2 + 4);
 }
 
+/// Its own thread, for the same reason.
+#[test]
+fn library_by_remote() {
+    std::thread::spawn(library).join().unwrap();
+}
+
+fn library() {
+    let (l, t) = fixtures::windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    l.global::<Display>().set_dashboard_ui("windows".into());
+    crate::callbacks::wire(&l, tx.clone());
+    bridge::set_command_sender(tx);
+    tv_nav::init(&l, tvdash_core::Layout::Tv);
+    bridge::set_media_tab(&l, "movies");
+    let (ws, tv, lib) = (l.global::<WindowsState>(), l.global::<TvUi>(), l.global::<Library>());
+    let at = || ws.get_focus_id().to_string();
+    let go = |k: Key, to: &str| {
+        press(&l, k.clone());
+        assert_eq!(at(), to, "{k:?}");
+    };
+    let ok = || assert!(tv_nav::key(&l, "\n"));
+    let films = |r: std::ops::Range<usize>| -> Vec<_> {
+        r.map(|i| fixtures::item(SourceKind::Plex, &format!("m{i}"), &format!("Film {i}"))).collect()
+    };
+    let view = || ws.get_lib_view().to_string();
+    let texts = || (ws.get_lib_heading().to_string(), ws.get_lib_pager().to_string());
+    let said = |heading: &str, pager: &str| (heading.to_owned(), pager.to_owned());
+
+    // Nothing there yet.
+    tv_nav::switch_tab(&l, Tab::Library);
+    assert_eq!((at().as_str(), view().as_str()), ("tab:movies", "library"));
+    apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, films(0..3)));
+    apply_for_test(&l, &t, AppEvent::LibraryShelves(LibraryShelves {
+        recently_released: films(20..38), added_this_week: films(40..46), ..Default::default()
+    }));
+    // It wasn't used yet, so focus goes to what loaded.
+    assert_eq!((at().as_str(), texts()), ("item:m0", said(crate::words::CONTINUE_WATCHING, "1 of 3")));
+    assert_eq!((ws.get_lib_title().as_str(), ws.get_lib_line().as_str(), ws.get_lib_progress()), ("Film 0", "2 h · 1 h left", 0.5));
+
+    // ▼ and ▲ bring the other shelves, each on the title last focused there.
+    go(Key::RightArrow, "item:m1");
+    go(Key::RightArrow, "item:m2");
+    go(Key::RightArrow, "item:m2");
+    press(&l, Key::DownArrow);
+    assert_eq!(texts(), said(crate::words::RECENTLY_ADDED, "2 of 3"));
+    press(&l, Key::DownArrow);
+    assert_eq!((texts(), ws.get_lib_titles().row_count()), (said(crate::words::RECENTLY_RELEASED, "3 of 3"), 8));
+    press(&l, Key::RightArrow);
+    let released = at();
+    go(Key::DownArrow, &released);
+    press(&l, Key::UpArrow);
+    go(Key::UpArrow, "item:m2");
+    go(Key::UpArrow, "tab:movies");
+    go(Key::RightArrow, "tab:tv");
+    go(Key::RightArrow, "browse");
+    go(Key::UpArrow, "");
+    assert!(tv.get_bar_focused());
+    go(Key::DownArrow, "browse");
+    go(Key::DownArrow, "item:m2");
+    ok();
+    assert_eq!(tv.get_screen(), "movie");
+    go(Key::Escape, "item:m2");
+    assert_eq!(tv.get_screen(), "library");
+
+    // Browse all: the letters without titles are passed over.
+    let mut answer = || {
+        let asked = std::iter::from_fn(|| rx.try_recv().ok()).filter(|c| matches!(c, Command::BrowseLetter { .. })).last();
+        let Some(Command::BrowseLetter { request_id, is_tv, letter, sort, genre }) = asked else { return None };
+        let letter_counts = if letter.is_empty() { vec![("F".to_owned(), 40), ("S".to_owned(), 3)] } else { vec![] };
+        let asked = (is_tv, letter.clone());
+        let items = if is_tv { vec![] } else { films(0..40) };
+        apply_for_test(&l, &t, AppEvent::BrowseItems { request_id, is_tv, letter, sort, genre, items, total: 40, letter_counts });
+        Some(asked)
+    };
+    ws.invoke_hover("browse".into());
+    ok();
+    assert_eq!((at().as_str(), view().as_str()), ("letter:0", "letters"));
+    // Before the counts are there, only All opens.
+    go(Key::RightArrow, "letter:1");
+    ok();
+    assert_eq!(view(), "letters");
+    assert_eq!(answer(), Some((false, String::new())));
+    assert_eq!(at(), "letter:0");
+    go(Key::DownArrow, "letter:7");
+    go(Key::DownArrow, "letter:20");
+    go(Key::UpArrow, "letter:7");
+    assert_eq!(ws.get_letters().row_data(7).unwrap().line, "40 movies");
+    ok();
+    assert_eq!((at().as_str(), view().as_str(), ws.get_lib_titles().row_count()), ("back", "letter", 0));
+    assert_eq!(answer(), Some((false, "F".to_owned())));
+    assert_eq!((at().as_str(), texts()), ("item:m0", said("F · 40 movies", "1 of 5")));
+    go(Key::DownArrow, "item:m8");
+    go(Key::RightArrow, "item:m9");
+    for to in ["item:m17", "item:m25", "item:m33", "item:m33"] {
+        go(Key::DownArrow, to);
+    }
+    assert_eq!(texts().1, "5 of 5");
+    // A title's page leads back to it.
+    ok();
+    assert_eq!(tv.get_screen(), "movie");
+    go(Key::Escape, "item:m33");
+    assert_eq!((tv.get_screen().as_str(), view().as_str()), ("library", "letter"));
+    for to in ["item:m25", "item:m17", "item:m9", "item:m1", "back", ""] {
+        go(Key::UpArrow, to);
+    }
+    go(Key::DownArrow, "back");
+    go(Key::DownArrow, "item:m1");
+    // The wheel turns the rows too.
+    tv.invoke_scroll_panorama(-60.0);
+    assert_eq!(at(), "item:m9");
+    go(Key::Escape, "letter:7");
+    go(Key::UpArrow, "letter:0");
+    // The same ten as long as Browse all is open.
+    ok();
+    assert_eq!((at().as_str(), texts()), ("item:m0", said("10 random picks", "1 of 2")));
+    go(Key::Escape, "letter:0");
+    go(Key::UpArrow, "tab:movies");
+    go(Key::RightArrow, "tab:tv");
+    ok();
+    assert_eq!((at().as_str(), lib.get_media_tab().as_str(), view().as_str()), ("tab:tv", "tv", "letters"));
+    assert_eq!(answer(), Some((true, String::new())));
+    ws.invoke_hover("tab:movies".into());
+    ok();
+    assert_eq!(answer(), Some((false, String::new())));
+    go(Key::Escape, "browse");
+    assert_eq!((tv.get_screen().as_str(), view().as_str()), ("library", "library"));
+    press(&l, Key::Escape);
+    assert_eq!(tv.get_screen(), "home");
+
+    // Coming from another section, it starts on the shelves.
+    tv_nav::switch_tab(&l, Tab::Library);
+    ws.invoke_activate("browse".into());
+    assert_eq!(view(), "letters");
+    tv_nav::go_home(&l);
+    tv_nav::switch_tab(&l, Tab::Library);
+    assert_eq!(view(), "library");
+    apply_for_test(&l, &t, AppEvent::LibraryShelves(LibraryShelves { recently_released: films(20..38), ..Default::default() }));
+    assert!(super::press_all(&l) > 3);
+}
+
 /// SNAP_DIR=/some/dir tvdash-test-binary --ignored windows_snapshots
 #[test]
 #[ignore = "writes PNGs to SNAP_DIR; run with --ignored"]
 fn windows_snapshots() {
     let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
     let (l, t) = fixtures::offscreen();
-    let (tx, _rx) = tokio::sync::mpsc::unbounded_channel();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
     l.global::<Display>().set_dashboard_ui("windows".into());
     crate::callbacks::wire(&l, tx.clone());
     bridge::set_command_sender(tx);
@@ -232,4 +372,27 @@ fn windows_snapshots() {
         press(&l, Key::DownArrow);
     }
     fixtures::save(&l, &dir.join("windows-apps-end.png"));
+    apply_for_test(&l, &t, AppEvent::LibraryShelves(LibraryShelves { added_this_week: (20..26).map(film).collect(), ..Default::default() }));
+    tv_nav::switch_tab(&l, Tab::Library);
+    fixtures::save(&l, &dir.join("windows-library.png"));
+    let mut answer = || {
+        let asked = std::iter::from_fn(|| rx.try_recv().ok()).filter(|c| matches!(c, Command::BrowseLetter { .. })).last();
+        let Some(Command::BrowseLetter { request_id, is_tv, letter, sort, genre }) = asked else { return };
+        let letter_counts = ["#", "A", "B", "F", "S"].map(|c| (c.to_owned(), 40)).to_vec();
+        let items = (0..40).map(film).collect();
+        apply_for_test(&l, &t, AppEvent::BrowseItems { request_id, is_tv, letter, sort, genre, items, total: 200, letter_counts });
+    };
+    let ws = l.global::<WindowsState>();
+    ws.invoke_activate("browse".into());
+    answer();
+    fixtures::save(&l, &dir.join("windows-browse.png"));
+    // "A film" is under F.
+    ws.invoke_activate("letter:7".into());
+    answer();
+    fixtures::save(&l, &dir.join("windows-letter-start.png"));
+    // The zoom.
+    for _ in 0..5 {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(100));
+    }
+    fixtures::save(&l, &dir.join("windows-letter.png"));
 }

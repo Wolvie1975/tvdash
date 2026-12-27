@@ -696,7 +696,7 @@ pub(super) fn sync(laptop: &LaptopWindow, show: bool) {
     let page = if show {
         let Some(loaded) = data::show(laptop) else { return };
         match loaded {
-            Loaded::Loading => Page { line: "Loading…".into(), ..Default::default() },
+            Loaded::Loading => Page { line: crate::words::LOADING.into(), ..Default::default() },
             Loaded::Failed => {
                 Page { line: "Couldn't load this show. Go back and open it again.".into(), ..Default::default() }
             }
@@ -721,7 +721,7 @@ pub(super) fn sync(laptop: &LaptopWindow, show: bool) {
                 }
                 movie_page(m, picked)
             }
-            _ => Page { line: "Loading…".into(), ..Default::default() },
+            _ => Page { line: crate::words::LOADING.into(), ..Default::default() },
         }
     };
     if !posters.is_empty() {

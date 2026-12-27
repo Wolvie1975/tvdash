@@ -5,6 +5,9 @@ import { AppTile, UpNextCard } from "../state.slint";
 
 export struct WindowsButtonItem { id: string, label: string }
 
+// A letter of Browse all. One without titles is dim and can't have focus.
+export struct WindowsLetterItem { id: string, label: string, line: string, dim: bool }
+
 export global WindowsState {
     in property <string> focus-id;      // "" while the nav has focus
     callback hover(string);
@@ -24,4 +27,19 @@ export global WindowsState {
     in property <[AppTile]> apps;
     in property <AppTile> app;          // the one last focused
     in property <string> app-line;
+
+    // Library (`lib-view` "library"), Browse all ("letters") and the titles of a letter ("letter")
+    in property <string> lib-view: "library";
+    in property <string> lib-kicker;    // about the title last focused
+    in property <string> lib-title;
+    in property <string> lib-line;
+    in property <float> lib-progress;   // 0 hides the bar
+    in property <image> lib-art;
+    in property <bool> lib-has-art;
+    in property <string> lib-heading;   // the shelf or the letter
+    in property <string> lib-pager;     // "1 of 3"
+    in property <string> lib-empty;     // instead of the titles
+    in property <bool> lib-numbered;
+    in property <[UpNextCard]> lib-titles;
+    in property <[WindowsLetterItem]> letters;
 }

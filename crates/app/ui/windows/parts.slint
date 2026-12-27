@@ -1,4 +1,4 @@
-import { AppTile, TvUi } from "../state.slint";
+import { AppTile, TvUi, UpNextCard } from "../state.slint";
 import { WindowsState } from "state.slint";
 import { WindowsTheme } from "theme.slint";
 
@@ -34,6 +34,7 @@ export component WindowsButton inherits Rectangle {
     in property <string> target;
     in property <string> label;
     in property <bool> main: false;
+    in property <bool> picked: false;    // the open tab
     in property <float> tall: 68;
     in property <float> size: 24;
     property <length> u: 1px * TvUi.u;
@@ -41,18 +42,18 @@ export component WindowsButton inherits Rectangle {
     width: row.preferred-width;
     height: tall * u;
     border-radius: 12 * u;
-    background: main ? WindowsTheme.button-main : WindowsTheme.button;
+    background: main ? WindowsTheme.button-main : picked ? WindowsTheme.next : WindowsTheme.button;
 
     if WindowsState.focus-id == target: WindowsRing { around-w: root.width; around-h: root.height; }
     row := HorizontalLayout {
         height: parent.height;
-        padding-left: (main ? 40 : tall > 50 ? 30 : 20) * u;
+        padding-left: (main ? 40 : tall > 60 ? 30 : tall > 50 ? 26 : 20) * u;
         padding-right: self.padding-left;
         Text {
             text: label;
             font-size: size * u;
             font-weight: 600;
-            color: main ? WindowsTheme.on-main : WindowsTheme.text;
+            color: main ? WindowsTheme.on-main : picked ? WindowsTheme.on-next : WindowsTheme.text;
             vertical-alignment: center;
         }
     }
@@ -65,6 +66,98 @@ export component WindowsPanel inherits Rectangle {
     background: WindowsTheme.glass;
     border-width: max(1px, 1 * u);
     border-color: WindowsTheme.glass-edge;
+}
+
+// A title: its poster with the name on it.
+export component WindowsTitleCard inherits Rectangle {
+    in property <UpNextCard> card;
+    in property <string> target;
+    in property <int> number: 0;     // its place in a list of picks; 0 hides it
+    property <length> u: 1px * TvUi.u;
+
+    height: 174 * u;
+
+    Rectangle {
+        width: 100%;
+        height: 100%;
+        border-radius: 12 * u;
+        background: WindowsTheme.window;
+        clip: true;
+
+        if card.has-thumb: Image {
+            width: 100%;
+            height: 100%;
+            source: card.thumb;
+            image-fit: cover;
+            vertical-alignment: top;
+        }
+        Rectangle {
+            width: 100%;
+            height: 100%;
+            background: @linear-gradient(180deg, #05070D00 25%, #05070DE6 80%);
+        }
+        if number > 0: Text {
+            x: 14 * u;
+            y: 4 * u;
+            text: number;
+            font-size: 56 * u;
+            font-weight: 700;
+            color: WindowsTheme.text;
+            stroke: #05070DB3;
+            stroke-width: 3 * u;
+        }
+        VerticalLayout {
+            x: 14 * u;
+            y: 0;
+            width: parent.width - 28 * u;
+            height: parent.height - (card.progress > 0 ? 24 : 14) * u;
+            alignment: end;
+            spacing: 2 * u;
+            // Two lines at most. The layout doesn't hold a wrapped text to a max-height, so this does.
+            Rectangle {
+                height: min(name.preferred-height, 2 * line.preferred-height);
+                name := Text {
+                    width: 100%;
+                    height: 100%;
+                    text: card.title;
+                    font-size: 20 * u;
+                    font-weight: 600;
+                    color: WindowsTheme.text;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+                line := Text {
+                    visible: false;
+                    text: "Ag";
+                    font-size: 20 * u;
+                    font-weight: 600;
+                }
+            }
+            Text {
+                text: card.meta;
+                font-size: 18 * u;
+                color: WindowsTheme.sub;
+                overflow: elide;
+            }
+        }
+        if card.progress > 0: Rectangle {
+            x: 14 * u;
+            y: parent.height - 19 * u;
+            width: parent.width - 28 * u;
+            height: 5 * u;
+            border-radius: 2.5 * u;
+            background: #FFFFFF59;
+            Rectangle {
+                x: 0;
+                width: parent.width * Math.clamp(card.progress, 0.0, 1.0);
+                height: parent.height;
+                border-radius: 2.5 * u;
+                background: WindowsTheme.text;
+            }
+        }
+    }
+    if WindowsState.focus-id == target: WindowsRing { around-w: root.width; around-h: root.height; }
+    WindowsHit { target: root.target; }
 }
 
 // An app: its logo on its color, or its name.

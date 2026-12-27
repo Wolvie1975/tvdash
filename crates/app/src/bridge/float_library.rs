@@ -1,5 +1,5 @@
-//! What Float's Library and Browse all need from the app state (docs/float-dock §5). The pages are in
-//! `src/float/library.rs` and `browse.rs`. The readers return `None` while the state is busy.
+//! What Float's and Windows' Library and Browse all need from the app state (docs/float-dock §5). The
+//! pages are in `src/float/library.rs` and `browse.rs`, and in `src/windows/library.rs`. The readers return `None` while the state is busy.
 
 use slint::{ComponentHandle, Image};
 use tvdash_core::Command;
@@ -88,6 +88,13 @@ pub fn reset_browse() {
     STATE.with_borrow_mut(|s| {
         (s.browse_letter_movies, s.browse_letter_tv) = (0, 0);
         s.browse_letter_counts.clear();
+    });
+    clear_browse();
+}
+
+/// Without the titles of the last letter, while the next one loads.
+pub fn clear_browse() {
+    STATE.with_borrow_mut(|s| {
         s.browse_current_items.clear();
         s.browse_current_total = 0;
         s.browse_items.clear();

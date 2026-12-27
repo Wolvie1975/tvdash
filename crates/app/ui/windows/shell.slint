@@ -13,11 +13,15 @@ import { WindowsTheme } from "theme.slint";
 import { WindowsNav } from "nav.slint";
 import { WindowsHome, WindowsHomeBack } from "home.slint";
 import { WindowsApps, WindowsAppsBack } from "apps.slint";
+import { WindowsLetter, WindowsLibrary } from "library.slint";
+import { WindowsBrowse } from "browse.slint";
+import { WindowsState } from "state.slint";
+import { WindowsBackdrop } from "parts.slint";
 
 // Windows Dashboard shell (docs/windows/windows-build-spec.md §4): the nav, the open page, full-screen
 // video and the screensaver.
 
-// A section without its page yet (steps W4 to W8).
+// A section without its page yet (steps W5 to W8).
 component WindowsEmpty inherits Rectangle {
     property <length> u: 1px * TvUi.u;
     x: 120 * u;
@@ -176,6 +180,12 @@ export component WindowsShell inherits Rectangle {
 
     if root.on-home: WindowsHomeBack { width: 100%; height: 100%; }
     if TvUi.screen == "apps": WindowsAppsBack { width: 100%; height: 100%; }
+    if TvUi.screen == "library": WindowsBackdrop {
+        width: 100%;
+        height: 100%;
+        art: WindowsState.lib-art;
+        has-art: WindowsState.lib-has-art;
+    }
 
     // The 1920 × 1080 design, in the middle of a window that is wider than that.
     Rectangle {
@@ -185,7 +195,10 @@ export component WindowsShell inherits Rectangle {
         height: parent.height;
         if root.on-home: WindowsHome { }
         if TvUi.screen == "apps": WindowsApps { }
-        if !root.is-picker && !root.on-home && TvUi.screen != "apps" && TvUi.screen != "settings": WindowsEmpty { }
+        if TvUi.screen == "library" && WindowsState.lib-view == "library": WindowsLibrary { }
+        if TvUi.screen == "library" && WindowsState.lib-view == "letters": WindowsBrowse { }
+        if TvUi.screen == "library" && WindowsState.lib-view == "letter": WindowsLetter { }
+        if !root.is-picker && !root.on-home && TvUi.screen != "apps" && TvUi.screen != "library" && TvUi.screen != "settings": WindowsEmpty { }
         if TvUi.screen == "settings": WindowsSettings { }
     }
     if !root.is-picker: WindowsNav { x: 0; y: 0; width: parent.width; }

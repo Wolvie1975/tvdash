@@ -1,9 +1,9 @@
-import { HomeState, TvUi, UpNextCard } from "../state.slint";
+import { HomeState, TvUi } from "../state.slint";
 import { FitTitle } from "../shared/fit_title.slint";
 import { Words } from "../shared/words.slint";
 import { WindowsState } from "state.slint";
 import { WindowsTheme } from "theme.slint";
-import { WindowsAppTile, WindowsBackdrop, WindowsButton, WindowsGlow, WindowsHit, WindowsPanel, WindowsRing } from "parts.slint";
+import { WindowsAppTile, WindowsBackdrop, WindowsButton, WindowsGlow, WindowsPanel, WindowsTitleCard } from "parts.slint";
 
 // Home (docs/windows/windows-build-spec.md §5.1): what's next over its picture, and one panel below.
 // The places are also in src/windows/pages.rs, for the arrows.
@@ -28,75 +28,6 @@ component Heading inherits Text {
     font-size: 21px * TvUi.u;
     font-weight: 600;
     color: WindowsTheme.sub;
-}
-
-component TitleCard inherits Rectangle {
-    in property <UpNextCard> card;
-    in property <string> target;
-    property <length> u: 1px * TvUi.u;
-
-    height: 174 * u;
-
-    Rectangle {
-        width: 100%;
-        height: 100%;
-        border-radius: 12 * u;
-        background: WindowsTheme.window;
-        clip: true;
-
-        if card.has-thumb: Image {
-            width: 100%;
-            height: 100%;
-            source: card.thumb;
-            image-fit: cover;
-            vertical-alignment: top;
-        }
-        Rectangle {
-            width: 100%;
-            height: 100%;
-            background: @linear-gradient(180deg, #05070D00 25%, #05070DE6 80%);
-        }
-        VerticalLayout {
-            x: 14 * u;
-            y: 0;
-            width: parent.width - 28 * u;
-            height: parent.height - (card.progress > 0 ? 24 : 14) * u;
-            alignment: end;
-            spacing: 2 * u;
-            Text {
-                text: card.title;
-                font-size: 20 * u;
-                font-weight: 600;
-                color: WindowsTheme.text;
-                wrap: word-wrap;
-                overflow: elide;
-                max-height: 52 * u;
-            }
-            Text {
-                text: card.meta;
-                font-size: 18 * u;
-                color: WindowsTheme.sub;
-                overflow: elide;
-            }
-        }
-        if card.progress > 0: Rectangle {
-            x: 14 * u;
-            y: 155 * u;
-            width: parent.width - 28 * u;
-            height: 5 * u;
-            border-radius: 2.5 * u;
-            background: #FFFFFF59;
-            Rectangle {
-                x: 0;
-                width: parent.width * Math.clamp(card.progress, 0.0, 1.0);
-                height: parent.height;
-                border-radius: 2.5 * u;
-                background: WindowsTheme.text;
-            }
-        }
-    }
-    if WindowsState.focus-id == target: WindowsRing { around-w: root.width; around-h: root.height; }
-    WindowsHit { target: root.target; }
 }
 
 export component WindowsHome inherits Rectangle {
@@ -185,7 +116,7 @@ export component WindowsHome inherits Rectangle {
         color: WindowsTheme.muted;
         vertical-alignment: center;
     }
-    for c[i] in WindowsState.watching: TitleCard {
+    for c[i] in WindowsState.watching: WindowsTitleCard {
         x: (145 + i * 182.8) * u;
         y: 843 * u;
         width: 168.8 * u;
@@ -193,7 +124,7 @@ export component WindowsHome inherits Rectangle {
         target: "item:" + c.key;
     }
     if WindowsState.added.length > 0: Heading { x: 1077 * u; y: 801 * u; text: Words.just-added; }
-    for c[i] in WindowsState.added: TitleCard {
+    for c[i] in WindowsState.added: WindowsTitleCard {
         x: (1077 + i * 187) * u;
         y: 843 * u;
         width: 173 * u;
