@@ -373,7 +373,7 @@ Frames at 0.25, 0.8, 1.25, 1.4, 1.5, 1.6, 1.75, 1.95 and 3.2 s. Home is laid out
 
 After the first TV check, pause for Jason’s visual approval after each completed page, even when two pages share a planned commit.
 
-A new dashboard is a **minor** version: 1.27.0. Bump it only after Jason's live test.
+A new dashboard is a **minor** version: 1.28.0 (Windows took 1.27.0). Bump it only after Jason's live test.
 
 ### Memory-capped commands
 
