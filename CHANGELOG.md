@@ -1,6 +1,6 @@
 # tvdash Changelog
 
-## Unreleased
+## v1.29.0 — 2026-12-27
 
 - **Sharper full-screen art in every dashboard.** The backdrop behind Home, Library, Movie and Show pages is now fetched at the display's resolution, up to 4K, instead of 1300 px wide. The normal one shows first and the sharp one replaces it. Titles without larger art look as before.
 - **Sharper posters on 4K displays.** Above 1440p, posters are fetched at 540 × 810 instead of 320 × 480. At 1440p and below nothing changes.

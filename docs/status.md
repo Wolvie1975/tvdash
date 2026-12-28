@@ -1,14 +1,22 @@
 # tvdash: where things stand
 
-Last updated 2026-12-27 (`v1.28.0` on `development`).
+Last updated 2026-12-27 (`v1.29.0` on `development`).
 
 ## Current development
+
+**Sharper pictures, and no Jellyfin (`v1.29.0`, `feature/resolution-minor-adjustments`):** full-screen backdrops come at the display's resolution in every dashboard, and posters are larger above 1440p. Home's Up next and Just added cards and PS5's Search use wide artwork. PS5's Browse all shows the selected title's backdrop. Jellyfin is removed; Plex is the only media server.
+
+App tests pass with default features, and the live test at 2560 × 1440 was fine. Merged into `development`. Built the unsigned Fedora package `releases/tvdash-1.29.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working.
+
+Waiting on you:
+
+- On the 4K TV: sharpness of backdrops and posters, smooth scrolling in Browse all, and memory use (posters alone can take about 525 MB there).
+
+## Earlier releases
 
 **Beam dashboard (`v1.28.0`, `feature/beam-ui`):** a seventh dashboard next to Metro, PS5, Orbit, Float, Cinematic and Windows. The sections are rays around a lens with the clock. Notes: [`docs/beam/README.md`](beam/README.md). Plan: [`docs/beam/beam-build-spec.md`](beam/beam-build-spec.md).
 
 All tests pass with default features, and the live test was fine. Built the unsigned Fedora package `releases/tvdash-1.28.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working. The item-by-item [TV checklist](beam/beam-build-spec.md#to-check-on-the-tv) has not been ticked off. Merged into `development`.
-
-## Earlier releases
 
 **Windows dashboard (`v1.27.0`, `feature/windows-ui`):** a sixth dashboard next to Metro, PS5, Orbit, Float and Cinematic. Every section is a window, and Back zooms out to all of them. The Leaf button now asks My-Dashboard at once. Plan, and what was built differently: [`docs/windows/windows-build-spec.md`](windows/windows-build-spec.md).
 

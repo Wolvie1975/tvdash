@@ -32,8 +32,7 @@
 - Update `Cargo.toml`, `CHANGELOG.md`, `docs/fedora.md`, `docs/ubuntu.md`, `docs/fedora-install.txt`, `docs/status.md`, and `releases/README.md` (both install and upgrade commands) together.
 - **Do not run `cargo build --release` or `./packaging/rpm.sh` directly.** Instead, show the build commands to the user so they can run the release/RPM build on the host:
   - `cargo build --release -j 1`
-  - `./packaging/rpm.sh`
-  - `cp dist/tvdash-<version>-1.x86_64.rpm releases/`
+  - `./packaging/rpm.sh` (writes the package to `releases/`)
   - `sudo dnf upgrade ./releases/tvdash-<version>-1.x86_64.rpm`
 - **When the user says it's done**, commit the updates (including the new `.rpm` in `releases/`), and let the user run `git push`.
 

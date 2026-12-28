@@ -23,14 +23,13 @@ cargo install cargo-generate-rpm
    ```bash
    cargo build --release -j 2
    ```
-2. Generate the `.rpm` in `dist/`:
+2. Generate the `.rpm` in `releases/`:
    ```bash
    ./packaging/rpm.sh
    ```
-   Output: `dist/tvdash-<version>-1.x86_64.rpm`
-3. Copy to `releases/` and install or upgrade on Fedora:
+   Output: `releases/tvdash-<version>-1.x86_64.rpm`
+3. Install or upgrade on Fedora:
    ```bash
-   cp dist/tvdash-<version>-1.x86_64.rpm releases/
    sudo dnf upgrade ./releases/tvdash-<version>-1.x86_64.rpm
    # (or for a fresh install: sudo dnf install ./releases/tvdash-<version>-1.x86_64.rpm)
    ```
