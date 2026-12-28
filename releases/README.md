@@ -1,6 +1,6 @@
 # Installing `tvdash` on Windows
 
-Download `tvdash-1.21.1-windows-x64-setup.exe` from this folder and double-click it (Windows 10/11, x64). It installs for your user account without admin into `%LOCALAPPDATA%\Programs\tvdash`, adds a Start menu entry, and can add a desktop shortcut and start tvdash when you sign in. Uninstall it from Settings > Apps > Installed apps; your config and sign-ins are kept. The installer isn't code-signed: if SmartScreen warns, click "More info" > "Run anyway". Streaming tiles need Brave (recommended), Edge or Chrome.
+There is no Windows installer in this folder at the moment. Build one on a Windows PC with `packaging\windows\bundle.ps1 -Installer` (see [docs/windows.md](../docs/windows.md)); it's written to `dist\tvdash-<version>-windows-x64-setup.exe`. Double-click it to install (Windows 10/11, x64). It installs for your user account without admin into `%LOCALAPPDATA%\Programs\tvdash`, adds a Start menu entry, and can add a desktop shortcut and start tvdash when you sign in. Uninstall it from Settings > Apps > Installed apps; your config and sign-ins are kept. The installer isn't code-signed: if SmartScreen warns, click "More info" > "Run anyway". Streaming tiles need Brave (recommended), Edge or Chrome.
 
 ---
 
