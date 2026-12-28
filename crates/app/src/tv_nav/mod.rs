@@ -297,6 +297,7 @@ pub fn push_search_results(laptop: &LaptopWindow) {
 }
 
 pub fn sync(laptop: &LaptopWindow) {
+    crate::bridge::size_posters(laptop);
     let tv = laptop.global::<TvUi>();
     STATE.with_borrow_mut(|s| {
         let rects = tile_rects(laptop, s.shell.current());

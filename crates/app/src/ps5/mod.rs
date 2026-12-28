@@ -401,6 +401,10 @@ fn publish(laptop: &LaptopWindow, view: View, open: Option<Over>) {
                 ll.invoke_focus_changed(n as i32 + 4);
             }
         }
+        View::Browse => {
+            let title = selected.strip_prefix("item:").and_then(|i| i.parse().ok());
+            crate::bridge::library::follow_browse(laptop, title);
+        }
         _ => {}
     }
     if !id.is_empty() {

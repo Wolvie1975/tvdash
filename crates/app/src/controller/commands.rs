@@ -9,7 +9,7 @@ use tvdash_core::{AppEvent, Command};
 use tvdash_media::MediaSource;
 
 use super::{
-    fetch_backdrops, fetch_full_backdrop, fetch_posters, photo_items, plex_pin_sign_in, quit_ui, Controller,
+    fetch_backdrops, fetch_full_backdrop, fetch_posters, photo_items, plex_pin_sign_in, quit_ui, set_large_posters, Controller,
     Internal,
 };
 
@@ -515,6 +515,12 @@ impl Controller {
             Command::FetchPosters(items) => {
                 if let Some(plex) = &self.plex {
                     fetch_posters(plex.clone(), items, self.posters_requested.clone(), self.events.clone());
+                }
+            }
+            Command::LargePosters(on) => {
+                if set_large_posters(on) {
+                    self.posters_requested.lock().unwrap().clear();
+                    self.refresh();
                 }
             }
             Command::ForgetImages { posters, backdrops, logos } => {

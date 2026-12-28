@@ -1535,6 +1535,7 @@ fn full_screen_art_is_display_sized() {
         assert_eq!(asked(), 0, "{ui:?}");
     }
     // Leave nothing behind for the next test on this thread.
+    l.window().set_size(slint::PhysicalSize::new(1280, 720));
     send(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![]));
 }
 
@@ -1568,5 +1569,27 @@ fn large_art_waits_until_focus_rests() {
     wait(500);
     assert!(asked().is_empty());
     // Leave nothing behind for the next test on this thread.
+    l.window().set_size(slint::PhysicalSize::new(1280, 720));
     crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+}
+
+/// Above 1440p posters are fetched larger, and it's said once each way.
+#[test]
+fn a_4k_window_asks_for_larger_posters() {
+    let (l, _t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    set_command_sender(tx);
+    let mut asked = |w, h| {
+        l.window().set_size(slint::PhysicalSize::new(w, h));
+        crate::tv_nav::sync(&l);
+        crate::tv_nav::sync(&l);
+        std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|c| if let Command::LargePosters(on) = c { Some(on) } else { None })
+            .collect::<Vec<_>>()
+    };
+    asked(1280, 720);
+    assert!(asked(2560, 1440).is_empty());
+    assert_eq!(asked(3840, 2160), [true]);
+    assert_eq!(asked(1920, 1080), [false]);
 }

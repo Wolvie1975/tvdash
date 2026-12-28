@@ -109,7 +109,7 @@ export struct BrowseItem {
 }
 
 export global Browse {
-    // Cinematic keeps just the selected backdrop outside the shared image cache.
+    // The selected title's backdrop, kept outside the shared image cache.
     in property <string> preview-key;
     in property <image> preview-art;
     callback preview(int);

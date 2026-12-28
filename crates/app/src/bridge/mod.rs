@@ -47,7 +47,7 @@ use tvdash_core::models::{
 };
 use tvdash_core::{AppEvent, Command};
 
-use crate::image_cache::{FixedImageCache, BACKDROP_CAP, POSTER_CAP, SPORTS_LOGO_CAP};
+use crate::image_cache::{FixedImageCache, BACKDROP_CAP, LARGE_POSTER_CAP, POSTER_CAP, SPORTS_LOGO_CAP};
 use crate::tint::Hue;
 use crate::{
     dashboards, AccountPrompt, AccountRow, Accounts, Artwork, ArtworkRow, Browse, BrowseItem, Dash, Diagnostics,
@@ -97,6 +97,7 @@ pub struct UiState {
     rows: Vec<MediaItem>,
     cw_filter: String,
     posters: FixedImageCache<(SourceKind, String), POSTER_CAP>,
+    large_posters: bool,
     cmd_tx: Option<UnboundedSender<Command>>,
     /// TMDB token state.
     tmdb: Option<AccountStatus>,
@@ -286,6 +287,23 @@ pub fn set_recent_services(laptop: &LaptopWindow, recent: Vec<tvdash_core::confi
 
 pub fn set_command_sender(tx: UnboundedSender<Command>) {
     STATE.with_borrow_mut(|s| s.cmd_tx = Some(tx));
+}
+
+/// Larger posters on a display above 1440p. Called on every sync: the window gets its real size
+/// only after the first titles are there. During a bridge update it's left to the next sync.
+pub fn size_posters(laptop: &LaptopWindow) {
+    let size = laptop.window().size();
+    let large = crate::tv_nav::current(laptop) == tvdash_core::Layout::Tv && size.width > 2560 && size.height > 1440;
+    STATE.with(|cell| {
+        let Ok(mut s) = cell.try_borrow_mut() else { return };
+        if s.large_posters == large {
+            return;
+        }
+        let Some(tx) = &s.cmd_tx else { return };
+        let _ = tx.send(Command::LargePosters(large));
+        s.large_posters = large;
+        s.posters.set_cap(if large { LARGE_POSTER_CAP } else { POSTER_CAP });
+    });
 }
 
 /// For an action without a Slint callback of its own.

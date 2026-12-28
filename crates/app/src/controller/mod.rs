@@ -53,6 +53,8 @@ const REFRESH_EVERY: Duration = Duration::from_secs(120);
 const PROGRESS_EVERY: Duration = Duration::from_secs(10);
 
 const POSTER_HEIGHT: u32 = 480;
+/// Above 1440p a 480 px poster is stretched on screen.
+const LARGE_POSTER_HEIGHT: u32 = 810;
 
 const SAVER_POSTER_HEIGHT: u32 = 450; // 300×450 (spec §3.1)
 
@@ -677,6 +679,8 @@ impl Controller {
                         if let Some(hero) = items.first().cloned() {
                             fetch_backdrops(source.clone(), vec![hero], backdrops_req.clone(), events.clone());
                         }
+                        // Home's cards are wide too. Some of these are left out there: one per show.
+                        fetch_backdrops(source.clone(), with_art(&items, 8), backdrops_req.clone(), events.clone());
                         fetch_posters(source.clone(), items, requested.clone(), events.clone());
                     }
                     Err(e) => {
@@ -689,6 +693,7 @@ impl Controller {
                 match source.recently_added(RECENTLY_ADDED).await {
                     Ok(items) => {
                         let _ = events.send(AppEvent::RecentlyAdded(kind, items.clone()));
+                        fetch_backdrops(source.clone(), with_art(&items, 5), backdrops_req.clone(), events.clone());
                         fetch_posters(source.clone(), items, requested.clone(), events.clone());
                     }
                     Err(e) => warn!(source = kind.label(), error = %e, "recently added failed"),
@@ -707,6 +712,11 @@ impl Controller {
             });
         }
     }
+}
+
+/// Those of the first `n` with wide art of their own. The others' cards keep the poster.
+fn with_art(items: &[MediaItem], n: usize) -> Vec<MediaItem> {
+    items.iter().take(n).filter(|i| i.extra.art.is_some()).cloned().collect()
 }
 
 /// End the Slint event loop from the controller (main then shuts the runtime down).

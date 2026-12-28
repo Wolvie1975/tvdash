@@ -1,11 +1,15 @@
 //! Browse all: letters, sort order and the pages of titles.
 
-use slint::ComponentHandle;
+use std::cell::RefCell;
+use std::time::Duration;
+
+use slint::{ComponentHandle, Timer, TimerMode};
+use tvdash_core::Command;
 use tvdash_core::models::{MediaItem, MediaKind, SourceKind};
 
 use crate::bridge::home::cards_for;
-use crate::bridge::{UiState, STATE};
-use crate::{LaptopWindow, Library};
+use crate::bridge::{UiState, STATE, full_art};
+use crate::{Browse, LaptopWindow, Library};
 use super::info;
 
 pub(super) fn filter_items(items: Vec<MediaItem>, filter: &str) -> Vec<MediaItem> {
@@ -174,6 +178,71 @@ pub fn request_browse(laptop: &LaptopWindow) -> Option<tvdash_core::events::Comm
             genre: (!genre.is_empty()).then_some(genre),
         })
     })
+}
+
+/// Rest on a title this long before its backdrop shows.
+const ART_AFTER: Duration = Duration::from_millis(250);
+
+thread_local! {
+    static NEXT_ART: RefCell<(String, Timer)> = RefCell::default();
+}
+
+/// `Browse.preview-art` follows title `idx` of Browse all once focus rests on it. `None`: no title,
+/// no art. Safe to call on every sync: during a bridge update it's left to the next one.
+pub fn follow_browse(laptop: &LaptopWindow, idx: Option<usize>) {
+    let item = STATE.with(|cell| {
+        // Showing it changes the caches.
+        let s = cell.try_borrow_mut().ok()?;
+        Some(idx.and_then(|i| s.lib_browse.get(i).cloned()))
+    });
+    let Some(item) = item else { return };
+    let browse = laptop.global::<Browse>();
+    let Some(item) = item else {
+        NEXT_ART.with_borrow(|(_, timer)| timer.stop());
+        browse.set_preview_key("".into());
+        browse.set_preview_art(Default::default());
+        return;
+    };
+    full_art::rest_on(laptop, &item);
+    let shown = browse.get_preview_key();
+    if shown.is_empty() {
+        show_browse_art(laptop, &item);
+        return;
+    }
+    NEXT_ART.with_borrow_mut(|(next, timer)| {
+        if shown == item.id {
+            timer.stop();
+            return;
+        }
+        if timer.running() && *next == item.id {
+            return;
+        }
+        next.clone_from(&item.id);
+        let weak = laptop.as_weak();
+        timer.start(TimerMode::SingleShot, ART_AFTER, move || {
+            if let Some(l) = weak.upgrade() {
+                show_browse_art(&l, &item);
+            }
+        });
+    });
+}
+
+/// The last title's art stays until this one's arrives (`on_backdrop`).
+fn show_browse_art(laptop: &LaptopWindow, item: &MediaItem) {
+    let key = (item.source, item.id.clone());
+    let browse = laptop.global::<Browse>();
+    browse.set_preview_key(item.id.as_str().into());
+    STATE.with_borrow_mut(|s| {
+        let normal = s.backdrops.get(&key);
+        if normal.is_none() && let Some(tx) = &s.cmd_tx {
+            let _ = tx.send(Command::PrefetchBackdrop(item.clone()));
+        }
+        if let Some(art) = s.full_art.get(&key).or(normal) {
+            browse.set_preview_art(art);
+        } else if item.extra.art.is_none() && item.poster.is_none() {
+            browse.set_preview_art(Default::default());
+        }
+    });
 }
 
 pub fn missing_browse_posters() -> Vec<MediaItem> {

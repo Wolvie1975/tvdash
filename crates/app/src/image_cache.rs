@@ -11,6 +11,8 @@ pub const BACKDROP_CAP: usize = 40;
 pub const FULL_BACKDROP_CAP: usize = 3;
 /// About 0.6 MB each. Float's long shelves alone can hold 250 (docs/float-dock §1.1, F1).
 pub const POSTER_CAP: usize = 450;
+/// About 1.75 MB each: the ones for displays above 1440p.
+pub const LARGE_POSTER_CAP: usize = 300;
 pub const SPORTS_LOGO_CAP: usize = 200;
 pub const WATCH_POSTER_CAP: usize = 120;
 
@@ -24,6 +26,11 @@ pub struct ImageCache<K> {
 impl<K: Eq + Hash + Clone> ImageCache<K> {
     pub fn new(cap: usize) -> Self {
         Self { map: HashMap::new(), tick: 0, cap }
+    }
+
+    /// A smaller capacity applies from the next insert.
+    pub fn set_cap(&mut self, cap: usize) {
+        self.cap = cap;
     }
 
     fn next_tick(&mut self) -> u64 {
@@ -117,6 +124,17 @@ mod tests {
     fn dummy_img(r: u8) -> slint::Image {
         let buf = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&[r, 0, 0, 255], 1, 1);
         slint::Image::from_rgba8(buf)
+    }
+
+    #[test]
+    fn a_smaller_capacity_drops_the_oldest_at_the_next_insert() {
+        let mut cache = ImageCache::new(3);
+        for k in ["a", "b", "c"] {
+            cache.insert(k, dummy_img(1));
+        }
+        cache.set_cap(2);
+        assert_eq!(cache.insert("d", dummy_img(1)), ["a", "b"]);
+        assert_eq!(cache.len(), 2);
     }
 
     #[test]

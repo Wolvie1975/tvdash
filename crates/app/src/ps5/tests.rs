@@ -207,6 +207,17 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
     assert!(at().starts_with("item:"));
     let item = at();
     look("browse");
+    // The backdrop is the selected title's.
+    if std::env::var_os("SNAP_DIR").is_none() {
+        let_timers_end();
+        let br = l.global::<Browse>();
+        let on = format!("m{}", &item["item:".len()..]);
+        assert_eq!(br.get_preview_key(), on);
+        assert!(sent().iter().any(|c| matches!(c, Command::PrefetchBackdrop(m) if m.id == on)));
+        let art = RgbaImage { width: 2, height: 1, pixels: vec![90; 8] };
+        send(AppEvent::Backdrop { source: SourceKind::Plex, item_id: on, image: art });
+        assert_eq!(br.get_preview_art().size().width, 2);
+    }
     sent();
     ok();
     assert!(sent().iter().any(|c| matches!(c, Command::OpenMovie(_))));

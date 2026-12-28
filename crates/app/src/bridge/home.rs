@@ -555,8 +555,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     let just_added = recent.into_iter().next();
     let just_added_card = match &just_added {
         Some(item) => {
-            let key = (item.source, item.id.clone());
-            let art = s.posters.peek(&key).or_else(|| s.backdrops.peek(&key)).cloned();
+            let art = art_of(item);
             let kind = match item.kind {
                 MediaKind::Episode => "EPISODE",
                 MediaKind::Series => "SERIES",

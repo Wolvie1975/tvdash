@@ -672,6 +672,8 @@ pub enum Command {
     SetSleepWarnBefore(String),
     /// Fetch posters for visible Browse-all items that aren't cached yet.
     FetchPosters(Vec<MediaItem>),
+    /// Posters for a display above 1440p, or back to the normal size. The ones on Home are fetched again.
+    LargePosters(bool),
     /// Drop evicted image keys from the controller's requested sets so they can be fetched again.
     ForgetImages {
         posters: Vec<(SourceKind, String)>,
