@@ -1,4 +1,4 @@
-import { CollectionPageState, HomeState, LibraryLanding, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
+import { Browse, CollectionPageState, HomeState, Library, LibraryLanding, MoviePageState, ShowPageState, TickerState, TvUi } from "../state.slint";
 import { Intro, IntroStage } from "../shared/intro.slint";
 import { PsTheme } from "theme.slint";
 import { PsMenuSheet } from "menu.slint";
@@ -45,6 +45,8 @@ export component Ps5Shell inherits Rectangle {
         : TvUi.screen == "search" ? -1
         : 0;
     property <bool> intro: Intro.stage != IntroStage.done;
+    // Browse all shows the art of the selected title, and the landing's until there is one.
+    property <bool> title-art: Library.browse-all && Browse.preview-art.width > 0;
 
     // 1. Full-screen backdrop (Home / Library / Show / Collections)
     if TvUi.screen == "home" && HomeState.whats-on.has-item && !HomeState.whats-on.is-app && HomeState.whats-on.has-art: Image {
@@ -53,8 +55,8 @@ export component Ps5Shell inherits Rectangle {
         height: parent.height;
         image-fit: cover;
     }
-    if TvUi.screen == "library" && LibraryLanding.has-backdrop: Image {
-        source: LibraryLanding.backdrop-show-b ? LibraryLanding.backdrop-b : LibraryLanding.backdrop-a;
+    if TvUi.screen == "library" && (root.title-art || LibraryLanding.has-backdrop): Image {
+        source: root.title-art ? Browse.preview-art : LibraryLanding.backdrop-show-b ? LibraryLanding.backdrop-b : LibraryLanding.backdrop-a;
         width: parent.width;
         height: parent.height;
         image-fit: cover;

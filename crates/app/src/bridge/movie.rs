@@ -193,7 +193,8 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
         mp.set_poster(Image::default());
         mp.set_has_poster(false);
     }
-    if let Some(art) = s.backdrops.get(&key).or_else(|| s.posters.get(&key)) {
+    s.full_art.ask(laptop, &detail.item, s.cmd_tx.as_ref());
+    if let Some(art) = s.full_art.get(&key).or_else(|| s.backdrops.get(&key)).or_else(|| s.posters.get(&key)) {
         mp.set_backdrop(art);
         mp.set_has_backdrop(true);
     } else {
@@ -386,9 +387,20 @@ pub(super) fn on_backdrop(
     item_id: &str,
     image: &RgbaImage,
 ) {
-    if source == SourceKind::Plex && s.movie.detail.as_ref().is_some_and(|d| d.item.id == item_id) {
+    if source == SourceKind::Plex
+        && s.movie.detail.as_ref().is_some_and(|d| d.item.id == item_id)
+        && s.full_art.peek(&(source, item_id.to_owned())).is_none()
+    {
         let mp = laptop.global::<MoviePageState>();
         mp.set_backdrop(to_image(image));
+        mp.set_has_backdrop(true);
+    }
+}
+
+pub(super) fn on_full_backdrop(s: &UiState, laptop: &LaptopWindow, key: &(SourceKind, String), image: Image) {
+    if s.movie.detail.as_ref().is_some_and(|d| (d.item.source, &d.item.id) == (key.0, &key.1)) {
+        let mp = laptop.global::<MoviePageState>();
+        mp.set_backdrop(image);
         mp.set_has_backdrop(true);
     }
 }

@@ -466,7 +466,9 @@ pub(super) fn on_image(
 pub fn preview(laptop: &LaptopWindow, idx: usize) -> Option<MediaItem> {
     STATE.with_borrow_mut(|s| {
         let item = s.browse_items.get(idx)?;
-        let art = s.backdrops.get(&(item.source, item.id.clone()));
+        let key = (item.source, item.id.clone());
+        super::full_art::rest_on(laptop, item);
+        let art = s.full_art.get(&key).or_else(|| s.backdrops.get(&key));
         let browse = laptop.global::<Browse>();
         browse.set_preview_key(item.id.as_str().into());
         let missing = art.is_none();

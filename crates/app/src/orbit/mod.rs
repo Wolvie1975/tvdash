@@ -89,6 +89,10 @@ impl Dashboard for Orbit {
         wire(laptop);
     }
 
+    fn library_backdrop(&self) -> bool {
+        true
+    }
+
     fn sports_changed(&self, laptop: &LaptopWindow) {
         orbit_ring::refresh(laptop);
     }

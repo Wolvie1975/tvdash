@@ -20,7 +20,7 @@ def png(w=4, h=6, rgb=(200, 40, 40)):
 
 SEARCH = [
     {"id": 603, "media_type": "movie", "title": "The Matrix", "release_date": "1999-03-31",
-     "overview": "A hacker learns the truth.", "poster_path": "/matrix.png"},
+     "overview": "A hacker learns the truth.", "poster_path": "/matrix.png", "backdrop_path": "/matrix-wide.png"},
     {"id": 1, "media_type": "person", "name": "Keanu Reeves"},
     {"id": 1399, "media_type": "tv", "name": "Matrix Tales", "first_air_date": "2011-04-17", "poster_path": None},
     {"id": 604, "media_type": "movie", "title": "The Matrix Reloaded", "release_date": "2003-05-15"},

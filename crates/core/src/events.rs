@@ -45,7 +45,6 @@ pub struct IdleSuggestionsData {
 /// Things Settings › Diagnostics reports on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Service {
-    Jellyfin,
     Plex,
     Tmdb,
     Weather,
@@ -57,8 +56,7 @@ pub enum Service {
 }
 
 impl Service {
-    pub const ALL: [Service; 9] = [
-        Self::Jellyfin,
+    pub const ALL: [Service; 8] = [
         Self::Plex,
         Self::Tmdb,
         Self::Weather,
@@ -71,7 +69,6 @@ impl Service {
 
     pub fn label(self) -> &'static str {
         match self {
-            Self::Jellyfin => "Jellyfin",
             Self::Plex => "Plex",
             Self::Tmdb => "TMDB",
             Self::Weather => "Weather (Open-Meteo)",
@@ -97,7 +94,6 @@ pub enum ChargeEvent {
 impl From<crate::models::SourceKind> for Service {
     fn from(k: crate::models::SourceKind) -> Self {
         match k {
-            crate::models::SourceKind::Jellyfin => Self::Jellyfin,
             crate::models::SourceKind::Plex => Self::Plex,
         }
     }
@@ -122,6 +118,12 @@ pub enum AppEvent {
     },
     /// 16:9 backdrop (or blurred poster fallback) for Library Option C.
     Backdrop {
+        source: SourceKind,
+        item_id: String,
+        image: RgbaImage,
+    },
+    /// The same backdrop at the display's size, when there is a larger one.
+    FullBackdrop {
         source: SourceKind,
         item_id: String,
         image: RgbaImage,
@@ -181,10 +183,11 @@ pub enum AppEvent {
         /// Why the search failed, if it did.
         error: Option<String>,
     },
-    /// TMDB poster for a Where to watch result.
+    /// TMDB poster, or wide art, for a Where to watch result.
     WatchPoster {
         tmdb_id: u32,
         is_tv: bool,
+        wide: bool,
         image: RgbaImage,
     },
     /// Service logos for the dashboard tiles: site name → logo.
@@ -508,6 +511,12 @@ pub enum Command {
     ServerRefreshActivities,
     RefreshSessions,
     PrefetchBackdrop(MediaItem),
+    /// A backdrop that fills the screen, at up to this many pixels.
+    LoadFullBackdrop {
+        item: MediaItem,
+        width: u32,
+        height: u32,
+    },
     PrefetchCollectionArt(String),
     ServerCancelActivity(String),
     ServerTerminate {
@@ -550,13 +559,6 @@ pub enum Command {
     TvOutput(String),
     /// Forget a media server's sign-in (keyring token + config).
     SignOut(SourceKind),
-    /// Use this Jellyfin server address (setup lets you change it before signing in).
-    JellyfinServer(String),
-    /// Username/password fallback for servers without Quick Connect.
-    JellyfinPassword {
-        username: String,
-        password: String,
-    },
     /// Close the browser, delete its profile (all streaming sign-ins) and history.
     ClearBrowserProfile,
     SetupFinished,
@@ -671,6 +673,8 @@ pub enum Command {
     SetSleepWarnBefore(String),
     /// Fetch posters for visible Browse-all items that aren't cached yet.
     FetchPosters(Vec<MediaItem>),
+    /// Posters for a display above 1440p, or back to the normal size. The ones on Home are fetched again.
+    LargePosters(bool),
     /// Drop evicted image keys from the controller's requested sets so they can be fetched again.
     ForgetImages {
         posters: Vec<(SourceKind, String)>,

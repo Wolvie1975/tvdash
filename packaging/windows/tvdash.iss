@@ -56,7 +56,7 @@ Source: "{#BundleDir}\tvdash.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#BundleDir}\back-pill\*"; DestDir: "{app}\back-pill"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{userprograms}\tvdash"; Filename: "{app}\tvdash.exe"; WorkingDir: "{app}"; Comment: "TV dashboard: Plex, Jellyfin and streaming on the TV"
+Name: "{userprograms}\tvdash"; Filename: "{app}\tvdash.exe"; WorkingDir: "{app}"; Comment: "TV dashboard: Plex and streaming on the TV"
 Name: "{userdesktop}\tvdash"; Filename: "{app}\tvdash.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 Name: "{userstartup}\tvdash"; Filename: "{app}\tvdash.exe"; WorkingDir: "{app}"; Tasks: autostart
 

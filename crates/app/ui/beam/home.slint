@@ -208,7 +208,7 @@ export component BeamHome inherits Rectangle {
     if BeamState.titles.length > 0 && BeamState.titles[BeamState.selected].has-art: Image {
         width: parent.width;
         height: parent.height;
-        source: BeamState.titles[BeamState.selected].art;
+        source: BeamState.sharp.width > 0 ? BeamState.sharp : BeamState.titles[BeamState.selected].art;
         image-fit: cover;
     }
     Rectangle {

@@ -14,6 +14,7 @@ mod ambient;
 pub mod browse;
 pub mod collection_pages;
 pub mod display;
+pub mod full_art;
 mod home;
 mod home_rows;
 pub mod info;
@@ -46,7 +47,7 @@ use tvdash_core::models::{
 };
 use tvdash_core::{AppEvent, Command};
 
-use crate::image_cache::{FixedImageCache, BACKDROP_CAP, POSTER_CAP, SPORTS_LOGO_CAP};
+use crate::image_cache::{FixedImageCache, BACKDROP_CAP, LARGE_POSTER_CAP, POSTER_CAP, SPORTS_LOGO_CAP};
 use crate::tint::Hue;
 use crate::{
     dashboards, AccountPrompt, AccountRow, Accounts, Artwork, ArtworkRow, Browse, BrowseItem, Dash, Diagnostics,
@@ -67,7 +68,7 @@ pub use library::{
 pub(crate) use sports::*;
 
 /// Display order for sources everywhere (rows, prompts, sessions).
-const SOURCES: [SourceKind; 2] = [SourceKind::Plex, SourceKind::Jellyfin];
+const SOURCES: [SourceKind; 1] = [SourceKind::Plex];
 
 const TOAST_FOR: Duration = Duration::from_secs(5);
 
@@ -96,6 +97,7 @@ pub struct UiState {
     rows: Vec<MediaItem>,
     cw_filter: String,
     posters: FixedImageCache<(SourceKind, String), POSTER_CAP>,
+    large_posters: bool,
     cmd_tx: Option<UnboundedSender<Command>>,
     /// TMDB token state.
     tmdb: Option<AccountStatus>,
@@ -183,6 +185,7 @@ pub struct UiState {
     lib_shows_asked: Vec<(String, String)>,
     backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     backdrop_hues: HashMap<(SourceKind, String), Hue>,
+    full_art: full_art::FullArt,
     raw_sessions: Vec<tvdash_core::models::Session>,
     selected: Option<MediaItem>,
     // Models
@@ -284,6 +287,23 @@ pub fn set_recent_services(laptop: &LaptopWindow, recent: Vec<tvdash_core::confi
 
 pub fn set_command_sender(tx: UnboundedSender<Command>) {
     STATE.with_borrow_mut(|s| s.cmd_tx = Some(tx));
+}
+
+/// Larger posters on a display above 1440p. Called on every sync: the window gets its real size
+/// only after the first titles are there. During a bridge update it's left to the next sync.
+pub fn size_posters(laptop: &LaptopWindow) {
+    let size = laptop.window().size();
+    let large = crate::tv_nav::current(laptop) == tvdash_core::Layout::Tv && size.width > 2560 && size.height > 1440;
+    STATE.with(|cell| {
+        let Ok(mut s) = cell.try_borrow_mut() else { return };
+        if s.large_posters == large {
+            return;
+        }
+        let Some(tx) = &s.cmd_tx else { return };
+        let _ = tx.send(Command::LargePosters(large));
+        s.large_posters = large;
+        s.posters.set_cap(if large { LARGE_POSTER_CAP } else { POSTER_CAP });
+    });
 }
 
 /// For an action without a Slint callback of its own.
@@ -627,11 +647,6 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
             home::update_cw_state(s, laptop);
         }
         AppEvent::Server(kind, url) => {
-            if kind == SourceKind::Jellyfin
-                && let Some(u) = &url
-            {
-                laptop.global::<Setup>().set_jellyfin_url(u.as_str().into());
-            }
             match url {
                 Some(u) => s.servers.insert(kind, u),
                 None => s.servers.remove(&kind),
@@ -669,6 +684,9 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         AppEvent::Backdrop { source, item_id, image } => {
             library::on_backdrop(s, laptop, source, item_id.clone(), &image);
             movie::on_backdrop(s, laptop, source, &item_id, &image);
+        }
+        AppEvent::FullBackdrop { source, item_id, image } => {
+            full_art::on_full_backdrop(s, laptop, source, item_id, &image);
         }
         AppEvent::Tracks { audio, sub } => {
             let to_model = |xs: &[tvdash_core::events::TrackInfo]| {
@@ -751,7 +769,9 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         }
         AppEvent::Tmdb(status) => accounts::on_tmdb(s, laptop, status),
         AppEvent::WatchResults { query, hits, error } => crate::watch_ui::on_results(laptop, query, hits, error),
-        AppEvent::WatchPoster { tmdb_id, is_tv, image } => crate::watch_ui::on_poster(laptop, tmdb_id, is_tv, image),
+        AppEvent::WatchPoster { tmdb_id, is_tv, wide, image } => {
+            crate::watch_ui::on_poster(laptop, tmdb_id, is_tv, wide, image)
+        }
         AppEvent::SiteLogos(logos) => {
             s.logos = logos.into_iter().map(|(name, img)| (name, to_image(&img))).collect();
             home::refresh_tiles(s, laptop);

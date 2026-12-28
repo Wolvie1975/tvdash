@@ -790,7 +790,8 @@ async fn where_to_watch_ranks_by_library_and_services() {
     // Max is one of yours now, so the show is included.
     assert_eq!(done[2].services, [(2, "Max".to_string())]);
     assert!(done[2].is_tv && done[2].year == Some(2011));
-    h.find_or_wait(|e| matches!(e, AppEvent::WatchPoster { tmdb_id: 603, .. }).then_some(())).await;
+    h.find_or_wait(|e| matches!(e, AppEvent::WatchPoster { tmdb_id: 603, wide: false, .. }).then_some(())).await;
+    h.find_or_wait(|e| matches!(e, AppEvent::WatchPoster { tmdb_id: 603, wide: true, .. }).then_some(())).await;
 
     // Same search again within a day: answered from the cache.
     let before = tmdb_calls("/watch/providers");
@@ -851,7 +852,7 @@ fn sports_logo_decode_resizes_to_fit_128() {
 #[ignore = "needs python3; run with --ignored"]
 async fn forget_images_allows_refetch() {
     let _serial = SERIAL.lock().await;
-    let mut h = Harness::start("fake_plex.py", |c, _| c.jellyfin.enabled = false).await;
+    let mut h = Harness::start("fake_plex.py", |_, _| {}).await;
     h.wait_for(|e| matches!(e, AppEvent::ContinueWatching(SourceKind::Plex, _)).then_some(())).await;
 
     let item = MediaItem {

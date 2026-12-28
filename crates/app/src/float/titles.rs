@@ -233,7 +233,7 @@ fn show_art(laptop: &LaptopWindow, ask: bool) {
         return;
     };
     let fs = laptop.global::<FloatState>();
-    let Some(img) = data::art(&want, &near, ask) else { return };
+    let Some(img) = data::art(laptop, &want, &near, ask) else { return };
     fs.set_lib_has_art(img.is_some());
     if let Some(img) = img {
         fs.set_lib_art(img);
@@ -333,12 +333,5 @@ pub(super) mod tests {
         let of = |seen, total| Title { item: series(seen, total), show: None, poster: None };
         assert_eq!(line(&of(0, 8), false), "2015 · Mystery · 8 episodes");
         assert!(watched(&of(8, 8)) && bar(&of(8, 8)) == 0.0 && !watched(&of(0, 0)));
-    }
-
-    #[test]
-    fn titles_without_a_page_have_no_page_button() {
-        let mut t = movie("1", 10, 0);
-        t.item.source = SourceKind::Jellyfin;
-        assert_eq!(buttons(&t).len(), 2);
     }
 }

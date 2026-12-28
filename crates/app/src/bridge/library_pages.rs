@@ -150,16 +150,19 @@ pub fn send(cmd: Command) {
     });
 }
 
-/// The backdrop of a title. `Some(None)`: not loaded. `ask` fetches it, and those of its neighbours.
-pub fn art(item: &MediaItem, near: &[MediaItem], ask: bool) -> Option<Option<Image>> {
+/// The backdrop of a title. `Some(None)`: not loaded. `ask` fetches it, also at the display's size,
+/// and those of its neighbours.
+pub fn art(laptop: &LaptopWindow, item: &MediaItem, near: &[MediaItem], ask: bool) -> Option<Option<Image>> {
     let key = |i: &MediaItem| (i.source, i.id.clone());
     STATE.with(|cell| {
         let mut s = cell.try_borrow_mut().ok()?;
-        let img = s.backdrops.get(&key(item));
+        let s = &mut *s;
+        let img = s.full_art.get(&key(item)).or_else(|| s.backdrops.get(&key(item)));
         if ask && let Some(tx) = &s.cmd_tx {
             for i in std::iter::once(item).chain(near).filter(|i| !s.backdrops.contains(&key(i))) {
                 let _ = tx.send(Command::PrefetchBackdrop(i.clone()));
             }
+            s.full_art.ask(laptop, item, Some(tx));
         }
         Some(img)
     })

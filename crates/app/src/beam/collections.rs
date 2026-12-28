@@ -119,7 +119,7 @@ impl Tray {
                 if current.art.size().width == 0 && t.item.extra.art.is_some() {
                     let ask = self.fallback != next;
                     self.fallback.clone_from(&next);
-                    current.art = library_pages::art(&t.item, &[], ask).flatten().unwrap_or_default();
+                    current.art = library_pages::art(l, &t.item, &[], ask).flatten().unwrap_or_default();
                 }
                 let first = i.saturating_sub(3).min(movies.len().saturating_sub(7));
                 cards = movies.iter().skip(first).take(7).map(library::poster).collect();

@@ -1,7 +1,7 @@
 //! Posters, backdrops and artwork, and what the screensaver draws from them.
 
 use std::collections::HashSet;
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tokio::sync::mpsc::UnboundedSender;
@@ -10,7 +10,31 @@ use tvdash_core::AppEvent;
 use tvdash_core::models::{MediaItem, RgbaImage, SourceKind};
 use tvdash_media::{MediaError, MediaSource};
 
-use super::{Controller, POSTER_HEIGHT, SAVER_POSTER_HEIGHT};
+use super::{Controller, LARGE_POSTER_HEIGHT, POSTER_HEIGHT, SAVER_POSTER_HEIGHT};
+
+/// Backdrops for cards and pages. 16:9 art comes out at 1300 × 731.
+pub(crate) const BACKDROP_W: u32 = 1300;
+const BACKDROP_H: u32 = 660;
+
+/// Largest backdrop to keep: 4K.
+const FULL_BACKDROP_MAX: (u32, u32) = (3840, 2160);
+
+/// The display is above 1440p.
+static LARGE_POSTERS: AtomicBool = AtomicBool::new(false);
+
+/// Returns whether that changed anything.
+pub(super) fn set_large_posters(on: bool) -> bool {
+    LARGE_POSTERS.swap(on, Ordering::Relaxed) != on
+}
+
+/// How high to ask for `item`'s poster. Cast photos are shown small everywhere.
+fn poster_height(item: &MediaItem) -> u32 {
+    if LARGE_POSTERS.load(Ordering::Relaxed) && !item.id.starts_with("person:") {
+        LARGE_POSTER_HEIGHT
+    } else {
+        POSTER_HEIGHT
+    }
+}
 
 impl Controller {
     pub(super) fn load_saver_pool(&self, generation: u64, size: usize) {
@@ -164,7 +188,7 @@ impl Controller {
                 return;
             }
             let source: Arc<dyn MediaSource> = plex.clone();
-            let decoded = match source.backdrop(&item, 1920, 1080).await {
+            let decoded = match source.backdrop(&item, 1920, 1080, true).await {
                 Ok(bytes) => tokio::task::spawn_blocking(move || decode_saver_art(&bytes)).await.ok().flatten(),
                 Err(e) => {
                     warn!(title = %item.title, error = %e, "saver backdrop fetch failed");
@@ -260,8 +284,8 @@ impl Controller {
                     let plex = plex.clone();
                     tokio::spawn(async move {
                         match plex.item(&id).await {
-                            Ok(Some(updated)) => match source.poster(&updated, POSTER_HEIGHT).await {
-                                Ok(bytes) => match tokio::task::spawn_blocking(move || decode(&bytes)).await {
+                            Ok(Some(updated)) => match source.poster(&updated, poster_height(&updated)).await {
+                                Ok(bytes) => match tokio::task::spawn_blocking(move || decode_poster(&bytes)).await {
                                     Ok(Some(image)) => {
                                         let _ =
                                             events.send(AppEvent::Poster { source: SourceKind::Plex, item_id, image });
@@ -339,11 +363,18 @@ pub(super) fn fetch_posters(
         let (source, requested, events) = (source.clone(), requested.clone(), events.clone());
         tokio::spawn(async move {
             let Ok(_permit) = POSTER_SEM.acquire().await else { return };
-            let decoded = match source.poster(&item, POSTER_HEIGHT).await {
-                Ok(bytes) => tokio::task::spawn_blocking(move || decode(&bytes)).await.ok().flatten(),
-                Err(e) => {
-                    warn!(title = %item.title, error = %e, "poster fetch failed");
-                    None
+            let decoded = loop {
+                let height = poster_height(&item);
+                let decoded = match source.poster(&item, height).await {
+                    Ok(bytes) => tokio::task::spawn_blocking(move || decode_poster(&bytes)).await.ok().flatten(),
+                    Err(e) => {
+                        warn!(title = %item.title, error = %e, "poster fetch failed");
+                        None
+                    }
+                };
+                // The size changed meanwhile: this one must not replace the right one.
+                if height == poster_height(&item) {
+                    break decoded;
                 }
             };
             match decoded {
@@ -379,9 +410,9 @@ pub(super) fn fetch_backdrops(
         tokio::spawn(async move {
             let Ok(_permit) = BD_SEM.acquire().await else { return };
             // The server's art, else TMDB's backdrop, else the poster blurred.
-            let art = match source.backdrop(&item, 1300, 660).await {
+            let art = match source.backdrop(&item, BACKDROP_W, BACKDROP_H, true).await {
                 Ok(bytes) => Some(bytes),
-                Err(_) => crate::watch::tmdb_backdrop(&item).await,
+                Err(_) => crate::watch::tmdb_backdrop(&item, crate::watch::BACKDROP_SIZE).await,
             };
             let decoded = match art {
                 Some(bytes) => tokio::task::spawn_blocking(move || decode(&bytes)).await.ok().flatten(),
@@ -400,6 +431,58 @@ pub(super) fn fetch_backdrops(
             }
         });
     }
+}
+
+/// `item`'s backdrop at `w` × `h` (4K at most). Nothing is sent when there is none larger than
+/// the normal one, which then stays.
+pub(super) fn fetch_full_backdrop(
+    source: Arc<dyn MediaSource>,
+    item: MediaItem,
+    (w, h): (u32, u32),
+    events: UnboundedSender<AppEvent>,
+) {
+    // One at a time: decoding 4K takes a lot of memory.
+    static FULL_SEM: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    let (w, h) = (w.min(FULL_BACKDROP_MAX.0), h.min(FULL_BACKDROP_MAX.1));
+    tokio::spawn(async move {
+        let Ok(_permit) = FULL_SEM.acquire().await else { return };
+        let bytes = match source.backdrop(&item, w, h, false).await {
+            Ok(bytes) => Some(bytes),
+            Err(_) => crate::watch::tmdb_backdrop(&item, crate::watch::BACKDROP_ORIGINAL).await,
+        };
+        let Some(bytes) = bytes else { return };
+        let image = tokio::task::spawn_blocking(move || decode_covering(&bytes, w, h)).await.ok().flatten();
+        if let Some(image) = image.filter(|i| i.width > BACKDROP_W) {
+            let _ = events.send(AppEvent::FullBackdrop { source: item.source, item_id: item.id, image });
+        }
+    });
+}
+
+/// Decode, and shrink to the smallest size that still covers `w` × `h`. Never enlarges.
+pub(crate) fn decode_covering(bytes: &[u8], w: u32, h: u32) -> Option<RgbaImage> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let scale = (w as f64 / img.width() as f64).max(h as f64 / img.height() as f64);
+    let img = if scale < 1.0 {
+        let to = |n: u32| ((n as f64 * scale).round() as u32).max(1);
+        img.resize_exact(to(img.width()), to(img.height()), image::imageops::FilterType::Triangle)
+    } else {
+        img
+    };
+    let rgba = img.into_rgba8();
+    Some(RgbaImage { width: rgba.width(), height: rgba.height(), pixels: rgba.into_raw() })
+}
+
+/// A poster, or an episode's still or an extra's picture: those cover the poster's box, so they come
+/// much wider than they're shown. They keep the normal height.
+fn decode_poster(bytes: &[u8]) -> Option<RgbaImage> {
+    let image = decode(bytes)?;
+    if image.width <= image.height || image.height <= POSTER_HEIGHT {
+        return Some(image);
+    }
+    let width = (image.width as u64 * POSTER_HEIGHT as u64 / image.height as u64) as u32;
+    let wide = image::RgbaImage::from_raw(image.width, image.height, image.pixels)?;
+    let small = image::imageops::resize(&wide, width, POSTER_HEIGHT, image::imageops::FilterType::Triangle);
+    Some(RgbaImage { width: small.width(), height: small.height(), pixels: small.into_raw() })
 }
 
 pub(crate) fn decode_blurred(bytes: &[u8]) -> Option<RgbaImage> {
@@ -509,4 +592,34 @@ pub(crate) fn decode_saver_art(bytes: &[u8]) -> Option<(RgbaImage, Vec<RgbaImage
     let m32 = box_mosaic(&m64, 32, 18);
     let m16 = box_mosaic(&m32, 16, 9);
     Some((backdrop, vec![m16, m32, m64, m128]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{decode_covering, decode_poster};
+
+    fn png(w: u32, h: u32) -> Vec<u8> {
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::RgbImage::new(w, h).write_to(&mut out, image::ImageFormat::Png).unwrap();
+        out.into_inner()
+    }
+
+    #[test]
+    fn large_posters_stay_large_and_wide_stills_do_not() {
+        let size = |w, h| decode_poster(&png(w, h)).map(|i| (i.width, i.height));
+        assert_eq!(size(540, 810), Some((540, 810)));
+        assert_eq!(size(1440, 810), Some((853, 480)));
+        assert_eq!(size(853, 480), Some((853, 480)));
+        assert!(decode_poster(b"not an image").is_none());
+    }
+
+    #[test]
+    fn full_backdrops_shrink_to_cover_and_never_grow() {
+        let size = |w, h| decode_covering(&png(w, h), 256, 144).map(|i| (i.width, i.height));
+        assert_eq!(size(384, 216), Some((256, 144)));
+        // Taller than 16:9: the width still covers.
+        assert_eq!(size(512, 384), Some((256, 192)));
+        assert_eq!(size(128, 72), Some((128, 72)));
+        assert!(decode_covering(b"not an image", 256, 144).is_none());
+    }
 }

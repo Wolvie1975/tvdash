@@ -466,7 +466,7 @@ pub fn speed_label(cfg: &TickerConfig) -> &'static str {
 pub enum Playing {
     #[default]
     Nothing,
-    /// Plex (or Jellyfin) video. `series` is the show for an episode; `in_window` is false when
+    /// Plex video. `series` is the show for an episode; `in_window` is false when
     /// mpv draws in its own window, where the ticker can't show.
     Plex { series: Option<String>, in_window: bool },
     /// Brave on a `[[streaming]]` site.

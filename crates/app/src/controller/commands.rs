@@ -9,7 +9,7 @@ use tvdash_core::{AppEvent, Command};
 use tvdash_media::MediaSource;
 
 use super::{
-    fetch_backdrops, fetch_posters, jellyfin_quick_connect, photo_items, plex_pin_sign_in, quit_ui, Controller,
+    fetch_backdrops, fetch_full_backdrop, fetch_posters, photo_items, plex_pin_sign_in, quit_ui, set_large_posters, Controller,
     Internal,
 };
 
@@ -104,18 +104,6 @@ impl Controller {
             }
             Command::Overlay => self.show_overlay(Some(5000)).await,
             Command::VideoFailed(reason) => self.video_failed(reason).await,
-            Command::SignIn(SourceKind::Jellyfin) => {
-                let cfg = self.config.jellyfin.clone();
-                self.spawn_sign_in(
-                    SourceKind::Jellyfin,
-                    |show_code| async move {
-                        jellyfin_quick_connect(&cfg.server_url, &cfg.device_id, show_code)
-                            .await
-                            .map_err(|e| e.to_string())
-                    },
-                    Internal::JellyfinSignedIn,
-                );
-            }
             Command::SignIn(SourceKind::Plex) => {
                 let cfg = self.config.plex.clone();
                 self.spawn_sign_in(
@@ -218,25 +206,17 @@ impl Controller {
                     fetch_backdrops(source, vec![item], self.backdrops_requested.clone(), self.events.clone());
                 }
             }
+            Command::LoadFullBackdrop { item, width, height } => {
+                if let Some(source) = self.source_for(item.source) {
+                    fetch_full_backdrop(source, item, (width, height), self.events.clone());
+                }
+            }
             Command::ServerCancelActivity(uuid) => self.server_cancel_activity(&uuid).await,
             Command::ServerTerminate { session_id, reason } => self.server_terminate(&session_id, &reason).await,
             Command::RefreshMetadata(item) => self.refresh_metadata(item).await,
             Command::FetchArtwork { item, backdrop } => self.fetch_artwork(item, backdrop),
             Command::SetArtwork { item, key, backdrop } => self.set_artwork(item, &key, backdrop).await,
             Command::SignOut(kind) => self.sign_out(kind).await,
-            Command::JellyfinServer(url) => {
-                let url = url.trim().trim_end_matches('/').to_owned();
-                if !url.is_empty() && url != self.config.jellyfin.server_url {
-                    info!(%url, "Jellyfin server address changed");
-                    self.update_config(|c| c.jellyfin.server_url = url.clone());
-                    self.emit(AppEvent::Server(SourceKind::Jellyfin, Some(url)));
-                    if self.jellyfin.is_some() {
-                        self.init_jellyfin().await;
-                        self.refresh();
-                    }
-                }
-            }
-            Command::JellyfinPassword { username, password } => self.jellyfin_password(username, password),
             Command::ClearBrowserProfile => self.clear_browser_profile().await,
             Command::SetTheme(mode) => self.update_config(|c| c.general.theme = mode),
             Command::SetDashboardUi(ui) => self.update_config(|c| c.display.dashboard_ui = ui),
@@ -533,17 +513,14 @@ impl Controller {
                 self.emit_sleep();
             }
             Command::FetchPosters(items) => {
-                let (plex_items, jf_items): (Vec<_>, Vec<_>) =
-                    items.into_iter().partition(|i| i.source == SourceKind::Plex);
-                if !plex_items.is_empty()
-                    && let Some(plex) = &self.plex
-                {
-                    fetch_posters(plex.clone(), plex_items, self.posters_requested.clone(), self.events.clone());
+                if let Some(plex) = &self.plex {
+                    fetch_posters(plex.clone(), items, self.posters_requested.clone(), self.events.clone());
                 }
-                if !jf_items.is_empty()
-                    && let Some(jf) = &self.jellyfin
-                {
-                    fetch_posters(jf.clone(), jf_items, self.posters_requested.clone(), self.events.clone());
+            }
+            Command::LargePosters(on) => {
+                if set_large_posters(on) {
+                    self.posters_requested.lock().unwrap().clear();
+                    self.refresh();
                 }
             }
             Command::ForgetImages { posters, backdrops, logos } => {

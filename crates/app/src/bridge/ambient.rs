@@ -86,11 +86,7 @@ pub fn start_ambient(laptop: &LaptopWindow) {
                 .duration_ms
                 .filter(|&d| d > 0)
                 .and_then(|d| item.resume_ms.map(|r| r as f32 / d as f32));
-            let label = match item.source {
-                SourceKind::Jellyfin => "UP NEXT · JELLYFIN",
-                _ => "UP NEXT · PLEX",
-            };
-            apply_up_next_item(s, &amb, label, item, parts.join(" · "), prog);
+            apply_up_next_item(s, &amb, "UP NEXT · PLEX", item, parts.join(" · "), prog);
         } else if !s.lib_shelf2_items.is_empty() {
             let idx = s.ambient_starts % s.lib_shelf2_items.len();
             let item = &s.lib_shelf2_items[idx];

@@ -22,7 +22,6 @@ pub use watch::*;
 
 fn parse_source(s: &str) -> Option<SourceKind> {
     match s {
-        "jellyfin" => Some(SourceKind::Jellyfin),
         "plex" => Some(SourceKind::Plex),
         _ => None,
     }

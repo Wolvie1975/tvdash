@@ -1,8 +1,7 @@
-//! Plex and Jellyfin clients behind one [`MediaSource`] trait.
+//! Plex client behind the [`MediaSource`] trait.
 //!
 //! The UI only ever sees [`MediaItem`] / [`Session`]; `source` drives the badge.
 
-pub mod jellyfin;
 pub mod plex;
 pub mod tautulli;
 
@@ -63,22 +62,14 @@ pub trait MediaSource: Send + Sync {
     }
     async fn search(&self, query: &str) -> Result<Vec<MediaItem>>;
     async fn poster(&self, item: &MediaItem, max_h: u32) -> Result<Vec<u8>>;
-    async fn backdrop(&self, _item: &MediaItem, _w: u32, _h: u32) -> Result<Vec<u8>> {
+    /// Wide art that covers `w` × `h`. Without `upscale`, smaller art keeps its own size.
+    async fn backdrop(&self, _item: &MediaItem, _w: u32, _h: u32, _upscale: bool) -> Result<Vec<u8>> {
         Err(MediaError::NotFound)
     }
     async fn stream_url(&self, item: &MediaItem) -> Result<String>;
     async fn report_progress(&self, item: &MediaItem, pos_ms: u64, state: PlayState) -> Result<()>;
     /// Every movie and show with its TMDB ID (for Where to watch's library matches).
     async fn tmdb_library(&self) -> Result<Vec<(u32, MediaItem)>>;
-}
-
-/// Jellyfin positions are in ticks (1 tick = 100 ns).
-pub const fn ms_to_ticks(ms: u64) -> u64 {
-    ms * 10_000
-}
-
-pub const fn ticks_to_ms(ticks: u64) -> u64 {
-    ticks / 10_000
 }
 
 /// Shared HTTP client settings for media servers.
@@ -89,13 +80,4 @@ pub(crate) fn http_client() -> Result<reqwest::Client> {
         .user_agent(concat!("tvdash/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| MediaError::Protocol(format!("building HTTP client: {e}")))
-}
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn tick_conversion() {
-        assert_eq!(super::ms_to_ticks(1_500), 15_000_000);
-        assert_eq!(super::ticks_to_ms(15_000_000), 1_500);
-    }
 }

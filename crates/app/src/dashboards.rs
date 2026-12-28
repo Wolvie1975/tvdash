@@ -103,6 +103,12 @@ pub trait Dashboard: Sync {
         false
     }
 
+    /// Its Library has `LibraryLanding`'s backdrop full screen, so that one is fetched at the
+    /// display's size too. The other pages' always are.
+    fn library_backdrop(&self) -> bool {
+        false
+    }
+
     /// Its menu is below the page: ▼ goes there instead of ▲.
     fn menu_below(&self) -> bool {
         false

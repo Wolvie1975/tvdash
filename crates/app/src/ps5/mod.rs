@@ -96,6 +96,10 @@ impl Dashboard for Ps5 {
         wire(laptop);
     }
 
+    fn library_backdrop(&self) -> bool {
+        true
+    }
+
     fn owns(&self, page: &Page) -> bool {
         !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker | Page::Settings)
     }
@@ -396,6 +400,10 @@ fn publish(laptop: &LaptopWindow, view: View, open: Option<Over>) {
             {
                 ll.invoke_focus_changed(n as i32 + 4);
             }
+        }
+        View::Browse => {
+            let title = selected.strip_prefix("item:").and_then(|i| i.parse().ok());
+            crate::bridge::library::follow_browse(laptop, title);
         }
         _ => {}
     }

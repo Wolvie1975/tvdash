@@ -28,17 +28,21 @@ use crate::controller::{Internal, decode};
 /// How often the library's TMDB IDs are re-read.
 const LIBRARY_EVERY: Duration = Duration::from_secs(30 * 60);
 const POSTER_SIZE: &str = "w185";
+/// 780 × 439.
+const WIDE_SIZE: &str = "w780";
 
 type Library = Arc<Mutex<HashMap<SourceKind, HashMap<LibraryKey, MediaItem>>>>;
 
 /// Backdrops from TMDB for titles the server has none for: the client and the
 /// library's TMDB IDs, shared with the backdrop fetch (None without a token).
 static ART: Mutex<Option<(Arc<Tmdb>, Library)>> = Mutex::new(None);
-const BACKDROP_SIZE: &str = "w1280";
+pub const BACKDROP_SIZE: &str = "w1280";
+/// As uploaded, up to 3840 × 2160.
+pub const BACKDROP_ORIGINAL: &str = "original";
 
 /// A movie's or show's backdrop from TMDB, matched by TMDB ID when the library
 /// has it, else by title and year. None without a token or a match.
-pub async fn tmdb_backdrop(item: &MediaItem) -> Option<Vec<u8>> {
+pub async fn tmdb_backdrop(item: &MediaItem, size: &str) -> Option<Vec<u8>> {
     let is_tv = match item.kind {
         MediaKind::Movie => false,
         MediaKind::Series => true,
@@ -62,7 +66,7 @@ pub async fn tmdb_backdrop(item: &MediaItem) -> Option<Vec<u8>> {
             return None;
         }
     };
-    tmdb.image(BACKDROP_SIZE, &path).await.ok()
+    tmdb.image(size, &path).await.ok()
 }
 
 pub struct Watch {
@@ -256,15 +260,20 @@ impl Watch {
             };
             send(&offers);
 
-            // Posters, one after another in the background.
-            {
+            // Posters and wide art, each one after another in the background.
+            for (wide, size) in [(false, POSTER_SIZE), (true, WIDE_SIZE)] {
                 let (tmdb, events) = (tmdb.clone(), events.clone());
-                let wanted: Vec<_> =
-                    hits.iter().filter_map(|h| Some((h.tmdb_id, h.is_tv, h.poster_path.clone()?))).collect();
+                let wanted: Vec<_> = hits
+                    .iter()
+                    .filter_map(|h| {
+                        let path = if wide { &h.backdrop_path } else { &h.poster_path };
+                        Some((h.tmdb_id, h.is_tv, path.clone()?))
+                    })
+                    .collect();
                 tokio::spawn(async move {
                     for (tmdb_id, is_tv, path) in wanted {
-                        if let Some(image) = tmdb.image(POSTER_SIZE, &path).await.ok().and_then(|b| decode(&b)) {
-                            let _ = events.send(AppEvent::WatchPoster { tmdb_id, is_tv, image });
+                        if let Some(image) = tmdb.image(size, &path).await.ok().and_then(|b| decode(&b)) {
+                            let _ = events.send(AppEvent::WatchPoster { tmdb_id, is_tv, wide, image });
                         }
                     }
                 });

@@ -87,7 +87,7 @@ fn show(laptop: &LaptopWindow, ask: bool) {
         return;
     };
     let ws = laptop.global::<WindowsState>();
-    let Some(art) = data::art(&item, &near, ask) else { return };
+    let Some(art) = data::art(laptop, &item, &near, ask) else { return };
     ws.set_has_art(art.is_some());
     if let Some(art) = art {
         ws.set_art(art);

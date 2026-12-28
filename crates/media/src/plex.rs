@@ -1186,14 +1186,14 @@ impl MediaSource for PlexClient {
         Ok(send(rb, "poster").await?.bytes().await?.to_vec())
     }
 
-    async fn backdrop(&self, item: &MediaItem, w: u32, h: u32) -> Result<Vec<u8>> {
+    async fn backdrop(&self, item: &MediaItem, w: u32, h: u32, upscale: bool) -> Result<Vec<u8>> {
         let art = item.extra.art.as_deref().ok_or(MediaError::NotFound)?;
         let rb = self.request(Method::GET, "/photo/:/transcode").query(&[
             ("url", art.to_owned()),
             ("width", w.to_string()),
             ("height", h.to_string()),
             ("minSize", "1".into()),
-            ("upscale", "1".into()),
+            ("upscale", u8::from(upscale).to_string()),
         ]);
         Ok(send(rb, "backdrop").await?.bytes().await?.to_vec())
     }

@@ -51,7 +51,7 @@ pub(super) fn poster(t: &Title) -> BeamPoster {
     }
 }
 
-fn feature(t: &Title, ask: bool) -> BeamTitle {
+fn feature(l: &LaptopWindow, t: &Title, ask: bool) -> BeamTitle {
     let item = &t.item;
     let about = t.show.as_ref().unwrap_or(item);
     let mut parts = Vec::new();
@@ -72,9 +72,9 @@ fn feature(t: &Title, ask: bool) -> BeamTitle {
             parts.push(format!("ends {}", format::hm(end, clock::format().0)));
         }
     }
-    let art = data::art(about, &[], ask).flatten().or_else(|| {
+    let art = data::art(l, about, &[], ask).flatten().or_else(|| {
         t.show.as_ref()?;
-        data::art(item, &[], false).flatten()
+        data::art(l, item, &[], false).flatten()
     });
     BeamTitle {
         title: about.title.as_str().into(),
@@ -163,7 +163,7 @@ pub(super) fn sync(l: &LaptopWindow) {
             let art_key = title.map(|t| t.show.as_ref().unwrap_or(&t.item).id.clone()).unwrap_or_default();
             let ask = entered || other || rt.art_key != art_key;
             rt.art_key = art_key;
-            state.set_feature(title.map(|t| feature(t, ask)).unwrap_or_default());
+            state.set_feature(title.map(|t| feature(l, t, ask)).unwrap_or_default());
         }
         (pos, id)
     });

@@ -63,6 +63,7 @@ pub struct Hit {
     pub year: Option<i32>,
     pub overview: String,
     pub poster_path: Option<String>,
+    pub backdrop_path: Option<String>,
     pub rank: usize,
 }
 
@@ -172,6 +173,7 @@ impl Tmdb {
             #[serde(default)]
             overview: String,
             poster_path: Option<String>,
+            backdrop_path: Option<String>,
         }
         let page: Page = self
             .get(
@@ -194,6 +196,7 @@ impl Tmdb {
                     year: if is_tv { year(&r.first_air_date) } else { year(&r.release_date) },
                     overview: r.overview,
                     poster_path: r.poster_path,
+                    backdrop_path: r.backdrop_path,
                     rank,
                 }
             })
@@ -403,6 +406,7 @@ mod tests {
             year: None,
             overview: String::new(),
             poster_path: None,
+            backdrop_path: None,
             rank,
         }
     }

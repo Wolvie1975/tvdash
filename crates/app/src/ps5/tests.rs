@@ -207,6 +207,17 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
     assert!(at().starts_with("item:"));
     let item = at();
     look("browse");
+    // The backdrop is the selected title's.
+    if std::env::var_os("SNAP_DIR").is_none() {
+        let_timers_end();
+        let br = l.global::<Browse>();
+        let on = format!("m{}", &item["item:".len()..]);
+        assert_eq!(br.get_preview_key(), on);
+        assert!(sent().iter().any(|c| matches!(c, Command::PrefetchBackdrop(m) if m.id == on)));
+        let art = RgbaImage { width: 2, height: 1, pixels: vec![90; 8] };
+        send(AppEvent::Backdrop { source: SourceKind::Plex, item_id: on, image: art });
+        assert_eq!(br.get_preview_art().size().width, 2);
+    }
     sent();
     ok();
     assert!(sent().iter().any(|c| matches!(c, Command::OpenMovie(_))));
@@ -636,6 +647,16 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
         send(AppEvent::WatchResults { query: "ac".into(), hits: hits.collect(), error: None });
     };
     found();
+    // A result's wide art replaces the poster, whichever comes first.
+    let picture = |wide, width: u32| {
+        let image = RgbaImage { width, height: 1, pixels: vec![90; width as usize * 4] };
+        send(AppEvent::WatchPoster { tmdb_id: 0, is_tv: false, wide, image });
+        let card = w.get_library().row_data(0).unwrap();
+        (card.poster.size().width, card.wide.size().width)
+    };
+    assert_eq!(picture(false, 2), (2, 2));
+    assert_eq!(picture(true, 4), (2, 4));
+    assert_eq!(picture(false, 3), (3, 4));
     assert_eq!(at(), "delete");
     look("search");
     keys(&[Down]);
