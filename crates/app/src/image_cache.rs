@@ -15,6 +15,8 @@ pub const POSTER_CAP: usize = 450;
 pub const LARGE_POSTER_CAP: usize = 300;
 pub const SPORTS_LOGO_CAP: usize = 200;
 pub const WATCH_POSTER_CAP: usize = 120;
+/// About 1.4 MB each. A search has up to 20 results.
+pub const WATCH_WIDE_CAP: usize = 40;
 
 /// Least-recently-used map of decoded images with a fixed capacity.
 pub struct ImageCache<K> {

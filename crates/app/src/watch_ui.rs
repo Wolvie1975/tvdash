@@ -8,7 +8,7 @@ use tvdash_core::models::{MediaKind, RgbaImage, WatchHit, WatchTier};
 
 use crate::{
     LaptopWindow, Watch, WatchAction, WatchCard,
-    image_cache::{FixedImageCache, ImageCache, WATCH_POSTER_CAP},
+    image_cache::{FixedImageCache, WATCH_POSTER_CAP, WATCH_WIDE_CAP},
 };
 
 const DEBOUNCE: Duration = Duration::from_millis(300);
@@ -18,6 +18,7 @@ struct WatchUi {
     query: String,
     hits: Vec<WatchHit>,
     posters: FixedImageCache<(bool, u32), WATCH_POSTER_CAP>,
+    wide: FixedImageCache<(bool, u32), WATCH_WIDE_CAP>,
     debounce: Option<Timer>,
 }
 
@@ -83,10 +84,15 @@ pub fn on_results(laptop: &LaptopWindow, query: String, hits: Vec<WatchHit>, err
     }
 }
 
-pub fn on_poster(laptop: &LaptopWindow, tmdb_id: u32, is_tv: bool, image: RgbaImage) {
+pub fn on_poster(laptop: &LaptopWindow, tmdb_id: u32, is_tv: bool, wide: bool, image: RgbaImage) {
     let buffer = SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(&image.pixels, image.width, image.height);
     W.with_borrow_mut(|s| {
-        s.posters.insert((is_tv, tmdb_id), Image::from_rgba8(buffer));
+        let (key, image) = ((is_tv, tmdb_id), Image::from_rgba8(buffer));
+        if wide {
+            s.wide.insert(key, image);
+        } else {
+            s.posters.insert(key, image);
+        }
     });
     rebuild(laptop);
     let w = laptop.global::<Watch>();
@@ -133,8 +139,10 @@ fn tier_id(t: WatchTier) -> &'static str {
     }
 }
 
-fn card(h: &WatchHit, posters: &ImageCache<(bool, u32)>) -> WatchCard {
-    let poster = posters.peek(&(h.is_tv, h.tmdb_id));
+fn card(h: &WatchHit, s: &WatchUi) -> WatchCard {
+    let id = (h.is_tv, h.tmdb_id);
+    let poster = s.posters.peek(&id);
+    let wide = s.wide.peek(&id).or(poster);
     WatchCard {
         key: key(h.is_tv, h.tmdb_id).into(),
         title: h.title.as_str().into(),
@@ -143,6 +151,8 @@ fn card(h: &WatchHit, posters: &ImageCache<(bool, u32)>) -> WatchCard {
         tier: tier_id(h.tier).into(),
         has_poster: poster.is_some(),
         poster: poster.cloned().unwrap_or_default(),
+        has_wide: wide.is_some(),
+        wide: wide.cloned().unwrap_or_default(),
     }
 }
 
@@ -150,7 +160,7 @@ fn rebuild(laptop: &LaptopWindow) {
     let w = laptop.global::<Watch>();
     W.with_borrow(|s| {
         let group = |t: WatchTier| -> ModelRc<WatchCard> {
-            let cards: Vec<WatchCard> = s.hits.iter().filter(|h| h.tier == t).map(|h| card(h, &s.posters)).collect();
+            let cards: Vec<WatchCard> = s.hits.iter().filter(|h| h.tier == t).map(|h| card(h, s)).collect();
             ModelRc::from(Rc::new(VecModel::from(cards)))
         };
         w.set_library(group(WatchTier::Library));
@@ -190,12 +200,12 @@ pub fn actions(h: &WatchHit) -> Vec<WatchAction> {
 pub fn select(laptop: &LaptopWindow, key_: &str) {
     let Some(h) = hit(key_) else { return };
     let w = laptop.global::<Watch>();
-    let posters = W.with_borrow_mut(|s| s.posters.get(&(h.is_tv, h.tmdb_id)));
-    w.set_detail(WatchCard {
-        has_poster: posters.is_some(),
-        poster: posters.unwrap_or_default(),
-        ..card(&h, &ImageCache::new(0))
-    });
+    w.set_detail(W.with_borrow_mut(|s| {
+        // Most recently used: the last to go.
+        s.posters.get(&(h.is_tv, h.tmdb_id));
+        s.wide.get(&(h.is_tv, h.tmdb_id));
+        card(&h, s)
+    }));
     w.set_detail_overview(h.overview.as_str().into());
     let model = |v: Vec<slint::SharedString>| ModelRc::from(Rc::new(VecModel::from(v)));
     w.set_detail_yours(model(h.services.iter().map(|(_, n)| n.as_str().into()).collect()));

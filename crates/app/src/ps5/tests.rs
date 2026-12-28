@@ -647,6 +647,16 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
         send(AppEvent::WatchResults { query: "ac".into(), hits: hits.collect(), error: None });
     };
     found();
+    // A result's wide art replaces the poster, whichever comes first.
+    let picture = |wide, width: u32| {
+        let image = RgbaImage { width, height: 1, pixels: vec![90; width as usize * 4] };
+        send(AppEvent::WatchPoster { tmdb_id: 0, is_tv: false, wide, image });
+        let card = w.get_library().row_data(0).unwrap();
+        (card.poster.size().width, card.wide.size().width)
+    };
+    assert_eq!(picture(false, 2), (2, 2));
+    assert_eq!(picture(true, 4), (2, 4));
+    assert_eq!(picture(false, 3), (3, 4));
     assert_eq!(at(), "delete");
     look("search");
     keys(&[Down]);

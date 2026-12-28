@@ -769,7 +769,9 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         }
         AppEvent::Tmdb(status) => accounts::on_tmdb(s, laptop, status),
         AppEvent::WatchResults { query, hits, error } => crate::watch_ui::on_results(laptop, query, hits, error),
-        AppEvent::WatchPoster { tmdb_id, is_tv, image } => crate::watch_ui::on_poster(laptop, tmdb_id, is_tv, image),
+        AppEvent::WatchPoster { tmdb_id, is_tv, wide, image } => {
+            crate::watch_ui::on_poster(laptop, tmdb_id, is_tv, wide, image)
+        }
         AppEvent::SiteLogos(logos) => {
             s.logos = logos.into_iter().map(|(name, img)| (name, to_image(&img))).collect();
             home::refresh_tiles(s, laptop);

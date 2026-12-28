@@ -212,7 +212,7 @@ export component PsSearch inherits Rectangle {
                             border-width: 1px;
                             border-color: PsTheme.card-border;
                             clip: true;
-                            if item.has-poster: Image { source: item.poster; width: parent.width; height: parent.height; image-fit: cover; }
+                            if item.has-wide: Image { source: item.wide; width: parent.width; height: parent.height; image-fit: cover; }
                             Rectangle {
                                 x: 10px * TvUi.u; y: 10px * TvUi.u;
                                 width: c-l.preferred-width + 16px * TvUi.u; height: 24px * TvUi.u;
@@ -263,7 +263,7 @@ export component PsSearch inherits Rectangle {
                             border-width: 1px;
                             border-color: PsTheme.card-border;
                             clip: true;
-                            if item.has-poster: Image { source: item.poster; width: parent.width; height: parent.height; image-fit: cover; }
+                            if item.has-wide: Image { source: item.wide; width: parent.width; height: parent.height; image-fit: cover; }
                             Rectangle {
                                 x: 10px * TvUi.u; y: 10px * TvUi.u;
                                 width: c-i.preferred-width + 16px * TvUi.u; height: 24px * TvUi.u;
@@ -312,7 +312,7 @@ export component PsSearch inherits Rectangle {
                             border-radius: 16px * TvUi.u;
                             background: PsTheme.card;
                             clip: true;
-                            if item.has-poster: Image { source: item.poster; width: parent.width; height: parent.height; image-fit: cover; }
+                            if item.has-wide: Image { source: item.wide; width: parent.width; height: parent.height; image-fit: cover; }
                         }
                         Text { x: 0; y: 150px * TvUi.u; width: 268px * TvUi.u; text: item.title; font-family: PsTheme.font; font-size: 18px * TvUi.u; font-weight: 600; color: PsTheme.text; overflow: elide; }
                         Text { x: 0; y: 174px * TvUi.u; width: 268px * TvUi.u; text: item.line; font-family: PsTheme.font; font-size: 15px * TvUi.u; color: PsTheme.muted; overflow: elide; }
@@ -335,8 +335,8 @@ export component PsSearch inherits Rectangle {
         border-color: PsTheme.card-border;
         clip: true;
 
-        if Watch.detail.has-poster: Image {
-            source: Watch.detail.poster;
+        if Watch.detail.has-wide: Image {
+            source: Watch.detail.wide;
             x: 0;
             y: 0;
             width: parent.width;

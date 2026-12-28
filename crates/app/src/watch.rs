@@ -28,6 +28,8 @@ use crate::controller::{Internal, decode};
 /// How often the library's TMDB IDs are re-read.
 const LIBRARY_EVERY: Duration = Duration::from_secs(30 * 60);
 const POSTER_SIZE: &str = "w185";
+/// 780 × 439.
+const WIDE_SIZE: &str = "w780";
 
 type Library = Arc<Mutex<HashMap<SourceKind, HashMap<LibraryKey, MediaItem>>>>;
 
@@ -258,15 +260,20 @@ impl Watch {
             };
             send(&offers);
 
-            // Posters, one after another in the background.
-            {
+            // Posters and wide art, each one after another in the background.
+            for (wide, size) in [(false, POSTER_SIZE), (true, WIDE_SIZE)] {
                 let (tmdb, events) = (tmdb.clone(), events.clone());
-                let wanted: Vec<_> =
-                    hits.iter().filter_map(|h| Some((h.tmdb_id, h.is_tv, h.poster_path.clone()?))).collect();
+                let wanted: Vec<_> = hits
+                    .iter()
+                    .filter_map(|h| {
+                        let path = if wide { &h.backdrop_path } else { &h.poster_path };
+                        Some((h.tmdb_id, h.is_tv, path.clone()?))
+                    })
+                    .collect();
                 tokio::spawn(async move {
                     for (tmdb_id, is_tv, path) in wanted {
-                        if let Some(image) = tmdb.image(POSTER_SIZE, &path).await.ok().and_then(|b| decode(&b)) {
-                            let _ = events.send(AppEvent::WatchPoster { tmdb_id, is_tv, image });
+                        if let Some(image) = tmdb.image(size, &path).await.ok().and_then(|b| decode(&b)) {
+                            let _ = events.send(AppEvent::WatchPoster { tmdb_id, is_tv, wide, image });
                         }
                     }
                 });

@@ -6,6 +6,7 @@
 - **Sharper posters on 4K displays.** Above 1440p, posters are fetched at 540 × 810 instead of 320 × 480. At 1440p and below nothing changes.
 - **PS5: Browse all** shows the backdrop of the title you're on. Before, it kept the one from the Library page.
 - **Home:** the Up next and Just added cards show the title's wide artwork instead of a slice of its poster. Titles without any keep the poster.
+- **PS5: Search** results show wide artwork too, also in the details of a result.
 - **Removed: Jellyfin.** Plex is now the only media server. If you used Jellyfin, its library, Continue Watching and playback are gone from tvdash after this update; nothing changes on the Jellyfin server. The old `[jellyfin]` settings are ignored, and the saved sign-in is deleted from the keyring at startup.
 
 ## v1.28.0 — 2026-12-27

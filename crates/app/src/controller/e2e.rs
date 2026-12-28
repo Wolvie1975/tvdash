@@ -790,7 +790,8 @@ async fn where_to_watch_ranks_by_library_and_services() {
     // Max is one of yours now, so the show is included.
     assert_eq!(done[2].services, [(2, "Max".to_string())]);
     assert!(done[2].is_tv && done[2].year == Some(2011));
-    h.find_or_wait(|e| matches!(e, AppEvent::WatchPoster { tmdb_id: 603, .. }).then_some(())).await;
+    h.find_or_wait(|e| matches!(e, AppEvent::WatchPoster { tmdb_id: 603, wide: false, .. }).then_some(())).await;
+    h.find_or_wait(|e| matches!(e, AppEvent::WatchPoster { tmdb_id: 603, wide: true, .. }).then_some(())).await;
 
     // Same search again within a day: answered from the cache.
     let before = tmdb_calls("/watch/providers");

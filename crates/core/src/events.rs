@@ -183,10 +183,11 @@ pub enum AppEvent {
         /// Why the search failed, if it did.
         error: Option<String>,
     },
-    /// TMDB poster for a Where to watch result.
+    /// TMDB poster, or wide art, for a Where to watch result.
     WatchPoster {
         tmdb_id: u32,
         is_tv: bool,
+        wide: bool,
         image: RgbaImage,
     },
     /// Service logos for the dashboard tiles: site name → logo.
