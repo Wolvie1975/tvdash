@@ -4,7 +4,7 @@ Last updated 2026-12-27 (`v1.28.0` on `feature/beam-ui`).
 
 ## Current development
 
-**Beam dashboard (`v1.28.0`, `feature/beam-ui`):** a seventh dashboard next to Metro, PS5, Orbit, Float, Cinematic and Windows. The sections are rays around a lens with the clock. Pictures: [`docs/beam/README.md`](beam/README.md). Plan: [`docs/beam/beam-build-spec.md`](beam/beam-build-spec.md).
+**Beam dashboard (`v1.28.0`, `feature/beam-ui`):** a seventh dashboard next to Metro, PS5, Orbit, Float, Cinematic and Windows. The sections are rays around a lens with the clock. Notes: [`docs/beam/README.md`](beam/README.md). Plan: [`docs/beam/beam-build-spec.md`](beam/beam-build-spec.md).
 
 All tests pass with default features. Still to do: the [TV checklist](beam/beam-build-spec.md#to-check-on-the-tv), the release build and RPM, and the merge into `development`.
 

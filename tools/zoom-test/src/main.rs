@@ -392,7 +392,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     // As in the app (main.rs).
     slint::BackendSelector::new().backend_name("winit".into()).require_opengl().select()?;
 
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/windows/concepts");
+    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("pictures");
     let mut others = Vec::new();
     for name in OTHERS {
         let path = dir.join(format!("Windows{name}.png"));

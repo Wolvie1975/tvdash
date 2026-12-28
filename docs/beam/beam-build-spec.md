@@ -1,11 +1,13 @@
 # Beam dashboard for tvdash v1: build spec
 
+> Pictures, mockups and sample code named here were removed from the repo on 2026-12-27. To get them back: `git restore --source=22fe4c0 -- docs/beam`. This also restores the old text of this spec.
+
 Written 2026-12-25 against `development` at `fd13999` (v1.26.0). Branch: `feature/beam-ui`.
 
 Beam is a sixth dashboard for v1, on the TV only. A round **lens** at the bottom of the screen is the light source. Its light points at, projects or fans out whatever you're on.
 
-- **Pictures:** [`screens/`](screens/), 1920 × 1080. They show samples: artwork, scores, dates and Leaf numbers aren't real.
-- **Moving opening:** open [`opening-preview.html`](opening-preview.html) in a browser.
+- **Pictures:** `screens/`, 1920 × 1080. They show samples: artwork, scores, dates and Leaf numbers aren't real.
+- **Moving opening:** open `opening-preview.html` in a browser.
 - **How to add a dashboard:** [`docs/new-dashboard.md`](../new-dashboard.md). Follow it; this spec only says what's different.
 - Beam was first drawn for the Android app. That version (`docs/android/` on `feature/android`) is **not** this one.
 
@@ -167,8 +169,6 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 
 ### 6.1 Home
 
-<img src="screens/01-home.png" width="720">
-
 - **Middle ray:** `(960,1150) (18,−150) (1902,−150)`, about ±36°, filled with the What's On artwork.
 - **Side rays:** centered on ±44°, ±58.6° and ±73°, in the section color at 13 %. Left from the top: Library, Collections, Apps. Right: Information, Sports, Settings. Labels at r 900, 880 and 800 from C.
 - **Second lines:** the newest just added title, the number of collections, the last two apps, the next rain or snow (else today's high and low), "Scoreboard". Settings has none.
@@ -181,8 +181,6 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 
 ### 6.2 Apps
 
-<img src="screens/02-apps.png" width="720">
-
 - Every visible site, **last used first**, six across. Columns at x 210, 510, 810, 1110, 1410 and 1710; rows at y 250 and 590. More than twelve: a third row, and the page scrolls.
 - Logos at most 184 × 84, 72 % opaque. The selected one is 200 × 100, opaque, in the spotlight circle (r 150).
 - Under each: when it was last used ("20 min ago", "Tuesday", "Dec 14"). Never used: nothing.
@@ -191,16 +189,12 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 
 ### 6.3 Information
 
-<img src="screens/03-information.png" width="720">
-
 - **Left:** the weather now (230 px), tonight every 2 hours, and the next five days.
 - **Right:** the Leaf at (1440, 330), r 240, with a full-circle ring: charge, "85% by 12:10 AM". Not charging: grey ring and "Not charging". Done: "85% · done". Offline: the last value with its time.
 - **Focus:** the Leaf and the advisory. The light points at the one with focus; for the advisory it's a cone to the yellow label. OK on the Leaf checks it again (`check-leaf`), OK on the advisory opens its details.
 - No Leaf set up: leave it out, and the light rests on the weather.
 
 ### 6.4 Library
-
-<img src="screens/04-library.png" width="720">
 
 - **Screen** at (90, 60), 1180 × 664: the selected title's artwork, title, `2024 · 2 h 46 m · PG-13 · 1 h 12 m left · ends 9:54`, **Resume** or **Play**, and **Details**.
 - **Movies / TV Series** switch on the screen. Movies is the default.
@@ -209,8 +203,6 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 - **Arrows:** starts on Resume. ▶ goes to the posters, where the screen follows the highlight after 250 ms. OK on a poster opens its page. ◀ from the first column returns to Resume. ▼ from Resume goes to the shelves, ▲ to the switch.
 
 ### 6.5 Browse all
-
-<img src="screens/05-browse-all.png" width="720">
 
 - **Letters:** All, #, A to Z at r 425, from −81° to +81°, 6° apart. Letters without titles are grey and skipped (`letter-counts`).
 - **Opens on All:** 10 random titles in A–Z order, new on every visit, as in the other dashboards.
@@ -221,8 +213,6 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 
 ### 6.6 Movie
 
-<img src="screens/06-movie.png" width="720">
-
 - The backdrop fills the TV, darkened on the left and at the bottom.
 - Title 88 px, `short-meta`, summary (3 lines), **Resume** or **Play**, time left and end time.
 - **Round buttons** of 88 px at r 338, at −64°, −32°, 0°, 32° and 64°: From start, Trailer, Cast & crew, Collection, Extras. Leave out what doesn't apply and center the rest.
@@ -231,16 +221,12 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 
 ### 6.7 Show
 
-<img src="screens/07-show.png" width="720">
-
 - **Left:** title, years, rating and genre, the next episode with time left and end time, **Resume** or **Play**, then Trailer, Cast & crew, Extras.
 - **Episodes** 290 × 163, four across, two rows in view, scrolling down: number, title, length. ✓ = watched, a bar = part-watched. Opens with the next episode in view, outlined in blue.
 - **Seasons** on the fan, 92 px circles at r 338, ✓ when finished. Specials: "Sp". From nine seasons on, smaller circles; from 17 on, plain numbers like the letters in Browse all.
 - **Arrows:** starts on Resume. ▶ goes to the next episode, ◀ from the first column returns. ▼ from Extras or from the last row of episodes goes to the seasons. OK on an episode plays it.
 
 ### 6.8 Collections
-
-<img src="screens/08-collections.png" width="720">
 
 - **Tray:** one slot per collection, A–Z, over 172°. The selected one is always straight up, white and raised to r 372. The others take the main color of their cover (`tint::poster_hue`). More than 60: show the 60 around the selected one.
 - **Slide** at (430, 44), 1060 × 596: the collection's artwork, title, `7 movies · 1979 – 2024 · 3 watched`, **Play next** and **Open**, and up to seven of its movies with years. The next one to watch is outlined.
@@ -252,10 +238,6 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 - ▼ turns the tray here, so **Back** is the way to the lens.
 
 ### 6.9 One collection
-
-| Large | Small |
-|---|---|
-| <img src="screens/09-collection-years.png" width="440"> | <img src="screens/10-collection-decades.png" width="440"> |
 
 - **The beam is the selector.** The current step is 84 px at y 404, with up to three before and after it, 88 px apart. Steps without movies are left out.
 - **Six posters** of 200 × 300 for that step, three on each side: x 96, 328, 560, 1160, 1392, 1624. Title and year under each, ✓ when watched.
@@ -277,10 +259,6 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 
 ### 6.10 Sports
 
-| Scoreboard | Competitions |
-|---|---|
-| <img src="screens/11-scoreboard.png" width="440"> | <img src="screens/12-competitions.png" width="440"> |
-
 **The two pages look and work alike**, and switching keeps the league.
 
 - **Fan:** All, then each league or event type that has games. The names come from the data. Text gets smaller from ten on.
@@ -291,10 +269,6 @@ x = cx + r · sin(a)      y = cy − r · cos(a)
 - Loading, failed and empty use the shared texts, with OK to try again.
 
 ### 6.11 Settings
-
-| Front | Inside a section |
-|---|---|
-| <img src="screens/13-settings.png" width="440"> | <img src="screens/14-settings-display.png" width="440"> |
 
 `shared/settings.slint` with this style:
 
@@ -316,8 +290,6 @@ The shared page decides which settings there are and their texts. The picture is
 ## 7. Opening: slide tray (3.2 s)
 
 Play once when the application starts with Beam active. Switching to Beam in the picker goes straight to Home.
-
-<img src="screens/15-opening-frames.png" width="720">
 
 Frames at 0.25, 0.8, 1.25, 1.4, 1.5, 1.6, 1.75, 1.95 and 3.2 s. Home is laid out underneath from the start, so nothing jumps at the end.
 

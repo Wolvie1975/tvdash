@@ -1,5 +1,7 @@
 # tvdash — First-run setup (H1 "Scan, then walk") + Edge on Windows: implementation brief for a coding agent
 
+> Pictures, mockups and sample code named here were removed from the repo on 2026-12-27. To get them back: `git restore --source=22fe4c0 -- "docs/new concepts"`. This also restores the old text of this spec.
+
 This adds a **first-run setup** to tvdash (Rust + Slint 1.18). tvdash scans the laptop and the network first, ticks off what it finds on a vertical step rail, and then walks you only through the steps that still need you. The last step is always **Pick your dashboard**. It also makes the streaming browser platform-aware: **Edge on Windows, Brave on Linux**.
 
 Make **eight commits**, in the order below. Code is given where the shape matters. Where this brief says "find", look the code up first: it was written without access to the current source.

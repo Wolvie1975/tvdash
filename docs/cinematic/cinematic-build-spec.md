@@ -1,10 +1,12 @@
 # tvdash — Cinematic dashboard UI: build spec for a coding agent (2026-12-18)
 
+> Pictures, mockups and sample code named here were removed from the repo on 2026-12-27. To get them back: `git restore --source=22fe4c0 -- docs/cinematic`. This also restores the old text of this spec.
+
 **What it is:** a new dashboard UI where every page looks like a film's **title card**. The focused item's artwork fills the whole screen as a **backdrop**, dark gradients hold the left and bottom, and the page is set in **big serif type** laid straight over the picture. There are no tiles, cards or panels; lists are **rows of words** (titles with italic years, like a credits roll), and posters appear only where the poster *is* the content (library shelves, collections). Moving changes the backdrop: **the backdrop always follows focus**.
 
 Cinematic is a **new UI** beside Metro, PS5, Orbit, Float, Paper, GNOME and (on its own branch) River. It replaces nothing. Metro stays the default.
 
-- **Concepts:** design canvas https://claude.ai/artifact/JucEsy6MpQLxabVKYSo2Uc (the rows **Cinematic · every section**). Every Cinematic board is copied into [`concepts/`](concepts/) as `.dc.html` markup plus a `.png` picture; [`concepts/README.md`](concepts/README.md) maps each file to its screen and section. Titles, times, scores, weather, counts and versions in the concepts are **sample data**. Backdrops in the boards are **placeholder gradients** marked "Backdrop · …"; the real thing is the item's artwork (§4.3).
+- **Concepts:** design canvas https://claude.ai/artifact/JucEsy6MpQLxabVKYSo2Uc (the rows **Cinematic · every section**). Every Cinematic board is copied into `concepts/` as `.dc.html` markup plus a `.png` picture; `concepts/README.md` maps each file to its screen and section. Titles, times, scores, weather, counts and versions in the concepts are **sample data**. Backdrops in the boards are **placeholder gradients** marked "Backdrop · …"; the real thing is the item's artwork (§4.3).
 - **Base:** `development` at `66cde59` (v1.18.0). Branch: **`feature/cinematic-ui`**.
 - **Not in this branch:** River (`feature/river-ui`, its own spec), and removing Paper, Blades and Control Deck. If River lands first, merge its picker tile and enum variant alongside this one; the two touch the same lists (§2, §3, §10) but no shared code.
 - Sizes are px at **1920×1080**. Scale with `TvUi.u`. For any size this spec doesn't give, **read the board's markup**: every element is inline-styled in px at 1920×1080.

@@ -1,5 +1,7 @@
 # tvdash: Plex screensavers build spec for a coding agent (2026-12-15)
 
+> Pictures, mockups and sample code named here were removed from the repo on 2026-12-27. To get them back: `git restore --source=22fe4c0 -- docs/new-screensaver`. This also restores the old text of this spec.
+
 Four new screensavers built from Plex data **replace all five current faces** (Digital, Chronograph, Split-flap, Tape, Car dash) in every TV dashboard UI.
 
 | Id | Name | What it is |
@@ -9,10 +11,10 @@ Four new screensavers built from Plex data **replace all five current faces** (D
 | `stack` | **Stack** | A falling-block game that plays itself with pieces cut from movie posters |
 | `bounce` | **Bounce** | The plain tvdash logo bounces off the edges of the screen |
 
-- **Design canvas:** https://claude.ai/artifact/Hz4WLeaLzwGyuRHDBMG5TM. Full-size pictures of every screen are next to this file; their markup is in [`concepts/`](concepts/).
+- **Design canvas:** https://claude.ai/artifact/Hz4WLeaLzwGyuRHDBMG5TM. Full-size pictures of every screen are next to this file; their markup is in `concepts/`.
 - **Base:** `development` at `8517c73` (v1.17.1) or later. **Branch:** `feature/plex-screensavers`. Line numbers below are for `8517c73`.
 - **Sizes** are px at 1920×1080, multiplied by `TvUi.u`. For any size not given here, read the board's markup.
-- **Tested Rust is included** in [`rust/`](rust/): Stack's engine, Bounce's motion, Guess's timing and letters, and Now showing's text. Use those files as they are.
+- **Tested Rust is included** in `rust/`: Stack's engine, Bounce's motion, Guess's timing and letters, and Now showing's text. Use those files as they are.
 
 ---
 
@@ -140,8 +142,6 @@ One Slint global filled from `saver/mod.rs`. Use persistent `VecModel`s and chan
 
 ## 4. A · Now showing
 
-![Now showing](A-now-showing.png)
-
 Board: `Main`. Background `#0e1122`.
 
 | Part | Content |
@@ -164,9 +164,6 @@ Board: `Main`. Background `#0e1122`.
 ---
 
 ## 5. B · Guess the movie
-
-![Clues](B-guess-the-movie-clues.png)
-![Reveal](B-guess-the-movie-reveal.png)
 
 Boards: `GuessClue`, `GuessReveal`. Timing and letters come from `guess.rs`.
 
@@ -192,9 +189,6 @@ Boards: `GuessClue`, `GuessReveal`. Timing and letters come from `guess.rs`.
 
 ### 6.1 C · Stack
 
-![Playing](C-stack-playing.png)
-![Rows cleared](C-stack-rows-cleared.png)
-
 Boards: `Stack`, `StackClear`. Background `#07282d`. The engine is `stack.rs`.
 
 > **Name and look:** call it **Stack** everywhere (code, Settings, changelog). It has its own board size, its own piece set (3 to 5 blocks) and poster art. Don't add another game's name, colours, logo or music.
@@ -215,8 +209,6 @@ Boards: `Stack`, `StackClear`. Background `#07282d`. The engine is `stack.rs`.
 - If the stack reaches the top, the engine empties the well by itself.
 
 ### 6.2 D · Bounce
-
-![Moving](D-bounce-moving.png)
 
 Board: `Bounce` (ignore its time-and-title line, and ignore `BounceCorner`). Background `#050608`. The motion is `bounce.rs`.
 

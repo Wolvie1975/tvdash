@@ -1,8 +1,10 @@
 # tvdash — Metro dashboard UI (replaces Classic): build spec for a coding agent (2026-12-10)
 
+> Pictures, mockups and sample code named here were removed from the repo on 2026-12-27. To get them back: `git restore --source=22fe4c0 -- docs/metro`. This also restores the old text of this spec.
+
 **What it is:** a Windows Phone–style dashboard: black background, huge thin **pivot headers** that run off the right edge, square **live tiles** in brand and accent colours, and plain thin text everywhere else. **Metro replaces Classic.** Jason's words: "it's basically an evolution of it." Classic's code is removed in this spec; anyone who had `classic` saved lands on Metro.
 
-- **Concepts:** design canvas https://claude.ai/artifact/UvukvM4dDzbzDCyiYd5Q1F, page **Metro**. The markup of every Metro artboard is copied into [`concepts/`](concepts/) with a `.png` picture of each, and [`concepts/README.md`](concepts/README.md) says which screen each one is. Titles, scores, weather and times in the concepts are sample data.
+- **Concepts:** design canvas https://claude.ai/artifact/UvukvM4dDzbzDCyiYd5Q1F, page **Metro**. The markup of every Metro artboard is copied into `concepts/` with a `.png` picture of each, and `concepts/README.md` says which screen each one is. Titles, scores, weather and times in the concepts are sample data.
 - **Base:** `development` at `4b4cc64` (v1.13.0) or later. Branch: `feature/metro-ui`.
 - **Do this spec first.** Blueprint and Paper (specs since removed) are new UIs that build on Part A here (the shared moves and the new `DashboardUi` plumbing).
 - Sizes are px at **1920×1080**. Scale with `TvUi.u` as on every other page. For any size this spec doesn't give, **read the board's markup** (`concepts/*.dc.html`): every element is inline-styled in px at 1920×1080.

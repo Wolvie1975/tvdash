@@ -1,5 +1,7 @@
 # tvdash Windows UI: build spec
 
+> Pictures, mockups and sample code named here were removed from the repo on 2026-12-27. To get them back: `git restore --source=22fe4c0 -- docs/windows`. This also restores the old text of this spec.
+
 Written 2026-12-26 against `development` at `8ad825b` (v1.26.0). A sixth dashboard. Built in v1.27.0; what differs from the plan is in the change log at the end.
 
 **Design:** https://claude.ai/artifact/PpU6cjxMwvZe7FnaYVpBHN, page "Windows, chosen". Every board plays. Where this spec and a board differ, this spec wins.

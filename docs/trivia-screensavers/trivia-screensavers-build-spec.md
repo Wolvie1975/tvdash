@@ -1,5 +1,7 @@
 # tvdash: trivia screensavers build spec for a coding agent (2026-12-18)
 
+> Pictures, mockups and sample code named here were removed from the repo on 2026-12-27. To get them back: `git restore --source=22fe4c0 -- docs/trivia-screensavers`. This also restores the old text of this spec.
+
 Three new **trivia screensavers** built from Plex data join the four that shipped in v1.18 (Now showing, Guess the movie, Stack, Bounce). Each one asks about something different from Guess the movie, which works from the picture.
 
 | Id | Name | Asks about | What it is |
@@ -8,10 +10,10 @@ Three new **trivia screensavers** built from Plex data join the four that shippe
 | `first` | **Which came first?** | The year | Two posters from the library face off; the years drop in and the older one gets a gold ring |
 | `thread` | **Common thread** | Cast, crew, collection or year | Three framed posters in a gallery; hints appear until a gold thread pins them together with the answer |
 
-- **Design canvas:** https://claude.ai/artifact/Hz4WLeaLzwGyuRHDBMG5TM (rows **E**, **F**, **G**). Full-size pictures are next to this file; their markup is in [`concepts/`](concepts/). Titles, plot text, years and names in the boards are **sample data** (the Redacted summary is written for the board, not Plex's text).
+- **Design canvas:** https://claude.ai/artifact/Hz4WLeaLzwGyuRHDBMG5TM (rows **E**, **F**, **G**). Full-size pictures are next to this file; their markup is in `concepts/`. Titles, plot text, years and names in the boards are **sample data** (the Redacted summary is written for the board, not Plex's text).
 - **Base:** `development` at `66cde59` (v1.18.0). **Branch:** `feature/trivia-screensavers`. Line numbers below are for `66cde59`.
 - **Sizes** are px at 1920×1080, multiplied by `TvUi.u`. For any size not given here, read the board's markup.
-- **Tested Rust is included** in [`rust/`](rust/): `redact.rs` (which words hide, when bars lift, wrapping to a monospace grid), `first.rs` (picking a fair pair, the answer words), `thread.rs` (finding three films that share something, hints, answer). 19 tests; use the files as they are.
+- **Tested Rust is included** in `rust/`: `redact.rs` (which words hide, when bars lift, wrapping to a monospace grid), `first.rs` (picking a fair pair, the answer words), `thread.rs` (finding three films that share something, hints, answer). 19 tests; use the files as they are.
 
 | Picture | File |
 |---|---|
@@ -119,9 +121,6 @@ Never an error or a blank screen.
 
 ## 4. E · Redacted
 
-![Clue](E-redacted-clue.png)
-![Reveal](E-redacted-reveal.png)
-
 Boards: `RedactedClue`, `RedactedReveal`. Logic: `redact.rs`.
 
 **Look.** A desk (`radial-gradient` `#3A2F25` → `#1B1612`). Clock top-right in Special Elite 150 (`#E9E1CF`), the day line under it (`PM · Tuesday`, 34, `#C9BDA2`).
@@ -155,9 +154,6 @@ Boards: `RedactedClue`, `RedactedReveal`. Logic: `redact.rs`.
 
 ## 5. F · Which came first?
 
-![Question](F-which-came-first-question.png)
-![Answer](F-which-came-first-answer.png)
-
 Boards: `FirstClue`, `FirstReveal`. Logic: `first.rs`.
 
 **Look.** Navy `#0C1029` with a soft pink radial in the middle. Archivo throughout, Anton for numbers. Clock top-right Archivo 700 130 + `PM` 40 `#FFD23F`; `Round n` (rounds since the screensaver opened) under it, 26 `#7F89C9`.
@@ -175,9 +171,6 @@ Boards: `FirstClue`, `FirstReveal`. Logic: `first.rs`.
 ---
 
 ## 6. G · Common thread
-
-![Hint](G-common-thread-hint.png)
-![Thread](G-common-thread-reveal.png)
 
 Boards: `ThreadClue`, `ThreadReveal`. Logic: `thread.rs`.
 

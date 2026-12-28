@@ -1,9 +1,11 @@
 # tvdash: Float dock build spec for a coding agent (2026-12-23)
 
+> Pictures, mockups and sample code named here were removed from the repo on 2026-12-27. To get them back: `git restore --source=22fe4c0 -- docs/float-dock`. This also restores the old text of this spec.
+
 **What it is:** a redesign of the existing **Float** dashboard around an iPad-style **dock**. The text pill nav at the bottom becomes a dock of icons that opens **upward into a shelf** showing what's inside the focused section. Every Float page is laid out again to fit above it. Float keeps its name, id (`float`), feature (`ui-float`), font and colours.
 
 - **Base:** `development` at `3038139` (v1.23.0). Branch: `feature/float-dock`.
-- **Concepts:** [`concepts/`](concepts/), a `.png` and its `.dc.html` markup per screen. Every element is inline-styled in px at 1920 × 1080; read the markup for any size, colour or icon path not given here. Canvas: https://claude.ai/artifact/Se9Lmb8SFsmJhAMAEJebpg.
+- **Concepts:** `concepts/`, a `.png` and its `.dc.html` markup per screen. Every element is inline-styled in px at 1920 × 1080; read the markup for any size, colour or icon path not given here. Canvas: https://claude.ai/artifact/Se9Lmb8SFsmJhAMAEJebpg.
 - All sizes are px at **1920 × 1080**, scaled by `TvUi.u`. "76 / 700" means font size / weight. "(110, 50, 520 × 786)" means x, y, width × height.
 - Paths starting `src/` and `ui/` are under `crates/app/`.
 

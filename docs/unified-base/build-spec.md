@@ -161,7 +161,7 @@ Googlebook's Settings becomes **the one Settings page for every dashboard**, Flo
 - **Inside a section:** full-width rows with a switch, a value or buttons
 - **Quit** asks first, with Cancel focused
 
-Picture: `docs/googlebook/concepts/GbookSet3.png`. Follow its layout, but with plain icon backgrounds.
+Picture: `docs/googlebook/concepts/GbookSet3.png` (removed; in commit `22fe4c0`). Follow its layout, but with plain icon backgrounds.
 
 | Card | Opens |
 |---|---|
@@ -326,7 +326,7 @@ The rest of this step is the plan as it was written. It waited for steps 1 and 2
 - The same registration points as River. `14e66b6` shows them all
 - `googlebook` loads as Metro, in both the serde aliases and `parse()`
 
-**Keep:** the Inter fonts, which other dashboards use, and `docs/googlebook/`. The v2 Android plan borrows Googlebook's look, so it needs those pictures.
+**Keep:** the Inter fonts, which other dashboards use. `docs/googlebook/` was kept at first, then removed on 2026-12-27. It is in commit `22fe4c0`.
 
 ---
 
