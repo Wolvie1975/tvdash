@@ -99,6 +99,16 @@ fn fade_from(laptop: &LaptopWindow, screen: &str) {
     ws.set_veil(ws.get_veil().wrapping_add(1));
 }
 
+/// All sections returns to the original section even if focus moved in the overview.
+pub(super) fn toggle(laptop: &LaptopWindow) {
+    if is_open() {
+        let from = S.with_borrow(|s| s.from);
+        into(laptop, from.filter(|tab| tabs(laptop).contains(tab)).unwrap_or(Tab::Home));
+    } else {
+        out(laptop);
+    }
+}
+
 /// Shrink the open page into its window.
 pub(super) fn out(laptop: &LaptopWindow) {
     if is_open() {

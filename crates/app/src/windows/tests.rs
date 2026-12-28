@@ -219,6 +219,25 @@ fn all_sections() {
     wait(130);
     assert_eq!((screen().as_str(), zoom()), ("library", (false, false, false)));
 
+    // A second click or OK on All sections returns to Library even after focus moves.
+    for remote in [false, true] {
+        ws.invoke_nav_open(-1);
+        go(Key::LeftArrow, "win:info");
+        if remote {
+            go(Key::UpArrow, "");
+            go(Key::LeftArrow, "");
+            assert_eq!(ws.get_nav_focus(), -1);
+            press(&l, Key::Return);
+        } else {
+            ws.invoke_nav_open(-1);
+        }
+        assert_eq!((screen().as_str(), ws.get_zoomed(), zoom()), ("library", 3, (false, true, true)));
+        wait(610);
+        wait(40);
+        wait(130);
+        assert_eq!(zoom(), (false, false, false));
+    }
+
     // From the Library's picture to Home's.
     let veil = ws.get_veil();
     go(Key::Escape, "win:library");

@@ -130,7 +130,7 @@ All numbers are in 1920 × 1080 design px, multiplied by `TvUi.u`.
 
 ### 4.1 Nav
 
-- Left: **All sections** (zooms out)
+- Left: **All sections** zooms out. Click it again or press OK on it to return to the section you came from, even if you moved focus to another window.
 - Middle: the seven sections, 64 high, icon 24 and name 21. The open one is 600 with a 4 px line in its color. Sports has a red `2 live` pill while games are live
 - Right: `41° cloudy` over `Leaf 82%`, then the clock, 88 px, with the Leaf ring around it: track `#3B4557`, 7 px, charge in `good`
 - Leaf offline or unknown: no Leaf line, and the ring is only the track

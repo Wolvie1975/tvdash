@@ -1,8 +1,10 @@
 # tvdash: where things stand
 
-Last updated 2026-12-27 (`v1.29.0` on `development`).
+Last updated 2026-12-28 (`v1.29.1` on `development`).
 
 ## Current development
+
+**Windows dashboard (`v1.29.1`).** Selecting All sections again returns to the original section, even after focus moves. The Windows tests passed (38 passed, one snapshot test skipped), and the live check passed.
 
 **Sharper pictures, and no Jellyfin (`v1.29.0`, `feature/resolution-minor-adjustments`):** full-screen backdrops come at the display's resolution in every dashboard, and posters are larger above 1440p. Home's Up next and Just added cards and PS5's Search use wide artwork. PS5's Browse all shows the selected title's backdrop. Jellyfin is removed; Plex is the only media server.
 

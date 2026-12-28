@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## v1.29.1 — 2026-12-28
+
+- **Windows dashboard.** Select All sections again with a click or remote OK to return to the section you came from. Back still goes Home.
+
 ## v1.29.0 — 2026-12-27
 
 - **Sharper full-screen art in every dashboard.** The backdrop behind Home, Library, Movie and Show pages is now fetched at the display's resolution, up to 4K, instead of 1300 px wide. The normal one shows first and the sharp one replaces it. Titles without larger art look as before.

@@ -149,11 +149,7 @@ pub(super) fn point_at(laptop: &LaptopWindow, item: i32) {
 /// OK or a click.
 pub(super) fn choose(laptop: &LaptopWindow, item: i32) {
     if item == ALL {
-        if zoom::is_open() {
-            tv_nav::leave_dock(laptop);
-        } else {
-            zoom::out(laptop);
-        }
+        zoom::toggle(laptop);
         return;
     }
     let Some(tab) = usize::try_from(item).ok().and_then(Tab::from_index).filter(|t| zoom::tabs(laptop).contains(t)) else { return };
