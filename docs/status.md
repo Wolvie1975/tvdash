@@ -1,12 +1,12 @@
 # tvdash: where things stand
 
-Last updated 2026-12-27 (`v1.28.0` on `feature/beam-ui`).
+Last updated 2026-12-27 (`v1.28.0` on `development`).
 
 ## Current development
 
 **Beam dashboard (`v1.28.0`, `feature/beam-ui`):** a seventh dashboard next to Metro, PS5, Orbit, Float, Cinematic and Windows. The sections are rays around a lens with the clock. Notes: [`docs/beam/README.md`](beam/README.md). Plan: [`docs/beam/beam-build-spec.md`](beam/beam-build-spec.md).
 
-All tests pass with default features. Still to do: the [TV checklist](beam/beam-build-spec.md#to-check-on-the-tv), the release build and RPM, and the merge into `development`.
+All tests pass with default features, and the live test was fine. Built the unsigned Fedora package `releases/tvdash-1.28.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working. The item-by-item [TV checklist](beam/beam-build-spec.md#to-check-on-the-tv) has not been ticked off. Merged into `development`.
 
 ## Earlier releases
 
