@@ -35,7 +35,6 @@ use tvdash_core::events::{PlayerStatus, Service};
 use tvdash_core::models::{AccountStatus, Geometry, MediaItem, PlayState, ServerLibrary, SourceKind};
 use tvdash_core::state::AppState;
 use tvdash_core::{AppEvent, Command, Config};
-use tvdash_media::jellyfin::{Auth, JellyfinClient};
 use tvdash_media::MediaSource;
 use tvdash_media::plex::{DiscoveredServer, PlexClient};
 use tvdash_player::browser::Browser;
@@ -57,10 +56,6 @@ const POSTER_HEIGHT: u32 = 480;
 
 const SAVER_POSTER_HEIGHT: u32 = 450; // 300×450 (spec §3.1)
 
-const QUICK_CONNECT_POLL: Duration = Duration::from_secs(2);
-
-const QUICK_CONNECT_TIMEOUT: Duration = Duration::from_secs(10 * 60);
-
 const SESSIONS_EVERY: Duration = Duration::from_secs(10);
 
 const PLEX_PIN_POLL: Duration = Duration::from_secs(2);
@@ -69,7 +64,6 @@ const RECENTLY_ADDED: u32 = 20;
 
 /// Messages from tasks the controller spawned.
 pub enum Internal {
-    JellyfinSignedIn(Auth),
     PlexSignedIn {
         account_token: String,
         server: DiscoveredServer,
@@ -138,7 +132,6 @@ pub struct Controller {
     windowed: bool,
     events: UnboundedSender<AppEvent>,
     internal: UnboundedSender<Internal>,
-    jellyfin: Option<Arc<JellyfinClient>>,
     plex: Option<Arc<PlexClient>>,
     tautulli: Option<tvdash_media::tautulli::TautulliClient>,
     tautulli_cache: Option<Arc<tvdash_discover::cache::Cache>>,
@@ -216,7 +209,6 @@ impl Controller {
             windowed,
             events: events.clone(),
             internal,
-            jellyfin: None,
             plex: None,
             tautulli: None,
             tautulli_cache,
@@ -392,10 +384,6 @@ impl Controller {
                 Step::Command(c) => self.on_command(c).await,
                 Step::Mpv(e) => self.on_mpv(e).await,
                 Step::BrowserExited => self.on_browser_exited().await,
-                Step::Internal(Internal::JellyfinSignedIn(auth)) => {
-                    self.on_jellyfin_signed_in(auth).await;
-                    self.watch.refresh_library(self.sources(), true);
-                }
                 Step::Internal(Internal::PlexSignedIn { account_token, server }) => {
                     self.on_plex_signed_in(account_token, server).await;
                     self.update_config(|c| c.setup.skipped.retain(|s| s != "plex"));
@@ -513,9 +501,6 @@ impl Controller {
         if let Some(path) = &self.state_path {
             self.state = AppState::load(path);
         }
-        if self.config.jellyfin.enabled {
-            self.init_jellyfin().await;
-        }
         if self.config.plex.enabled {
             self.init_plex().await;
         }
@@ -525,14 +510,11 @@ impl Controller {
         self.init_tautulli().await;
         self.init_events().await;
         self.watch.refresh_library(self.sources(), true);
-        if !self.config.jellyfin.server_url.is_empty() {
-            self.emit(AppEvent::Server(SourceKind::Jellyfin, Some(self.config.jellyfin.server_url.clone())));
-        }
         if self.plex.is_some() {
             self.emit(AppEvent::Server(SourceKind::Plex, Some(self.config.plex.server_url.clone())));
         }
         // First run: nothing connected and setup never finished.
-        if !self.state.setup_complete && self.jellyfin.is_none() && self.plex.is_none() {
+        if !self.state.setup_complete && self.plex.is_none() {
             self.emit(AppEvent::ShowSetup);
         }
         self.reconnect_runtime_state().await;
@@ -668,14 +650,7 @@ impl Controller {
     // ── Library rows ────────────────────────────────────────────────
 
     fn sources(&self) -> Vec<Arc<dyn MediaSource>> {
-        let mut v: Vec<Arc<dyn MediaSource>> = Vec::new();
-        if let Some(j) = &self.jellyfin {
-            v.push(j.clone());
-        }
-        if let Some(p) = &self.plex {
-            v.push(p.clone());
-        }
-        v
+        self.plex.iter().map(|p| p.clone() as Arc<dyn MediaSource>).collect()
     }
 
     fn source_for(&self, kind: SourceKind) -> Option<Arc<dyn MediaSource>> {

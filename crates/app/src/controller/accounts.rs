@@ -5,29 +5,12 @@ use std::sync::Arc;
 use tracing::{error, info, warn};
 use tvdash_core::models::{AccountStatus, SignInState, SourceKind};
 use tvdash_core::{secrets, AppEvent, SecretKey};
-use tvdash_media::jellyfin::{Auth, JellyfinClient};
 use tvdash_media::MediaError;
 use tvdash_media::plex::{DiscoveredServer, PlexAccount, PlexClient};
 
-use super::{Controller, Internal, PLEX_PIN_POLL, QUICK_CONNECT_POLL, QUICK_CONNECT_TIMEOUT};
+use super::{Controller, Internal, PLEX_PIN_POLL};
 
 impl Controller {
-    pub(super) async fn init_jellyfin(&mut self) {
-        let cfg = &self.config.jellyfin;
-        match (read_secret(SecretKey::JellyfinToken).await, cfg.user_id.is_empty()) {
-            (Some(token), false) => {
-                let auth = Auth { token, user_id: cfg.user_id.clone() };
-                match JellyfinClient::new(&cfg.server_url, &cfg.device_id, Some(auth)) {
-                    Ok(c) => self.jellyfin = Some(Arc::new(c)),
-                    Err(e) => {
-                        self.emit(AppEvent::Account(SourceKind::Jellyfin, AccountStatus::Unreachable(e.to_string())))
-                    }
-                }
-            }
-            _ => self.emit(AppEvent::Account(SourceKind::Jellyfin, AccountStatus::NotSetUp)),
-        }
-    }
-
     pub(super) async fn init_plex(&mut self) {
         let cfg = &self.config.plex;
         match (read_secret(SecretKey::PlexToken).await, cfg.server_url.is_empty()) {
@@ -87,17 +70,12 @@ impl Controller {
             self.stop_playback().await;
         }
         let key = match kind {
-            SourceKind::Jellyfin => SecretKey::JellyfinToken,
             SourceKind::Plex => SecretKey::PlexToken,
         };
         if let Err(e) = tokio::task::spawn_blocking(move || secrets::delete(key)).await.unwrap_or(Ok(())) {
             warn!(error = %e, "couldn't remove token from the keyring");
         }
         match kind {
-            SourceKind::Jellyfin => {
-                self.jellyfin = None;
-                self.update_config(|c| c.jellyfin.user_id.clear());
-            }
             SourceKind::Plex => {
                 self.plex = None;
                 self.update_config(|c| c.plex.server_url.clear());
@@ -111,21 +89,6 @@ impl Controller {
         self.emit(AppEvent::Account(kind, AccountStatus::NotSetUp));
         self.poll_sessions();
         self.toast(format!("Signed out of {}", kind.label()));
-    }
-
-    pub(super) fn jellyfin_password(&mut self, username: String, password: String) {
-        let cfg = self.config.jellyfin.clone();
-        self.spawn_sign_in(
-            SourceKind::Jellyfin,
-            |_| async move {
-                let client = JellyfinClient::new(&cfg.server_url, &cfg.device_id, None).map_err(|e| e.to_string())?;
-                client.authenticate_by_name(&username, &password).await.map_err(|e| match e {
-                    MediaError::Unauthorized => "wrong username or password".into(),
-                    e => e.to_string(),
-                })
-            },
-            Internal::JellyfinSignedIn,
-        );
     }
 
     /// Run a sign-in flow for `kind`, replacing one already running. Reports
@@ -166,30 +129,6 @@ impl Controller {
 
     // ── Sign-in ─────────────────────────────────────────────────────
 
-    pub(super) async fn on_jellyfin_signed_in(&mut self, auth: Auth) {
-        self.sign_in.remove(&SourceKind::Jellyfin);
-        let token = auth.token.clone();
-        let stored = tokio::task::spawn_blocking(move || secrets::set(SecretKey::JellyfinToken, &token)).await;
-        if !matches!(stored, Ok(Ok(()))) {
-            error!(?stored, "couldn't store the Jellyfin token in the keyring");
-            self.toast("Signed in, but the token couldn't be saved to the keyring");
-        }
-        let user_id = auth.user_id.clone();
-        self.update_config(|c| c.jellyfin.user_id = user_id);
-        let cfg = &self.config.jellyfin;
-        match JellyfinClient::new(&cfg.server_url, &cfg.device_id, Some(auth)) {
-            Ok(c) => {
-                self.jellyfin = Some(Arc::new(c));
-                info!("Jellyfin signed in");
-                self.emit(AppEvent::SignIn(SourceKind::Jellyfin, SignInState::Done));
-                self.emit(AppEvent::Server(SourceKind::Jellyfin, Some(self.config.jellyfin.server_url.clone())));
-                self.emit(AppEvent::Account(SourceKind::Jellyfin, AccountStatus::Connected));
-                self.refresh();
-            }
-            Err(e) => self.emit(AppEvent::SignIn(SourceKind::Jellyfin, SignInState::Failed(e.to_string()))),
-        }
-    }
-
     pub(super) async fn on_plex_signed_in(&mut self, account_token: String, server: DiscoveredServer) {
         self.sign_in.remove(&SourceKind::Plex);
         // Owned servers use the account token; shared ones get their own. Keep the
@@ -225,27 +164,6 @@ pub(super) fn account_status(e: &MediaError) -> AccountStatus {
         MediaError::Unauthorized => AccountStatus::Expired,
         other => AccountStatus::Unreachable(other.to_string()),
     }
-}
-
-pub(super) async fn jellyfin_quick_connect(
-    server_url: &str,
-    device_id: &str,
-    show_code: impl Fn(String),
-) -> tvdash_media::Result<Auth> {
-    let client = JellyfinClient::new(server_url, device_id, None)?;
-    let qc = client.quick_connect_initiate().await?;
-    show_code(qc.code.clone());
-    let deadline = tokio::time::Instant::now() + QUICK_CONNECT_TIMEOUT;
-    loop {
-        tokio::time::sleep(QUICK_CONNECT_POLL).await;
-        if client.quick_connect_approved(&qc.secret).await? {
-            break;
-        }
-        if tokio::time::Instant::now() > deadline {
-            return Err(MediaError::Protocol("the code expired — try again".into()));
-        }
-    }
-    client.authenticate_with_quick_connect(&qc.secret).await
 }
 
 pub(super) async fn plex_pin_sign_in(

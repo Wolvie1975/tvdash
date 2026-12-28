@@ -2,7 +2,7 @@
 
 Rust + Slint desktop app for a Fedora laptop connected to a TV. The laptop panel shows a
 mouse-driven control dashboard, and the TV (HDMI, the primary display) handles playback only:
-Plex and Jellyfin play through mpv, streaming sites open in a full-screen browser, and a dim
+Plex plays through mpv, streaming sites open in a full-screen browser, and a dim
 idle screen shows otherwise. See [docs/running.md](docs/running.md) for day-to-day use (start, stop, update, fixes),
 [docs/deploying.md](docs/deploying.md) for setting it up on another machine, and
 [docs/status.md](docs/status.md) for where things stand and what's next.
@@ -31,14 +31,12 @@ Windows: see [docs/windows.md](docs/windows.md).
    `laptop_output`). For the weather, pick your city in Settings › Display › Location.
 5. With nothing connected yet, tvdash opens **first-time setup** on the laptop:
    1. **Plex**: get a code and enter it at plex.tv/link. tvdash finds your server.
-   2. **Jellyfin**: check the server address, then use Quick Connect (enable it in the
-      Jellyfin dashboard), or a username and password.
-   3. **Streaming**: open each site on the TV once and sign in with the laptop's mouse and
+   2. **Streaming**: open each site on the TV once and sign in with the laptop's mouse and
       keyboard.
 
    Every step can be skipped. Settings › Accounts can run setup again.
 
-The Plex and Jellyfin tokens live in GNOME Keyring (service `tvdash`), never in the
+The Plex token lives in GNOME Keyring (service `tvdash`), never in the
 config file.
 
 ## Installing on the machine that drives the TV
@@ -66,21 +64,21 @@ for the TV, and logs which ones it chose.
 |---|---|
 | **Home** | Header: clock, theme switch (Dark / Stone / Mist), weather, Settings. Left: **On the TV**, tinted from the poster, with transport buttons (or **Up next** with Resume on TV when the TV is idle) and other devices' sessions. Right: Watch on TV tiles and Continue Watching (tap to resume on the TV, swipe for more) |
 | **Where to watch** | Search icon in the header. Any movie or show, grouped: In your library (Resume/Play on TV), On your services (Open on TV, using the site's search page), Costs extra, Not streaming. "Only what I can watch now" hides the last two |
-| **Library** | All / Plex / Jellyfin filter, search, Continue Watching, Recently Added; click a poster for details, **Resume on TV** or **Play from the start** |
-| **Settings › Accounts** | Plex, Jellyfin and the TMDB token with Sign in / Sign out / Reconnect; keyring status |
+| **Library** | Search, Continue Watching, Recently Added; click a poster for details, **Resume on TV** or **Play from the start** |
+| **Settings › Accounts** | Plex and the TMDB token with Sign in / Sign out / Reconnect; keyring status |
 | **Settings › Streaming** | Every site in tile order: Edit, Hide/Show, move up/down, Add site, Sign in on TV; **Clear browser profile** |
 | **Settings › Display** | °F/°C, 24/12-hour, seconds, theme (all live) |
-| **Settings › Diagnostics** | Last success and last error per service (Plex, Jellyfin, TMDB, weather, keyring, mpv, browser), and where the log, settings and caches are |
+| **Settings › Diagnostics** | Last success and last error per service (Plex, TMDB, weather, keyring, mpv, browser), and where the log, settings and caches are |
 | *(all tabs)* | **Quit tvdash** in the Settings header with **Sign in on TV**; **Clear browser profile** (signs out of every streaming site) |
 
-An expired Plex or Jellyfin sign-in shows **Reconnect** on the On the TV card.
+An expired Plex sign-in shows **Reconnect** on the On the TV card.
 
 Command-line options:
 
 ```bash
 tvdash --windowed                       # don't go full screen (single-display development)
 tvdash --check-keyring                  # keyring round-trip and the list of stored secrets
-tvdash --set-secret jellyfin_token      # paste a secret (read from stdin)
+tvdash --set-secret tmdb_api_key        # paste a secret (read from stdin)
 tvdash --clear-secret plex_token
 ```
 
@@ -95,7 +93,7 @@ Settings › Display › **Layout** offers Auto and TV only (and Control Deck on
 next, Continue Watching, your services), Library, Services and Settings, driven by arrows,
 Enter (OK) and Esc/Backspace (Back). After 5 quiet minutes on Home it shows an ambient clock.
 
-Plex and Jellyfin videos play **inside the tvdash window** (through libmpv, from Fedora's
+Plex videos play **inside the tvdash window** (through libmpv, from Fedora's
 `mpv-libs`, which comes with `mpv`). They start full screen:
 
 | Key | Full-screen video |
@@ -127,7 +125,7 @@ Settings › Accounts › TMDB (or `tvdash --set-secret tmdb_api_key`). With it:
 - the dashboard tiles show each service's logo;
 - sites without TMDB provider IDs get them matched by name (the editor's **Find** does the
   same by hand; add ad tiers and channel variants as extra IDs);
-- searches show what's in Plex/Jellyfin (matched by TMDB ID), what's included with your sites
+- searches show what's in Plex (matched by TMDB ID), what's included with your sites
   (hidden ones count), and what costs extra. Availability is cached for a day in
   `~/.local/share/tvdash/cache.db`; the provider list for a week. Logos are downloaded once
   and kept in `~/.local/share/tvdash/logos/`.
@@ -165,7 +163,7 @@ Widevine (Chrome, Edge, Vivaldi) work too; Fedora's `chromium` doesn't.
 | Crate | Package | Role |
 |---|---|---|
 | `crates/core` | `tvdash-core` | Config, keyring secrets, app state file, models, `AppEvent`/`Command` |
-| `crates/media` | `tvdash-media` | `MediaSource` trait; Plex and Jellyfin clients |
+| `crates/media` | `tvdash-media` | `MediaSource` trait; Plex client |
 | `crates/player` | `tvdash-player` | mpv JSON IPC and the streaming browser launcher |
 | `crates/widgets` | `tvdash-widgets` | Weather poller |
 | `crates/discover` | `tvdash-discover` | TMDB client, SQLite cache, Where to watch ranking |
@@ -218,10 +216,9 @@ cargo test -- --include-ignored  # also the end-to-end tests (need python3 and l
 ```
 
 The end-to-end tests run the real controller against `crates/app/tests/fakes/`: a fake
-Jellyfin server, a fake plex.tv + Plex Media Server, a fake mpv that speaks the JSON IPC
-protocol, and a fake browser. For each server they cover sign-in (Quick Connect, PIN,
-password), Continue Watching, Recently Added, search, posters, play, pause/seek, stop, the
-progress reports the server receives, and sign-out. The streaming test covers site
+plex.tv + Plex Media Server, a fake mpv that speaks the JSON IPC protocol, and a fake
+browser. They cover sign-in (PIN), Continue Watching, Recently Added, search, posters,
+play, pause/seek, stop, the progress reports the server receives, and sign-out. The streaming test covers site
 switching, Stop closing the whole process group, the first-visit hint, Chrome handing
 off to an already-open window, clearing the profile and the first-run setup trigger.
 The weather poller has its own end-to-end test in `crates/widgets/tests/`.

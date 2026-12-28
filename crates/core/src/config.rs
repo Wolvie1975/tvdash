@@ -1,6 +1,6 @@
 //! `~/.config/tvdash/config.toml`: loading, first-run creation and saving.
 //!
-//! Secrets (Plex and Jellyfin tokens) never live here; see
+//! Secrets (the Plex token and others) never live here; see
 //! [`crate::secrets`].
 
 use std::{
@@ -33,7 +33,6 @@ pub struct Config {
     pub display: DisplayConfig,
     pub general: GeneralConfig,
     pub plex: PlexConfig,
-    pub jellyfin: JellyfinConfig,
     pub tautulli: TautulliConfig,
     pub events: EventsConfig,
     pub browser: BrowserConfig,
@@ -568,28 +567,6 @@ fn is_default_plex_account_url(url: &String) -> bool {
     url == DEFAULT_PLEX_ACCOUNT_URL
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct JellyfinConfig {
-    pub enabled: bool,
-    pub server_url: String,
-    /// Filled after sign-in.
-    pub user_id: String,
-    /// Generated UUID, sent as `DeviceId` in the Authorization header.
-    pub device_id: String,
-}
-
-impl Default for JellyfinConfig {
-    fn default() -> Self {
-        Self {
-            enabled: true,
-            server_url: "http://republic-city:8096".into(),
-            user_id: String::new(),
-            device_id: String::new(),
-        }
-    }
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct TautulliConfig {
@@ -1008,7 +985,6 @@ impl Default for Config {
             display: DisplayConfig::default(),
             general: GeneralConfig::default(),
             plex: PlexConfig::default(),
-            jellyfin: JellyfinConfig::default(),
             tautulli: TautulliConfig::default(),
             events: EventsConfig::default(),
             browser: BrowserConfig::default(),
@@ -1199,17 +1175,14 @@ impl Config {
         Ok(LoadedConfig { config, path: path.to_owned(), created })
     }
 
-    /// Generate the Plex client ID and Jellyfin device ID if missing.
+    /// Generate the Plex client ID if missing.
     /// Returns true if anything changed.
     pub fn ensure_ids(&mut self) -> bool {
-        let mut changed = false;
-        for id in [&mut self.plex.client_id, &mut self.jellyfin.device_id] {
-            if id.trim().is_empty() {
-                *id = uuid::Uuid::new_v4().to_string();
-                changed = true;
-            }
+        let missing = self.plex.client_id.trim().is_empty();
+        if missing {
+            self.plex.client_id = uuid::Uuid::new_v4().to_string();
         }
-        changed
+        missing
     }
 
     /// Re-read the config at `path`, apply `change`, and save it. Re-reading
@@ -1316,6 +1289,16 @@ mod tests {
         )
         .unwrap();
         assert!(c.sports.show_tab);
+    }
+
+    #[test]
+    fn old_jellyfin_section_is_dropped() {
+        let c: Config = toml::from_str(
+            "[jellyfin]\nenabled = true\nserver_url = \"http://host:8096\"\nuser_id = \"u\"\ndevice_id = \"d\"\n\n[plex]\nserver_url = \"http://plex:32400\"\n",
+        )
+        .unwrap();
+        assert_eq!(c.plex.server_url, "http://plex:32400");
+        assert!(!toml::to_string(&c).unwrap().contains("jellyfin"));
     }
 
     #[test]

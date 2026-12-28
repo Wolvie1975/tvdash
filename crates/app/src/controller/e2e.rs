@@ -851,7 +851,7 @@ fn sports_logo_decode_resizes_to_fit_128() {
 #[ignore = "needs python3; run with --ignored"]
 async fn forget_images_allows_refetch() {
     let _serial = SERIAL.lock().await;
-    let mut h = Harness::start("fake_plex.py", |c, _| c.jellyfin.enabled = false).await;
+    let mut h = Harness::start("fake_plex.py", |_, _| {}).await;
     h.wait_for(|e| matches!(e, AppEvent::ContinueWatching(SourceKind::Plex, _)).then_some(())).await;
 
     let item = MediaItem {

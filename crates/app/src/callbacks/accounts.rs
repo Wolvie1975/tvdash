@@ -3,7 +3,6 @@
 use slint::ComponentHandle;
 use tracing::warn;
 use tvdash_core::Command;
-use tvdash_core::models::SourceKind;
 
 use crate::{bridge, Accounts, Artwork, LaptopWindow, Library, Nav, Server, Setup};
 use super::parse_source;
@@ -107,16 +106,6 @@ pub(super) fn wire_accounts(laptop: &LaptopWindow, send: impl Fn(Command) + Clon
     acc.on_submit(move |id, value| {
         if id == "tmdb" && !value.trim().is_empty() {
             s(Command::SetTmdbToken(value.to_string()));
-        } else if id == "jellyfin" {
-            let url = value.trim().trim_end_matches('/').to_string();
-            if url.starts_with("http://") || url.starts_with("https://") {
-                s(Command::JellyfinServer(url));
-                if let Some(l) = weak.upgrade() {
-                    l.global::<Accounts>().set_editing("".into());
-                }
-            } else if let Some(l) = weak.upgrade() {
-                l.global::<Accounts>().set_edit_error("Enter a URL starting with http:// or https://".into());
-            }
         } else if id == "tautulli" {
             let trimmed = value.trim();
             if let Some((url, key)) = trimmed.split_once('|').or_else(|| trimmed.split_once(' ')) {
@@ -161,15 +150,11 @@ pub(super) fn wire_accounts(laptop: &LaptopWindow, send: impl Fn(Command) + Clon
 pub(super) fn wire_setup(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
     let setup = laptop.global::<Setup>();
 
-    let (weak, s) = (laptop.as_weak(), send.clone());
+    let s = send.clone();
     setup.on_sign_in(move |source| {
-        let Some(kind) = parse_source(&source) else { return };
-        if kind == SourceKind::Jellyfin
-            && let Some(l) = weak.upgrade()
-        {
-            s(Command::JellyfinServer(l.global::<Setup>().get_jellyfin_url().to_string()));
+        if let Some(kind) = parse_source(&source) {
+            s(Command::SignIn(kind));
         }
-        s(Command::SignIn(kind));
     });
 
     let s = send.clone();
@@ -177,14 +162,6 @@ pub(super) fn wire_setup(laptop: &LaptopWindow, send: impl Fn(Command) + Clone +
         if let Some(kind) = parse_source(&source) {
             s(Command::CancelSignIn(kind));
         }
-    });
-
-    let (weak, s) = (laptop.as_weak(), send.clone());
-    setup.on_jellyfin_password(move |username, password| {
-        if let Some(l) = weak.upgrade() {
-            s(Command::JellyfinServer(l.global::<Setup>().get_jellyfin_url().to_string()));
-        }
-        s(Command::JellyfinPassword { username: username.to_string(), password: password.to_string() });
     });
 
     let weak = laptop.as_weak();

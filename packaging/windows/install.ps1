@@ -84,7 +84,7 @@ function New-Shortcut([string]$path) {
     $lnk.TargetPath = Join-Path $dest 'tvdash.exe'
     $lnk.WorkingDirectory = $dest
     $lnk.IconLocation = (Join-Path $dest 'tvdash.exe') + ',0'
-    $lnk.Description = 'TV dashboard: Plex, Jellyfin and streaming on the TV'
+    $lnk.Description = 'TV dashboard: Plex and streaming on the TV'
     $lnk.Save()
 }
 New-Shortcut $startMenu
@@ -103,7 +103,7 @@ Write-Host 'Checking runtime dependencies:'
 $ok = $true
 foreach ($m in $missing) {
     Write-Host "  ! missing $m"
-    Write-Host '    Plex/Jellyfin playback needs it. See packaging\windows\dev-setup.ps1 for where to get it.'
+    Write-Host '    Plex playback needs it. See packaging\windows\dev-setup.ps1 for where to get it.'
     $ok = $false
 }
 $browsers = @(

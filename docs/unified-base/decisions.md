@@ -27,7 +27,7 @@ Because of 6 and 7, Googlebook is removed only after those parts have been moved
 
 | # | Question | Notes |
 |---|---|---|
-| Q3 | Jellyfin code: keep or remove? | Leftover in v1. The Android plan mentions it |
+| Q3 | Jellyfin code: keep or remove? | **Answered 2026-12-27: removed.** Plex is the only media server |
 | Q4 | Any unpushed changes beyond Float dock and top menus? | Matters if they touch `tv_nav.rs` |
 | Q8 | Do any of the GNOME design ideas below get used? | Not needed for the cleanup |
 

@@ -434,7 +434,6 @@ fn main() -> anyhow::Result<()> {
     );
     bridge::set_night_config(&laptop, config.display.clone());
     bridge::set_recent_services(&laptop, config.tv.recent.clone());
-    laptop.global::<Setup>().set_jellyfin_url(config.jellyfin.server_url.as_str().into());
 
     // Background → UI events.
     let (event_tx, event_rx) = mpsc::unbounded_channel::<AppEvent>();
@@ -620,9 +619,9 @@ fn main() -> anyhow::Result<()> {
             }
             let ok = result.is_ok();
             let _ = tx.send(AppEvent::KeyringStatus(result));
-            // Calendar and homelab were removed; drop their old entries.
+            // Calendar, homelab and Jellyfin were removed; drop their old entries.
             if ok && let Err(e) = secrets::purge_retired() {
-                warn!(error = %e, "couldn't remove old calendar/homelab keyring entries");
+                warn!(error = %e, "couldn't remove old keyring entries");
             }
         });
     }

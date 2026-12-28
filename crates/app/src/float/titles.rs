@@ -334,11 +334,4 @@ pub(super) mod tests {
         assert_eq!(line(&of(0, 8), false), "2015 · Mystery · 8 episodes");
         assert!(watched(&of(8, 8)) && bar(&of(8, 8)) == 0.0 && !watched(&of(0, 0)));
     }
-
-    #[test]
-    fn titles_without_a_page_have_no_page_button() {
-        let mut t = movie("1", 10, 0);
-        t.item.source = SourceKind::Jellyfin;
-        assert_eq!(buttons(&t).len(), 2);
-    }
 }

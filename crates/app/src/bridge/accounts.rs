@@ -10,14 +10,12 @@ use crate::{AccountRow, Accounts, LaptopWindow, Setup, SiteEditor, SiteRow};
 
 pub(super) fn source_id(kind: SourceKind) -> &'static str {
     match kind {
-        SourceKind::Jellyfin => "jellyfin",
         SourceKind::Plex => "plex",
     }
 }
 
 pub(super) fn code_instructions(kind: SourceKind) -> &'static str {
     match kind {
-        SourceKind::Jellyfin => "On a signed-in Jellyfin app, open Settings › Quick Connect and enter this code.",
         SourceKind::Plex => "On any device, go to plex.tv/link and enter this code.",
     }
 }
@@ -38,10 +36,8 @@ pub(super) fn on_sign_in(s: &mut UiState, laptop: &LaptopWindow, kind: SourceKin
         show_toast(s, laptop, format!("Signed in to {}", kind.label()), TOAST_FOR);
         // Setup moves on by itself once a step's sign-in succeeds.
         let setup = laptop.global::<Setup>();
-        let step = setup.get_step();
-        if on_setup(laptop) && ((kind == SourceKind::Plex && step == 0) || (kind == SourceKind::Jellyfin && step == 1))
-        {
-            setup.set_step(step + 1);
+        if on_setup(laptop) && setup.get_step() == 0 {
+            setup.set_step(1);
         }
     }
     home::update_cw_state(s, laptop);
@@ -147,20 +143,8 @@ fn tmdb_row(s: &UiState) -> AccountRow {
 fn media_account_row(s: &UiState, kind: SourceKind) -> AccountRow {
     let server = s.servers.get(&kind).cloned().unwrap_or_default();
     let sign_out = ("Sign out", "sign-out");
-    let edit_url = if kind == SourceKind::Jellyfin { ("Server URL", "edit") } else { NONE };
-    let input_hint = if kind == SourceKind::Jellyfin { "http://host:8096".into() } else { String::new() };
-    let row = |status: String, detail: String, state, primary, secondary| AccountRow {
-        input_hint: input_hint.clone().into(),
-        ..Row {
-            id: source_id(kind),
-            name: kind.label(),
-            status,
-            detail,
-            state,
-            primary,
-            secondary,
-        }
-        .into()
+    let row = |status: String, detail: String, state, primary, secondary| -> AccountRow {
+        Row { id: source_id(kind), name: kind.label(), status, detail, state, primary, secondary }.into()
     };
     match (s.sign_in.get(&kind), s.accounts.get(&kind)) {
         (Some(SignInState::Starting), _) => {
@@ -170,16 +154,16 @@ fn media_account_row(s: &UiState, kind: SourceKind) -> AccountRow {
             row(format!("Code {code}"), code_instructions(kind).into(), "busy", ("Cancel", "cancel"), NONE)
         }
         (Some(SignInState::Failed(e)), _) => {
-            row(format!("Sign-in failed: {e}"), server, "warn", ("Try again", "sign-in"), edit_url)
+            row(format!("Sign-in failed: {e}"), server, "warn", ("Try again", "sign-in"), NONE)
         }
-        (_, Some(AccountStatus::Connected)) => row("Connected".into(), server, "ok", edit_url, sign_out),
+        (_, Some(AccountStatus::Connected)) => row("Connected".into(), server, "ok", NONE, sign_out),
         (_, Some(AccountStatus::Expired)) => {
             row("Sign-in expired".into(), server, "warn", ("Reconnect", "sign-in"), sign_out)
         }
         (_, Some(AccountStatus::Unreachable(e))) => {
             row("Can't reach the server".into(), e.clone(), "warn", ("Retry", "retry"), sign_out)
         }
-        _ => row("Not connected".into(), server, "off", ("Sign in", "sign-in"), edit_url),
+        _ => row("Not connected".into(), server, "off", ("Sign in", "sign-in"), NONE),
     }
 }
 
@@ -264,7 +248,6 @@ fn events_row(s: &UiState) -> AccountRow {
 pub(super) fn refresh(s: &UiState, laptop: &LaptopWindow) {
     s.account_rows.set_vec(vec![
         media_account_row(s, SourceKind::Plex),
-        media_account_row(s, SourceKind::Jellyfin),
         tmdb_row(s),
         tautulli_row(s),
         events_row(s),
@@ -317,8 +300,4 @@ pub(super) fn refresh_setup(s: &UiState, laptop: &LaptopWindow) {
     setup.set_plex_state(st.into());
     setup.set_plex_code(code.into());
     setup.set_plex_message(msg.into());
-    let (st, code, msg) = setup_sign_in(s, SourceKind::Jellyfin);
-    setup.set_jellyfin_state(st.into());
-    setup.set_jellyfin_code(code.into());
-    setup.set_jellyfin_message(msg.into());
 }

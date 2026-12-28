@@ -1,5 +1,9 @@
 # tvdash Changelog
 
+## Unreleased
+
+- **Removed: Jellyfin.** Plex is now the only media server. If you used Jellyfin, its library, Continue Watching and playback are gone from tvdash after this update; nothing changes on the Jellyfin server. The old `[jellyfin]` settings are ignored, and the saved sign-in is deleted from the keyring at startup.
+
 ## v1.28.0 — 2026-12-27
 
 - **New dashboard: Beam** joins the TV dashboards. Pick a section around the clock, browse movies by year or decade, and keep the same league when switching between scores and upcoming games.
