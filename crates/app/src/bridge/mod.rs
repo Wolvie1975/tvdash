@@ -14,7 +14,7 @@ mod ambient;
 pub mod browse;
 pub mod collection_pages;
 pub mod display;
-mod full_art;
+pub mod full_art;
 mod home;
 mod home_rows;
 pub mod info;

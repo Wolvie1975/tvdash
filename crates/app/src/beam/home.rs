@@ -110,6 +110,12 @@ pub(super) fn sync(l: &LaptopWindow) {
     }
     let titles = state.get_titles();
     state.set_selected(selected as i32);
+    // Only behind the page: the circles keep the small ones.
+    let item = RT.with_borrow(|rt| rt.items.get(selected).cloned());
+    if let Some(item) = &item {
+        bridge::full_art::rest_on(l, item);
+    }
+    state.set_sharp(item.as_ref().and_then(bridge::full_art::sharp).unwrap_or_default());
     let details = titles.row_data(selected).is_some_and(|t| !t.page.is_empty());
     let list = targets(titles.row_count(), details, !state.get_fallback());
     let (pos, id) = RT.with_borrow_mut(|rt| {

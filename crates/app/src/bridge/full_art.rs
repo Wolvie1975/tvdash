@@ -1,22 +1,52 @@
 //! Backdrops sized to the display, for the title that fills the screen. The normal ones
 //! (`UiState::backdrops`) show first, and stay when there is nothing sharper.
 
+use std::cell::RefCell;
 use std::collections::HashMap;
 use std::time::{Duration, Instant};
 
-use slint::{ComponentHandle, Image};
+use slint::{ComponentHandle, Image, Timer, TimerMode};
 use tokio::sync::mpsc::UnboundedSender;
 use tvdash_core::Command;
 use tvdash_core::models::{MediaItem, RgbaImage, SourceKind};
 
-use super::{UiState, home, movie, to_image};
+use super::{STATE, UiState, home, movie, to_image};
 use crate::image_cache::{FULL_BACKDROP_CAP, FixedImageCache};
-use crate::{LaptopWindow, LibraryLanding, ShowPageState, dashboards};
+use crate::{Browse, LaptopWindow, LibraryLanding, ShowPageState};
 
 type Key = (SourceKind, String);
 
 /// Ask again for one that never came (offline, or the server has nothing larger).
 const RETRY_AFTER: Duration = Duration::from_secs(10 * 60);
+
+/// Rest on a title this long before its large backdrop is fetched.
+const REST: Duration = Duration::from_millis(400);
+
+thread_local! {
+    static RESTING: RefCell<(Option<Key>, Timer)> = RefCell::default();
+}
+
+/// Focus is on `item`, on a page that changes its art without waiting. Safe to call on every sync.
+pub fn rest_on(laptop: &LaptopWindow, item: &MediaItem) {
+    let key = (item.source, item.id.clone());
+    let (weak, item) = (laptop.as_weak(), item.clone());
+    RESTING.with_borrow_mut(|(on, timer)| {
+        if timer.running() && on.as_ref() == Some(&key) {
+            return;
+        }
+        *on = Some(key);
+        timer.start(TimerMode::SingleShot, REST, move || {
+            if let Some(l) = weak.upgrade() {
+                STATE.with_borrow_mut(|s| s.full_art.ask(&l, &item, s.cmd_tx.as_ref()));
+            }
+        });
+    });
+}
+
+/// The large backdrop of `item`, if it's here.
+pub fn sharp(item: &MediaItem) -> Option<Image> {
+    STATE.with(|cell| cell.try_borrow().ok()?.full_art.peek(&(item.source, item.id.clone())).cloned())
+}
 
 #[derive(Default)]
 pub(super) struct FullArt {
@@ -39,16 +69,16 @@ impl FullArt {
         self.hero = item.map(|i| (i.source, i.id.clone()));
     }
 
-    /// Fetch `item`'s backdrop at the window's size, if the dashboard shows it full screen.
+    /// Fetch `item`'s backdrop at the window's size, once.
     pub(super) fn ask(
         &mut self,
         laptop: &LaptopWindow,
         item: &MediaItem,
-        tv_layout: bool,
         tx: Option<&UnboundedSender<Command>>,
     ) {
         let Some(tx) = tx else { return };
-        if !tv_layout || !dashboards::current(laptop).sharp_backdrops() {
+        // With two screens this window is the control panel, without full-screen art.
+        if crate::tv_nav::current(laptop) != tvdash_core::Layout::Tv {
             return;
         }
         // Physical pixels, whatever the desktop's scale.
@@ -98,6 +128,10 @@ pub(super) fn on_full_backdrop(
             ll.set_backdrop_a(img.clone());
         }
         ll.set_has_backdrop(true);
+    }
+    let browse = laptop.global::<Browse>();
+    if browse.get_preview_key().as_str() == key.1 {
+        browse.set_preview_art(img.clone());
     }
     let sp = laptop.global::<ShowPageState>();
     if sp.get_open() && sp.get_rating_key().as_str() == key.1 {

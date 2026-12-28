@@ -233,7 +233,7 @@ fn show_art(laptop: &LaptopWindow, ask: bool) {
         return;
     };
     let fs = laptop.global::<FloatState>();
-    let Some(img) = data::art(&want, &near, ask) else { return };
+    let Some(img) = data::art(laptop, &want, &near, ask) else { return };
     fs.set_lib_has_art(img.is_some());
     if let Some(img) = img {
         fs.set_lib_art(img);

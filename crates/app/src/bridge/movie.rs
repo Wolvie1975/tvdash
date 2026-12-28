@@ -193,7 +193,7 @@ pub(super) fn on_movie_detail(s: &mut UiState, laptop: &LaptopWindow, detail: Mo
         mp.set_poster(Image::default());
         mp.set_has_poster(false);
     }
-    s.full_art.ask(laptop, &detail.item, s.tv_layout, s.cmd_tx.as_ref());
+    s.full_art.ask(laptop, &detail.item, s.cmd_tx.as_ref());
     if let Some(art) = s.full_art.get(&key).or_else(|| s.backdrops.get(&key)).or_else(|| s.posters.get(&key)) {
         mp.set_backdrop(art);
         mp.set_has_backdrop(true);

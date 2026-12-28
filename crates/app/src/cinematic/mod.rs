@@ -97,6 +97,10 @@ impl Dashboard for Cinematic {
         wire(laptop);
     }
 
+    fn library_backdrop(&self) -> bool {
+        true
+    }
+
     fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row> {
         let disp = laptop.global::<Display>();
         vec![

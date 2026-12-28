@@ -77,6 +77,8 @@ export struct BeamFixture {
 }
 
 export global BeamState {
+    // Home: the selected title's art at the display's size. Empty until it's here.
+    in property <image> sharp;
     in property <[string]> leagues;
     in property <int> league-index;
     in property <[ScoreCard]> scores;

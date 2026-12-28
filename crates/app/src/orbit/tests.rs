@@ -23,49 +23,6 @@ fn by_remote() {
     walk(&l, &t, &|_| {});
 }
 
-/// The hero's art is asked for once at the display's size, and the normal one doesn't replace it.
-#[test]
-fn full_screen_art_is_display_sized() {
-    let (l, t) = fixtures::windows();
-    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
-    bridge::set_command_sender(tx);
-    bridge::set_tv_layout(&l, true);
-    l.window().set_size(slint::PhysicalSize::new(3840, 2160));
-    let film = fixtures::item(SourceKind::Plex, "m0", "Film");
-    let watching = || apply_for_test(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![film.clone()]));
-    let mut asked = || {
-        std::iter::from_fn(|| rx.try_recv().ok())
-            .filter_map(|c| match c {
-                Command::LoadFullBackdrop { item, width, height } => Some((item.id, width, height)),
-                _ => None,
-            })
-            .collect::<Vec<_>>()
-    };
-
-    // Not for a dashboard that doesn't want it.
-    l.global::<Display>().set_dashboard_ui("metro".into());
-    watching();
-    assert!(asked().is_empty());
-
-    l.global::<Display>().set_dashboard_ui("orbit".into());
-    watching();
-    watching();
-    assert_eq!(asked(), [("m0".to_string(), 3840, 2160)]);
-
-    let image = |width: u32| tvdash_core::models::RgbaImage { width, height: 1, pixels: vec![255; width as usize * 4] };
-    let shown = || l.global::<HomeState>().get_whats_on().art.size().width;
-    let normal = || AppEvent::Backdrop { source: SourceKind::Plex, item_id: "m0".into(), image: image(2) };
-    apply_for_test(&l, &t, normal());
-    watching();
-    assert_eq!(shown(), 2);
-    apply_for_test(&l, &t, AppEvent::FullBackdrop { source: SourceKind::Plex, item_id: "m0".into(), image: image(4) });
-    assert_eq!(shown(), 4);
-    apply_for_test(&l, &t, normal());
-    watching();
-    assert_eq!(shown(), 4);
-    assert!(asked().is_empty());
-}
-
 /// SNAP_DIR=/some/dir tvdash-test-binary --ignored orbit_snapshots
 /// SNAP_ONLY=show,search draws only the pictures whose names start with one of these.
 #[test]

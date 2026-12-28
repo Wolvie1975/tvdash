@@ -582,7 +582,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
     hs.set_whats_on(whats_on);
     s.full_art.set_hero(hero_art.as_ref());
     if let Some(item) = &hero_art {
-        s.full_art.ask(laptop, item, s.tv_layout, s.cmd_tx.as_ref());
+        s.full_art.ask(laptop, item, s.cmd_tx.as_ref());
     }
     // The "Show page" / "Movie page" button: Show and Movie pages are Plex-only.
     let hero_page = match s.hero_item.as_ref().filter(|it| it.source == SourceKind::Plex).map(|it| it.kind) {

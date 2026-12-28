@@ -103,8 +103,9 @@ pub trait Dashboard: Sync {
         false
     }
 
-    /// Its full-screen art is fetched at the display's size (up to 4K), not only at the cards'.
-    fn sharp_backdrops(&self) -> bool {
+    /// Its Library has `LibraryLanding`'s backdrop full screen, so that one is fetched at the
+    /// display's size too. The other pages' always are.
+    fn library_backdrop(&self) -> bool {
         false
     }
 

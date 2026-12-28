@@ -96,6 +96,10 @@ impl Dashboard for Ps5 {
         wire(laptop);
     }
 
+    fn library_backdrop(&self) -> bool {
+        true
+    }
+
     fn owns(&self, page: &Page) -> bool {
         !matches!(page, Page::DashboardPicker | Page::QuickSwitchPicker | Page::ClockFacePicker | Page::Settings)
     }

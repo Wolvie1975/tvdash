@@ -1496,3 +1496,77 @@ fn sports_status_follows_loading_and_errors() {
     apply_for_test(&l, &t, AppEvent::SportsEvents(Ok(Default::default())));
     assert_eq!(schedule(), ["", "No competitions scheduled", ""]);
 }
+
+/// In every dashboard Home's art is asked for once at the display's size, and the normal one doesn't
+/// replace it. The Library's is only asked for where it fills the screen.
+#[test]
+fn full_screen_art_is_display_sized() {
+    let (l, t) = windows();
+    l.window().set_size(slint::PhysicalSize::new(3840, 2160));
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    for ui in crate::dashboards::built_in() {
+        let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+        set_command_sender(tx);
+        l.global::<Display>().set_dashboard_ui(ui.as_str().into());
+        // A title of its own: what was asked for is remembered.
+        let id = format!("full-{}", ui.as_str());
+        let film = item(SourceKind::Plex, &id, "Film");
+        let watching = || send(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![film.clone()]));
+        let mut asked = || {
+            std::iter::from_fn(|| rx.try_recv().ok())
+                .filter(|c| matches!(c, Command::LoadFullBackdrop { item, width: 3840, height: 2160 } if item.id == id))
+                .count()
+        };
+        watching();
+        watching();
+        assert_eq!(asked(), 1, "{ui:?}");
+
+        let image = |width: u32| RgbaImage { width, height: 1, pixels: vec![255; width as usize * 4] };
+        let shown = || l.global::<crate::HomeState>().get_whats_on().art.size().width;
+        let normal = || AppEvent::Backdrop { source: SourceKind::Plex, item_id: id.clone(), image: image(2) };
+        send(&l, &t, normal());
+        watching();
+        assert_eq!(shown(), 2, "{ui:?}");
+        send(&l, &t, AppEvent::FullBackdrop { source: SourceKind::Plex, item_id: id.clone(), image: image(4) });
+        assert_eq!(shown(), 4, "{ui:?}");
+        send(&l, &t, normal());
+        watching();
+        assert_eq!(shown(), 4, "{ui:?}");
+        assert_eq!(asked(), 0, "{ui:?}");
+    }
+    // Leave nothing behind for the next test on this thread.
+    send(&l, &t, AppEvent::ContinueWatching(SourceKind::Plex, vec![]));
+}
+
+/// Moving on before the art settles fetches nothing large; resting on a title does.
+#[test]
+fn large_art_waits_until_focus_rests() {
+    let (l, _t) = windows();
+    let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel();
+    set_command_sender(tx);
+    l.window().set_size(slint::PhysicalSize::new(3840, 2160));
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+    let wait = |ms| i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(ms));
+    let mut asked = || {
+        std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|c| if let Command::LoadFullBackdrop { item, .. } = c { Some(item.id) } else { None })
+            .collect::<Vec<_>>()
+    };
+    for id in ["rest-1", "rest-2"] {
+        full_art::rest_on(&l, &item(SourceKind::Plex, id, "Film"));
+        wait(200);
+    }
+    assert!(asked().is_empty());
+    // Asking again for the same title doesn't start the wait over.
+    full_art::rest_on(&l, &item(SourceKind::Plex, "rest-2", "Film"));
+    wait(250);
+    assert_eq!(asked(), ["rest-2"]);
+
+    // Two screens: this window is the control panel.
+    crate::tv_nav::init(&l, tvdash_core::Layout::Dual);
+    full_art::rest_on(&l, &item(SourceKind::Plex, "rest-3", "Film"));
+    wait(500);
+    assert!(asked().is_empty());
+    // Leave nothing behind for the next test on this thread.
+    crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
+}

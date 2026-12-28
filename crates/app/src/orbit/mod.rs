@@ -89,7 +89,7 @@ impl Dashboard for Orbit {
         wire(laptop);
     }
 
-    fn sharp_backdrops(&self) -> bool {
+    fn library_backdrop(&self) -> bool {
         true
     }
 
