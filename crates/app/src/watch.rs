@@ -34,11 +34,13 @@ type Library = Arc<Mutex<HashMap<SourceKind, HashMap<LibraryKey, MediaItem>>>>;
 /// Backdrops from TMDB for titles the server has none for: the client and the
 /// library's TMDB IDs, shared with the backdrop fetch (None without a token).
 static ART: Mutex<Option<(Arc<Tmdb>, Library)>> = Mutex::new(None);
-const BACKDROP_SIZE: &str = "w1280";
+pub const BACKDROP_SIZE: &str = "w1280";
+/// As uploaded, up to 3840 × 2160.
+pub const BACKDROP_ORIGINAL: &str = "original";
 
 /// A movie's or show's backdrop from TMDB, matched by TMDB ID when the library
 /// has it, else by title and year. None without a token or a match.
-pub async fn tmdb_backdrop(item: &MediaItem) -> Option<Vec<u8>> {
+pub async fn tmdb_backdrop(item: &MediaItem, size: &str) -> Option<Vec<u8>> {
     let is_tv = match item.kind {
         MediaKind::Movie => false,
         MediaKind::Series => true,
@@ -62,7 +64,7 @@ pub async fn tmdb_backdrop(item: &MediaItem) -> Option<Vec<u8>> {
             return None;
         }
     };
-    tmdb.image(BACKDROP_SIZE, &path).await.ok()
+    tmdb.image(size, &path).await.ok()
 }
 
 pub struct Watch {

@@ -7,6 +7,8 @@ use std::{
 };
 
 pub const BACKDROP_CAP: usize = 40;
+/// Display-sized backdrops, up to 33 MB each at 4K.
+pub const FULL_BACKDROP_CAP: usize = 3;
 /// About 0.6 MB each. Float's long shelves alone can hold 250 (docs/float-dock §1.1, F1).
 pub const POSTER_CAP: usize = 450;
 pub const SPORTS_LOGO_CAP: usize = 200;

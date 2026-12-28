@@ -14,6 +14,7 @@ mod ambient;
 pub mod browse;
 pub mod collection_pages;
 pub mod display;
+mod full_art;
 mod home;
 mod home_rows;
 pub mod info;
@@ -183,6 +184,7 @@ pub struct UiState {
     lib_shows_asked: Vec<(String, String)>,
     backdrops: FixedImageCache<(SourceKind, String), BACKDROP_CAP>,
     backdrop_hues: HashMap<(SourceKind, String), Hue>,
+    full_art: full_art::FullArt,
     raw_sessions: Vec<tvdash_core::models::Session>,
     selected: Option<MediaItem>,
     // Models
@@ -664,6 +666,9 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         AppEvent::Backdrop { source, item_id, image } => {
             library::on_backdrop(s, laptop, source, item_id.clone(), &image);
             movie::on_backdrop(s, laptop, source, &item_id, &image);
+        }
+        AppEvent::FullBackdrop { source, item_id, image } => {
+            full_art::on_full_backdrop(s, laptop, source, item_id, &image);
         }
         AppEvent::Tracks { audio, sub } => {
             let to_model = |xs: &[tvdash_core::events::TrackInfo]| {

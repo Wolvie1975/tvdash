@@ -12,6 +12,13 @@ use tvdash_media::{MediaError, MediaSource};
 
 use super::{Controller, POSTER_HEIGHT, SAVER_POSTER_HEIGHT};
 
+/// Backdrops for cards and pages. 16:9 art comes out at 1300 × 731.
+pub(crate) const BACKDROP_W: u32 = 1300;
+const BACKDROP_H: u32 = 660;
+
+/// Largest backdrop to keep: 4K.
+const FULL_BACKDROP_MAX: (u32, u32) = (3840, 2160);
+
 impl Controller {
     pub(super) fn load_saver_pool(&self, generation: u64, size: usize) {
         let pool_size = size.max(1);
@@ -164,7 +171,7 @@ impl Controller {
                 return;
             }
             let source: Arc<dyn MediaSource> = plex.clone();
-            let decoded = match source.backdrop(&item, 1920, 1080).await {
+            let decoded = match source.backdrop(&item, 1920, 1080, true).await {
                 Ok(bytes) => tokio::task::spawn_blocking(move || decode_saver_art(&bytes)).await.ok().flatten(),
                 Err(e) => {
                     warn!(title = %item.title, error = %e, "saver backdrop fetch failed");
@@ -379,9 +386,9 @@ pub(super) fn fetch_backdrops(
         tokio::spawn(async move {
             let Ok(_permit) = BD_SEM.acquire().await else { return };
             // The server's art, else TMDB's backdrop, else the poster blurred.
-            let art = match source.backdrop(&item, 1300, 660).await {
+            let art = match source.backdrop(&item, BACKDROP_W, BACKDROP_H, true).await {
                 Ok(bytes) => Some(bytes),
-                Err(_) => crate::watch::tmdb_backdrop(&item).await,
+                Err(_) => crate::watch::tmdb_backdrop(&item, crate::watch::BACKDROP_SIZE).await,
             };
             let decoded = match art {
                 Some(bytes) => tokio::task::spawn_blocking(move || decode(&bytes)).await.ok().flatten(),
@@ -400,6 +407,45 @@ pub(super) fn fetch_backdrops(
             }
         });
     }
+}
+
+/// `item`'s backdrop at `w` × `h` (4K at most). Nothing is sent when there is none larger than
+/// the normal one, which then stays.
+pub(super) fn fetch_full_backdrop(
+    source: Arc<dyn MediaSource>,
+    item: MediaItem,
+    (w, h): (u32, u32),
+    events: UnboundedSender<AppEvent>,
+) {
+    // One at a time: decoding 4K takes a lot of memory.
+    static FULL_SEM: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(1);
+    let (w, h) = (w.min(FULL_BACKDROP_MAX.0), h.min(FULL_BACKDROP_MAX.1));
+    tokio::spawn(async move {
+        let Ok(_permit) = FULL_SEM.acquire().await else { return };
+        let bytes = match source.backdrop(&item, w, h, false).await {
+            Ok(bytes) => Some(bytes),
+            Err(_) => crate::watch::tmdb_backdrop(&item, crate::watch::BACKDROP_ORIGINAL).await,
+        };
+        let Some(bytes) = bytes else { return };
+        let image = tokio::task::spawn_blocking(move || decode_covering(&bytes, w, h)).await.ok().flatten();
+        if let Some(image) = image.filter(|i| i.width > BACKDROP_W) {
+            let _ = events.send(AppEvent::FullBackdrop { source: item.source, item_id: item.id, image });
+        }
+    });
+}
+
+/// Decode, and shrink to the smallest size that still covers `w` × `h`. Never enlarges.
+pub(crate) fn decode_covering(bytes: &[u8], w: u32, h: u32) -> Option<RgbaImage> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let scale = (w as f64 / img.width() as f64).max(h as f64 / img.height() as f64);
+    let img = if scale < 1.0 {
+        let to = |n: u32| ((n as f64 * scale).round() as u32).max(1);
+        img.resize_exact(to(img.width()), to(img.height()), image::imageops::FilterType::Triangle)
+    } else {
+        img
+    };
+    let rgba = img.into_rgba8();
+    Some(RgbaImage { width: rgba.width(), height: rgba.height(), pixels: rgba.into_raw() })
 }
 
 pub(crate) fn decode_blurred(bytes: &[u8]) -> Option<RgbaImage> {
@@ -509,4 +555,24 @@ pub(crate) fn decode_saver_art(bytes: &[u8]) -> Option<(RgbaImage, Vec<RgbaImage
     let m32 = box_mosaic(&m64, 32, 18);
     let m16 = box_mosaic(&m32, 16, 9);
     Some((backdrop, vec![m16, m32, m64, m128]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::decode_covering;
+
+    #[test]
+    fn full_backdrops_shrink_to_cover_and_never_grow() {
+        let png = |w, h| {
+            let mut out = std::io::Cursor::new(Vec::new());
+            image::RgbImage::new(w, h).write_to(&mut out, image::ImageFormat::Png).unwrap();
+            out.into_inner()
+        };
+        let size = |w, h| decode_covering(&png(w, h), 256, 144).map(|i| (i.width, i.height));
+        assert_eq!(size(384, 216), Some((256, 144)));
+        // Taller than 16:9: the width still covers.
+        assert_eq!(size(512, 384), Some((256, 192)));
+        assert_eq!(size(128, 72), Some((128, 72)));
+        assert!(decode_covering(b"not an image", 256, 144).is_none());
+    }
 }

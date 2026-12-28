@@ -103,6 +103,11 @@ pub trait Dashboard: Sync {
         false
     }
 
+    /// Its full-screen art is fetched at the display's size (up to 4K), not only at the cards'.
+    fn sharp_backdrops(&self) -> bool {
+        false
+    }
+
     /// Its menu is below the page: ▼ goes there instead of ▲.
     fn menu_below(&self) -> bool {
         false

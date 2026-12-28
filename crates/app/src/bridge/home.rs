@@ -418,6 +418,16 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
         s.backdrops.peek(&key).or_else(|| s.posters.peek(&key)).cloned()
     };
 
+    // The hero can fill the screen: the display-sized one, once it's here.
+    let hero_art_of = |item: &MediaItem| {
+        s.full_art.peek(&(item.source, item.id.clone())).cloned().or_else(|| art_of(item))
+    };
+    let hero_art = match &pick {
+        HeroPick::Player(st) => Some(st.item.clone()),
+        HeroPick::Unfinished(item) | HeroPick::UpNext(item) => Some((*item).clone()),
+        HeroPick::Browser(_) | HeroPick::Empty => None,
+    };
+
     let hero_ring = |progress: f32| {
         if progress > 0.0 {
             let pct = (progress * 100.0).round().clamp(1.0, 100.0) as usize;
@@ -429,7 +439,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
 
     let (whats_on, hero_id, hero_is_ep) = match &pick {
         HeroPick::Player(st) => {
-            let art = art_of(&st.item);
+            let art = hero_art_of(&st.item);
             let prog = format::fraction(st);
             let rp = hero_ring(prog);
             s.hero_item = crate::dashboards::current(laptop).info().page_while_playing.then(|| st.item.clone());
@@ -477,7 +487,7 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
             )
         }
         HeroPick::Unfinished(item) | HeroPick::UpNext(item) => {
-            let art = art_of(item);
+            let art = hero_art_of(item);
             let prog = item.progress().filter(|&p| p > 0.0).unwrap_or(-1.0);
             let rp = hero_ring(prog);
             s.hero_item = Some((*item).clone());
@@ -570,6 +580,10 @@ pub(super) fn refresh_home_state(s: &mut UiState, laptop: &LaptopWindow) {
 
     let hs = laptop.global::<crate::HomeState>();
     hs.set_whats_on(whats_on);
+    s.full_art.set_hero(hero_art.as_ref());
+    if let Some(item) = &hero_art {
+        s.full_art.ask(laptop, item, s.tv_layout, s.cmd_tx.as_ref());
+    }
     // The "Show page" / "Movie page" button: Show and Movie pages are Plex-only.
     let hero_page = match s.hero_item.as_ref().filter(|it| it.source == SourceKind::Plex).map(|it| it.kind) {
         Some(MediaKind::Episode | MediaKind::Series) => "show",

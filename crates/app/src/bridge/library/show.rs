@@ -54,7 +54,8 @@ pub(in crate::bridge) fn on_show_detail(s: &mut UiState, laptop: &LaptopWindow, 
     sp.set_summary(summary.unwrap_or_default().into());
 
     let key = (detail.item.source, detail.item.id.clone());
-    let bd = s.backdrops.get(&key);
+    s.full_art.ask(laptop, &detail.item, s.tv_layout, s.cmd_tx.as_ref());
+    let bd = s.full_art.get(&key).or_else(|| s.backdrops.get(&key));
     sp.set_has_backdrop(bd.is_some());
     sp.set_backdrop(bd.unwrap_or_default());
 

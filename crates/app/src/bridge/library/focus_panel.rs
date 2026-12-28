@@ -265,7 +265,8 @@ fn apply_focus_text_and_poster(s: &mut UiState, laptop: &LaptopWindow, item: &Me
 fn apply_focus_backdrop(s: &mut UiState, laptop: &LaptopWindow, item: &MediaItem) {
     let key = (item.source, item.id.clone());
     let ll = laptop.global::<LibraryLanding>();
-    let img = s.backdrops.get(&key).or_else(|| s.posters.get(&key));
+    s.full_art.ask(laptop, item, s.tv_layout, s.cmd_tx.as_ref());
+    let img = s.full_art.get(&key).or_else(|| s.backdrops.get(&key)).or_else(|| s.posters.get(&key));
     if let Some(img) = img {
         let show_b = !ll.get_backdrop_show_b();
         if show_b {
@@ -450,6 +451,6 @@ pub(in crate::bridge) fn on_backdrop(
     let sp = laptop.global::<ShowPageState>();
     if sp.get_open() && sp.get_rating_key().as_str() == key.1.as_str() {
         sp.set_has_backdrop(true);
-        sp.set_backdrop(img);
+        sp.set_backdrop(s.full_art.get(&key).unwrap_or(img));
     }
 }

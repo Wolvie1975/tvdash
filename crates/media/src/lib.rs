@@ -62,7 +62,8 @@ pub trait MediaSource: Send + Sync {
     }
     async fn search(&self, query: &str) -> Result<Vec<MediaItem>>;
     async fn poster(&self, item: &MediaItem, max_h: u32) -> Result<Vec<u8>>;
-    async fn backdrop(&self, _item: &MediaItem, _w: u32, _h: u32) -> Result<Vec<u8>> {
+    /// Wide art that covers `w` × `h`. Without `upscale`, smaller art keeps its own size.
+    async fn backdrop(&self, _item: &MediaItem, _w: u32, _h: u32, _upscale: bool) -> Result<Vec<u8>> {
         Err(MediaError::NotFound)
     }
     async fn stream_url(&self, item: &MediaItem) -> Result<String>;

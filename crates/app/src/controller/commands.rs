@@ -9,7 +9,7 @@ use tvdash_core::{AppEvent, Command};
 use tvdash_media::MediaSource;
 
 use super::{
-    fetch_backdrops, fetch_posters, photo_items, plex_pin_sign_in, quit_ui, Controller,
+    fetch_backdrops, fetch_full_backdrop, fetch_posters, photo_items, plex_pin_sign_in, quit_ui, Controller,
     Internal,
 };
 
@@ -204,6 +204,11 @@ impl Controller {
             Command::PrefetchBackdrop(item) => {
                 if let Some(source) = self.source_for(item.source) {
                     fetch_backdrops(source, vec![item], self.backdrops_requested.clone(), self.events.clone());
+                }
+            }
+            Command::LoadFullBackdrop { item, width, height } => {
+                if let Some(source) = self.source_for(item.source) {
+                    fetch_full_backdrop(source, item, (width, height), self.events.clone());
                 }
             }
             Command::ServerCancelActivity(uuid) => self.server_cancel_activity(&uuid).await,

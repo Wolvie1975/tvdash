@@ -122,6 +122,12 @@ pub enum AppEvent {
         item_id: String,
         image: RgbaImage,
     },
+    /// The same backdrop at the display's size, when there is a larger one.
+    FullBackdrop {
+        source: SourceKind,
+        item_id: String,
+        image: RgbaImage,
+    },
     /// `None`: no location configured.
     Weather(Option<Weather>),
     /// Leaf charging session from My-Dashboard.
@@ -504,6 +510,12 @@ pub enum Command {
     ServerRefreshActivities,
     RefreshSessions,
     PrefetchBackdrop(MediaItem),
+    /// A backdrop that fills the screen, at up to this many pixels.
+    LoadFullBackdrop {
+        item: MediaItem,
+        width: u32,
+        height: u32,
+    },
     PrefetchCollectionArt(String),
     ServerCancelActivity(String),
     ServerTerminate {
