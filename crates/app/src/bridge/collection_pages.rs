@@ -96,3 +96,37 @@ pub fn line(movies: &[Title]) -> String {
     };
     format!("{}{span} · {} watched", count(movies.len()), movies.iter().filter(|t| watched(t)).count())
 }
+
+/// Collection artwork and the cached hue sampled when its poster arrived.
+pub fn artwork(key: &str) -> (Option<slint::Image>, crate::tint::Hue) {
+    STATE.with_borrow(|s| {
+        let id = (tvdash_core::models::SourceKind::Plex, key.to_owned());
+        (s.backdrops.peek(&id).cloned(), s.hues.get(&id).copied().unwrap_or(crate::tint::DEFAULT))
+    })
+}
+
+pub fn failed(key: &str) -> bool {
+    STATE.with_borrow(|s| s.collection_loads.failed && s.collection_loads.want == key)
+}
+
+pub struct Preview {
+    pub name: String,
+    pub watched_keys: std::collections::HashSet<String>,
+    pub movies: Vec<Title>,
+    pub watched: usize,
+    pub next: Option<String>,
+}
+
+/// Read the requested collection even if a different preview arrived last.
+pub fn preview(key: &str) -> Option<Preview> {
+    STATE.with_borrow(|s| {
+        let d = s.collection_loads.by_key.get(key)?;
+        Some(Preview {
+            name: d.collection.title.clone(),
+            watched_keys: d.watched_keys.iter().cloned().collect(),
+            movies: d.items.iter().map(|item| title(s, item)).collect(),
+            watched: d.watched_keys.len().max(d.collection.watched_count as usize),
+            next: d.up_next_key.clone(),
+        })
+    })
+}

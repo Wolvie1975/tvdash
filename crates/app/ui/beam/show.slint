@@ -1,0 +1,261 @@
+import { ShowPageState, TvUi } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { BeamState } from "state.slint";
+import { BeamTheme } from "theme.slint";
+import { Hit, Pill } from "library.slint";
+import { ActionIcon, DetailBack } from "detail-controls.slint";
+import { DetailList } from "detail-list.slint";
+import { Fan } from "fan.slint";
+
+component EpisodeGrid inherits Rectangle {
+    property <int> count: BeamState.episode-count;
+    x: 590px * TvUi.u;
+    y: 64px * TvUi.u;
+    width: 1232px * TvUi.u;
+    height: 500px * TvUi.u;
+    if BeamState.episode-message != "": Text {
+        text: BeamState.episode-message;
+        color: BeamTheme.soft;
+        font-size: 32px * TvUi.u;
+    }
+    for ep[i] in BeamState.episodes: Rectangle {
+        property <string> target: "episode:" + ep.key;
+        x: (314px * Math.mod(i, 4)) * TvUi.u;
+        y: (266px * Math.floor(i / 4)) * TvUi.u;
+        width: 290px * TvUi.u;
+        height: 232px * TvUi.u;
+        if BeamState.episode-index == i: Rectangle {
+            y: -9px * TvUi.u;
+            width: parent.width + 18px * TvUi.u;
+            height: 181px * TvUi.u;
+            border-radius: 23px * TvUi.u;
+            border-width: 4px * TvUi.u;
+            border-color: BeamState.focus-id == parent.target ? BeamTheme.text : BeamTheme.sections[2];
+        }
+        Rectangle {
+            y: 0px;
+            height: 163px * TvUi.u;
+            clip: true;
+            border-radius: 14px * TvUi.u;
+            background: @linear-gradient(135deg, #344762, #172335);
+            if ep.thumb.width > 0: Image {
+                width: parent.width;
+                height: parent.height;
+                image-fit: cover;
+                source: ep.thumb;
+            }
+            if ep.thumb.width == 0: Text {
+                text: "▶";
+                color: #FFFFFF55;
+                font-size: 32px * TvUi.u;
+            }
+            if ep.watched: Rectangle {
+                x: 242px * TvUi.u;
+                y: 12px * TvUi.u;
+                width: 36px * TvUi.u;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: #07080CC9;
+                Text { text: "✓"; font-size: 24px * TvUi.u; color: BeamTheme.text; }
+            }
+            if ep.progress > 0: Rectangle {
+                y: 144px * TvUi.u;
+                width: 262px * TvUi.u;
+                height: 8px * TvUi.u;
+                border-radius: self.height / 2;
+                background: #07080C99;
+                Rectangle {
+                    x: 0px;
+                    width: parent.width * ep.progress;
+                    border-radius: parent.border-radius;
+                    background: BeamTheme.sections[2];
+                }
+            }
+        }
+        Text {
+            y: 174px * TvUi.u;
+            width: parent.width;
+            text: ep.title;
+            overflow: elide;
+            font-size: 22px * TvUi.u;
+            color: BeamTheme.text;
+        }
+        Text {
+            y: 202px * TvUi.u;
+            width: parent.width;
+            text: ep.length;
+            font-size: 22px * TvUi.u;
+            color: BeamTheme.soft;
+        }
+        Hit { target: parent.target; }
+    }
+    if count > 8: Rectangle {
+        x: parent.width + 28px * TvUi.u;
+        width: 6px * TvUi.u;
+        border-radius: self.width / 2;
+        background: #FFFFFF26;
+        Rectangle {
+            height: max(12px * TvUi.u, parent.height * 8 / root.count);
+            y: (parent.height - self.height) * min(1, BeamState.episode-first / (root.count - 8));
+            border-radius: parent.border-radius;
+            background: BeamTheme.sections[2];
+        }
+    }
+}
+
+component Seasons inherits Rectangle {
+    property <bool> compact: BeamState.seasons.length >= 17;
+    property <int> selected: BeamState.season-index;
+    Rectangle {
+        x: 400px * TvUi.u;
+        y: 520px * TvUi.u;
+        width: 1120px * TvUi.u;
+        height: self.width;
+        background: @radial-gradient(circle, BeamTheme.sections[2].with-alpha(0.38), BeamTheme.sections[2].with-alpha(0) 71%);
+    }
+    Fan {
+        light: BeamTheme.sections[2];
+        bearing: BeamState.seasons[root.selected].angle * 1deg;
+        lit: !TvUi.bar-focused;
+    }
+    for season[i] in BeamState.seasons: Rectangle {
+        // Leave the menu label clear of the inner arc on long shows.
+        visible: !TvUi.bar-focused || BeamState.seasons.length <= 24;
+        property <bool> chosen: root.selected == i;
+        property <bool> focused: chosen && BeamState.focus-id == "seasons";
+        property <bool> check: season.watched && !root.compact;
+        x: season.x * 1px * TvUi.u - self.width / 2;
+        y: season.y * 1px * TvUi.u - self.height / 2;
+        width: season.diameter * 1px * TvUi.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: chosen ? BeamTheme.sections[2] : root.compact ? transparent : #101A2BC9;
+        if focused: Rectangle {
+            width: parent.width + 10px * TvUi.u;
+            height: self.width;
+            border-radius: self.width / 2;
+            border-width: 4px * TvUi.u;
+            border-color: BeamTheme.text;
+        }
+        Text {
+            y: (parent.height - self.height) / 2 - (parent.check ? 10px : 0px) * TvUi.u;
+            text: season.label;
+            font-size: Math.clamp(season.diameter * 0.38, 22, 34) * 1px * TvUi.u;
+            font-weight: 500;
+            color: parent.chosen ? #0A1222 : BeamTheme.text;
+        }
+        if check: Text {
+            y: parent.height / 2 - 1px * TvUi.u;
+            text: "✓";
+            font-size: 22px * TvUi.u;
+            color: parent.chosen ? #0A1222 : BeamTheme.text;
+        }
+        if root.compact && season.watched: Rectangle {
+            y: parent.height - 3px * TvUi.u;
+            width: 12px * TvUi.u;
+            height: 3px * TvUi.u;
+            background: BeamTheme.leaf;
+        }
+        Hit { target: "season:" + season.key; }
+    }
+}
+
+export component BeamShow inherits Rectangle {
+    background: @linear-gradient(90deg, #111A2A, #1E3043);
+    if BeamState.show-message == "" && ShowPageState.has-backdrop: Image {
+        width: parent.width;
+        height: parent.height;
+        image-fit: cover;
+        source: ShowPageState.backdrop;
+    }
+    Rectangle { background: @linear-gradient(110deg, #07080CF5, #07080CB3 62%, #07080C99); }
+    Rectangle { background: @linear-gradient(180deg, #07080C00 22%, #07080CEB); }
+    if BeamState.detail-panel == "": Rectangle {
+        TouchArea { scroll-event(ev) => { TvUi.scroll-panorama(ev.delta-y); accept } }
+        if BeamState.show-message != "": Text {
+            text: BeamState.show-message;
+            font-size: 40px * TvUi.u;
+            color: BeamTheme.soft;
+        }
+        if BeamState.show-message == "": Rectangle {
+            Rectangle {
+                x: 90px * TvUi.u;
+                y: 54px * TvUi.u;
+                width: 448px * TvUi.u;
+                height: 630px * TvUi.u;
+                title := Text {
+                    y: 0px;
+                    width: parent.width;
+                    height: min(self.preferred-height, 172px * TvUi.u);
+                    font-size: (ShowPageState.title.character-count > 10 ? 60px : 80px) * TvUi.u;
+                    font-weight: 600;
+                    color: BeamTheme.text;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    text: ShowPageState.title;
+                }
+                meta := Text {
+                    y: title.height + 4px * TvUi.u;
+                    width: parent.width;
+                    height: min(self.preferred-height, 68px * TvUi.u);
+                    font-size: 26px * TvUi.u;
+                    text: BeamState.show-meta;
+                    color: BeamTheme.soft;
+                    wrap: word-wrap;
+                    overflow: elide;
+                }
+                next := Text {
+                    y: meta.y + meta.height + 28px * TvUi.u;
+                    width: parent.width;
+                    text: BeamState.next-label;
+                    font-size: 26px * TvUi.u;
+                    color: BeamTheme.text;
+                    overflow: elide;
+                }
+                timing := Text {
+                    y: next.y + 36px * TvUi.u;
+                    width: parent.width;
+                    text: BeamState.next-time;
+                    font-size: 26px * TvUi.u;
+                    color: BeamTheme.soft;
+                }
+                play := Pill {
+                    x: 0px;
+                    y: timing.y + 60px * TvUi.u;
+                    width: 194px * TvUi.u;
+                    height: 74px * TvUi.u;
+                    active: true;
+                    target: "play";
+                    label: ShowPageState.can-resume ? Words.resume : Words.play;
+                }
+                for action[i] in BeamState.show-actions: Rectangle {
+                    property <bool> focused: BeamState.focus-id == action;
+                    x: -12px * TvUi.u;
+                    y: play.y + (148px + 58px * i) * TvUi.u;
+                    width: 300px * TvUi.u;
+                    height: 54px * TvUi.u;
+                    border-radius: self.height / 2;
+                    border-width: 4px * TvUi.u;
+                    border-color: focused ? BeamTheme.text : transparent;
+                    ActionIcon {
+                        x: 12px * TvUi.u;
+                        width: 32px * TvUi.u;
+                        action: action;
+                    }
+                    Text {
+                        x: 60px * TvUi.u;
+                        text: action == "cast" ? Words.cast-crew : action == "trailer" ? Words.trailer : Words.extras;
+                        color: BeamTheme.text;
+                        font-size: 26px * TvUi.u;
+                        font-weight: 500;
+                    }
+                    Hit { target: action; }
+                }
+            }
+            EpisodeGrid { }
+            if BeamState.seasons.length > 0: Seasons { }
+        }
+        DetailBack { }
+    }
+    if BeamState.detail-panel != "": DetailList { }
+}

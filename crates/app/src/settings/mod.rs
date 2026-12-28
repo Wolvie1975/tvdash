@@ -103,9 +103,10 @@ pub fn sync(laptop: &LaptopWindow) {
         }
         return;
     }
-    let area = dashboards::current(laptop).info().settings_area;
+    let dashboard = dashboards::current(laptop);
     let quit = laptop.global::<TvUi>().get_confirm_quit();
     let (section, placing, stop) = S.with_borrow(|s| (s.section.clone(), s.placing, s.stop.clone()));
+    let area = if section.is_empty() { dashboard.info().settings_area } else { dashboard.settings_section_area() };
     if section.is_empty() {
         publish_cards(laptop, area);
     }

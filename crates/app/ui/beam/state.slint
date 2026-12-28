@@ -1,0 +1,181 @@
+import { ScoreCard, SportsGameRow, AppTile, InfoHour, InfoDay } from "../state.slint";
+
+export struct BeamApp {
+    tile: AppTile,
+    site-index: int,
+    last-used: string,
+}
+
+export struct BeamTitle {
+    title: string,
+    subtitle: string,
+    art: image,
+    has-art: bool,
+    resume: bool,
+    page: string,
+}
+
+export struct BeamPoster {
+    key: string,
+    title: string,
+    year: string,
+    poster: image,
+    has-poster: bool,
+    progress: float,
+}
+
+export struct BeamSeason {
+    key: string,
+    label: string,
+    x: float,
+    y: float,
+    angle: float,
+    diameter: float,
+    watched: bool,
+}
+
+export struct BeamEpisode {
+    key: string,
+    title: string,
+    length: string,
+    thumb: image,
+    watched: bool,
+    progress: float,
+}
+
+export struct BeamDetailRow {
+    key: string,
+    title: string,
+    subtitle: string,
+    image-data: image,
+    initials: string,
+    tint: color,
+}
+
+export struct BeamSlide {
+    key: string,
+    title: string,
+    meta: string,
+    cover: image,
+    art: image,
+    tint: color,
+}
+
+export struct BeamSlot {
+    offset: int,
+    tint: color,
+}
+
+export struct BeamFilm { card: BeamPoster, watched: bool }
+export struct BeamStep { label: string, offset: int, size: float }
+
+export struct BeamFixture {
+    game: SportsGameRow,
+    column: int,
+    row: int,
+    more: int,
+}
+
+export global BeamState {
+    in property <[string]> leagues;
+    in property <int> league-index;
+    in property <[ScoreCard]> scores;
+    in property <[BeamFixture]> fixtures;
+    in property <[string]> headings;
+    in property <bool> expanded-day;
+    in property <string> sports-title;
+    in property <string> sports-note;
+    in property <string> sports-count;
+    in property <string> sports-date;
+    in property <float> sports-offset;
+    in property <float> sports-fraction;
+    in property <string> collection-title;
+    in property <string> collection-meta;
+    in property <string> collection-order;
+    in property <bool> hide-watched;
+    in property <[BeamFilm]> films;
+    in property <[BeamStep]> steps;
+    in property <string> step-note;
+    in property <int> film-index;
+    in property <string> film-title;
+    in property <string> film-meta;
+    in property <bool> from-movie;
+    in property <BeamSlide> slide;
+    in property <BeamSlide> previous-slide;
+    in property <BeamSlide> following-slide;
+    in property <[BeamPoster]> slide-movies;
+    in property <string> slide-next;
+    in property <[BeamSlot]> tray;
+    in property <float> tray-step;
+    in property <int> tray-turn;
+    in property <bool> slide-play;
+    in property <string> show-meta;
+    in property <string> next-label;
+    in property <string> next-time;
+    in property <string> show-message;
+    in property <string> episode-message;
+    in property <[string]> show-actions;
+    in property <[BeamSeason]> seasons;
+    in property <int> season-index;
+    in property <[BeamEpisode]> episodes;
+    in property <int> episode-index;
+    in property <int> episode-first;
+    in property <int> episode-count;
+    in property <bool> movie-expand;
+    in property <[string]> movie-actions;
+    in property <int> movie-index;
+    in property <string> movie-parent;
+    in property <string> detail-panel;
+    in property <[BeamDetailRow]> detail-rows;
+    in property <int> detail-first;
+    in property <int> detail-count;
+    in property <bool> browsing;
+    in property <[string]> alphabet;
+    in property <[bool]> enabled-letters;
+    in property <int> letter;
+    in property <[BeamPoster]> browse-cards;
+    in property <int> browse-index;
+    in property <string> browse-range;
+    in property <string> browse-meta;
+    in property <float> browse-offset;
+    in property <float> browse-size;
+    in property <bool> browse-loading;
+    in property <BeamTitle> feature;
+    in property <[BeamPoster]> posters;
+    in property <int> poster-index;
+    in property <int> poster-top;
+    in property <int> shelf;
+    in property <[bool]> available;
+    in property <string> total;
+    in property <int> section: 3;
+    in property <string> focus-id;
+    in property <[BeamApp]> apps;
+    in property <int> app-index;
+    in property <int> apps-top;
+    in property <string> forecast;
+    in property <[InfoHour]> hours;
+    in property <[InfoDay]> days;
+    in property <string> outlook;
+    in property <[BeamTitle]> titles;
+    in property <int> selected;
+    in property <bool> fallback;
+    in property <[string]> wedges;
+    in property <[string]> raised;
+    in property <int> page-section;
+    callback ray(float, float, bool);
+    callback point(string, bool);
+    callback lens(float, float, bool);
+}
+
+export struct BeamStagger { first: float, second: float, third: float, fourth: float }
+export struct BeamFrame {
+    rotation: float, top: int, tray: float, shrink: float,
+    white: float, lift: float, fade: float,
+    lens-hide: float, clock-hide: float, glow-hide: float,
+    beam-hide: float, narrow: float, rays: BeamStagger,
+    labels: BeamStagger, title-hide: float, circles: BeamStagger, leaf-hide: float,
+}
+export global BeamIntro {
+    in property <bool> running;
+    in property <BeamFrame> frame;
+}

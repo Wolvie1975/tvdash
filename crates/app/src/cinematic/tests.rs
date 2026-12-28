@@ -379,7 +379,7 @@ fn walk(l: &LaptopWindow, t: &TvWindow, look: &dyn Fn(&str)) {
     assert!(sent().iter().any(|c| matches!(c, Command::LoadScoreboard { show, .. } if show == "l17")));
     sb.set_loading(false);
     let event = |i: i32| SportsGameRow {
-        day: "Sat".into(), time: "11 AM".into(), league: "Golf".into(), matchup: format!("Open {i}").into(), place: "".into(),
+        day: "Sat".into(), time: "11 AM".into(), league: "Golf".into(), matchup: format!("Open {i}").into(), place: "".into(), location: "".into(),
         url: "https://x".into(),
     };
     sp.set_games(model((0..12).map(event).collect()));

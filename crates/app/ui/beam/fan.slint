@@ -1,0 +1,43 @@
+import { TvUi } from "../state.slint";
+import { BeamTheme } from "theme.slint";
+
+// The parent clips the lower half at the bottom of the TV.
+export component Fan inherits Rectangle {
+    in property <float> radius: 440;
+    in property <color> light;
+    in property <angle> bearing;
+    in property <bool> lit: true;
+    property <angle> direction: bearing;
+    animate direction { duration: 250ms; easing: ease-out; }
+    x: (960 - radius) * 1px * TvUi.u;
+    y: (1080 - radius) * 1px * TvUi.u;
+    width: radius * 2px * TvUi.u;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: BeamTheme.bg;
+    Rectangle {
+        border-radius: parent.border-radius;
+        background: @radial-gradient(circle, root.light.with-alpha(0.68), root.light.with-alpha(0.18) 71%);
+    }
+    // The software renderer ignores rotations. Sweep the two rim points instead.
+    if lit: Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 922;
+        viewbox-height: 922;
+        fill: root.light.with-alpha(0.70);
+        MoveTo { x: 461; y: 461; }
+        LineTo {
+            x: 461 + 461 * Math.sin(root.direction - 4deg);
+            y: 461 - 461 * Math.cos(root.direction - 4deg);
+        }
+        ArcTo {
+            x: 461 + 461 * Math.sin(root.direction + 4deg);
+            y: 461 - 461 * Math.cos(root.direction + 4deg);
+            radius-x: 461;
+            radius-y: 461;
+            sweep: true;
+        }
+        Close { }
+    }
+}

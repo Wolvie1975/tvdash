@@ -165,6 +165,7 @@ pub(super) fn refresh_sports(s: &UiState, laptop: &LaptopWindow) {
                         league: league.into(),
                         time: g.time_text.as_str().into(),
                         matchup: format!("{} vs {}", g.away_name, g.home_name).into(),
+                        location: if g.city.is_empty() { g.venue.as_str() } else { g.city.as_str() }.into(),
                         place: if g.tv.is_empty() { g.venue.as_str() } else { g.tv.as_str() }.into(),
                         url: [&g.details_url, &g.stream_url, &g.stats_url]
                             .into_iter()
@@ -383,7 +384,11 @@ pub(super) fn refresh_scoreboard(s: &UiState, laptop: &LaptopWindow) {
                         let logo = side.logo_url.as_ref().and_then(|u| s.sports_logos.peek(u)).cloned();
                         let periods: Vec<slint::SharedString> =
                             side.periods.into_iter().map(Into::into).collect();
+                        let team_color = side.logo_url.as_ref().and_then(|u| s.sports_hues.get(u))
+                            .map(|h| crate::tint::hsl(h.degrees, h.saturation, 0.34))
+                            .unwrap_or_else(|| slint::Color::from_rgb_u8(42, 46, 57));
                         crate::ScoreSide {
+                            team_color,
                             rank: side.rank.into(),
                             short: side.short.into(),
                             full: side.full.into(),

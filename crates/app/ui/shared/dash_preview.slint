@@ -9,6 +9,7 @@ export component DashPreview inherits Rectangle {
     background: root.id == "cinematic" ? #05080A
         : root.id == "windows" ? #0B1020
         : root.id == "orbit" ? #2B313D
+        : root.id == "beam" ? #07080C
         : root.id == "float" ? #24272E
         : root.id == "ps5" ? #111622
         : #000000;
@@ -21,6 +22,27 @@ export component DashPreview inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: 420 * root.s;
         height: 300 * root.s;
+
+        if root.id == "beam": Rectangle {
+            clip: true;
+            for shade[i] in [#FF9D8A77, #B79BFF77, #8AB4FF77, #398A84, #8FE3C077, #FFD27A77, #C8CED877]: Path {
+                width: parent.width;
+                height: parent.height;
+                viewbox-width: 420;
+                viewbox-height: 300;
+                fill: shade;
+                commands: ["M210 300 L0 262 V216 Z", "M210 300 L0 204 V144 Z", "M210 300 L0 125 V36 Z",
+                    "M210 300 L12 0 H408 Z", "M210 300 L420 36 V125 Z", "M210 300 L420 144 V204 Z",
+                    "M210 300 L420 216 V262 Z"][i];
+            }
+            Rectangle {
+                y: 220 * root.s;
+                width: 160 * root.s;
+                height: self.width;
+                border-radius: self.width / 2;
+                background: #FFE2A0;
+            }
+        }
 
         // Cinematic preview: teal-grey radial backdrop, left gradient, serif title, white pill, bottom rule (§10)
         if root.id == "cinematic": Rectangle {

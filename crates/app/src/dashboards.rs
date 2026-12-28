@@ -14,13 +14,14 @@ use crate::shell_tv::{Page, Tab};
 use crate::{Display, LaptopWindow, UiTheme};
 
 /// Every dashboard. The picker's order is that of `DashboardUi::all`.
-pub const ALL: [&dyn Dashboard; 6] = [
+pub const ALL: [&dyn Dashboard; 7] = [
     &crate::metro::Metro,
     &crate::ps5::Ps5,
     &crate::orbit::Orbit,
     &crate::float::Float,
     &crate::cinematic::Cinematic,
     &crate::windows::Windows,
+    &crate::beam::Beam,
 ];
 
 /// What the shared code does differently for a dashboard.
@@ -97,6 +98,11 @@ pub trait Dashboard: Sync {
     fn page_hidden(&self) -> bool {
         false
     }
+    /// Keep a fixed section layout without changing the shared Sports preference.
+    fn always_show_sports(&self) -> bool {
+        false
+    }
+
     /// Its menu is below the page: ▼ goes there instead of ▲.
     fn menu_below(&self) -> bool {
         false
@@ -111,6 +117,11 @@ pub trait Dashboard: Sync {
             UiTheme::Mist => "Mist",
         }
     }
+    /// An open section can use the space reserved for the dashboard's Settings heading.
+    fn settings_section_area(&self) -> Rect {
+        self.info().settings_area
+    }
+
     /// Its look, in Settings › Display.
     fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row> {
         vec![Row::theme(laptop, "Theme", "Also the accent in PS5 and Float")]

@@ -1,14 +1,18 @@
 # tvdash: where things stand
 
-Last updated 2026-12-27 (`v1.27.0` on `feature/windows-ui`).
+Last updated 2026-12-27 (`v1.28.0` on `feature/beam-ui`).
 
 ## Current development
+
+**Beam dashboard (`v1.28.0`, `feature/beam-ui`):** a seventh dashboard next to Metro, PS5, Orbit, Float, Cinematic and Windows. The sections are rays around a lens with the clock. Pictures: [`docs/beam/README.md`](beam/README.md). Plan: [`docs/beam/beam-build-spec.md`](beam/beam-build-spec.md).
+
+All tests pass with default features. Still to do: the [TV checklist](beam/beam-build-spec.md#to-check-on-the-tv), the release build and RPM, and the merge into `development`.
+
+## Earlier releases
 
 **Windows dashboard (`v1.27.0`, `feature/windows-ui`):** a sixth dashboard next to Metro, PS5, Orbit, Float and Cinematic. Every section is a window, and Back zooms out to all of them. The Leaf button now asks My-Dashboard at once. Plan, and what was built differently: [`docs/windows/windows-build-spec.md`](windows/windows-build-spec.md).
 
 Tested and walked through. Built the unsigned Fedora package `releases/tvdash-1.27.0-1.x86_64.rpm`. Installed on the Fedora build host and confirmed working. Still to check: the zoom and startup at 4K and on the TV computer.
-
-## Earlier releases
 
 **Unified base (`v1.26.0`):** Metro, PS5, Orbit, Float and Cinematic share their focus code, Settings and texts. GNOME and Googlebook are removed; their saved settings open Metro. Plan and results: [`docs/unified-base/build-spec.md`](unified-base/build-spec.md).
 

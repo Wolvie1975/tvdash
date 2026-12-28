@@ -1,0 +1,33 @@
+import { TvUi } from "../state.slint";
+import { BeamState } from "state.slint";
+import { BeamTheme } from "theme.slint";
+import { Pill } from "library.slint";
+
+export component ActionIcon inherits Path {
+    in property <string> action;
+    in property <bool> focused;
+    width: 38px * TvUi.u;
+    height: self.width;
+    viewbox-width: 40;
+    viewbox-height: 40;
+    stroke: root.focused ? #0A1222 : BeamTheme.text;
+    stroke-width: 2.6px * TvUi.u;
+    stroke-line-cap: round;
+    stroke-line-join: round;
+    fill: transparent;
+    commands: root.action == "start" ? "M6 7 V17 H16 M6 17 A14 14 0 1 1 8 28"
+        : root.action == "trailer" ? "M11 8 L32 20 L11 32 Z"
+        : root.action == "cast" ? "M20 12 A6 6 0 1 1 8 12 A6 6 0 1 1 20 12 M3 34 C3 21 25 21 25 34 M26 7 C33 9 33 17 26 19 M30 24 Q37 27 37 34"
+        : root.action == "collection" ? "M6 28 V5 H28 M12 11 H34 V34 H12 Z"
+        : "M5 7 H35 V33 H5 Z M12 7 V33 M28 7 V33 M5 16 H12 M5 24 H12 M28 16 H35 M28 24 H35";
+}
+
+export component DetailBack inherits Pill {
+    x: 84px * TvUi.u;
+    y: 986px * TvUi.u;
+    width: caption.preferred-width + 54px * TvUi.u;
+    height: 56px * TvUi.u;
+    label: "‹ " + BeamState.movie-parent;
+    target: "back";
+    caption := Text { visible: false; text: parent.label; font-size: 24px * TvUi.u; }
+}

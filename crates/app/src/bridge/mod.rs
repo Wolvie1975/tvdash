@@ -57,7 +57,7 @@ use crate::{
 pub use ambient::start_ambient;
 pub use library::{clear_browse_visit, ensure_collections_loaded, ensure_library_loaded, on_season_selected, request_browse};
 pub use home::{
-    HomeData, HeroAction, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, home_data, home_panel, home_panel_item, new_cards, new_titles, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, try_recent_apps, up_next,
+    HomeData, HeroAction, home_titles, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, home_data, home_panel, home_panel_item, new_cards, new_titles, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, try_recent_apps, up_next,
     up_next_item_by_key,
 };
 pub use library::{
@@ -105,6 +105,7 @@ pub struct UiState {
     events_password_configured: bool,
     sports_page: Option<tvdash_core::models::SportsEventsPage>,
     scoreboard_page: Option<tvdash_core::models::ScoreboardPage>,
+    sports_hues: HashMap<String, Hue>,
     sports_logos: FixedImageCache<String, SPORTS_LOGO_CAP>,
     collection_detail: Option<tvdash_core::models::CollectionDetail>,
     show_detail: Option<tvdash_core::models::ShowDetail>,
@@ -150,6 +151,7 @@ pub struct UiState {
     lib_start_watching: Vec<MediaItem>,
     lib_total_count: u32,
     browse_request_id: u64,
+    browse_sequence: Option<browse::Sequence>,
     browse_cache: HashMap<(bool, String, String, String), (Vec<MediaItem>, u32)>,
     browse_letter_counts: HashMap<String, i32>,
     browse_current_items: Vec<MediaItem>,
@@ -258,6 +260,18 @@ pub fn set_night_config(laptop: &LaptopWindow, display: tvdash_core::config::Dis
         apply_theme(s, laptop, s.theme);
     });
     crate::clock_face::refresh(laptop);
+}
+
+/// Config index and last successful opening for every visible site, keyed by
+/// the original site name. The quick-switch history only keeps twelve ids.
+pub fn site_usage() -> Option<HashMap<String, (usize, Option<i64>)>> {
+    STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        Some(s.sites.iter().enumerate().filter(|(_, site)| !site.hidden).map(|(i, site)| {
+            let at = s.streaming.get(&site.name).map(|time| time.timestamp());
+            (site.name.clone(), (i, at))
+        }).collect())
+    })
 }
 
 /// Set the initial list of last-3 recent streaming services for TV-only v2.
@@ -919,6 +933,8 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
         }
         AppEvent::SportsLogo { url, image } => {
             let evicted = s.sports_logos.insert(url.clone(), to_image(&image));
+            s.sports_hues.insert(url.clone(), crate::tint::poster_hue(&image));
+            for key in &evicted { s.sports_hues.remove(key); }
             s.forget_images(Vec::new(), Vec::new(), evicted);
             ticker::logo_arrived(laptop, s, &url);
             if s.sports_page.is_some() {

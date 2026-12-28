@@ -145,7 +145,7 @@ pub struct DisplayConfig {
     /// End of night-mode hours in `HH:MM` 24-hour format (default `"07:00"`).
     #[serde(default = "default_night_end")]
     pub night_end: String,
-    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"cinematic"`, `"windows"`).
+    /// Dashboard UI skin (`"metro"`, `"ps5"`, `"orbit"`, `"float"`, `"cinematic"`, `"windows"`, `"beam"`).
     #[serde(default)]
     pub dashboard_ui: DashboardUi,
     /// Metro accent colour (`"blue"`, `"lime"`, `"orange"`, `"pink"`).
@@ -171,6 +171,7 @@ pub enum DashboardUi {
     Float,
     Cinematic,
     Windows,
+    Beam,
 }
 
 /// How a dashboard is named in the config, the picker and Settings.
@@ -185,7 +186,7 @@ struct DashboardName {
 }
 
 /// One entry per dashboard, in picker order.
-const DASHBOARDS: [DashboardName; 6] = [
+const DASHBOARDS: [DashboardName; 7] = [
     DashboardName {
         ui: DashboardUi::Metro,
         id: "metro",
@@ -233,6 +234,14 @@ const DASHBOARDS: [DashboardName; 6] = [
         name: "Windows",
         sub: "Top nav · windows · zoom",
         description: "Every section is a window. Zoom out to see them all, pick one and it grows.",
+    },
+    DashboardName {
+        ui: DashboardUi::Beam,
+        id: "beam",
+        old_ids: &[],
+        name: "Beam",
+        sub: "Lens · light rays",
+        description: "A clock in a lens projects artwork and lights up each section.",
     },
 ];
 

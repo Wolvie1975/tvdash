@@ -1,0 +1,306 @@
+import { TvUi, Sports, Scoreboard, ScoreSide, ScoreTone, ScoreEmphasis } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { SportsStatus } from "../shared/sports_status.slint";
+import { BeamState } from "state.slint";
+import { BeamTheme } from "theme.slint";
+import { Hit } from "library.slint";
+import { Fan } from "fan.slint";
+
+component Ring inherits Rectangle {
+    in property <string> target;
+    visible: BeamState.focus-id == target;
+    border-radius: 28px * TvUi.u;
+    Rectangle {
+        width: parent.width + 14px * TvUi.u;
+        height: parent.height + 14px * TvUi.u;
+        border-width: 4px * TvUi.u;
+        border-radius: parent.border-radius;
+        border-color: BeamTheme.text;
+    }
+}
+
+component Team inherits Rectangle {
+    in property <ScoreSide> side;
+    x: 24px * TvUi.u;
+    width: 358px * TvUi.u;
+    height: 44px * TvUi.u;
+    if side.has-logo: Image {
+        x: 0px;
+        width: parent.height;
+        height: parent.height;
+        source: root.side.logo;
+        image-fit: contain;
+    }
+    if !side.has-logo: Rectangle {
+        x: 0px;
+        width: parent.height;
+        border-radius: self.width / 2;
+        background: #2A2E39;
+        border-width: 1px * TvUi.u;
+        border-color: #ffffff66;
+        Text {
+            text: root.side.initials;
+            font-size: 15px * TvUi.u;
+            color: BeamTheme.text;
+        }
+    }
+    Text {
+        x: 60px * TvUi.u;
+        width: (root.side.total == "" ? 298px : 228px) * TvUi.u;
+        overflow: elide;
+        text: root.side.short;
+        color: BeamTheme.text;
+        font-size: 26px * TvUi.u;
+        font-weight: 500;
+    }
+    Text {
+        width: parent.width;
+        horizontal-alignment: right;
+        text: root.side.total;
+        color: BeamTheme.text;
+        font-size: 31px * TvUi.u;
+        font-weight: root.side.emphasis == ScoreEmphasis.lead ? 700 : 400;
+    }
+}
+
+component LeagueFan inherits Rectangle {
+    property <int> count: BeamState.leagues.length;
+    property <int> shown: min(12, count);
+    property <int> first: Math.clamp(BeamState.league-index - 5, 0, max(0, count - shown));
+    property <float> pitch: min(24, 144 / max(1, shown - 1));
+    property <length> size: min(96, 5 * pitch - 6) * 1px * TvUi.u;
+    property <color> gold: BeamTheme.sections[5];
+    Fan {
+        light: root.gold;
+        bearing: (BeamState.league-index - root.first - (root.shown - 1) / 2) * root.pitch * 1deg;
+    }
+    for label[i] in BeamState.leagues: Rectangle {
+        visible: i >= root.first && i < root.first + root.shown;
+        property <angle> a: (i - root.first - (root.shown - 1) / 2) * root.pitch * 1deg;
+        property <bool> selected: BeamState.league-index == i;
+        x: (960px + 340px * Math.sin(a)) * TvUi.u - self.width / 2;
+        y: (1080px - 340px * Math.cos(a)) * TvUi.u - self.height / 2;
+        width: root.size;
+        height: root.size;
+        border-radius: self.width / 2;
+        background: selected ? root.gold : #07080C80;
+        if selected && BeamState.focus-id == "fan": Ring {
+            target: "fan";
+            border-radius: self.width / 2 + 7px * TvUi.u;
+        }
+        Text {
+            width: parent.width - 6px * TvUi.u;
+            horizontal-alignment: center;
+            overflow: elide;
+            text: label;
+            font-weight: 600;
+            font-size: min(root.count >= 10 ? 20px : 25px, root.size / TvUi.u * 0.23) * TvUi.u;
+            color: parent.selected ? #231900 : BeamTheme.text;
+        }
+        Hit { target: "league:" + i; }
+    }
+}
+
+export component BeamSports inherits Rectangle {
+    property <bool> schedule: TvUi.sports-tab == "competitions";
+    property <bool> empty: schedule ? BeamState.fixtures.length == 0 : BeamState.scores.length == 0;
+    property <color> gold: BeamTheme.sections[5];
+    TouchArea {
+        scroll-event(ev) => { TvUi.scroll-panorama(ev.delta-y); accept }
+    }
+    LeagueFan {}
+    Rectangle {
+        x: 90px * TvUi.u;
+        y: 56px * TvUi.u;
+        width: 416px * TvUi.u;
+        height: 62px * TvUi.u;
+        border-radius: self.height / 2;
+        background: #1B1E28;
+        for label[i] in [Words.scoreboard, Words.competitions]: Rectangle {
+            property <string> id: i == 0 ? "scoreboard" : "competitions";
+            property <bool> active: root.schedule == (i == 1);
+            x: (i == 0 ? 8px : 206px) * TvUi.u;
+            width: (i == 0 ? 184px : 202px) * TvUi.u;
+            height: 46px * TvUi.u;
+            border-radius: self.height / 2;
+            background: active ? root.gold : transparent;
+            Ring { target: parent.id; border-radius: self.height / 2 + 7px * TvUi.u; }
+            Text {
+                text: label;
+                font-size: 23px * TvUi.u;
+                font-weight: parent.active ? 600 : 500;
+                color: parent.active ? #231900 : BeamTheme.text;
+            }
+            Hit { target: parent.id; }
+        }
+    }
+    if !schedule: Rectangle {
+        x: 90px * TvUi.u;
+        y: 142px * TvUi.u;
+        width: 416px * TvUi.u;
+        height: 46px * TvUi.u;
+        Text {
+            width: 290px * TvUi.u;
+            horizontal-alignment: center;
+            overflow: elide;
+            text: BeamState.sports-date;
+            font-size: 25px * TvUi.u;
+            color: BeamTheme.text;
+        }
+        for arrow[i] in ["‹", "›"]: Rectangle {
+            x: (i == 0 ? 0px : 370px) * TvUi.u;
+            width: parent.height;
+            property <string> id: i == 0 ? "prev" : "next";
+            Ring { target: parent.id; }
+            Text { text: arrow; font-size: 32px * TvUi.u; color: BeamTheme.text; }
+            Hit { target: parent.id; }
+        }
+    }
+    Rectangle {
+        x: 90px * TvUi.u;
+        y: (root.schedule ? 144px : 220px) * TvUi.u;
+        width: 420px * TvUi.u;
+        height: 300px * TvUi.u;
+        Text {
+            x: 0px;
+            y: 0px;
+            text: BeamState.sports-title;
+            color: BeamTheme.text;
+            font-size: 64px * TvUi.u;
+            font-weight: 600;
+        }
+        for line[i] in [BeamState.sports-note, BeamState.sports-count, root.empty ? "" : root.schedule ? SportsStatus.schedule : SportsStatus.scores]: Text {
+            x: 0px;
+            y: (86px + i * 38px) * TvUi.u;
+            width: parent.width;
+            text: line;
+            color: BeamTheme.soft;
+            font-size: 25px * TvUi.u;
+            wrap: word-wrap;
+        }
+    }
+    if empty: Rectangle {
+        x: 560px * TvUi.u;
+        y: 220px * TvUi.u;
+        width: 1260px * TvUi.u;
+        height: 180px * TvUi.u;
+        background: #1B1E28;
+        border-radius: 22px * TvUi.u;
+        Ring { target: "retry"; }
+        Text {
+            width: parent.width * 0.9;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            text: (root.schedule ? SportsStatus.no-schedule : SportsStatus.no-scores)
+                + ((root.schedule ? Sports.loading : Scoreboard.loading) ? "" : "\nOK to try again");
+            color: BeamTheme.soft;
+            font-size: 30px * TvUi.u;
+        }
+        Hit { target: "retry"; }
+    }
+    if !schedule: Rectangle {
+        for game[i] in BeamState.scores: Rectangle {
+            x: (560px + Math.mod(i, 3) * 430px) * TvUi.u;
+            y: (56px + Math.floor(i / 3) * 192px) * TvUi.u;
+            width: 406px * TvUi.u;
+            height: 172px * TvUi.u;
+            border-radius: 22px * TvUi.u;
+            property <bool> live: game.tone == ScoreTone.live;
+            background: live ? @linear-gradient(90deg, game.away.team-color, game.home.team-color) : #1B1E28;
+            if live: Rectangle { border-radius: parent.border-radius; background: #00000070; }
+            Ring { target: "game:" + i; }
+            Text {
+                x: 24px * TvUi.u;
+                y: 14px * TvUi.u;
+                width: 225px * TvUi.u;
+                overflow: elide;
+                text: (parent.live ? "● " : "") + game.status;
+                color: parent.live ? #FF9D8A : BeamTheme.soft;
+                font-size: 22px * TvUi.u;
+            }
+            Text {
+                x: 256px * TvUi.u;
+                y: 14px * TvUi.u;
+                width: 126px * TvUi.u;
+                horizontal-alignment: right;
+                overflow: elide;
+                text: game.league;
+                color: BeamTheme.soft;
+                font-size: 22px * TvUi.u;
+            }
+            Team { y: 55px * TvUi.u; side: game.away; }
+            Team { y: 111px * TvUi.u; side: game.home; }
+            Hit { target: "game:" + i; }
+        }
+    }
+    if schedule: Rectangle {
+        for heading[i] in BeamState.headings: Text {
+            x: (560px + i * 646px) * TvUi.u;
+            y: 48px * TvUi.u;
+            text: heading;
+            font-size: 28px * TvUi.u;
+            font-weight: 600;
+            color: BeamTheme.text;
+        }
+        for row[i] in BeamState.fixtures: Rectangle {
+            x: (560px + row.column * 646px + (row.more > 0 && row.column == 1 ? 366px : 0px)) * TvUi.u;
+            y: (100px + row.row * 102px) * TvUi.u;
+            width: (row.more > 0 ? 240px : 606px) * TvUi.u;
+            height: (row.more > 0 ? 40px : 88px) * TvUi.u;
+            border-radius: 18px * TvUi.u;
+            background: BeamState.focus-id == "game:" + i ? #352A1A : #1B1E28;
+            Ring { target: "game:" + i; border-radius: 24px * TvUi.u; }
+            if row.more > 0: Text {
+                text: row.more + " more";
+                font-size: 24px * TvUi.u;
+                color: root.gold;
+            }
+            if row.more == 0: Rectangle {
+                Text {
+                    x: 22px * TvUi.u;
+                    width: 130px * TvUi.u;
+                    text: row.game.time;
+                    overflow: elide;
+                    color: root.gold;
+                    font-size: 23px * TvUi.u;
+                    font-weight: 500;
+                }
+                Text {
+                    x: 158px * TvUi.u;
+                    y: 9px * TvUi.u;
+                    width: 430px * TvUi.u;
+                    text: row.game.matchup;
+                    overflow: elide;
+                    font-size: 27px * TvUi.u;
+                    font-weight: 500;
+                    color: BeamTheme.text;
+                }
+                Text {
+                    x: 158px * TvUi.u;
+                    y: 47px * TvUi.u;
+                    width: 430px * TvUi.u;
+                    text: row.game.league + (row.game.location == "" ? "" : " · " + row.game.location)
+                        + (row.game.place == "" || row.game.place == row.game.location ? "" : " · " + row.game.place);
+                    overflow: elide;
+                    font-size: 21px * TvUi.u;
+                    color: BeamTheme.soft;
+                }
+            }
+            Hit { target: "game:" + i; }
+        }
+    }
+    if BeamState.sports-fraction < 1: Rectangle {
+        x: 1846px * TvUi.u;
+        y: (root.schedule ? 100px : 56px) * TvUi.u;
+        width: 6px * TvUi.u;
+        height: (root.schedule ? 496px : 556px) * TvUi.u;
+        border-radius: self.width / 2;
+        background: #ffffff26;
+        Rectangle {
+            height: parent.height * BeamState.sports-fraction;
+            y: parent.height * BeamState.sports-offset;
+            border-radius: parent.border-radius;
+            background: root.gold;
+        }
+    }
+}

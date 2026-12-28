@@ -40,7 +40,7 @@ pub fn summary(laptop: &LaptopWindow, id: &str) -> String {
             format!("{} · {}", plural(n, "app", "apps"), laptop.global::<Dash>().get_browser_name())
         }
         "sports" => {
-            let on = laptop.global::<SportsSettings>().get_tab_visible();
+            let on = dashboards::current(laptop).always_show_sports() || laptop.global::<SportsSettings>().get_tab_visible();
             format!("Sports {} · ticker: {}", if on { "on" } else { "off" }, laptop.global::<TickerSettings>().get_show_over())
         }
         "server" => format!("Plex · {}", plural(laptop.global::<Server>().get_libraries().row_count(), "library", "libraries")),
@@ -183,8 +183,11 @@ fn sports(laptop: &LaptopWindow) -> Vec<Item> {
     let ts = laptop.global::<TickerSettings>();
     let nav = |id: &str, label: &str, sub: &str, v: slint::SharedString| Item::from(Row::nav(id, label, sub, v));
     let off = ts.get_show_over() == "Off";
+    let tab_hint = if dashboards::current(laptop).always_show_sports() {
+        "Applies to other dashboards. Sports is always visible here."
+    } else { "Scoreboard and Competitions" };
     let mut v = vec![
-        switch("sp:tab", "Show Sports", "Scoreboard and Competitions", laptop.global::<SportsSettings>().get_tab_visible()),
+        switch("sp:tab", "Show Sports", tab_hint, laptop.global::<SportsSettings>().get_tab_visible()),
         head("TICKER"),
         nav("tk:over", "Ticker", "The crawl along the bottom while you watch", ts.get_show_over()),
         nav("tk:skip", "Skip in", "Sites where the ticker never shows", ts.get_skip()),

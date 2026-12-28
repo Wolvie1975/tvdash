@@ -199,6 +199,20 @@ impl Controller {
             Command::ServerRefresh { refresh_libraries } => self.poll_server_summary(refresh_libraries),
             Command::ServerRefreshActivities => self.poll_server_activities(),
             Command::RefreshSessions => self.poll_sessions(),
+            Command::PrefetchCollectionArt(key) => {
+                if let Some(plex) = self.plex.clone() {
+                    let requested = self.backdrops_requested.clone();
+                    let events = self.events.clone();
+                    tokio::spawn(async move {
+                        // The collection list only includes posters. Full metadata carries wide art.
+                        if let Ok(Some(item)) = plex.item(&key).await
+                            && item.extra.art.as_ref().is_some_and(|art| !art.is_empty())
+                        {
+                            fetch_backdrops(plex, vec![item], requested, events);
+                        }
+                    });
+                }
+            }
             Command::PrefetchBackdrop(item) => {
                 if let Some(source) = self.source_for(item.source) {
                     fetch_backdrops(source, vec![item], self.backdrops_requested.clone(), self.events.clone());

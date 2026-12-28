@@ -1,0 +1,165 @@
+import { ActionIcon, DetailBack } from "detail-controls.slint";
+import { MoviePageState, TvUi } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { BeamState } from "state.slint";
+import { BeamTheme } from "theme.slint";
+import { Hit, Pill } from "library.slint";
+import { DetailList } from "detail-list.slint";
+import { Fan } from "fan.slint";
+
+component MovieAction inherits Rectangle {
+    in property <string> action;
+    in property <angle> bearing;
+    property <bool> focused: BeamState.focus-id == action;
+    x: (960px + 338px * Math.sin(bearing)) * TvUi.u - self.width / 2;
+    y: (1080px - 338px * Math.cos(bearing)) * TvUi.u - self.height / 2;
+    width: 88px * TvUi.u;
+    height: self.width;
+    border-radius: self.width / 2;
+    border-width: 2px * TvUi.u;
+    border-color: focused ? BeamTheme.sections[2] : #FFFFFF55;
+    background: focused ? BeamTheme.sections[2] : #101624ED;
+    if focused: Rectangle {
+        width: parent.width + 18px * TvUi.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        border-width: 4px * TvUi.u;
+        border-color: BeamTheme.text;
+    }
+    ActionIcon {
+        action: root.action;
+        focused: root.focused;
+    }
+    if !TvUi.bar-focused: Text {
+        y: 96px * TvUi.u;
+        text: root.action == "start" ? Words.from-start : root.action == "trailer" ? Words.trailer
+            : root.action == "cast" ? Words.cast-crew : root.action == "collection" ? "Collection" : Words.extras;
+        color: BeamTheme.text;
+        font-size: 24px * TvUi.u;
+        font-weight: 500;
+    }
+    Hit { target: root.action; }
+}
+
+export component BeamMovie inherits Rectangle {
+    property <bool> opened;
+    property <float> zoom: opened || !BeamState.movie-expand ? 1 : 0;
+    animate zoom { duration: 350ms; easing: ease-out; }
+    // Render the Library rectangle once before expanding to the full screen.
+    Timer {
+        interval: 16ms;
+        running: BeamState.movie-expand && !root.opened;
+        triggered => { root.opened = true; }
+    }
+    property <bool> panel: BeamState.detail-panel != "";
+    property <int> count: BeamState.movie-actions.length;
+    property <float> midpoint: (count - 1) / 2.0;
+    property <bool> on-fan: count > 0 && BeamState.focus-id == BeamState.movie-actions[BeamState.movie-index];
+
+    Rectangle {
+        x: 90px * (1 - root.zoom) * TvUi.u;
+        y: 60px * (1 - root.zoom) * TvUi.u;
+        width: (1180px + root.zoom * 740px) * TvUi.u;
+        height: (664px + root.zoom * 416px) * TvUi.u;
+        border-radius: 22px * (1 - root.zoom) * TvUi.u;
+        clip: true;
+        background: @linear-gradient(145deg, #38537B, #162442 60%, #0A1222);
+        if MoviePageState.has-backdrop || (BeamState.movie-expand && BeamState.feature.has-art): Image {
+            width: parent.width;
+            height: parent.height;
+            image-fit: cover;
+            source: MoviePageState.has-backdrop ? MoviePageState.backdrop : BeamState.feature.art;
+        }
+        Rectangle {
+            background: @linear-gradient(90deg, #07080CD9, #07080C88 28%, #07080C00 66%);
+        }
+        Rectangle {
+            background: @linear-gradient(180deg, #07080C00 38%, #07080C99 70%, #07080CFA);
+        }
+    }
+
+    if !panel: Rectangle {
+        opacity: root.zoom;
+        if MoviePageState.loading: Text {
+            x: 110px * TvUi.u;
+            y: 132px * TvUi.u;
+            text: BeamState.movie-expand ? BeamState.feature.title : Words.loading;
+            width: 1440px * TvUi.u;
+            font-size: 72px * TvUi.u;
+            color: BeamTheme.text;
+            overflow: elide;
+        }
+        if !MoviePageState.loading: Rectangle {
+            x: 110px * TvUi.u;
+            y: 118px * TvUi.u;
+            width: 1400px * TvUi.u;
+            height: 420px * TvUi.u;
+            Text {
+                y: 0px;
+                width: parent.width;
+                text: MoviePageState.title;
+                font-size: 88px * TvUi.u;
+                font-weight: 600;
+                color: BeamTheme.text;
+                overflow: elide;
+            }
+            Text {
+                x: 0px;
+                y: 120px * TvUi.u;
+                width: 990px * TvUi.u;
+                text: MoviePageState.short-meta;
+                font-size: 26px * TvUi.u;
+                color: BeamTheme.soft;
+                overflow: elide;
+            }
+            Text {
+                x: 0px;
+                y: 176px * TvUi.u;
+                width: 670px * TvUi.u;
+                height: 116px * TvUi.u;
+                vertical-alignment: top;
+                text: MoviePageState.summary;
+                font-size: 26px * TvUi.u;
+                wrap: word-wrap;
+                overflow: elide;
+                color: BeamTheme.text;
+            }
+            Pill {
+                x: 0px;
+                y: 324px * TvUi.u;
+                width: 194px * TvUi.u;
+                height: 74px * TvUi.u;
+                active: true;
+                target: "play";
+                label: MoviePageState.show-from-start ? Words.resume : Words.play;
+            }
+            Text {
+                x: 216px * TvUi.u;
+                y: 324px * TvUi.u;
+                height: 74px * TvUi.u;
+                vertical-alignment: center;
+                text: MoviePageState.play-meta;
+                font-size: 26px * TvUi.u;
+                color: BeamTheme.soft;
+            }
+        }
+        if root.count > 0: Rectangle {
+            x: 400px * TvUi.u;
+            y: 520px * TvUi.u;
+            width: 1120px * TvUi.u;
+            height: self.width;
+            background: @radial-gradient(circle, BeamTheme.sections[2].with-alpha(0.38), BeamTheme.sections[2].with-alpha(0) 71%);
+        }
+        if root.count > 0: Fan {
+            light: BeamTheme.sections[2];
+            bearing: (BeamState.movie-index - root.midpoint) * 32deg;
+            lit: root.on-fan;
+        }
+        for action[i] in BeamState.movie-actions: MovieAction {
+            action: action;
+            bearing: (i - root.midpoint) * 32deg;
+        }
+        DetailBack { }
+    }
+    if panel: DetailList { }
+}

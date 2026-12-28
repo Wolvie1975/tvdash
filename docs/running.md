@@ -38,6 +38,29 @@ another.
   laptop_output = "eDP-1"
   ```
 
+### Beam in TV mode
+
+Choose **Settings › Display › Dashboard UI › Beam**. The clock at the bottom is the lens.
+On Home, press **Down** until you reach the lens, then **Left** or **Right** to pick a section
+and **OK** to open it. **Up** returns to the page. **Back** on the lens returns Home.
+
+- In **Library**, choose Movies or TV Series. In Browse all, type a letter or move along
+  the letter fan. Pause briefly to see the matching titles.
+- In **Collections**, use **Up**, **Down**, the wheel or a letter to turn the tray.
+  **Back** reaches the lens. Choose **Open** to browse the collection. Left and Right
+  stay on the current six movies. Down moves through more movies and then to the next
+  year or decade. Up from the first group reaches Order and Hide watched.
+- In **Sports**, move left from the first column to choose a league. Up from the first
+  row reaches the Scoreboard and Competitions switch. Sports stays visible in Beam
+  even when Show Sports is off for other dashboards.
+- The Leaf ring appears while charging and when charging is complete. It disappears
+  when the car is idle.
+- The opening plays at app startup if enabled. Press any key to skip it. To replay it,
+  use **Settings › Display › Preview startup animation**. Selecting Beam in the picker
+  goes directly to Home.
+
+See the [Beam screen guide](beam/README.md) for examples.
+
 ## Accounts
 
 Everything is under **Settings › Accounts** on the dashboard:

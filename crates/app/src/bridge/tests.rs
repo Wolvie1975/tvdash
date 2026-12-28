@@ -1106,6 +1106,7 @@ fn settings_by_remote_in_every_dashboard() {
         ("ps5", Key::UpArrow, "x:theme"),
         ("orbit", Key::UpArrow, "x:theme"),
         ("float", Key::DownArrow, "x:theme"),
+        ("beam", Key::DownArrow, "x:theme"),
         ("cinematic", Key::UpArrow, "x:accent"),
         // It has one look.
         ("windows", Key::UpArrow, ""),
@@ -1139,9 +1140,9 @@ fn settings_by_remote_in_every_dashboard() {
                 assert!(seen.contains(id), "{ui} {section}: {id} not in {seen:?}");
             }
             if tv.get_bar_focused() {
-                // Float: ▼ from the last row went to the dock. Back returns to the page.
-                assert_eq!((ui, at().as_str()), ("float", ""));
-                key(Key::Escape);
+                // Down from the last row reaches the bottom menu.
+                assert!(matches!(ui, "float" | "beam") && at().is_empty(), "{ui}");
+                key(if ui == "beam" { Key::UpArrow } else { Key::Escape });
                 assert!(!tv.get_bar_focused());
             }
             key(Key::Escape);
@@ -1223,13 +1224,17 @@ fn settings_by_remote_in_every_dashboard() {
 
         // The dashboard's menu, and back to the card that had focus.
         key(Key::Escape);
-        if ui == "float" {
+        if matches!(ui, "float" | "beam") {
             key(Key::DownArrow);
         }
         let card = at();
         key(menu);
         assert_eq!((tv.get_bar_focused(), at().as_str()), (true, ""), "{ui}");
-        key(if matches!(ui, "float" | "ps5") { Key::Escape } else { Key::DownArrow });
+        key(match ui {
+            "float" | "ps5" => Key::Escape,
+            "beam" => Key::UpArrow,
+            _ => Key::DownArrow,
+        });
         assert_eq!((tv.get_bar_focused(), at()), (false, card), "{ui}");
 
         // Leaving the page closes the section.
@@ -1333,6 +1338,7 @@ fn settings_snapshots() {
     crate::callbacks::wire(&l, tx.clone());
     super::set_command_sender(tx);
     l.global::<Display>().set_dashboard_ui(ui.as_str().into());
+    super::display::refresh_dashboard_choices(&l, crate::dashboards::current(&l).info().ui);
     crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
     l.global::<crate::Intro>().set_stage(crate::IntroStage::Done);
     let site = |i: i32, name: &str, hidden: bool| crate::SiteRow {
@@ -1384,6 +1390,8 @@ fn settings_snapshots() {
 fn preview_snapshots() {
     let dir = std::path::PathBuf::from(std::env::var("SNAP_DIR").expect("SNAP_DIR"));
     let (l, _t) = offscreen();
+    let ui = crate::dashboards::usable(crate::dashboards::current(&l).info().ui);
+    super::display::refresh_dashboard_choices(&l, ui);
     crate::tv_nav::init(&l, tvdash_core::Layout::Tv);
     l.global::<crate::Intro>().set_stage(crate::IntroStage::Done);
     crate::tv_nav::open_dashboard_picker(&l);
@@ -1392,6 +1400,8 @@ fn preview_snapshots() {
 
     let fr = l.global::<crate::FirstRun>();
     fr.set_dashboards(l.global::<Display>().get_dashboard_choices());
+    fr.set_dash_pick(ui.as_str().into());
+    fr.set_intro_after_setup(crate::intro::Skin::from(ui).plays_after_setup());
     fr.set_page("look".into());
     fr.set_active(true);
     save(&l, &dir.join("previews-setup.png"));

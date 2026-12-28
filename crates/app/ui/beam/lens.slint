@@ -1,0 +1,219 @@
+import { BeamIntro, BeamState } from "state.slint";
+import { Dash, InfoState, TvUi } from "../state.slint";
+import { BeamTheme } from "theme.slint";
+
+component ChargeArc inherits Path {
+    in property <float> charge: 1;
+    property <angle> sweep-angle: 180deg * Math.clamp(charge, 0, 1);
+    width: 572px * TvUi.u;
+    height: self.width;
+    viewbox-width: 572;
+    viewbox-height: 572;
+    stroke-width: 16px * TvUi.u;
+    stroke-line-cap: round;
+    fill: transparent;
+    visible: charge > 0;
+    MoveTo { x: 12; y: 286; }
+    ArcTo {
+        x: 286 - 274 * Math.cos(root.sweep-angle);
+        y: 286 - 274 * Math.sin(root.sweep-angle);
+        radius-x: 274;
+        radius-y: 274;
+        sweep: true;
+    }
+}
+
+export component HomeLens inherits Rectangle {
+    property <float> scale: TvUi.u * (1 - BeamIntro.frame.lens-hide * 0.2);
+    width: 572px * root.scale;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: BeamTheme.bg;
+    property <bool> charging: InfoState.leaf-state == "charging";
+    property <bool> show-leaf: charging || InfoState.leaf-state == "done";
+    property <bool> weather: Dash.weather-on && Dash.weather-temp != "—";
+
+    Rectangle {
+        width: 524px * root.scale;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: self.x;
+        border-radius: self.width / 2;
+        background: @radial-gradient(circle, #2A2720 0%, #0D0E13 71%);
+    }
+    if show-leaf: ChargeArc { opacity: 1 - BeamIntro.frame.leaf-hide; stroke: #FFFFFF29; }
+    if show-leaf: ChargeArc { stroke: BeamTheme.leaf; charge: InfoState.leaf-now * (1 - BeamIntro.frame.leaf-hide); }
+    if show-leaf && InfoState.leaf-target > 0: Path {
+        opacity: 1 - BeamIntro.frame.leaf-hide;
+        property <angle> target: 180deg * InfoState.leaf-target;
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 572;
+        viewbox-height: 572;
+        stroke: BeamTheme.text;
+        stroke-width: 4px * root.scale;
+        MoveTo { x: 286 - 285 * Math.cos(parent.target); y: 286 - 285 * Math.sin(parent.target); }
+        LineTo { x: 286 - 313 * Math.cos(parent.target); y: 286 - 313 * Math.sin(parent.target); }
+    }
+
+    Text {
+        opacity: 1 - BeamIntro.frame.clock-hide;
+        y: 47px * root.scale;
+        width: parent.width;
+        height: 130px * root.scale;
+        text: Dash.clock-hh + ":" + Dash.clock-mm;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        font-size: 108px * root.scale;
+        font-weight: 200;
+        color: BeamTheme.text;
+    }
+    Text {
+        opacity: 1 - BeamIntro.frame.clock-hide;
+        x: 56px * root.scale;
+        y: 168px * root.scale;
+        width: parent.width - 2 * self.x;
+        text: Dash.date-text + (root.weather ? " · " + Dash.weather-temp + " " + Dash.weather-condition : "");
+        horizontal-alignment: center;
+        overflow: elide;
+        font-size: 24px * root.scale;
+        color: BeamTheme.soft;
+    }
+    if show-leaf: Text {
+        opacity: 1 - BeamIntro.frame.clock-hide;
+        y: 203px * root.scale;
+        width: parent.width;
+        text: "Leaf " + Math.round(InfoState.leaf-now * 100) + "%"
+            + (!root.charging ? " · done" : " · " + Math.round(InfoState.leaf-target * 100) + "%"
+              + (InfoState.leaf-stop-time != "" ? " by " + InfoState.leaf-stop-time : ""));
+        horizontal-alignment: center;
+        font-size: 24px * root.scale;
+        color: BeamTheme.leaf;
+    }
+}
+
+component MenuLens inherits Rectangle {
+    width: 430px * TvUi.u;
+    height: self.width;
+    border-radius: self.width / 2;
+    background: BeamTheme.bg;
+    property <bool> active: InfoState.leaf-state == "charging" || InfoState.leaf-state == "done";
+    if active: ChargeArc {
+        width: 422px * TvUi.u;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: self.x;
+        stroke-width: 10px * TvUi.u;
+        stroke: #FFFFFF29;
+    }
+    if active: ChargeArc {
+        width: 422px * TvUi.u;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: self.x;
+        stroke-width: 10px * TvUi.u;
+        charge: InfoState.leaf-now;
+        stroke: BeamTheme.leaf;
+    }
+    for path[i] in BeamState.wedges: Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 430;
+        viewbox-height: 430;
+        property <bool> selected: BeamState.section == i;
+        commands: selected ? BeamState.raised[i] : path;
+        fill: BeamTheme.sections[i];
+        opacity: selected ? 1 : 0.38;
+        animate opacity { duration: 300ms; }
+        stroke: selected && TvUi.bar-focused ? BeamTheme.text : transparent;
+        stroke-width: 4px * TvUi.u;
+    }
+    Rectangle {
+        width: 236px * TvUi.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: #121318;
+        Text {
+            width: parent.width;
+            y: 18px * TvUi.u;
+            horizontal-alignment: center;
+            text: Dash.clock-hh + ":" + Dash.clock-mm;
+            font-size: 58px * TvUi.u;
+            font-weight: 300;
+            color: BeamTheme.text;
+        }
+        if Dash.weather-on: Text {
+            width: parent.width;
+            y: 82px * TvUi.u;
+            horizontal-alignment: center;
+            text: Dash.weather-temp;
+            font-size: 24px * TvUi.u;
+            color: BeamTheme.soft;
+        }
+    }
+    TouchArea {
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move {
+                BeamState.lens(self.mouse-x / TvUi.u / 1px - 215, self.mouse-y / TvUi.u / 1px - 215, false);
+            }
+        }
+        clicked => { BeamState.lens(self.mouse-x / TvUi.u / 1px - 215, self.mouse-y / TvUi.u / 1px - 215, true); }
+    }
+}
+
+export component Lens inherits Rectangle {
+    property <bool> large: BeamIntro.running || (TvUi.screen == "home" && !TvUi.bar-focused);
+    property <color> light: BeamTheme.sections[BeamState.section];
+    animate light { duration: 300ms; }
+    property <float> expand: large ? 1 : 0;
+    animate expand { duration: 300ms; easing: ease-out; }
+    property <bool> has-fan: TvUi.screen == "sports" || TvUi.screen == "collections" || TvUi.screen == "movie" || TvUi.screen == "show" || (TvUi.screen == "library" && BeamState.browsing);
+    if !BeamIntro.running && TvUi.screen != "home" && !has-fan: Rectangle {
+        x: 400px * TvUi.u;
+        y: 520px * TvUi.u;
+        width: 1120px * TvUi.u;
+        height: self.width;
+        background: @radial-gradient(circle, root.light.with-alpha(0.5) 21%, root.light.with-alpha(0) 71%);
+    }
+    Rectangle {
+        visible: BeamIntro.frame.lens-hide == 0;
+        width: (430px + root.expand * 142px) * TvUi.u;
+        height: self.width;
+        x: (parent.width - self.width) / 2;
+        y: parent.height - self.height / 2;
+        border-radius: self.width / 2;
+        background: BeamTheme.bg;
+    }
+    if expand > 0: HomeLens {
+        x: 960px * TvUi.u - self.width / 2;
+        y: 1080px * TvUi.u - self.height / 2;
+        opacity: root.expand * (1 - BeamIntro.frame.lens-hide);
+        TouchArea { clicked => { BeamState.point("lens", true); } }
+    }
+    if !large: MenuLens {
+        x: 745px * TvUi.u;
+        y: 865px * TvUi.u;
+        opacity: 1 - root.expand;
+    }
+    if has-fan && TvUi.bar-focused: Text {
+        y: 782px * TvUi.u;
+        text: BeamTheme.labels[BeamState.section];
+        color: root.light;
+        font-size: 36px * TvUi.u;
+        font-weight: 500;
+    }
+    if !large && !has-fan: Rectangle {
+        x: 1176px * TvUi.u;
+        y: 998px * TvUi.u;
+        width: name.preferred-width + 32px * TvUi.u;
+        height: 60px * TvUi.u;
+        background: BeamTheme.bg.with-alpha(0.85);
+        border-radius: 24px * TvUi.u;
+        name := Text {
+            text: BeamTheme.labels[BeamState.section];
+            font-size: 36px * TvUi.u;
+            font-weight: 500;
+            color: root.light;
+        }
+    }
+}

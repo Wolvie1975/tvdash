@@ -1,0 +1,43 @@
+import { TvUi } from "../state.slint";
+import { BeamIntro } from "state.slint";
+import { BeamTheme } from "theme.slint";
+
+// Rotate the vertices directly so the software renderer follows the same path.
+export component SlideTray inherits Rectangle {
+    property <[color]> colors: [#FF9D8A, #B79BFF, #8AB4FF, #8FE3C0, #FFD27A, #C8CED8];
+    opacity: BeamIntro.frame.tray;
+    x: 540px * TvUi.u;
+    y: 660px * TvUi.u;
+    width: 840px * TvUi.u;
+    height: self.width;
+    for i in 45: Path {
+        property <angle> bearing: (BeamIntro.frame.rotation + i * 8) * 1deg;
+        property <bool> raised: i == BeamIntro.frame.top;
+        property <float> lift: raised ? BeamIntro.frame.lift : 0;
+        property <float> inner: (300 + lift) * (1 - BeamIntro.frame.shrink);
+        property <float> outer: (392 + lift) * (1 - BeamIntro.frame.shrink);
+        property <color> tint: root.colors[Math.mod(i, 6)];
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 840;
+        viewbox-height: 840;
+        fill: raised ? BeamTheme.text.mix(tint, BeamIntro.frame.white).with-alpha(1 - BeamIntro.frame.fade) : tint;
+        MoveTo {
+            x: 420 + parent.inner * Math.sin(parent.bearing - 2.9deg);
+            y: 420 - parent.inner * Math.cos(parent.bearing - 2.9deg);
+        }
+        LineTo {
+            x: 420 + parent.outer * Math.sin(parent.bearing - 2.9deg);
+            y: 420 - parent.outer * Math.cos(parent.bearing - 2.9deg);
+        }
+        LineTo {
+            x: 420 + parent.outer * Math.sin(parent.bearing + 2.9deg);
+            y: 420 - parent.outer * Math.cos(parent.bearing + 2.9deg);
+        }
+        LineTo {
+            x: 420 + parent.inner * Math.sin(parent.bearing + 2.9deg);
+            y: 420 - parent.inner * Math.cos(parent.bearing + 2.9deg);
+        }
+        Close {}
+    }
+}

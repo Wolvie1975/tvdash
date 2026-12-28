@@ -1,0 +1,126 @@
+import { BeamSports } from "sports.slint";
+import { BeamCollection } from "collection.slint";
+import { BeamCollections } from "collections.slint";
+import { BeamShow } from "show.slint";
+import { BeamMovie } from "movie.slint";
+import { BeamBrowse } from "browse.slint";
+import { BeamLibrary } from "library.slint";
+import { BeamInfo } from "info.slint";
+import { BeamApps } from "apps.slint";
+import { TickerState, TvUi } from "../state.slint";
+import { Intro } from "../shared/intro.slint";
+import { SlideTray } from "intro.slint";
+import { BeamIntro, BeamState } from "state.slint";
+import { Lens } from "lens.slint";
+import { Words } from "../shared/words.slint";
+import { SettingsPage, SettingsState } from "../shared/settings.slint";
+import { BeamHome } from "home.slint";
+import { BeamTheme } from "theme.slint";
+import { TvPlayerHud } from "../shared/player_hud.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
+import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
+import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
+
+export component BeamShell inherits Rectangle {
+    background: BeamTheme.bg;
+    property <float> scale: min(root.width / 1920px, root.height / 1080px);
+    changed scale => { TvUi.u = self.scale; }
+    init => { TvUi.u = self.scale; keys.focus(); }
+
+    property <int> focus-ticket: TvUi.focus-ticket;
+    changed focus-ticket => { keys.focus(); }
+
+    if (!TvUi.video-on || !TvUi.video-full) && !TvUi.screen.ends-with("_picker"): Rectangle {
+        width: 1920px * root.scale;
+        height: 1080px * root.scale;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        clip: true;
+        if TvUi.screen == "home" || BeamIntro.running: BeamHome { }
+        if TvUi.screen == "apps": BeamApps { }
+        if TvUi.screen == "info": BeamInfo { }
+        if TvUi.screen == "library" && BeamState.browsing: BeamBrowse { }
+        if TvUi.screen == "library" && !BeamState.browsing: BeamLibrary { }
+        if TvUi.screen == "movie": BeamMovie { }
+        if TvUi.screen == "show": BeamShow { }
+        if TvUi.screen == "collections": BeamCollections { }
+        if TvUi.screen == "collection": BeamCollection { }
+        if TvUi.screen == "sports": BeamSports { }
+        if TvUi.screen != "sports" && TvUi.screen != "collection" && TvUi.screen != "collections" && TvUi.screen != "show" && TvUi.screen != "movie" && TvUi.screen != "library" && TvUi.screen != "home" && TvUi.screen != "apps" && TvUi.screen != "info" && TvUi.screen != "settings": Text {
+            text: BeamTheme.labels[BeamState.page-section];
+            width: parent.width * 0.8;
+            horizontal-alignment: center;
+            overflow: elide;
+            font-size: 80px * TvUi.u;
+            color: BeamTheme.text;
+        }
+        if BeamIntro.frame.tray > 0: SlideTray { }
+        Lens { }
+        if !BeamIntro.running && TvUi.screen == "settings" && SettingsState.section == "": Text {
+            x: SettingsState.x * TvUi.u * 1px;
+            y: 44px * TvUi.u;
+            text: Words.settings;
+            font-size: 46px * TvUi.u;
+            font-weight: 600;
+            color: BeamTheme.text;
+        }
+        if !BeamIntro.running && TvUi.screen == "settings": SettingsPage {
+            st: {
+                font: BeamTheme.font, heading-font: BeamTheme.font, lower: false,
+                text: BeamTheme.text, sub: BeamTheme.softer, muted: #AEB4C0,
+                accent: BeamTheme.leaf, on-accent: #0C2219, good: BeamTheme.leaf,
+                warn: #FFD27A, danger: #FF8A80, card: #171A22, card-focus: #262A35,
+                button: #262A35, field: BeamTheme.bg, ring: BeamTheme.text,
+                card-radius: 34, row-radius: 22, button-radius: 32, icon-radius: 0.5,
+                icon-tints: [#FFE2A0, #8AB4FF, #FF9D8A, #FFD27A, #B79BFF, #8FE3C0, #C8CED8, #FF8A80],
+                icon-ink: #12161D,
+            };
+        }
+    }
+
+    // Shared pickers
+    if TvUi.screen == "dashboard_picker": TvDashboardPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "quick_switch_picker": QuickSwitchPicker { width: parent.width; height: parent.height; }
+    if TvUi.screen == "clock_face_picker": ClockFacePicker { width: parent.width; height: parent.height; }
+
+    // Full-screen video + HUD
+    if TvUi.video-on && TvUi.video-full: Rectangle {
+        width: 100%;
+        height: 100%;
+        background: #000000;
+
+        Image {
+            source: TvUi.video;
+            x: 0;
+            y: 0;
+            width: parent.width;
+            // Strip: top-aligned above the ticker's band.
+            height: TickerState.reserve ? parent.height - 72px * TvUi.u : parent.height;
+            animate height { duration: 200ms; easing: ease-in-out; }
+            image-fit: contain;
+        }
+        TouchArea {
+            clicked => {
+                TvUi.hud-open = !TvUi.hud-open;
+                if TvUi.hud-open { TvUi.focused-tile = 0; }
+                TvUi.overlay();
+            }
+        }
+        TickerBar { }
+        if TvUi.hud-open: TvPlayerHud { }
+    }
+
+    if TvUi.ambient: ClockScreensaver { }
+
+    if BeamIntro.running: TouchArea { clicked => { Intro.skip(); } }
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if TvUi.key(event.text) { accept } else { reject }
+        }
+    }
+}

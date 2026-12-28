@@ -47,6 +47,7 @@ pub fn watched(t: &Title) -> bool {
 }
 
 pub struct Shelves {
+    pub total: String,
     pub tv: bool,
     /// The selected shelf (0–2) and the titles on each.
     pub shelf: usize,
@@ -83,6 +84,7 @@ pub fn shelves(laptop: &LaptopWindow) -> Option<Shelves> {
         // The remembered shelf is empty: the first one that isn't.
         let shelf = if counts[shelf] > 0 { shelf } else { counts.iter().position(|n| *n > 0).unwrap_or(shelf) };
         Some(Shelves {
+            total: super::library::format_count(s.lib_total_count as usize),
             tv,
             shelf,
             counts,

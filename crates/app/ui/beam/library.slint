@@ -1,0 +1,225 @@
+import { Library, TvUi } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { BeamState } from "state.slint";
+import { BeamTheme } from "theme.slint";
+
+export component Hit inherits TouchArea {
+    in property <string> target;
+    mouse-cursor: pointer;
+    pointer-event(ev) => {
+        if ev.kind == PointerEventKind.move { BeamState.point(target, false); }
+    }
+    clicked => { BeamState.point(target, true); }
+    scroll-event(ev) => { TvUi.scroll-panorama(ev.delta-y); accept }
+}
+
+export component Pill inherits Rectangle {
+    in property <string> target;
+    in property <string> label;
+    in property <bool> active;
+    border-radius: self.height / 2;
+    background: active ? BeamTheme.sections[2] : transparent;
+    if BeamState.focus-id == root.target: Rectangle {
+        width: parent.width + 18px * TvUi.u;
+        height: parent.height + 18px * TvUi.u;
+        border-radius: self.height / 2;
+        border-color: BeamTheme.text;
+        border-width: 4px * TvUi.u;
+    }
+    Text {
+        text: root.label;
+        font-size: 24px * TvUi.u;
+        font-weight: 500;
+        color: root.active ? #0A1222 : BeamTheme.text;
+    }
+    Hit { target: root.target; }
+}
+
+export component BeamLibrary inherits Rectangle {
+    property <bool> tv: Library.media-tab == "tv";
+    property <color> blue: BeamTheme.sections[2];
+    property <bool> filled: BeamState.posters.length > 0;
+    property <float> offset: BeamState.poster-top * 272;
+    animate offset { duration: 250ms; easing: ease-out; }
+
+    TouchArea {
+        scroll-event(ev) => { TvUi.scroll-panorama(ev.delta-y); accept }
+    }
+    Path {
+        width: parent.width;
+        height: parent.height;
+        viewbox-width: 1920;
+        viewbox-height: 1080;
+        fill: root.blue.with-alpha(0.22);
+        commands: "M94 716 L1266 716 L1016 1080 L904 1080 Z";
+    }
+    Rectangle {
+        x: 90px * TvUi.u;
+        y: 60px * TvUi.u;
+        width: 1180px * TvUi.u;
+        height: 664px * TvUi.u;
+        border-radius: 22px * TvUi.u;
+        clip: true;
+        background: @linear-gradient(145deg, #38537B, #162442 60%, #0A1222);
+        if BeamState.feature.has-art: Image {
+            source: BeamState.feature.art;
+            width: parent.width;
+            height: parent.height;
+            image-fit: cover;
+        }
+        Rectangle {
+            background: @linear-gradient(180deg, #07080C00 28%, #07080CD9 82%, #07080CF2);
+        }
+        if root.filled: Rectangle {
+            x: 50px * TvUi.u;
+            y: 414px * TvUi.u;
+            width: parent.width - 100px * TvUi.u;
+            height: 220px * TvUi.u;
+            Text {
+                y: 0px;
+                width: parent.width;
+                text: BeamState.feature.title;
+                font-size: 70px * TvUi.u;
+                font-weight: 600;
+                overflow: elide;
+                color: BeamTheme.text;
+            }
+            Text {
+                y: 94px * TvUi.u;
+                width: parent.width;
+                text: BeamState.feature.subtitle;
+                font-size: 26px * TvUi.u;
+                overflow: elide;
+                color: BeamTheme.soft;
+            }
+            Pill {
+                x: 0px;
+                y: 152px * TvUi.u;
+                width: 176px * TvUi.u;
+                height: 68px * TvUi.u;
+                active: true;
+                target: "play";
+                label: BeamState.feature.resume ? Words.resume : Words.play;
+            }
+            if BeamState.feature.page != "": Pill {
+                x: 198px * TvUi.u;
+                y: 152px * TvUi.u;
+                width: 146px * TvUi.u;
+                height: 68px * TvUi.u;
+                border-width: 2px * TvUi.u;
+                border-color: #FFFFFF66;
+                background: #07080C88;
+                target: "details";
+                label: Words.details;
+            }
+        }
+        if !root.filled: Text {
+            text: "No titles to show";
+            font-size: 40px * TvUi.u;
+            color: BeamTheme.soft;
+        }
+        Rectangle {
+            x: 30px * TvUi.u;
+            y: 30px * TvUi.u;
+            width: 334px * TvUi.u;
+            height: 60px * TvUi.u;
+            border-radius: self.height / 2;
+            background: #07080CCC;
+            for label[i] in [Words.movies, Words.tv-series]: Pill {
+                x: (6px + i * 170px) * TvUi.u;
+                width: 152px * TvUi.u;
+                height: 48px * TvUi.u;
+                label: label;
+                active: root.tv == (i == 1);
+                target: i == 0 ? "movies" : "tv";
+            }
+        }
+    }
+
+    for name[i] in [Words.continue-watching, root.tv ? Words.start-watching : Words.just-added, "New releases",
+                     Words.browse-all + (BeamState.total == "0" ? "" : " " + BeamState.total)]: Rectangle {
+        property <string> target: "shelf:" + i;
+        property <bool> selected: BeamState.shelf == i && root.filled;
+        property <bool> available: i == 3 || BeamState.available[i];
+        x: 104px * TvUi.u;
+        y: (790px + 48px * i) * TvUi.u;
+        width: 328px * TvUi.u;
+        height: 48px * TvUi.u;
+        border-radius: self.height / 2;
+        border-color: BeamState.focus-id == target ? BeamTheme.text : transparent;
+        border-width: 4px * TvUi.u;
+        Text {
+            x: 16px * TvUi.u;
+            text: name;
+            font-size: 26px * TvUi.u;
+            font-weight: parent.selected ? 600 : 400;
+            color: parent.selected ? root.blue : parent.available ? BeamTheme.soft : #8691A1;
+        }
+        if available: Hit { target: parent.target; }
+    }
+
+    Rectangle {
+        x: 1316px * TvUi.u;
+        y: 46px * TvUi.u;
+        width: 528px * TvUi.u;
+        height: 816px * TvUi.u;
+        clip: true;
+        for card[i] in BeamState.posters: Rectangle {
+            property <string> target: "poster:" + card.key;
+            x: (14px + 176px * Math.mod(i, 3)) * TvUi.u;
+            y: (14px + 272px * Math.floor(i / 3) - root.offset * 1px) * TvUi.u;
+            width: 148px * TvUi.u;
+            height: 222px * TvUi.u;
+            visible: self.y + self.height > 0px && self.y < parent.height;
+            if BeamState.poster-index == i: Rectangle {
+                width: parent.width + 22px * TvUi.u;
+                height: parent.height + 22px * TvUi.u;
+                border-radius: 23px * TvUi.u;
+                border-width: 5px * TvUi.u;
+                border-color: BeamState.focus-id == parent.target ? BeamTheme.text : root.blue;
+            }
+            Rectangle {
+                clip: true;
+                border-radius: 12px * TvUi.u;
+                background: #202E46;
+                if card.has-poster: Image {
+                    width: parent.width;
+                    height: parent.height;
+                    image-fit: cover;
+                    source: card.poster;
+                }
+                if !card.has-poster: Text {
+                    width: parent.width - 14px * TvUi.u;
+                    height: parent.height - 50px * TvUi.u;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    overflow: elide;
+                    font-size: 22px * TvUi.u;
+                    text: card.title;
+                    color: BeamTheme.text;
+                }
+                if card.progress > 0: Rectangle {
+                    width: parent.width - 24px * TvUi.u;
+                    height: 8px * TvUi.u;
+                    y: parent.height - 20px * TvUi.u;
+                    border-radius: self.height / 2;
+                    background: #000000AA;
+                    Rectangle {
+                        x: 0px;
+                        width: parent.width * card.progress;
+                        border-radius: parent.border-radius;
+                        background: root.blue;
+                    }
+                }
+            }
+            Text {
+                y: parent.height + 10px * TvUi.u;
+                font-size: 22px * TvUi.u;
+                text: card.year;
+                color: BeamTheme.soft;
+            }
+            Hit { target: parent.target; }
+        }
+    }
+}

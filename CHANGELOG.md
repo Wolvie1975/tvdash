@@ -1,5 +1,10 @@
 # tvdash Changelog
 
+## v1.28.0 — 2026-12-27
+
+- **New dashboard: Beam** joins the TV dashboards. Pick a section around the clock, browse movies by year or decade, and keep the same league when switching between scores and upcoming games.
+- Beam uses the shared Settings pages. Its opening plays on startup and can be skipped with any key or replayed from Display.
+
 ## v1.27.0 — 2026-12-27
 
 - **New dashboard: Windows.** Every section is a window. Back zooms out to all of them, and OK on one makes it grow into the page. Pick it in **Settings › Display**, or in first-run setup. Metro is still the default.
