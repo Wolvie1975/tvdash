@@ -1,0 +1,96 @@
+import { TvUi } from "../state.slint";
+import { FloatTheme } from "theme.slint";
+import { FloatState } from "state.slint";
+
+// Shared landscape card used by Float Home's Up next row and Just added card.
+export component FloatHomeCard inherits Rectangle {
+    in property <string> target;
+    in property <string> title;
+    in property <string> meta;
+    in property <image> art;
+    in property <bool> has-art;
+    in property <float> progress: 0.0;
+
+    property <length> u: 1px * TvUi.u;
+
+    width: 250 * u;
+    height: 200 * u;
+
+    if FloatState.page-focus == target: Rectangle {
+        x: -9 * u;
+        y: -9 * u;
+        width: 268 * u;
+        height: 158 * u;
+        border-radius: 35 * u;
+        border-width: 4 * u;
+        border-color: FloatTheme.ring;
+    }
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: 250 * u;
+        height: 140 * u;
+        border-radius: 26 * u;
+        background: FloatTheme.card;
+        clip: true;
+
+        if has-art: Image {
+            width: parent.width;
+            height: parent.height;
+            source: art;
+            image-fit: cover;
+            vertical-alignment: top;   // crop from the bottom: keep the top (faces, titles)
+        }
+        if progress > 0.0: Rectangle {
+            x: 0;
+            y: parent.height * 0.45;
+            width: parent.width;
+            height: parent.height * 0.55;
+            background: @linear-gradient(180deg, #00000000 0%, #000000B3 100%);
+        }
+        if progress > 0.0: Rectangle {
+            x: 14 * u;
+            y: parent.height - 20 * u;
+            width: parent.width - 28 * u;
+            height: 6 * u;
+            border-radius: 3 * u;
+            background: #FFFFFF4D;
+
+            Rectangle {
+                x: 0;
+                width: parent.width * Math.clamp(progress, 0.0, 1.0);
+                height: parent.height;
+                border-radius: 3 * u;
+                background: #FFFFFF;
+            }
+        }
+    }
+    Text {
+        x: 0;
+        y: 150 * u;
+        width: 250 * u;
+        text: title;
+        font-family: FloatTheme.font;
+        font-size: 19 * u;
+        font-weight: 700;
+        color: FloatTheme.text;
+        overflow: elide;
+    }
+    Text {
+        x: 0;
+        y: 177 * u;
+        width: 250 * u;
+        text: meta;
+        font-family: FloatTheme.font;
+        font-size: 16 * u;
+        color: FloatTheme.sub;
+        overflow: elide;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { FloatState.activate(target); }
+        pointer-event(ev) => {
+            if ev.kind == PointerEventKind.move { FloatState.hover(target); }
+        }
+    }
+}

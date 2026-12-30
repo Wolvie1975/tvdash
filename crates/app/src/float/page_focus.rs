@@ -125,6 +125,9 @@ pub(super) fn sync_page(laptop: &LaptopWindow) {
     if page == Some(IdPage::Sports) && RT.with_borrow(|rt| rt.page != page) {
         sports::entered(laptop);
     }
+    if page == Some(IdPage::Home) && RT.with_borrow(|rt| rt.page != page) {
+        home::entered(laptop);
+    }
     match page {
         Some(IdPage::Home) => home::sync(laptop),
         Some(IdPage::Apps) => apps::sync(laptop),
@@ -154,7 +157,13 @@ pub(super) fn sync_page(laptop: &LaptopWindow) {
                 rt.fresh = idx == 0;
             }
             let start = rt.fresh && !matches!(page, IdPage::Home | IdPage::Apps | IdPage::Info);
-            let gone = if page == IdPage::Sports { first } else { 0 };
+            let gone = if page == IdPage::Sports {
+                first
+            } else if page == IdPage::Home && rt.focus.focused_id() == Some("sports") {
+                targets.iter().position(|t| t.id == "card").unwrap_or(0)
+            } else {
+                0
+            };
             let to = rt.focus.settle(&targets, from, entered, start.then_some(first), gone);
             if entered {
                 rt.shown.clear();

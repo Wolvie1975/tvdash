@@ -3,6 +3,7 @@ import { FitTitle } from "../shared/fit_title.slint";
 import { FloatTheme } from "theme.slint";
 import { FloatIntro, FloatState } from "state.slint";
 import { FloatButton } from "button.slint";
+import { FloatHomeCard } from "card.slint";
 import { Words } from "../shared/words.slint";
 
 // Float Home (docs/float-dock/float-dock-build-spec.md §4): hero left, Up next row, one time card.
@@ -46,6 +47,7 @@ export component FloatHome inherits Rectangle {
             font-weight: 700;
             font-family: FloatTheme.font;
             letter-spacing: -2.5 * u;
+            line-height-factor: 0.79;
             color: FloatTheme.text;
         }
         Text {
@@ -153,96 +155,83 @@ export component FloatHome inherits Rectangle {
                 letter-spacing: 2 * u;
                 color: FloatTheme.sub;
             }
-            for card[i] in HomeState.up-next: Rectangle {
-                property <string> target: "up:" + i;
-
+            for card[i] in HomeState.up-next: FloatHomeCard {
                 visible: i < 4;
                 x: (110 + i * 270) * u;
                 y: 606 * u;
-                width: 250 * u;
-                height: 200 * u;
+                target: "up:" + i;
+                title: card.title;
+                meta: card.meta;
+                art: card.thumb;
+                has-art: card.has-thumb;
+                progress: card.progress;
+            }
 
-                if FloatState.page-focus == target: Rectangle {
-                    x: -9 * u;
-                    y: -9 * u;
-                    width: 268 * u;
-                    height: 158 * u;
-                    border-radius: 35 * u;
-                    border-width: 4 * u;
-                    border-color: FloatTheme.ring;
-                }
-                Rectangle {
-                    x: 0;
-                    y: 0;
-                    width: 250 * u;
-                    height: 140 * u;
-                    border-radius: 26 * u;
-                    background: FloatTheme.card;
-                    clip: true;
-
-                    if card.has-thumb: Image {
-                        width: parent.width;
-                        height: parent.height;
-                        source: card.thumb;
-                        image-fit: cover;
-                        vertical-alignment: top;   // crop from the bottom: keep the top (faces, titles)
-                    }
-                    if card.progress > 0.0: Rectangle {
-                        x: 14 * u;
-                        y: parent.height - 20 * u;
-                        width: parent.width - 28 * u;
-                        height: 6 * u;
-                        border-radius: 3 * u;
-                        background: #FFFFFF4D;
-
-                        Rectangle {
-                            x: 0;
-                            width: parent.width * Math.clamp(card.progress, 0.0, 1.0);
-                            height: parent.height;
-                            border-radius: 3 * u;
-                            background: #FFFFFF;
-                        }
-                    }
-                }
-                Text {
-                    x: 0;
-                    y: 150 * u;
-                    width: 250 * u;
-                    text: card.title;
-                    font-family: FloatTheme.font;
-                    font-size: 19 * u;
-                    font-weight: 700;
-                    color: FloatTheme.text;
-                    overflow: elide;
-                }
-                Text {
-                    x: 0;
-                    y: 177 * u;
-                    width: 250 * u;
-                    text: card.meta;
-                    font-family: FloatTheme.font;
-                    font-size: 16 * u;
-                    color: FloatTheme.sub;
-                    overflow: elide;
-                }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { FloatState.activate(target); }
-                    pointer-event(ev) => {
-                        if ev.kind == PointerEventKind.move { FloatState.hover(target); }
-                    }
-                }
+            if FloatState.home-added-on: Rectangle {
+                x: 1200 * u;
+                y: 606 * u;
+                width: 1px;
+                height: 140 * u;
+                background: #FFFFFF40;
+            }
+            if FloatState.home-added-on: Text {
+                x: 1230 * u;
+                y: 570 * u;
+                text: Words.just-added.to-uppercase();
+                font-family: FloatTheme.font;
+                font-size: 16 * u;
+                font-weight: 700;
+                letter-spacing: 2 * u;
+                color: FloatTheme.accent;
+            }
+            if FloatState.home-added-on: FloatHomeCard {
+                x: 1230 * u;
+                y: 606 * u;
+                target: "added";
+                title: HomeState.just-added.title;
+                meta: FloatState.home-added-line;
+                art: HomeState.just-added.art;
+                has-art: HomeState.just-added.has-art;
             }
         }
     }
 
     // ── Time card ────────────────────────────────────────────────────
+    property <string> time-str: Dash.clock-hh + ":" + Dash.clock-mm;
+    property <string> date-str: (Dash.clock-ampm != "" ? Dash.clock-ampm + " · " : "") + FloatState.home-date
+        + (Dash.weather-on ? " · " + Dash.weather-temp : "");
+
+    // Measure unconstrained so the card width never loops back into its own lines.
+    time-m := Text {
+        visible: false;
+        text: root.time-str;
+        font-family: FloatTheme.font;
+        font-size: 92 * u;
+        font-weight: 300;
+        letter-spacing: -3 * u;
+    }
+    date-m := Text {
+        visible: false;
+        text: root.date-str;
+        font-family: FloatTheme.font;
+        font-size: 20 * u;
+        font-weight: 500;
+    }
+    weather-m := Text {
+        visible: false;
+        text: FloatState.home-weather;
+        font-family: FloatTheme.font;
+        font-size: 18 * u;
+    }
+    property <length> time-card-w: leaf-on ? 430 * u
+        : Math.min(430 * u, Math.max(time-m.preferred-width, Math.max(date-m.preferred-width, weather-m.preferred-width)) + 66 * u);
+
     time-card := Rectangle {
-        x: (1380 + FloatIntro.card-dx) * u;
+        x: (1810 + FloatIntro.card-dx) * u - self.width;
         y: 60 * u;
         opacity: 1 - FloatIntro.card-hide;
-        width: 430 * u;
-        height: (leaf-on ? 340 : 220) * u;
+        width: root.time-card-w;
+        height: (leaf-on ? 310 : 200) * u;
 
         if FloatState.page-focus == "card": Rectangle {
             x: -9 * u;
@@ -262,13 +251,13 @@ export component FloatHome inherits Rectangle {
             border-color: FloatTheme.frost-border;
         }
 
-        // Each line is a box centred on its line in FloatHome.png.
+        // The font's own line box is taller than 74 px: vertical-alignment centers it without clipping.
         Text {
             x: 33 * u;
-            y: 15 * u;
-            width: 364 * u;
-            height: 130 * u;
-            text: Dash.clock-hh + ":" + Dash.clock-mm;
+            y: 29 * u;
+            width: parent.width - 66 * u;
+            height: 74 * u;
+            text: root.time-str;
             font-family: FloatTheme.font;
             font-size: 92 * u;
             font-weight: 300;
@@ -278,11 +267,10 @@ export component FloatHome inherits Rectangle {
         }
         Text {
             x: 33 * u;
-            y: 132 * u;
-            width: 364 * u;
-            height: 30 * u;
-            text: (Dash.clock-ampm != "" ? Dash.clock-ampm + " · " : "") + FloatState.home-date
-                + (Dash.weather-on ? " · " + Dash.weather-temp : "");
+            y: 117 * u;
+            width: parent.width - 66 * u;
+            height: 26 * u;
+            text: root.date-str;
             font-family: FloatTheme.font;
             font-size: 20 * u;
             font-weight: 500;
@@ -292,9 +280,9 @@ export component FloatHome inherits Rectangle {
         }
         Text {
             x: 33 * u;
-            y: 164 * u;
-            width: 364 * u;
-            height: 30 * u;
+            y: 147 * u;
+            width: parent.width - 66 * u;
+            height: 24 * u;
             text: FloatState.home-weather;
             font-family: FloatTheme.font;
             font-size: 18 * u;
@@ -305,9 +293,9 @@ export component FloatHome inherits Rectangle {
 
         if leaf-on: Rectangle {
             x: 33 * u;
-            y: 214 * u;
+            y: 191 * u;
             width: 364 * u;
-            height: 96 * u;
+            height: 90 * u;
 
             Rectangle {
                 x: 0;
@@ -318,8 +306,8 @@ export component FloatHome inherits Rectangle {
             }
             Text {
                 x: 0;
-                y: 24 * u;
-                height: 32 * u;
+                y: 19 * u;
+                height: 31 * u;
                 text: "Leaf " + Math.round(InfoState.leaf-now * 100) + "%";
                 font-family: FloatTheme.font;
                 font-size: 22 * u;
@@ -329,8 +317,8 @@ export component FloatHome inherits Rectangle {
             }
             Text {
                 x: parent.width - self.width;
-                y: 24 * u;
-                height: 32 * u;
+                y: 19 * u;
+                height: 31 * u;
                 text: InfoState.leaf-state == "done" ? "Done"
                     : Math.round(InfoState.leaf-target * 100) + "% by " + InfoState.leaf-stop-time;
                 font-family: FloatTheme.font;
@@ -341,7 +329,7 @@ export component FloatHome inherits Rectangle {
             }
             Rectangle {
                 x: 0;
-                y: 69 * u;
+                y: 64 * u;
                 width: parent.width;
                 height: 26 * u;
                 border-radius: 13 * u;
@@ -369,6 +357,86 @@ export component FloatHome inherits Rectangle {
             clicked => { FloatState.activate("card"); }
             pointer-event(ev) => {
                 if ev.kind == PointerEventKind.move { FloatState.hover("card"); }
+            }
+        }
+    }
+
+    // ── Live games card ──────────────────────────────────────────────
+    if FloatState.home-live-on: Rectangle {
+        property <float> shelf-fade: (leaf-on && FloatState.open) ? 0.0 : 1.0;
+        animate shelf-fade { duration: 160ms; easing: ease-out; }
+
+        x: (1810 + FloatIntro.card-dx) * u - self.width;
+        y: (leaf-on ? 390 : 280) * u;
+        width: root.time-card-w;
+        height: 96 * u;
+        opacity: (1 - FloatIntro.card-hide) * self.shelf-fade;
+        visible: self.shelf-fade > 0.0;
+
+        if FloatState.page-focus == "sports": Rectangle {
+            x: -9 * u;
+            y: -9 * u;
+            width: parent.width + 18 * u;
+            height: parent.height + 18 * u;
+            border-radius: 45 * u;
+            border-width: 4 * u;
+            border-color: FloatTheme.ring;
+        }
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: 36 * u;
+            background: FloatTheme.live-card;
+        }
+        live-count := Text {
+            x: 33 * u;
+            y: 21 * u;
+            height: 54 * u;
+            text: FloatState.home-live-count;
+            font-family: FloatTheme.font;
+            font-size: 64 * u;
+            font-weight: 300;
+            letter-spacing: -2 * u;
+            color: FloatTheme.text;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            x: live-count.x + live-count.preferred-width + 16 * u;
+            y: 24 * u;
+            width: Math.max(0px, parent.width - self.x - 33 * u);
+            height: 48 * u;
+
+            Text {
+                x: 0;
+                y: 0;
+                width: parent.width;
+                height: 24 * u;
+                text: FloatState.home-live-count == 1 ? "game" : "games";
+                font-family: FloatTheme.font;
+                font-size: 20 * u;
+                font-weight: 700;
+                color: FloatTheme.text;
+                vertical-alignment: center;
+            }
+            Text {
+                x: 0;
+                y: 24 * u;
+                width: parent.width;
+                height: 24 * u;
+                text: Words.live-now.to-lowercase();
+                font-family: FloatTheme.font;
+                font-size: 20 * u;
+                font-weight: 700;
+                color: FloatTheme.text;
+                vertical-alignment: center;
+            }
+        }
+
+        TouchArea {
+            mouse-cursor: pointer;
+            clicked => { FloatState.activate("sports"); }
+            pointer-event(ev) => {
+                if ev.kind == PointerEventKind.move { FloatState.hover("sports"); }
             }
         }
     }

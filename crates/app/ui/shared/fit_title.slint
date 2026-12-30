@@ -10,6 +10,7 @@ export component FitTitle {
     in property <int> font-weight: 400;
     in property <string> font-family;
     in property <length> letter-spacing: 0px;
+    in property <float> line-height-factor: 1;
     in property <brush> color;
 
     // One line at full size, never constrained: used only for its width and line height.
@@ -28,7 +29,7 @@ export component FitTitle {
     property <float> fit: root.width * 0.98 / Math.max(1px, measure.preferred-width);
     property <float> scale: Math.clamp(fit, min-scale, 1.0);
     property <bool> two-lines: fit < min-scale;
-    property <length> title-height: measure.preferred-height * (two-lines ? 2 * min-scale : 1);
+    property <length> title-height: measure.preferred-height * (two-lines ? 2 * min-scale * root.line-height-factor : 1);
 
     // The width comes from the parent (explicit, or the layout's column), never from the
     // text: the font size depends on the width, so the width must not depend on it.
@@ -48,6 +49,7 @@ export component FitTitle {
         font-weight: root.font-weight;
         font-family: root.font-family;
         letter-spacing: root.letter-spacing * root.scale;
+        line-height-factor: root.two-lines ? root.line-height-factor : 1;
         color: root.color;
         vertical-alignment: center;
         wrap: root.two-lines ? word-wrap : no-wrap;

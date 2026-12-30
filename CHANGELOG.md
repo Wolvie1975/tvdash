@@ -1,5 +1,13 @@
 # tvdash Changelog
 
+## v1.30.0 — 2026-12-29
+
+- **Float Home:** the time card shrinks to fit its text (up to 430 px wide, 200 px tall, or 430 × 310 with Leaf).
+- **Float Home:** added a live games count card under the time card when Sports is on and games are live today. It refreshes live scores every minute on Home, always loads today with all leagues, hides after 10 minutes without a successful load, and fades out with an open dock shelf when Leaf is showing.
+- **Float Home:** added the Just added card at the end of the Up next row (hidden when its item id is already in Up next), sharing one card component with Up next.
+- **Float Home:** added a dark gradient behind Up next progress bars, switched the hero's time left to `m`, and tightened two-line hero titles (`line-height-factor: 0.79` in `FitTitle`, off by default).
+- **Up next:** episodes now show short minutes (`S1 · E1 · 8 m left`) like movies across all dashboards.
+
 ## v1.29.1 — 2026-12-28
 
 - **Windows dashboard.** Select All sections again with a click or remote OK to return to the section you came from. Back still goes Home.
