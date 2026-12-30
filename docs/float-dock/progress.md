@@ -1,6 +1,6 @@
 # Float dock: progress
 
-Last updated: Thursday, December 24, 2026.
+Last updated: Tuesday, December 29, 2026.
 
 Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-dock-build-spec.md); the commit order is in its §15.
 
@@ -9,6 +9,23 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 **v1.25.0 is released**: tested with the default features, built as `releases/tvdash-1.25.0-1.x86_64.rpm`, installed and working, and merged into `development` on 2026-12-24.
 
 Left: the unticked checks on screen below. None of them holds up the release.
+
+## Next: Home update
+
+Implemented 2026-12-29 (awaiting host tests & live check): [`home-update-build-spec.md`](home-update-build-spec.md) on branch `feature/float-homepage-UI-update`.
+
+- Done in working tree:
+  - Time card shrinks to fit its text (top right at 1810, 60; 200 px tall, or 430 × 310 with Leaf).
+  - Shared `ui/float/card.slint` for Up next and Just added, with dark gradient behind progress bars.
+  - Just added card at (1230, 606) with divider and `JUST ADDED` label, deduped by item id against Up next.
+  - Live games count card under the time card (`FloatTheme.live-card` `#A63A3A`, 96 px tall), hidden when nothing is live / Sports hidden / filtered / another day / stale > 10 min, fading with an open shelf when Leaf is showing.
+  - `on_minute` and Home entry refresh today's full scoreboard (`load("", "all", false)`), sharing `sports::games_due`.
+  - Focus targets & full §7 `nav` table (with `added` + ◀ staying put when there are no Up next cards), focus moving from `sports` to `card` if it disappears.
+  - Short `m` runtime for Home's hero note and for episodes in `up_next_meta` (leaving `left_note` untouched for Library).
+  - Optional `line-height-factor` added to `FitTitle` (default `1`) and set to `0.79` on Float Home's hero title.
+- Still needs checking:
+  - Unit tests (`ui-float` and full `--bin tvdash`) and live test at 1080p / 1440p / 4K.
+  - All §12 visual/interaction items in [`home-update-build-spec.md`](home-update-build-spec.md).
 
 ## Done
 

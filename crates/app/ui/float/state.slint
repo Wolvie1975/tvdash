@@ -242,6 +242,10 @@ export global FloatState {
     in property <string> home-note;         // "46 min left · ends 4:31 PM"
     in property <string> home-date;         // "Wed, Dec 23"
     in property <string> home-weather;      // "Cloudy · light rain after midnight"
+    in property <bool> home-added-on;       // Just added card shown (not already in Up next)
+    in property <string> home-added-line;   // "2026 · 1 h 52 m" or "S2 · E5"
+    in property <bool> home-live-on;        // Live games card shown under the time card
+    in property <int> home-live-count;
 
     // Apps (§8)
     in property <[FloatAppItem]> apps;      // the cards, then the rest

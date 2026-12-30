@@ -212,7 +212,7 @@ fn sports_tiles(laptop: &LaptopWindow, icons: usize) -> Vec<(FloatShelfTile, Act
         .map(|((n, title, meta, tab, hot), r)| {
             let mut t = FloatShelfTile { big: n.into(), ..tile("card", r, title, meta) };
             if hot {
-                t.color = Color::from_rgb_u8(0xA6, 0x3A, 0x3A);
+                t.color = Color::from_rgb_u8(0xA6, 0x3A, 0x3A); // FloatTheme.live-card
             }
             (t, Action::Sports(tab))
         })

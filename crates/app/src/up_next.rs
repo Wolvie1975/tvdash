@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use tvdash_core::models::{MediaItem, MediaKind};
 
-use crate::{format, whats_on::short_runtime};
+use crate::whats_on::short_runtime;
 
 /// Build the ordered Up next list (up to 4 items), dropping `hero_id` and keeping
 /// at most one card per show (§4.2).
@@ -47,7 +47,7 @@ pub fn build_up_next(
 }
 
 /// Format the metadata line under an Up next card (§4.1):
-/// - Episode: `"S2 · E4 · 21 min left"` or `"S2 · E5"` when unstarted
+/// - Episode: `"S2 · E4 · 21 m left"` or `"S2 · E5"` when unstarted
 /// - Movie: `"1 h 46 m left"` or `"2019 · 1 h 58 m"`
 pub fn up_next_meta(item: &MediaItem) -> String {
     match item.kind {
@@ -56,10 +56,10 @@ pub fn up_next_meta(item: &MediaItem) -> String {
             if let Some(ep) = &item.episode_label {
                 parts.push(ep.clone());
             }
-            if item.resume_ms.is_some_and(|p| p > 0)
-                && let Some(left) = format::time_left(item)
+            if let (Some(pos), Some(dur)) =
+                (item.resume_ms.filter(|&p| p > 0), item.duration_ms.filter(|&d| d > 0))
             {
-                parts.push(left);
+                parts.push(format!("{} left", short_runtime(dur.saturating_sub(pos))));
             }
             parts.join(" · ")
         }
@@ -146,5 +146,12 @@ mod tests {
         let res = build_up_next(Some("101"), Some(&hero_next), &cw, &recent);
         let ids: Vec<&str> = res.iter().map(|i| i.id.as_str()).collect();
         assert_eq!(ids, ["102", "201", "301", "302"]);
+    }
+
+    #[test]
+    fn up_next_meta_uses_short_minutes_for_episodes() {
+        let mut item = ep("101", "Andor", "S1 · E1");
+        item.resume_ms = Some(2_220_000); // 8 m left of 45 m
+        assert_eq!(up_next_meta(&item), "S1 · E1 · 8 m left");
     }
 }

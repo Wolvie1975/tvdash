@@ -1,8 +1,10 @@
 # tvdash: where things stand
 
-Last updated 2026-12-28 (`v1.29.1` on `development`).
+Last updated 2026-12-29 (`v1.30.0` on `feature/float-homepage-UI-update`).
 
 ## Current development
+
+**Float Home update (`v1.30.0`, `feature/float-homepage-UI-update`).** Smaller time card that fits its text, compact live games count card under it (refreshing every minute on Home, hiding when nothing is live / Sports hidden / filtered / another day / stale > 10 min), Just added card after Up next sharing one `FloatHomeCard` component, progress bar dark gradient fade, short `m` time left (including episodes across dashboards), and tighter two-line hero titles (`line-height-factor: 0.79` in `FitTitle`). `ui-float` tests passed and live check done; ready for default-features release build and RPM.
 
 **Windows dashboard (`v1.29.1`).** Selecting All sections again returns to the original section, even after focus moves. The Windows tests passed (38 passed, one snapshot test skipped), and the live check passed.
 

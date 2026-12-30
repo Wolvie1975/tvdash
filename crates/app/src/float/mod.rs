@@ -148,11 +148,17 @@ impl Dashboard for Float {
     }
 
     fn on_minute(&self, laptop: &LaptopWindow) {
-        if id_page(laptop).is_some() {
-            if id_page(laptop) == Some(IdPage::Sports) {
+        match id_page(laptop) {
+            Some(IdPage::Sports) => {
                 sports::refresh(laptop);
+                sync_page(laptop);
             }
-            sync_page(laptop);
+            Some(IdPage::Home) => {
+                home::on_minute(laptop);
+                sync_page(laptop);
+            }
+            Some(_) => sync_page(laptop),
+            None => {}
         }
     }
 
@@ -385,14 +391,19 @@ fn is_play(text: &str) -> bool {
 fn page_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
     let idx = focused();
     match id_page(laptop)? {
-        // Back goes to the first button, and two arrows skip Up next.
+        // Back goes to the first button; arrows follow the Home nav table.
         IdPage::Home => {
-            let to = if is_back(text) {
-                (idx != 0).then_some(0)
-            } else {
-                decode_dir(text).and_then(|dir| home::nav(&home::page_targets(laptop), idx, dir))
-            }?;
-            point_at(laptop, to);
+            if is_back(text) {
+                let to = (idx != 0).then_some(0)?;
+                point_at(laptop, to);
+                return Some(true);
+            }
+            let dir = decode_dir(text)?;
+            match home::nav(&home::page_targets(laptop), idx, dir)? {
+                nav::Go::To(to) => point_at(laptop, to),
+                nav::Go::Below => to_dock(laptop),
+                nav::Go::End => {}
+            }
         }
         IdPage::Apps => {
             let to = apps::sideways(laptop, idx, decode_dir(text)?)?;
@@ -658,10 +669,7 @@ fn open_section(laptop: &LaptopWindow, s: Section) {
 fn run(laptop: &LaptopWindow, action: Action) {
     match action {
         Action::Go(s) => return open_section(laptop, s),
-        Action::Sports(tab) => {
-            laptop.global::<TvUi>().set_sports_tab(tab.into());
-            return open_section(laptop, Section::Sports);
-        }
+        Action::Sports(tab) => return open_sports_tab(laptop, tab),
         _ => {}
     }
     to_page(laptop);
@@ -686,6 +694,11 @@ fn ask_quit(laptop: &LaptopWindow) {
     let fs = laptop.global::<FloatState>();
     fs.set_quit_focus(0);
     fs.set_quit_open(true);
+}
+
+fn open_sports_tab(laptop: &LaptopWindow, tab: &str) {
+    laptop.global::<TvUi>().set_sports_tab(tab.into());
+    open_section(laptop, Section::Sports);
 }
 
 /// Just added opens its page. Movie and Show pages are Plex-only: anything else plays.

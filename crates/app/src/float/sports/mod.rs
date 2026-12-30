@@ -417,14 +417,18 @@ fn ask(laptop: &LaptopWindow) {
     }
 }
 
+/// True when any game is live or scheduled to have started by `now_utc`.
+pub(super) fn games_due<'a>(games: impl IntoIterator<Item = &'a ScoreboardGame>, now_utc: i64) -> bool {
+    games
+        .into_iter()
+        .any(|g| g.status == "live" || is_upcoming(g) && !g.time_tbd && g.starts_at_utc.is_some_and(|s| s <= now_utc))
+}
+
 /// Every minute: today's scores, while a game is on or should have started.
 pub(super) fn refresh(laptop: &LaptopWindow) {
     let sb = laptop.global::<Scoreboard>();
     let t = Utc::now().timestamp();
-    let on = S.with_borrow(|s| {
-        let due = |g: &ScoreboardGame| g.status == "live" || is_upcoming(g) && !g.time_tbd && g.starts_at_utc.is_some_and(|s| s <= t);
-        s.tab == Tab::Board && s.games.iter().any(due)
-    });
+    let on = S.with_borrow(|s| s.tab == Tab::Board && games_due(&s.games, t));
     if on && sb.get_is_today() && !sb.get_loading() {
         sb.invoke_refresh();
     }
