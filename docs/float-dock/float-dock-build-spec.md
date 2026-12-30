@@ -31,7 +31,7 @@
 | Topic | Decision |
 |---|---|
 | Nav | A centred dock, on every page. It opens upward into a shelf |
-| Home | Hero left, Up next row, one time card top right. No icons under the time, no app tiles, **no sports** |
+| Home | Hero left, Up next row, one time card top right. No icons under the time, no app tiles. **Changed 2026-12-29:** a live games card under the time card and a Just added card after Up next ([`home-update-build-spec.md`](home-update-build-spec.md)) |
 | Screensaver, Sleep timer | Only in the dock's **Settings** shelf |
 | Search | Removed from Float. Other UIs keep theirs |
 | `···` buttons | None. Every action has its own named button or isn't there |
@@ -251,6 +251,8 @@ Air mouse: the icon under the pointer grows at once. Its shelf opens on click or
 ---
 
 ## 4. Home (`FloatHome.png`)
+
+> **Changed 2026-12-29.** The time card, Up next row and focus below are replaced by [`home-update-build-spec.md`](home-update-build-spec.md). The hero stays as described here.
 
 | Part | Spec |
 |---|---|
@@ -687,7 +689,7 @@ After the last commit, also build once **without** Float (`--features ui-orbit`)
 - [ ] Nothing in Float opens Search.
 - [ ] Settings › Dashboard UI opens the picker page, by remote and by mouse.
 - [ ] Time and temperature are on every page, not cut off by the TV and not covering anything.
-- [ ] Home has no sports, app tiles or quick icons.
+- [ ] Home has no app tiles or quick icons, and no sports except the live games card.
 - [ ] Leaf shows the 85 % time, never "full" or miles. It disappears cleanly when unplugged, on Home and Information.
 - [ ] See all keeps your place going in and coming back.
 - [ ] The Show page works for Grimm (6 × 22), a 20-season show, one season, and Specials.
@@ -706,3 +708,4 @@ After the last commit, also build once **without** Float (`--features ui-orbit`)
 |---|---|
 | 2026-12-23 | First version, from the boards chosen on the Float dock canvas |
 | 2026-12-23 | Jason's answers: no Search, no `···`, UI picker page, dock behaviour on sub-pages, 8 days of Competitions. §1.1 filled in |
+| 2026-12-29 | Home: smaller time card, live games card, Just added. See [`home-update-build-spec.md`](home-update-build-spec.md) |

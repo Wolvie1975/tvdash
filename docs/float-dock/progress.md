@@ -1,6 +1,6 @@
 # Float dock: progress
 
-Last updated: Thursday, December 24, 2026.
+Last updated: Tuesday, December 29, 2026.
 
 Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-dock-build-spec.md); the commit order is in its §15.
 
@@ -9,6 +9,10 @@ Branch: `feature/float-dock`. The plan is [`float-dock-build-spec.md`](float-doc
 **v1.25.0 is released**: tested with the default features, built as `releases/tvdash-1.25.0-1.x86_64.rpm`, installed and working, and merged into `development` on 2026-12-24.
 
 Left: the unticked checks on screen below. None of them holds up the release.
+
+## Next: Home update
+
+Planned 2026-12-29, not built yet: [`home-update-build-spec.md`](home-update-build-spec.md) on branch `feature/float-homepage-UI-update`. A smaller time card, a live games card under it, and Just added after Up next.
 
 ## Done
 
