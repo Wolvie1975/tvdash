@@ -40,7 +40,8 @@ fn targets(laptop: &LaptopWindow) -> Vec<Target> {
             add(&format!("app:{}", app.id), 1188.0 + 101.0 * (index % 2) as f32, 778.0 + 82.0 * (index / 2) as f32, 87.0, 68.0);
         }
     } else if !tv.get_corner_active() {
-        add("status", 1264.0, 32.0, 624.0, 84.0);
+        // The clock stays at the right end even as weather and Leaf change the pill's width.
+        add("status", 1778.0, 32.0, 110.0, 84.0);
     }
     if tv.get_screen() == "sports" && state.get_selected_game().valid {
         add("game-back", 232.0, 432.0, 160.0, 72.0);

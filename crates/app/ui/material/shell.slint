@@ -71,17 +71,17 @@ export component MaterialShell inherits MaterialColors {
     }
     if !TvUi.video-full && !root.screen.ends-with("_picker") && root.screen != "home" && !root.has-corner: MaterialTarget {
         id: "status";
-        x: root.origin-x + 1264px * root.scale;
+        x: root.origin-x + 1888px * root.scale - self.width;
         y: root.origin-y + 32px * root.scale;
-        width: 624px * root.scale;
+        width: min(624px * root.scale, status-row.preferred-width);
         height: 84px * root.scale;
         border-radius: self.height / 2;
         background: root.paint.surface;
         opacity: root.page-opacity;
-        HorizontalLayout {
+        status-row := HorizontalLayout {
             alignment: end;
             padding-left: 26px * TvUi.u;
-            padding-right: 28px * TvUi.u;
+            padding-right: 26px * TvUi.u;
             spacing: 24px * TvUi.u;
             if Dash.weather-on: Text {
                 text: Dash.weather-temp + (Dash.weather-condition == "" ? "" : ", " + Dash.weather-condition);
