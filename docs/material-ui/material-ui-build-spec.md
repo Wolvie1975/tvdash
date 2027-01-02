@@ -20,9 +20,9 @@ For a coding agent. Written 2027-01-01 against `development` at `234011b` (v1.30
 | Look | The "Material, left dock" concept, with its own Home: big Resume tile, and clock, weather, Leaf and score on the right | Jason |
 | Apps page, and Apps on Home | Stay. They open the **Brave web versions**, as the other dashboards do | Jason |
 | Texts, missed calls, anything else from the phone | Not in this app | Jason |
-| Where it goes | A new dashboard next to the others, not a replacement | Suggested |
-| Light and dark | Dark only, like the concept. The Android app has a light one too (§12) | Suggested |
-| A video keeps playing in the corner while you browse | Yes, because the concept shows it. Only in Material (§5) | Suggested |
+| Where it goes | A new dashboard next to the others, not a replacement | Jason |
+| Light and dark | Dark only, like the concept. The Android app has a light one too (§12) | Jason |
+| A video keeps playing in the corner while you browse | Yes, because the concept shows it. Only in Material (§5) | Jason |
 | Settings, ticker, screensavers, pickers | The shared ones, in Material's colors where they allow it | Suggested |
 | Search | None, like Float and Windows | Suggested |
 | Glance panel, evening timeline, flip board screensaver | Not here. They belong to the Android app | Suggested |
@@ -496,6 +496,6 @@ On screen:
 
 | # | Question | Suggestion |
 |---|---|---|
-| Q1 | A light look by day, as on Android? | Later, as its own step. Light colors and pictures for these pages exist in `docs/ui-update/` on `Feature/ui-update` in the `tvdash-android` repo. Home would need a light picture first |
+| Q1 | When to add a light look by day, as on Android? Jason agreed to dark only for now | Later, as its own step. Light colors and pictures for these pages exist in `docs/ui-update/` on `Feature/ui-update` in the `tvdash-android` repo. Home would need a light picture first |
 | Q2 | Should Material become the default dashboard? | No. Metro stays, until Jason has used this one for a while |
 | Q3 | Should leaving a video keep it playing in the other dashboards too? | No. They have no place to show it |
