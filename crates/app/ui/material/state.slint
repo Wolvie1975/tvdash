@@ -1,0 +1,85 @@
+import { AppTile, UpNextCard, WhatsOn } from "../state.slint";
+
+export struct MaterialHour {
+    id: string,
+    label: string,
+    temp: string,
+    y: float,
+    chance: int,
+}
+
+export struct MaterialDay {
+    label: string,
+    high: string,
+    low: string,
+    condition: string,
+    today: bool,
+}
+
+export struct MaterialWeather {
+    headline: string,
+    summary: string,
+    hours: [MaterialHour],
+    temp-path: string,
+}
+
+export struct MaterialForecast {
+    next-rain: string,
+    tonight: string,
+    tonight-extra: string,
+    tomorrow: string,
+    tomorrow-extra: string,
+    tomorrow-icon: string,
+}
+
+export struct MaterialScore {
+    valid: bool,
+    live: bool,
+    status: string,
+    channel: string,
+    away: string,
+    away-total: string,
+    away-leads: bool,
+    home: string,
+    home-total: string,
+    home-leads: bool,
+}
+
+export struct MaterialPalette {
+    bg: color,
+    surface: color,
+    raised: color,
+    primary: color,
+    on-primary: color,
+    text: color,
+    sub: color,
+}
+
+export global MaterialState {
+    in property <MaterialPalette> palette: {
+        bg: #0c171f, surface: #182a35, raised: #24404f, primary: #9fd4f5,
+        on-primary: #04344b, text: #e4f2fa, sub: #b3cbd8,
+    };
+    in property <string> focus-id;
+    in property <WhatsOn> hero;
+    in property <float> hero-hue: -1;
+    in property <string> hero-page;
+    in property <bool> can-restart;
+    in property <[UpNextCard]> next-up;
+    in property <[AppTile]> apps;
+    in property <int> apps-first-row;
+    in property <MaterialWeather> weather-narrow;
+    in property <MaterialWeather> weather-wide;
+    in property <[MaterialDay]> weather-days;
+    in property <MaterialForecast> forecast;
+    in property <MaterialScore> score;
+    in property <bool> has-live-games;
+    in property <MaterialScore> selected-game;
+    callback hover(string);
+    callback activate(string);
+    callback hover-tab(int);
+    callback open-tab(int);
+    callback apply-hue(float);
+    callback sync-focus();
+    callback rotate-score();
+}

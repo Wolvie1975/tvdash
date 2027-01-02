@@ -1,0 +1,384 @@
+import { Icon } from "../icons.slint";
+import { Dash, HomeState, InfoState, SportsSettings, TvUi } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { MaterialForecast, MaterialPalette, MaterialScore, MaterialState } from "state.slint";
+import { MaterialButton, MaterialTarget } from "parts.slint";
+
+component TeamLine inherits Rectangle {
+    in property <string> team;
+    in property <string> total;
+    in property <int> weight: 600;
+    in property <color> ink;
+    property <length> u: 1px * TvUi.u;
+    Text {
+        x: 0px;
+        width: parent.width - (root.total == "" ? 0 : 80) * root.u;
+        text: root.team;
+        font-size: 27 * root.u;
+        font-weight: root.weight;
+        color: root.ink;
+        overflow: elide;
+    }
+    Text {
+        x: parent.width - 74 * root.u;
+        width: 74 * root.u;
+        text: root.total;
+        horizontal-alignment: right;
+        font-size: 29 * root.u;
+        font-weight: root.weight;
+        color: root.ink;
+    }
+}
+
+export component MaterialColumn inherits Rectangle {
+    in property <MaterialPalette> paint;
+    property <length> u: 1px * TvUi.u;
+    property <MaterialForecast> forecast: MaterialState.forecast;
+    property <MaterialScore> score: MaterialState.score;
+    property <bool> has-score: SportsSettings.tab-visible && self.score.valid;
+    property <bool> live-charge: InfoState.leaf-state == "charging";
+    property <bool> charge-done: InfoState.leaf-state == "done";
+    width: 488 * self.u;
+    height: 1020 * self.u;
+
+    Timer {
+        interval: 30s;
+        running: SportsSettings.tab-visible && MaterialState.has-live-games && MaterialState.focus-id != "score";
+        triggered => { MaterialState.rotate-score(); }
+    }
+
+    MaterialTarget {
+        id: "clock";
+        x: 0px;
+        y: 0px;
+        width: 232 * root.u;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: root.paint.raised;
+        Text {
+            x: 0px;
+            y: 43 * root.u;
+            width: parent.width;
+            height: 79 * root.u;
+            text: Dash.clock-hh + ":" + Dash.clock-mm;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-size: 72 * root.u;
+            font-weight: 600;
+            color: root.paint.text;
+        }
+        Text {
+            x: 0px;
+            y: 126 * root.u;
+            width: parent.width;
+            height: 27 * root.u;
+            text: (Dash.clock-ampm == "" ? "" : Dash.clock-ampm + " · ") + Dash.weekday;
+            horizontal-alignment: center;
+            font-size: 20 * root.u;
+            color: root.paint.text;
+        }
+        Text {
+            x: 0px;
+            y: 158 * root.u;
+            width: parent.width;
+            height: 25 * root.u;
+            text: Dash.date-short;
+            horizontal-alignment: center;
+            font-size: 20 * root.u;
+            color: root.paint.sub;
+        }
+    }
+
+    MaterialTarget {
+        id: "weather";
+        x: 256 * root.u;
+        y: 0px;
+        width: 232 * root.u;
+        height: self.width;
+        border-radius: 36 * root.u;
+        background: root.paint.surface;
+        if InfoState.has-weather: Icon {
+            x: (parent.width - self.width) / 2;
+            y: 28 * root.u;
+            name: InfoState.glyph;
+            size: 40 * root.u;
+            tint: #ffd58a;
+        }
+        Text {
+            x: 14 * root.u;
+            y: (InfoState.has-weather ? 80 : 65) * root.u;
+            width: parent.width - 28 * root.u;
+            height: (InfoState.has-weather ? 72 : 96) * root.u;
+            text: InfoState.has-weather ? InfoState.temp : Words.weather-unavailable;
+            wrap: InfoState.has-weather ? no-wrap : word-wrap;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-size: (InfoState.has-weather ? 60 : 26) * root.u;
+            font-weight: 600;
+            color: root.paint.text;
+        }
+        if InfoState.has-weather: Text {
+            x: 14 * root.u;
+            y: 164 * root.u;
+            width: parent.width - 28 * root.u;
+            height: 26 * root.u;
+            text: root.forecast.next-rain == "" ? InfoState.condition : root.forecast.next-rain;
+            horizontal-alignment: center;
+            font-size: 20 * root.u;
+            color: root.forecast.next-rain == "" ? root.paint.sub : #a9c8f5;
+            overflow: elide;
+        }
+    }
+
+    MaterialTarget {
+        id: "leaf";
+        x: 0px;
+        y: 256 * root.u;
+        width: parent.width;
+        height: 190 * root.u;
+        border-radius: self.height / 2;
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: parent.border-radius;
+            background: root.live-charge || root.charge-done ? #16382b : root.paint.surface;
+            clip: true;
+            if root.live-charge || root.charge-done: Rectangle {
+                x: 0px;
+                y: 0px;
+                width: parent.width * (root.charge-done ? 1 : clamp(InfoState.leaf-now, 0, 1));
+                height: parent.height;
+                background: #285c45;
+            }
+        }
+        Text {
+            x: 46 * root.u;
+            y: 28 * root.u;
+            width: parent.width - 92 * root.u;
+            text: root.live-charge ? "Leaf is charging" : root.charge-done ? Words.leaf-done
+                : InfoState.leaf-state == "off" ? Words.tonight : "Leaf";
+            color: root.live-charge || root.charge-done ? #b9dcc8 : root.paint.sub;
+            font-size: 22 * root.u;
+            font-weight: 600;
+            overflow: elide;
+        }
+        Text {
+            x: 46 * root.u;
+            y: 57 * root.u;
+            width: parent.width - 92 * root.u;
+            height: 73 * root.u;
+            text: root.live-charge || root.charge-done ? InfoState.leaf-centre
+                : InfoState.leaf-state == "off" ? (root.forecast.tonight == "" ? Words.weather-unavailable : root.forecast.tonight)
+                : InfoState.leaf-last-value == "" ? "—" : InfoState.leaf-last-value;
+            color: root.live-charge || root.charge-done ? #e2ffee : root.paint.text;
+            font-size: (InfoState.leaf-state == "off" && root.forecast.tonight == "" ? 27 : 64) * root.u;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            x: 46 * root.u;
+            y: 139 * root.u;
+            width: parent.width - 92 * root.u;
+            text: root.live-charge ? (InfoState.leaf-stop-time == "" ? ""
+                : Math.round(InfoState.leaf-target * 100) + "% by " + InfoState.leaf-stop-time)
+                : root.charge-done ? "Charge complete"
+                : InfoState.leaf-state == "off" ? root.forecast.tonight-extra
+                : InfoState.leaf-last-time != "" ? "Last read " + InfoState.leaf-last-time
+                : InfoState.leaf-state == "offline" ? "Offline" : "No recent reading";
+            color: root.live-charge || root.charge-done ? #b9dcc8 : root.paint.sub;
+            font-size: 20 * root.u;
+            overflow: elide;
+        }
+    }
+
+    MaterialTarget {
+        id: "score";
+        x: 0px;
+        y: 470 * root.u;
+        width: parent.width;
+        height: 194 * root.u;
+        border-radius: 36 * root.u;
+        background: root.paint.surface;
+        if root.has-score: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Text {
+                x: 26 * root.u;
+                y: 24 * root.u;
+                width: 230 * root.u;
+                text: root.score.status;
+                color: root.score.live ? #ffb3b0 : root.paint.sub;
+                font-size: 21 * root.u;
+                font-weight: 600;
+                overflow: elide;
+            }
+            Text {
+                x: 265 * root.u;
+                y: 24 * root.u;
+                width: 197 * root.u;
+                text: root.score.channel;
+                color: root.paint.sub;
+                horizontal-alignment: right;
+                font-size: 20 * root.u;
+                overflow: elide;
+            }
+            TeamLine {
+                x: 26 * root.u;
+                y: 66 * root.u;
+                width: parent.width - 52 * root.u;
+                height: 37 * root.u;
+                team: root.score.away;
+                total: root.score.away-total;
+                ink: root.paint.text;
+                weight: root.score.away-leads ? 700 : root.score.home-leads ? 400 : 600;
+            }
+            TeamLine {
+                x: 26 * root.u;
+                y: 120 * root.u;
+                width: parent.width - 52 * root.u;
+                height: 37 * root.u;
+                team: root.score.home;
+                total: root.score.home-total;
+                ink: root.paint.text;
+                weight: root.score.home-leads ? 700 : root.score.away-leads ? 400 : 600;
+            }
+        }
+        if !root.has-score: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Text {
+                x: 28 * root.u;
+                y: 26 * root.u;
+                text: "Tomorrow";
+                color: root.paint.sub;
+                font-size: 22 * root.u;
+                font-weight: 600;
+            }
+            Text {
+                x: 28 * root.u;
+                y: 58 * root.u;
+                width: parent.width - 93 * root.u;
+                height: 65 * root.u;
+                text: root.forecast.tomorrow == "" ? Words.weather-unavailable : root.forecast.tomorrow;
+                color: root.paint.text;
+                font-size: (root.forecast.tomorrow == "" ? 29 : 53) * root.u;
+                font-weight: 600;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+            Text {
+                x: 28 * root.u;
+                y: 137 * root.u;
+                width: parent.width - 56 * root.u;
+                text: root.forecast.tomorrow-extra;
+                color: root.paint.sub;
+                font-size: 20 * root.u;
+                overflow: elide;
+            }
+            if root.forecast.tomorrow-icon != "": Icon {
+                x: parent.width - 77 * root.u;
+                y: 38 * root.u;
+                name: root.forecast.tomorrow-icon;
+                size: 48 * root.u;
+                tint: #ffd58a;
+            }
+        }
+    }
+
+    if TvUi.corner-active || HomeState.just-added.visible: Text {
+        x: 16 * root.u;
+        y: 696 * root.u;
+        height: 34 * root.u;
+        text: TvUi.corner-active ? "Playing" : Words.just-added;
+        color: root.paint.text;
+        font-size: 26 * root.u;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+
+    if TvUi.corner-active: MaterialTarget {
+        id: "corner";
+        x: 0px;
+        y: 746 * root.u;
+        width: TvUi.corner-width;
+        height: TvUi.corner-height;
+        border-radius: 40 * root.u;
+        border-width: 5 * root.u;
+        border-color: root.paint.primary;
+        Rectangle {
+            x: 16 * root.u;
+            y: parent.height - 110 * root.u;
+            width: parent.width - 32 * root.u;
+            height: 94 * root.u;
+            border-radius: 20 * root.u;
+            background: root.paint.bg.with-alpha(0.9);
+            Text {
+                x: 12 * root.u;
+                y: 8 * root.u;
+                width: parent.width - 24 * root.u;
+                text: Dash.tv.title + (Dash.tv.left-text == "" ? "" : " · " + Dash.tv.left-text);
+                color: root.paint.text;
+                font-size: 20 * root.u;
+                overflow: elide;
+            }
+            MaterialButton {
+                x: 12 * root.u;
+                y: 38 * root.u;
+                width: 142 * root.u;
+                height: 46 * root.u;
+                paint: root.paint;
+                primary: true;
+                id: TvUi.corner-live ? "corner:pause" : "corner";
+                draw-ring: TvUi.corner-live;
+                label: !TvUi.corner-live ? Words.resume : Dash.tv.paused ? Words.play : "Pause";
+            }
+            MaterialButton {
+                x: 166 * root.u;
+                y: 38 * root.u;
+                width: 120 * root.u;
+                height: 46 * root.u;
+                paint: root.paint;
+                id: "corner:close";
+                label: Words.close;
+            }
+        }
+    }
+    if !TvUi.corner-active && HomeState.just-added.visible: MaterialTarget {
+        id: "added";
+        x: 0px;
+        y: 746 * root.u;
+        width: 488 * root.u;
+        height: 274 * root.u;
+        border-radius: self.focused ? self.height / 2 : 40 * root.u;
+        animate border-radius { duration: 150ms; }
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: parent.border-radius;
+            background: root.paint.surface;
+            clip: true;
+            if HomeState.just-added.has-art: Image {
+                width: parent.width;
+                height: parent.height;
+                source: HomeState.just-added.art;
+                image-fit: cover;
+            }
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                background: @linear-gradient(180deg, transparent 45%, root.paint.bg.with-alpha(0.9) 100%);
+            }
+            Text {
+                x: 34 * root.u;
+                y: 213 * root.u;
+                width: parent.width - 68 * root.u;
+                text: HomeState.just-added.title;
+                color: root.paint.text;
+                font-size: 30 * root.u;
+                font-weight: 700;
+                overflow: elide;
+            }
+        }
+    }
+}

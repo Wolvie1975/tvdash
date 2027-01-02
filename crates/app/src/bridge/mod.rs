@@ -59,7 +59,7 @@ pub use ambient::start_ambient;
 pub use library::{clear_browse_visit, ensure_collections_loaded, ensure_library_loaded, on_season_selected, request_browse};
 pub use home::{
     HomeData, HeroAction, home_titles, hero_action, hero_item, just_added_item, continue_item_by_key, continue_posters, home_data, home_panel, home_panel_item, new_cards, new_titles, player_duration_secs, recent_apps, row, set_cw_filter, site_index_by_id, try_recent_apps, up_next,
-    up_next_item_by_key,
+    up_next_item_by_key, home_media, home_media_preview,
 };
 pub use library::{
     clear_search, close_detail, missing_browse_posters, on_library_focus_changed, reorder_collection, select, selected,
@@ -980,6 +980,11 @@ fn apply(s: &mut UiState, laptop: &LaptopWindow, tv: &TvWindow, event: AppEvent)
                 Err(_) => {
                     sb.set_error("Scores are temporarily unavailable. Please retry.".into());
                 }
+            }
+        }
+        AppEvent::ScoreSummary { day, result } => {
+            for dashboard in dashboards::ALL {
+                dashboard.score_summary(laptop, &day, &result);
             }
         }
         AppEvent::Sleep(snap) => {

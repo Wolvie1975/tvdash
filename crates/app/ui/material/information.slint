@@ -1,0 +1,306 @@
+import { ArcSegment } from "../shared/arc_ring.slint";
+import { InfoState, TvUi } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { MaterialPalette, MaterialState, MaterialWeather } from "state.slint";
+import { MaterialButton, MaterialTarget } from "parts.slint";
+
+export component MaterialInformation inherits Rectangle {
+    in property <MaterialPalette> paint;
+    property <length> u: 1px * TvUi.u;
+    property <bool> own-leaf: !TvUi.corner-active && InfoState.leaf-state != "off";
+    property <bool> narrow: self.own-leaf || TvUi.corner-active;
+    property <int> chart-width: self.narrow ? 1056 : 1568;
+    property <MaterialWeather> forecast: self.narrow ? MaterialState.weather-narrow : MaterialState.weather-wide;
+    property <bool> charging: InfoState.leaf-state == "charging";
+    property <bool> done: InfoState.leaf-state == "done";
+    property <bool> show-charge: self.charging || self.done;
+    property <string> leaf-value: self.show-charge ? InfoState.leaf-centre
+        : InfoState.leaf-last-value == "" ? "—" : InfoState.leaf-last-value;
+    width: (TvUi.corner-active ? 1196 : 1708) * self.u;
+    height: 908 * self.u;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: (root.chart-width + 140) * root.u;
+        height: 600 * root.u;
+        border-radius: 48 * root.u;
+        background: root.paint.surface;
+
+        if InfoState.has-alert: MaterialTarget {
+            id: "advisory";
+            x: 44 * root.u;
+            y: 18 * root.u;
+            width: parent.width - 88 * root.u;
+            height: 42 * root.u;
+            border-radius: 21 * root.u;
+            background: root.paint.raised;
+            Text {
+                x: 19 * root.u;
+                width: parent.width - 38 * root.u;
+                height: parent.height;
+                text: InfoState.alert-event + (InfoState.alert-until == "" ? "" : " · " + InfoState.alert-until);
+                color: #ffd58a;
+                font-size: 23 * root.u;
+                font-weight: 600;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            x: 44 * root.u;
+            y: (InfoState.has-alert ? 71 : 33) * root.u;
+            width: parent.width - 88 * root.u;
+            height: 68 * root.u;
+            text: InfoState.has-weather ? root.forecast.headline : Words.weather-unavailable;
+            color: root.paint.text;
+            font-size: 52 * root.u;
+            font-weight: 600;
+            overflow: elide;
+        }
+        if InfoState.has-weather: Text {
+            x: 44 * root.u;
+            y: (InfoState.has-alert ? 151 : 115) * root.u;
+            width: parent.width - 88 * root.u;
+            text: root.forecast.summary;
+            color: root.paint.sub;
+            font-size: 26 * root.u;
+            overflow: elide;
+        }
+        if !InfoState.has-weather: MaterialButton {
+            id: "retry-weather";
+            label: "Retry";
+            paint: root.paint;
+            primary: true;
+            x: 44 * root.u;
+            y: 180 * root.u;
+            width: 200 * root.u;
+            height: 76 * root.u;
+        }
+
+        if InfoState.has-weather: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            property <length> step: root.chart-width * root.u / max(1, root.forecast.hours.length - 1);
+
+            for hour[i] in root.forecast.hours: Rectangle {
+                x: 70 * root.u + i * parent.step - 34 * root.u;
+                y: 0px;
+                width: 68 * root.u;
+                height: parent.height;
+                if hour.chance > 0: Rectangle {
+                    x: 0px;
+                    y: 476 * root.u - self.height;
+                    width: parent.width;
+                    height: max(5, hour.chance * 1.32) * root.u;
+                    border-radius: min(self.height / 2, 20 * root.u);
+                    background: #3f6fb5;
+                }
+            }
+            Path {
+                x: 70 * root.u;
+                y: 246 * root.u;
+                width: root.chart-width * root.u;
+                height: 168 * root.u;
+                viewbox-width: root.chart-width;
+                viewbox-height: 168;
+                stroke: #ffd58a;
+                stroke-width: 8 * root.u;
+                stroke-line-cap: round;
+                fill: transparent;
+                commands: root.forecast.temp-path;
+            }
+            for hour[i] in root.forecast.hours: Rectangle {
+                x: 70 * root.u + i * parent.step - 49 * root.u;
+                y: 0px;
+                width: 98 * root.u;
+                height: parent.height;
+                if hour.temp != "": Rectangle {
+                    x: (parent.width - self.width) / 2;
+                    y: (246 + hour.y) * root.u - self.height / 2;
+                    width: 18 * root.u;
+                    height: self.width;
+                    border-radius: self.width / 2;
+                    background: #ffd58a;
+                }
+                Text {
+                    x: 0px;
+                    y: (210 + hour.y) * root.u;
+                    width: parent.width;
+                    height: 29 * root.u;
+                    text: hour.temp;
+                    color: root.paint.text;
+                    font-size: 24 * root.u;
+                    font-weight: 700;
+                    horizontal-alignment: center;
+                }
+                MaterialTarget {
+                    id: hour.id;
+                    x: 0px;
+                    y: 490 * root.u;
+                    width: parent.width;
+                    height: 76 * root.u;
+                    border-radius: 28 * root.u;
+                    background: self.focused ? root.paint.raised : transparent;
+                    Text {
+                        y: 10 * root.u;
+                        width: parent.width;
+                        text: hour.label;
+                        color: root.paint.sub;
+                        font-size: 20 * root.u;
+                        horizontal-alignment: center;
+                    }
+                    if hour.chance > 0: Text {
+                        y: 43 * root.u;
+                        width: parent.width;
+                        text: hour.chance + "%";
+                        color: #a9c8f5;
+                        font-size: 20 * root.u;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+        }
+    }
+
+    if InfoState.has-weather: HorizontalLayout {
+        x: 0px;
+        y: 624 * root.u;
+        width: (root.chart-width + 140) * root.u;
+        height: 284 * root.u;
+        spacing: 16 * root.u;
+        for day in MaterialState.weather-days: Rectangle {
+            horizontal-stretch: 1;
+            border-radius: day.today ? min(self.width, self.height) / 2 : 40 * root.u;
+            background: day.today ? root.paint.raised : root.paint.surface;
+            Text {
+                y: 34 * root.u;
+                width: parent.width;
+                text: day.label;
+                color: root.paint.text;
+                horizontal-alignment: center;
+                font-size: 25 * root.u;
+                font-weight: 700;
+            }
+            Text {
+                y: 82 * root.u;
+                width: parent.width;
+                text: day.high;
+                color: root.paint.text;
+                horizontal-alignment: center;
+                font-size: 60 * root.u;
+                font-weight: 700;
+            }
+            Text {
+                y: 157 * root.u;
+                width: parent.width;
+                text: day.low;
+                color: root.paint.sub;
+                horizontal-alignment: center;
+                font-size: 25 * root.u;
+            }
+            Text {
+                x: 18 * root.u;
+                y: 200 * root.u;
+                width: parent.width - 36 * root.u;
+                text: day.condition;
+                color: root.paint.text;
+                horizontal-alignment: center;
+                font-size: 23 * root.u;
+                overflow: elide;
+            }
+        }
+    }
+
+    if root.own-leaf: Rectangle {
+        x: 1220 * root.u;
+        y: 0px;
+        width: 488 * root.u;
+        height: 908 * root.u;
+        border-radius: 48 * root.u;
+        background: #16382b;
+        Text {
+            x: 30 * root.u;
+            y: 42 * root.u;
+            width: parent.width - 60 * root.u;
+            text: root.charging ? "Leaf is charging" : root.done ? Words.leaf-done
+                : InfoState.leaf-state == "offline" ? "Leaf is offline" : "Leaf";
+            color: #e2ffee;
+            font-size: 30 * root.u;
+            font-weight: 700;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Rectangle {
+            x: 64 * root.u;
+            y: 126 * root.u;
+            width: 360 * root.u;
+            height: self.width;
+            ArcSegment {
+                width: parent.width;
+                height: parent.height;
+                ring-color: #285c45;
+                thickness: 36 * root.u;
+            }
+            if root.show-charge: ArcSegment {
+                width: parent.width;
+                height: parent.height;
+                end-frac: root.done ? 1 : InfoState.leaf-now;
+                ring-color: #8fe0b4;
+                thickness: 36 * root.u;
+            }
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: root.leaf-value;
+                color: #e2ffee;
+                font-size: 86 * root.u;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            x: 25 * root.u;
+            y: 532 * root.u;
+            width: parent.width - 50 * root.u;
+            text: root.charging ? Math.round(InfoState.leaf-target * 100) + "% by " + InfoState.leaf-stop-time
+                : root.done ? InfoState.leaf-centre + " · done"
+                : InfoState.leaf-last-time == "" ? "No recent reading" : "Last read " + InfoState.leaf-last-time;
+            color: #e2ffee;
+            horizontal-alignment: center;
+            font-size: (root.show-charge ? 40 : 29) * root.u;
+            font-weight: 600;
+            overflow: elide;
+        }
+        if root.charging: Text {
+            x: 25 * root.u;
+            y: 598 * root.u;
+            width: parent.width - 50 * root.u;
+            text: InfoState.leaf-line2;
+            color: #b9dcc8;
+            horizontal-alignment: center;
+            font-size: 24 * root.u;
+            overflow: elide;
+        }
+        MaterialTarget {
+            id: "check-leaf";
+            x: 40 * root.u;
+            y: 776 * root.u;
+            width: 408 * root.u;
+            height: 88 * root.u;
+            border-radius: self.height / 2;
+            background: #8fe0b4;
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: "Check Leaf now";
+                color: #063823;
+                font-size: 26 * root.u;
+                font-weight: 700;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+    }
+}

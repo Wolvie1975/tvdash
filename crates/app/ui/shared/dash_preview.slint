@@ -10,6 +10,7 @@ export component DashPreview inherits Rectangle {
         : root.id == "windows" ? #0B1020
         : root.id == "orbit" ? #2B313D
         : root.id == "beam" ? #07080C
+        : root.id == "material" ? #0C171F
         : root.id == "float" ? #24272E
         : root.id == "ps5" ? #111622
         : #000000;
@@ -22,6 +23,35 @@ export component DashPreview inherits Rectangle {
         y: (parent.height - self.height) / 2;
         width: 420 * root.s;
         height: 300 * root.s;
+
+        if root.id == "material": Rectangle {
+            width: parent.width;
+            height: parent.height;
+            Rectangle {
+                x: 12 * root.s; y: 16 * root.s; width: 40 * root.s; height: 268 * root.s;
+                border-radius: 14 * root.s; background: #182A35;
+                for i in 7: Rectangle {
+                    x: 9 * root.s; y: (14 + i * 36) * root.s; width: 22 * root.s; height: 14 * root.s;
+                    border-radius: 7 * root.s; background: i == 0 ? #9FD4F5 : #24404F;
+                }
+            }
+            Rectangle {
+                x: 62 * root.s; y: 16 * root.s; width: 242 * root.s; height: 176 * root.s;
+                border-radius: 18 * root.s; background: @linear-gradient(32deg, #182A35 0%, #44677D 100%);
+                Rectangle {
+                    x: 16 * root.s; y: 128 * root.s; width: 74 * root.s; height: 24 * root.s;
+                    border-radius: 12 * root.s; background: #9FD4F5;
+                }
+            }
+            for i in 4: Rectangle {
+                x: (62 + i * 61) * root.s; y: 204 * root.s; width: 59 * root.s; height: 56 * root.s;
+                border-radius: 10 * root.s; background: #182A35;
+            }
+            for i in 3: Rectangle {
+                x: 316 * root.s; y: (16 + 84 * i) * root.s; width: 92 * root.s; height: 76 * root.s;
+                border-radius: 16 * root.s; background: i == 2 ? #16382B : #24404F;
+            }
+        }
 
         if root.id == "beam": Rectangle {
             clip: true;

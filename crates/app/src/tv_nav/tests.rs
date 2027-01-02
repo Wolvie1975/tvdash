@@ -358,6 +358,110 @@ fn search_settings_hud_and_ambient() {
     assert!(cmds.iter().any(|c| matches!(c, Command::TickerFlipStyle)), "expected TickerFlipStyle in {cmds:?}");
 }
 
+#[cfg(feature = "ui-material")]
+#[test]
+fn material_player_back_home_and_paused_corner() {
+    use tvdash_core::config::DashboardUi;
+
+    let (laptop, commands) = test_window();
+    bridge::display::refresh_dashboard_choices(&laptop, DashboardUi::Material);
+    let tv = laptop.global::<TvUi>();
+    let back = SharedString::from(Key::Escape);
+    switch_tab(&laptop, Tab::Library);
+    tv.set_video_on(true);
+    tv.set_video_full(true);
+    tv.set_hud_open(true);
+
+    assert!(key(&laptop, &back));
+    assert!(tv.get_video_full());
+    assert!(!tv.get_hud_open());
+    assert!(key(&laptop, &back));
+    assert!(tv.get_corner_live());
+    assert_eq!(tv.get_screen(), "library");
+
+    tv.set_video_full(true);
+    tv.set_hud_open(true);
+    tv.set_focused_tile(2);
+    assert!(key(&laptop, "\n"));
+    assert!(tv.get_corner_live());
+    assert_eq!(tv.get_screen(), "home");
+    let live_commands: Vec<_> =
+        std::iter::from_fn(|| commands.recv_timeout(Duration::from_millis(100)).ok()).collect();
+    assert!(!live_commands.iter().any(|cmd| matches!(cmd, Command::Pause)));
+
+    tv.set_corner_enabled(false);
+    tv.set_video_full(true);
+    assert!(key(&laptop, &back));
+    assert!(tv.get_corner_active());
+    assert!(!tv.get_corner_live());
+    laptop.global::<crate::MaterialState>().invoke_activate("corner".into());
+    assert!(tv.get_video_full());
+    let playback_commands: Vec<_> = std::iter::from_fn(|| commands.recv_timeout(Duration::from_millis(100)).ok())
+        .filter(|cmd| matches!(cmd, Command::Pause | Command::Resume))
+        .collect();
+    assert!(matches!(playback_commands.as_slice(), [Command::Pause, Command::Resume]));
+}
+
+#[cfg(feature = "ui-material")]
+#[test]
+fn material_dock_skips_hidden_sports_and_returns_to_settings_focus() {
+    use tvdash_core::config::DashboardUi;
+
+    let (laptop, _commands) = test_window();
+    bridge::display::refresh_dashboard_choices(&laptop, DashboardUi::Material);
+    set_sports_visible(&laptop, false);
+    go_home(&laptop);
+    let tv = laptop.global::<TvUi>();
+    let material = laptop.global::<crate::MaterialState>();
+    let settings = laptop.global::<crate::SettingsState>();
+    let press = |code: Key| assert!(key(&laptop, &SharedString::from(code)));
+
+    press(Key::LeftArrow);
+    assert!(tv.get_bar_focused());
+    for _ in 0..5 {
+        press(Key::DownArrow);
+    }
+    press(Key::LeftArrow);
+    assert_eq!(tv.get_screen(), "home");
+    press(Key::RightArrow);
+    assert_eq!(tv.get_screen(), "settings");
+    assert!(!tv.get_bar_focused());
+    assert_eq!(settings.get_focus_id(), "card:display");
+
+    // Leave the first column for the dock and come back to the same card.
+    press(Key::LeftArrow);
+    assert_eq!(tv.get_menu_focus(), 5);
+    press(Key::RightArrow);
+    assert_eq!(settings.get_focus_id(), "card:display");
+
+    // The right edge leads to the status pill, or to playback while the corner is open.
+    for _ in 0..4 {
+        press(Key::RightArrow);
+    }
+    assert_eq!(material.get_focus_id(), "status");
+    assert_eq!(settings.get_focus_id(), "");
+    press(Key::LeftArrow);
+    assert!(!tv.get_settings_side_focused());
+    assert!(!settings.get_focus_id().is_empty());
+    tv.set_video_on(true);
+    sync(&laptop);
+    assert_eq!(settings.get_w(), 1180.0);
+    press(Key::RightArrow);
+    assert_eq!(material.get_focus_id(), "corner");
+    press(Key::RightArrow);
+    assert_eq!(material.get_focus_id(), "corner:pause");
+    press(Key::RightArrow);
+    assert_eq!(material.get_focus_id(), "corner:close");
+    tv.set_video_on(false);
+    sync(&laptop);
+    assert_eq!(settings.get_w(), 1676.0);
+    assert!(!settings.get_focus_id().is_empty());
+
+    set_sports_visible(&laptop, true);
+    material.invoke_open_tab(Tab::Sports as i32);
+    assert_eq!(tv.get_screen(), "sports");
+}
+
 #[test]
 fn float_dock_by_remote() {
     let (l, _rx) = test_window();

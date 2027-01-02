@@ -138,7 +138,11 @@ export component TvPlayerHud inherits Rectangle {
             icon: "stop";
             label: "Stop";
             focused: TvUi.focused-tile == 1;
-            activated => { Dash.transport("stop"); TvUi.hud-open = false; TvUi.video-full = false; }
+            activated => {
+                Dash.transport("stop");
+                TvUi.hud-open = false;
+                if !TvUi.corner-supported { TvUi.video-full = false; }
+            }
             hovered => { TvUi.focused-tile = 1; }
         }
 
@@ -151,7 +155,7 @@ export component TvPlayerHud inherits Rectangle {
             icon: "tv";
             label: "Home";
             focused: TvUi.focused-tile == 2;
-            activated => { TvUi.hud-open = false; TvUi.video-full = false; }
+            activated => { TvUi.player-home(); }
             hovered => { TvUi.focused-tile = 2; }
         }
 

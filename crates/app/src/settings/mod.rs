@@ -62,6 +62,26 @@ fn showing(laptop: &LaptopWindow) -> bool {
     laptop.global::<TvUi>().get_screen() == "settings"
 }
 
+pub(crate) struct Bookmark {
+    section: String,
+    focus: String,
+}
+
+pub(crate) fn bookmark(laptop: &LaptopWindow) -> Option<Bookmark> {
+    showing(laptop).then(|| S.with_borrow(|state| Bookmark {
+        section: state.section.clone(),
+        focus: state.focus.focused_id().unwrap_or_default().to_owned(),
+    }))
+}
+
+pub(crate) fn restore(laptop: &LaptopWindow, bookmark: Bookmark) {
+    if showing(laptop) {
+        open(laptop, &bookmark.section);
+        sync(laptop);
+        focus(laptop, &bookmark.focus);
+    }
+}
+
 pub fn wire(laptop: &LaptopWindow) {
     let st = laptop.global::<SettingsState>();
     let on = |f: fn(&LaptopWindow, &str)| {
@@ -94,6 +114,7 @@ pub fn rects() -> Vec<Rect> {
 /// that open from it and come back.
 pub fn sync(laptop: &LaptopWindow) {
     if !showing(laptop) {
+        laptop.global::<TvUi>().set_settings_side_focused(false);
         let screen = laptop.global::<TvUi>().get_screen();
         let picker = matches!(screen.as_str(), "dashboard_picker" | "quick_switch_picker" | "clock_face_picker");
         if !picker && S.with_borrow(|s| !s.focus.screen().is_empty()) {
@@ -106,7 +127,7 @@ pub fn sync(laptop: &LaptopWindow) {
     let dashboard = dashboards::current(laptop);
     let quit = laptop.global::<TvUi>().get_confirm_quit();
     let (section, placing, stop) = S.with_borrow(|s| (s.section.clone(), s.placing, s.stop.clone()));
-    let area = if section.is_empty() { dashboard.info().settings_area } else { dashboard.settings_section_area() };
+    let area = dashboard.settings_page_area(laptop, &section);
     if section.is_empty() {
         publish_cards(laptop, area);
     }
@@ -222,7 +243,8 @@ fn publish_focus(laptop: &LaptopWindow) {
     });
     st.set_scroll(scroll);
     (st.set_bar_pos(pos), st.set_bar_len(len));
-    st.set_focus_id(if tv_nav::dock_focused() { "".into() } else { id.into() });
+    let side = laptop.global::<TvUi>().get_settings_side_focused();
+    st.set_focus_id(if tv_nav::dock_focused() || side { "".into() } else { id.into() });
     tv_nav::set_focused_tile(laptop, idx);
 }
 
@@ -236,6 +258,7 @@ fn focus(laptop: &LaptopWindow, id: &str) -> bool {
         found
     });
     if found {
+        laptop.global::<TvUi>().set_settings_side_focused(false);
         focused(laptop, id);
         // The targets moved with the list.
         sync(laptop);
@@ -263,7 +286,9 @@ fn hover(laptop: &LaptopWindow, id: &str) {
         return;
     }
     let Some(moved) = S.with_borrow_mut(|s| s.focus.focus_id(id)) else { return };
-    if moved || tv_nav::dock_focused() {
+    let tv = laptop.global::<TvUi>();
+    if moved || tv_nav::dock_focused() || tv.get_settings_side_focused() {
+        tv.set_settings_side_focused(false);
         tv_nav::hover_tile(laptop, S.with_borrow(|s| s.focus.index()));
         focused(laptop, id);
         publish_focus(laptop);
@@ -291,7 +316,9 @@ fn wheel(laptop: &LaptopWindow, delta: f32) {
 
 /// Remote keys while the page has focus. `None`: `tv_nav` handles it (Back from the cards).
 pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
-    if !showing(laptop) || tv_nav::dock_focused() || dashboards::current(laptop).dialog_open(laptop) {
+    if !showing(laptop) || tv_nav::dock_focused() || laptop.global::<TvUi>().get_settings_side_focused()
+        || dashboards::current(laptop).dialog_open(laptop)
+    {
         return None;
     }
     if is_back(text) {
@@ -314,8 +341,11 @@ pub fn handle_key(laptop: &LaptopWindow, text: &str) -> Option<bool> {
         });
         if let Some(id) = next {
             focus(laptop, &id);
-        } else if !quit && dir == (if crate::dashboards::menu_below(laptop) { Dir::Down } else { Dir::Up }) {
-            tv_nav::focus_menu(laptop);
+        } else if !quit {
+            let dashboard = dashboards::current(laptop);
+            if !dashboard.settings_edge(laptop, dir) && dir == (if dashboard.menu_below() { Dir::Down } else { Dir::Up }) {
+                tv_nav::focus_menu(laptop);
+            }
         }
         return Some(true);
     }
@@ -375,6 +405,7 @@ fn back(laptop: &LaptopWindow) -> Option<String> {
 
 /// OK or a click on `id`.
 fn activate(laptop: &LaptopWindow, id: &str) {
+    laptop.global::<TvUi>().set_settings_side_focused(false);
     let next = act(laptop, id);
     // The pickers are another screen.
     if !showing(laptop) {

@@ -1,0 +1,249 @@
+import { Dash, InfoState, SportsSettings, TickerState, TvUi } from "../state.slint";
+import { ClockFacePicker } from "../shared/clock_face_picker.slint";
+import { ClockScreensaver } from "../shared/clock_screensaver.slint";
+import { TvDashboardPicker } from "../shared/dashboard_picker.slint";
+import { QuickSwitchPicker } from "../shared/quick_switch_picker.slint";
+import { SettingsPage } from "../shared/settings.slint";
+import { TickerBar } from "../shared/ticker_bar.slint";
+import { TvPlayerHud } from "../shared/player_hud.slint";
+import { Words } from "../shared/words.slint";
+import { MaterialState } from "state.slint";
+import { MaterialDock } from "dock.slint";
+import { MaterialColors } from "theme.slint";
+import { MaterialTarget, MaterialButton } from "parts.slint";
+import { MaterialHome } from "home.slint";
+import { MaterialColumn } from "column.slint";
+import { MaterialApps } from "apps.slint";
+import { MaterialInformation } from "information.slint";
+
+export component MaterialShell inherits MaterialColors {
+    property <float> scale: min(self.width / 1920px, self.height / 1080px);
+    property <length> origin-x: (self.width - 1920px * self.scale) / 2;
+    property <length> origin-y: (self.height - 1080px * self.scale) / 2;
+    property <length> corner-x: self.origin-x + 1400px * self.scale;
+    property <length> corner-y: self.origin-y + 778px * self.scale;
+    changed scale => { TvUi.u = self.scale; }
+    init => { TvUi.u = self.scale; keys.focus(); MaterialState.apply-hue(self.artwork-hue); }
+
+    property <int> focus-ticket: TvUi.focus-ticket;
+    changed focus-ticket => { keys.focus(); }
+    property <bool> has-corner: TvUi.corner-active;
+    changed has-corner => { MaterialState.sync-focus(); }
+    property <bool> live-corner: TvUi.corner-live;
+    changed live-corner => { MaterialState.sync-focus(); }
+    property <string> screen: TvUi.screen;
+    property <string> leaf-charge: InfoState.leaf-state == "charging" || InfoState.leaf-state == "done"
+        ? InfoState.leaf-centre : InfoState.leaf-last-value;
+    property <float> artwork-hue: self.screen == "home" && !TvUi.video-full ? MaterialState.hero-hue : -2;
+    property <bool> sports-visible: SportsSettings.tab-visible;
+    changed sports-visible => { MaterialState.sync-focus(); }
+    changed artwork-hue => { MaterialState.apply-hue(self.artwork-hue); }
+    property <bool> page-starting;
+    property <float> page-opacity: self.page-starting ? 0 : 1;
+    animate page-opacity { duration: root.page-starting ? 0ms : 200ms; }
+    changed screen => { self.page-starting = true; }
+    Timer {
+        interval: 16ms;
+        running: root.page-starting;
+        triggered => { root.page-starting = false; }
+    }
+
+    if !TvUi.video-full && !root.screen.ends-with("_picker"): MaterialDock {
+        x: root.origin-x + 20px * root.scale;
+        y: root.origin-y + 32px * root.scale;
+        paint: root.paint;
+    }
+    if !TvUi.video-full && !root.screen.ends-with("_picker") && root.screen != "home": Text {
+        x: root.origin-x + 196px * root.scale;
+        y: root.origin-y + 32px * root.scale;
+        width: 1036px * root.scale;
+        height: 84px * root.scale;
+        opacity: root.page-opacity;
+        text: root.screen == "apps" ? Words.apps : root.screen == "info" ? Words.information
+            : root.screen == "library" ? Words.library : root.screen == "movie" ? Words.movie-page
+            : root.screen == "show" ? Words.show-page : root.screen == "collections" || root.screen == "collection"
+            ? Words.collections : root.screen == "sports" ? Words.sports : Words.settings;
+        color: root.paint.text;
+        font-size: 60px * TvUi.u;
+        font-weight: 700;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    if !TvUi.video-full && !root.screen.ends-with("_picker") && root.screen != "home" && !root.has-corner: MaterialTarget {
+        id: "status";
+        x: root.origin-x + 1264px * root.scale;
+        y: root.origin-y + 32px * root.scale;
+        width: 624px * root.scale;
+        height: 84px * root.scale;
+        border-radius: self.height / 2;
+        background: root.paint.surface;
+        opacity: root.page-opacity;
+        HorizontalLayout {
+            alignment: end;
+            padding-left: 26px * TvUi.u;
+            padding-right: 28px * TvUi.u;
+            spacing: 24px * TvUi.u;
+            if Dash.weather-on: Text {
+                text: Dash.weather-temp + (Dash.weather-condition == "" ? "" : ", " + Dash.weather-condition);
+                font-size: 22px * TvUi.u;
+                color: root.paint.sub;
+                overflow: elide;
+                vertical-alignment: center;
+            }
+            if root.leaf-charge != "": Text {
+                text: "Leaf " + root.leaf-charge;
+                font-size: 22px * TvUi.u;
+                color: #8fe0b4;
+                vertical-alignment: center;
+            }
+            Text {
+                text: Dash.clock-hh + ":" + Dash.clock-mm + (Dash.show-seconds ? ":" + Dash.clock-ss : "")
+                    + (Dash.clock-ampm == "" ? "" : " " + Dash.clock-ampm);
+                font-size: 38px * TvUi.u;
+                font-weight: 600;
+                color: root.paint.text;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    if !TvUi.video-full && root.screen == "home": MaterialHome {
+        x: root.origin-x + 180px * root.scale;
+        y: root.origin-y + 32px * root.scale;
+        paint: root.paint;
+        opacity: root.page-opacity;
+    }
+
+    if !TvUi.video-full && root.screen == "apps": MaterialApps {
+        x: root.origin-x + 180px * root.scale;
+        y: root.origin-y + 32px * root.scale;
+        paint: root.paint;
+        opacity: root.page-opacity;
+    }
+
+    if !TvUi.video-full && root.screen == "info": MaterialInformation {
+        x: root.origin-x + 180px * root.scale;
+        y: root.origin-y + 140px * root.scale;
+        paint: root.paint;
+        opacity: root.page-opacity;
+    }
+
+    if !TvUi.video-full && root.screen == "sports" && MaterialState.selected-game.valid: Rectangle {
+        x: root.origin-x + 196px * root.scale;
+        y: root.origin-y + 140px * root.scale;
+        width: (root.has-corner ? 1180px : 1676px) * root.scale;
+        height: 384px * root.scale;
+        border-radius: 48px * TvUi.u;
+        background: root.paint.surface;
+        property <string> totals: MaterialState.selected-game.away-total + "  ·  " + MaterialState.selected-game.home-total;
+        Text {
+            x: 36px * TvUi.u;
+            y: 36px * TvUi.u;
+            text: MaterialState.selected-game.status + (MaterialState.selected-game.channel == "" ? "" : "  ·  " + MaterialState.selected-game.channel);
+            color: MaterialState.selected-game.live ? #ffb3b0 : root.paint.sub;
+            font-size: 24px * TvUi.u;
+        }
+        Text {
+            x: 36px * TvUi.u;
+            y: 108px * TvUi.u;
+            width: parent.width - 72px * TvUi.u;
+            text: MaterialState.selected-game.away + "  ·  " + MaterialState.selected-game.home;
+            color: root.paint.text;
+            font-size: 50px * TvUi.u;
+            font-weight: 700;
+            overflow: elide;
+        }
+        Text {
+            x: 36px * TvUi.u;
+            y: 184px * TvUi.u;
+            text: MaterialState.selected-game.away-total == "" ? "" : parent.totals;
+            color: root.paint.text;
+            font-size: 52px * TvUi.u;
+        }
+        MaterialButton {
+            id: "game-back";
+            label: Words.back;
+            paint: root.paint;
+            x: 36px * TvUi.u;
+            y: 292px * TvUi.u;
+            width: 160px * TvUi.u;
+            height: 72px * TvUi.u;
+        }
+    }
+
+    if !TvUi.video-full && TvUi.screen == "settings": Rectangle {
+        x: root.origin-x;
+        y: root.origin-y;
+        width: 1920px * root.scale;
+        height: 1080px * root.scale;
+        opacity: root.page-opacity;
+        SettingsPage {
+            st: {
+                font: "Outfit", heading-font: "Outfit", lower: false,
+                text: root.paint.text, sub: root.paint.sub, muted: root.paint.sub,
+                accent: root.paint.primary, on-accent: root.paint.on-primary, good: #8fe0b4, warn: #ffd58a,
+                danger: #ff8a80, card: root.paint.surface, card-focus: root.paint.raised,
+                button: root.paint.raised, field: root.paint.bg, ring: white,
+                card-radius: 40, row-radius: 26, button-radius: 26, icon-radius: 0.5,
+                icon-tints: [root.paint.primary, root.paint.primary, root.paint.primary, root.paint.primary,
+                    root.paint.primary, root.paint.primary, root.paint.primary, root.paint.primary],
+                icon-ink: root.paint.on-primary,
+            };
+        }
+    }
+
+    if TvUi.video-on: Rectangle {
+        x: TvUi.video-full ? 0px : root.corner-x;
+        y: TvUi.video-full ? 0px : root.corner-y;
+        width: TvUi.video-full ? root.width : TvUi.corner-width;
+        height: TvUi.video-full
+            ? root.height - (TickerState.reserve ? 72px * TvUi.u : 0px)
+            : TvUi.corner-height;
+        background: black;
+        border-radius: TvUi.video-full ? 0px : 40px * TvUi.u;
+        clip: true;
+        animate x, y, width, height, border-radius {
+            duration: TvUi.corner-motion;
+            easing: cubic-bezier(0.3, 0.7, 0.2, 1);
+        }
+        Image {
+            width: parent.width;
+            height: parent.height;
+            source: TvUi.video-full || TvUi.corner-live ? TvUi.video : Dash.tv.poster;
+            image-fit: contain;
+        }
+    }
+
+    if !TvUi.video-full && !root.screen.ends-with("_picker") && (root.screen == "home" || root.has-corner): MaterialColumn {
+        x: root.corner-x;
+        y: root.origin-y + 32px * root.scale;
+        paint: root.paint;
+    }
+
+    if !TvUi.video-full && TvUi.screen == "dashboard_picker": TvDashboardPicker { }
+    if !TvUi.video-full && TvUi.screen == "quick_switch_picker": QuickSwitchPicker { }
+    if !TvUi.video-full && TvUi.screen == "clock_face_picker": ClockFacePicker { }
+
+    if TvUi.video-on && TvUi.video-full: Rectangle {
+        width: 100%;
+        height: 100%;
+        TouchArea {
+            clicked => {
+                TvUi.hud-open = !TvUi.hud-open;
+                if TvUi.hud-open { TvUi.focused-tile = 0; }
+                TvUi.overlay();
+            }
+        }
+        TickerBar { }
+        if TvUi.hud-open: TvPlayerHud { }
+    }
+    if TvUi.ambient: ClockScreensaver { }
+
+    keys := FocusScope {
+        width: 0;
+        height: 0;
+        key-pressed(event) => {
+            if TvUi.key(event.text) { accept } else { reject }
+        }
+    }
+}

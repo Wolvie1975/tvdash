@@ -262,6 +262,10 @@ pub enum AppEvent {
     EventsPasswordConfigured(bool),
     /// Sports → Scoreboard page data.
     Scoreboard(Result<crate::models::ScoreboardPage, String>),
+    ScoreSummary {
+        day: String,
+        result: Result<crate::models::ScoreboardPage, String>,
+    },
     /// Current sleep timer state for UI and status endpoints.
     Sleep(SleepSnapshot),
     /// Quick switch custom app list (`empty = Automatic`).
@@ -499,6 +503,7 @@ pub enum Command {
         show: String,
         final_only: bool,
     },
+    LoadScoreSummary { day: String },
     /// Search TMDB and rank by availability.
     WhereToWatch(String),
     /// Scan the whole Plex library or one section from the Server page.

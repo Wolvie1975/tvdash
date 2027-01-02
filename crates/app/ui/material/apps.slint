@@ -1,0 +1,70 @@
+import { TvUi } from "../state.slint";
+import { MaterialPalette, MaterialState } from "state.slint";
+import { MaterialButton, MaterialTarget } from "parts.slint";
+
+export component MaterialApps inherits Rectangle {
+    in property <MaterialPalette> paint;
+    property <length> u: 1px * TvUi.u;
+    property <int> cols: TvUi.corner-active ? 3 : 4;
+    property <length> tile-width: (self.width - (self.cols - 1) * 20 * self.u) / self.cols;
+    function is-symbol(id: string) -> bool {
+        return id == "netflix" || id == "youtube" || id == "fandango-at-home" || id == "youtube-music";
+    }
+    width: (TvUi.corner-active ? 1196 : 1708) * self.u;
+    height: 1016 * self.u;
+
+    MaterialButton {
+        id: "add";
+        label: "+ Add site";
+        paint: root.paint;
+        x: 224 * root.u;
+        y: 14 * root.u;
+        width: 170 * root.u;
+        height: 56 * root.u;
+    }
+    TouchArea {
+        x: 0px;
+        y: 108 * root.u;
+        width: parent.width;
+        height: 908 * root.u;
+        scroll-event(event) => {
+            TvUi.scroll-panorama(event.delta-y);
+            accept
+        }
+    }
+    for app[i] in MaterialState.apps: MaterialTarget {
+        property <int> visible-row: Math.floor(i / root.cols) - MaterialState.apps-first-row;
+        property <bool> symbol-only: root.is-symbol(app.id);
+        id: "app:" + app.id;
+        scrolls: true;
+        visible: self.visible-row >= 0 && self.visible-row < 3;
+        x: Math.mod(i, root.cols) * (root.tile-width + 20 * root.u);
+        y: (108 + 309 * self.visible-row) * root.u;
+        width: root.tile-width;
+        height: 289 * root.u;
+        border-radius: self.focused ? self.height / 2 : 48 * root.u;
+        background: app.color;
+        animate border-radius { duration: 150ms; }
+        if app.has-logo: Image {
+            x: (parent.width - self.width) / 2;
+            y: (parent.symbol-only ? 42 : 58) * root.u;
+            width: parent.width * (app.logo-wide ? 0.74 : parent.symbol-only ? 0.43 : 0.62);
+            height: (parent.symbol-only ? 125 : 173) * root.u;
+            source: app.logo;
+            image-fit: contain;
+        }
+        if !app.has-logo || root.is-symbol(app.id): Text {
+            x: 32 * root.u;
+            y: (app.has-logo ? 189 : 0) * root.u;
+            width: parent.width - 64 * root.u;
+            height: app.has-logo ? 46 * root.u : parent.height;
+            text: app.name;
+            color: app.text-color;
+            font-size: (app.has-logo ? 25 : 40) * root.u;
+            font-weight: app.has-logo ? 600 : 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}

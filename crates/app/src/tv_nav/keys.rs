@@ -187,8 +187,20 @@ fn minimize_to_home(laptop: &LaptopWindow) {
     let dash = laptop.global::<Dash>();
     tv.set_hud_open(false);
     tv.set_video_full(false);
-    if !dash.get_tv().paused {
-        dash.invoke_transport("play-pause".into());
+    if !tv.get_corner_live() && !dash.get_tv().paused {
+        let action = if tv.get_corner_supported() { "pause" } else { "play-pause" };
+        dash.invoke_transport(action.into());
+    }
+}
+
+pub(super) fn player_home(laptop: &LaptopWindow) {
+    let tv = laptop.global::<TvUi>();
+    if tv.get_corner_supported() {
+        minimize_to_home(laptop);
+        super::go_home(laptop);
+    } else {
+        tv.set_hud_open(false);
+        tv.set_video_full(false);
     }
 }
 
@@ -447,8 +459,11 @@ pub fn key(laptop: &LaptopWindow, text: &str) -> bool {
                     1 => {
                         dash.invoke_transport("stop".into());
                         tv.set_hud_open(false);
-                        tv.set_video_full(false);
+                        if !tv.get_corner_supported() {
+                            tv.set_video_full(false);
+                        }
                     }
+                    2 if tv.get_corner_supported() => player_home(laptop),
                     2 => minimize_to_home(laptop),
                     3 => dash.invoke_transport("sub".into()),
                     4 => dash.invoke_transport("audio".into()),

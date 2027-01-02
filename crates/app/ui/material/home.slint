@@ -1,0 +1,205 @@
+import { HomeState, TvUi, WhatsOn } from "../state.slint";
+import { FitTitle } from "../shared/fit_title.slint";
+import { Words } from "../shared/words.slint";
+import { MaterialPalette, MaterialState } from "state.slint";
+import { MaterialButton, MaterialTarget } from "parts.slint";
+
+export component MaterialHome inherits Rectangle {
+    in property <MaterialPalette> paint;
+    property <length> u: 1px * TvUi.u;
+    property <WhatsOn> hero: MaterialState.hero;
+    width: 1196 * self.u;
+    height: 1016 * self.u;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: 664 * root.u;
+        border-radius: 48 * root.u;
+        background: root.hero.is-app ? root.hero.app-color : root.paint.surface;
+        clip: true;
+        if root.hero.has-art: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.hero.art;
+            image-fit: cover;
+        }
+        if root.hero.has-art || root.hero.is-app: Rectangle {
+            width: parent.width;
+            height: parent.height;
+            background: @linear-gradient(90deg, root.paint.bg.with-alpha(0.9) 0%, root.paint.bg.with-alpha(0.9) 42%, transparent 75%);
+        }
+        if root.hero.is-app && root.hero.app-has-logo: Image {
+            x: 735 * root.u;
+            y: 105 * root.u;
+            width: 370 * root.u;
+            height: 260 * root.u;
+            source: root.hero.app-logo;
+            image-fit: contain;
+        }
+        if root.hero.has-item && !root.hero.is-app && root.hero.progress >= 0: Text {
+            x: 56 * root.u;
+            y: hero-title.y - 39 * root.u;
+            text: Words.continue-watching;
+            color: root.paint.sub;
+            font-size: 26 * root.u;
+            font-weight: 500;
+        }
+        hero-title := FitTitle {
+            x: 56 * root.u;
+            y: 460 * root.u - self.height;
+            width: (root.hero.is-app ? 640 : 1008) * root.u;
+            max-size: 112 * root.u;
+            font-weight: 700;
+            font-family: "Outfit";
+            color: root.paint.text;
+            text: root.hero.has-item ? root.hero.title : Words.nothing-queued;
+        }
+        Text {
+            x: 56 * root.u;
+            y: 468 * root.u;
+            width: 850 * root.u;
+            color: root.paint.sub;
+            font-size: 26 * root.u;
+            text: root.hero.status;
+            overflow: elide;
+        }
+        MaterialButton {
+            id: "resume";
+            label: !root.hero.has-item ? Words.library : root.hero.is-app ? Words.open
+                : root.hero.progress >= 0 ? Words.resume : Words.play;
+            primary: true;
+            paint: root.paint;
+            x: 56 * root.u;
+            y: 528 * root.u;
+            width: 200 * root.u;
+            height: 84 * root.u;
+        }
+        if MaterialState.hero-page != "": MaterialButton {
+            id: "page";
+            label: MaterialState.hero-page == "show" ? Words.episodes : Words.movie-page;
+            paint: root.paint;
+            x: 270 * root.u;
+            y: 528 * root.u;
+            width: 236 * root.u;
+            height: 84 * root.u;
+        }
+        if MaterialState.can-restart: MaterialButton {
+            id: "start";
+            label: Words.from-start;
+            paint: root.paint;
+            x: 520 * root.u;
+            y: 528 * root.u;
+            width: 200 * root.u;
+            height: 84 * root.u;
+        }
+    }
+
+    Text {
+        x: 16 * root.u;
+        y: 696 * root.u;
+        height: 34 * root.u;
+        text: Words.up-next;
+        color: root.paint.text;
+        font-size: 26 * root.u;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    for card[i] in MaterialState.next-up: MaterialTarget {
+        id: "up:" + card.key;
+        x: 250 * i * root.u;
+        y: 746 * root.u;
+        width: 234 * root.u;
+        height: 150 * root.u;
+        border-radius: self.focused ? self.height / 2 : 32 * root.u;
+        animate border-radius { duration: 150ms; }
+        Rectangle {
+            width: parent.width;
+            height: parent.height;
+            border-radius: parent.border-radius;
+            background: root.paint.surface;
+            clip: true;
+            if card.has-thumb: Image {
+                width: parent.width;
+                height: parent.height;
+                source: card.thumb;
+                image-fit: cover;
+            }
+            Rectangle {
+                width: parent.width;
+                height: parent.height;
+                background: @linear-gradient(180deg, transparent 22%, root.paint.bg.with-alpha(0.95) 100%);
+            }
+            Text {
+                x: 20 * root.u;
+                y: 80 * root.u;
+                width: parent.width - 40 * root.u;
+                text: card.title;
+                color: root.paint.text;
+                font-size: 24 * root.u;
+                font-weight: 600;
+                overflow: elide;
+            }
+            Text {
+                x: 20 * root.u;
+                y: 111 * root.u;
+                width: parent.width - 40 * root.u;
+                text: card.meta;
+                color: root.paint.sub;
+                font-size: 20 * root.u;
+                overflow: elide;
+            }
+            if card.progress > 0: Rectangle {
+                x: 0px;
+                y: parent.height - self.height;
+                width: parent.width * min(1, card.progress);
+                height: 5 * root.u;
+                background: root.paint.primary;
+            }
+        }
+    }
+
+    Text {
+        x: 1008 * root.u;
+        y: 696 * root.u;
+        height: 34 * root.u;
+        text: Words.apps;
+        color: root.paint.text;
+        font-size: 26 * root.u;
+        font-weight: 600;
+        vertical-alignment: center;
+    }
+    for app[i] in HomeState.apps-bar: MaterialTarget {
+        visible: i < 6;
+        id: "app:" + app.id;
+        x: (1008 + 101 * Math.mod(i, 2)) * root.u;
+        y: (746 + 82 * Math.floor(i / 2)) * root.u;
+        width: 87 * root.u;
+        height: 68 * root.u;
+        border-radius: self.focused || Math.mod(i, 2) == 1 ? self.height / 2 : 20 * root.u;
+        background: app.color == black ? #2a2a2d : app.color;
+        animate border-radius { duration: 150ms; }
+        if app.has-logo: Image {
+            x: 10 * root.u;
+            y: 12 * root.u;
+            width: parent.width - 20 * root.u;
+            height: parent.height - 24 * root.u;
+            source: app.logo;
+            image-fit: contain;
+        }
+        if !app.has-logo: Text {
+            x: 7 * root.u;
+            y: 0px;
+            width: parent.width - 14 * root.u;
+            height: parent.height;
+            text: app.name;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            color: app.text-color;
+            font-size: 18 * root.u;
+            font-weight: 600;
+            overflow: elide;
+        }
+    }
+}

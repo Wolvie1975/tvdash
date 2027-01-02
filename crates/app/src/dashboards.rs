@@ -8,13 +8,13 @@ use slint::ComponentHandle;
 use tvdash_core::config::DashboardUi;
 
 use crate::bridge::info::Facts;
-use crate::focus::Rect;
+use crate::focus::{Dir, Rect};
 use crate::settings::rows::Row;
 use crate::shell_tv::{Page, Tab};
 use crate::{Display, LaptopWindow, UiTheme};
 
 /// Every dashboard. The picker's order is that of `DashboardUi::all`.
-pub const ALL: [&dyn Dashboard; 7] = [
+pub const ALL: [&dyn Dashboard; 8] = [
     &crate::metro::Metro,
     &crate::ps5::Ps5,
     &crate::orbit::Orbit,
@@ -22,6 +22,7 @@ pub const ALL: [&dyn Dashboard; 7] = [
     &crate::cinematic::Cinematic,
     &crate::windows::Windows,
     &crate::beam::Beam,
+    &crate::material::Material,
 ];
 
 /// What the shared code does differently for a dashboard.
@@ -127,6 +128,13 @@ pub trait Dashboard: Sync {
     fn settings_section_area(&self) -> Rect {
         self.info().settings_area
     }
+    fn settings_page_area(&self, _laptop: &LaptopWindow, section: &str) -> Rect {
+        if section.is_empty() { self.info().settings_area } else { self.settings_section_area() }
+    }
+    /// Move from the edge of Settings to a target in the surrounding shell.
+    fn settings_edge(&self, _laptop: &LaptopWindow, _dir: Dir) -> bool {
+        false
+    }
 
     /// Its look, in Settings › Display.
     fn settings_rows(&self, laptop: &LaptopWindow) -> Vec<Row> {
@@ -142,6 +150,10 @@ pub trait Dashboard: Sync {
     fn dialog_open(&self, _laptop: &LaptopWindow) -> bool {
         false
     }
+    /// Shows controls for minimized embedded video in the dashboard itself.
+    fn corner_video(&self) -> bool {
+        false
+    }
     /// Once a minute, while it's on screen.
     fn on_minute(&self, _laptop: &LaptopWindow) {}
     /// The weather, Leaf or an alert changed, also while it isn't on screen. The bridge's state is
@@ -149,6 +161,12 @@ pub trait Dashboard: Sync {
     fn information(&self, _laptop: &LaptopWindow, _facts: &Facts) {}
     /// Scores or the schedule changed, while it's on screen. The bridge's state is borrowed.
     fn sports_changed(&self, _laptop: &LaptopWindow) {}
+    fn score_summary(
+        &self,
+        _laptop: &LaptopWindow,
+        _day: &str,
+        _result: &Result<tvdash_core::models::ScoreboardPage, String>,
+    ) {}
 }
 
 /// `ui`'s dashboard.

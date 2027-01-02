@@ -281,7 +281,7 @@ pub fn refresh_leaf(s: &UiState, laptop: &LaptopWindow) {
     info.set_leaf_centre(d.centre.into());
     info.set_leaf_centre_sub(d.centre_sub.into());
     // Offline estimates must stop at the last successful poll.
-    let (value, time) = if d.state == "offline" {
+    let (value, time) = if matches!(d.state, "offline" | "idle") {
         last_reading(&s.charge, s.tz, clock).unwrap_or_default()
     } else {
         Default::default()
@@ -347,6 +347,42 @@ pub fn format_hour(hour: u32, clock: ClockFormat) -> String {
             12 => "12 PM".into(),
             h => format!("{} PM", h - 12),
         },
+    }
+}
+
+/// Match hours by local time so a forecast still works after the clock passes an hour boundary.
+pub fn forecast_hours<'a, const N: usize>(
+    weather: Option<&'a Weather>,
+    axis: &[NaiveDateTime; N],
+) -> [Option<&'a tvdash_core::models::HourWeather>; N] {
+    axis.map(|at| weather?.hourly.iter().find(|hour| hour.at == at))
+}
+
+pub fn wet_hour(hour: &Option<&tvdash_core::models::HourWeather>) -> bool {
+    hour.and_then(|hour| hour.precip_pct).is_some_and(|chance| chance >= 50)
+}
+
+/// For example, "Drizzle from 11 PM to 2 AM."
+pub fn weather_headline<const N: usize>(weather: Option<&Weather>, axis: &[NaiveDateTime; N], clock: ClockFormat) -> String {
+    use chrono::{TimeDelta, Timelike};
+
+    let Some(weather) = weather else { return crate::words::WEATHER_UNAVAILABLE.to_owned() };
+    let hours = forecast_hours(Some(weather), axis);
+    let label = |i: usize| format_hour((axis[0] + TimeDelta::hours(i as i64)).hour(), clock);
+    if hours.iter().all(|hour| hour.is_none_or(|hour| hour.precip_pct.is_none())) {
+        return format!("{}, {}.", weather.condition, degrees(weather.temperature));
+    }
+    let Some(first) = hours.iter().position(wet_hour) else { return format!("Dry until {}.", label(N)) };
+    let what = hours[first]
+        .filter(|hour| matches!(weather_glyph(hour.code, hour.is_day), "rain" | "drizzle" | "snow" | "sleet" | "storm"))
+        .and_then(|hour| condition(hour.code).split(',').next())
+        .unwrap_or("Rain");
+    let end = (first..N).find(|i| !wet_hour(&hours[*i]));
+    match (first, end) {
+        (0, Some(end)) => format!("{what} until {}.", label(end)),
+        (0, None) => format!("{what} until after {}.", label(N - 1)),
+        (_, Some(end)) => format!("{what} from {} to {}.", label(first), label(end)),
+        (_, None) => format!("{what} from {}.", label(first)),
     }
 }
 

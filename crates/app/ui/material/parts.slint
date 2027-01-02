@@ -1,0 +1,49 @@
+import { TvUi } from "../state.slint";
+import { MaterialPalette, MaterialState } from "state.slint";
+
+export component MaterialTarget inherits Rectangle {
+    in property <string> id;
+    in property <bool> draw-ring: true;
+    in property <bool> scrolls;
+    out property <bool> focused: MaterialState.focus-id == root.id && !TvUi.bar-focused;
+    Rectangle {
+        x: -4px * TvUi.u;
+        y: -4px * TvUi.u;
+        width: parent.width + 8px * TvUi.u;
+        height: parent.height + 8px * TvUi.u;
+        border-radius: parent.border-radius + 4px * TvUi.u;
+        border-color: white;
+        border-width: root.focused && root.draw-ring ? 4px * TvUi.u : 0px;
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        changed has-hover => {
+            if self.has-hover { MaterialState.hover(root.id); }
+        }
+        clicked => { MaterialState.activate(root.id); }
+        scroll-event(event) => {
+            if root.scrolls {
+                TvUi.scroll-panorama(event.delta-y);
+                accept
+            } else {
+                reject
+            }
+        }
+    }
+}
+
+export component MaterialButton inherits MaterialTarget {
+    in property <MaterialPalette> paint;
+    in property <string> label;
+    in property <bool> primary;
+    border-radius: self.height / 2;
+    background: root.primary ? root.paint.primary : root.paint.raised;
+    Text {
+        text: root.label;
+        color: root.primary ? root.paint.on-primary : root.paint.text;
+        font-size: 22px * TvUi.u;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

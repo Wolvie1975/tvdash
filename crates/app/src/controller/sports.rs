@@ -104,6 +104,14 @@ impl Controller {
     }
 
     pub(super) fn load_scoreboard(&self, day: String, show: String, final_only: bool) {
+        self.fetch_scores(day, show, final_only, false);
+    }
+
+    pub(super) fn load_score_summary(&self, day: String) {
+        self.fetch_scores(day, String::new(), false, true);
+    }
+
+    fn fetch_scores(&self, day: String, show: String, final_only: bool, summary: bool) {
         let cfg = self.config.events.clone();
         let events = self.events.clone();
         let logos_req = self.sports_logos_requested.clone();
@@ -115,6 +123,10 @@ impl Controller {
                 .flatten()
                 .unwrap_or_default();
             let res = tvdash_events::scoreboard::fetch_scoreboard(&cfg, &pw, &day, &show, final_only).await;
+            if summary {
+                let _ = events.send(AppEvent::ScoreSummary { day, result: res.map_err(|err| err.to_string()) });
+                return;
+            }
             match res {
                 Ok(data) => {
                     let count: usize = data.groups.iter().map(|g| g.games.len()).sum();

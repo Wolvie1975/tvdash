@@ -13,7 +13,7 @@ use tvdash_core::config::Layout;
 
 use crate::shell_tv::{Page, ShellState, Tab};
 use crate::{
-    dashboards, CollectionPageState, LaptopWindow, Nav, Scoreboard, ShowPageState, Sports, SportsSettings, TvUi,
+    dashboards, CollectionPageState, Dash, LaptopWindow, Nav, Scoreboard, ShowPageState, Sports, SportsSettings, TvUi,
 };
 
 pub use keys::*;
@@ -73,6 +73,13 @@ pub fn init(laptop: &LaptopWindow, layout: Layout) {
 
     let weak = laptop.as_weak();
     laptop.global::<TvUi>().on_key(move |text| weak.upgrade().is_some_and(|l| key(&l, &text)));
+
+    let weak = laptop.as_weak();
+    laptop.global::<TvUi>().on_player_home(move || {
+        if let Some(l) = weak.upgrade() {
+            keys::player_home(&l);
+        }
+    });
 
     let weak = laptop.as_weak();
     laptop.global::<TvUi>().on_tile_activated(move |idx| {
@@ -227,7 +234,7 @@ pub fn tick(laptop: &LaptopWindow) {
         return;
     }
     let tv = laptop.global::<TvUi>();
-    if tv.get_ambient() || tv.get_video_full() {
+    if tv.get_ambient() || tv.get_video_full() || (tv.get_corner_live() && !laptop.global::<Dash>().get_tv().paused) {
         return;
     }
     let idle = STATE.with_borrow(|s| s.shell.current() == &Page::Home && s.last_key.elapsed() >= AMBIENT_AFTER);

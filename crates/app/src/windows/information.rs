@@ -5,14 +5,14 @@
 use chrono::{NaiveDateTime, TimeDelta, Timelike};
 use slint::{ComponentHandle, Model};
 use tvdash_core::config::ClockFormat;
-use tvdash_core::models::{HourWeather, Weather};
+use tvdash_core::models::Weather;
 use tvdash_widgets::weather::{condition, weather_glyph};
 
 use super::pages::{leaf_note, target};
-use crate::bridge::info::{Facts, degrees, format_hour, sky, temp_path};
+use crate::bridge::info::{Facts, degrees, forecast_hours, format_hour, sky, temp_path, weather_headline, wet_hour};
 use crate::model::update;
 use crate::nav::Target;
-use crate::{InfoState, LaptopWindow, WindowsDayItem, WindowsHourItem, WindowsState, words};
+use crate::{InfoState, LaptopWindow, WindowsDayItem, WindowsHourItem, WindowsState};
 
 const HOURS: usize = 12;
 /// The middle of the first hour, and from one to the next.
@@ -25,8 +25,6 @@ const LEAF_H: f32 = 163.0;
 /// A bar at 100 %, and the smallest one.
 const RAIN_H: f32 = 230.0;
 const MIN_BAR: f32 = 8.0;
-/// From here on it says that it rains.
-const WET: u8 = 50;
 /// The Leaf line's height stands for at least this many percent.
 const LEAF_RANGE: f32 = 20.0;
 
@@ -76,37 +74,6 @@ impl Charge {
     }
 }
 
-/// The forecast for each hour. By time, not by position: it may have been fetched before the hour changed.
-fn hours<'a>(w: Option<&'a Weather>, axis: &[NaiveDateTime; HOURS]) -> [Option<&'a HourWeather>; HOURS] {
-    axis.map(|at| w?.hourly.iter().find(|h| h.at == at))
-}
-
-fn wet(h: &Option<&HourWeather>) -> bool {
-    h.and_then(|h| h.precip_pct).is_some_and(|p| p >= WET)
-}
-
-/// "Drizzle from 11 PM to 2 AM."
-fn weather_line(w: Option<&Weather>, axis: &[NaiveDateTime; HOURS], clock: ClockFormat) -> String {
-    let Some(w) = w else { return words::WEATHER_UNAVAILABLE.to_owned() };
-    let hours = hours(Some(w), axis);
-    let label = |i: usize| format_hour((axis[0] + TimeDelta::hours(i as i64)).hour(), clock);
-    if hours.iter().all(|h| h.is_none_or(|h| h.precip_pct.is_none())) {
-        return format!("{}, {}.", w.condition, degrees(w.temperature));
-    }
-    let Some(first) = hours.iter().position(wet) else { return format!("Dry until {}.", label(HOURS)) };
-    let what = hours[first]
-        .filter(|h| matches!(weather_glyph(h.code, h.is_day), "rain" | "drizzle" | "snow" | "sleet" | "storm"))
-        .and_then(|h| condition(h.code).split(',').next())
-        .unwrap_or("Rain");
-    let end = (first..HOURS).find(|i| !wet(&hours[*i]));
-    match (first, end) {
-        (0, Some(end)) => format!("{what} until {}.", label(end)),
-        (0, None) => format!("{what} until after {}.", label(HOURS - 1)),
-        (_, Some(end)) => format!("{what} from {} to {}.", label(first), label(end)),
-        (_, None) => format!("{what} from {}.", label(first)),
-    }
-}
-
 /// "Leaf full by 6:10 AM." Nothing when it isn't set up.
 fn leaf_line(state: &str, target: f32, stop: &str) -> String {
     match state {
@@ -120,7 +87,7 @@ fn leaf_line(state: &str, target: f32, stop: &str) -> String {
 
 fn items(w: Option<&Weather>, leaf: Option<&Charge>, axis: &[NaiveDateTime; HOURS], clock: ClockFormat) -> Vec<WindowsHourItem> {
     let temps = temps(w, axis);
-    let hours = hours(w, axis);
+    let hours = forecast_hours(w, axis);
     (0..HOURS)
         .map(|i| {
             let rain = hours[i].and_then(|h| h.precip_pct).map(|p| p.min(100));
@@ -131,7 +98,7 @@ fn items(w: Option<&Weather>, leaf: Option<&Charge>, axis: &[NaiveDateTime; HOUR
                 rain: rain.map(|p| format!("Rain {p}%")).unwrap_or_default().into(),
                 leaf: leaf.map(|c| format!("Leaf {}%", c.at(axis[i]).round())).unwrap_or_default().into(),
                 bar: rain.filter(|p| *p > 0).map_or(0.0, |p| (f32::from(p) / 100.0 * RAIN_H).max(MIN_BAR)),
-                wet: wet(&hours[i]),
+                wet: wet_hour(&hours[i]),
             }
         })
         .collect()
@@ -139,7 +106,7 @@ fn items(w: Option<&Weather>, leaf: Option<&Charge>, axis: &[NaiveDateTime; HOUR
 
 /// The first one is what it is now.
 fn temps(w: Option<&Weather>, axis: &[NaiveDateTime; HOURS]) -> Vec<Option<f64>> {
-    let hours = hours(w, axis);
+    let hours = forecast_hours(w, axis);
     (0..HOURS).map(|i| if i == 0 { w.map(|w| w.temperature) } else { hours[i].map(|h| h.temp) }).collect()
 }
 
@@ -166,7 +133,7 @@ pub(super) fn fill(laptop: &LaptopWindow, facts: &Facts) {
     let charge = leaf_stop.filter(|_| state == "charging").map(|stop| Charge { now, pct, target, stop });
 
     ws.set_inf_sky(w.map_or_else(|| sky("cloud", false), |w| sky(weather_glyph(w.code, w.is_day), w.is_day)).into());
-    ws.set_inf_weather(weather_line(w, &axis, clock).into());
+    ws.set_inf_weather(weather_headline(w, &axis, clock).into());
     ws.set_inf_leaf(leaf_line(&state, info.get_leaf_target(), &info.get_leaf_stop_time()).into());
     ws.set_inf_until(alert_until.into());
     update(ws.get_inf_hours(), items(w, charge.as_ref(), &axis, clock), |m| ws.set_inf_hours(m));
@@ -213,7 +180,7 @@ pub(super) fn activate(laptop: &LaptopWindow, id: &str) {
 mod tests {
     use super::*;
     use chrono::NaiveDate;
-    use tvdash_core::models::DayWeather;
+    use tvdash_core::models::{DayWeather, HourWeather};
 
     fn at(d: u32, h: u32, m: u32) -> NaiveDateTime {
         NaiveDate::from_ymd_opt(2026, 12, d).unwrap().and_hms_opt(h, m, 0).unwrap()
@@ -238,7 +205,7 @@ mod tests {
     #[test]
     fn what_the_weather_does() {
         let axis = axis(at(26, 20, 42));
-        let line = |rain: &[u8], code| weather_line(Some(&weather(rain, code)), &axis, ClockFormat::H12);
+        let line = |rain: &[u8], code| weather_headline(Some(&weather(rain, code)), &axis, ClockFormat::H12);
         assert_eq!(line(&[5, 10, 20, 60, 70, 65, 30], 51), "Drizzle from 11 PM to 2 AM.");
         assert_eq!(line(&[80, 80, 20, 60], 73), "Snow until 10 PM.");
         assert_eq!(line(&[80; 12], 96), "Thunderstorm until after 7 AM.");
@@ -246,8 +213,8 @@ mod tests {
         assert_eq!(line(&[], 61), "Dry until 8 AM.");
         let mut w = weather(&[], 3);
         w.hourly.clear();
-        assert_eq!(weather_line(Some(&w), &axis, ClockFormat::H12), "Overcast, 41°.");
-        assert_eq!(weather_line(None, &axis, ClockFormat::H12), words::WEATHER_UNAVAILABLE);
+        assert_eq!(weather_headline(Some(&w), &axis, ClockFormat::H12), "Overcast, 41°.");
+        assert_eq!(weather_headline(None, &axis, ClockFormat::H12), crate::words::WEATHER_UNAVAILABLE);
     }
 
     #[test]

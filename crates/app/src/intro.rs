@@ -30,11 +30,12 @@ pub enum Skin {
     Cinematic,
     Windows,
     Beam,
+    Material,
 }
 
 impl Skin {
     pub fn plays_after_setup(self) -> bool {
-        self != Self::Beam
+        !matches!(self, Self::Beam | Self::Material)
     }
 }
 
@@ -48,6 +49,7 @@ impl From<DashboardUi> for Skin {
             DashboardUi::Cinematic => Self::Cinematic,
             DashboardUi::Windows => Self::Windows,
             DashboardUi::Beam => Self::Beam,
+            DashboardUi::Material => Self::Material,
         }
     }
 }
@@ -95,6 +97,7 @@ impl IntroGate {
             Skin::Cinematic => Duration::from_millis(2750),
             Skin::Windows => Duration::from_millis(windows_frame::LOGO),
             Skin::Beam => Duration::from_millis(beam_frame::LOGO),
+            Skin::Material => Duration::ZERO,
             // Ring draws around "tvdash" before growing into the edge dial (§8).
         }
     }
@@ -110,6 +113,7 @@ impl IntroGate {
             Skin::Cinematic => Duration::from_millis(1150),
             Skin::Windows => Duration::from_millis(windows_frame::REVEAL),
             Skin::Beam => Duration::from_millis(beam_frame::REVEAL),
+            Skin::Material => Duration::ZERO,
             // Ring grows into edge dial, labels slide in, clock/Home rise (§8).
         }
     }
@@ -179,7 +183,7 @@ pub fn start(laptop: &LaptopWindow, skin: Skin, cfg: &StartupConfig) -> SharedGa
     let gate = Rc::new(RefCell::new(IntroGate::new(skin)));
     GATE.with_borrow_mut(|slot| *slot = Some(gate.clone()));
 
-    if !cfg.intro_on() {
+    if !cfg.intro_on() || skin == Skin::Material {
         intro.set_instant(true);
         intro.set_stage(IntroStage::Done);
         gate.borrow_mut().revealed = true;

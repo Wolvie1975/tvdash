@@ -13,6 +13,7 @@ fn main() {
         ("UI_CINEMATIC", "shell-cinematic", "cinematic/shell.slint", "stubs/cinematic.slint"),
         ("UI_WINDOWS", "shell-windows", "windows/shell.slint", "stubs/windows.slint"),
         ("UI_BEAM", "shell-beam", "beam/shell.slint", "stubs/beam.slint"),
+        ("UI_MATERIAL", "shell-material", "material/shell.slint", "stubs/material.slint"),
     ];
 
     let mut any = false;
@@ -24,7 +25,7 @@ fn main() {
     }
     assert!(
         any,
-        "tvdash needs at least one dashboard UI feature (ui-metro, ui-ps5, ui-orbit, ui-float, ui-cinematic, ui-windows, ui-beam)"
+        "tvdash needs at least one dashboard UI feature (ui-metro, ui-ps5, ui-orbit, ui-float, ui-cinematic, ui-windows, ui-beam, ui-material)"
     );
 
     words(&ui.join("shared/words.slint"));

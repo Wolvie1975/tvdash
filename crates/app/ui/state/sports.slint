@@ -148,6 +148,7 @@ export struct ScoreGroup {
 }
 
 export global Scoreboard {
+    callback load-summary(string);
     in property <bool> loading: false;
     in property <string> error;
     in property <string> day;

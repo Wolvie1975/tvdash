@@ -1,0 +1,87 @@
+import { Icon } from "../icons.slint";
+import { SportsSettings, TvUi } from "../state.slint";
+import { Words } from "../shared/words.slint";
+import { MaterialPalette, MaterialState } from "state.slint";
+
+struct DockItem { tab: int, label: string, icon: string }
+
+export component MaterialDock inherits Rectangle {
+    in property <MaterialPalette> paint;
+    property <length> u: 1px * TvUi.u;
+    property <bool> sports: SportsSettings.tab-visible;
+    property <float> step: self.sports ? 136.5 : 163.8;
+    property <[DockItem]> items: [
+        { tab: 0, label: Words.home, icon: "home" },
+        { tab: 1, label: Words.apps, icon: "grid" },
+        { tab: 7, label: Words.information, icon: "sun" },
+        { tab: 2, label: Words.library, icon: "library" },
+        { tab: 3, label: Words.collections, icon: "stack" },
+        { tab: 4, label: Words.sports, icon: "trophy" },
+        { tab: 5, label: Words.settings, icon: "gear" },
+    ];
+    property <int> active-slot: TvUi.active-tab == 0 ? 0 : TvUi.active-tab == 1 ? 1
+        : TvUi.active-tab == 7 ? 2 : TvUi.active-tab == 2 ? 3 : TvUi.active-tab == 3 ? 4
+        : TvUi.active-tab == 4 ? 5 : self.sports ? 6 : 5;
+
+    width: 136 * self.u;
+    height: 1016 * self.u;
+    border-radius: 48 * self.u;
+    background: self.paint.surface;
+
+    Rectangle {
+        x: 26 * root.u;
+        y: (36 + root.active-slot * root.step) * root.u;
+        width: 84 * root.u;
+        height: 48 * root.u;
+        border-radius: 24 * root.u;
+        background: root.paint.primary;
+        animate y { duration: 300ms; easing: ease-out; }
+    }
+
+    for item[i] in root.items: Rectangle {
+        property <int> slot: !root.sports && i == 6 ? 5 : i;
+        property <bool> selected: item.tab == TvUi.active-tab;
+        visible: item.tab != 4 || root.sports;
+        x: 8 * root.u;
+        y: (24 + self.slot * root.step) * root.u;
+        width: 120 * root.u;
+        height: 100 * root.u;
+        border-radius: 32 * root.u;
+        border-width: TvUi.bar-focused && TvUi.menu-focus == self.slot ? 4 * root.u : 0px;
+        border-color: white;
+        Icon {
+            x: (parent.width - self.width) / 2;
+            y: 21 * root.u;
+            size: 30 * root.u;
+            name: item.icon;
+            tint: parent.selected ? root.paint.on-primary : root.paint.sub;
+        }
+        if item.tab == 4 && MaterialState.has-live-games: Rectangle {
+            x: 84 * root.u;
+            y: 16 * root.u;
+            width: 12 * root.u;
+            height: self.width;
+            border-radius: self.width / 2;
+            background: #ffb3b0;
+        }
+        Text {
+            x: 0px;
+            y: 62 * root.u;
+            width: parent.width;
+            height: 24 * root.u;
+            text: item.label;
+            horizontal-alignment: center;
+            color: parent.selected ? root.paint.text : root.paint.sub;
+            font-size: 18 * root.u;
+            font-weight: parent.selected ? 600 : 400;
+        }
+        TouchArea {
+            enabled: item.tab != 4 || root.sports;
+            mouse-cursor: pointer;
+            changed has-hover => {
+                if self.has-hover { MaterialState.hover-tab(item.tab); }
+            }
+            clicked => { MaterialState.open-tab(item.tab); }
+        }
+    }
+}

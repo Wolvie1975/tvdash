@@ -3,7 +3,7 @@
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tvdash_core::config::DashboardUi;
 
-use crate::{DashboardChoice, Display, LaptopWindow, dashboards};
+use crate::{DashboardChoice, Display, LaptopWindow, TvUi, dashboards};
 
 pub fn dashboard_ui_label(ui: DashboardUi) -> String {
     format!("{} · {}", ui.name(), ui.sub())
@@ -25,6 +25,7 @@ pub fn dashboard_choices(current: DashboardUi) -> Vec<DashboardChoice> {
 pub fn refresh_dashboard_choices(laptop: &LaptopWindow, current: DashboardUi) {
     let d = laptop.global::<Display>();
     d.set_dashboard_ui(current.as_str().into());
+    laptop.global::<TvUi>().set_corner_supported(dashboards::of(current).corner_video());
     d.set_dashboard_ui_label(dashboard_ui_label(current).into());
     d.set_dashboard_choices(ModelRc::new(VecModel::from(dashboard_choices(current))));
 }

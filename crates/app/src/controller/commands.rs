@@ -304,6 +304,9 @@ impl Controller {
             Command::LoadScoreboard { day, show, final_only } => {
                 self.load_scoreboard(day, show, final_only);
             }
+            Command::LoadScoreSummary { day } => {
+                self.load_score_summary(day);
+            }
             Command::LoadLibraryShelves { is_tv, sort, popular_days, limit } => {
                 self.refresh();
                 self.load_library_shelves(is_tv, sort, popular_days, limit);

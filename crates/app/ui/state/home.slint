@@ -137,6 +137,16 @@ export global TvUi {
     in property <image> video;
     in property <bool> video-on;
     in property <bool> video-full;
+    in property <bool> corner-supported;
+    in-out property <bool> corner-enabled: true;
+    in-out property <bool> corner-animate: true;
+    in property <bool> corner-render-failed;
+    in property <bool> settings-side-focused;
+    out property <bool> corner-active: self.corner-supported && self.video-on && !self.video-full;
+    out property <bool> corner-live: self.corner-active && self.corner-enabled && !self.corner-render-failed;
+    out property <length> corner-width: 488px * self.u;
+    out property <length> corner-height: 274px * self.u;
+    out property <duration> corner-motion: self.corner-animate ? 300ms : 0ms;
     // Home Continue Watching confirmation dialog (-1 = closed).
     in-out property <int> confirm-cw-index: -1;
     // A key press (Slint key text); returns true when handled.
@@ -153,6 +163,7 @@ export global TvUi {
     callback play-last-played();
     // Show the playback overlay (title, progress, end time) on the video.
     callback overlay();
+    callback player-home();
 }
 
 export global AmbientState {

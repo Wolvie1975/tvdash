@@ -1,0 +1,17 @@
+import { MaterialPalette, MaterialState } from "state.slint";
+
+export component MaterialColors inherits Rectangle {
+    property <color> bg: MaterialState.palette.bg;
+    property <color> surface: MaterialState.palette.surface;
+    property <color> raised: MaterialState.palette.raised;
+    property <color> primary: MaterialState.palette.primary;
+    property <color> on-primary: MaterialState.palette.on-primary;
+    property <color> text: MaterialState.palette.text;
+    property <color> sub: MaterialState.palette.sub;
+    out property <MaterialPalette> paint: {
+        bg: self.bg, surface: self.surface, raised: self.raised, primary: self.primary,
+        on-primary: self.on-primary, text: self.text, sub: self.sub,
+    };
+    animate bg, surface, raised, primary, on-primary, text, sub { duration: 400ms; }
+    background: self.bg;
+}

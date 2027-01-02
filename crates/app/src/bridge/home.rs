@@ -707,6 +707,51 @@ pub fn up_next_item_by_key(key: &str) -> Option<MediaItem> {
     super::STATE.with_borrow(|s| s.up_next_items.iter().chain(s.recently_played.values().flatten()).find(|i| i.id == key).cloned())
 }
 
+pub struct HomeMedia {
+    pub hero: Option<MediaItem>,
+    pub playing: Option<MediaItem>,
+    pub next: Vec<MediaItem>,
+    pub added: Option<MediaItem>,
+    pub opened: Option<String>,
+}
+
+pub fn home_media() -> Option<HomeMedia> {
+    super::STATE.with(|cell| {
+        let s = cell.try_borrow().ok()?;
+        let opened = s.browser.as_ref().and_then(|site| s.streaming.get(site))
+            .map(|at| format::last_used(at.timestamp(), chrono::Utc::now().timestamp()));
+        Some(HomeMedia {
+            hero: s.hero_item.clone(),
+            playing: s.player.as_ref().map(|status| status.item.clone()),
+            next: s.up_next_items.clone(),
+            added: s.just_added_item.clone(),
+            opened,
+        })
+    })
+}
+
+/// Artwork, hue and the time a saved title would end if resumed now.
+pub fn home_media_preview(item: &MediaItem, sharp: bool) -> (Option<Image>, Hue, String) {
+    super::STATE.with(|cell| {
+        let Ok(s) = cell.try_borrow() else { return (None, Hue { degrees: 0.0, saturation: 0.0 }, String::new()) };
+        let key = (item.source, item.id.clone());
+        let full = if sharp { s.full_art.peek(&key) } else { None };
+        let image = full
+            .or_else(|| s.backdrops.peek(&key)).or_else(|| s.posters.peek(&key)).cloned();
+        let hue = s.hues.get(&key).copied().unwrap_or(Hue { degrees: 0.0, saturation: 0.0 });
+        let timing = format::time_left(item).map(|left| {
+            let remaining = item.duration_ms.unwrap_or_default().saturating_sub(item.resume_ms.unwrap_or_default());
+            let now = format::now_local(s.tz);
+            let ends = now.checked_add_signed(chrono::TimeDelta::milliseconds(remaining.min(i64::MAX as u64) as i64));
+            match ends {
+                Some(ends) => format!("{left} · ends {}", format::hm(ends, s.clock.unwrap_or(ClockFormat::H24))),
+                None => left,
+            }
+        }).unwrap_or_default();
+        (image, hue, timing)
+    })
+}
+
 fn hero_art_and_hue(s: &mut UiState, item: &MediaItem) -> (Option<Image>, Hue) {
     let key = (item.source, item.id.clone());
     let art = s.backdrops.get(&key).or_else(|| s.posters.get(&key));

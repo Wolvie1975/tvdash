@@ -60,6 +60,12 @@ pub fn wire(laptop: &LaptopWindow, cmd_tx: UnboundedSender<Command>) {
             error!("command handler stopped");
         }
     };
+    {
+        let s = send.clone();
+        laptop.global::<Scoreboard>().on_load_summary(move |day| {
+            s(Command::LoadScoreSummary { day: day.into() });
+        });
+    }
     wire_dash(laptop, send.clone());
     wire_site_editor(laptop, send.clone());
     wire_sleep(laptop, send.clone());
@@ -378,6 +384,8 @@ fn wire_dash(laptop: &LaptopWindow, send: impl Fn(Command) + Clone + 'static) {
             "back" => Command::Seek(-10),
             "forward" => Command::Seek(30),
             "restart" => Command::SeekTo(0),
+            "pause" => Command::Pause,
+            "resume" => Command::Resume,
             "play-pause" if paused => Command::Resume,
             "play-pause" => Command::Pause,
             "stop" => Command::Stop,
